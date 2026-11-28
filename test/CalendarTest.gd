@@ -139,6 +139,27 @@ func test_nothing_moves_in_flight() -> void:
 	assert_vector(moon.global_position).is_equal(at[1])
 
 
+## SR-7's dock arm, run out, overlaps the hull it slides from (its boom has a collision of
+## its own). A station the physics could move was pushed off by it all day once the orbit
+## stopped putting it back every frame: an orbiting body is frozen, so nothing shoves it.
+func test_a_station_with_its_dock_arm_out_holds_still_in_flight() -> void:
+	var sun := _sun()
+	var moon := _body(sun, "Rook", 10000.0, 4, 0.5)
+	var station := (load("res://entities/structures/SpaceStation.tscn") as PackedScene).instantiate() as SpaceStation
+	station.orbital_distance = 3000.0
+	station.period_days = 3
+	moon.add_child(station)
+	await get_tree().process_frame
+	(station.get_node("DockArm") as DockArm)._set_out(true)
+	assert_bool(station.freeze).is_true()
+	var at := station.global_position
+	for i in 30:
+		await get_tree().physics_frame
+	assert_vector(station.global_position).is_equal(at)
+	assert_vector(moon.global_position).is_equal(moon._orbital_motion.position_on(Calendar.day))
+	station.free()
+
+
 func test_ending_the_day_counts_on_places_every_body_and_announces_it() -> void:
 	EventBus.day_started.connect(_on_day_started)
 	var sun := _sun()

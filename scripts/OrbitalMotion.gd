@@ -127,7 +127,19 @@ func initialize(body: Node2D = null, start_angle: float = NAN) -> void:
 		initial_angle = start_angle
 	orbital_angle = angle_on(Calendar.day)
 	initialized = true
+	_hold_body()
 	place_for_day(Calendar.day)
+
+## An orbiting rigid body is frozen (static): only `place_for_day` moves it. While orbits
+## ran every frame they put back whatever the physics had shoved, so nothing showed; held
+## still all day, a body the solver can move drifts off - SR-7, pushed out of its own dock
+## arm's boom collision, slid away from the pad and the Cradle at ~80 px/s.
+func _hold_body() -> void:
+	var body := get_orbital_parent() as RigidBody2D
+	if body == null or not enable_orbiting:
+		return
+	body.freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
+	body.freeze = true
 
 func _enter_tree() -> void:
 	add_to_group(Calendar.ORBIT_GROUP)
