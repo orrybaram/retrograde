@@ -614,9 +614,9 @@ func test_a_wreck_carries_a_hold_worth_salvaging() -> void:
 	def.release(wreck)
 
 
-func test_a_field_wreck_reports_the_ring_it_is_riding() -> void:
-	# Anything matching its velocity to salvage it has to know it is moving, or it slides
-	# out of harvest range partway through.
+func test_a_field_wreck_holds_still_on_its_ring() -> void:
+	# Nothing orbits in flight, so a wreck in the field reports no ring velocity: salvaging
+	# it means holding still beside it.
 	var sun := auto_free(PLANET_SCENE.instantiate()) as Planet
 	sun.planet_type = Planet.PlanetType.SUN
 	sun.radius = 100.0
@@ -634,8 +634,7 @@ func test_a_field_wreck_reports_the_ring_it_is_riding() -> void:
 
 	for wreck in wrecks:
 		var speed: float = (wreck as DerelictShip).get_orbital_velocity().length()
-		assert_float(speed).is_equal_approx(field.band_rate(DEEP) * wreck.global_position.length(), 0.5)
-		assert_float(speed).is_greater(1.0)
+		assert_float(speed).is_less(DerelictShip.RESIDUAL_DRIFT + 0.01)
 
 	# An abandoned ship has no ring under it, so it still reports only its own drift
 	var adrift := DerelictShip.spawn(field, null, ["shard"], Vector2.ZERO, Vector2(7, 0), 0.0, 0.0, 5)
@@ -694,7 +693,7 @@ func test_the_shipped_table_offers_all_four_encounters() -> void:
 		assert_int(ids[common].budget).is_equal(0)
 
 
-func test_a_spawned_node_is_set_adrift_on_its_rings_rate() -> void:
+func test_a_spawned_node_is_put_on_an_orbit_about_the_sun_and_holds_still() -> void:
 	var sun := auto_free(PLANET_SCENE.instantiate()) as Planet
 	sun.planet_type = Planet.PlanetType.SUN
 	sun.radius = 100.0
@@ -716,8 +715,8 @@ func test_a_spawned_node_is_set_adrift_on_its_rings_rate() -> void:
 		var motion = (node as OrbitalNode)._orbital_motion
 		assert_bool(motion.initialized).is_true()
 		assert_object(motion.orbital_body).is_equal(sun)
-		var rate: float = motion.get_speed_radians_per_second()
-		assert_float(rate).is_equal_approx(field.band_rate(DEEP), 1e-9)
-		# Everything in the ring turns at one rate, so a cluster keeps its shape
+		# Nothing turns in flight: the node holds where it was spawned, all day
+		assert_int(motion.period_days).is_equal(0)
 		assert_float(motion.orbital_distance).is_equal_approx(node.global_position.length(), 0.5)
+		assert_vector(motion.position_on(Calendar.day)).is_equal_approx(node.global_position, Vector2(0.5, 0.5))
 		ResourceNodePool.return_instance(node)

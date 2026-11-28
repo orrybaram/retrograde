@@ -229,10 +229,6 @@ func _spawn_single_node(i: int, angle_step: float, absolute_inner_radius: float,
 	if node._orbital_motion:
 		var motion = node._orbital_motion
 		motion.orbital_distance = radius
-
-		var calculated_speed_rad_per_sec = angular_speed(orbital_speed, radius)
-
-		motion.orbital_speed = (calculated_speed_rad_per_sec / motion.speed_scale) * 100.0
 		motion.initial_angle = angle
 		motion.initialize(orbital_body)
 
@@ -344,8 +340,6 @@ func _spawn_single_node_at_angle(angle: float, absolute_inner_radius: float,
 	if node._orbital_motion:
 		var motion = node._orbital_motion
 		motion.orbital_distance = radius
-		var calculated_speed_rad_per_sec = angular_speed(orbital_speed, radius)
-		motion.orbital_speed = (calculated_speed_rad_per_sec / motion.speed_scale) * 100.0
 		motion.initial_angle = angle
 		motion.initialize(orbital_body)
 

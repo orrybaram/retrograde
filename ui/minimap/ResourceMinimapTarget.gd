@@ -16,14 +16,7 @@ func get_minimap_position() -> Vector2:
 	if not resource or not is_instance_valid(resource):
 		return Vector2.ZERO
 
-	# Use OrbitalMotion's predicted position to avoid stale global_position
-	# (distant/sleeping nodes don't update their position every frame)
-	var orbital = resource._orbital_motion
-	if orbital and orbital.initialized:
-		var pos = orbital.get_predicted_global_position()
-		if pos != Vector2.ZERO:
-			return pos
-
+	# Nothing moves in flight: the Calendar places the node when the day turns
 	return resource.global_position
 
 func echo_world_radius() -> float:

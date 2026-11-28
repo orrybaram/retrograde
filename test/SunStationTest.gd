@@ -41,9 +41,10 @@ func test_the_sun_station_and_the_cores_gate_ride_the_same_orbit_at_the_sun() ->
 	assert_int(gate).is_greater(-1)
 	assert_float(_override(state, station, "orbital_distance")).is_equal(20000.0)
 	assert_float(_override(state, gate, "orbital_distance")).is_equal(20000.0)
-	# Same angular rate, so the Gate stays beside the station rather than drifting off it
-	assert_float(_override(state, gate, "orbital_speed")).is_equal(
-		_override(state, station, "orbital_speed"))
+	# Same period, so the Gate is beside the station on every day rather than drifting off it
+	assert_int(_override(state, gate, "period_days")).is_greater(0)
+	assert_int(_override(state, gate, "period_days")).is_equal(
+		_override(state, station, "period_days"))
 	assert_float(_override(state, gate, "initial_angle_degrees")).is_not_equal(
 		_override(state, station, "initial_angle_degrees"))
 

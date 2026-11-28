@@ -3,7 +3,8 @@ class_name OrbitalNode
 
 ## Base class for all pooled orbital resource nodes (ScrapNode, DebrisNode).
 ## Manages three-tier distance-based sleep (active / medium / sleep), OrbitalMotion,
-## ship collision damage, and minimap registration.
+## ship collision damage, and minimap registration. Its orbit holds it still in flight and
+## the Calendar re-places it when the day turns (OrbitalMotion.place_for_day).
 
 const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 
@@ -76,10 +77,7 @@ func _setup_orbital_motion() -> void:
 	_orbital_motion = OrbitalMotionClass.new()
 	_orbital_motion.auto_initialize = false
 	_orbital_motion.position_mode = OrbitalMotionClass.PositionMode.GLOBAL
-	_orbital_motion.update_velocity = false
-	_orbital_motion.enable_orbiting = false
 	add_child(_orbital_motion)
-	_orbital_motion.set_physics_process(false)
 
 # Collision area (polygon) - bounce and damage when hitting precise shape. Per shape, so a
 # knock on Freight clamped to the ship bounces the ship without reaching its hull,
@@ -120,13 +118,6 @@ func _physics_process(delta: float) -> void:
 	if _is_sleeping:
 		if (frame + _update_offset) % SLEEP_CHECK_INTERVAL != 0:
 			return
-		# Update orbital position before distance check so sleeping nodes
-		# track their orbiting planet instead of using stale positions
-		if _orbital_motion and _orbital_motion.initialized:
-			if _orbital_motion.orbital_body and is_instance_valid(_orbital_motion.orbital_body):
-				_orbital_motion.enable_orbiting = true
-				_orbital_motion.update_orbit()
-				_orbital_motion.enable_orbiting = false
 		var dist_sq = _get_distance_squared_to_ship()
 		if dist_sq < SLEEP_DISTANCE_SQ:
 			_wake_up()
@@ -146,21 +137,6 @@ func _physics_process(delta: float) -> void:
 			return
 
 	var in_range = _cached_in_range
-
-	# === ORBITAL UPDATE ===
-	var should_update_orbit: bool
-	if in_range:
-		should_update_orbit = true
-	elif dist_sq > 0 and dist_sq <= MEDIUM_DISTANCE_SQ:
-		should_update_orbit = (frame + _update_offset) % DISTANT_UPDATE_INTERVAL == 0
-	else:
-		should_update_orbit = (frame + _update_offset) % (DISTANT_UPDATE_INTERVAL * 2) == 0
-
-	if should_update_orbit and _orbital_motion and _orbital_motion.initialized:
-		if _orbital_motion.orbital_body and is_instance_valid(_orbital_motion.orbital_body):
-			_orbital_motion.enable_orbiting = true
-			_orbital_motion.update_orbit()
-			_orbital_motion.enable_orbiting = false
 
 	# === COLLISION TOGGLE ===
 	if _collision_area_cached:
@@ -205,10 +181,9 @@ func _wake_up() -> void:
 		monitorable = true
 	visible = true
 
+## Nothing orbits in flight (the Calendar moves bodies only when the day turns).
 func get_orbital_velocity() -> Vector2:
-	if not _orbital_motion or not _orbital_motion.initialized:
-		return Vector2.ZERO
-	return _orbital_motion.get_full_velocity()
+	return Vector2.ZERO
 
 ## Called when retrieved from pool. Re-register with systems.
 func on_spawn() -> void:
@@ -254,7 +229,7 @@ func on_despawn() -> void:
 		_orbital_motion.initialized = false
 		_orbital_motion.orbital_body = null
 		_orbital_motion.orbital_angle = 0.0
-		_orbital_motion.enable_orbiting = false
+		_orbital_motion.period_days = 0
 
 	_reset_visual_state()
 

@@ -251,3 +251,19 @@ func test_sections_are_empty_without_a_ship() -> void:
 func test_will_not_open_without_a_running_game() -> void:
 	_panel_in_tree()
 	assert_bool(_panel.can_open()).is_false()
+
+
+# --- Day ---------------------------------------------------------------------
+
+func test_the_day_rows_step_jump_and_reset_the_calendar() -> void:
+	Calendar.restore(4)
+	_panel_in_tree()
+	_run("PROGRESS", "DAY", 1)
+	assert_int(Calendar.day).is_equal(5)
+	_run("PROGRESS", "DAY", -1)
+	assert_int(Calendar.day).is_equal(4)
+	_run("PROGRESS", "DAY +%d" % DevPanel.DAY_JUMP, 1)
+	assert_int(Calendar.day).is_equal(4 + DevPanel.DAY_JUMP)
+	assert_str(_read("PROGRESS", "DAY")).is_equal(str(4 + DevPanel.DAY_JUMP))
+	_run("PROGRESS", "DAY", 0)
+	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)

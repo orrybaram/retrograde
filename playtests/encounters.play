@@ -34,17 +34,15 @@ assert pt.node("encounter_field").node_count() > 0 "deep space streams in encoun
 assert pt.nearest("resource_nodes").distance < 10000 "there is something within scanner range"
 screenshot encounters_01_deep_space
 
-# --- The rings turn, so deep space drifts past ---
-# Measured on one node rather than on "whatever is nearest": the ship sits still while
-# the ring carries everything around it, so the nearest node can change hands.
+# --- Nothing moves in flight ---
+# Every orbit holds still between days (Calendar), deep-space nodes included. The field's
+# own ring clock still runs until its rings step by the day as well.
 eval pt.remember("drifter", pt.nearest_kind("Scrap"))
 eval pt.remember("drift_from", pt.recall("drifter").global_position)
 eval pt.remember("clock", pt.node("encounter_field").elapsed())
-# Real seconds, not scaled ones: the rings run on the same clock as the planets, which
-# Engine.time_scale doesn't touch. At this radius that is about 8 px a second.
 wait 5
 assert pt.node("encounter_field").elapsed() > pt.recall("clock") + 3 "the field keeps its own clock"
-assert pt.recall("drifter").global_position.distance_to(pt.recall("drift_from")) > 10 "the rings carry deep space around"
+assert pt.recall("drifter").global_position.distance_to(pt.recall("drift_from")) < 1 "deep space holds still in flight"
 assert pt.node("encounter_field").node_count() > 0 "and it is still populated"
 
 # --- Leaving unloads it, returning brings back the same space ---
@@ -103,7 +101,7 @@ eval pt.warp_to(pt.recall("spot"))
 wait 1.5
 
 # --- Deep space holds more than debris ---
-seek Derelict
+seek Derelict 200
 assert pt.count_kind("Derelict") > 0 "wrecked ships drift out here"
 eval pt.remember("wreck_spot", ship.global_position)
 eval pt.remember("wrecks_here", get_tree().get_nodes_in_group("derelicts").size())

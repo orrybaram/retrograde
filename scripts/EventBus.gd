@@ -15,7 +15,7 @@ signal ship_respawned()
 ## Emitted when the ship respawns after game over or reset.
 
 signal planets_restored()
-## Emitted when planet orbital angles have been restored from save file.
+## Emitted when a new game or a load has put the world back (the day included).
 
 signal resources_refresh_requested()
 ## Emitted when resource nodes should respawn (e.g. docking at a space port or respawning).
@@ -86,6 +86,10 @@ signal ship_hull_changed(current: float, max_hull: float)
 signal ship_log_written(entry: Dictionary, cue: bool)
 ## A line was written to the ship's log (GameState.write_log). The HUD says so (LogCue)
 ## unless `cue` is false: a silent line is there for whoever opens the Log.
+
+signal day_started(day: int)
+## A day ended and `day` began (Calendar.end_day): every orbit has already been placed
+## for it. A load or a new game restores the count without this.
 
 var _harvestable_nodes: Dictionary = {}  # Track ScrapNodes that can be harvested
 var _registered_nodes: Dictionary = {}  # Track registered ScrapNodes and their callables

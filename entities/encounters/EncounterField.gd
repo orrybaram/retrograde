@@ -370,18 +370,15 @@ func _generate(cell: Vector2i) -> Array[EncounterContact]:
 
 	return contacts
 
-## Put a node on a slow circular orbit about the sun at its ring's rate. The whole ring
-## turns as one, so a cluster keeps its shape and nothing drifts out of the cell that
-## owns it. It also gives the node a real velocity, so flying into one bounces off what
-## it is actually doing rather than off something standing still.
-func _set_adrift(node: OrbitalNode, band: int) -> void:
+## Put a node on an orbit about the sun where it was spawned. Like every orbit it holds
+## still in flight (OrbitalMotion); `band` is kept for when the rings step by the day.
+func _set_adrift(node: OrbitalNode, _band: int) -> void:
 	var sun_position := centre()
 	var motion = node._orbital_motion
 	if not motion or not _sun or not is_instance_valid(_sun):
 		return
 	var offset := node.global_position - sun_position
 	motion.orbital_distance = offset.length()
-	motion.orbital_speed = (band_rate(band) / motion.speed_scale) * 100.0
 	motion.initial_angle = offset.angle()
 	motion.initialize(_sun)
 

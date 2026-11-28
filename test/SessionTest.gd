@@ -302,6 +302,40 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	assert_int(cfg.get_value("cargo", "gem")).is_equal(2)
 	assert_array(Array(cfg.get_value("gates", "identified"))).contains_exactly(["Veld"])
 
+func test_a_resume_brings_the_day_back() -> void:
+	_berth()
+	Calendar.restore(23)
+	_save_and_forget()
+	Calendar.restore(Calendar.FIRST_DAY)
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_int(Calendar.day).is_equal(23)
+	Calendar.restore(Calendar.FIRST_DAY)
+
+## A save from before days kept each planet's angle and the encounter rings' turn instead
+## of a day: it loads cleanly, on day one.
+func test_a_save_from_before_days_resumes_on_day_one() -> void:
+	_berth()
+	Calendar.restore(9)
+	_save_and_forget()
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
+	cfg.erase_section("calendar")
+	cfg.set_value("planets", "Veld", 2.4)
+	cfg.set_value("planets", "Veld/Rook", 0.7)
+	cfg.save(SAVE_PATH)
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
+	assert_array(_events).contains_exactly(
+		["cover", "planets_restored", "uncover", "live", "ship_respawned", "save"])
+
+func test_a_new_game_starts_on_day_one() -> void:
+	Calendar.restore(30)
+	var session := _session()
+	await session.run(session.new_game())
+	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
+
 func test_a_resume_with_freight_clamped_comes_back_in_flight_carrying_it() -> void:
 	_berth()  # a dock it must not go home to
 	var where := Vector2(-4000, 2500)

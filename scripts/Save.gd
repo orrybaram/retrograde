@@ -3,7 +3,7 @@ class_name Save
 
 ## Static save/load helpers using ConfigFile (user://save.cfg).
 ## Serializes GameState (Stores, death count), Ship stats (fuel, hull, cargo),
-## InventoryManager contents, planet orbital angles, dug-out ore seams (seconds until they
+## InventoryManager contents, the day (Calendar), dug-out ore seams (seconds until they
 ## refill), the Progress ledger (every Record, see Progress.FileStore for where each kind
 ## goes), which radio tips were seen, what waits in SR-7's Cradle, the ship's log, and every piece of
 ## Freight, where it is (a load clamped to the ship puts the ship back in flight with it on
@@ -15,6 +15,10 @@ const ENCOUNTER_SECTION := "encounters"
 const ENCOUNTER_CONSUMED_KEY := "consumed"
 const ENCOUNTER_ELAPSED_KEY := "elapsed"
 const ENCOUNTER_CLAIMED_KEY := "claimed"
+## A save from before days kept per-planet angles in a "planets" section instead; it is
+## ignored, and such a save loads on day one.
+const CALENDAR_SECTION := "calendar"
+const CALENDAR_DAY_KEY := "day"
 const ORE_SECTION := "ore"
 const ORE_REGROW_KEY := "regrow"
 const SECTION_SECTION := "sections"
@@ -62,17 +66,8 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 		cfg.set_value("wreck", "derelicts", DerelictShip.snapshot_all(ship.get_tree()))
 		cfg.set_value("wreck", "freight", Freight.snapshot_all(ship.get_tree()))
 
-	# Save planet orbital angles
-	if ship:
-		var tree = ship.get_tree()
-		if tree:
-			var planets = tree.get_nodes_in_group("planets")
-			for planet_node in planets:
-				if planet_node is Planet:
-					var planet = planet_node as Planet
-					var planet_key = _get_planet_key(planet)
-					if planet_key != "":
-						cfg.set_value("planets", planet_key, planet.orbital_angle)
+	# The day is where every body is: each orbit is a function of it (OrbitalMotion)
+	cfg.set_value(CALENDAR_SECTION, CALENDAR_DAY_KEY, Calendar.day)
 
 	cfg.set_value(RADIO_SECTION, RADIO_SEEN_KEY, RobotRadio.seen_ids())
 	cfg.set_value(ORE_SECTION, ORE_REGROW_KEY, gs.spent_ore.duplicate())
@@ -289,23 +284,12 @@ static func load_spawn_velocity(path: String = "") -> Vector2:
 	return Vector2(float(cfg.get_value("stats", "spawn_velocity_x", 0.0)),
 		float(cfg.get_value("stats", "spawn_velocity_y", 0.0)))
 
-## Load planet orbital angles into a dictionary
-## Returns a dictionary mapping planet keys to orbital angles
-## This should be called after planets are generated
-static func load_planet_angles(path: String = "") -> Dictionary:
-	var planet_angles: Dictionary = {}
+## The saved day, or day one for a save without one (one from before days).
+static func load_day(path: String = "") -> int:
 	var cfg := ConfigFile.new()
 	if cfg.load(_file(path)) != OK:
-		return planet_angles
-
-	if cfg.has_section("planets"):
-		var planets_section = cfg.get_section_keys("planets")
-		if planets_section:
-			for planet_key in planets_section:
-				var angle = float(cfg.get_value("planets", planet_key, 0.0))
-				planet_angles[planet_key] = angle
-
-	return planet_angles
+		return Calendar.FIRST_DAY
+	return maxi(Calendar.FIRST_DAY, int(cfg.get_value(CALENDAR_SECTION, CALENDAR_DAY_KEY, Calendar.FIRST_DAY)))
 
 ## Load spawn position from save file
 ## Returns Vector2.ZERO if no save file or no spawn position saved
@@ -445,18 +429,3 @@ static func _find_dockable_in_node(root: Node, path_parts: Array) -> Node2D:
 static func save_exists() -> bool:
 	var cfg := ConfigFile.new()
 	return cfg.load(Playtest.save_path()) == OK
-
-## Restore planet orbital angles from saved data
-## Should be called after planets are generated
-static func restore_planet_angles(tree: SceneTree, path: String = "") -> void:
-	var planet_angles = load_planet_angles(path)
-	if planet_angles.is_empty():
-		return
-
-	var planets = tree.get_nodes_in_group("planets")
-	for planet_node in planets:
-		if planet_node is Planet:
-			var planet = planet_node as Planet
-			var planet_key = _get_planet_key(planet)
-			if planet_key != "" and planet_angles.has(planet_key):
-				planet.orbital_angle = planet_angles[planet_key]

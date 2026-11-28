@@ -1,6 +1,6 @@
 # Touchdown and liftoff on plain ground over Rook's ore seam. Hard landings bounce and hurt,
 # sideways contact doesn't land, a throttled descent touches down; the landed ship
-# rides the orbit without burning fuel, and thrust releases it to fly off under its own
+# sits locked to the ground without burning fuel, and thrust releases it to fly off under its own
 # engines - no fee, just the thruster fuel the climb takes.
 # Run: tools/play.sh playtests/landing.play   (frames land in .playtest/landing_*.png)
 
@@ -67,7 +67,7 @@ eval pt.set_meta("landed_pos", ship.global_position)
 eval pt.set_meta("landed_offset", ship.global_position - pt.planet("Rook").global_position)
 wait 3
 assert ship.drive.fuel == pt.get_meta("landed_fuel") "no fuel burns while landed"
-assert ship.global_position.distance_to(pt.get_meta("landed_pos")) > 20 "rides the orbit"
+assert ship.global_position.distance_to(pt.get_meta("landed_pos")) < 1 "holds still: nothing orbits in flight"
 assert (ship.global_position - pt.planet("Rook").global_position).distance_to(pt.get_meta("landed_offset")) < 1 "locked to the planet"
 assert pt.altitude("Rook") < 16 "sits on the surface"
 assert ship.camera.zoom.x > 1.4 "landed zoom"
