@@ -160,6 +160,20 @@ func test_a_station_with_its_dock_arm_out_holds_still_in_flight() -> void:
 	station.free()
 
 
+## The Sun orbits nothing, but every planet hangs off it: it is held still like the rest,
+## so a body shoved into it can't carry the system off.
+func test_the_sun_is_held_still_against_a_shove() -> void:
+	var sun := _sun()
+	var planet := _body(sun, "Veld", 10000.0, 8, 0.5)
+	await get_tree().process_frame
+	assert_bool(sun.freeze).is_true()
+	sun.apply_central_impulse(Vector2(1.0e9, 0.0))
+	for i in 10:
+		await get_tree().physics_frame
+	assert_vector(sun.global_position).is_equal(Vector2.ZERO)
+	assert_vector(planet.global_position).is_equal(planet._orbital_motion.position_on(Calendar.day))
+
+
 func test_ending_the_day_counts_on_places_every_body_and_announces_it() -> void:
 	EventBus.day_started.connect(_on_day_started)
 	var sun := _sun()

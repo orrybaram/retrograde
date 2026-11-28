@@ -133,10 +133,12 @@ func initialize(body: Node2D = null, start_angle: float = NAN) -> void:
 ## An orbiting rigid body is frozen (static): only `place_for_day` moves it. While orbits
 ## ran every frame they put back whatever the physics had shoved, so nothing showed; held
 ## still all day, a body the solver can move drifts off - SR-7, pushed out of its own dock
-## arm's boom collision, slid away from the pad and the Cradle at ~80 px/s.
+## arm's boom collision, slid away from the pad and the Cradle at ~80 px/s. A body that
+## doesn't orbit (the Sun) is held too: it parents every planet, so a ram that set it
+## drifting would carry the whole system off.
 func _hold_body() -> void:
 	var body := get_orbital_parent() as RigidBody2D
-	if body == null or not enable_orbiting:
+	if body == null:
 		return
 	body.freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
 	body.freeze = true

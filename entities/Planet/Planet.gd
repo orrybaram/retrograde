@@ -231,7 +231,12 @@ func _ready() -> void:
 		# Update orbit visual if it exists
 		if orbit_visual:
 			orbit_visual.show_orbit = show_orbit_path
-	
+	else:
+		# The root body (the Sun) orbits nothing but parents every planet: held still, so a
+		# ram can't set it - and the whole system with it - drifting.
+		freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
+		freeze = true
+
 	_spawn_ore()
 	# A Sweep ring is stopped by the ground (the collision core: a gas giant's is smaller)
 	var core := get_node_or_null("CollisionShape2D") as CollisionShape2D
