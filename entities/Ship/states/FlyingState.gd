@@ -158,7 +158,7 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# never burns fuel. Ship nose is +X, so its right side is +Y.
 	var strafe := strafe_axis(ship)
 	if strafe != 0.0:
-		var side := Vector2(0.0, strafe).rotated(ship.rotation) * ship.thrust_power * STRAFE_POWER
+		var side := Vector2(0.0, strafe).rotated(ship.rotation) * ship.effective_thrust() * STRAFE_POWER
 		state.linear_velocity = _held(state.linear_velocity, side * state.inverse_mass * state.step)
 
 	if _coupled and is_instance_valid(_coupled):
@@ -187,7 +187,7 @@ static func turned_spin(spin: float, turn: float, turn_speed: float, ratio: floa
 ## can take away. One helper for both directions, so forward and reverse cannot drift apart.
 ## Ordinary thrust is held to `ship.cruise_speed` (see cruise_velocity); the boost is not.
 func _apply_thrust(state: PhysicsDirectBodyState2D, local_direction: Vector2) -> void:
-	var force := local_direction.rotated(ship.rotation) * ship.thrust_power
+	var force := local_direction.rotated(ship.rotation) * ship.effective_thrust()
 	if not ControlLock.is_capped() and ship.drive.try_burn(state.step):
 		state.apply_central_force(force * ship.boost_power_multiplier)
 		return

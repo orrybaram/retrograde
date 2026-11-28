@@ -79,8 +79,23 @@ var _rings: Array[SonarRing] = []
 const RINGS_Z := 2
 var _ring_layer: Node2D
 
+## An exhausted pilot's sonar flickers (Ship sets this from ShiftClock): the charge glow and
+## the rings drop in and out of sight. Only the picture: a ring still goes as far and
+## finds what it finds. Rolled on its own RNG, never RNG.rng.
+var flicker := false:
+	set(value):
+		flicker = value
+		if not flicker:
+			modulate.a = 1.0
+## How often the flicker picks a new brightness, and how often (0..1) it drops out entirely.
+const FLICKER_STEP := 0.06
+const FLICKER_DROPOUT := 0.3
+var _flicker_left := 0.0
+var _flicker_rng := RandomNumberGenerator.new()
+
 func _ready() -> void:
 	z_index = -1
+	_flicker_rng.randomize()
 	_ring_layer = Node2D.new()
 	_ring_layer.name = "Rings"
 	_ring_layer.z_as_relative = false
@@ -89,6 +104,8 @@ func _ready() -> void:
 	add_child(_ring_layer)
 
 func _process(delta: float) -> void:
+	if flicker:
+		_flicker_step(delta)
 	if charging:
 		_held += delta
 		queue_redraw()
@@ -110,6 +127,13 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if _ring_layer:
 		_ring_layer.queue_redraw()
+
+func _flicker_step(delta: float) -> void:
+	_flicker_left -= delta
+	if _flicker_left > 0.0:
+		return
+	_flicker_left = FLICKER_STEP * _flicker_rng.randf_range(0.5, 2.0)
+	modulate.a = 0.0 if _flicker_rng.randf() < FLICKER_DROPOUT else _flicker_rng.randf_range(0.35, 1.0)
 
 ## Every SonarSurface taking part, brought up to date with where things are now.
 static func active_surfaces(tree: SceneTree) -> Array[SonarSurface]:

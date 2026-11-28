@@ -359,6 +359,34 @@ func test_a_save_from_before_days_resumes_on_day_one() -> void:
 	assert_array(_events).contains_exactly(
 		["cover", "planets_restored", "uncover", "live", "ship_respawned", "save"])
 
+## The clone that comes up after a loss starts its shift full, however tired the last one was.
+func test_a_relaunch_comes_up_on_a_full_shift() -> void:
+	_berth()
+	_gs.shift.empty()
+	_destroy()
+	var session := _session()
+	await session.run(session.relaunch())
+	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
+	assert_bool(_gs.shift.is_exhausted()).is_false()
+
+## A load brings the shift back exactly, and a save from before the shift is a full one.
+func test_a_resume_brings_the_shift_back_and_an_old_save_is_a_full_shift() -> void:
+	_berth()
+	_gs.shift.restore(345.0)
+	_save_and_forget()
+	_gs.shift.refill()
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_float(_gs.shift.left).is_equal_approx(345.0, 0.001)
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
+	cfg.erase_section(Save.SHIFT_SECTION)
+	cfg.save(SAVE_PATH)
+	_gs.shift.empty()
+	var again := _session()
+	await again.run(again.resume(SAVE_PATH))
+	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
+
 func test_a_new_game_starts_on_day_one() -> void:
 	Calendar.restore(30)
 	var session := _session()

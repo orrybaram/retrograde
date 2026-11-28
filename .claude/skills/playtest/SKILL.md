@@ -144,6 +144,8 @@ Planet helpers: `pt.planet(name)`, `pt.park_near_planet(name, dist, [angle_deg])
 
 `playtests/rest.play` rests at SR-7's port and in Veld's Gate: the dark comes down, `DAY NNN` types out (`get_tree().get_first_node_in_group("day_beat")`: `is_showing()`, `text()`), the day goes up by one, the dock has moved on its orbit and the ship is still in its berth at the same offset; the day survives a reload, and `Calendar.set_day` (the dev panel's DAY rows) carries a docked ship too. Wait for the rest to finish with `wait_until not main.get_node("FadeLayer/FadeRect").visible`.
 
+`playtests/shift.play` checks the pilot's shift (`gs.shift`, a ShiftClock: `left`, `level()` 0 OK / 1 LOW / 2 EMPTY, `is_exhausted()`, `set_left(s)`, `empty()`): it holds docked and drains in flight, SHFT goes orange below 30% with a log line and UNIT-7's call, and at empty `ship.effective_thrust()` halves, `ship.sonar.flicker` is on and REST blinks (`pt.node("hud").shift_gauge.shows_rest()`); a REST at the port fills it and the day goes up (`pt.node("hud").day_label.text`). Docking opens the port menu by itself, so after `pt.redock()` wait for it rather than pressing `action`, and let UNIT-7's call finish first: a line on air takes ENTER (`.playtest/shift_*.png`).
+
 `playtests/regrow.play` empties Rook's seam (dim hexes, `SEAM SPENT` prompt, the key does nothing), checks the days left survive a redock + reload, then starts the days (`eval get_node("/root/Calendar").end_day()`; `gs.tick_ore_regrowth(days)` skips ahead without a day) and works it again (`.playtest/regrow_*.png`). `pt.ore("Rook").is_spent()`, `.regrow_left()`.
 
 ## Recording a video

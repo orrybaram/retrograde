@@ -531,6 +531,23 @@ func _progress_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_value_row(
+		"SHIFT",
+		"The pilot's shift: arrows take or give back a tenth, ENTER refills it.",
+		func() -> String: return "%d / %d s" % [roundi(gs.shift.left), roundi(ShiftClock.LENGTH)],
+		func(direction: int) -> void:
+			if direction == 0:
+				gs.shift.refill()
+			else:
+				gs.shift.set_left(gs.shift.left + direction * ShiftClock.LENGTH * GAUGE_STEP)
+	))
+
+	rows.append(_action_row(
+		"EMPTY SHIFT",
+		"Runs the pilot's shift out: exhausted (sluggish thrust, flickering sonar) until a rest.",
+		func() -> void: gs.shift.empty()
+	))
+
+	rows.append(_value_row(
 		"DEATHS",
 		"The death counter. Nothing shows it, but the save carries it.",
 		func() -> String: return str(gs.death_count),

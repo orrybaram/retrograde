@@ -3,7 +3,7 @@ class_name Save
 
 ## Static save/load helpers using ConfigFile (user://save.cfg).
 ## Serializes GameState (Stores, death count), Ship stats (fuel, hull, cargo),
-## InventoryManager contents, the day (Calendar), dug-out ore seams (days until they
+## InventoryManager contents, the day (Calendar) and the pilot's shift (ShiftClock), dug-out ore seams (days until they
 ## refill), the Progress ledger (every Record, see Progress.FileStore for where each kind
 ## goes), which radio tips were seen, what waits in SR-7's Cradle, the ship's log, and every piece of
 ## Freight, where it is (a load clamped to the ship puts the ship back in flight with it on
@@ -18,6 +18,9 @@ const ENCOUNTER_CLAIMED_KEY := "claimed"
 ## ignored, and such a save loads on day one.
 const CALENDAR_SECTION := "calendar"
 const CALENDAR_DAY_KEY := "day"
+## Seconds of the pilot's shift left (ShiftClock). A save without it loads a full shift.
+const SHIFT_SECTION := "shift"
+const SHIFT_LEFT_KEY := "left"
 const ORE_SECTION := "ore"
 ## ore_id -> days until the seam refills.
 const ORE_REGROW_KEY := "regrow_days"
@@ -71,6 +74,7 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 
 	# The day is where every body is: each orbit is a function of it (OrbitalMotion)
 	cfg.set_value(CALENDAR_SECTION, CALENDAR_DAY_KEY, Calendar.day)
+	cfg.set_value(SHIFT_SECTION, SHIFT_LEFT_KEY, gs.shift.left)
 
 	cfg.set_value(RADIO_SECTION, RADIO_SEEN_KEY, RobotRadio.seen_ids())
 	cfg.set_value(ORE_SECTION, ORE_REGROW_KEY, gs.spent_ore.duplicate())
@@ -238,6 +242,8 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 	gs.cradled = load_cradled(path)
 	gs.ship_log = ShipLog.from_array(cfg.get_value(SHIP_LOG_SECTION, SHIP_LOG_ENTRIES_KEY, []))
 	gs.mission_time = float(cfg.get_value(SHIP_LOG_SECTION, SHIP_LOG_TIME_KEY, 0.0))
+	# Quietly: a pilot saved tired is not a fresh warning. An old save is a full shift.
+	gs.shift.restore(float(cfg.get_value(SHIFT_SECTION, SHIFT_LEFT_KEY, ShiftClock.LENGTH)))
 	RobotRadio.guide_awake = gs.progress.flagged(Progress.CORE_STARTED)
 	
 	# Load inventory into InventoryManager

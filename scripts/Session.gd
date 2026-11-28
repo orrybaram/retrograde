@@ -173,7 +173,7 @@ func resume(path := "") -> Launch:
 ## home, on the next day: the bodies are placed for it and the rings refill as any day
 ## does (Calendar.end_day), before the ship is placed at its dock's new position. Nothing
 ## else is rebuilt: wreck gems stay where the ship went. The clone keeps its fitted spec
-## and Stores; the hold is gone.
+## and Stores; the hold is gone, and it starts a full shift.
 func relaunch() -> Launch:
 	var launch := Launch.new()
 	launch.boots = StationPower.is_powered(_gs)
@@ -183,6 +183,7 @@ func relaunch() -> Launch:
 		Gem.clear_all(true)
 		if _gs:
 			_gs.clear_cargo()
+			_gs.shift.refill()  # the new clone comes up rested
 	launch.restore_world = func() -> void:
 		Calendar.end_day()
 	launch.place_ship = func() -> void:

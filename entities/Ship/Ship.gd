@@ -254,7 +254,10 @@ func _physics_process(dt: float) -> void:
 	# The flight states tick the Drive themselves, straight after sampling the stick
 	if not _in_flight():
 		drive.rest()
+	if gs and _drains_shift():
+		gs.shift.drain(dt)
 	if sonar:
+		sonar.flicker = is_exhausted()
 		_drive_sonar()
 		resonance.tick(dt, sonar.charging, Resonance.available_for(self))
 
@@ -306,6 +309,28 @@ func tick_drive(dt: float) -> void:
 func _in_flight() -> bool:
 	var current := state_machine.current_state if state_machine else null
 	return current is FlyingState or current is HarvestingState
+
+## Whether this flight step costs the pilot shift (ShiftClock): in flight (FlyingState,
+## CarryingState, HarvestingState) with the game being played and no menu over it. Docked,
+## landed on a planet, resting or in a Gate transit (both run in the berth), gone, paused
+## (the physics step doesn't run) or with the dev panel up (it pauses) it holds.
+func _drains_shift() -> bool:
+	if not _in_flight():
+		return false
+	var main := get_tree().get_first_node_in_group("main")
+	if main and main.has_method("is_playing") and not main.is_playing():
+		return false
+	var flying := state_machine.states.get("FlyingState") as FlyingState
+	return flying == null or not flying._is_ui_blocking_input()
+
+## The pilot ran their shift out: sluggish, flickering, never hurt.
+func is_exhausted() -> bool:
+	return gs != null and gs.shift.is_exhausted()
+
+## The engines' push, px/s² per unit mass: `thrust_power`, cut back while the pilot is
+## exhausted. Every thrust the flight states apply (main engine, boost, side jets) scales by it.
+func effective_thrust() -> float:
+	return thrust_power * (ShiftClock.EXHAUSTED_THRUST if is_exhausted() else 1.0)
 
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# Delegate to current state

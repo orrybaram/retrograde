@@ -30,6 +30,9 @@ const MSG_CARGO_BAY_FITTED := preload("res://entities/Robot/radio/messages/cargo
 const MSG_FIRST_TRANSIT := preload("res://entities/Robot/radio/messages/first_transit.tres")
 const MSG_SHIP_DESTROYED := preload("res://entities/Robot/radio/messages/ship_destroyed.tres")
 const MSG_VOID_CONSUMED := preload("res://entities/Robot/radio/messages/void_consumed.tres")
+## The pilot's shift running low, then out (ShiftClock). Each time, not once: every day has one.
+const MSG_SHIFT_LOW := preload("res://entities/Robot/radio/messages/shift_low.tres")
+const MSG_SHIFT_EMPTY := preload("res://entities/Robot/radio/messages/shift_empty.tres")
 
 var queue := RadioQueue.new()
 ## Save file the show-once flags are written into. Empty keeps them in memory only, so a
@@ -56,6 +59,7 @@ func _ready() -> void:
 	# Hull comes off the bus, not off _bind_ship: it has to be heard on whichever ship
 	# is flying, including one that respawned before the binding caught up.
 	EventBus.ship_hull_changed.connect(check_hull)
+	EventBus.shift_level_changed.connect(check_shift)
 
 ## Queues a conversation. Show-once conversations already seen are dropped, and so is
 ## everything while UNIT-7 is still off.
@@ -239,6 +243,17 @@ func check_hull(hull: float, max_hull: float) -> void:
 			request(MSG_LOW_HULL)
 		_:
 			pass
+
+## The shift stepped down in flight: LOW warns to go and rest, EMPTY says the pilot is
+## exhausted. A refill (back to OK) says nothing. Level values are ShiftClock.Level's.
+func check_shift(level: int) -> void:
+	if not guide_awake:
+		return
+	match level:
+		ShiftClock.Level.LOW:
+			request(MSG_SHIFT_LOW)
+		ShiftClock.Level.EMPTY:
+			request(MSG_SHIFT_EMPTY)
 
 func check_cargo(weight: float, max_weight: float) -> void:
 	if guide_awake and max_weight > 0.0 and weight >= max_weight:

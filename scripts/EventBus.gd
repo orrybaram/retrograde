@@ -86,6 +86,10 @@ signal day_started(day: int)
 ## every orbit has already been placed for it, and a docked or landed ship carried with
 ## its dock (Ship.ride_day). A load or a new game restores the count without this.
 
+signal shift_level_changed(level: int)
+## The pilot's shift stepped to ShiftClock.Level `level` in flight (LOW, EMPTY) or back to
+## OK on a refill (GameState). The radio warns on the way down. A load says nothing.
+
 var _harvestable_nodes: Dictionary = {}  # Track ScrapNodes that can be harvested
 var _registered_nodes: Dictionary = {}  # Track registered ScrapNodes and their callables
 

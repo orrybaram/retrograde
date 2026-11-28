@@ -10,7 +10,8 @@ class_name HudGlitch
 ## longer and longer cuts. The radio panel is left alone on purpose — the robot is
 ## the one voice still telling you what to do.
 ##
-## Three things drive it, and the loudest one wins:
+## Three things drive it, and the loudest one wins (an exhausted pilot's nods land as
+## small hits):
 ## - The Void, swelling with every step deeper, until the panel doesn't come back.
 ## - A hit on the hull, a hard spike that decays in a fraction of a second. The
 ##   instruments take the blow with the ship, then steady up.
@@ -40,6 +41,12 @@ const BLACKOUT := 0.88
 const HIT_SEVERITY := 0.62
 const HIT_DECAY := 3.2  # severity per second
 
+## An exhausted pilot (ShiftClock) nods off at the dashboard: every NOD_GAP seconds or so it
+## takes a kick like a light hit, and steadies again. Never enough to black it out.
+const NOD_STRENGTH := 0.5
+const NOD_GAP_MIN := 3.0
+const NOD_GAP_MAX := 7.0
+
 var hud: Control = null
 var dashboard: Control = null
 
@@ -56,6 +63,7 @@ var _blink_left := 0.0  ## seconds remaining in the Titan's own interruption
 var _blinking := false  ## one was running last frame, so its mess needs clearing up
 var _next_blink := 0.0  ## seconds until the next one
 var _hit := 0.0       ## the decaying kick from the last hull hit
+var _next_nod := 0.0  ## seconds until an exhausted pilot's next nod
 var _acute := false   ## something is wrong right now, as opposed to always
 var _gs: GameState = null
 var _rng := RandomNumberGenerator.new()
@@ -89,9 +97,30 @@ func baseline() -> float:
 	return TitanInfluence.baseline_glitch(_influence())
 
 func _influence() -> int:
+	var gs := _game_state()
+	return gs.titan_influence() if gs else 0
+
+func _game_state() -> GameState:
 	if not is_instance_valid(_gs):
 		_gs = get_tree().get_first_node_in_group("game_state") as GameState
-	return _gs.titan_influence() if _gs else 0
+	return _gs
+
+## Whether the pilot has run their shift out.
+func pilot_exhausted() -> bool:
+	var gs := _game_state()
+	return gs != null and gs.shift.is_exhausted()
+
+## While the pilot is exhausted the dashboard nods: a kick, then another a few seconds on.
+## The first comes soon after the shift runs out.
+func _advance_nods(delta: float) -> void:
+	if not pilot_exhausted():
+		_next_nod = NOD_GAP_MIN * 0.5
+		return
+	_next_nod -= delta
+	if _next_nod > 0.0:
+		return
+	hit(NOD_STRENGTH)
+	_next_nod = _rng.randf_range(NOD_GAP_MIN, NOD_GAP_MAX)
 
 func _process(delta: float) -> void:
 	_bind()
@@ -99,6 +128,7 @@ func _process(delta: float) -> void:
 		return
 
 	_hit = maxf(_hit - HIT_DECAY * delta, 0.0)
+	_advance_nods(delta)
 	var acute := maxf(VoidZone.shroud, _hit) > 0.001
 	var sev := severity()
 

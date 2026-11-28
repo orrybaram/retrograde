@@ -1,0 +1,102 @@
+# The pilot's shift (#198): it drains in flight and holds docked; SHFT sits over the minimap
+# dial (mustard, orange below 30%, rust with a blinking REST at empty) and DAY NNN in the
+# top-left corner. Run out, the pilot is exhausted: thrust is cut, the sonar flickers and
+# the dashboard nods. Docking and resting fills it again and the day goes up.
+# Run: tools/play.sh playtests/shift.play   (frames land in .playtest/shift_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
+eval pt.skip_opening()
+# UNIT-7 is off until the core's cold start: wake it so the shift warnings are heard
+eval get_tree().root.get_node("RobotRadio").set("guide_awake", true)
+wait_until pt.state_name() == "LandedState" 5
+wait 0.5
+
+# (the opening adrift is flight, so it has already cost a second or two)
+assert gs.shift.left > 1190.0 "a new game starts on a full shift"
+assert pt.node("hud").day_label.text == "DAY 001" "the HUD reads day one"
+assert pt.node("hud").shift_gauge.level == 0 "SHFT is mustard"
+
+# --- Docked, it holds ----------------------------------------------------------------
+eval pt.remember("left", gs.shift.left)
+wait 2.0
+assert gs.shift.left == pt.recall("left") "docked, the shift holds"
+
+# --- In flight, it drains -------------------------------------------------------------
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press down
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.4
+wait_until pt.state_name() == "FlyingState" 3
+eval pt.remember("left", gs.shift.left)
+wait 3.0
+assert gs.shift.left < pt.recall("left") - 2.0 "flying drains the shift"
+assert gs.shift.left > pt.recall("left") - 4.0 "no faster than time passes"
+eval pt.remember("thrust", ship.effective_thrust())
+assert pt.recall("thrust") == ship.thrust_power "rested, full thrust"
+screenshot shift_1_normal
+
+# --- Low: orange, and a warning -------------------------------------------------------
+eval gs.shift.set_left(300.0)
+wait 0.5
+assert pt.node("hud").shift_gauge.level == 1 "below 30% SHFT goes orange"
+assert gs.ship_log.entries.back()["name"] == "SHIFT" "the log warns the shift is low"
+assert get_tree().root.get_node("RobotRadio").queue.current != null "UNIT-7 warns too"
+wait 1.0
+screenshot shift_2_low
+
+# --- Empty: exhausted ----------------------------------------------------------------
+eval gs.shift.empty()
+wait 0.3
+assert gs.shift.is_exhausted() "the shift ran out"
+assert ship.effective_thrust() < pt.recall("thrust") * 0.6 "exhausted, the thrust is cut"
+assert ship.sonar.flicker "the sonar flickers"
+assert pt.node("hud").shift_gauge.shows_rest() "REST is up beside a rust SHFT"
+assert pt.node("hud").shift_gauge.level == 2 "SHFT is rust"
+log exhausted thrust
+eval ship.effective_thrust()
+# A ping, to see it flicker
+hold action 0.4
+burst shift_3_empty 6 0.15
+wait 6.0
+assert not ship.is_gone() "exhaustion never kills"
+assert ship.hull_strength == ship.max_hull "nor hurts"
+
+# --- Dock and rest: a new day, a full shift -------------------------------------------
+# UNIT-7's call takes ENTER while it is on air: let it finish first
+wait_until not get_tree().root.get_node("RobotRadio").queue.is_active() 20
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait 0.5
+eval pt.remember("day", get_node("/root/Calendar").day)
+eval pt.remember("left", gs.shift.left)
+wait 1.0
+assert gs.shift.left == pt.recall("left") "docked, an empty shift stays empty"
+# Docking opens the port's menu by itself; REST is its last row
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+assert pt.node("spaceport_dialogue")._menu_items.back()["label"] == "REST" "REST is on the menu"
+press up
+press enter
+wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
+wait_until not main.get_node("FadeLayer/FadeRect").visible 8
+assert get_node("/root/Calendar").day == pt.recall("day") + 1 "the rest ended the day"
+assert gs.shift.left == 1200.0 "the rest filled the shift"
+assert not gs.shift.is_exhausted() "rested"
+assert ship.effective_thrust() == pt.recall("thrust") "full thrust again"
+assert not ship.sonar.flicker "the sonar is steady"
+assert not pt.node("hud").shift_gauge.shows_rest() "REST is gone"
+assert pt.node("hud").day_label.text == "DAY %03d" % (pt.recall("day") + 1) "the HUD reads the new day"
+wait 0.5
+screenshot shift_4_rested
+
+# The rest was saved with the shift
+reload
+wait_until main.current_game_state == 1 10
+assert gs.shift.left == 1200.0 "a reload keeps the full shift"
+assert pt.node("hud").day_label.text == "DAY %03d" % (pt.recall("day") + 1) "and the day"
+state
