@@ -272,6 +272,16 @@ func test_the_home_system_lays_out_the_same_on_the_same_day_across_fresh_loads()
 	assert_int(moved).is_greater(0)
 
 
+## A new game opens on day 1 with SR-7 off Rook's left side (west of the moon, level with it).
+func test_sr7_starts_day_one_to_the_left_of_rook() -> void:
+	var layout := await _layout_on(1)
+	var rook: Vector2 = layout["Sun/Veld/Rook"]
+	var station: Vector2 = layout["Sun/Veld/Rook/SpaceStation"]
+	var off := station - rook
+	assert_float(off.x).is_less(-5000.0)
+	assert_float(absf(off.y)).is_less(1.0)
+
+
 ## Every orbiting body in a freshly loaded HomeSystem, by path, on `day`.
 func _layout_on(day: int) -> Dictionary:
 	Calendar.restore(day)

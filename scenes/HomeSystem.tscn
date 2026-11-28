@@ -154,7 +154,7 @@ density_gradient = 1.814
 position = Vector2(3165, 0)
 orbital_distance = 6000.0
 period_days = 3
-initial_angle_degrees = 180.0
+initial_angle_degrees = 60.0
 
 [node name="Gate" parent="Sun/Veld" unique_id=200000011 instance=ExtResource("3_gate")]
 position = Vector2(-10800, 0)
