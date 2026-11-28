@@ -54,6 +54,8 @@ extends Node
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.caption(text) (on-screen caption for recorded videos),
+##       pt.snapshot_bodies() (every planet, moon, station, port, Gate, resource node and encounter
+##       contact's position), pt.bodies_moved_since(snap) ({count, kinds, moved, missing, sample}),
 ##       pt.engine_errors() (every engine or script ERROR since the driver started, as text: a
 ##       scenario can assert it is empty, so an error fails the run instead of only printing))
 ## and this node as `self`, so get_tree() etc. also work.
@@ -773,6 +775,47 @@ func remember(key: String, value: Variant) -> Variant:
 
 func recall(key: String, fallback: Variant = null) -> Variant:
 	return notes.get(key, fallback)
+
+## Where every fixed thing in the world is right now, `kind:id -> global_position`: planets,
+## moons, stations, ports, Gates, resource nodes (ring and deep space) and the encounter
+## field's contacts. Compare a later world with bodies_moved_since.
+func snapshot_bodies() -> Dictionary:
+	var out := {}
+	for p in get_tree().get_nodes_in_group("planets"):
+		var parent := (p as Node).get_parent() as Planet
+		var moon := parent != null and parent.planet_type != Planet.PlanetType.SUN
+		out["%s:%d" % ["moon" if moon else "planet", p.get_instance_id()]] = (p as Node2D).global_position
+	for group in ["space_stations", "space_ports", "gates", "resource_nodes"]:
+		for n in get_tree().get_nodes_in_group(group):
+			if n is Node2D:
+				out["%s:%d" % [group, n.get_instance_id()]] = (n as Node2D).global_position
+	var field := EncounterField.get_instance(get_tree())
+	if field:
+		for c in field.contacts_in_range(Vector2.ZERO, INF):
+			out["contact:%d" % c.get_instance_id()] = c.position()
+	return out
+
+## How a snapshot_bodies() has held up: `count` bodies in it, `kinds` (count per kind),
+## `moved` (now more than 0.01 px from where they were), `missing` (gone from the world) and
+## a few of the offenders' keys in `sample`.
+func bodies_moved_since(snap: Dictionary) -> Dictionary:
+	var now := snapshot_bodies()
+	var kinds := {}
+	var moved := 0
+	var missing := 0
+	var sample: Array[String] = []
+	for key: String in snap:
+		var kind := key.get_slice(":", 0)
+		kinds[kind] = int(kinds.get(kind, 0)) + 1
+		if not now.has(key):
+			missing += 1
+		elif (now[key] as Vector2).distance_to(snap[key]) > 0.01:
+			moved += 1
+		else:
+			continue
+		if sample.size() < 8:
+			sample.append(key)
+	return {"count": snap.size(), "kinds": kinds, "moved": moved, "missing": missing, "sample": sample}
 
 func warp_to(pos: Vector2) -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Ship

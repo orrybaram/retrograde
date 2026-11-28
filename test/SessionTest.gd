@@ -359,6 +359,74 @@ func test_a_save_from_before_days_resumes_on_day_one() -> void:
 	assert_array(_events).contains_exactly(
 		["cover", "planets_restored", "uncover", "live", "ship_respawned", "save"])
 
+## A real save written before days (main at 19c6b6b): per-planet angles under [planets], the
+## encounter rings' `elapsed` clock, no [calendar] and no shift. Resumed into the real home
+## system it comes up on day one with a full shift, every orbit where day one puts it, and
+## nothing logged as an error on the way.
+const PRE_DAYS_SAVE := "res://test/fixtures/pre_days_save.cfg"
+const HOME_SYSTEM := "res://scenes/HomeSystem.tscn"
+
+## Every error and warning logged while it is installed.
+class ErrorCollector extends Logger:
+	var errors: Array[String] = []
+	var _lock := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		_lock.lock()
+		errors.append("%d %s:%d %s: %s %s" % [error_type, file, line, function, code, rationale])
+		_lock.unlock()
+
+func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() -> void:
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(PRE_DAYS_SAVE)).is_equal(OK)
+	assert_bool(cfg.has_section("planets")).is_true()
+	assert_bool(cfg.has_section_key("encounters", "elapsed")).is_true()
+	assert_bool(cfg.has_section(Save.CALENDAR_SECTION)).is_false()
+	assert_bool(cfg.has_section(Save.SHIFT_SECTION)).is_false()
+	assert_int(cfg.save(SAVE_PATH)).is_equal(OK)
+	# Start somewhere else, so landing on day one is the load's doing
+	Calendar.restore(9)
+	_gs.shift.empty()
+	# The rings spawn under the top Node2D (Main, in the game): under the suite there is none
+	remove_child(_world)
+	get_tree().root.add_child(_world)
+	var system := (load(HOME_SYSTEM) as PackedScene).instantiate() as Node2D
+	_world.add_child(system)
+	await get_tree().process_frame  # the geosync Gate locks a frame late
+
+	var collector := ErrorCollector.new()
+	OS.add_logger(collector)
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	await get_tree().process_frame
+	OS.remove_logger(collector)
+
+	assert_array(collector.errors).is_empty()
+	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
+	assert_int(Calendar.FIRST_DAY).is_equal(1)
+	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
+	assert_float(ShiftClock.LENGTH).is_equal(1200.0)
+	assert_bool(_gs.shift.is_exhausted()).is_false()
+	var placed := 0
+	for orbit in get_tree().get_nodes_in_group(Calendar.ORBIT_GROUP):
+		var motion := orbit as OrbitalMotion
+		var body := motion.get_parent() as Node2D if motion else null
+		if not body or not system.is_ancestor_of(body) or not motion.initialized:
+			continue
+		assert_vector(body.global_position).override_failure_message(
+			"%s is off day one" % system.get_path_to(body)) \
+			.is_equal_approx(motion.position_on(1), Vector2(0.01, 0.01))
+		placed += 1
+	assert_int(placed).is_greater(10)
+	# And what it saves back is the day-model save: a day, no angles, no ring clock
+	var saved := ConfigFile.new()
+	assert_int(saved.load(SAVE_PATH)).is_equal(OK)
+	assert_int(Save.load_day(SAVE_PATH)).is_equal(1)
+	assert_bool(saved.has_section("planets")).is_false()
+	assert_bool(saved.has_section_key("encounters", "elapsed")).is_false()
+	system.free()
+
 ## The clone that comes up after a loss starts its shift full, however tired the last one was.
 func test_a_relaunch_comes_up_on_a_full_shift() -> void:
 	_berth()
