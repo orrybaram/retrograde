@@ -1051,6 +1051,71 @@ func clear_around(keep: Node2D, radius := 500.0) -> int:
 				cleared += 1
 	return cleared
 
+## The live nodes of `planet_name`'s debris ring (OrbitalRingSpawner).
+func ring_nodes(planet_name: String) -> Array:
+	var p := planet(planet_name)
+	if not p:
+		return []
+	for child in p.get_children():
+		if child is OrbitalRingSpawner:
+			return (child as OrbitalRingSpawner).nodes()
+	return []
+
+## Where every node of a ring is now, `instance id -> global_position` (see ring_moved).
+func ring_snapshot(planet_name: String) -> Dictionary:
+	var out := {}
+	for n in ring_nodes(planet_name):
+		out[n.get_instance_id()] = (n as Node2D).global_position
+	return out
+
+## How many of a ring_snapshot's nodes are now more than `px` from where they were.
+func ring_moved(planet_name: String, snap: Dictionary, px := 1.0) -> int:
+	var moved := 0
+	for n in ring_nodes(planet_name):
+		var id: int = n.get_instance_id()
+		if snap.has(id) and (n as Node2D).global_position.distance_to(snap[id]) > px:
+			moved += 1
+	return moved
+
+## The ring node nearest the point `dist` px from the planet's centre at `angle_deg`.
+func ring_node_at(planet_name: String, dist: float, angle_deg: float) -> OrbitalNode:
+	var p := planet(planet_name)
+	if not p:
+		return null
+	var at := p.global_position + Vector2.from_angle(deg_to_rad(angle_deg)) * dist
+	var best: OrbitalNode = null
+	for n in ring_nodes(planet_name):
+		if best == null or (n as Node2D).global_position.distance_to(at) < best.global_position.distance_to(at):
+			best = n
+	return best
+
+## The middle of a ring piece's collision outline (its origin can sit off the shape).
+func piece_centre(node: OrbitalNode) -> Vector2:
+	if not node:
+		return Vector2.ZERO
+	var sum := Vector2.ZERO
+	var count := 0
+	for pair in node._body_shapes:
+		var xform := node.global_transform * (pair[1] as Transform2D)
+		for point in (pair[0] as CollisionPolygon2D).polygon:
+			sum += xform * point
+			count += 1
+	return sum / count if count > 0 else node.global_position
+
+## Put the flying ship `dist` px short of `target` (a point), nose on it, closing at
+## `speed` px/s, coming from `from_dir` (a unit vector from the target back to the ship).
+func stage_ram(target: Vector2, dist: float, speed: float, from_dir := Vector2.LEFT) -> void:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if not ship:
+		return
+	var dir := -from_dir.normalized()
+	var start := target - dir * dist
+	var rid := ship.get_rid()
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(dir.angle(), start))
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, dir * speed)
+	ship.global_transform = Transform2D(dir.angle(), start)
+	ship.linear_velocity = dir * speed
+
 func stage_freight(gap := 6.0) -> Freight:
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	return Freight.spawn_ahead_of(ship, gap)

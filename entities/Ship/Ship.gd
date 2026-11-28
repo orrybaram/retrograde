@@ -154,6 +154,7 @@ func _ready() -> void:
 	z_index = 2  # over planets, stations and landing pads it sits on
 	contact_monitor = true
 	max_contacts_reported = 4
+	PieceBody.let_bump(self)  # ring pieces are real bodies the ship knocks about
 	can_sleep = false  # keep body awake while testing input; turn back on later if you like
 	# Try to get GameState, with fallback
 	gs = get_tree().get_first_node_in_group("game_state")

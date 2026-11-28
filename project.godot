@@ -48,6 +48,11 @@ enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
 
 theme/custom_font="uid://bcxox7kvpv6rh"
 
+[layer_names]
+
+2d_physics/layer_9="pieces"
+2d_physics/layer_10="ship"
+
 [physics]
 
 2d/default_linear_damp=0.0

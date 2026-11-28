@@ -124,6 +124,14 @@ func _ready() -> void:
 	_state_machine = sm
 
 
+## Denser salvage than the debris around it, and still a fifteenth of the ship (3.0) at
+## most: 0.05 to 0.2 (a container is held to the 0.2).
+func _density() -> float:
+	return 0.001
+
+func _mass_range() -> Vector2:
+	return Vector2(0.05, 0.2)
+
 func _load_shape() -> void:
 	# Remove old inline shape nodes (legacy Scrap1-5 scene structure)
 	for node_name: String in ["Polygon2D", "CollisionArea"]:

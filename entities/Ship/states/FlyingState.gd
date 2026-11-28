@@ -124,13 +124,17 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 				break
 
 			var collider_speed = collider.linear_velocity
+			# A light piece is already flung off by now: judge the hit by what it was doing
+			if collider is PieceBody:
+				collider_speed = (collider as PieceBody).velocity_before_step
 			var relative_velocity = ship_speed - collider_speed
 			var speed_along_normal = relative_velocity.dot(collision_normal)
 			var impact_speed: int = abs(speed_along_normal)
 
 			var threshold := knock_threshold(collider, ship.damage_threshold)
 			if impact_speed > threshold:
-				var damage: float = (impact_speed - threshold) * ship.crash_damage_multiplier
+				var damage: float = (impact_speed - threshold) * ship.crash_damage_multiplier \
+					* knock_damage_scale(collider)
 				ship.take_damage(damage)
 				break
 	
@@ -165,11 +169,21 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		_hold_coupled(state)
 
 ## The closing speed above which bumping into `collider` hurts the hull: the ship's own
-## threshold, or far higher for loose Freight, which the player is meant to nudge about.
+## threshold, or far higher for loose Freight, which the player is meant to nudge about,
+## and for a ring piece (PieceBody), which only a hard boost through a ring dents it on.
 static func knock_threshold(collider: Object, ship_threshold: float) -> float:
 	if collider is Freight:
 		return maxf(ship_threshold, Freight.KNOCK_DAMAGE_SPEED)
+	if collider is PieceBody:
+		return maxf(ship_threshold, PieceBody.KNOCK_DAMAGE_SPEED)
 	return ship_threshold
+
+## What share of the ship's crash damage a knock on `collider` does: a ring piece is light
+## enough that even a fast hit only dents the hull.
+static func knock_damage_scale(collider: Object) -> float:
+	if collider is PieceBody:
+		return PieceBody.KNOCK_DAMAGE_SCALE
+	return 1.0
 
 ## Spin after one step of turn input `turn` (-1, 0 or 1). Unladen (`ratio` 1) the ship
 ## turns at exactly `turn_speed` and stops the instant the key is let go, as it always has.

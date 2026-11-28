@@ -6,8 +6,9 @@ class_name OrbitalRingSpawner
 ## Nodes are drawn from ResourceNodePool for pooled reuse.
 ##
 ## The ring is a fixed set of slots, rolled once per new game or load (planets_restored):
-## each slot keeps its angle, radius, variant, pose and spin. Nothing in it moves in flight;
-## the Calendar carries every node along with its body when the day turns. A slot that is
+## each slot keeps its angle, radius, variant, pose and spin. Nothing in it moves in flight
+## unless the ship (or anything loose) knocks it (OrbitalNode's PieceBody); the Calendar
+## carries every node along with its body when the day turns, back in its slot and still. A slot that is
 ## harvested (or handed back to the pool) stays empty for the rest of the day, and at the
 ## start of the next one (EventBus.day_started) every empty slot is filled again exactly as
 ## it was rolled. A load restores the day without starting one, so it refills nothing.

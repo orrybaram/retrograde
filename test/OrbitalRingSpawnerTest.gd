@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 
 ## A planet's scrap/debris ring on the day model (entities/resources/OrbitalRingSpawner.gd,
-## OrbitalNode.gd): its nodes hold still in flight and follow their body when the day turns,
+## OrbitalNode.gd): its nodes hold still in flight unless knocked, are put back still when the
+## day turns (following their body),
 ## a harvested slot stays empty until the next day starts, and the scope reads each node
 ## where it really is.
 
@@ -69,7 +70,7 @@ func test_the_ring_spawns_every_slot() -> void:
 	assert_int(_scrap().size()).is_equal(RING_SIZE - int(RING_SIZE * 0.25))
 
 
-func test_nodes_hold_still_across_physics_frames() -> void:
+func test_untouched_nodes_hold_still_across_physics_frames() -> void:
 	var before: Array[Vector2] = []
 	for node in _ring.nodes():
 		before.append(node.global_position)
@@ -205,16 +206,90 @@ func test_a_respawn_during_the_spawn_leaves_one_full_ring() -> void:
 	ring.clear_ring()
 
 
-func test_a_far_node_is_hidden_with_its_collision_off() -> void:
-	var scrap := _scrap()[0]
-	scrap._apply_tier(false)
-	assert_bool(scrap.visible).is_false()
-	assert_bool(scrap._collision_area_cached.monitoring).is_false()
-	# The harvest cone can still find it the moment it is in reach, however it got there
-	assert_bool(scrap.monitorable).is_true()
-	scrap._apply_tier(true)
-	assert_bool(scrap.visible).is_true()
-	assert_bool(scrap._collision_area_cached.monitoring).is_true()
+## Past the ring's first physics step, where each node seats its body.
+func _seated() -> void:
+	# physics_frame fires before the nodes' own step: the second one is past the first
+	for i in 2:
+		await get_tree().physics_frame
+
+
+func test_a_far_node_is_hidden_with_its_body_out_of_the_space() -> void:
+	await _seated()
+	for node in _ring.nodes():
+		var scrap := node
+		assert_object(scrap.body).is_not_null()
+		scrap._apply_tier(false)
+		assert_bool(scrap.visible).is_false()
+		assert_bool(scrap.body.can_process()).is_false()
+		assert_bool(PhysicsServer2D.body_get_space(scrap.body.get_rid()).is_valid()).is_false()
+		# The harvest cone can still find scrap the moment it is in reach, however it got there
+		if scrap is ScrapNode:
+			assert_bool(scrap.monitorable).is_true()
+		scrap._apply_tier(true)
+		assert_bool(scrap.visible).is_true()
+		assert_bool(PhysicsServer2D.body_get_space(scrap.body.get_rid()).is_valid()).is_true()
+
+
+func test_a_knocked_node_drifts_and_its_velocity_is_what_it_reports() -> void:
+	await _seated()
+	var node := _ring.nodes()[0]
+	var start := node.global_position
+	node.body.linear_velocity = Vector2(120, 0)
+	for i in 10:
+		await get_tree().physics_frame
+	assert_float(node.global_position.x - start.x).is_greater(10.0)
+	assert_bool(node.body.knocked).is_true()
+	# The harvest gem burst rides along with a drifting piece
+	assert_vector(node.get_orbital_velocity()).is_equal(node.body.linear_velocity)
+	assert_vector(node.body.global_position).is_equal(node.global_position)
+
+
+func test_a_knocked_node_is_back_in_its_slot_and_still_when_the_day_turns() -> void:
+	await _seated()
+	var node := _ring.nodes()[0]
+	var slot := _ring._slot_nodes.find(node)
+	var offsets := _offsets()
+	node.body.linear_velocity = Vector2(80, -60)
+	node.body.angular_velocity = 6.0
+	for i in 10:
+		await get_tree().physics_frame
+	assert_float(_offsets()[slot].distance_to(offsets[slot])).is_greater(5.0)
+	Calendar.end_day()
+	assert_float(_offsets()[slot].distance_to(offsets[slot])).is_less(0.01)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_vector(node.body.linear_velocity).is_equal(Vector2.ZERO)
+	assert_float(node.body.angular_velocity).is_equal(node._rotation_speed)
+	assert_bool(node.body.knocked).is_false()
+	assert_float(_offsets()[slot].distance_to(offsets[slot])).is_less(0.01)
+	assert_vector(node.body.global_position).is_equal(node.global_position)
+
+
+func test_a_pooled_node_comes_back_still() -> void:
+	await _seated()
+	var node := _ring.nodes()[0]
+	var variant: String = node.get_meta("pool_variant")
+	node.body.linear_velocity = Vector2(200, 0)
+	for i in 3:
+		await get_tree().physics_frame
+	ResourceNodePool.return_instance(node)
+	assert_vector(node.body.linear_velocity).is_equal(Vector2.ZERO)
+	assert_bool(node.body.knocked).is_false()
+	var again := ResourceNodePool.get_instance(variant, _world)
+	assert_object(again).is_same(node)
+	again.global_position = Vector2(5000, 5000)
+	for i in 3:
+		await get_tree().physics_frame
+	assert_vector(again.global_position).is_equal(Vector2(5000, 5000))
+	assert_vector(again.body.global_position).is_equal(Vector2(5000, 5000))
+	assert_vector(again.body.linear_velocity).is_equal(Vector2.ZERO)
+	ResourceNodePool.return_instance(again)
+
+
+func test_a_piece_is_far_lighter_than_the_ship() -> void:
+	await _seated()
+	for node in _ring.nodes():
+		assert_float(node.body.mass).is_between(OrbitalNode.MASS_FLOOR, 0.201)
 
 
 func test_a_node_fresh_from_the_pool_beside_the_ship_shows_on_its_first_frame() -> void:

@@ -139,6 +139,7 @@ func _ready() -> void:
 	add_to_group("freight")
 	add_to_group("sonar_listeners")
 	z_index = 1
+	PieceBody.let_bump(self)  # loose Freight knocks ring pieces about as the ship does
 	_collider = CollisionPolygon2D.new()
 	_collider.name = "Collision"
 	_collider.polygon = outline

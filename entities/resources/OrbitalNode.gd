@@ -2,19 +2,29 @@ extends Area2D
 class_name OrbitalNode
 
 ## Base class for all pooled orbital resource nodes (ScrapNode, DebrisNode).
-## Manages OrbitalMotion, ship collision damage, and minimap registration. Its orbit holds
-## it still in flight and the Calendar re-places it when the day turns
-## (OrbitalMotion.place_for_day), so nothing here moves it.
+## Manages OrbitalMotion, the piece's physical body, and minimap registration. Its orbit
+## holds it in place in flight and the Calendar re-places it when the day turns
+## (OrbitalMotion.place_for_day); the only thing that moves it in between is being hit.
+##
+## A piece is a real, very light body (PieceBody, a top-level child carrying its collision
+## polygon): the ship knocks it tumbling off and barely feels it, and it drifts on until the
+## day turns, when it is seated back at its place, still. Untouched it only turns its gentle
+## idle spin. While its body is live the piece follows it (`_follow_body`); anything else
+## placing the piece (a spawner, the day's orbit, a warp) re-seats the body there.
 ##
 ## One distance tier is left, and it is not about orbits: only a node near the ship spins,
-## is drawn, and has its collision polygon live. A ring holds hundreds of these, and a
-## spinning Area2D with monitoring on is re-fitted into the physics broadphase every frame.
+## is drawn, and has its body in the physics space. A ring holds hundreds of these, and a
+## live body is fitted into the broadphase every frame it turns. Far out the body is
+## removed from the space altogether (a piece knocked out there just stops where it is).
 ## Far out is well past the camera's view; nothing reads a node's `visible` (the scope asks
 ## MinimapTarget.is_minimap_visible, and only big things carry a SonarSurface).
 ##
-## The root area the harvest cone finds stays monitorable at any distance: it never moves,
-## so it costs the broadphase nothing, and turning it on while the cone already overlaps it
-## (a warp, a Gate transit) never fires the cone's area_entered.
+## The root area the harvest cone finds stays monitorable at any distance: it only moves
+## when knocked, so it costs the broadphase nothing at rest, and turning it on while the
+## cone already overlaps it (a warp, a Gate transit) never fires the cone's area_entered.
+##
+## A node without a body (DerelictShip: it drifts by hand) keeps the old bump instead: its
+## CollisionArea throws the ship back off it and dents it above DAMAGE_SPEED_THRESHOLD.
 
 const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 
@@ -23,7 +33,7 @@ signal returned_to_pool
 @export var color: Color = Colors.HULL_LIGHT
 @export var min_scale: float = 0.8
 
-## Within this of the ship a node spins, shows and collides; further out it does none of them.
+## Within this of the ship a node spins, shows and has its body live; further out none of them.
 const ACTIVE_DISTANCE_SQ: float = 2500.0 * 2500.0
 ## How often (physics frames) a node out of range looks again; staggered by `_update_offset`.
 const DISTANT_UPDATE_INTERVAL: int = 60
@@ -33,7 +43,11 @@ var _cached_in_range: bool = false
 ## The tier last applied by _apply_tier: 1 near, 0 far, -1 not yet (fresh from the pool).
 var _tier: int = -1
 
-# Collision damage/slowdown constants
+## A piece's mass: its collision polygon's area (px², scale included) times `_density()`,
+## held to `_mass_range()`. Far under the ship's 3.0 (Main.tscn).
+const MASS_FLOOR := 0.02
+
+# Bump constants for a node without a body (DerelictShip)
 const DAMAGE_SPEED_THRESHOLD: float = 150.0
 const DAMAGE_PER_SPEED: float = 0.50
 const COLLISION_SLOWDOWN: float = 0.3
@@ -41,6 +55,12 @@ const COLLISION_SLOWDOWN: float = 0.3
 var _orbital_motion = null
 var _rotation_speed: float = 0.0
 var _collision_area_cached: Area2D = null
+## The piece's physical body, or null (a node that moves itself: DerelictShip).
+var body: PieceBody = null
+## Each collision polygon on `body`, with its transform from the piece at scale 1.
+var _body_shapes: Array = []
+## The scale the body's shapes and mass were built for.
+var _seat_scale := Vector2.ZERO
 var minimap_target: ResourceMinimapTarget = null
 ## The plain debris echo: a DebrisNode's only target, and unfound scrap's until a Sweep lights it.
 var debris_target: DebrisMinimapTarget = null
@@ -67,7 +87,9 @@ func _ready() -> void:
 					_collision_area_cached = ca
 					break
 
-	if _collision_area_cached:
+	if _collision_area_cached and _wants_body():
+		_build_body()
+	elif _collision_area_cached:
 		_collision_area_cached.body_shape_entered.connect(_on_collision_area_entered)
 		_collision_area_cached.body_exited.connect(_on_collision_area_exited)
 
@@ -87,16 +109,76 @@ func _setup_orbital_motion() -> void:
 	_orbital_motion.position_mode = OrbitalMotionClass.PositionMode.GLOBAL
 	add_child(_orbital_motion)
 
-# Collision area (polygon) - bounce and damage when hitting precise shape. Per shape, so a
-# knock on Freight clamped to the ship bounces the ship without reaching its hull,
-# and loose Freight bounces off the same way the ship does.
-func _on_collision_area_entered(_body_rid: RID, body: Node2D, body_shape: int, _local_shape: int) -> void:
-	var ship := body as Ship
-	if ship == null and not (body is Freight):
+## Whether this node is a physical piece. Off for anything that moves itself.
+func _wants_body() -> bool:
+	return true
+
+## Density (mass per px²) and the mass range: overridden per kind.
+func _density() -> float:
+	return 0.0001
+
+func _mass_range() -> Vector2:
+	return Vector2(MASS_FLOOR, 0.15)
+
+## Move the CollisionArea's polygons onto a PieceBody and drop the area: the body is the
+## piece's collision from here on.
+func _build_body() -> void:
+	body = PieceBody.new()
+	for child in _collision_area_cached.get_children():
+		var source := child as CollisionPolygon2D
+		if source == null:
+			continue
+		var shape := CollisionPolygon2D.new()
+		shape.polygon = source.polygon
+		shape.build_mode = source.build_mode
+		body.add_child(shape)
+		_body_shapes.append([shape, source.get_relative_transform_to_parent(self)])
+	body.follower = self
+	body.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(body)
+	_collision_area_cached.free()
+	_collision_area_cached = null
+
+## Shapes and mass for the piece's current scale.
+func _fit_body_to_scale() -> void:
+	_seat_scale = scale
+	var scaled := Transform2D(0.0, scale, 0.0, Vector2.ZERO)
+	var area := 0.0
+	for pair in _body_shapes:
+		var shape := pair[0] as CollisionPolygon2D
+		shape.transform = scaled * (pair[1] as Transform2D)
+		area += PieceBody.polygon_area(shape.polygon, shape.transform)
+	var limits := _mass_range()
+	body.mass = clampf(area * _density(), limits.x, limits.y)
+
+## Put the body at the piece's pose, still but for its idle spin.
+func _seat_body() -> void:
+	if scale != _seat_scale:
+		_fit_body_to_scale()
+	body.seat(Transform2D(global_rotation, global_position), _rotation_speed)
+
+## Before each step. The body takes the piece along after the step (PieceBody._lead); found
+## placed somewhere else since (a spawner, the day's orbit, a warp), the piece seats its
+## body there instead. A body set moving (by a hit) is knocked loose.
+func _follow_body() -> void:
+	if not body.holds_follower() or scale != _seat_scale:
+		_seat_body()
+		return
+	var v := body.linear_velocity
+	body.velocity_before_step = v
+	if not body.knocked and v.length_squared() > PieceBody.KNOCKED_SPEED * PieceBody.KNOCKED_SPEED:
+		body.knock()
+
+# Bodiless nodes only (DerelictShip): the collision area's polygon bounces and dents what
+# hits it. Per shape, so a knock on Freight clamped to the ship bounces the ship without
+# reaching its hull, and loose Freight bounces off the same way the ship does.
+func _on_collision_area_entered(_body_rid: RID, hit: Node2D, body_shape: int, _local_shape: int) -> void:
+	var ship := hit as Ship
+	if ship == null and not (hit is Freight):
 		return
 	var on_load := ship != null and ship.is_freight_shape(body_shape)
-	var hit_at := ship.freight_center() if on_load else body.global_position
-	var rigid := body as RigidBody2D
+	var hit_at := ship.freight_center() if on_load else hit.global_position
+	var rigid := hit as RigidBody2D
 	var orbital_vel = get_orbital_velocity()
 	var relative_velocity = rigid.linear_velocity - orbital_vel
 	var relative_speed = relative_velocity.length()
@@ -132,13 +214,26 @@ func _physics_process(delta: float) -> void:
 		_tier = tier
 		_apply_tier(in_range)
 
-	# Cosmetic self-spin, only where it can be seen
-	if in_range and _rotation_speed != 0.0:
+	if not in_range:
+		return
+	if body:
+		_follow_body()
+	# Cosmetic self-spin for a node without a body, only where it can be seen
+	elif _rotation_speed != 0.0:
 		rotation += _rotation_speed * delta
 
-## Near: drawn, its collision polygon live. Far: hidden, the polygon off.
+## Near: drawn, its body (or collision polygon) live. Far: hidden, the body out of the
+## physics space - knocked or not, it stops where it is.
 func _apply_tier(near: bool) -> void:
 	visible = near
+	if body:
+		body.process_mode = Node.PROCESS_MODE_INHERIT if near else Node.PROCESS_MODE_DISABLED
+		if near:
+			_seat_body()
+		else:
+			body.linear_velocity = Vector2.ZERO
+			body.angular_velocity = 0.0
+			body.settle()
 	if _collision_area_cached:
 		_collision_area_cached.monitoring = near
 		_collision_area_cached.monitorable = near
@@ -150,8 +245,11 @@ func _get_distance_squared_to_ship() -> float:
 		return 0.0
 	return global_position.distance_squared_to(_cached_ship.global_position)
 
-## Nothing orbits in flight (the Calendar moves bodies only when the day turns).
+## Nothing orbits in flight (the Calendar moves bodies only when the day turns): a piece
+## moves only when knocked, at its body's velocity.
 func get_orbital_velocity() -> Vector2:
+	if body and body.process_mode != Node.PROCESS_MODE_DISABLED:
+		return body.linear_velocity
 	return Vector2.ZERO
 
 ## Called when retrieved from pool. Re-register with systems.
@@ -174,6 +272,10 @@ func on_spawn() -> void:
 	if _collision_area_cached:
 		_collision_area_cached.monitoring = false
 		_collision_area_cached.monitorable = false
+	# Out of the space until its first look puts it near; seated from wherever it is put
+	if body:
+		body.process_mode = Node.PROCESS_MODE_DISABLED
+		body.left_position = Vector2.INF
 
 	if not _orbital_motion:
 		_setup_orbital_motion()
@@ -202,6 +304,12 @@ func on_despawn() -> void:
 
 	rotation = 0.0
 	scale = Vector2.ONE
+	if body:
+		body.process_mode = Node.PROCESS_MODE_DISABLED
+		body.linear_velocity = Vector2.ZERO
+		body.angular_velocity = 0.0
+		body.settle()
+		body.left_position = Vector2.INF
 
 func _update_visual() -> void:
 	# Base implementation - subclasses can override

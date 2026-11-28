@@ -14,6 +14,14 @@ func _ready() -> void:
 	monitoring = false
 	monitorable = false
 
+## Thin dead plating: big and very light, 0.02 to 0.15 against the ship's 3.0 (Debris1 at
+## full size is the 0.15).
+func _density() -> float:
+	return 0.00006
+
+func _mass_range() -> Vector2:
+	return Vector2(MASS_FLOOR, 0.15)
+
 func _register_with_minimap() -> void:
 	_register_debris_echo()
 
