@@ -142,7 +142,7 @@ Planet helpers: `pt.planet(name)`, `pt.park_near_planet(name, dist, [angle_deg])
 
 `playtests/seam.play` lands by Rook's rich seam and harvests it: five PERFECT hits to break it open with the gems reaching the hold, lifting off mid-seam to keep the haul, and an OVERLOAD that only cracks shards (`.playtest/seam_*.png`). A seam hit is driven exactly like a scrap hit: `down action`, `wait_until pt.seam().timing.progress >= pt.seam().timing.perfect_start()`, `up action`. `pt.seam()` is the seam the landed ship is parked on, with `.timing`, `.hits_left`, `.max_hits()`, `.is_harvesting()`; the transcript logs `harvest_hit` for seams and scrap alike.
 
-`playtests/regrow.play` empties Rook's seam (dim hexes, `SEAM SPENT` prompt, the key does nothing), checks the refill timer survives a redock + reload, then fast-forwards it (`eval gs.tick_ore_regrowth(sec)`) and works it again (`.playtest/regrow_*.png`). `pt.ore("Rook").is_spent()`, `.regrow_left()`.
+`playtests/regrow.play` empties Rook's seam (dim hexes, `SEAM SPENT` prompt, the key does nothing), checks the days left survive a redock + reload, then starts the days (`eval get_node("/root/Calendar").end_day()`; `gs.tick_ore_regrowth(days)` skips ahead without a day) and works it again (`.playtest/regrow_*.png`). `pt.ore("Rook").is_spent()`, `.regrow_left()`.
 
 ## Recording a video
 ```bash

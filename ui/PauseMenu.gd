@@ -12,7 +12,6 @@ signal quit_to_menu
 
 var _selected_index: int = 0
 var _menu_items: Array[Dictionary] = []
-var _pause_start_time: float = 0.0
 var _controls: ControlsUI
 
 func _ready() -> void:
@@ -110,7 +109,6 @@ func _show_pause_menu() -> void:
 
 	visible = true
 	get_tree().paused = true
-	_pause_start_time = Time.get_ticks_msec() / 1000.0
 	_selected_index = 0
 	_update_menu_display()
 
@@ -168,17 +166,13 @@ func _update_menu_display() -> void:
 			button.text = ("  [color=#" + Colors.hex(Colors.PRIMARY_DIM) + "]%s[/color]") % label
 
 func _on_resume_pressed() -> void:
-	var pause_duration = Time.get_ticks_msec() / 1000.0 - _pause_start_time
 	visible = false
 	# A pausing radio transmission keeps the game held until it's done.
 	if not RobotRadio.is_pausing():
 		get_tree().paused = false
-		EventBus.game_unpaused.emit(pause_duration)
 	resumed.emit()
 
 func _on_quit_pressed() -> void:
-	var pause_duration = Time.get_ticks_msec() / 1000.0 - _pause_start_time
 	visible = false
 	get_tree().paused = false
-	EventBus.game_unpaused.emit(pause_duration)
 	quit_to_menu.emit()

@@ -3,7 +3,7 @@ class_name Save
 
 ## Static save/load helpers using ConfigFile (user://save.cfg).
 ## Serializes GameState (Stores, death count), Ship stats (fuel, hull, cargo),
-## InventoryManager contents, the day (Calendar), dug-out ore seams (seconds until they
+## InventoryManager contents, the day (Calendar), dug-out ore seams (days until they
 ## refill), the Progress ledger (every Record, see Progress.FileStore for where each kind
 ## goes), which radio tips were seen, what waits in SR-7's Cradle, the ship's log, and every piece of
 ## Freight, where it is (a load clamped to the ship puts the ship back in flight with it on
@@ -13,14 +13,17 @@ const RADIO_SECTION := "radio"
 const RADIO_SEEN_KEY := "seen"
 const ENCOUNTER_SECTION := "encounters"
 const ENCOUNTER_CONSUMED_KEY := "consumed"
-const ENCOUNTER_ELAPSED_KEY := "elapsed"
 const ENCOUNTER_CLAIMED_KEY := "claimed"
 ## A save from before days kept per-planet angles in a "planets" section instead; it is
 ## ignored, and such a save loads on day one.
 const CALENDAR_SECTION := "calendar"
 const CALENDAR_DAY_KEY := "day"
 const ORE_SECTION := "ore"
-const ORE_REGROW_KEY := "regrow"
+## ore_id -> days until the seam refills.
+const ORE_REGROW_KEY := "regrow_days"
+## A save from before days kept seconds of play under this key instead. Each seam it lists is
+## read as one day off its refill, and the next save drops the key.
+const ORE_REGROW_SECONDS_KEY := "regrow"
 const SECTION_SECTION := "sections"
 const SECTION_CRADLE_KEY := "cradled"
 const OPENING_SECTION := "opening"
@@ -80,15 +83,15 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 		var boot_log := ship.get_tree().get_first_node_in_group("boot_log") as BootLog
 		cfg.set_value(OPENING_SECTION, DIAGNOSTIC_OWED_KEY, boot_log != null and boot_log.is_owed())
 
-	# Deep space doesn't refill, so remember which slots have already been stripped —
-	# and how far its rings have turned, which is the rest of where an encounter is.
+	# Deep space doesn't refill, so remember which slots have already been stripped. Where
+	# its rings stand is the day's (EncounterField.band_rotation): a save from before days
+	# also kept an `elapsed` ring clock here, which nothing reads.
 	if ship and ship.is_inside_tree():
 		var field := EncounterField.get_instance(ship.get_tree())
 		if field:
 			var encounters := field.snapshot()
 			cfg.set_value(ENCOUNTER_SECTION, ENCOUNTER_CONSUMED_KEY, encounters["consumed"])
 			cfg.set_value(ENCOUNTER_SECTION, ENCOUNTER_CLAIMED_KEY, encounters["claimed"])
-			cfg.set_value(ENCOUNTER_SECTION, ENCOUNTER_ELAPSED_KEY, encounters["elapsed"])
 
 	cfg.save(path if path != "" else Playtest.save_path())
 
@@ -112,7 +115,7 @@ static func load_radio_seen(path: String = "") -> PackedStringArray:
 		return PackedStringArray()
 	return PackedStringArray(cfg.get_value(RADIO_SECTION, RADIO_SEEN_KEY, PackedStringArray()))
 
-## The saved deep-space field: harvested slots, and how far its rings had turned.
+## The saved deep-space field: harvested slots and claimed budgets.
 ## Feed straight to EncounterField.restore().
 static func load_encounters(path: String = "") -> Dictionary:
 	var cfg := ConfigFile.new()
@@ -121,7 +124,6 @@ static func load_encounters(path: String = "") -> Dictionary:
 	return {
 		"consumed": PackedStringArray(cfg.get_value(ENCOUNTER_SECTION, ENCOUNTER_CONSUMED_KEY, PackedStringArray())),
 		"claimed": PackedStringArray(cfg.get_value(ENCOUNTER_SECTION, ENCOUNTER_CLAIMED_KEY, PackedStringArray())),
-		"elapsed": float(cfg.get_value(ENCOUNTER_SECTION, ENCOUNTER_ELAPSED_KEY, 0.0)),
 	}
 
 ## Writes only the spent-ore regrow timers into an existing save, keeping the rest. With no
@@ -132,18 +134,26 @@ static func save_ore_regrowth(spent: Dictionary, path: String = "") -> void:
 	if cfg.load(file) != OK:
 		return
 	cfg.set_value(ORE_SECTION, ORE_REGROW_KEY, spent.duplicate())
+	if cfg.has_section_key(ORE_SECTION, ORE_REGROW_SECONDS_KEY):
+		cfg.erase_section_key(ORE_SECTION, ORE_REGROW_SECONDS_KEY)
 	cfg.save(file)
 
-## ore_id -> seconds until it refills.
+## ore_id -> days until it refills. An old save's seconds-of-play timers come back as one day.
 static func load_ore_regrowth(path: String = "") -> Dictionary:
 	var cfg := ConfigFile.new()
 	if cfg.load(path if path != "" else Playtest.save_path()) != OK:
 		return {}
-	var spent = cfg.get_value(ORE_SECTION, ORE_REGROW_KEY, {})
 	var out := {}
+	var old = cfg.get_value(ORE_SECTION, ORE_REGROW_SECONDS_KEY, {})
+	if old is Dictionary:
+		for ore_id in old:
+			if float(old[ore_id]) > 0.0:
+				out[str(ore_id)] = 1
+	var spent = cfg.get_value(ORE_SECTION, ORE_REGROW_KEY, {})
 	if spent is Dictionary:
 		for ore_id in spent:
-			out[str(ore_id)] = float(spent[ore_id])
+			if int(spent[ore_id]) > 0:
+				out[str(ore_id)] = int(spent[ore_id])
 	return out
 
 ## Writes whether the diagnostic is still owed into an existing save the moment it passes,

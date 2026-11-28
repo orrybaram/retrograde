@@ -120,8 +120,10 @@ func _on_collision_area_exited(_body: Node2D) -> void:
 	pass
 
 func _physics_process(delta: float) -> void:
-	# In range: look every frame. Out of it: every DISTANT_UPDATE_INTERVAL frames.
-	if _cached_in_range or (Engine.get_physics_frames() + _update_offset) % DISTANT_UPDATE_INTERVAL == 0:
+	# In range: look every frame. Out of it: every DISTANT_UPDATE_INTERVAL frames. Fresh from
+	# the pool, look at once: a node spawned beside the ship (a cell rebuilt on a new day)
+	# would otherwise sit hidden for up to a second before its first look.
+	if _tier < 0 or _cached_in_range or (Engine.get_physics_frames() + _update_offset) % DISTANT_UPDATE_INTERVAL == 0:
 		_cached_in_range = _get_distance_squared_to_ship() <= ACTIVE_DISTANCE_SQ
 
 	var in_range := _cached_in_range

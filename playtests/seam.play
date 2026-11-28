@@ -63,7 +63,7 @@ wait_until pt.popup_counts() == inv.get_all_items() 3
 hold thrust 0.1
 wait_until pt.state_name() == "FlyingState" 2
 eval pt.park_near_planet("Rook", 2000, 30)
-# The last seam was emptied; skip its refill time (see regrow.play)
+# The last seam was emptied; skip its refill days (see regrow.play)
 eval gs.tick_ore_regrowth(1000)
 frames 5
 eval pt.hover_over_ore("Rook", 60)

@@ -151,10 +151,10 @@ func test_sr7_core_is_never_put_back_cold() -> void:
 
 
 func test_refill_ore_seams_clears_every_regrow_timer() -> void:
-	_gs.spend_ore("Veld:0", 120.0)
+	_gs.spend_ore("Veld:0", 2)
 	_panel_in_tree()
 	_run("PROGRESS", "REFILL ORE SEAMS", 0)
-	assert_float(_gs.ore_regrow_left("Veld:0")).is_equal(0.0)
+	assert_int(_gs.ore_regrow_left("Veld:0")).is_equal(0)
 
 
 func test_death_count_steps_and_floors_at_zero() -> void:

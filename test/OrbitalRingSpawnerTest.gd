@@ -215,3 +215,23 @@ func test_a_far_node_is_hidden_with_its_collision_off() -> void:
 	scrap._apply_tier(true)
 	assert_bool(scrap.visible).is_true()
 	assert_bool(scrap._collision_area_cached.monitoring).is_true()
+
+
+func test_a_node_fresh_from_the_pool_beside_the_ship_shows_on_its_first_frame() -> void:
+	# A cell rebuilt on a new day hands out pooled nodes right next to the ship: they must
+	# not wait for the slow far-tier look before they are drawn.
+	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	_world.add_child(ship)
+	var scrap := _scrap()[0]
+	ship.global_position = scrap.global_position + Vector2(200, 0)
+	OrbitalNode._cached_ship = null
+	scrap.on_spawn()
+	scrap.visible = false
+	# Half an interval away from its next scheduled look
+	scrap._update_offset = posmod(30 - Engine.get_physics_frames(), OrbitalNode.DISTANT_UPDATE_INTERVAL)
+	# physics_frame fires before the nodes' own step: the second one is past the first look
+	for i in 2:
+		await get_tree().physics_frame
+	assert_bool(scrap.visible).is_true()
+	ship.queue_free()
+	OrbitalNode._cached_ship = null

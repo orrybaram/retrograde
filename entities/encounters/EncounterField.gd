@@ -7,13 +7,18 @@ class_name EncounterField
 ## and never stored, so the void between planets is stable without being saved and costs
 ## the same at Veld as it does at the sun. Only a 3x3 window of cells is ever resident.
 ##
-## Cells are polar: a cell is a slice of a ring around the sun, and each ring turns at its
-## own rate. The field therefore orbits like everything else in the game, and because it
-## does not keep pace with the planets, the stretch of space between any two of them is
-## different every time you cross it.
+## Cells are polar: a cell is a slice of a ring around the sun, and each ring steps round by
+## its own fixed angle once a day (`band_step`): its turn is that step times Calendar.day,
+## nothing else. In flight nothing turns, so the cell boundaries hold still and a still ship
+## sees no cell come or go. Because the rings do not keep pace with the planets, the stretch
+## of space between any two of them is different from one day to the next.
 ##
-## The one piece of persistent state is which slots the player has harvested, and how far
-## the rings have turned.
+## When a day starts the rings step and the resident cells are rebuilt where their ring now
+## carries them (`_on_day_started`). What a cell holds is still a function of its seed, so
+## the same day always lays the field out the same way, a load included.
+##
+## The one piece of persistent state is which slots the player has harvested (and which
+## budgeted encounters they claimed). The day is the Calendar's, saved with it.
 
 ## Radial thickness of a ring, and roughly the arc each cell spans — cells come out about
 ## square. Far wider than the scanner's reach (Minimap.DEFAULT_WORLD_RANGE, 1500) and the
@@ -22,14 +27,15 @@ const BAND_WIDTH := 8000.0
 const WINDOW_RADIUS := 1
 const CELL_CHECK_INTERVAL := 0.25
 
-## How fast the rings turn. Tangential speed falls off with distance the way an orbit's
-## does (angular rate goes as r^-1.5), pinned to `DRIFT_REFERENCE_SPEED` at the middle of
-## the system. The planets here turn on a much flatter curve, so the field runs ahead of
-## them on the inside and lags behind them on the outside — that difference is what makes
-## a route change between one crossing and the next.
+## How far the rings step each day. The step along the ring falls off with distance the way
+## an orbit's does (angle per day goes as r^-1.5), pinned to `DRIFT_REFERENCE_STEP` at the
+## middle of the system. The planets here turn on a much flatter curve, so the field runs
+## ahead of them on the inside and lags behind them on the outside - that difference is what
+## makes a route change from one day to the next. The figures are the old wall-clock drift
+## (12 px/s at Sonder, at most 30 px/s) over a 20-minute shift.
 const DRIFT_REFERENCE_RADIUS := 112500.0  # Sonder's orbit
-const DRIFT_REFERENCE_SPEED := 12.0       # px/s tangential there
-const MAX_DRIFT_SPEED := 30.0             # px/s, a ceiling for the innermost rings
+const DRIFT_REFERENCE_STEP := 14400.0     # px along the ring per day there
+const MAX_DRIFT_STEP := 36000.0           # px per day, a ceiling for the innermost rings
 
 ## Rings closer in than this hold nothing — the sun's own gravity well owns that space.
 ## `_is_clear()` is the exact test; this is the cheap one that skips the roll entirely.
@@ -52,12 +58,6 @@ var _cells: Dictionary = {}      # Vector2i(band, sector) -> Array[EncounterCont
 var _consumed: Dictionary = {}   # slot key -> true
 var _claimed: Dictionary = {}    # slot key -> def id, for encounters with a budget
 var _handlers: Dictionary = {}   # Node -> Callable, the bound resource_depleted listener
-## Game seconds the rings have turned, kept the way OrbitalMotion keeps a planet's: banked
-## time plus wall time since this stretch began, minus any pause. Using _process(delta)
-## instead would look identical at normal speed and drift apart under Engine.time_scale,
-## which OrbitalMotion ignores — the rings would then disagree with the nodes riding them.
-var _clock_base: float = 0.0
-var _clock_start: float = 0.0
 var _ship: Node2D = null
 var _sun: Planet = null
 var _current_cell := Vector2i.ZERO
@@ -74,26 +74,16 @@ func _ready() -> void:
 	add_to_group("encounter_field")
 	EventBus.planets_restored.connect(_on_planets_restored)
 	EventBus.ship_respawned.connect(_on_ship_respawned)
-	EventBus.game_unpaused.connect(_on_game_unpaused)
-	_clock_start = _now()
-
-func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
-
-## Time spent paused never turned the rings, exactly as OrbitalMotion treats it.
-func _on_game_unpaused(pause_duration: float) -> void:
-	_clock_start += pause_duration
+	EventBus.day_started.connect(_on_day_started)
 
 # --- Lifecycle ---------------------------------------------------------------
 
-## New game: forget everything, including what previous runs harvested and how far the
-## rings had turned.
+## New game: forget everything previous runs harvested. The rings go back with the day
+## (Calendar.reset).
 func reset() -> void:
 	_release_all()
 	_consumed.clear()
 	_claimed.clear()
-	_clock_base = 0.0
-	_clock_start = _now()
 	_streaming = false
 	_awaiting_ship = false
 
@@ -102,10 +92,11 @@ func snapshot() -> Dictionary:
 	var claims := PackedStringArray()
 	for slot in _claimed:
 		claims.append("%s=%s" % [slot, _claimed[slot]])
-	return {"consumed": consumed_keys(), "claimed": claims, "elapsed": elapsed()}
+	return {"consumed": consumed_keys(), "claimed": claims}
 
 ## Restore a saved field. Call before streaming starts, or the first cells will come back
-## unturned and holding scrap the player already took.
+## holding scrap the player already took. A save from before days also kept an `elapsed`
+## ring clock; it is ignored, since the rings now stand where the day puts them.
 func restore(data: Dictionary) -> void:
 	load_consumed(PackedStringArray(data.get("consumed", PackedStringArray())))
 	_claimed.clear()
@@ -113,8 +104,6 @@ func restore(data: Dictionary) -> void:
 		var parts := claim.split("=", true, 1)
 		if parts.size() == 2:
 			_claimed[parts[0]] = parts[1]
-	_clock_base = float(data.get("elapsed", 0.0))
-	_clock_start = _now()
 
 func load_consumed(keys: PackedStringArray) -> void:
 	_consumed.clear()
@@ -123,9 +112,6 @@ func load_consumed(keys: PackedStringArray) -> void:
 
 func consumed_keys() -> PackedStringArray:
 	return PackedStringArray(_consumed.keys())
-
-func elapsed() -> float:
-	return _clock_base if not _streaming else _clock_base + (_now() - _clock_start)
 
 ## Everything the loaded cells are holding right now, counted in nodes.
 func node_count() -> int:
@@ -161,7 +147,6 @@ func _on_planets_restored() -> void:
 	if not enabled:
 		return
 	_release_all()
-	_clock_base = elapsed()  # the rings hold still until the ship is in place
 	_streaming = false
 	_awaiting_ship = true
 	_ship = null
@@ -174,8 +159,18 @@ func _on_ship_respawned() -> void:
 		return
 	_awaiting_ship = false
 	_streaming = true
-	_clock_start = _now()
 	_check_timer = CELL_CHECK_INTERVAL
+	_reconcile(true)
+
+## A new day: every ring has stepped round (`band_rotation`), so each resident cell is now
+## somewhere else. They are let go of and the window rebuilt around the ship from the seed,
+## each cell where its ring has carried it. Harvested and claimed slots stay as they were,
+## and nothing draws from RNG.rng: a cell rolls from its own seed. Gems, Freight and saved
+## derelicts are not the field's, so they stay where they are.
+func _on_day_started(_day: int) -> void:
+	if not enabled or not _streaming:
+		return
+	_release_all()
 	_reconcile(true)
 
 func _process(delta: float) -> void:
@@ -189,8 +184,8 @@ func _process(delta: float) -> void:
 
 # --- Cell geometry -----------------------------------------------------------
 # A cell is Vector2i(band, sector): a ring counted outward from the sun, and a slice of
-# that ring counted round from its own rotating zero. Sector indices are fixed to the
-# ring, so a cell keeps its contents as the ring turns.
+# that ring counted round from its own zero, which steps round once a day. Sector indices
+# are fixed to the ring, so a cell keeps its contents as the ring steps.
 
 ## The sun, which everything here is measured from. Vector2.ZERO until it is found.
 func centre() -> Vector2:
@@ -216,28 +211,32 @@ func sectors(band: int) -> int:
 func angle_step(band: int) -> float:
 	return TAU / sectors(band)
 
-## Angular rate of a ring, in radians per second.
-func band_rate(band: int) -> float:
+## How far a ring steps round each day, in radians. Fixed per ring.
+func band_step(band: int) -> float:
 	var radius := maxf(band_mid(band), BAND_WIDTH * 0.5)
-	var rate := (DRIFT_REFERENCE_SPEED / DRIFT_REFERENCE_RADIUS) \
+	var step := (DRIFT_REFERENCE_STEP / DRIFT_REFERENCE_RADIUS) \
 			* pow(DRIFT_REFERENCE_RADIUS / radius, 1.5)
-	return minf(rate, MAX_DRIFT_SPEED / radius)
+	return minf(step, MAX_DRIFT_STEP / radius)
 
-## How far a ring has turned from its zero.
+## How far a ring has turned from its zero today: its step times the day. Constant all day.
 func band_rotation(band: int) -> float:
-	return fposmod(band_rate(band) * elapsed(), TAU)
+	return band_rotation_on(band, Calendar.day)
+
+## How far a ring stands turned on `day`, for any day.
+func band_rotation_on(band: int, day: int) -> float:
+	return fposmod(band_step(band) * day, TAU)
 
 func cell_of(world_position: Vector2) -> Vector2i:
 	var offset := world_position - centre()
 	var band := band_of(offset.length())
 	return Vector2i(band, sector_of(band, offset.angle()))
 
-## Which sector of `band` a world heading falls in, right now.
+## Which sector of `band` a world heading falls in today.
 func sector_of(band: int, world_angle: float) -> int:
 	var local := fposmod(world_angle - band_rotation(band), TAU)
 	return posmod(floori(local / angle_step(band)), sectors(band))
 
-## Where the middle of a cell is, right now.
+## Where the middle of a cell is today.
 func cell_centre(cell: Vector2i) -> Vector2:
 	var angle := (cell.y + 0.5) * angle_step(cell.x) + band_rotation(cell.x)
 	return centre() + Vector2.RIGHT.rotated(angle) * band_mid(cell.x)
@@ -341,7 +340,7 @@ func _generate(cell: Vector2i) -> Array[EncounterContact]:
 			index += 1
 			if _consumed.has(slot):
 				continue
-			# Planets move, so this is a "not right now" test, not part of the seed.
+			# Planets move from day to day, so this is a "not today" test, not part of the seed.
 			if not _is_clear(entry.get("pos", origin)):
 				continue
 			# A budgeted encounter belongs to the slots that already claimed it. Once they
@@ -370,7 +369,8 @@ func _generate(cell: Vector2i) -> Array[EncounterContact]:
 	return contacts
 
 ## Put a node on an orbit about the sun where it was spawned. Like every orbit it holds
-## still in flight (OrbitalMotion); `band` is kept for when the rings step by the day.
+## still in flight (OrbitalMotion), with no period of its own: the ring's day step moves it,
+## by rebuilding its cell (`_on_day_started`), never the node's orbit.
 func _set_adrift(node: OrbitalNode, _band: int) -> void:
 	var sun_position := centre()
 	var motion = node._orbital_motion

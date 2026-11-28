@@ -35,21 +35,30 @@ assert pt.nearest("resource_nodes").distance < 10000 "there is something within 
 screenshot encounters_01_deep_space
 
 # --- Nothing moves in flight ---
-# Every orbit holds still between days (Calendar), deep-space nodes included. The field's
-# own ring clock still runs until its rings step by the day as well.
+# Every orbit holds still between days (Calendar), deep-space nodes and the field's rings
+# included: sitting still, the ship sees no cell come or go.
 eval pt.remember("drifter", pt.nearest_kind("Scrap"))
 eval pt.remember("drift_from", pt.recall("drifter").global_position)
-eval pt.remember("clock", pt.node("encounter_field").elapsed())
+eval pt.remember("band", pt.node("encounter_field").cell_of(ship.global_position).x)
+eval pt.remember("turn", pt.node("encounter_field").band_rotation(pt.recall("band")))
+eval pt.remember("cells", str(pt.node("encounter_field")._cells.keys()))
 wait 5
-assert pt.node("encounter_field").elapsed() > pt.recall("clock") + 3 "the field keeps its own clock"
+assert pt.node("encounter_field").band_rotation(pt.recall("band")) == pt.recall("turn") "the rings hold still in flight"
+assert str(pt.node("encounter_field")._cells.keys()) == pt.recall("cells") "no cell churn round a still ship"
 assert pt.recall("drifter").global_position.distance_to(pt.recall("drift_from")) < 1 "deep space holds still in flight"
 assert pt.node("encounter_field").node_count() > 0 "and it is still populated"
 
+# --- A new day steps the rings round ---
+eval get_node("/root/Calendar").end_day()
+assert pt.node("encounter_field").band_rotation(pt.recall("band")) != pt.recall("turn") "a new day: the ring has stepped"
+assert abs(pt.node("encounter_field").band_rotation(pt.recall("band")) - fposmod(pt.node("encounter_field").band_step(pt.recall("band")) * get_node("/root/Calendar").day, TAU)) < 0.0001 "by its fixed step times the day"
+seek Scrap
+eval pt.remember("spot", ship.global_position)
+assert pt.node("encounter_field").node_count() > 0 "the new day's field streams in round the ship"
+
 # --- Leaving unloads it, returning brings back the same space ---
 # Only the round trip is checked here. That a cell regenerates identically is pinned
-# down in EncounterFieldTest, which can hold time still; out here the rings keep turning
-# and the ship slides between sectors even sitting perfectly still, so the set of loaded
-# cells is not the same set a few seconds later.
+# down in EncounterFieldTest; the rings hold still all day, so the same stretch comes back.
 eval pt.remember("nearest", pt.nearest("resource_nodes").distance)
 eval pt.warp_to(Vector2(-200000, 10000))
 wait 1.5
@@ -57,7 +66,7 @@ assert pt.node("encounter_field").node_count() >= 0 "the field survives the hop"
 eval pt.warp_to(pt.recall("spot"))
 wait 1.5
 assert pt.node("encounter_field").node_count() > 0 "the space we left is still there on return"
-# Within a ring's drift over the couple of seconds the round trip takes
+# Within where the warp puts the ship back
 assert abs(pt.nearest("resource_nodes").distance - pt.recall("nearest")) < 250 "and in the same places"
 
 # --- Harvesting deep space strips it for good ---
@@ -146,13 +155,14 @@ assert pt.node("encounter_field").claimed_count("clone_wreck") <= 3 "clone wreck
 eval pt.remember("clones", pt.node("encounter_field").claimed_count("clone_wreck"))
 
 # --- And survives a save and reload ---
+eval pt.remember("turn_saved", pt.node("encounter_field").band_rotation(pt.recall("band")))
 eval pt.save_now()
 eval main.call_deferred("load_game")
 frames 2
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 wait 1
 assert pt.node("encounter_field").consumed_keys().has(pt.recall("slot")) "the save remembers what deep space lost"
-assert pt.node("encounter_field").elapsed() > pt.recall("clock") + 3 "and how far its rings had turned"
+assert pt.node("encounter_field").band_rotation(pt.recall("band")) == pt.recall("turn_saved") "and its rings stand where that day puts them"
 assert pt.node("encounter_field").claimed_count("clone_wreck") == pt.recall("clones") "clone wrecks stay spoken for"
 # Field wrecks are rebuilt from the seed, so the save must not keep a second copy.
 # The rings turn as the run goes on, so the window can hold fewer than before — never more.

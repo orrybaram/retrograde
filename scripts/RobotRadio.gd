@@ -46,7 +46,6 @@ var guide_awake := false
 var _seen: Dictionary = {}  # StringName -> true
 var _ship: Ship = null
 var _pausing := false  # this radio paused the tree
-var _pause_started := 0.0
 
 func _ready() -> void:
 	EventBus.radio_message_requested.connect(request)
@@ -123,7 +122,6 @@ func _sync_pause(after_key_press: bool = true) -> void:
 	if not is_inside_tree():
 		return
 	if want:
-		_pause_started = Time.get_ticks_msec() / 1000.0
 		get_tree().paused = true
 	elif after_key_press:
 		_release_pause()
@@ -148,7 +146,6 @@ func _unpause_unless_pausing() -> void:
 
 func _unpause() -> void:
 	get_tree().paused = false
-	EventBus.game_unpaused.emit(Time.get_ticks_msec() / 1000.0 - _pause_started)
 
 ## The radio is a link to UNIT-7 at SR-7, so a transmission going on air is the player
 ## meeting the Guide: from the first one they hold its Record, and the Records tab is

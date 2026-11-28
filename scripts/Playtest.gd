@@ -518,9 +518,11 @@ func _seek_kind(kind: String, hops: int, reply: Dictionary) -> void:
 				warp_to(found.global_position + Vector2(120, 0))
 				# Long enough for the field to reconcile (it checks every 0.25s) and
 				# release whatever the move dropped out of the window, so the caller
-				# isn't handed a node that is about to go back to the pool.
-				for _s in 30:
-					await get_tree().process_frame
+				# isn't handed a node that is about to go back to the pool - and for every
+				# node marked far before the warp to have looked again and shown
+				# (OrbitalNode.DISTANT_UPDATE_INTERVAL).
+				for _s in OrbitalNode.DISTANT_UPDATE_INTERVAL + 2:
+					await get_tree().physics_frame
 				if not is_instance_valid(found) or _deep_count(kind) == 0:
 					continue
 				reply["at"] = [found.global_position.x, found.global_position.y]

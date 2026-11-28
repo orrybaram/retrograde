@@ -21,9 +21,6 @@ signal resources_refresh_requested()
 ## Emitted when a lost clone relaunches: the rings top up their empty slots. Rings otherwise
 ## refill only when a day starts (day_started).
 
-signal game_unpaused(pause_duration: float)
-## Emitted when game resumes from pause with the duration paused in seconds.
-
 signal harvest_began(scrap: ScrapNode)
 ## Emitted when the player starts (or resumes) holding the beam on a scrap node.
 ## Scrap only: an ore seam is worked from the ground and has no in-range phase, so it
