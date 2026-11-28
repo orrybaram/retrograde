@@ -76,7 +76,7 @@ func enter() -> void:
 	var gs = ship.get_tree().get_first_node_in_group("game_state") as GameState
 
 	# Space ports: top the tank up to SR-7's free half, fly the hold into the port as
-	# Stores, refresh resources
+	# Stores. The rings refill when a day starts, not on docking (OrbitalRingSpawner).
 	var at_port := locked_dockable.is_in_group("space_ports")
 	# A port nobody runs takes no delivery: the hold keeps what it carries until someone
 	# is awake to receive it (SpacePort.is_open).
@@ -85,7 +85,6 @@ func enter() -> void:
 		_start_refuel(gs)
 		if port_open:
 			_begin_deposit(gs)
-		EventBus.resources_refresh_requested.emit()
 
 	# Auto-save on landing (wait a frame to ensure position is set)
 	await ship.get_tree().process_frame

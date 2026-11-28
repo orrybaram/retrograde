@@ -148,9 +148,10 @@ func _ready() -> void:
 	else:
 		_run_file.call_deferred(target)
 
-## Frame pacing for recordings: Movie Maker renders as fast as it can, but orbits run on
-## the wall clock, so a recording would drift from how the game actually plays. With
-## --playtest-fps=<n> each frame is held back to real time.
+## Frame pacing for recordings: Movie Maker renders as fast as it can, but docking
+## animations, cooldowns, blinks and the deep-space encounter rings run on the wall clock
+## (orbits don't: they move only when the day turns), so a recording would drift from how
+## the game actually plays. With --playtest-fps=<n> each frame is held back to real time.
 var _pace_usec := 0
 var _frame_usec := 0
 
@@ -558,13 +559,13 @@ func _stage_harvest(dist: float, trophy: bool, plain: bool, want_kind: String, r
 		scrap.health_component.reset()
 	if ship.state_machine.get_current_state_name() != "FlyingState":
 		ship.state_machine.change_state("FlyingState")
-	# Distant nodes only update their orbit every 60 frames; mark it in range so it
-	# ticks every frame, then hold the pose until the cone's area_entered fires.
+	# A node out of range only looks for the ship every 60 frames; mark it in range so its
+	# collision is live at once, then hold the pose until the cone's area_entered fires.
 	scrap._cached_in_range = true
 	for i in 120:
 		if i > 3 and scrap._state_machine.get_current_state_name() == "ScrapInRangeState":
 			break
-		var vel := scrap.get_orbital_velocity()
+		var vel := scrap.get_orbital_velocity()  # a derelict's drift; zero for ring scrap
 		var approach := vel.normalized() if vel.length() > 1.0 else Vector2.RIGHT
 		var pos := scrap.global_position - approach * dist
 		var xform := Transform2D(approach.angle(), pos)

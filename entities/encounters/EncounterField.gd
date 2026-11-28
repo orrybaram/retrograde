@@ -16,9 +16,8 @@ class_name EncounterField
 ## the rings have turned.
 
 ## Radial thickness of a ring, and roughly the arc each cell spans — cells come out about
-## square. No smaller than the scanner's reach (Minimap.DEFAULT_WORLD_RANGE, 1500) or the
-## distance at which nodes put themselves to sleep (OrbitalNode.SLEEP_DISTANCE_SQ, 8000),
-## so with a 3x3 window nothing is ever seen to appear.
+## square. Far wider than the scanner's reach (Minimap.DEFAULT_WORLD_RANGE, 1500) and the
+## camera's view, so with a 3x3 window nothing is ever seen to appear.
 const BAND_WIDTH := 8000.0
 const WINDOW_RADIUS := 1
 const CELL_CHECK_INTERVAL := 0.25

@@ -74,7 +74,7 @@ const _SHAPE_SCENES := [
 ]
 
 func _ready() -> void:
-	_uses_harvest_detection = true  # keeps monitorable toggled on sleep/wake for HarvestCone
+	_uses_harvest_detection = true  # on_spawn turns monitorable back on for HarvestCone
 	revealed = not _hides_until_pinged()
 	monitoring = false  # HarvestCone detects us via area_entered; we don't body-detect the ship
 	_load_shape()  # before super so OrbitalNode caches CollisionArea from the shape sub-scene

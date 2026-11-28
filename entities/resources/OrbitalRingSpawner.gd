@@ -1,9 +1,16 @@
 extends Node2D
 class_name OrbitalRingSpawner
 
-## Spawns a ring of ScrapNodes and DebrisNodes orbiting a parent Planet or SpaceStation.
+## Spawns a ring of ScrapNodes and DebrisNodes around a parent Planet or SpaceStation.
 ## Supports inner/outer radius, density gradient, and a configurable debris_ratio.
 ## Nodes are drawn from ResourceNodePool for pooled reuse.
+##
+## The ring is a fixed set of slots, rolled once per new game or load (planets_restored):
+## each slot keeps its angle, radius, variant, pose and spin. Nothing in it moves in flight;
+## the Calendar carries every node along with its body when the day turns. A slot that is
+## harvested (or handed back to the pool) stays empty for the rest of the day, and at the
+## start of the next one (EventBus.day_started) every empty slot is filled again exactly as
+## it was rolled. A load restores the day without starting one, so it refills nothing.
 
 @export var resource_scene: PackedScene  # Optional: single resource scene (for backward compatibility)
 @export var scrap_scenes: Array[PackedScene] = [
@@ -25,11 +32,19 @@ class_name OrbitalRingSpawner
 @export var inner_radius: float = 300.0
 @export var outer_radius: float = 800.0
 @export_range(0.1, 10.0) var density_gradient: float = 2.0
+## How fast the ring would go round (0-100). The ring itself holds still (it moves only
+## when the day turns); this is kept for the Section a new game leaves lodged in it
+## (Mount.start_spin), which still drifts at this rate.
 @export_range(0, 100) var orbital_speed: float = 100.0
 @export var auto_spawn: bool = true
 @export var spawn_batch_size: int = 50
 
-var _spawned_nodes: Array[OrbitalNode] = []
+## One entry per slot: {angle, radius, debris, variant, rotation, spin, scale}.
+var _slots: Array[Dictionary] = []
+## The node filling each slot, or null while it is empty.
+var _slot_nodes: Array = []
+## The listener each filled slot hangs on its node (returned_to_pool, resource_depleted).
+var _slot_handlers: Array = []
 
 var parent_planet: Planet = null
 var parent_station: SpaceStation = null
@@ -43,33 +58,27 @@ func _ready() -> void:
 	# Find scene root (Main) to add spawned resources to
 	_find_scene_root()
 
-	EventBus.resources_refresh_requested.connect(_on_resources_refresh_requested)
+	EventBus.day_started.connect(_on_day_started)
+	# A lost clone comes up to a topped-up ring (Session.relaunch)
+	EventBus.resources_refresh_requested.connect(refill)
 
 	if auto_spawn:
-		# Connect to planets_restored signal for load game support
-		if EventBus.has_signal("planets_restored"):
-			EventBus.planets_restored.connect(_on_planets_restored)
-
-		# Wait for planet angles to be restored before spawning
-		if EventBus.has_signal("planets_restored"):
-			await EventBus.planets_restored
-		else:
-			await get_tree().process_frame
+		# A new game or a load rolls the ring afresh
+		EventBus.planets_restored.connect(_on_planets_restored)
+		# The first one is awaited: the world has to be placed before the ring is
+		await EventBus.planets_restored
 		await spawn_ring()
 
 func _on_planets_restored() -> void:
-	# Called when loading a saved game - despawn old resources and spawn new ones
-	if _spawned_nodes.is_empty():
+	# The first planets_restored is the one _ready awaits
+	if _slots.is_empty():
 		return
-
-	# Despawn existing nodes
-	for node in _spawned_nodes:
-		if is_instance_valid(node):
-			ResourceNodePool.return_instance(node)
-	_spawned_nodes.clear()
-
-	# Respawn ring
+	clear_ring()
 	await spawn_ring()
+
+## A new day: every empty slot is full again.
+func _on_day_started(_day: int) -> void:
+	refill()
 
 func _find_parent_body() -> void:
 	var current = get_parent()
@@ -97,14 +106,21 @@ func _find_scene_root() -> void:
 		if main:
 			scene_root = main
 
-func spawn_ring() -> void:
-	# Determine scrap scenes
-	var scrap_scenes_to_use: Array[PackedScene] = []
+func _scrap_scenes_to_use() -> Array[PackedScene]:
 	if resource_scene:
-		scrap_scenes_to_use = [resource_scene]
-	elif scrap_scenes.size() > 0:
-		scrap_scenes_to_use = scrap_scenes
-	else:
+		return [resource_scene]
+	return scrap_scenes
+
+func _orbital_body() -> Node2D:
+	return parent_planet if parent_planet else parent_station
+
+func _body_radius() -> float:
+	return parent_planet.radius if parent_planet else 1200.0
+
+## Roll a fresh set of slots and fill every one of them.
+func spawn_ring() -> void:
+	var scenes := _scrap_scenes_to_use()
+	if scenes.is_empty():
 		push_error("No resource scenes configured in OrbitalRingSpawner!")
 		return
 
@@ -120,237 +136,150 @@ func spawn_ring() -> void:
 		push_error("OrbitalRingSpawner: inner_radius must be less than outer_radius!")
 		return
 
-	# Get position, radius from parent body
-	var body_pos: Vector2
-	var body_radius: float
-	var orbital_body: Node2D
+	_roll_slots(scenes)
 
-	if parent_planet:
-		body_pos = parent_planet.global_position
-		body_radius = parent_planet.radius
-		orbital_body = parent_planet
-	elif parent_station:
-		body_pos = parent_station.global_position
-		body_radius = 1200.0
-		orbital_body = parent_station
-
-	# Calculate absolute inner and outer radii
-	var absolute_inner_radius = body_radius + inner_radius
-	var absolute_outer_radius = body_radius + outer_radius
-
-	# Calculate counts - debris_ratio controls what fraction of total nodes are debris
-	var total_count = max_resources
-	var debris_count = int(total_count * debris_ratio)
-	var scrap_count = total_count - debris_count
-
-	# Distribute all nodes evenly by angle
-	var angle_step = TAU / total_count
-
-	# Build a shuffled list of node types, interleaving debris throughout the ring
-	var node_types: Array[bool] = []  # true = debris, false = scrap
-	for j in range(scrap_count):
-		node_types.append(false)
-	for j in range(debris_count):
-		node_types.append(true)
-
-	# Shuffle to interleave debris and scrap evenly around the ring
-	for j in range(node_types.size() - 1, 0, -1):
-		var k = RNG.rng.randi() % (j + 1)
-		var tmp = node_types[j]
-		node_types[j] = node_types[k]
-		node_types[k] = tmp
-
-	# Spawn in batches
-	var spawned_count = 0
-	while spawned_count < total_count:
-		var batch_end = min(spawned_count + spawn_batch_size, total_count)
-
-		for i in range(spawned_count, batch_end):
-			var is_debris = node_types[i]
-			_spawn_single_node(i, angle_step, absolute_inner_radius, absolute_outer_radius,
-				body_pos, scrap_scenes_to_use, orbital_body, is_debris)
-
-		spawned_count = batch_end
-
-		if spawned_count < total_count:
+	# Fill in batches
+	var filled := 0
+	while filled < _slots.size():
+		var batch_end := mini(filled + spawn_batch_size, _slots.size())
+		for i in range(filled, batch_end):
+			_fill_slot(i)
+		filled = batch_end
+		if filled < _slots.size():
 			await get_tree().process_frame
+
+## Fill every empty slot, each exactly as it was rolled. Draws nothing from RNG.rng itself
+## (a scrap piece rolls its own shape and trophy as the pool hands it out, as it always has).
+func refill() -> void:
+	for i in _slots.size():
+		if _slot_nodes[i] == null:
+			_fill_slot(i)
+
+## Hand every node back to the pool and forget the slots.
+func clear_ring() -> void:
+	for i in _slots.size():
+		var node: Variant = _slot_nodes[i]
+		_vacate(i)
+		if is_instance_valid(node):
+			ResourceNodePool.return_instance(node)
+	_slots.clear()
+	_slot_nodes.clear()
+	_slot_handlers.clear()
+
+## How many slots hold a node right now.
+func filled_count() -> int:
+	return _slot_nodes.size() - _slot_nodes.count(null)
+
+## The nodes filling the ring right now.
+func nodes() -> Array[OrbitalNode]:
+	var out: Array[OrbitalNode] = []
+	for node in _slot_nodes:
+		if node != null:
+			out.append(node)
+	return out
 
 ## How fast (radians/s) a ring at `speed` (0-100) carries something `radius` px out: the
 ## nearer in, the faster. Freight adrift in the ring goes round at the same rate.
 static func angular_speed(speed: float, radius: float) -> float:
 	return speed / 100.0 * 1000.0 / maxf(radius, 100.0)
 
-func _spawn_single_node(i: int, angle_step: float, absolute_inner_radius: float,
-		absolute_outer_radius: float, body_pos: Vector2,
-		scrap_scenes_to_use: Array[PackedScene], orbital_body: Node2D, is_debris: bool) -> void:
-	var angle = i * angle_step
+func _roll_slots(scenes: Array[PackedScene]) -> void:
+	_slots.clear()
+	_slot_nodes.clear()
+	_slot_handlers.clear()
 
-	# Randomize radius with gradient bias toward inner radius
-	var random_value = RNG.rng.randf()
-	var radius_range = absolute_outer_radius - absolute_inner_radius
-	var radius = absolute_inner_radius + radius_range * pow(random_value, 1.0 / density_gradient)
+	var absolute_inner_radius := _body_radius() + inner_radius
+	var absolute_outer_radius := _body_radius() + outer_radius
 
-	var node_pos = body_pos + Vector2(cos(angle), sin(angle)) * radius
+	# debris_ratio controls what fraction of the slots are debris
+	var total_count := max_resources
+	var debris_count := int(total_count * debris_ratio)
+	var scrap_count := total_count - debris_count
 
-	var node: OrbitalNode
-	if is_debris:
-		var debris_variants = ["Debris1", "Debris2", "Debris3", "Debris4", "Debris5"]
-		var variant_name = debris_variants[RNG.rng.randi() % debris_variants.size()]
-		node = ResourceNodePool.get_instance(variant_name, scene_root)
-	else:
-		var selected_scene = scrap_scenes_to_use[RNG.rng.randi() % scrap_scenes_to_use.size()]
-		var variant_name = selected_scene.resource_path.get_file().get_basename()
-		node = ResourceNodePool.get_instance(variant_name, scene_root)
-
-	if not node:
-		push_warning("Failed to get node from pool")
-		return
-
-	node.global_position = node_pos
-
-	_spawned_nodes.append(node)
-
-	# Set random rotation for visual variety
-	node.rotation = RNG.rng.randf() * TAU
-
-	# Set random rotation speed
-	var rotation_speed_range = 0.5
-	node._rotation_speed = RNG.rng.randf_range(-rotation_speed_range, rotation_speed_range)
-
-	# Set random scaling - debris is bigger
-	var random_scale: float
-	if is_debris:
-		random_scale = RNG.rng.randf_range(0.5, 1.0)
-	else:
-		random_scale = RNG.rng.randf_range(0.5, 1.0)
-	node.scale = Vector2(random_scale, random_scale)
-
-	# Configure orbital motion
-	if node._orbital_motion:
-		var motion = node._orbital_motion
-		motion.orbital_distance = radius
-		motion.initial_angle = angle
-		motion.initialize(orbital_body)
-
-	# Set scrap-specific properties
-	if node is ScrapNode:
-		var scrap = node as ScrapNode
-		scrap.amount = 1
-		scrap.max_amount = 1
-
-		# Connect depletion signal for scrap only
-		if not scrap.resource_depleted.is_connected(_on_resource_depleted):
-			scrap.resource_depleted.connect(_on_resource_depleted.bind(scrap))
-
-	# Update visual
-	node._update_visual()
-
-func _on_resources_refresh_requested() -> void:
-	# Clean up invalid references
-	_spawned_nodes = _spawned_nodes.filter(func(n): return is_instance_valid(n))
-
-	var current_count = _spawned_nodes.size()
-	var to_spawn = max_resources - current_count
-	if to_spawn <= 0:
-		return
-
-	var scrap_scenes_to_use: Array[PackedScene] = []
-	if resource_scene:
-		scrap_scenes_to_use = [resource_scene]
-	elif scrap_scenes.size() > 0:
-		scrap_scenes_to_use = scrap_scenes
-	else:
-		return
-
-	if not parent_planet and not parent_station:
-		return
-	if not scene_root:
-		return
-
-	var body_pos: Vector2
-	var body_radius: float
-	var orbital_body: Node2D
-
-	if parent_planet:
-		body_pos = parent_planet.global_position
-		body_radius = parent_planet.radius
-		orbital_body = parent_planet
-	elif parent_station:
-		body_pos = parent_station.global_position
-		body_radius = 1200.0
-		orbital_body = parent_station
-
-	var absolute_inner_radius = body_radius + inner_radius
-	var absolute_outer_radius = body_radius + outer_radius
-
-	var debris_count = int(to_spawn * debris_ratio)
-	var scrap_count = to_spawn - debris_count
-
-	var node_types: Array[bool] = []
+	# Shuffle the kinds so debris is interleaved evenly around the ring
+	var node_types: Array[bool] = []  # true = debris, false = scrap
 	for j in range(scrap_count):
 		node_types.append(false)
 	for j in range(debris_count):
 		node_types.append(true)
-
 	for j in range(node_types.size() - 1, 0, -1):
 		var k = RNG.rng.randi() % (j + 1)
 		var tmp = node_types[j]
 		node_types[j] = node_types[k]
 		node_types[k] = tmp
 
-	var angle_step = TAU / to_spawn
-	var angle_offset = RNG.rng.randf() * TAU
-	for i in range(to_spawn):
-		var is_debris = node_types[i]
-		var angle = angle_offset + i * angle_step
-		_spawn_single_node_at_angle(angle, absolute_inner_radius, absolute_outer_radius,
-			body_pos, scrap_scenes_to_use, orbital_body, is_debris)
+	# Every slot evenly spaced by angle, its radius biased toward the inner edge
+	var angle_step := TAU / maxi(total_count, 1)
+	var debris_variants := ["Debris1", "Debris2", "Debris3", "Debris4", "Debris5"]
+	for i in total_count:
+		var is_debris := node_types[i]
+		var radius_range := absolute_outer_radius - absolute_inner_radius
+		var radius := absolute_inner_radius + radius_range * pow(RNG.rng.randf(), 1.0 / density_gradient)
+		var variant: String
+		if is_debris:
+			variant = debris_variants[RNG.rng.randi() % debris_variants.size()]
+		else:
+			var scene: PackedScene = scenes[RNG.rng.randi() % scenes.size()]
+			variant = scene.resource_path.get_file().get_basename()
+		var pose := RNG.rng.randf() * TAU
+		var spin := RNG.rng.randf_range(-0.5, 0.5)
+		var size := RNG.rng.randf_range(0.5, 1.0)
+		_slots.append({
+			"angle": i * angle_step,
+			"radius": radius,
+			"debris": is_debris,
+			"variant": variant,
+			"rotation": pose,
+			"spin": spin,
+			"scale": size,
+		})
+		_slot_nodes.append(null)
+		_slot_handlers.append(null)
 
-func _spawn_single_node_at_angle(angle: float, absolute_inner_radius: float,
-		absolute_outer_radius: float, body_pos: Vector2,
-		scrap_scenes_to_use: Array[PackedScene], orbital_body: Node2D, is_debris: bool) -> void:
-	var random_value = RNG.rng.randf()
-	var radius_range = absolute_outer_radius - absolute_inner_radius
-	var radius = absolute_inner_radius + radius_range * pow(random_value, 1.0 / density_gradient)
-
-	var node_pos = body_pos + Vector2(cos(angle), sin(angle)) * radius
-
-	var node: OrbitalNode
-	if is_debris:
-		var debris_variants = ["Debris1", "Debris2", "Debris3", "Debris4", "Debris5"]
-		var variant_name = debris_variants[RNG.rng.randi() % debris_variants.size()]
-		node = ResourceNodePool.get_instance(variant_name, scene_root)
-	else:
-		var selected_scene = scrap_scenes_to_use[RNG.rng.randi() % scrap_scenes_to_use.size()]
-		var variant_name = selected_scene.resource_path.get_file().get_basename()
-		node = ResourceNodePool.get_instance(variant_name, scene_root)
-
+func _fill_slot(i: int) -> void:
+	var slot: Dictionary = _slots[i]
+	var node := ResourceNodePool.get_instance(slot["variant"], scene_root)
 	if not node:
+		push_warning("Failed to get node from pool")
 		return
 
-	node.global_position = node_pos
-	_spawned_nodes.append(node)
+	var body := _orbital_body()
+	var angle: float = slot["angle"]
+	var radius: float = slot["radius"]
+	node.global_position = body.global_position + Vector2(cos(angle), sin(angle)) * radius
+	node.rotation = slot["rotation"]
+	node._rotation_speed = slot["spin"]
+	node.scale = Vector2.ONE * float(slot["scale"])
 
-	node.rotation = RNG.rng.randf() * TAU
-	node._rotation_speed = RNG.rng.randf_range(-0.5, 0.5)
-
-	var random_scale = RNG.rng.randf_range(0.5, 1.0)
-	node.scale = Vector2(random_scale, random_scale)
-
+	# Held at its slot around the body, placed for today
 	if node._orbital_motion:
 		var motion = node._orbital_motion
 		motion.orbital_distance = radius
 		motion.initial_angle = angle
-		motion.initialize(orbital_body)
+		motion.initialize(body)
 
-	if node is ScrapNode:
-		var scrap = node as ScrapNode
+	# The slot empties the moment it is harvested, or if anything hands the node back
+	var handler := _vacate.bind(i)
+	node.returned_to_pool.connect(handler)
+	var scrap := node as ScrapNode
+	if scrap:
 		scrap.amount = 1
 		scrap.max_amount = 1
-		if not scrap.resource_depleted.is_connected(_on_resource_depleted):
-			scrap.resource_depleted.connect(_on_resource_depleted.bind(scrap))
+		scrap.resource_depleted.connect(handler)
+	_slot_nodes[i] = node
+	_slot_handlers[i] = handler
 
 	node._update_visual()
 
-func _on_resource_depleted(resource: ScrapNode) -> void:
-	_spawned_nodes.erase(resource)
+## Slot `i` is empty: let go of its node (which carries on, e.g. breaking up, on its own).
+func _vacate(i: int) -> void:
+	var node: Variant = _slot_nodes[i]
+	var handler: Variant = _slot_handlers[i]
+	_slot_nodes[i] = null
+	_slot_handlers[i] = null
+	if not is_instance_valid(node) or not handler is Callable:
+		return
+	if node.returned_to_pool.is_connected(handler):
+		node.returned_to_pool.disconnect(handler)
+	if node is ScrapNode and node.resource_depleted.is_connected(handler):
+		node.resource_depleted.disconnect(handler)

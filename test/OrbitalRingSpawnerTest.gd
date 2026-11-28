@@ -1,0 +1,149 @@
+extends GdUnitTestSuite
+
+## A planet's scrap/debris ring on the day model (entities/resources/OrbitalRingSpawner.gd,
+## OrbitalNode.gd): its nodes hold still in flight and follow their body when the day turns,
+## a harvested slot stays empty until the next day starts, and the scope reads each node
+## where it really is.
+
+const PLANET_SCENE := preload("res://entities/Planet/Planet.tscn")
+const RING_SIZE := 12
+
+var _world: Node2D
+var _moon: Planet
+var _ring: OrbitalRingSpawner
+
+
+func before_test() -> void:
+	Calendar.restore(Calendar.FIRST_DAY)
+	_world = auto_free(Node2D.new()) as Node2D
+	add_child(_world)
+	var planet := _body(_world, "Veld", 0.0, 0)
+	planet.enable_orbiting = false
+	# A moon that moves when the day turns, so the ring has somewhere to follow it to
+	_moon = _body(planet, "Rook", 20000.0, 4)
+	_ring = auto_free(OrbitalRingSpawner.new()) as OrbitalRingSpawner
+	_ring.auto_spawn = false
+	_ring.max_resources = RING_SIZE
+	_ring.debris_ratio = 0.25
+	_moon.add_child(_ring)
+	_ring.scene_root = _world
+	await _ring.spawn_ring()
+
+
+func after_test() -> void:
+	if is_instance_valid(_ring):
+		_ring.clear_ring()
+	Calendar.restore(Calendar.FIRST_DAY)
+
+
+func _body(parent: Node, body_name: String, distance: float, period: int) -> Planet:
+	var body := auto_free(PLANET_SCENE.instantiate()) as Planet
+	body.name = body_name
+	body.radius = 200.0
+	body.orbital_distance = distance
+	body.period_days = period
+	parent.add_child(body)
+	for grown in body.get_ore_deposits():
+		grown.free()
+	return body
+
+
+func _scrap() -> Array[ScrapNode]:
+	var out: Array[ScrapNode] = []
+	for node in _ring.nodes():
+		if node is ScrapNode:
+			out.append(node)
+	return out
+
+
+## Each node's offset from the moon, keyed by the slot it fills.
+func _offsets() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for node in _ring._slot_nodes:
+		out.append((node as Node2D).global_position - _moon.global_position if node else Vector2.INF)
+	return out
+
+
+func test_the_ring_spawns_every_slot() -> void:
+	assert_int(_ring.filled_count()).is_equal(RING_SIZE)
+	assert_int(_scrap().size()).is_equal(RING_SIZE - int(RING_SIZE * 0.25))
+
+
+func test_nodes_hold_still_across_physics_frames() -> void:
+	var before: Array[Vector2] = []
+	for node in _ring.nodes():
+		before.append(node.global_position)
+	for i in 30:
+		await get_tree().physics_frame
+	var nodes := _ring.nodes()
+	for i in nodes.size():
+		assert_vector(nodes[i].global_position).is_equal(before[i])
+
+
+func test_the_ring_follows_its_body_when_the_day_turns() -> void:
+	var moon_before := _moon.global_position
+	var offsets := _offsets()
+	Calendar.end_day()
+	assert_vector(_moon.global_position).is_not_equal(moon_before)
+	var after := _offsets()
+	for i in offsets.size():
+		assert_float(after[i].distance_to(offsets[i])).is_less(0.01)
+
+
+func test_a_harvested_slot_is_full_again_when_the_next_day_starts() -> void:
+	var offsets := _offsets()
+	var broken := _scrap()[0]
+	var broken_slot := _ring._slot_nodes.find(broken)
+	broken.resource_depleted.emit()
+	# Anything else handing a node back to the pool empties its slot too
+	var cleared := _ring.nodes()[1]
+	ResourceNodePool.return_instance(cleared)
+	assert_int(_ring.filled_count()).is_equal(RING_SIZE - 2)
+
+	Calendar.end_day()
+	assert_int(_ring.filled_count()).is_equal(RING_SIZE)
+	# Filled exactly as the slot was rolled
+	assert_float(_offsets()[broken_slot].distance_to(offsets[broken_slot])).is_less(0.01)
+	ResourceNodePool.return_instance(broken)
+
+
+func test_a_load_does_not_refill_the_ring() -> void:
+	ResourceNodePool.return_instance(_ring.nodes()[0])
+	# A load (or a new game) puts the day back without starting one
+	Calendar.restore(Calendar.day)
+	Calendar.restore(Calendar.day + 3)
+	assert_int(_ring.filled_count()).is_equal(RING_SIZE - 1)
+
+
+func test_a_refill_draws_nothing_from_the_shared_rng_for_debris() -> void:
+	# Only debris slots empty: scrap rolls its own shape and trophy as the pool hands it out
+	for node in _ring.nodes():
+		if node is DebrisNode:
+			ResourceNodePool.return_instance(node)
+	var state := RNG.rng.state
+	_ring.refill()
+	assert_int(RNG.rng.state).is_equal(state)
+	assert_int(_ring.filled_count()).is_equal(RING_SIZE)
+
+
+func test_a_slot_lets_go_of_its_node_once_emptied() -> void:
+	var node := _ring.nodes()[0]
+	ResourceNodePool.return_instance(node)
+	# The pool may hand the node to someone else: its old slot no longer listens to it
+	assert_int(node.returned_to_pool.get_connections().size()).is_equal(1)
+
+
+func test_the_scope_reads_each_node_where_it_is() -> void:
+	Calendar.end_day()
+	var scrap := _scrap()[0]
+	scrap.reveal(false)
+	var found := ResourceMinimapTarget.new(scrap)
+	assert_vector(found.get_minimap_position()).is_equal(scrap.global_position)
+	for node in _ring.nodes():
+		var echo := DebrisMinimapTarget.new(node)
+		assert_vector(echo.get_minimap_position()).is_equal(node.global_position)
+	# No prediction left in either: they only ever read the node
+	for path in ["res://ui/minimap/ResourceMinimapTarget.gd", "res://ui/minimap/DebrisMinimapTarget.gd"]:
+		var source := FileAccess.get_file_as_string(path)
+		assert_str(source).not_contains("predict")
+		assert_str(source).not_contains("_orbital_motion")

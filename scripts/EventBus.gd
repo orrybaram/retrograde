@@ -18,7 +18,8 @@ signal planets_restored()
 ## Emitted when a new game or a load has put the world back (the day included).
 
 signal resources_refresh_requested()
-## Emitted when resource nodes should respawn (e.g. docking at a space port or respawning).
+## Emitted when a lost clone relaunches: the rings top up their empty slots. Rings otherwise
+## refill only when a day starts (day_started).
 
 signal game_unpaused(pause_duration: float)
 ## Emitted when game resumes from pause with the duration paused in seconds.

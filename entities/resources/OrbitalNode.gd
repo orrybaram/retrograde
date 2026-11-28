@@ -2,9 +2,13 @@ extends Area2D
 class_name OrbitalNode
 
 ## Base class for all pooled orbital resource nodes (ScrapNode, DebrisNode).
-## Manages three-tier distance-based sleep (active / medium / sleep), OrbitalMotion,
-## ship collision damage, and minimap registration. Its orbit holds it still in flight and
-## the Calendar re-places it when the day turns (OrbitalMotion.place_for_day).
+## Manages OrbitalMotion, ship collision damage, and minimap registration. Its orbit holds
+## it still in flight and the Calendar re-places it when the day turns
+## (OrbitalMotion.place_for_day), so nothing here moves it.
+##
+## One distance tier is left, and it is not about orbits: only a node near the ship spins
+## and has its collision polygon live. A ring holds hundreds of these, and a spinning
+## Area2D with monitoring on is re-fitted into the physics broadphase every frame.
 
 const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 
@@ -13,17 +17,13 @@ signal returned_to_pool
 @export var color: Color = Colors.HULL_LIGHT
 @export var min_scale: float = 0.8
 
-# Performance: Multi-tier distance-based processing
+## Within this of the ship a node spins and collides; further out it does neither.
 const ACTIVE_DISTANCE_SQ: float = 2500.0 * 2500.0
-const MEDIUM_DISTANCE_SQ: float = 5000.0 * 5000.0
-const SLEEP_DISTANCE_SQ: float = 8000.0 * 8000.0
+## How often (physics frames) a node out of range looks again; staggered by `_update_offset`.
 const DISTANT_UPDATE_INTERVAL: int = 60
-const SLEEP_CHECK_INTERVAL: int = 180
 static var _cached_ship: Ship = null
 var _update_offset: int = 0
 var _cached_in_range: bool = false
-var _is_sleeping: bool = false
-var _last_range_check_frame: int = -1
 
 # Collision damage/slowdown constants
 const DAMAGE_SPEED_THRESHOLD: float = 150.0
@@ -112,43 +112,17 @@ func _on_collision_area_exited(_body: Node2D) -> void:
 	pass
 
 func _physics_process(delta: float) -> void:
-	var frame = Engine.get_physics_frames()
+	# In range: look every frame. Out of it: every DISTANT_UPDATE_INTERVAL frames.
+	if _cached_in_range or (Engine.get_physics_frames() + _update_offset) % DISTANT_UPDATE_INTERVAL == 0:
+		_cached_in_range = _get_distance_squared_to_ship() <= ACTIVE_DISTANCE_SQ
 
-	# === SLEEPING RESOURCE CHECK ===
-	if _is_sleeping:
-		if (frame + _update_offset) % SLEEP_CHECK_INTERVAL != 0:
-			return
-		var dist_sq = _get_distance_squared_to_ship()
-		if dist_sq < SLEEP_DISTANCE_SQ:
-			_wake_up()
-		return
+	var in_range := _cached_in_range
+	if _collision_area_cached and _collision_area_cached.monitoring != in_range:
+		_collision_area_cached.monitoring = in_range
+		_collision_area_cached.monitorable = in_range
 
-	# === DISTANCE TIER CHECK ===
-	var should_check_distance = _cached_in_range or ((frame + _update_offset) % DISTANT_UPDATE_INTERVAL == 0)
-
-	var dist_sq: float = -1.0
-	if should_check_distance:
-		dist_sq = _get_distance_squared_to_ship()
-		_cached_in_range = dist_sq <= ACTIVE_DISTANCE_SQ
-		_last_range_check_frame = frame
-
-		if dist_sq > SLEEP_DISTANCE_SQ:
-			_go_to_sleep()
-			return
-
-	var in_range = _cached_in_range
-
-	# === COLLISION TOGGLE ===
-	if _collision_area_cached:
-		if _collision_area_cached.monitoring != in_range:
-			_collision_area_cached.monitoring = in_range
-			_collision_area_cached.monitorable = in_range
-
-	if not in_range:
-		return
-
-	# Apply rotation speed if set (only when in range)
-	if _rotation_speed != 0.0:
+	# Cosmetic self-spin, only where it can be seen
+	if in_range and _rotation_speed != 0.0:
 		rotation += _rotation_speed * delta
 
 func _get_distance_squared_to_ship() -> float:
@@ -158,36 +132,12 @@ func _get_distance_squared_to_ship() -> float:
 		return 0.0
 	return global_position.distance_squared_to(_cached_ship.global_position)
 
-func _is_within_active_range() -> bool:
-	if not _cached_ship or not is_instance_valid(_cached_ship):
-		_cached_ship = get_tree().get_first_node_in_group("ship") as Ship
-	if not _cached_ship:
-		return true
-	return global_position.distance_squared_to(_cached_ship.global_position) <= ACTIVE_DISTANCE_SQ
-
-func _go_to_sleep() -> void:
-	_is_sleeping = true
-	_cached_in_range = false
-	if _uses_harvest_detection:
-		monitorable = false
-	if _collision_area_cached:
-		_collision_area_cached.monitoring = false
-		_collision_area_cached.monitorable = false
-	visible = false
-
-func _wake_up() -> void:
-	_is_sleeping = false
-	if _uses_harvest_detection:
-		monitorable = true
-	visible = true
-
 ## Nothing orbits in flight (the Calendar moves bodies only when the day turns).
 func get_orbital_velocity() -> Vector2:
 	return Vector2.ZERO
 
 ## Called when retrieved from pool. Re-register with systems.
 func on_spawn() -> void:
-	_is_sleeping = false
 	_cached_in_range = false
 
 	if _uses_harvest_detection:
@@ -219,8 +169,6 @@ func on_despawn() -> void:
 
 	# Reset state variables
 	_cached_in_range = false
-	_last_range_check_frame = -1
-	_is_sleeping = false
 	spawner_key = ""
 	skip_minimap_registration = false
 
