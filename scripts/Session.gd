@@ -112,6 +112,7 @@ func new_game() -> Launch:
 		if field:
 			field.reset()
 		Calendar.reset()  # day one, every body where the scene starts it
+		Rest.clear()
 		if _ship:
 			_ship.reset_to_initial_state()
 	launch.restore_world = func() -> void:
@@ -152,6 +153,7 @@ func resume(path := "") -> Launch:
 		if field:
 			field.restore(Save.load_encounters(path))
 		Calendar.restore(Save.load_day(path))
+		Rest.clear()
 		EventBus.planets_restored.emit()
 		await _tree.physics_frame
 	launch.place_ship = func() -> void:

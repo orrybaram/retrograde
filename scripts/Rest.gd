@@ -28,6 +28,12 @@ static func is_resting() -> bool:
 	return _resting
 
 
+## A new game or a load starts awake. A rest cut off mid-way (its screen freed before the
+## fade finished) never reaches its end, and would otherwise hold REST and lift-off shut.
+static func clear() -> void:
+	_resting = false
+
+
 ## Sleep in the berth and wake on the next day. `screen` shows it (Main, found by its
 ## group, when null); `save` is (gs, ship) -> void, Save.save by default, when there is a
 ## GameState to save.
