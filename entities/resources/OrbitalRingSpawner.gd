@@ -57,9 +57,8 @@ func _ready() -> void:
 	# Find scene root (Main) to add spawned resources to
 	_find_scene_root()
 
+	# A new day refills the ring; a lost clone's relaunch is one (Session.relaunch)
 	EventBus.day_started.connect(_on_day_started)
-	# A lost clone comes up to a topped-up ring (Session.relaunch)
-	EventBus.resources_refresh_requested.connect(refill)
 
 	if auto_spawn:
 		# A new game or a load rolls the ring afresh

@@ -4,8 +4,8 @@ class_name SpacePortDialogue
 ## Space Port hub menu - small left-side panel listing what the dock offers.
 ## There is no store. At SR-7, whose Cradle is where Components wait, the
 ## hub offers SHIP (with a count of what is waiting, and none when nothing is) above
-## DEPART. SHIP widens the panel into ShipPage, where Components are fitted and taken off;
-## BACK returns to the hub. Elsewhere the only row is DEPART.
+## DEPART, and REST below it ends the day (Rest). SHIP widens the panel into ShipPage, where Components are fitted and taken off;
+## BACK returns to the hub. Elsewhere the rows are DEPART and REST.
 
 var ship: Ship = null
 var spaceport: SpacePort = null
@@ -24,6 +24,8 @@ const ROW_WIDTH := 22
 const SHIP_ANCHORS: Array[float] = [0.03, 0.06, 0.42, 0.94]
 
 signal dialogue_closed
+## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
+signal rest_requested
 
 # Node references (built in _ready)
 var _hub_items_container: VBoxContainer = null
@@ -248,6 +250,12 @@ func _hub_rows() -> void:
 		"enabled": true,
 		"action": close_dialogue,
 		"label": "DEPART",
+	})
+	# Last, so the cursor's first step down is still the door
+	_menu_items.append({
+		"enabled": true,
+		"action": rest_requested.emit,
+		"label": "REST",
 	})
 
 ## FIT for each Component waiting, STOW for each one on the hull, BACK.

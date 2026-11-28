@@ -5,6 +5,8 @@ class_name GateTerminal
 ## No robot, no shopfront: the Titan's hardware talking to itself, and one row asking
 ## for the Stores to bring this planet's Module online.
 ##
+## REST, the last row, ends the day with the ship asleep in the berth (Rest).
+##
 ## UP/DOWN select, ENTER confirms, ESC leaves. Powering runs a short boot log the
 ## launch key skips, and then the hub comes back showing the Module online. Once it is,
 ## the hub carries what a link is good for: transit to another powered Gate. A Gate
@@ -19,6 +21,8 @@ signal terminal_closed
 signal gate_powered(gate: Gate)
 ## A destination was chosen off the transit list; GateDockedState flies it.
 signal transit_requested(destination: Gate)
+## REST: the pilot sleeps in the berth and the day ends (GateDockedState runs Rest).
+signal rest_requested
 
 const WINDOW_SIZE := Vector2(560, 300)
 const TEXT_SIZE := TerminalWindow.TEXT_SIZE
@@ -190,8 +194,13 @@ func _refresh_hub() -> void:
 			"right_color": Colors.PRIMARY if affordable else Colors.DANGER,
 		})
 	_menu_items.append({"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK"})
+	# Last, so the cursor's first step down is still the door
+	_menu_items.append({"enabled": true, "action": _on_rest_pressed, "label": "REST", "right": "END DAY"})
 	_selected_index = clampi(_selected_index, 0, _menu_items.size() - 1)
 	_refresh_rows()
+
+func _on_rest_pressed() -> void:
+	rest_requested.emit()
 
 func _linked_count() -> int:
 	return GateTransit.destinations(gate, get_tree()).size() if gate else 0

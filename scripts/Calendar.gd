@@ -12,6 +12,10 @@ extends Node
 
 ## Every OrbitalMotion joins this group; `place_bodies` places them all for the day.
 const ORBIT_GROUP := &"day_orbits"
+## Whatever is held to a body and has to go where it goes when the day turns: the ship,
+## docked or landed. Each one answers `hold_for_day()` before the bodies move and
+## `ride_day()` after, so it is in its new place before anything hears the day start.
+const RIDER_GROUP := &"day_riders"
 const FIRST_DAY := 1
 
 var day: int = FIRST_DAY
@@ -42,10 +46,16 @@ func reset() -> void:
 
 
 ## Every orbit placed for today. Each one works out its own body's position for the day
-## (OrbitalMotion.position_on), so the order they run in makes no difference.
+## (OrbitalMotion.position_on), so the order they run in makes no difference. Riders
+## (RIDER_GROUP) go with what they are held to, before `day_started` is emitted: the
+## encounter field rebuilds its window around the ship's position when it hears it.
 func place_bodies() -> void:
-	if is_inside_tree():
-		get_tree().call_group(ORBIT_GROUP, "place_for_day", day)
+	if not is_inside_tree():
+		return
+	var tree := get_tree()
+	tree.call_group(RIDER_GROUP, "hold_for_day")
+	tree.call_group(ORBIT_GROUP, "place_for_day", day)
+	tree.call_group(RIDER_GROUP, "ride_day")
 
 
 # --- Queries -----------------------------------------------------------------

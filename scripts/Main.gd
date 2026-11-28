@@ -45,6 +45,8 @@ var force_boot_log := false
 ## Black sheet above every layer, used for the wake-up fade. Built in code so it
 ## sits outside CanvasLayer (Playtest.visible_ui() only scans that one).
 var _fade_rect: ColorRect = null
+## `DAY NNN`, typed over the dark while a rest turns the day (ui/DayBeat.gd).
+var _day_beat: Control = null
 ## Whether the last spawn ran the boot terminal (only a powered station boots).
 var booted_last_spawn := false
 
@@ -203,6 +205,10 @@ func _build_fade_overlay() -> void:
 	_fade_rect.process_mode = Node.PROCESS_MODE_ALWAYS  # so it tweens while paused
 	_fade_rect.visible = false
 	layer.add_child(_fade_rect)
+	_day_beat = preload("res://ui/DayBeat.gd").new()
+	_day_beat.name = "DayBeat"
+	_day_beat.add_to_group("day_beat")
+	layer.add_child(_day_beat)
 
 ## Hide the ship being placed. The boot terminal is the ship's computer coming up on a
 ## powered station, so it only runs once the core has been
@@ -233,6 +239,20 @@ func _black_out() -> void:
 		return
 	_fade_rect.color.a = 1.0
 	_fade_rect.visible = true
+
+## Fades the world out to the dark over `duration` seconds (a rest, Rest.run).
+func _fade_to_black(duration: float) -> void:
+	if _fade_rect == null:
+		return
+	_fade_rect.visible = true
+	var tween := _fade_rect.create_tween()
+	tween.tween_property(_fade_rect, "color:a", 1.0, duration)
+	await tween.finished
+
+## Types the new day over the dark, holds it, and takes it down (Rest.run).
+func play_day_beat(day: int) -> void:
+	if _day_beat:
+		await _day_beat.play(day)
 
 ## Holds the dark for a beat, then brings the world up. Deliberately does not pause:
 ## the ship latches onto its dock over the frames right after spawning, and freezing

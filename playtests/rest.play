@@ -1,0 +1,88 @@
+# Resting in a berth ends the day (#197): REST on SR-7's dock menu and on a Gate's terminal
+# fades to black, turns the day, types DAY NNN in the dark and wakes the pilot in the same
+# berth, the dock having moved on its orbit with the ship on it. The day is saved, and the
+# dev panel's day jump carries a docked ship the same way.
+# Run: tools/play.sh playtests/rest.play   (frames land in .playtest/rest_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+wait 0.5
+
+# --- REST at SR-7's port --------------------------------------------------------------
+eval pt.remember("day", get_node("/root/Calendar").day)
+eval pt.remember("port_at", pt.node("space_ports").get_dock_position())
+eval pt.remember("port_offset", ship.global_position - pt.node("space_ports").get_dock_position())
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+assert pt.node("spaceport_dialogue")._menu_items.back()["label"] == "REST" "REST is the dock menu's last row"
+screenshot rest_1_port_menu
+# REST is last: one step up from the top wraps round to it
+press up
+press enter
+wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
+wait 0.6
+screenshot rest_2_day_beat
+assert get_tree().get_first_node_in_group("day_beat").text() == "DAY %03d" % (pt.recall("day") + 1) "the beat names the new day"
+wait_until not main.get_node("FadeLayer/FadeRect").visible 8
+assert get_node("/root/Calendar").day == pt.recall("day") + 1 "resting ended the day, once"
+assert pt.state_name() == "LandedState" "still docked"
+assert pt.node("space_ports").get_dock_position().distance_to(pt.recall("port_at")) > 100.0 "SR-7 moved on its orbit"
+assert (ship.global_position - pt.node("space_ports").get_dock_position()).distance_to(pt.recall("port_offset")) < 1.0 "the ship rode the port to its new place"
+assert not pt.visible_ui().has("SpacePortDialogue") "the menu came down for the rest"
+screenshot rest_3_port_awake
+wait 1.0
+assert pt.state_name() == "LandedState" "still docked a second later"
+
+# The rest was saved: a reload comes back on the new day
+reload
+wait_until main.current_game_state == 1 10
+assert get_node("/root/Calendar").day == pt.recall("day") + 1 "the day survives a reload"
+wait_until pt.state_name() == "LandedState" 5
+
+# --- REST in Veld's Gate ---------------------------------------------------------------
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press down
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.4
+wait_until pt.state_name() == "FlyingState" 3
+eval gs.set("stores", 1000)
+eval pt.gate("Veld").power(gs)
+eval pt.park_at_gate("Veld", 30.0)
+wait 2.2
+eval pt.park_at_gate("Veld", 30.0)
+frames 2
+press action
+wait_until pt.state_name() == "GateDockedState" 3
+wait_until pt.visible_ui().has("GateTerminal") 2
+wait 0.6
+eval pt.remember("day", get_node("/root/Calendar").day)
+eval pt.remember("gate_at", pt.gate("Veld").get_dock_position())
+eval pt.remember("gate_offset", ship.global_position - pt.gate("Veld").get_dock_position())
+assert pt.node("gate_terminal")._menu_items.back()["label"] == "REST" "REST is the Gate terminal's last row"
+screenshot rest_4_gate_terminal
+press up
+press enter
+wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
+wait 0.6
+screenshot rest_5_gate_day_beat
+wait_until not main.get_node("FadeLayer/FadeRect").visible 8
+assert get_node("/root/Calendar").day == pt.recall("day") + 1 "resting in the Gate ended the day, once"
+assert pt.state_name() == "GateDockedState" "still in the berth"
+assert pt.gate("Veld").get_dock_position().distance_to(pt.recall("gate_at")) > 100.0 "the Gate moved on Veld's orbit"
+assert (ship.global_position - pt.gate("Veld").get_dock_position()).distance_to(pt.recall("gate_offset")) < 1.0 "the ship rode the Gate"
+screenshot rest_6_gate_awake
+
+# --- The dev panel's day jump, docked ---------------------------------------------------
+eval pt.remember("gate_at", pt.gate("Veld").get_dock_position())
+eval get_node("/root/Calendar").set_day(get_node("/root/Calendar").day + 3)
+wait 0.5
+assert pt.state_name() == "GateDockedState" "a day jump leaves the ship in the berth"
+assert pt.gate("Veld").get_dock_position().distance_to(pt.recall("gate_at")) > 100.0 "the Gate jumped"
+assert (ship.global_position - pt.gate("Veld").get_dock_position()).distance_to(pt.recall("gate_offset")) < 1.0 "the ship jumped with it"
+state

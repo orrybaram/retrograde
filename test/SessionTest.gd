@@ -58,7 +58,9 @@ func before_test() -> void:
 	# Kept out of the tree: a GameState there would let the dock autosave to the real save.
 	_gs = auto_free(GameState.new()) as GameState
 	_listen(EventBus.planets_restored, "planets_restored")
-	_listen(EventBus.resources_refresh_requested, "world_refreshed")
+	var on_day := func(_day: int) -> void: _events.append("day_started")
+	EventBus.day_started.connect(on_day)
+	_connections.append([EventBus.day_started, on_day])
 	_listen(EventBus.ship_respawned, "ship_respawned")
 
 func after_test() -> void:
@@ -69,6 +71,7 @@ func after_test() -> void:
 	get_tree().paused = false
 	Freight.clear_all(get_tree())
 	DerelictShip.clear_all(get_tree())
+	Calendar.restore(Calendar.FIRST_DAY)
 	Gem.clear_all()
 	InventoryManager.clear_inventory()
 	NavSystem.track_home()
@@ -147,7 +150,33 @@ func test_a_relaunch_restores_the_world_then_announces_the_respawn_then_saves() 
 	var session := _session()
 	await session.run(session.relaunch())
 	assert_array(_events).contains_exactly(
-		["cover", "world_refreshed", "uncover", "live", "ship_respawned", "save"])
+		["cover", "day_started", "uncover", "live", "ship_respawned", "save"])
+
+## Losing the clone ends the day: the next one wakes on the day after, once, and the save
+## written after the respawn holds it.
+func test_a_relaunch_comes_up_on_the_next_day() -> void:
+	_berth()
+	Calendar.restore(6)
+	_destroy()
+	_events.clear()
+	var session := _session()
+	await session.run(session.relaunch())
+	assert_int(Calendar.day).is_equal(7)
+	assert_int(_events.count("day_started")).is_equal(1)
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
+	assert_int(Save.load_day(SAVE_PATH)).is_equal(7)
+
+## A load puts the day back without starting one: nothing that ticks per day runs.
+func test_a_resume_starts_no_day() -> void:
+	_berth()
+	Calendar.restore(12)
+	_save_and_forget()
+	_events.clear()
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_int(Calendar.day).is_equal(12)
+	assert_array(_events).not_contains(["day_started"])
 
 func test_a_relaunch_keeps_the_world_it_came_back_to() -> void:
 	# planets_restored rebuilds every ring and encounter: a relaunch never asks for that

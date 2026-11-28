@@ -17,10 +17,6 @@ signal ship_respawned()
 signal planets_restored()
 ## Emitted when a new game or a load has put the world back (the day included).
 
-signal resources_refresh_requested()
-## Emitted when a lost clone relaunches: the rings top up their empty slots. Rings otherwise
-## refill only when a day starts (day_started).
-
 signal harvest_began(scrap: ScrapNode)
 ## Emitted when the player starts (or resumes) holding the beam on a scrap node.
 ## Scrap only: an ore seam is worked from the ground and has no in-range phase, so it
@@ -86,8 +82,9 @@ signal ship_log_written(entry: Dictionary, cue: bool)
 ## unless `cue` is false: a silent line is there for whoever opens the Log.
 
 signal day_started(day: int)
-## A day ended and `day` began (Calendar.end_day): every orbit has already been placed
-## for it. A load or a new game restores the count without this.
+## A day ended and `day` began (Calendar.end_day: a rest, or a lost clone's relaunch):
+## every orbit has already been placed for it, and a docked or landed ship carried with
+## its dock (Ship.ride_day). A load or a new game restores the count without this.
 
 var _harvestable_nodes: Dictionary = {}  # Track ScrapNodes that can be harvested
 var _registered_nodes: Dictionary = {}  # Track registered ScrapNodes and their callables

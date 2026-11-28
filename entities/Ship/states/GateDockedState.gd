@@ -74,7 +74,7 @@ func exit() -> void:
 		ship.camera.zoom_camera_out()
 
 func physics_process(delta: float) -> void:
-	if not is_ship_valid() or _transiting:
+	if not is_ship_valid() or _transiting or Rest.is_resting():
 		return
 
 	if not is_instance_valid(locked_dockable):
@@ -122,6 +122,14 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	state.linear_velocity = locked_dockable.get_dock_velocity()
 	state.angular_velocity = 0.0
 
+## What the ship rides when the day turns (Ship.ride_day): the Gate.
+func day_anchor() -> Node2D:
+	return locked_dockable if is_instance_valid(locked_dockable) else null
+
+## The day moved the Gate by `shift`; the approach's start moves with it.
+func carried_by_day(shift: Vector2) -> void:
+	_start_position += shift
+
 ## The berth's frame, falling back to the node's own for anything that only
 ## implements the plain Dockable methods.
 static func gate_dock_transform(dockable: Node2D) -> Transform2D:
@@ -149,6 +157,8 @@ func _open_terminal() -> void:
 		_terminal.gate_powered.connect(_on_gate_powered)
 	if not _terminal.transit_requested.is_connected(_on_transit_requested):
 		_terminal.transit_requested.connect(_on_transit_requested)
+	if not _terminal.rest_requested.is_connected(_on_rest_requested):
+		_terminal.rest_requested.connect(_on_rest_requested)
 	EventBus.action_message_changed.emit("")
 	_terminal.open(gate)
 
@@ -162,6 +172,8 @@ func _close_terminal() -> void:
 		_terminal.gate_powered.disconnect(_on_gate_powered)
 	if _terminal.transit_requested.is_connected(_on_transit_requested):
 		_terminal.transit_requested.disconnect(_on_transit_requested)
+	if _terminal.rest_requested.is_connected(_on_rest_requested):
+		_terminal.rest_requested.disconnect(_on_rest_requested)
 	_terminal.close()
 	_terminal = null
 
@@ -194,6 +206,19 @@ func _on_transit_requested(destination: Gate) -> void:
 	_transiting = true
 	_close_terminal()
 	await GateTransit.run(ship, destination)
+
+# --- Rest ---------------------------------------------------------------------
+
+## REST off the terminal: it comes down, the pilot sleeps in the berth and wakes on the
+## next day, still in it (Rest; Calendar carries the ship with the Gate).
+func _on_rest_requested() -> void:
+	if _transiting or Rest.is_resting() or not is_ship_valid():
+		return
+	_close_terminal()
+	EventBus.action_message_changed.emit("")
+	await Rest.run(ship)
+	if ship and ship.state_machine and ship.state_machine.current_state == self:
+		_show_prompt()
 
 func _show_prompt() -> void:
 	EventBus.action_message_changed.emit(EventBus.prompt_row([

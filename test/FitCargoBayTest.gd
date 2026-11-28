@@ -60,7 +60,7 @@ func _open_ship(dialogue: SpacePortDialogue) -> void:
 
 func test_sr7s_dock_always_offers_ship() -> void:
 	var dialogue := _dialogue(_port())
-	assert_array(_labels(dialogue)).contains_exactly(["SHIP", "DEPART"])
+	assert_array(_labels(dialogue)).contains_exactly(["SHIP", "DEPART", "REST"])
 	assert_str(dialogue._menu_items[0].get("aside", "")).override_failure_message("no count with nothing waiting").is_empty()
 
 func test_ship_counts_what_is_waiting() -> void:
@@ -81,14 +81,14 @@ func test_back_returns_to_the_hub() -> void:
 	assert_array(_labels(dialogue)).contains_exactly(["BACK"])
 	dialogue._activate_selection()
 	assert_str(dialogue._page).is_equal("hub")
-	assert_array(_labels(dialogue)).contains_exactly(["SHIP", "DEPART"])
+	assert_array(_labels(dialogue)).contains_exactly(["SHIP", "DEPART", "REST"])
 
 func test_only_sr7s_dock_offers_it() -> void:
 	_gs.cradled = PackedStringArray([Components.CARGO_BAY])
 	var elsewhere := auto_free(load("res://entities/structures/SpacePort.tscn").instantiate()) as SpacePort
 	add_child(elsewhere)
-	assert_array(_labels(_dialogue(elsewhere))).contains_exactly(["DEPART"])
-	assert_array(_labels(_dialogue(null))).contains_exactly(["DEPART"])
+	assert_array(_labels(_dialogue(elsewhere))).contains_exactly(["DEPART", "REST"])
+	assert_array(_labels(_dialogue(null))).contains_exactly(["DEPART", "REST"])
 
 func test_fitting_from_ship_gives_the_ship_its_hold() -> void:
 	var ship := _ship()

@@ -15,6 +15,8 @@ class_name CoreTerminal
 signal terminal_closed
 ## The player chose to reboot the core; the log has finished.
 signal reboot_requested
+## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
+signal rest_requested
 
 const WINDOW_SIZE := Vector2(560, 300)
 const TEXT_SIZE := TerminalWindow.TEXT_SIZE
@@ -135,6 +137,8 @@ func open() -> void:
 	_menu_items = [
 		{"action": _on_reboot_pressed, "label": "REBOOT CORE", "right": ""},
 		{"action": close, "label": "DEPART", "right": "UNDOCK"},
+		# Last, so the cursor's first step down is still the door
+		{"action": rest_requested.emit, "label": "REST", "right": "END DAY"},
 	]
 	_selected_index = 0
 	_refresh_rows()

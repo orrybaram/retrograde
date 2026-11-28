@@ -48,7 +48,7 @@ wait_until not pt.node("gate_terminal").is_booting() 8
 assert gs.stores == 400 "Veld's Gate took its 600 ST"
 
 # A Gate gives no fuel: that is SR-7's
-assert pt.node("gate_terminal")._menu_items.size() == 2 "a powered Gate offers transit and the door, no fuel"
+assert pt.node("gate_terminal")._menu_items.size() == 3 "a powered Gate offers transit, the door and rest, no fuel"
 wait 1.0
 assert ship.drive.fuel == 10.0 "the berth leaves the tank as it was"
 assert ship.hull_strength == ship.max_hull "a Gate has no hull shop"

@@ -168,8 +168,10 @@ func resume(path := "") -> Launch:
 
 
 ## The ship was lost (destroyed, or taken by the Void) and the next clone comes up at
-## home. It keeps the world as it was: wreck gems stay where the ship went, and the rings
-## are only topped back up. The clone keeps its fitted spec and Stores; the hold is gone.
+## home, on the next day: the bodies are placed for it and the rings refill as any day
+## does (Calendar.end_day), before the ship is placed at its dock's new position. Nothing
+## else is rebuilt: wreck gems stay where the ship went. The clone keeps its fitted spec
+## and Stores; the hold is gone.
 func relaunch() -> Launch:
 	var launch := Launch.new()
 	launch.boots = StationPower.is_powered(_gs)
@@ -180,7 +182,7 @@ func relaunch() -> Launch:
 		if _gs:
 			_gs.clear_cargo()
 	launch.restore_world = func() -> void:
-		EventBus.resources_refresh_requested.emit()
+		Calendar.end_day()
 	launch.place_ship = func() -> void:
 		if _spawner:
 			await _spawner.spawn_home(_gs)
