@@ -153,7 +153,8 @@ func _ready() -> void:
 	add_to_group(Calendar.RIDER_GROUP)  # a docked or landed ship goes with its dock (ride_day)
 	z_index = 2  # over planets, stations and landing pads it sits on
 	contact_monitor = true
-	max_contacts_reported = 4
+	# Room for a handful of ring pieces at once without crowding out a planet or station contact
+	max_contacts_reported = 16
 	PieceBody.let_bump(self)  # ring pieces are real bodies the ship knocks about
 	can_sleep = false  # keep body awake while testing input; turn back on later if you like
 	# Try to get GameState, with fallback

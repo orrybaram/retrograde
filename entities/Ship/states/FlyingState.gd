@@ -136,6 +136,9 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 				var damage: float = (impact_speed - threshold) * ship.crash_damage_multiplier \
 					* knock_damage_scale(collider)
 				ship.take_damage(damage)
+				# A ring piece's knock is its own: a planet or station hit in the same step still counts
+				if collider is PieceBody:
+					continue
 				break
 	
 	# Handle movement controls
