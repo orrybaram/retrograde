@@ -536,7 +536,8 @@ func _stage_harvest(dist: float, trophy: bool, plain: bool, want_kind: String, r
 	var scrap: ScrapNode = null
 	var best := INF
 	for n in get_tree().get_nodes_in_group("resource_nodes"):
-		if n is ScrapNode and n.is_visible_in_tree() and not n._is_depleted and n.amount > 0:
+		# Live: out in the world, not parked in the pool (a far node is hidden, so not `visible`)
+		if n is ScrapNode and n.get_parent() != ResourceNodePool and not n._is_depleted and n.amount > 0:
 			if want_kind != "" and (n as ScrapNode).kind != want_kind:
 				continue
 			var d := ship.global_position.distance_squared_to(n.global_position)

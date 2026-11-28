@@ -6,9 +6,15 @@ class_name OrbitalNode
 ## it still in flight and the Calendar re-places it when the day turns
 ## (OrbitalMotion.place_for_day), so nothing here moves it.
 ##
-## One distance tier is left, and it is not about orbits: only a node near the ship spins
-## and has its collision polygon live. A ring holds hundreds of these, and a spinning
-## Area2D with monitoring on is re-fitted into the physics broadphase every frame.
+## One distance tier is left, and it is not about orbits: only a node near the ship spins,
+## is drawn, and has its collision polygon live. A ring holds hundreds of these, and a
+## spinning Area2D with monitoring on is re-fitted into the physics broadphase every frame.
+## Far out is well past the camera's view; nothing reads a node's `visible` (the scope asks
+## MinimapTarget.is_minimap_visible, and only big things carry a SonarSurface).
+##
+## The root area the harvest cone finds stays monitorable at any distance: it never moves,
+## so it costs the broadphase nothing, and turning it on while the cone already overlaps it
+## (a warp, a Gate transit) never fires the cone's area_entered.
 
 const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 
@@ -17,13 +23,15 @@ signal returned_to_pool
 @export var color: Color = Colors.HULL_LIGHT
 @export var min_scale: float = 0.8
 
-## Within this of the ship a node spins and collides; further out it does neither.
+## Within this of the ship a node spins, shows and collides; further out it does none of them.
 const ACTIVE_DISTANCE_SQ: float = 2500.0 * 2500.0
 ## How often (physics frames) a node out of range looks again; staggered by `_update_offset`.
 const DISTANT_UPDATE_INTERVAL: int = 60
 static var _cached_ship: Ship = null
 var _update_offset: int = 0
 var _cached_in_range: bool = false
+## The tier last applied by _apply_tier: 1 near, 0 far, -1 not yet (fresh from the pool).
+var _tier: int = -1
 
 # Collision damage/slowdown constants
 const DAMAGE_SPEED_THRESHOLD: float = 150.0
@@ -117,13 +125,21 @@ func _physics_process(delta: float) -> void:
 		_cached_in_range = _get_distance_squared_to_ship() <= ACTIVE_DISTANCE_SQ
 
 	var in_range := _cached_in_range
-	if _collision_area_cached and _collision_area_cached.monitoring != in_range:
-		_collision_area_cached.monitoring = in_range
-		_collision_area_cached.monitorable = in_range
+	var tier := 1 if in_range else 0
+	if tier != _tier:
+		_tier = tier
+		_apply_tier(in_range)
 
 	# Cosmetic self-spin, only where it can be seen
 	if in_range and _rotation_speed != 0.0:
 		rotation += _rotation_speed * delta
+
+## Near: drawn, its collision polygon live. Far: hidden, the polygon off.
+func _apply_tier(near: bool) -> void:
+	visible = near
+	if _collision_area_cached:
+		_collision_area_cached.monitoring = near
+		_collision_area_cached.monitorable = near
 
 func _get_distance_squared_to_ship() -> float:
 	if not _cached_ship or not is_instance_valid(_cached_ship):
@@ -139,6 +155,7 @@ func get_orbital_velocity() -> Vector2:
 ## Called when retrieved from pool. Re-register with systems.
 func on_spawn() -> void:
 	_cached_in_range = false
+	_tier = -1
 
 	if _uses_harvest_detection:
 		monitorable = true

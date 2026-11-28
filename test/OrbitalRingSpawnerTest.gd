@@ -147,3 +147,71 @@ func test_the_scope_reads_each_node_where_it_is() -> void:
 		var source := FileAccess.get_file_as_string(path)
 		assert_str(source).not_contains("predict")
 		assert_str(source).not_contains("_orbital_motion")
+
+
+## A second ring on the moon that fills in batches of 5 over several frames.
+func _slow_ring() -> OrbitalRingSpawner:
+	var ring := auto_free(OrbitalRingSpawner.new()) as OrbitalRingSpawner
+	ring.auto_spawn = false
+	ring.max_resources = 20
+	ring.spawn_batch_size = 5
+	_moon.add_child(ring)
+	ring.scene_root = _world
+	return ring
+
+
+func _await_frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func test_a_refill_during_the_spawn_fills_each_slot_once() -> void:
+	var ring := _slow_ring()
+	ring.spawn_ring()  # not awaited: still filling when the day turns
+	assert_int(ring.filled_count()).is_less(20)
+	Calendar.end_day()
+	await _await_frames(6)
+	assert_int(ring.filled_count()).is_equal(20)
+	var seen := {}
+	for node in ring.nodes():
+		seen[node] = true
+		# The pool's listener and the slot's: none left over from a node filled twice
+		assert_int(node.returned_to_pool.get_connections().size()).is_equal(2)
+	assert_int(seen.size()).is_equal(20)
+	# And a slot emptied afterwards is the one its node was in
+	var node: OrbitalNode = ring._slot_nodes[7]
+	ResourceNodePool.return_instance(node)
+	assert_object(ring._slot_nodes[7]).is_null()
+	assert_int(ring.filled_count()).is_equal(19)
+	ring.clear_ring()
+
+
+func test_a_clear_during_the_spawn_stops_it() -> void:
+	var ring := _slow_ring()
+	ring.spawn_ring()
+	ring.clear_ring()
+	await _await_frames(6)
+	assert_int(ring.filled_count()).is_equal(0)
+	assert_int(ring._slots.size()).is_equal(0)
+
+
+func test_a_respawn_during_the_spawn_leaves_one_full_ring() -> void:
+	var ring := _slow_ring()
+	ring.spawn_ring()
+	ring.spawn_ring()  # planets_restored mid-spawn: the first fill gives way
+	await _await_frames(8)
+	assert_int(ring.filled_count()).is_equal(20)
+	assert_int(ring._slots.size()).is_equal(20)
+	ring.clear_ring()
+
+
+func test_a_far_node_is_hidden_with_its_collision_off() -> void:
+	var scrap := _scrap()[0]
+	scrap._apply_tier(false)
+	assert_bool(scrap.visible).is_false()
+	assert_bool(scrap._collision_area_cached.monitoring).is_false()
+	# The harvest cone can still find it the moment it is in reach, however it got there
+	assert_bool(scrap.monitorable).is_true()
+	scrap._apply_tier(true)
+	assert_bool(scrap.visible).is_true()
+	assert_bool(scrap._collision_area_cached.monitoring).is_true()

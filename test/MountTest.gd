@@ -212,9 +212,9 @@ func test_each_section_starts_somewhere_of_its_own() -> void:
 	var tank := _mount(Sections.FUEL_TANK)
 	assert_bool(tank.start_on_planet).is_false()
 	assert_float(tank.section_start_offset.x).is_greater(1000.0)
-	# The arm is adrift in Rook's ring (~2400-3600 out), going round with it
+	# The arm is adrift in Rook's ring (~2400-3600 out), holding still in it
 	var arm := _mount(Sections.DORSAL_ARM)
-	assert_bool(arm.start_on_planet and arm.start_in_orbit).is_true()
+	assert_bool(arm.start_on_planet).is_true()
 	assert_float(arm.section_start_offset.length()).is_between(2400.0, 3600.0)
 	# The array is buried in Rook's sunlit ground
 	var array := _mount(Sections.SOLAR_ARRAY)
@@ -222,21 +222,21 @@ func test_each_section_starts_somewhere_of_its_own() -> void:
 	# ...light enough that the Aux alone tears it free
 	assert_float(array.buried_pull_threshold).is_between(0.0, 1.0)
 
-func test_the_ring_turns_faster_nearer_in() -> void:
-	assert_float(OrbitalRingSpawner.angular_speed(10.0, 2500.0)).is_greater(OrbitalRingSpawner.angular_speed(10.0, 3500.0))
-	assert_float(OrbitalRingSpawner.angular_speed(10.0, 1000.0)).is_equal_approx(0.1, 0.0001)
-
-func test_a_section_adrift_in_a_ring_goes_round_with_it() -> void:
+func test_a_section_adrift_in_a_ring_holds_still_in_it() -> void:
 	_mount(Sections.DORSAL_ARM).ensure_section()
 	var arm: Freight = _sections(Sections.DORSAL_ARM)[0]
 	var anchor := Node2D.new()
 	_world.add_child(anchor)
 	anchor.global_position = Vector2(5000, 0)  # well clear of the station's hull
-	arm.lodge_in(anchor, Vector2(300, 0), 1.0)
+	arm.lodge_in(anchor, Vector2(300, 0))
+	for i in 10:
+		await get_tree().physics_frame
+	var settled := arm.global_position
 	for i in 30:
 		await get_tree().physics_frame
-	assert_float(arm.lodged_offset.angle()).is_greater(0.1)  # the ring's way round
-	assert_float(arm.lodged_offset.length()).is_equal_approx(300.0, 0.5)
+	# Nothing goes round in flight: the ring holds still, and so does the arm
+	assert_vector(arm.lodged_offset).is_equal(Vector2(300, 0))
+	assert_float(arm.global_position.distance_to(settled)).is_less(0.5)
 	assert_float(arm.global_position.distance_to(anchor.to_global(arm.lodged_offset))).is_less(12.0)
 
 func test_the_section_is_never_left_twice() -> void:

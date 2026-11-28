@@ -40,11 +40,11 @@ assert pt.section("fuel_tank").global_position.distance_to(pt.recall("station").
 assert pt.section("fuel_tank").global_position.x > pt.recall("station").to_global(Vector2(700, 950)).x "off to the right"
 assert pt.section("fuel_tank").global_position.distance_to(pt.planet("Rook").global_position) > pt.planet("Rook").radius + 2000.0 + 500.0 "well clear of Rook's debris ring"
 assert ship.global_position.distance_to(pt.planet("Rook").global_position) > pt.planet("Rook").radius + 2000.0 + 1300.0 "and the ring is out of view of the wake"
-assert pt.section("dorsal_arm").lodged_in == pt.planet("Rook") and pt.section("dorsal_arm").lodged_spin > 0.0 "the arm goes round Rook with the debris"
-eval pt.remember("arm_at", pt.section("dorsal_arm").lodged_offset)
+assert pt.section("dorsal_arm").lodged_in == pt.planet("Rook") "the arm is adrift in Rook's debris"
+eval pt.remember("arm_at", pt.section("dorsal_arm").global_position)
 wait 1.0
-assert pt.section("dorsal_arm").lodged_offset.angle_to(pt.recall("arm_at")) < 0.0 "and it has moved on round, the ring's way"
-assert pt.section("solar_array").lodged_in == pt.planet("Rook") and pt.section("solar_array").lodged_spin == 0.0 "the array lies still on Rook"
+assert pt.section("dorsal_arm").global_position.distance_to(pt.recall("arm_at")) < 1.0 "and holds still with it: nothing goes round in flight"
+assert pt.section("solar_array").lodged_in == pt.planet("Rook") "the array lies on Rook"
 assert absf(pt.section("solar_array").global_position.distance_to(pt.planet("Rook").global_position) - 1600.0) < 40.0 "in the ground"
 assert (pt.section("solar_array").global_position - pt.planet("Rook").global_position).dot(get_node("/root/VoidZone").sun_position() - pt.planet("Rook").global_position) > 0.0 "on the sunlit face"
 assert (pt.section("solar_array").global_position - pt.planet("Rook").global_position).dot(pt.recall("station").global_position - pt.planet("Rook").global_position) < 0.0 "the far side from SR-7"

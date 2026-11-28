@@ -32,10 +32,6 @@ class_name OrbitalRingSpawner
 @export var inner_radius: float = 300.0
 @export var outer_radius: float = 800.0
 @export_range(0.1, 10.0) var density_gradient: float = 2.0
-## How fast the ring would go round (0-100). The ring itself holds still (it moves only
-## when the day turns); this is kept for the Section a new game leaves lodged in it
-## (Mount.start_spin), which still drifts at this rate.
-@export_range(0, 100) var orbital_speed: float = 100.0
 @export var auto_spawn: bool = true
 @export var spawn_batch_size: int = 50
 
@@ -45,6 +41,9 @@ var _slots: Array[Dictionary] = []
 var _slot_nodes: Array = []
 ## The listener each filled slot hangs on its node (returned_to_pool, resource_depleted).
 var _slot_handlers: Array = []
+## Bumped whenever the slots are thrown away (clear_ring): a spawn still filling in batches
+## from before then stops instead of filling slots that are no longer there.
+var _generation := 0
 
 var parent_planet: Planet = null
 var parent_station: SpaceStation = null
@@ -73,7 +72,6 @@ func _on_planets_restored() -> void:
 	# The first planets_restored is the one _ready awaits
 	if _slots.is_empty():
 		return
-	clear_ring()
 	await spawn_ring()
 
 ## A new day: every empty slot is full again.
@@ -117,7 +115,9 @@ func _orbital_body() -> Node2D:
 func _body_radius() -> float:
 	return parent_planet.radius if parent_planet else 1200.0
 
-## Roll a fresh set of slots and fill every one of them.
+## Roll a fresh set of slots (handing back any ring already out) and fill every one of them.
+## The fill runs in batches over several frames; a refill meanwhile only fills the slots
+## not reached yet (which the batches then skip), and a clear_ring stops it.
 func spawn_ring() -> void:
 	var scenes := _scrap_scenes_to_use()
 	if scenes.is_empty():
@@ -136,7 +136,9 @@ func spawn_ring() -> void:
 		push_error("OrbitalRingSpawner: inner_radius must be less than outer_radius!")
 		return
 
+	clear_ring()
 	_roll_slots(scenes)
+	var generation := _generation
 
 	# Fill in batches
 	var filled := 0
@@ -147,6 +149,8 @@ func spawn_ring() -> void:
 		filled = batch_end
 		if filled < _slots.size():
 			await get_tree().process_frame
+			if generation != _generation or not is_inside_tree():
+				return
 
 ## Fill every empty slot, each exactly as it was rolled. Draws nothing from RNG.rng itself
 ## (a scrap piece rolls its own shape and trophy as the pool hands it out, as it always has).
@@ -165,6 +169,7 @@ func clear_ring() -> void:
 	_slots.clear()
 	_slot_nodes.clear()
 	_slot_handlers.clear()
+	_generation += 1
 
 ## How many slots hold a node right now.
 func filled_count() -> int:
@@ -177,11 +182,6 @@ func nodes() -> Array[OrbitalNode]:
 		if node != null:
 			out.append(node)
 	return out
-
-## How fast (radians/s) a ring at `speed` (0-100) carries something `radius` px out: the
-## nearer in, the faster. Freight adrift in the ring goes round at the same rate.
-static func angular_speed(speed: float, radius: float) -> float:
-	return speed / 100.0 * 1000.0 / maxf(radius, 100.0)
 
 func _roll_slots(scenes: Array[PackedScene]) -> void:
 	_slots.clear()
@@ -237,6 +237,9 @@ func _roll_slots(scenes: Array[PackedScene]) -> void:
 		_slot_handlers.append(null)
 
 func _fill_slot(i: int) -> void:
+	# Already filled (a refill got here before the spawn's batch did)
+	if i >= _slots.size() or _slot_nodes[i] != null:
+		return
 	var slot: Dictionary = _slots[i]
 	var node := ResourceNodePool.get_instance(slot["variant"], scene_root)
 	if not node:
