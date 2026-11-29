@@ -4,7 +4,8 @@ extends GdUnitTestSuite
 ## through a Gate transit, and each ping spends a little. Below 30% the Aux derates; past
 ## empty the ship flies on a reserve, the pilot exhausted, until a day starts (a rest or a
 ## relaunch) and fills it again - only to 75% after a night on the reserve. Never harmful.
-## The HUD still shows it as SHFT (ShiftGauge) with the day (`DAY 007`) beside it.
+## The HUD shows it on the dial's left arc (CellGauge, tested in CellGaugeTest) and the day
+## (`DAY 007`) in the corner.
 
 const SAVE_FILE := "user://cell_test_save.cfg"
 
@@ -586,28 +587,6 @@ func test_an_old_shift_save_loads_as_the_cell() -> void:
 
 # --- The HUD ------------------------------------------------------------------------
 
-func test_the_gauge_is_mustard_then_orange_below_thirty_percent_then_rust() -> void:
-	assert_object(ShiftGauge.color_for(Cell.level_for(Cell.LENGTH))).is_equal(Colors.PRIMARY)
-	assert_object(ShiftGauge.color_for(Cell.level_for(Cell.LENGTH * 0.31))).is_equal(Colors.PRIMARY)
-	assert_object(ShiftGauge.color_for(Cell.level_for(Cell.LENGTH * 0.29))).is_equal(Colors.ORANGE)
-	assert_object(ShiftGauge.color_for(Cell.level_for(1.0))).is_equal(Colors.ORANGE)
-	assert_object(ShiftGauge.color_for(Cell.level_for(0.0))).is_equal(Colors.DANGER)
-
-
-func test_the_gauge_lights_ten_blocks_and_shows_rest_only_at_empty() -> void:
-	assert_int(ShiftGauge.lit_blocks(1.0)).is_equal(10)
-	assert_int(ShiftGauge.lit_blocks(0.25)).is_equal(3)
-	assert_int(ShiftGauge.lit_blocks(0.001)).is_equal(1)
-	assert_int(ShiftGauge.lit_blocks(0.0)).is_equal(0)
-	var gauge := auto_free(ShiftGauge.new()) as ShiftGauge
-	gauge.set_shift(0.2, Cell.Level.LOW)
-	assert_bool(gauge.shows_rest()).is_false()
-	gauge.set_shift(0.0, Cell.Level.RESERVE)
-	assert_bool(gauge.shows_rest()).is_true()
-	assert_bool(ShiftGauge.tag_lit(0.1)).is_true()
-	assert_bool(ShiftGauge.tag_lit(0.6)).is_false()
-
-
 func test_the_hud_shows_the_cell_and_the_day() -> void:
 	var ship := _new_ship()
 	ship.global_position = Vector2(500, 0)
@@ -615,20 +594,28 @@ func test_the_hud_shows_the_cell_and_the_day() -> void:
 	add_child(hud)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var gauge: ShiftGauge = hud.shift_gauge
+	var gauge: CellGauge = hud.cell_gauge
 	var day: Label = hud.day_label
 	assert_object(gauge).is_not_null()
 	assert_str(day.text).is_equal("DAY 001")
-	# Above the minimap dial (and the fuel arc on its rim), in the same column
+	# On the minimap dial's left rim, where the hull bar was; no SHFT row over it
 	var dial := hud.get_node("DashboardAnchor/HBox/LeftColumn/MinimapDial") as Control
-	assert_object(gauge.get_parent()).is_same(dial.get_parent())
-	assert_int(gauge.get_index()).is_less(dial.get_index())
+	assert_object(gauge.get_parent()).is_same(dial)
+	assert_object(hud.find_child("ShiftGauge", true, false)).is_null()
+	assert_object(hud.find_child("HullSegmentBar", true, false)).is_null()
 	_gs.cell.set_left(Cell.LENGTH * 0.2)
 	Calendar.restore(7)
 	await get_tree().process_frame
 	assert_int(gauge.level).is_equal(Cell.Level.LOW)
 	assert_str(day.text).is_equal("DAY 007")
+	# The Aux notch slides down to the derated ceiling and goes orange with the cell
+	var boost: BoostGauge = hud.boost_gauge
+	assert_float(boost.aux_ceiling).is_equal_approx(_gs.cell.aux_ceiling(), 0.0001)
+	assert_float(boost.aux_ceiling).is_less(1.0)
+	assert_object(boost.notch_color).is_equal(Colors.ORANGE)
 	Calendar.end_day()
 	await get_tree().process_frame
 	assert_float(gauge.ratio).is_equal(1.0)
 	assert_str(day.text).is_equal("DAY 008")
+	assert_float(boost.aux_ceiling).is_equal(1.0)
+	assert_object(boost.notch_color).is_equal(Colors.PRIMARY)

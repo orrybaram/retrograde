@@ -664,6 +664,8 @@ func snapshot() -> Dictionary:
 		"ui_open": visible_ui(),
 		"action_message": _action_message,
 		"stores": gs.stores if gs else null,
+		"cell": {"left": snappedf(gs.cell.left, 0.1), "reserve": snappedf(gs.cell.reserve, 0.1),
+				"level": gs.cell.level(), "ceiling": snappedf(gs.cell.aux_ceiling(), 0.001)} if gs else null,
 		"inventory": InventoryManager.get_all_items(),
 		"hold_value": InventoryManager.get_total_value(),
 		"loose_gems": Gem.active.size(),

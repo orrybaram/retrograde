@@ -5,7 +5,7 @@ extends Node
 ## Palette rules:
 ## - Faded mustard (PRIMARY) is the one UI color. Dim mustard marks unavailable rows.
 ## - The world is warm: olive-black space, khaki/umber hulls, dusty orange planets.
-## - BLUE is navigation (minimap, waypoints, orbits).
+## - BLUE is navigation (minimap, waypoints, orbits), and the ship's Aux cell (CELL).
 ## - PURPLE is reserved for the Titan and Artifacts. Don't use it as decoration.
 
 # =============================================================================
@@ -34,6 +34,7 @@ const ORANGE = Color(0.788, 0.455, 0.227, 1.0)           # #C9743A dusty orange
 const SAGE = Color(0.604, 0.682, 0.478, 1.0)             # #9AAE7A
 const RUST_RED = Color(0.859, 0.353, 0.235, 1.0)         # #DB5A3C
 const BLUE = Color(0.435, 0.722, 0.824, 1.0)             # #6FB8D2
+const BLUE_DARK = Color(0.173, 0.290, 0.333, 1.0)        # #2C4A55
 const PURPLE = Color(0.710, 0.541, 0.878, 1.0)           # #B58AE0
 
 # Legacy names kept so older code keeps working. Prefer semantic names below.
@@ -72,6 +73,9 @@ const TEXT_MUTED = HULL_LIGHT
 const SUCCESS = SAGE
 const DANGER = RUST_RED
 const NAV = BLUE
+## The Aux cell's gauge (CellGauge): lit blocks, and the empty ones and the resting bolt.
+const CELL = BLUE
+const CELL_DIM = BLUE_DARK
 const TITAN = PURPLE
 
 # --- World Colors ---
