@@ -17,6 +17,8 @@ const ORBIT_GROUP := &"day_orbits"
 ## `ride_day()` after, so it is in its new place before anything hears the day start.
 const RIDER_GROUP := &"day_riders"
 const FIRST_DAY := 1
+## The furthest ahead `days_until_all_aligned` looks.
+const MAX_LOOKAHEAD := 10000
 
 var day: int = FIRST_DAY
 
@@ -92,6 +94,53 @@ func days_until_aligned(a: Object, b: Object, tolerance: float, from_day: int = 
 		if gap <= tolerance:
 			return d
 	return -1
+
+
+## The narrowest arc, in radians, that holds the orbit angle of every one of `bodies` on
+## `on_day`: 0 when they all sit on one line out from what they orbit, on the same side.
+## `through_centre` counts either side of what they orbit as the same line (a body exactly
+## opposite the rest adds nothing), so it reads 0 for a line drawn right through it.
+func spread_on(bodies: Array, on_day: int, through_centre := false) -> float:
+	if bodies.is_empty():
+		return 0.0
+	var turn := PI if through_centre else TAU
+	var angles: Array[float] = []
+	for body in bodies:
+		angles.append(fposmod(angle_of(body, on_day), turn))
+	angles.sort()
+	var widest_gap := angles[0] + turn - angles[-1]
+	for i in range(1, angles.size()):
+		widest_gap = maxf(widest_gap, angles[i] - angles[i - 1])
+	return turn - widest_gap
+
+
+## True when every one of `bodies` is within `tolerance` radians of one line on `on_day`
+## (on one side, or either with `through_centre`: spread_on).
+func all_aligned_on(bodies: Array, tolerance: float, on_day: int, through_centre := false) -> bool:
+	return spread_on(bodies, on_day, through_centre) <= tolerance
+
+
+## The first day, `from_day` or later, on which all of `bodies` line up within `tolerance`
+## (all_aligned_on). -1 if they never do in one `cycle_of` them.
+func days_until_all_aligned(bodies: Array, tolerance: float, from_day: int = -1) -> int:
+	var start := day if from_day < 0 else from_day
+	for d in range(start, start + cycle_of(bodies)):
+		if all_aligned_on(bodies, tolerance, d):
+			return d
+	return -1
+
+
+## Days until the layout of `bodies` repeats exactly: the lcm of their periods, and no more
+## than MAX_LOOKAHEAD for periods that share nothing (8/13/21/34/55 only repeat after two
+## million days). Anything that happens to them happens again this many days later.
+func cycle_of(bodies: Array) -> int:
+	var cycle := 1
+	for body in bodies:
+		var motion := orbit_of(body)
+		cycle = _lcm(cycle, maxi(1, motion.effective_period() if motion else 1))
+		if cycle > MAX_LOOKAHEAD:
+			return MAX_LOOKAHEAD
+	return cycle
 
 
 static func _lcm(x: int, y: int) -> int:
