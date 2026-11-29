@@ -286,10 +286,10 @@ func test_a_pooled_node_comes_back_still() -> void:
 	ResourceNodePool.return_instance(again)
 
 
-func test_a_piece_is_far_lighter_than_the_ship() -> void:
+func test_a_piece_mass_stays_in_its_range() -> void:
 	await _seated()
 	for node in _ring.nodes():
-		assert_float(node.body.mass).is_between(OrbitalNode.MASS_FLOOR, 0.901)
+		assert_float(node.body.mass).is_between(OrbitalNode.MASS_FLOOR, DebrisNode.MASS_CAP + 0.001)
 
 
 func test_a_node_fresh_from_the_pool_beside_the_ship_shows_on_its_first_frame() -> void:
