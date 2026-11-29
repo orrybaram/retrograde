@@ -118,7 +118,7 @@ func _rough_up() -> void:
 
 func _destroy() -> void:
 	_rough_up()
-	_ship.take_damage(_ship.max_hull * 10.0)
+	_ship.take_damage(Ship.FATAL_DAMAGE)
 	assert_bool(_ship.is_destroyed()).is_true()
 
 ## Every flight field is back at rest, whatever it was before the loss.
@@ -127,9 +127,9 @@ func _assert_reset() -> void:
 	assert_vector(_ship.linear_velocity).is_equal(Vector2.ZERO)
 	assert_float(_ship.angular_velocity).is_equal(0.0)
 
-## The hull, the shake, the boost plume and processing: what no spawn touches.
+## The hit cooldown, the shake, the boost plume and processing: what no spawn touches.
 func _assert_whole() -> void:
-	assert_float(_ship.hull_strength).is_equal(_ship.max_hull)
+	assert_float(_ship._last_hit_time).is_equal(-INF)
 	assert_float(_ship.camera_shake_time).is_equal(0.0)
 	assert_float(_ship.damage_shake_time).is_equal(0.0)
 	assert_float(_ship.damage_shake_current_intensity).is_equal(0.0)
@@ -166,6 +166,21 @@ func test_a_relaunch_comes_up_on_the_next_day() -> void:
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
 	assert_int(Save.load_day(SAVE_PATH)).is_equal(7)
+
+## A crash of Ship.FATAL_DAMAGE ends the clone whatever its cell holds, and the next one
+## comes up on a full cell the day after (#205).
+func test_a_fatal_crash_relaunches_on_a_full_cell_the_next_day() -> void:
+	_berth()
+	Calendar.restore(6)
+	_ship.gs = _gs
+	_gs.cell.set_left(Cell.LENGTH * 0.9)  # plenty of cell: it doesn't save the ship
+	_ship.take_damage(Ship.FATAL_DAMAGE)
+	assert_bool(_ship.is_destroyed()).is_true()
+	var session := _session()
+	await session.run(session.relaunch())
+	assert_int(Calendar.day).is_equal(7)
+	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH, 1.0)  # a frame or two of flight
+	assert_bool(_ship.is_gone()).is_false()
 
 ## A load puts the day back without starting one: nothing that ticks per day runs.
 func test_a_resume_starts_no_day() -> void:
@@ -205,7 +220,7 @@ func test_the_save_holds_the_relaunched_clone_and_the_ledger() -> void:
 
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
-	assert_float(cfg.get_value("stats", "hull_strength")).is_equal(_ship.max_hull)
+	assert_bool(cfg.has_section_key("stats", "hull_strength")).is_false()
 	assert_float(cfg.get_value("stats", "fuel")).is_equal(_ship.drive.free_floor(_gs))
 	assert_int(cfg.get_value("stats", "death_count")).is_equal(3)
 	assert_int(cfg.get_value("stats", "stores")).is_equal(12)

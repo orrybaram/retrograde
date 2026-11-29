@@ -1,0 +1,69 @@
+# A hit with no hull (#205): it costs the Aux cell (amount x 6 s), shakes the camera,
+# glitches the readouts and tears the screen, then shakes off; a low cell alone does none of
+# that; a 100-damage crash destroys the ship. Run: tools/play.sh playtests/hit.play
+# (frames in .playtest/hit_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+# The tutorials pause the game; this scenario isn't about them.
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval get_tree().root.get_node("RobotRadio").mark_seen("shift_low")
+# A new game opens adrift outside SR-7. This scenario is not about
+# the opening: skip it, and start docked at a running station.
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press down
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- Flying whole: nothing alarms ------------------------------------------------
+assert pt.node("hull_alarm") != null "the hit overlay exists"
+assert not pt.node("hull_alarm").visible "no screen alarm before a hit"
+assert pt.node("hud").get_node("HudGlitch").severity() == 0.0 "clean readouts"
+screenshot hit_0_clean
+
+# --- A low cell alone never glitches or tears the screen --------------------------
+eval gs.cell.set_left(60.0)
+wait 1.0
+assert pt.node("hud").get_node("HudGlitch").severity() == 0.0 "a low cell alone never glitches the HUD"
+assert not pt.node("hull_alarm").visible "and lights no rim"
+eval gs.cell.refill()
+
+# --- A hit costs cell, shakes, glitches and tears ---------------------------------
+eval pt.remember("cell", gs.cell.left)
+eval ship.set("_last_hit_time", -1000000.0)
+eval ship.take_damage(20.0)
+frames 2
+assert pt.recall("cell") - gs.cell.left >= 119.0 "20 damage cost 120 s of cell"
+assert not ship.is_gone() "and didn't kill"
+assert pt.node("hud").get_node("HudGlitch").severity() > 0.0 "the hit glitches the HUD"
+assert pt.node("hull_alarm")._hit > 0.0 "the hit tears the screen"
+assert ship.damage_shake_time > 0.0 "the hit kicks the camera"
+burst hit_1_hit 6 0.05
+
+# --- And it shakes it off --------------------------------------------------------
+wait 1.5
+assert pt.node("hud").get_node("HudGlitch").severity() == 0.0 "the glitch clears on its own"
+assert pt.node("hull_alarm")._hit == 0.0 "the tear clears on its own"
+screenshot hit_2_recovered
+
+# --- A hit the damage cooldown swallows is not a second hit ----------------------
+eval ship.set("_last_hit_time", -1000000.0)
+eval pt.remember("cell2", gs.cell.left)
+eval ship.take_damage(5.0)
+eval ship.take_damage(5.0)
+assert pt.recall("cell2") - gs.cell.left < 31.0 "the cooldown swallowed the second hit"
+
+# --- A hit of 100 is the end of the clone ----------------------------------------
+eval ship.set("_last_hit_time", -1000000.0)
+eval ship.take_damage(100.0)
+frames 2
+assert ship.is_destroyed() "a 100-damage crash is fatal"
+burst hit_3_fatal 6 0.1
+quit

@@ -34,7 +34,7 @@ const BOLT_POINTS := [Vector2(3.6, 0.0), Vector2(0.4, 5.0), Vector2(2.6, 5.0), V
 		Vector2(5.6, 3.6), Vector2(3.4, 3.6)]
 const BOLT_GRID := Vector2(6.0, 9.0)
 ## `REST` outside the arc, one letter at each fraction of the sweep up from the bottom, read
-## downward; letter centres LABEL_OFFSET px outside the arc's outer edge (HullSegmentBar's HP).
+## downward; letter centres LABEL_OFFSET px outside the arc's outer edge (where the old hull bar's HP sat).
 const TAG := "REST"
 const TAG_AT := [0.24, 0.17, 0.10, 0.03]
 const TAG_SIZE := 8

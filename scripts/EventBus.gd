@@ -70,12 +70,9 @@ signal core_started()
 ## A piece of SR-7 went home: a Section pulled into its Mount, or the hanging wing locked
 ## true. Fires once the clunk lands, with the Sections id.
 
-signal ship_damaged(amount: float, hull_ratio: float)
-## The hull actually lost HP — a hit the damage cooldown swallowed doesn't reach here.
-## `amount` is the HP taken, `hull_ratio` what's left of the hull (0-1) after it.
-
-signal ship_hull_changed(current: float, max_hull: float)
-## The hull reading moved, for any reason: a hit, a repair, an upgrade, a respawn.
+signal ship_damaged(amount: float, severity: float)
+## A hit landed on the ship (Ship.take_damage) — one the damage cooldown swallowed doesn't
+## reach here. `amount` is the damage, `severity` it against Ship.FATAL_DAMAGE (0-1, 1 fatal).
 
 signal ship_log_written(entry: Dictionary, cue: bool)
 ## A line was written to the ship's log (GameState.write_log). The HUD says so (LogCue)

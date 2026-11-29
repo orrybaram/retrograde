@@ -685,8 +685,6 @@ func snapshot() -> Dictionary:
 			"rotation_deg": snappedf(rad_to_deg(ship.global_rotation), 0.1),
 			"fuel": snappedf(ship.drive.fuel, 0.1),
 			"max_fuel": ship.drive.max_fuel,
-			"hull": snappedf(ship.hull_strength, 0.1),
-			"max_hull": ship.max_hull,
 			"cargo_weight": ship.get_cargo_weight(),
 			"max_cargo_weight": ship.max_cargo_weight,
 			"sonar": ship.sonar != null and ship.sonar.charging,

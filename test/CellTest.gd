@@ -473,7 +473,6 @@ func test_exhaustion_never_harms_the_ship() -> void:
 	ship.global_position = Vector2(500, 0)
 	_gs.cell.empty()
 	await _settle(60)
-	assert_float(ship.hull_strength).is_equal(ship.max_hull)
 	assert_bool(ship.is_gone()).is_false()
 
 

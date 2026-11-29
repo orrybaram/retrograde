@@ -81,7 +81,6 @@ func _ready() -> void:
 	tracking.blockers = [dashboard, radio, boot_log]
 	add_child(tracking)
 	add_child(radio)
-	add_child(HullWarning.new())
 	add_child(boot_log)
 	var cue := LogCue.new()
 	cue.radio = radio

@@ -107,7 +107,7 @@ screenshot cradle_5_fitted
 # --- Undocking backwards with the bay on: it clears the port pad ---
 hold reverse_thrust 0.6
 wait_until pt.state_name() != "LandedState" 3
-assert ship.health_component.current_hp == ship.health_component.max_hp "no scrape off the pad"
+assert ship.get("_last_hit_time") == -INF "no scrape off the pad"
 
 # --- Fitted through a reload, and nothing loose on Veld ---
 eval pt.save_now()

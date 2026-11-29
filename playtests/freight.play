@@ -127,10 +127,10 @@ eval ship.set("linear_velocity", Vector2(0, 0))
 eval ship.set("angular_velocity", 0.0)
 frames 2
 eval pt.remember("piece3", pt.stage_freight(40.0))
-eval pt.remember("hull", ship.hull_strength)
+eval pt.remember("hit", ship.get("_last_hit_time"))
 eval ship.set("linear_velocity", Vector2(150, 0).rotated(ship.rotation))
 wait 1
-assert ship.hull_strength == pt.recall("hull") "a 150 px/s bump into Freight does no damage"
+assert ship.get("_last_hit_time") == pt.recall("hit") "a 150 px/s bump into Freight does no damage"
 assert pt.recall("piece3").linear_velocity.length() > 20.0 "the bump pushes the piece"
 
 # Unladen turning is back to normal

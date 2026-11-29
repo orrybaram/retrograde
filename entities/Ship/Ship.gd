@@ -1,8 +1,9 @@
 extends RigidBody2D
 class_name Ship
 
-## Player ship entity. Owns the Drive (fuel and the boost), hull (via HealthComponent),
-## cargo weight, and input intent flags. Behavior is delegated to states via StateMachine:
+## Player ship entity. Owns the Drive (fuel and the boost), what a hit costs (take_damage:
+## the Aux cell pays for it, or a FATAL_DAMAGE crash ends the clone), cargo weight, and
+## input intent flags. Behavior is delegated to states via StateMachine:
 ## FlyingState → LandedState (docked) / PlanetLandedState (on a landing site) /
 ## HarvestingState / DestroyedState.
 ## Signals: cargo_changed (fuel's are on `drive`).
@@ -17,17 +18,22 @@ class_name Ship
 ## debris field untouched while making the long haul between planets a slow cruise.
 @export var cruise_speed: float = 300.0
 
-@export var max_hull: float = 100.0
 @export var crash_damage_multiplier: float = 0.5  # Damage per unit of collision velocity
 @export var damage_threshold: float = 50.0  # Minimum impact speed to take damage
 
 @export var max_cargo_weight: float = 0.0  # Hold space (gems take 1-3 units each); the ship starts with none
 
 # Base stats (stored at initialization). The ship's limits are fixed: nothing is bought.
-var base_max_hull: float = 100.0
 var base_max_cargo_weight: float = 0.0
 @export var base_mass: float = 1.0  # Base mass of the ship (set in _ready from initial mass)
 @export var cargo_mass_multiplier: float = 0.01  # How much cargo weight affects physics mass
+
+## One hit this big ends the clone, whatever the cell holds: the line never moves with it.
+const FATAL_DAMAGE := 100.0
+## Seconds of Aux cell a point of damage under FATAL_DAMAGE costs: the clone patching it.
+const REPAIR_SECONDS_PER_POINT := 6.0
+## Seconds after a hit before the next one counts, so a scrape isn't charged every frame.
+const DAMAGE_COOLDOWN := 0.1
 
 ## The tip of the hull, where Freight is clamped (local space).
 const NOSE := Vector2(10, 0)
@@ -66,16 +72,8 @@ var want_strafe_right := false
 var drift_spin := 0.0
 var want_boost := false
 var gs: GameState = null
-var health_component: HealthComponent
-var hull_strength: float:
-	get:
-		return health_component.current_hp if health_component else 0.0
-	set(value):
-		if health_component:
-			health_component.current_hp = clamp(value, 0.0, health_component.max_hp)
-			# A repair or a save being restored all land here rather than
-			# in take_damage, so this is where the readouts have to be told.
-			health_component.hp_changed.emit(health_component.current_hp, health_component.max_hp)
+## When the last hit that counted landed (engine seconds); -INF since the last reset.
+var _last_hit_time := -INF
 ## The Aux and the Burn: the tank, the free half, the cough, and
 ## whether the boost is lit. Every fuel read and write goes through it.
 var drive := Drive.new()
@@ -83,7 +81,6 @@ var drive := Drive.new()
 ## writes them, and it only exists in a debug build.
 var dev_invulnerable := false
 var low_fuel_effect: LowFuelEffect = null  # vapor + the backfire when the tank runs low
-var low_hull_effect: LowHullEffect = null  # venting smoke, sparks and a strobe when the hull fails
 var sonar: SonarPulse = null
 ## The Marks a Sweep lays down near hardware that listens.
 var resonance: Resonance = null
@@ -161,22 +158,8 @@ func _ready() -> void:
 	gs = get_tree().get_first_node_in_group("game_state")
 	
 	# Store base stats from @export values (these are the unmodified base values)
-	base_max_hull = max_hull
 	base_max_cargo_weight = max_cargo_weight
 	_set_overhang()
-
-	# Create HealthComponent
-	health_component = HealthComponent.new()
-	health_component.name = "HealthComponent"
-	health_component.max_hp = max_hull
-	health_component.damage_cooldown = 0.1
-	add_child(health_component)
-	health_component.died.connect(explode)
-	# Hull news goes out on the bus so the dashboard, the overlay and the robot can
-	# each react without any of them reaching into the ship for it.
-	health_component.damaged.connect(_on_damaged)
-	health_component.hp_changed.connect(func(current: float, max_hp: float) -> void:
-		EventBus.ship_hull_changed.emit(current, max_hp))
 
 	# Initialize fuel
 	drive.burn_rate = fuel_consumption_rate * boost_fuel_multiplier
@@ -184,10 +167,6 @@ func _ready() -> void:
 	low_fuel_effect = LowFuelEffect.new()
 	low_fuel_effect.name = "LowFuelEffect"
 	add_child(low_fuel_effect)
-
-	low_hull_effect = LowHullEffect.new()
-	low_hull_effect.name = "LowHullEffect"
-	add_child(low_hull_effect)
 
 	sonar = SonarPulse.new()
 	sonar.name = "SonarPulse"
@@ -350,22 +329,42 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state_machine.current_state.integrate_forces(state)
 
 
-func take_damage(amount: float) -> void:
-	if is_gone() or dev_invulnerable:
+## A hit of `amount` damage. FATAL_DAMAGE or more destroys the ship (unless `can_kill` is
+## false: ring pieces, debris and the clamped load are capped just under the line).
+## Anything less costs the Aux cell `amount * REPAIR_SECONDS_PER_POINT` seconds, off the
+## reserve once the cell is empty - a hit never kills by draining it. A hit inside
+## DAMAGE_COOLDOWN of the last one that counted is swallowed.
+func take_damage(amount: float, can_kill := true) -> void:
+	if is_gone() or dev_invulnerable or amount <= 0.0:
 		return
-	health_component.take_damage(amount)
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_hit_time < DAMAGE_COOLDOWN:
+		return
+	_last_hit_time = now
+	if not can_kill:
+		amount = minf(amount, nonfatal_cap())
+	if amount >= FATAL_DAMAGE:
+		_on_damaged(amount)
+		explode()
+		return
+	if gs:
+		gs.cell.spend(amount * REPAIR_SECONDS_PER_POINT)
+	_on_damaged(amount)
+
+## The most a hit that can't kill is allowed to do.
+static func nonfatal_cap() -> float:
+	return FATAL_DAMAGE - 1.0
 
 ## The hit that actually landed — hits the damage cooldown swallowed never reach here,
 ## so the kick and the glitch fire once per wound instead of once per graze.
 func _on_damaged(amount: float) -> void:
-	var ratio := health_component.get_hp_ratio()
 	# A scratch rattles the frame; a real hit throws it. Held back from the explosion
 	# band so FlyingState never mistakes a bad landing for the ship coming apart.
 	var severity := clampf(amount / DAMAGE_REFERENCE, 0.35, 1.0)
 	if damage_shake_current_intensity < damage_shake_intensity * severity or damage_shake_time <= 0.0:
 		damage_shake_time = damage_shake_duration
 		damage_shake_current_intensity = damage_shake_intensity * severity
-	EventBus.ship_damaged.emit(amount, ratio)
+	EventBus.ship_damaged.emit(amount, clampf(amount / FATAL_DAMAGE, 0.0, 1.0))
 
 func explode() -> void:
 	# Trigger intense camera shake on explosion
@@ -770,11 +769,10 @@ func _set_overhang() -> void:
 # Nothing outside the ship writes its hull, motion, shake, spin or boost particles to reset
 # it; a new game and a relaunch both come through here (Session runs the rest).
 
-## A new game: the ship as the scene builds it. Stats back to base, hull full, tank dry - a
+## A new game: the ship as the scene builds it. Stats back to base, tank dry - a
 ## new game wakes with no FUEL TANK seated, so fuel is something the
 ## player has to go and get.
 func reset_to_initial_state() -> void:
-	max_hull = base_max_hull
 	max_cargo_weight = base_max_cargo_weight
 	_fitted = PackedStringArray()
 	FittedParts.clear(self)
@@ -788,19 +786,18 @@ func reset_to_initial_state() -> void:
 
 ## A relaunch after a loss (destroyed, or taken by the Void): the next clone comes up in
 ## this hull. Fitted upgrades persist (the cloning bay prints the ship's spec),
-## the hull is whole, and SR-7 tops the tank up to its free half once its core runs. A
+## and SR-7 tops the tank up to its free half once its core runs. A
 ## load still on the nose stays out here, where the ship was lost.
 func relaunch(state: GameState) -> void:
 	let_go()
 	_reset_flight()
 	drive.top_up_to_free_floor(state)
 
-## Every flight field back to a ship under control: hull full, at rest, level, no tumble,
+## Every flight field back to a ship under control: no hit cooldown, at rest, level, no tumble,
 ## no shake, the boost plume as built, flying, and processing again (DestroyedState stops
 ## it). Where the ship then comes up is the spawner's business.
 func _reset_flight() -> void:
-	health_component.max_hp = max_hull
-	health_component.reset()
+	_last_hit_time = -INF
 
 	linear_velocity = Vector2.ZERO
 	angular_velocity = 0.0

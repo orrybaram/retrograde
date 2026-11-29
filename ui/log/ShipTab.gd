@@ -16,8 +16,6 @@ var ship: Ship = null
 var gs: GameState = null
 var inventory_manager: InventoryManager = null
 
-var _hull_gauge: SegmentGauge
-var _hull_value: Label
 var _fuel_gauge: SegmentGauge
 var _fuel_value: Label
 var _hold_gauge: SegmentGauge
@@ -44,10 +42,6 @@ func tab_title() -> String:
 
 func _build() -> void:
 	add_child(TerminalWindow.header("S Y S T E M S"))
-	var hull := _gauge_row("HULL")
-	_hull_gauge = hull[0]
-	_hull_value = hull[1]
-	add_child(hull[2])
 	var fuel := _gauge_row("FUEL")
 	_fuel_gauge = fuel[0]
 	_fuel_value = fuel[1]
@@ -113,12 +107,6 @@ func refresh() -> void:
 
 
 func _update_systems() -> void:
-	var hull_ratio := ship.hull_strength / ship.max_hull if ship.max_hull > 0 else 0.0
-	var hull_level := LowHullEffect.level_for(ship.hull_strength, ship.max_hull)
-	_hull_gauge.set_fill(hull_ratio, _hull_color(hull_ratio), int(ceil(ship.max_hull / 10.0)),
-			hull_level != LowHullEffect.Level.OK)
-	_hull_value.text = "%d / %d" % [ceili(ship.hull_strength), int(ship.max_hull)]
-
 	var drive := ship.drive
 	var fuel_ratio := drive.fuel / drive.max_fuel if drive.max_fuel > 0 else 0.0
 	_fuel_gauge.set_fill(fuel_ratio, _fuel_color(fuel_ratio), 20,
@@ -174,16 +162,6 @@ func _gem_color(tier: GemData.Tier) -> Color:
 		GemData.Tier.CRYSTAL: return Colors.GEM_CRYSTAL
 		GemData.Tier.ARTIFACT: return Colors.GEM_ARTIFACT
 	return Colors.GEM_GEM
-
-
-func _hull_color(ratio: float) -> Color:
-	if ratio < 0.1:
-		return Colors.FUEL_EMPTY
-	if ratio < 0.3:
-		return Colors.FUEL_QUARTER
-	if ratio < 0.6:
-		return Colors.FUEL_HALF
-	return Colors.PRIMARY
 
 
 func _fuel_color(ratio: float) -> Color:

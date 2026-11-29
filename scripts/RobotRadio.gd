@@ -21,8 +21,6 @@ const SPEAKER_NAME := "UNIT-7"
 
 const MSG_WAKE := preload("res://entities/Robot/radio/messages/first_wake.tres")
 const MSG_LOW_FUEL := preload("res://entities/Robot/radio/messages/first_low_fuel.tres")
-const MSG_LOW_HULL := preload("res://entities/Robot/radio/messages/first_low_hull.tres")
-const MSG_HULL_CRITICAL := preload("res://entities/Robot/radio/messages/hull_critical.tres")
 const MSG_CARGO_FULL := preload("res://entities/Robot/radio/messages/first_cargo_full.tres")
 const MSG_SCRAP := preload("res://entities/Robot/radio/messages/first_scrap.tres")
 const MSG_NO_HOLD := preload("res://entities/Robot/radio/messages/first_no_hold.tres")
@@ -56,9 +54,6 @@ func _ready() -> void:
 	EventBus.scrap_swept.connect(_on_scrap_swept)
 	EventBus.component_fitted.connect(check_fitted)
 	EventBus.ship_respawned.connect(_bind_ship)
-	# Hull comes off the bus, not off _bind_ship: it has to be heard on whichever ship
-	# is flying, including one that respawned before the binding caught up.
-	EventBus.ship_hull_changed.connect(check_hull)
 	EventBus.cell_level_changed.connect(check_cell)
 
 ## Queues a conversation. Show-once conversations already seen are dropped, and so is
@@ -227,22 +222,6 @@ func check_fuel(fuel: float, max_fuel: float) -> void:
 		return
 	if guide_awake and max_fuel > 0.0 and Drive.level_for(fuel, max_fuel) != Drive.Level.OK:
 		request(MSG_LOW_FUEL)
-
-## Two steps, both show-once: the first venting gets the full briefing with the game
-## held, and dropping into the red gets a single line that does NOT pause — being
-## frozen mid-fight one hit from death would be a worse warning than no warning.
-func check_hull(hull: float, max_hull: float) -> void:
-	# A hull at zero is a destroyed ship, and MSG_SHIP_DESTROYED has that conversation.
-	if not guide_awake or max_hull <= 0.0 or hull <= 0.0:
-		return
-	match LowHullEffect.level_for(hull, max_hull):
-		LowHullEffect.Level.CRITICAL:
-			request(MSG_LOW_HULL)
-			request(MSG_HULL_CRITICAL)
-		LowHullEffect.Level.LOW:
-			request(MSG_LOW_HULL)
-		_:
-			pass
 
 ## The cell stepped down in flight: LOW warns to go and rest, RESERVE says the pilot is
 ## exhausted. A refill says nothing. Level values are Cell.Level's.

@@ -31,13 +31,7 @@ assert get_tree().paused "the dev panel pauses the game"
 assert pt.visible_ui().has("DevPanel") "the panel is on screen"
 screenshot 01_ship
 
-# --- SHIP: hull, hold, Stores, the no-damage flag ---------------------------
-press down
-press left
-assert ship.hull_strength < ship.max_hull "LEFT on HULL takes plating off"
-press enter
-assert ship.hull_strength == ship.max_hull "ENTER on HULL repairs to full"
-
+# --- SHIP: hold, Stores, the no-damage flag ----------------------------------
 press down
 press right
 assert inv.get_total_weight() > 0 "RIGHT on HOLD packs it with gems"
@@ -54,7 +48,7 @@ press down
 press right
 assert ship.dev_invulnerable "RIGHT switches NO DAMAGE on"
 eval ship.take_damage(500)
-assert not ship.is_destroyed() "an invulnerable hull shrugs off a killing hit"
+assert not ship.is_destroyed() "an invulnerable ship shrugs off a fatal crash"
 press left
 assert not ship.dev_invulnerable "LEFT switches it back off"
 

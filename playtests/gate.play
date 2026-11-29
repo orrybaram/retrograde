@@ -62,7 +62,7 @@ wait_until not pt.node("gate_terminal").is_booting() 8
 wait 0.3
 screenshot gate_4_powered
 assert pt.state_name() == "GateDockedState" "the boot log doesn't undock the ship"
-assert ship.hull_strength == ship.max_hull "powering a Gate costs no hull"
+assert ship.get("_last_hit_time") == -INF "powering a Gate does the ship no harm"
 
 # ESC leaves the terminal without pausing, and the action key brings it back
 press esc

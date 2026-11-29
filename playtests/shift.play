@@ -65,7 +65,7 @@ hold action 0.4
 burst shift_3_empty 6 0.15
 wait 6.0
 assert not ship.is_gone() "exhaustion never kills"
-assert ship.hull_strength == ship.max_hull "nor hurts"
+assert ship.get("_last_hit_time") == -INF "nor hurts"
 
 # --- Dock and rest: a new day, a full shift -------------------------------------------
 # UNIT-7's call takes ENTER while it is on air: let it finish first

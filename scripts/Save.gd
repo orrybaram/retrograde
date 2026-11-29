@@ -2,7 +2,7 @@ extends Node
 class_name Save
 
 ## Static save/load helpers using ConfigFile (user://save.cfg).
-## Serializes GameState (Stores, death count), Ship stats (fuel, hull, cargo),
+## Serializes GameState (Stores, death count), Ship stats (fuel, cargo),
 ## InventoryManager contents, the day (Calendar) and the Aux cell (Cell), dug-out ore seams (days until they
 ## refill), the Progress ledger (every Record, see Progress.FileStore for where each kind
 ## goes), which radio tips were seen, what waits in SR-7's Cradle, the ship's log, and every piece of
@@ -49,8 +49,6 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 	if ship:
 		cfg.set_value("stats", "fuel", ship.drive.fuel)
 		cfg.set_value("stats", "max_fuel", ship.drive.max_fuel)
-		cfg.set_value("stats", "hull_strength", ship.hull_strength)
-		cfg.set_value("stats", "max_hull", ship.max_hull)
 		cfg.set_value("stats", "max_cargo_weight", ship.max_cargo_weight)
 		# Save spawn position and rotation (for docked state)
 		cfg.set_value("stats", "spawn_position_x", ship.global_position.x)
@@ -265,15 +263,13 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 					inventory_dict[k] = int(cfg.get_value("cargo", k, 0))
 	InventoryManager.set_inventory_dict(inventory_dict)
 
-	# Load current fuel and hull values. An old save's bought upgrades are ignored: the
-	# ship's limits are fixed, so a fuller tank or hull is clamped back down to them.
+	# Load the fuel. An old save's bought upgrades are ignored: the ship's limits are
+	# fixed, so a fuller tank is clamped back down to them. An old save's hull_strength /
+	# max_hull are ignored too: there is no hull (a hit costs the Aux cell).
 	if ship:
 		# Restored quietly (clamped to the tank): a load is not the tank changing, and the
 		# radio would take a low tank for a fresh warning. The HUD reads it every frame.
 		ship.drive.restore(float(cfg.get_value("stats", "fuel", ship.drive.max_fuel)))
-		ship.hull_strength = float(cfg.get_value("stats", "hull_strength", ship.max_hull))
-		# Clamp to max values (in case save has invalid values)
-		ship.hull_strength = min(ship.hull_strength, ship.max_hull)
 		ship.refit(gs)
 		ship.update_mass_from_cargo()  # Update mass based on loaded cargo
 

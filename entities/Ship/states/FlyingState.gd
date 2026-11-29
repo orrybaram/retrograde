@@ -15,6 +15,10 @@ const LIFTOFF_GRACE := 0.9
 const TURN_LAG := 0.3
 ## Strafing pushes at this share of `ship.thrust_power`: side jets, weaker than the main engine.
 const STRAFE_POWER := 0.6
+## A clamped load's own knocks reach the ship only above this closing speed (px/s), at
+## FREIGHT_KNOCK_SCALE of what the same knock on the hull would do, and never fatally.
+const FREIGHT_KNOCK_SPEED := 400.0
+const FREIGHT_KNOCK_SCALE := 0.5
 
 var _state_enter_time: float = 0.0
 var _touchdown_pending := false
@@ -114,13 +118,12 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 				continue
 			if not (collider is RigidBody2D):
 				continue
-			# A clamped load collides, but its knocks don't reach the hull (yet)
-			if ship.is_freight_shape(state.get_contact_local_shape(i)):
-				continue
+			# A clamped load's knocks count only when hard (knock_damage), and never kill
+			var on_load := ship.is_freight_shape(state.get_contact_local_shape(i))
 
 			var ship_speed = state.get_contact_local_velocity_at_position(i)
 			# Ground near an ore seam has its own rules (touch down, or a hard landing)
-			if collider is Planet and _ground_contact(state, collider, ship_speed):
+			if not on_load and collider is Planet and _ground_contact(state, collider, ship_speed):
 				break
 
 			var collider_speed = collider.linear_velocity
@@ -131,11 +134,10 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 			var speed_along_normal = relative_velocity.dot(collision_normal)
 			var impact_speed: int = abs(speed_along_normal)
 
-			var threshold := knock_threshold(collider, ship.damage_threshold)
-			if impact_speed > threshold:
-				var damage: float = (impact_speed - threshold) * ship.crash_damage_multiplier \
-					* knock_damage_scale(collider)
-				ship.take_damage(damage)
+			var damage := knock_damage(collider, impact_speed, ship.damage_threshold,
+				ship.crash_damage_multiplier, on_load)
+			if damage > 0.0:
+				ship.take_damage(damage, knock_can_kill(collider, on_load))
 				# A ring piece's knock is its own: a planet or station hit in the same step still counts
 				if collider is PieceBody:
 					continue
@@ -180,6 +182,25 @@ static func knock_threshold(collider: Object, ship_threshold: float) -> float:
 	if collider is PieceBody:
 		return maxf(ship_threshold, PieceBody.KNOCK_DAMAGE_SPEED)
 	return ship_threshold
+
+## The damage a knock on `collider` at `impact_speed` (px/s, along the normal) does:
+## (speed - knock_threshold) * `multiplier` * knock_damage_scale, or 0 under the threshold.
+## `on_load`: the clamped Freight took it, not the hull - nothing under FREIGHT_KNOCK_SPEED,
+## and FREIGHT_KNOCK_SCALE of the rest.
+static func knock_damage(collider: Object, impact_speed: float, ship_threshold: float,
+		multiplier: float, on_load := false) -> float:
+	var threshold := knock_threshold(collider, ship_threshold)
+	if impact_speed <= threshold:
+		return 0.0
+	if on_load and impact_speed <= FREIGHT_KNOCK_SPEED:
+		return 0.0
+	var damage := (impact_speed - threshold) * multiplier * knock_damage_scale(collider)
+	return damage * FREIGHT_KNOCK_SCALE if on_load else damage
+
+## Whether a knock can be the fatal hit (Ship.FATAL_DAMAGE): never off a ring piece
+## (PieceBody) or through the clamped load.
+static func knock_can_kill(collider: Object, on_load: bool) -> bool:
+	return not on_load and not collider is PieceBody
 
 ## What share of the ship's crash damage a knock on `collider` does: a ring piece is light
 ## enough that even a fast hit only dents the hull.

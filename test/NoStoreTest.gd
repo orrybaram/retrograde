@@ -41,23 +41,22 @@ func test_sr7s_port_carries_no_store() -> void:
 func test_an_old_saves_upgrades_do_not_raise_the_ships_limits() -> void:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	add_child(ship)
-	var hull := ship.max_hull
 	var tank := ship.drive.max_fuel
 	var hold := ship.max_cargo_weight
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "fuel", tank * 3.0)
-	cfg.set_value("stats", "hull_strength", hull * 3.0)
+	cfg.set_value("stats", "hull_strength", 300.0)  # there is no hull any more: ignored
+	cfg.set_value("stats", "max_hull", 300.0)
 	cfg.set_value("upgrades", "hull", 3)
 	cfg.set_value("upgrades", "fuel_tank", 3)
 	cfg.set_value("upgrades", "cargo", 3)
 	cfg.set_value("upgrades", "planet_scanner", 1)
 	cfg.save(SAVE_FILE)
 	Save.load_into(_gs, ship)
-	assert_float(ship.max_hull).is_equal(hull)
 	assert_float(ship.drive.max_fuel).is_equal(tank)
 	assert_float(ship.max_cargo_weight).is_equal(hold)
 	assert_float(ship.drive.fuel).is_equal(tank)
-	assert_float(ship.hull_strength).is_equal(hull)
+	assert_bool("hull_strength" in ship).is_false()
 	assert_bool("upgrade_levels" in _gs).is_false()
 	assert_bool("has_planet_scanner" in _gs).is_false()
 

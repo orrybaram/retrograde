@@ -16,20 +16,17 @@ var _deposit: HoldDeposit = null
 var _refueling := false
 ## Where this dock's fill stops: SR-7's free half (Drive.free_floor).
 var _refuel_target := 0.0
-## After the Deposit, SR-7 spends Stores on the ship with no menu (issue #137): the hull
-## is patched first, then the tank is topped up past the free half, as far as the
-## Stores allow.
-var _repairing := false
+## After the Deposit, SR-7 spends Stores on the ship with no menu (issue #137): the tank
+## is topped up past the free half, as far as the Stores allow. (There is no hull to
+## patch: a hit costs the Aux cell, Ship.take_damage.)
 var _topping_up := false
 var _gs: GameState = null
-## Stores spent but not yet taken off the count: a hull or fuel point costs a fraction
+## Stores spent but not yet taken off the count: a fuel point costs a fraction
 ## of a Store per frame, and only whole Stores come off.
 var _owed := 0.0
 
 ## Seconds for a port to fill an empty tank; the free half takes half of that.
 const REFUEL_TIME := 5.0
-## Seconds for SR-7 to patch a hull from nothing to whole.
-const REPAIR_TIME := 3.0
 
 ## Docked: `action` is the port's key, not the sonar's.
 func allows_sonar() -> bool:
@@ -114,7 +111,6 @@ func exit() -> void:
 	_deposit = null
 	_refueling = false
 	_refuel_target = 0.0
-	_repairing = false
 	_topping_up = false
 	_settle()
 	_gs = null
@@ -361,42 +357,21 @@ func _on_deposit_finished(_total: int, gs: GameState) -> void:
 	if locked_dockable:
 		_start_service(gs)
 
-## One frame of the dock's work: the free half fills alongside everything; Stores go
-## to the hull first, and to the tank past half once the hull is done and the
-## free fill has stopped.
+## One frame of the dock's work: the free half fills first; Stores go to the tank past
+## half once the free fill has stopped.
 func _service(delta: float) -> void:
 	if _refueling:
 		_refuel(delta)
-	if _repairing:
-		_repair(delta)
-	elif _topping_up and not _refueling:
+	elif _topping_up:
 		_top_up(delta)
 
-## Start spending Stores on the ship: hull first, then fuel. With no Stores, or nothing
-## to fix, nothing happens.
+## Start spending Stores on the tank. With no Stores, or a full tank, nothing happens.
 func _start_service(gs: GameState) -> void:
 	if not is_ship_valid() or gs == null or gs.stores <= 0:
 		return
 	_gs = gs
 	_owed = 0.0
-	_repairing = ship.hull_strength < ship.max_hull
 	_topping_up = ship.drive.fuel < ship.drive.max_fuel
-
-func _repair(delta: float) -> void:
-	var cost := float(Economy.REPAIR_COST_PER_POINT)
-	var points := minf(ship.max_hull / REPAIR_TIME * delta, ship.max_hull - ship.hull_strength)
-	points = minf(points, _affordable(cost))
-	if points > 0.0:
-		ship.hull_strength += points
-		_charge(points * cost)
-	if ship.hull_strength >= ship.max_hull:
-		_repairing = false
-	elif _affordable(cost) <= AFFORD_EPSILON:
-		# Out of Stores with the hull still open: nothing left for the tank either
-		_repairing = false
-		_topping_up = false
-	if not _repairing and not _topping_up:
-		_finish_service()
 
 func _top_up(delta: float) -> void:
 	var cost := Economy.REFUEL_COST_PER_POINT
