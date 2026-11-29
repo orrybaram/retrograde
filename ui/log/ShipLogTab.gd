@@ -10,12 +10,13 @@ extends LogTab
 ## is one ink. Entries written since the Log was last open carry NEW; closing the tab marks
 ## them seen. Only the newest MAX_ROWS are listed.
 
-const TEXT_SIZE := TerminalWindow.TEXT_SIZE
-const SMALL_SIZE := TerminalWindow.SMALL_SIZE
+## A notch above the shared terminal sizes: the log is read line by line, not glanced at.
+const TEXT_SIZE := 12
+const SMALL_SIZE := 10
 const MAX_ROWS := 24
-const DOT := 6.0
-const TIME_WIDTH := 92.0
-const SOURCE_WIDTH := 52.0
+const DOT := 7.0
+const TIME_WIDTH := 112.0
+const SOURCE_WIDTH := 62.0
 const NEW_TAG := "NEW"
 const EMPTY := "NO ENTRIES"
 
