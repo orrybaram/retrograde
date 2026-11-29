@@ -43,9 +43,9 @@ var death_count: int = 0
 var ship_log := ShipLog.new()
 var mission_time := 0.0
 
-## The pilot's shift (ShiftClock): drained by the ship in free flight, full again when a
-## day starts, and saved.
-var shift := ShiftClock.new()
+## The Aux cell (Cell): drained by the ship in free flight and spent by its pings, refilled
+## when a day starts (full, or Cell.BAD_SLEEP after a night on the reserve), and saved.
+var cell := Cell.new()
 
 ## The Sections that count as SR-7's missing parts in the log: the ones that come home as
 ## Freight. The right wing is pushed home (ArrayNudge) and never counted missing.
@@ -55,26 +55,28 @@ func _ready() -> void:
 	add_to_group("game_state")
 	EventBus.section_seated.connect(_log_seated)
 	EventBus.day_started.connect(_on_day_started)
-	shift.level_changed.connect(_on_shift_level)
+	cell.level_changed.connect(_on_cell_level)
 
 func _process(delta: float) -> void:
 	mission_time += delta
 
-## A day has started: seams count one day nearer their refill. A load restores the day
-## without starting one (Calendar.restore), so it regrows nothing.
+## A day has started: seams count one day nearer their refill, and the cell refills - full,
+## or only Cell.BAD_SLEEP if it was run onto its reserve. A lost clone's relaunch fills it
+## before the day ends, so it comes up full. A load restores the day without starting one
+## (Calendar.restore), so it regrows nothing.
 func _on_day_started(_day: int) -> void:
 	tick_ore_regrowth()
-	shift.refill()
+	cell.refill(cell.rest_ratio())
 
-## The shift ran low or out: the log says so (with the HUD's cue) and the bus tells the
-## radio (EventBus.shift_level_changed). A refill says nothing.
-func _on_shift_level(level: ShiftClock.Level) -> void:
+## The cell ran low or onto its reserve: the log says so (with the HUD's cue) and the bus
+## tells the radio (EventBus.cell_level_changed). A refill says nothing.
+func _on_cell_level(level: Cell.Level) -> void:
 	match level:
-		ShiftClock.Level.LOW:
-			write_log(ShipLog.SYS, "SHIFT", "LOW - REST SOON", ShipLog.WARN)
-		ShiftClock.Level.EMPTY:
+		Cell.Level.LOW:
+			write_log(ShipLog.SYS, "CELL", "LOW - AUX DERATING", ShipLog.WARN)
+		Cell.Level.RESERVE:
 			write_log(ShipLog.SYS, "PILOT", "EXHAUSTED - REST", ShipLog.ERR)
-	EventBus.shift_level_changed.emit(level)
+	EventBus.cell_level_changed.emit(level)
 
 ## Write one line to the ship's log, stamped now (EventBus.ship_log_written). `cue` false
 ## writes it silently: no LOG UPDATED on the HUD.
@@ -204,7 +206,7 @@ func reset_all_state() -> void:
 	death_count = 0
 	ship_log = ShipLog.new()
 	mission_time = 0.0
-	shift.restore(ShiftClock.LENGTH)
+	cell.restore(Cell.LENGTH)
 	InventoryManager.clear_inventory()
 
 	# Emit signals for any listeners

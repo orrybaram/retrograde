@@ -256,8 +256,8 @@ func _physics_process(dt: float) -> void:
 	# The flight states tick the Drive themselves, straight after sampling the stick
 	if not _in_flight():
 		drive.rest()
-	if gs and _drains_shift():
-		gs.shift.drain(dt)
+	if gs and _drains_cell():
+		gs.cell.drain(dt)
 	if sonar:
 		sonar.flicker = is_exhausted()
 		_drive_sonar()
@@ -289,6 +289,7 @@ func _drive_sonar() -> void:
 			if marking:
 				marks = resonance.release(sonar.held())
 			sonar.fire(marks, not marking)
+			_pay_ping()
 
 ## Sonar resonance: `action` pings from anywhere the ship is free to act. It is not tied
 ## to harvesting; a scrap or a seam in the rings is what makes a ping a harvest. The state
@@ -312,11 +313,16 @@ func _in_flight() -> bool:
 	var current := state_machine.current_state if state_machine else null
 	return current is FlyingState or current is HarvestingState
 
-## Whether this flight step costs the pilot shift (ShiftClock): in flight (FlyingState,
+## A ping the ship sent costs the Aux cell Cell.PING_COST.
+func _pay_ping() -> void:
+	if gs:
+		gs.cell.spend(Cell.PING_COST)
+
+## Whether this flight step costs Aux cell (Cell): in flight (FlyingState,
 ## CarryingState, HarvestingState) with the game being played and no menu over it. Docked,
 ## landed on a planet, resting or in a Gate transit (both run in the berth), gone, paused
 ## (the physics step doesn't run) or with the dev panel up (it pauses) it holds.
-func _drains_shift() -> bool:
+func _drains_cell() -> bool:
 	if not _in_flight():
 		return false
 	var main := get_tree().get_first_node_in_group("main")
@@ -325,14 +331,15 @@ func _drains_shift() -> bool:
 	var flying := state_machine.states.get("FlyingState") as FlyingState
 	return flying == null or not flying._is_ui_blocking_input()
 
-## The pilot ran their shift out: sluggish, flickering, never hurt.
+## The cell is on its reserve: the pilot is exhausted - flickering, never hurt.
 func is_exhausted() -> bool:
-	return gs != null and gs.shift.is_exhausted()
+	return gs != null and gs.cell.is_exhausted()
 
-## The engines' push, px/s² per unit mass: `thrust_power`, cut back while the pilot is
-## exhausted. Every thrust the flight states apply (main engine, boost, side jets) scales by it.
+## The engines' push, px/s² per unit mass: `thrust_power` under the Aux ceiling
+## (Cell.aux_ceiling: full above Cell.LOW_RATIO, down to Cell.FLOOR at empty and on reserve).
+## Every thrust the flight states apply (main engine, boost, side jets) scales by it.
 func effective_thrust() -> float:
-	return thrust_power * (ShiftClock.EXHAUSTED_THRUST if is_exhausted() else 1.0)
+	return thrust_power * (gs.cell.aux_ceiling() if gs else 1.0)
 
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# Delegate to current state

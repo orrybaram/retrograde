@@ -41,7 +41,7 @@ const BLACKOUT := 0.88
 const HIT_SEVERITY := 0.62
 const HIT_DECAY := 3.2  # severity per second
 
-## An exhausted pilot (ShiftClock) nods off at the dashboard: every NOD_GAP seconds or so it
+## An exhausted pilot (Cell on reserve) nods off at the dashboard: every NOD_GAP seconds or so it
 ## takes a kick like a light hit, and steadies again. Never enough to black it out.
 const NOD_STRENGTH := 0.5
 const NOD_GAP_MIN := 3.0
@@ -105,13 +105,13 @@ func _game_state() -> GameState:
 		_gs = get_tree().get_first_node_in_group("game_state") as GameState
 	return _gs
 
-## Whether the pilot has run their shift out.
+## Whether the cell is on its reserve (the pilot is exhausted).
 func pilot_exhausted() -> bool:
 	var gs := _game_state()
-	return gs != null and gs.shift.is_exhausted()
+	return gs != null and gs.cell.is_exhausted()
 
 ## While the pilot is exhausted the dashboard nods: a kick, then another a few seconds on.
-## The first comes soon after the shift runs out.
+## The first comes soon after the cell runs onto its reserve.
 func _advance_nods(delta: float) -> void:
 	if not pilot_exhausted():
 		_next_nod = NOD_GAP_MIN * 0.5

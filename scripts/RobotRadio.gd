@@ -30,7 +30,7 @@ const MSG_CARGO_BAY_FITTED := preload("res://entities/Robot/radio/messages/cargo
 const MSG_FIRST_TRANSIT := preload("res://entities/Robot/radio/messages/first_transit.tres")
 const MSG_SHIP_DESTROYED := preload("res://entities/Robot/radio/messages/ship_destroyed.tres")
 const MSG_VOID_CONSUMED := preload("res://entities/Robot/radio/messages/void_consumed.tres")
-## The pilot's shift running low, then out (ShiftClock). Each time, not once: every day has one.
+## The cell running low, then onto its reserve (Cell). Each time, not once: every day has one.
 const MSG_SHIFT_LOW := preload("res://entities/Robot/radio/messages/shift_low.tres")
 const MSG_SHIFT_EMPTY := preload("res://entities/Robot/radio/messages/shift_empty.tres")
 
@@ -59,7 +59,7 @@ func _ready() -> void:
 	# Hull comes off the bus, not off _bind_ship: it has to be heard on whichever ship
 	# is flying, including one that respawned before the binding caught up.
 	EventBus.ship_hull_changed.connect(check_hull)
-	EventBus.shift_level_changed.connect(check_shift)
+	EventBus.cell_level_changed.connect(check_cell)
 
 ## Queues a conversation. Show-once conversations already seen are dropped, and so is
 ## everything while UNIT-7 is still off.
@@ -244,15 +244,15 @@ func check_hull(hull: float, max_hull: float) -> void:
 		_:
 			pass
 
-## The shift stepped down in flight: LOW warns to go and rest, EMPTY says the pilot is
-## exhausted. A refill (back to OK) says nothing. Level values are ShiftClock.Level's.
-func check_shift(level: int) -> void:
+## The cell stepped down in flight: LOW warns to go and rest, RESERVE says the pilot is
+## exhausted. A refill says nothing. Level values are Cell.Level's.
+func check_cell(level: int) -> void:
 	if not guide_awake:
 		return
 	match level:
-		ShiftClock.Level.LOW:
+		Cell.Level.LOW:
 			request(MSG_SHIFT_LOW)
-		ShiftClock.Level.EMPTY:
+		Cell.Level.RESERVE:
 			request(MSG_SHIFT_EMPTY)
 
 func check_cargo(weight: float, max_weight: float) -> void:

@@ -1,13 +1,13 @@
 extends Control
 class_name ShiftGauge
 
-## The pilot's shift (ShiftClock) on the dashboard: `SHFT` and ten blocks in a row over
+## The pilot's shift (Cell) on the dashboard: `SHFT` and ten blocks in a row over
 ## the minimap dial's right half, where the fuel arc is. Mustard while there is plenty, orange
-## below ShiftClock.LOW_RATIO, and at empty the bar is rust and a `REST` tag blinks beside
+## below Cell.LOW_RATIO, and at empty the bar is rust and a `REST` tag blinks beside
 ## it until the pilot sleeps. Built like the rim gauges: the same block stroke and gap, the
 ## same 8px lettering, dim mustard for empty blocks.
 ##
-## HUD feeds it every frame through set_shift. Names no class but ShiftClock's.
+## HUD feeds it every frame through set_shift. Names no class but Cell's.
 
 const SEGMENTS := 10
 const LABEL := "SHFT"
@@ -28,7 +28,7 @@ const BLINK_PERIOD := 0.7
 const BLINK_LIT := 0.45
 
 var ratio := 1.0
-var level := ShiftClock.Level.OK
+var level := Cell.Level.OK
 
 
 func _init() -> void:
@@ -37,20 +37,20 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func set_shift(r: float, lvl: ShiftClock.Level) -> void:
+func set_shift(r: float, lvl: Cell.Level) -> void:
 	var changed := not is_equal_approx(r, ratio) or lvl != level
 	ratio = clampf(r, 0.0, 1.0)
 	level = lvl
-	if changed or level == ShiftClock.Level.EMPTY:
+	if changed or level == Cell.Level.RESERVE:
 		queue_redraw()
 
 
 ## The bar's colour at `lvl`.
-static func color_for(lvl: ShiftClock.Level) -> Color:
+static func color_for(lvl: Cell.Level) -> Color:
 	match lvl:
-		ShiftClock.Level.LOW:
+		Cell.Level.LOW:
 			return Colors.ORANGE
-		ShiftClock.Level.EMPTY:
+		Cell.Level.RESERVE:
 			return Colors.DANGER
 	return Colors.PRIMARY
 
@@ -67,7 +67,7 @@ static func tag_lit(t: float) -> bool:
 
 ## Whether REST is showing right now (a playtest reads it).
 func shows_rest() -> bool:
-	return level == ShiftClock.Level.EMPTY
+	return level == Cell.Level.RESERVE
 
 
 func _draw() -> void:
@@ -76,11 +76,11 @@ func _draw() -> void:
 	var baseline := (HEIGHT + font.get_ascent(TEXT_SIZE) - font.get_descent(TEXT_SIZE)) / 2.0
 	var label_w := font.get_string_size(LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
 	draw_string(font, Vector2(BAR_LEFT - TAG_GAP - label_w, baseline), LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE,
-		Colors.PRIMARY if level == ShiftClock.Level.OK else color)
+		Colors.PRIMARY if level == Cell.Level.OK else color)
 	var lit := lit_blocks(ratio)
 	var w := (BAR_RIGHT - BAR_LEFT - BLOCK_GAP * (SEGMENTS - 1)) / SEGMENTS
 	var top := (HEIGHT - BLOCK_HEIGHT) / 2.0
-	var empty_edge := Colors.DANGER if level == ShiftClock.Level.EMPTY else Colors.PRIMARY_DIM
+	var empty_edge := Colors.DANGER if level == Cell.Level.RESERVE else Colors.PRIMARY_DIM
 	for i in SEGMENTS:
 		var rect := Rect2(floorf(BAR_LEFT + i * (w + BLOCK_GAP)), top, maxf(floorf(w), 1.0), BLOCK_HEIGHT)
 		if i < lit:

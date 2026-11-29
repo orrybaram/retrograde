@@ -531,20 +531,23 @@ func _progress_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_value_row(
-		"SHIFT",
-		"The pilot's shift: arrows take or give back a tenth, ENTER refills it.",
-		func() -> String: return "%d / %d s" % [roundi(gs.shift.left), roundi(ShiftClock.LENGTH)],
+		"CELL",
+		"The Aux cell: arrows take or give back a tenth, ENTER refills it.",
+		func() -> String:
+			if gs.cell.on_reserve():
+				return "RESERVE %d / %d s" % [roundi(gs.cell.reserve), roundi(Cell.RESERVE)]
+			return "%d / %d s" % [roundi(gs.cell.left), roundi(Cell.LENGTH)],
 		func(direction: int) -> void:
 			if direction == 0:
-				gs.shift.refill()
+				gs.cell.refill()
 			else:
-				gs.shift.set_left(gs.shift.left + direction * ShiftClock.LENGTH * GAUGE_STEP)
+				gs.cell.set_left(gs.cell.left + direction * Cell.LENGTH * GAUGE_STEP)
 	))
 
 	rows.append(_action_row(
-		"EMPTY SHIFT",
-		"Runs the pilot's shift out: exhausted (sluggish thrust, flickering sonar) until a rest.",
-		func() -> void: gs.shift.empty()
+		"EMPTY CELL",
+		"Runs the Aux cell out onto its reserve: exhausted (half thrust, flickering sonar) until a rest.",
+		func() -> void: gs.cell.empty()
 	))
 
 	rows.append(_value_row(

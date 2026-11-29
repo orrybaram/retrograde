@@ -295,7 +295,7 @@ func _punch_stores_label() -> void:
 
 func _update_labels(_item_id: String = "", _new_quantity: int = 0) -> void:
 	if gs == null: return
-	shift_gauge.set_shift(gs.shift.ratio(), gs.shift.level())
+	shift_gauge.set_shift(gs.cell.ratio(), gs.cell.level())
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 	day_label.visible = dashboard.visible

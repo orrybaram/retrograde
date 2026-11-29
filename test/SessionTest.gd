@@ -387,7 +387,7 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 	assert_int(cfg.save(SAVE_PATH)).is_equal(OK)
 	# Start somewhere else, so landing on day one is the load's doing
 	Calendar.restore(9)
-	_gs.shift.empty()
+	_gs.cell.empty()
 	# The rings spawn under the top Node2D (Main, in the game): under the suite there is none
 	remove_child(_world)
 	get_tree().root.add_child(_world)
@@ -405,9 +405,9 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 	assert_array(collector.errors).is_empty()
 	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
 	assert_int(Calendar.FIRST_DAY).is_equal(1)
-	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
-	assert_float(ShiftClock.LENGTH).is_equal(1200.0)
-	assert_bool(_gs.shift.is_exhausted()).is_false()
+	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(Cell.LENGTH).is_equal(1200.0)
+	assert_bool(_gs.cell.is_exhausted()).is_false()
 	var placed := 0
 	for orbit in get_tree().get_nodes_in_group(Calendar.ORBIT_GROUP):
 		var motion := orbit as OrbitalMotion
@@ -427,33 +427,35 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 	assert_bool(saved.has_section_key("encounters", "elapsed")).is_false()
 	system.free()
 
-## The clone that comes up after a loss starts its shift full, however tired the last one was.
-func test_a_relaunch_comes_up_on_a_full_shift() -> void:
+## The clone that comes up after a loss starts its cell full, however far onto the reserve
+## the last one ran it: a death is no night on the reserve.
+func test_a_relaunch_comes_up_on_a_full_cell() -> void:
 	_berth()
-	_gs.shift.empty()
+	_gs.cell.empty()
+	_gs.cell.spend(100.0)
 	_destroy()
 	var session := _session()
 	await session.run(session.relaunch())
-	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
-	assert_bool(_gs.shift.is_exhausted()).is_false()
+	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_bool(_gs.cell.is_exhausted()).is_false()
 
-## A load brings the shift back exactly, and a save from before the shift is a full one.
-func test_a_resume_brings_the_shift_back_and_an_old_save_is_a_full_shift() -> void:
+## A load brings the cell back exactly, and a save without one is a full one.
+func test_a_resume_brings_the_cell_back_and_a_save_without_one_is_full() -> void:
 	_berth()
-	_gs.shift.restore(345.0)
+	_gs.cell.restore(345.0)
 	_save_and_forget()
-	_gs.shift.refill()
+	_gs.cell.refill()
 	var session := _session()
 	await session.run(session.resume(SAVE_PATH))
-	assert_float(_gs.shift.left).is_equal_approx(345.0, 0.001)
+	assert_float(_gs.cell.left).is_equal_approx(345.0, 0.001)
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
-	cfg.erase_section(Save.SHIFT_SECTION)
+	cfg.erase_section(Save.CELL_SECTION)
 	cfg.save(SAVE_PATH)
-	_gs.shift.empty()
+	_gs.cell.empty()
 	var again := _session()
 	await again.run(again.resume(SAVE_PATH))
-	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
+	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
 
 func test_a_new_game_starts_on_day_one() -> void:
 	Calendar.restore(30)
