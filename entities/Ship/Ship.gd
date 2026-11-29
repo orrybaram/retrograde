@@ -31,7 +31,7 @@ var base_max_cargo_weight: float = 0.0
 ## One hit this big ends the clone, whatever the cell holds: the line never moves with it.
 const FATAL_DAMAGE := 100.0
 ## Seconds of Aux cell a point of damage under FATAL_DAMAGE costs: the clone patching it.
-const REPAIR_SECONDS_PER_POINT := 6.0
+const REPAIR_SECONDS_PER_POINT := 3.0
 ## Seconds after a hit before the next one counts, so a scrape isn't charged every frame.
 const DAMAGE_COOLDOWN := 0.1
 
