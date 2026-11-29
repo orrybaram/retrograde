@@ -56,14 +56,23 @@ func test_a_second_hit_inside_the_cooldown_is_swallowed() -> void:
 	_ship.take_damage(10.0)
 	_ship.take_damage(10.0)
 	assert_float(_spent()).is_equal_approx(10.0 * Ship.REPAIR_SECONDS_PER_POINT, 0.5)
-	# Not even a fatal one: a scrape is one hit
-	_ship.take_damage(Ship.FATAL_DAMAGE * 5.0)
+	# Nor a hit that can't kill, however big
+	_ship.take_damage(Ship.FATAL_DAMAGE * 5.0, false)
 	assert_bool(_ship.is_gone()).is_false()
+	assert_float(_spent()).is_equal_approx(10.0 * Ship.REPAIR_SECONDS_PER_POINT, 0.5)
 	# The cooldown runs out (on the engine clock, Time.get_ticks_msec)
 	_ship._last_hit_time -= Ship.DAMAGE_COOLDOWN + 0.01
 	_ship.take_damage(10.0)
 	# (the cell drained a moment of free flight meanwhile)
 	assert_float(_spent()).is_equal_approx(20.0 * Ship.REPAIR_SECONDS_PER_POINT, 0.5)
+
+
+## A graze (debris, a ring piece, the load) just before a crash never saves the ship: a
+## fatal hit isn't swallowed by the cooldown the graze started.
+func test_a_fatal_hit_inside_the_cooldown_still_kills() -> void:
+	_ship.take_damage(20.0, false)
+	_ship.take_damage(Ship.FATAL_DAMAGE)
+	assert_bool(_ship.is_gone()).is_true()
 
 
 func test_a_hit_that_cannot_kill_is_capped_under_the_line() -> void:

@@ -333,16 +333,17 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 ## false: ring pieces, debris and the clamped load are capped just under the line).
 ## Anything less costs the Aux cell `amount * REPAIR_SECONDS_PER_POINT` seconds, off the
 ## reserve once the cell is empty - a hit never kills by draining it. A hit inside
-## DAMAGE_COOLDOWN of the last one that counted is swallowed.
+## DAMAGE_COOLDOWN of the last one that counted is swallowed, unless it is fatal: a graze
+## just before a crash never saves the ship.
 func take_damage(amount: float, can_kill := true) -> void:
 	if is_gone() or dev_invulnerable or amount <= 0.0:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
-	if now - _last_hit_time < DAMAGE_COOLDOWN:
-		return
-	_last_hit_time = now
 	if not can_kill:
 		amount = minf(amount, nonfatal_cap())
+	var now := Time.get_ticks_msec() / 1000.0
+	if amount < FATAL_DAMAGE and now - _last_hit_time < DAMAGE_COOLDOWN:
+		return
+	_last_hit_time = now
 	if amount >= FATAL_DAMAGE:
 		_on_damaged(amount)
 		explode()

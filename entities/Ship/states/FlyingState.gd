@@ -138,8 +138,9 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 				ship.crash_damage_multiplier, on_load)
 			if damage > 0.0:
 				ship.take_damage(damage, knock_can_kill(collider, on_load))
-				# A ring piece's knock is its own: a planet or station hit in the same step still counts
-				if collider is PieceBody:
+				# A ring piece's or the load's knock is its own: a planet or station hit on the
+				# hull in the same step still counts (and can still kill)
+				if collider is PieceBody or on_load:
 					continue
 				break
 	
