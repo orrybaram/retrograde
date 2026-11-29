@@ -38,8 +38,8 @@ screenshot 02_dark
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
 assert pt.state_name() == "FlyingState" "the ship wakes adrift, not docked"
 assert ship.drift_spin != 0.0 "turning slowly over"
-assert pt.arm() != null and not pt.arm().out "SR-7's dock arm is in: there is no dock"
-assert not pt.arm().get_port().accepts_docking() "nothing to dock at"
+assert pt.arm() != null and pt.arm().get_port().accepts_docking() "SR-7's dock is out: somewhere to sleep from day 1"
+assert not pt.arm().is_lit() "its lamps dark on a dead station"
 screenshot 03_awake
 
 # Nobody is on the comms: UNIT-7 is off until the core's cold start

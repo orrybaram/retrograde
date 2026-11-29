@@ -949,7 +949,7 @@ func rel_speed(planet_name: String) -> float:
 
 ## Warp back to the home port and dock (as if the player had flown in).
 ## Skip Act 1 for a scenario that is not about it: SR-7's core already running - so its
-## arm is out, its port open and the station lit - and the ship docked there, instantly,
+## port open and the station lit - and the ship docked there, instantly,
 ## the way new games started before they opened adrift. The Sections
 ## stay wherever a new game leaves them. The Cargo Bay is fitted from the Cradle, as a
 ## player who had brought it home would have, so the ship has its hold; `fit_cargo_bay`
@@ -1205,8 +1205,8 @@ func _stage_load(f: Freight, at: Transform2D, station: RigidBody2D) -> void:
 
 ## Every piece of SR-7 home at once - the three Sections and the nudged wing - without
 ## flying them: the station whole and still dark, its core on standby (CoreHousing) and its
-## dock's arm out (DockArm). `live` plays it as the last piece going home would - the bay's
-## aux strips catch and the arm runs out while you watch - instead of snapping it.
+## dock's lamps lit (DockArm). `live` plays it as the last piece going home would - the bay's
+## aux strips catch and then the dock's lamps while you watch - instead of snapping it.
 func seat_sr7(live := false) -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	var last := ""

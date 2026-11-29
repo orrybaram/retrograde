@@ -1,6 +1,6 @@
-# The end of Act 1: a new game wakes adrift outside SR-7, whose dock's
-# arm is in. Every piece home, the core's aux strips catch and, on that battery, the arm
-# runs out and locks and the dock's lamps light. Docking there is met by the station's own
+# The end of Act 1: a new game wakes adrift outside SR-7, whose dock is
+# out but dark. Every piece home, the core's aux strips catch and, on that battery, the
+# dock's lamps light. Docking there is met by the station's own
 # console: REBOOT CORE, and the core clunks home, the slots catch, the power comes up from
 # it, the dish pings, and UNIT-7 comes on the comms.
 # Run: PLAYTEST_PORT=7794 tools/play.sh --headless playtests/core_cold_start.play
@@ -9,24 +9,22 @@ press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert pt.state_name() == "FlyingState" "a new game wakes adrift"
 assert not get_tree().root.get_node("RobotRadio").guide_awake "nobody on the comms on a new game"
-assert not pt.arm().out "SR-7's dock arm is in"
-assert not pt.arm().get_port().accepts_docking() "so there is nowhere to dock"
+assert not pt.arm().is_lit() "SR-7's dock lamps are dark"
+assert pt.arm().get_port().accepts_docking() "but the dock is a berth from day 1"
 assert not pt.core().listens() "a broken station's core hears nothing"
 assert not get_tree().get_first_node_in_group("hauler_wrecks")._minimap_target.is_minimap_visible() "the hauler on Veld is not on the scope"
 
-# --- Whole: the aux strips catch, then the arm runs out on that battery ---
+# --- Whole: the aux strips catch, then the dock's lamps on that battery ---
 eval pt.seat_sr7(true)
 wait 0.3
 assert pt.core().listens() "every piece home: the core is on standby"
-assert pt.arm().is_extending() "the arm is on its way"
-assert not pt.arm().get_port().accepts_docking() "no docking until it locks"
+assert pt.arm().is_catching() "the lamps are on their way"
 eval pt.park_by_core(Vector2(420, 260))
 wait 1.5
 assert pt.core().aux_level() == 1.0 "the bay's aux strips are up first"
 wait 2.0
 screenshot arm_1_running
-wait_until pt.arm().out 8
-assert pt.arm().get_port().accepts_docking() "locked out: the dock takes a ship"
+wait_until pt.arm().is_lit() 8
 assert not get_tree().get_first_node_in_group("station_power").powered "and the station is still dark"
 wait 0.8
 screenshot arm_2_out
@@ -81,7 +79,7 @@ wait_until pt.visible_ui().has("SpacePortDialogue") 3
 reload
 assert main.booted_last_spawn "a powered station boots the ship's computer again"
 assert pt.core().started "still running after a reload"
-assert pt.arm().out "the arm stays out"
+assert pt.arm().is_lit() "the dock's lamps stay lit"
 assert get_tree().get_first_node_in_group("station_power").powered "still powered"
 assert get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 still awake"
 assert get_tree().get_first_node_in_group("game_state").station_whole() "every piece still home: a lit station is never in pieces"

@@ -88,15 +88,15 @@ func enter() -> void:
 	_autosave()
 
 	# Automatically open SpacePort dialogue if docked to a SpacePort (but not on spawn),
-	# once the Deposit has played out. A closed port opens nothing and prompts nothing:
-	# the dock is a perch, and thrust is the way off it.
+	# once the Deposit has played out. A closed port is met by nobody, but it is still a
+	# berth: the ship's own menu comes up, DEPART and REST.
 	if not instant and port_open:
 		if is_instance_valid(_deposit):
 			await _deposit.finished
 		if locked_dockable and is_instance_valid(locked_dockable):
 			_open_spaceport_dialogue()
 	elif instant and port_open:
-		_show_enter_spaceport_message()
+		_show_dock_message()
 	elif _awaiting_reboot():
 		# SR-7 whole and its core cold: the dock's console is the only thing awake,
 		# and it is what docking was for.
@@ -104,6 +104,12 @@ func enter() -> void:
 			_show_terminal_message()
 		else:
 			_open_core_terminal()
+	elif at_port:
+		# SR-7 dead, pieces still out: somewhere to sleep, and nothing else
+		if instant:
+			_show_dock_message()
+		else:
+			_open_spaceport_dialogue()
 
 func exit() -> void:
 	super.exit()
@@ -269,9 +275,14 @@ func _port_is_open() -> bool:
 	var port := locked_dockable as SpacePort
 	return port != null and port.is_open()
 
+## Docked at a port at all, open or not: every port is a berth (DEPART, REST).
+func _at_port() -> bool:
+	return locked_dockable != null and is_instance_valid(locked_dockable) \
+		and locked_dockable.is_in_group("space_ports")
+
 func _open_spaceport_dialogue() -> void:
-	# Only allow dialogue if docked to an open SpacePort
-	if not _port_is_open():
+	# A closed port's dialogue is only the berth's rows (SpacePortDialogue)
+	if not _at_port():
 		return
 
 	# Find the SpacePort from the group (locked_dockable IS the SpacePort node)
@@ -300,8 +311,7 @@ func _open_spaceport_dialogue() -> void:
 		_dialogue.open_dialogue(spaceport)
 
 func _toggle_dialogue() -> void:
-	# Only allow dialogue if docked to an open SpacePort
-	if not _port_is_open():
+	if not _at_port():
 		return
 
 	# Find dialogue in scene tree if not already cached
@@ -518,13 +528,14 @@ func _on_reboot_requested() -> void:
 	_start_refuel(gs)
 	if _port_is_open():
 		_begin_deposit(gs)
-		_show_enter_spaceport_message()
+		_show_dock_message()
 
-func _show_enter_spaceport_message() -> void:
-	EventBus.action_message_changed.emit(EventBus.action_prompt("ENTER PORT"))
+## The prompt for the dock's menu: ENTER PORT at a port someone runs, BERTH at a dead one.
+func _show_dock_message() -> void:
+	EventBus.action_message_changed.emit(EventBus.action_prompt("ENTER PORT" if _port_is_open() else "BERTH"))
 
 func _on_dialogue_closed() -> void:
-	_show_enter_spaceport_message()
+	_show_dock_message()
 
 # --- Rest -----------------------------------------------------------------------
 
@@ -541,7 +552,7 @@ func _on_rest_requested() -> void:
 	await Rest.run(ship)
 	if not _is_current() or not is_ship_valid() or not is_instance_valid(locked_dockable):
 		return
-	if _port_is_open():
-		_show_enter_spaceport_message()
-	elif _awaiting_reboot():
+	if _awaiting_reboot():
 		_show_terminal_message()
+	elif _at_port():
+		_show_dock_message()

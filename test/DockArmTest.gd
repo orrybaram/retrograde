@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
-## SR-7's dock arm: run in until every piece of the station is
-## home, so a new game has no dock; out on the core's battery once it is whole.
+## SR-7's dock arm: out from day 1, so a new game has a berth to rest in; its lamps dark
+## until every piece of the station is home, then lit on the core's battery.
 
 var _world: Node2D
 var _gs: GameState
@@ -28,71 +28,49 @@ func _whole() -> void:
 		_gs.progress.mark(Progress.SEATED_SECTIONS, id)
 
 
-func test_out_only_when_whole_or_running() -> void:
-	assert_bool(DockArm.should_be_out(null)).is_false()
-	assert_bool(DockArm.should_be_out(_gs)).is_false()
+func test_lit_only_when_whole_or_running() -> void:
+	assert_bool(DockArm.should_be_lit(null)).is_false()
+	assert_bool(DockArm.should_be_lit(_gs)).is_false()
 	for id in Sections.DATA.keys():
 		_gs.progress.mark(Progress.SEATED_SECTIONS, id)
-	assert_bool(DockArm.should_be_out(_gs)).override_failure_message("the hanging wing counts too").is_false()
+	assert_bool(DockArm.should_be_lit(_gs)).override_failure_message("the hanging wing counts too").is_false()
 	_gs.progress.mark(Progress.SEATED_SECTIONS, Sections.SOLAR_ARRAY_2)
-	assert_bool(DockArm.should_be_out(_gs)).is_true()
+	assert_bool(DockArm.should_be_lit(_gs)).is_true()
 
 
-func test_a_running_core_means_the_arm_is_out() -> void:
+func test_a_running_core_means_the_lamps_are_lit() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
-	assert_bool(DockArm.should_be_out(_gs)).is_true()
+	assert_bool(DockArm.should_be_lit(_gs)).is_true()
 
 
-func test_a_new_station_has_its_arm_in_and_no_dock() -> void:
+func test_a_new_station_has_a_dark_dock_that_takes_a_ship() -> void:
+	await get_tree().physics_frame
 	var arm := _arm()
 	var port := arm.get_port()
-	assert_bool(arm.out).is_false()
-	assert_bool(port.deployed).is_false()
-	assert_bool(port.accepts_docking()).is_false()
-	assert_float(arm.get_node("Slide").position.x).is_equal(DockArm.STOWED_X)
-
-
-func test_stowed_the_whole_arm_is_behind_the_track() -> void:
-	# The mask's inner edge is where the boom leaves the hull: stowed, nothing on the slide
-	# may reach past it, or it would draw over the station.
-	var arm := _arm()
-	var edge := Freight.bounds(arm.polygon).position.x
-	var boom := Freight.bounds((arm.get_node("Slide/RefuelBoom") as Polygon2D).polygon)
-	assert_float(boom.end.x + DockArm.STOWED_X).is_less(edge)
-	assert_float(arm.get_port().position.x + DockArm.STOWED_X + 10.0).is_less(edge)
-
-
-func test_stowed_nothing_on_it_collides() -> void:
-	await get_tree().physics_frame
-	for shape in _arm().get_node("Slide").find_children("*", "CollisionShape2D", true, false):
-		assert_bool(shape.disabled).is_true()
-	for shape in _arm().get_node("Slide").find_children("*", "CollisionPolygon2D", true, false):
-		assert_bool(shape.disabled).is_true()
-
-
-func test_a_load_into_a_whole_station_snaps_it_out() -> void:
-	_whole()
-	var arm := _arm()
-	arm.refresh()
-	await get_tree().physics_frame
-	assert_bool(arm.out).is_true()
-	assert_bool(arm.get_port().accepts_docking()).is_true()
-	assert_float(arm.get_node("Slide").position.x).is_equal(0.0)
+	assert_bool(port.accepts_docking()).override_failure_message("a berth from day 1").is_true()
+	assert_bool(port.is_open()).override_failure_message("but nobody runs it").is_false()
+	assert_bool(arm.is_lit()).is_false()
 	for shape in arm.get_node("Slide").find_children("*", "CollisionShape2D", true, false):
 		assert_bool(shape.disabled).is_false()
 
 
-func test_the_last_piece_runs_it_out_rather_than_snapping_it() -> void:
+func test_a_load_into_a_whole_station_snaps_the_lamps_on() -> void:
+	_whole()
+	var arm := _arm()
+	arm.refresh()
+	assert_bool(arm.is_lit()).is_true()
+
+
+func test_the_last_piece_catches_the_lamps_rather_than_snapping_them() -> void:
 	var arm := _arm()
 	_whole()
 	arm._on_section_seated(Sections.SOLAR_ARRAY_2)
-	assert_bool(arm.is_extending()).is_true()
-	assert_bool(arm.out).override_failure_message("it runs out while the player watches").is_false()
-	assert_bool(arm.get_port().accepts_docking()).override_failure_message("no dock until it locks").is_false()
+	assert_bool(arm.is_catching()).is_true()
+	assert_bool(arm.is_lit()).override_failure_message("they catch while the player watches").is_false()
 
 
 func test_the_station_no_longer_carries_the_boom_in_its_own_collision() -> void:
-	# The boom collides from the arm, so it can come and go with it
+	# The boom collides from the arm
 	var hull := _station.get_node("CollisionShape2D") as CollisionPolygon2D
 	assert_bool(Geometry2D.is_point_in_polygon(Vector2(300, 100), hull.polygon)).is_false()
 
