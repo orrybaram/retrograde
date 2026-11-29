@@ -52,6 +52,7 @@ theme/custom_font="uid://bcxox7kvpv6rh"
 
 2d_physics/layer_9="pieces"
 2d_physics/layer_10="ship"
+2d_physics/layer_11="loose pieces"
 
 [physics]
 
