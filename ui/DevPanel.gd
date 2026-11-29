@@ -654,6 +654,18 @@ func _day_rows() -> Array[Dictionary]:
 ## Nothing here is saved - it is for finding a number to put in the scene, not for keeping.
 func _gravity_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
+	rows.append(_value_row(
+		"DEBRIS MASS",
+		"Arrows scale debris mass by %.2fx a step (base %.4f/px², cap %.1f; ship is 3.0); ENTER puts it back to 1.00." \
+			% [GRAVITY_STEP, DebrisNode.DENSITY, DebrisNode.MASS_CAP],
+		func() -> String: return "x%.2f" % DebrisNode.dev_mass_scale,
+		func(direction: int) -> void:
+			DebrisNode.dev_mass_scale = 1.0 if direction == 0 \
+				else _gravity_step(DebrisNode.dev_mass_scale, direction)
+			for node in get_tree().get_nodes_in_group("debris_nodes"):
+				(node as DebrisNode).refresh_mass()
+	))
+
 	var bodies := _bodies_by_size()
 	if bodies.is_empty():
 		return rows

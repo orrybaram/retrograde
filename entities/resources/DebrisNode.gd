@@ -14,13 +14,25 @@ func _ready() -> void:
 	monitoring = false
 	monitorable = false
 
-## Thin dead plating: big and light, 0.08 to 0.6 against the ship's 3.0 (Debris1 at full
-## size is the 0.6). Heavy enough that ploughing through a slab is felt as a thud.
+## Dead plating with some heft: 0.08 to 1.5 against the ship's 3.0 (Debris1 at full size
+## is the 1.5). A big slab drags the ship noticeably and gets shoved off slowly.
+const DENSITY := 0.0006
+const MASS_CAP := 1.5
+
+## Dev-only multiplier on debris density and cap, tuned from the dev panel's GRAVITY
+## section. A real session never moves it off 1.0.
+static var dev_mass_scale := 1.0
+
 func _density() -> float:
-	return 0.00024
+	return DENSITY * dev_mass_scale
 
 func _mass_range() -> Vector2:
-	return Vector2(MASS_FLOOR, 0.6)
+	return Vector2(MASS_FLOOR, maxf(MASS_FLOOR, MASS_CAP * dev_mass_scale))
+
+## Refit mass after `dev_mass_scale` moves.
+func refresh_mass() -> void:
+	if body != null:
+		_fit_body_to_scale()
 
 func _register_with_minimap() -> void:
 	_register_debris_echo()
