@@ -267,6 +267,7 @@ func _build_sections() -> void:
 		{"name": "SHIP", "build": _ship_rows},
 		{"name": "GRAVITY", "build": _gravity_rows},
 		{"name": "PROGRESS", "build": _progress_rows},
+		{"name": "DAYS", "build": _day_rows},
 		{"name": "WARP", "build": _warp_rows},
 		{"name": "LOOK", "build": _look_rows},
 		{"name": "SAVE", "build": _save_rows},
@@ -515,22 +516,6 @@ func _progress_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_value_row(
-		"DAY",
-		"Arrows go a day on or back, re-placing every orbit; ENTER goes back to day one.",
-		func() -> String: return str(Calendar.day),
-		func(direction: int) -> void:
-			Calendar.set_day(Calendar.FIRST_DAY if direction == 0 else Calendar.day + direction)
-	))
-
-	rows.append(_value_row(
-		"DAY +%d" % DAY_JUMP,
-		"Arrows jump %d days on or back, for finding a layout." % DAY_JUMP,
-		func() -> String: return str(Calendar.day),
-		func(direction: int) -> void:
-			Calendar.set_day(Calendar.day + (DAY_JUMP if direction >= 0 else -DAY_JUMP))
-	))
-
-	rows.append(_value_row(
 		"SHIFT",
 		"The pilot's shift: arrows take or give back a tenth, ENTER refills it.",
 		func() -> String: return "%d / %d s" % [roundi(gs.shift.left), roundi(ShiftClock.LENGTH)],
@@ -603,6 +588,58 @@ func _orbit_planets() -> Array[Planet]:
 		if planet and planet.planet_type != Planet.PlanetType.SUN:
 			planets.append(planet)
 	return planets
+
+
+# --- DAYS --------------------------------------------------------------------
+
+## Days: step the Calendar, jump it, and find the sky events (Almanac). Every move starts
+## the day it lands on (Calendar.set_day), so per-day ticks and sky events run as on a rest.
+func _day_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	rows.append(_value_row(
+		"DAY",
+		"Arrows go a day on or back, re-placing every orbit; ENTER goes back to day one.",
+		func() -> String: return str(Calendar.day),
+		func(direction: int) -> void:
+			Calendar.set_day(Calendar.FIRST_DAY if direction == 0 else Calendar.day + direction)
+	))
+
+	rows.append(_value_row(
+		"DAY +%d" % DAY_JUMP,
+		"Arrows jump %d days on or back, for finding a layout." % DAY_JUMP,
+		func() -> String: return str(Calendar.day),
+		func(direction: int) -> void:
+			Calendar.set_day(Calendar.day + (DAY_JUMP if direction >= 0 else -DAY_JUMP))
+	))
+
+	var cycle: int = Almanac.cycle_length()
+	if cycle > 1:
+		rows.append(_value_row(
+			"DAY +%d" % cycle,
+			"Arrows jump a whole sky cycle on or back: every orbit lands exactly where it is now. The value is today's place in the cycle.",
+			func() -> String: return "SKY %d / %d" % [posmod(Calendar.day - 1, cycle) + 1, cycle],
+			func(direction: int) -> void:
+				Calendar.set_day(Calendar.day + (cycle if direction >= 0 else -cycle))
+		))
+
+	for event in Almanac.Event.values():
+		rows.append(_value_row(
+			Almanac.event_name(event).replace("_", " "),
+			"The next day this happens in the sky (Almanac). RIGHT or ENTER jumps to the one after today.",
+			func() -> String:
+				if Almanac.happens_on(event):
+					return "TODAY"
+				var next := Almanac.next_day(event)
+				return "-" if next < 0 else "DAY %d" % next,
+			func(direction: int) -> void:
+				if direction < 0:
+					return
+				var next := Almanac.next_day(event, Calendar.day + 1)
+				if next > 0:
+					Calendar.set_day(next)
+		))
+
+	return rows
 
 
 # --- GRAVITY -----------------------------------------------------------------

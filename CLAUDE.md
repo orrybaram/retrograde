@@ -13,7 +13,7 @@
 - `godot --headless --path . --import` after adding files or `class_name`s.
 - Playing the real game (`tools/play.sh`, `tools/playctl`) is the `playtest` skill.
 - `F1` (or `` ` ``) in a debug build opens the dev panel (`ui/DevPanel.gd`): fuel, hull, hold,
-  Stores, progress, warps.
+  Stores, progress, days and sky events, warps.
 - `res://` paths are case-sensitive on export: the folder is `entities/`.
 
 ## Engine traps

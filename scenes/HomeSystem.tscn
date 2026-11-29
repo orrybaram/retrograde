@@ -28,7 +28,7 @@ planet_type = 3
 planet_role = 5
 orbital_distance = 50000.0
 period_days = 8
-initial_angle = 1.0
+initial_angle = 2.8288
 eccentricity = 0.01
 
 [node name="Roke" parent="Sun" unique_id=200000002 instance=ExtResource("1")]
@@ -39,8 +39,8 @@ color = Color(0.45, 0.3, 0.25, 1)
 planet_type = 7
 planet_role = 4
 orbital_distance = 75000.0
-period_days = 13
-initial_angle = 2.8
+period_days = 12
+initial_angle = 3.0906
 eccentricity = 0.04
 
 [node name="Cairn" parent="Sun/Roke" unique_id=200000003 instance=ExtResource("1")]
@@ -64,8 +64,8 @@ planet_type = 1
 planet_role = 3
 collision_radius_ratio = 0.3
 orbital_distance = 112500.0
-period_days = 21
-initial_angle = 5.2
+period_days = 20
+initial_angle = 3.3001
 eccentricity = 0.03
 
 [node name="Char" parent="Sun/Sonder" unique_id=200000005 instance=ExtResource("1")]
@@ -87,8 +87,8 @@ radius = 3200.0
 color = Color(0.55, 0.45, 0.35, 1)
 planet_role = 2
 orbital_distance = 168750.0
-period_days = 34
-initial_angle = 0.3
+period_days = 30
+initial_angle = 3.4048
 eccentricity = 0.05
 
 [node name="Dross" parent="Sun/Crom" unique_id=200000007 instance=ExtResource("1")]
@@ -123,8 +123,8 @@ color = Color(0.788, 0.455, 0.227, 1)
 planet_type = 6
 planet_role = 1
 orbital_distance = 253125.0
-period_days = 55
-initial_angle = 3.5
+period_days = 60
+initial_angle = 3.5095
 eccentricity = 0.06
 
 [node name="HaulerWreck" type="Node2D" parent="Sun/Veld" unique_id=200000020]

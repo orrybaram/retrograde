@@ -1,0 +1,110 @@
+extends Node
+
+## What the sky does on which day (autoload). Every orbit is a pure function of the day
+## (Calendar), so a sky event is a question about a day, never something to wait for: ask
+## `happens_on(event, day)` for any day, past or future, and `next_day(event)` for a
+## forecast.
+##
+## Both events are made of the five planets that orbit the Sun. Their periods
+## (HomeSystem.tscn: 8, 12, 20, 30, 60 days) all divide 120, so the sky repeats every 120
+## days, and their day-0 angles are set so all five stand on one exact line on day 1. The
+## line points the way Veld already faced on day 1, so the start is where it always was.
+## - GRAND_ALIGNMENT: all five on one line out from the Sun. Day 1, 121, 241, ...
+## - OPPOSITION: halfway round the cycle Roke, Sonder, Crom and Veld are back on the line
+##   (60 days is whole laps for them) and TERRA-0, seven and a half laps on, stands exactly
+##   across the Sun from them. Day 61, 181, 301, ...
+##
+## A new game starts on day 1 by restoring the count (Calendar.restore), and a load does the
+## same, so neither starts a day: `sky_event_began` is only emitted for an event a day turns
+## into (a rest). The first Grand Alignment, on day 1, goes by unannounced. Anything that
+## has to look right on a loaded event day asks `happens_on` when it loads.
+##
+## Names no class, like Calendar: it finds the planets through the "planets" group.
+
+enum Event { GRAND_ALIGNMENT, OPPOSITION }
+
+## The bodies in the line, by Planet.save_key() (the Sun is a Planet, so it leads each key).
+const LINE_BODIES: Array[String] = [
+	"Sun/TERRA-0", "Sun/Roke", "Sun/Sonder", "Sun/Crom", "Sun/Veld"]
+## How far off one line, in radians, still counts. The lines are exact by construction; this
+## only absorbs the rounding in the scene's angles, and is far too tight for any other day.
+const LINE_TOLERANCE := 0.05
+const PLANET_GROUP := &"planets"
+
+
+func _ready() -> void:
+	EventBus.day_started.connect(_on_day_started)
+
+
+## The five planets of the line, or an empty array when any is missing (no HomeSystem).
+func line_bodies() -> Array:
+	if not is_inside_tree():
+		return []
+	var by_key := {}
+	for planet in get_tree().get_nodes_in_group(PLANET_GROUP):
+		if planet.has_method("save_key"):
+			by_key[planet.save_key()] = planet
+	var bodies := []
+	for key in LINE_BODIES:
+		if not by_key.has(key):
+			return []
+		bodies.append(by_key[key])
+	return bodies
+
+
+## True when `event` happens on `on_day` (today by default).
+func happens_on(event: Event, on_day: int = -1) -> bool:
+	return _happens(event, line_bodies(), Calendar.day if on_day < 0 else on_day)
+
+
+## Every event on `on_day` (today by default), in Event order.
+func events_on(on_day: int = -1) -> Array[Event]:
+	var bodies := line_bodies()
+	var d := Calendar.day if on_day < 0 else on_day
+	var out: Array[Event] = []
+	for event: Event in Event.values():
+		if _happens(event, bodies, d):
+			out.append(event)
+	return out
+
+
+## The first day, `from_day` or later (today by default), that `event` happens on. -1
+## without the planets.
+func next_day(event: Event, from_day: int = -1) -> int:
+	var bodies := line_bodies()
+	if bodies.is_empty():
+		return -1
+	var start := Calendar.day if from_day < 0 else from_day
+	for d in range(start, start + Calendar.cycle_of(bodies)):
+		if _happens(event, bodies, d):
+			return d
+	return -1
+
+
+## Days until the sky over HomeSystem repeats (Calendar.cycle_of the line planets): 120.
+## 0 without the planets.
+func cycle_length() -> int:
+	var bodies := line_bodies()
+	return Calendar.cycle_of(bodies) if not bodies.is_empty() else 0
+
+
+## The name the dev panel and logs use for `event`.
+static func event_name(event: Event) -> String:
+	return Event.keys()[event]
+
+
+func _happens(event: Event, bodies: Array, on_day: int) -> bool:
+	if bodies.is_empty():
+		return false
+	match event:
+		Event.GRAND_ALIGNMENT:
+			return Calendar.all_aligned_on(bodies, LINE_TOLERANCE, on_day)
+		Event.OPPOSITION:
+			return Calendar.all_aligned_on(bodies, LINE_TOLERANCE, on_day, true) \
+				and not Calendar.all_aligned_on(bodies, LINE_TOLERANCE, on_day)
+	return false
+
+
+func _on_day_started(day: int) -> void:
+	for event in events_on(day):
+		EventBus.sky_event_began.emit(event, day)
