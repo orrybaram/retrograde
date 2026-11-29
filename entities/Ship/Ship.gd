@@ -794,6 +794,20 @@ func relaunch(state: GameState) -> void:
 	_reset_flight()
 	drive.top_up_to_free_floor(state)
 
+## SR-7 is towing this ship home (Session.tow): the same clone, so the tank and the spec
+## are as they were; only the flight is reset. The load is the tow's to take (let_go first).
+func tow_reset() -> void:
+	_reset_flight()
+
+## Out flying (free flight, carrying, harvesting) and whole: where a run-out reserve gets
+## the ship towed (Main). Never docked, landed, in a Gate's berth (a transit rides there)
+## or gone.
+func can_be_towed() -> bool:
+	if is_gone() or state_machine == null:
+		return false
+	var current := state_machine.current_state
+	return current is FlyingState or current is HarvestingState
+
 ## Every flight field back to a ship under control: no hit cooldown, at rest, level, no tumble,
 ## no shake, the boost plume as built, flying, and processing again (DestroyedState stops
 ## it). Where the ship then comes up is the spawner's business.

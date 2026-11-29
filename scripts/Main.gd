@@ -32,6 +32,8 @@ const CONSUMED_SILENCE := 2.4
 ## the world comes up, so a run opens on silence instead of a cut.
 const WAKE_BLACK_HOLD := 0.8
 const WAKE_FADE_TIME := 1.8
+## The world fades out over this long when SR-7 takes the ship in tow.
+const TOW_FADE := 1.2
 
 var current_game_state: MainGameState = MainGameState.MENU
 var last_game_over_reason: String = ""
@@ -91,6 +93,10 @@ func _process(_delta: float) -> void:
 		if ship.is_destroyed():
 			game_over_pending = true
 			_show_game_over_delayed("Ship Destroyed")
+		elif _cell_depleted() and ship.can_be_towed():
+			# Polled, not on Cell.depleted: a reserve that ran out while docked (a load, the
+			# dev panel) tows the moment the ship is out flying again, never in a berth
+			tow_home()
 
 func _input(event: InputEvent) -> void:
 	if current_game_state != MainGameState.PLAYING:
@@ -217,6 +223,8 @@ func _cover_spawn(powered: bool) -> bool:
 	booted_last_spawn = powered and loading_screen != null
 	if booted_last_spawn:
 		loading_screen.show_loading()
+		if _fade_rect:
+			_fade_rect.visible = false  # a tow fades out first: the terminal goes on top
 		return true
 	_black_out()
 	return false
@@ -312,6 +320,34 @@ func load_game() -> void:
 	await session.run(session.resume())
 	if diagnostic:
 		get_tree().call_group("boot_log", "begin")
+	# A save whose reserve had run out (quit mid-tow) owes the tow: it runs now, from
+	# wherever the save put the ship, docked or not
+	if _cell_depleted():
+		await tow_home()
+
+## The reserve ran out: the world fades as SR-7 takes the ship over, and it is towed home
+## (Session.tow) on the next day. Nothing is lost but the Stores the tow costs; once the ship
+## is in, UNIT-7 says so. The tree is held still through the fade, so nothing can hit the
+## ship on the line.
+func tow_home() -> void:
+	if game_over_pending:
+		return
+	game_over_pending = true
+	current_game_state = MainGameState.GAME_OVER  # no pause menu, no drain, nothing else
+	RobotRadio.silence()
+	get_tree().paused = true
+	await _fade_to_black(TOW_FADE)
+	clear_screen_effects()
+	get_tree().call_group("boot_log", "arm")
+	var session := _session()
+	await session.run(session.tow())
+	game_over_pending = false
+	get_tree().call_group("boot_log", "begin")
+	RobotRadio.request(RobotRadio.MSG_TOWED)
+
+func _cell_depleted() -> bool:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	return gs != null and gs.cell.is_depleted()
 
 func _show_game_over_delayed(reason: String) -> void:
 	# Let the explosion play out before the next clone comes up

@@ -31,6 +31,8 @@ const MSG_VOID_CONSUMED := preload("res://entities/Robot/radio/messages/void_con
 ## The cell running low, then onto its reserve (Cell). Each time, not once: every day has one.
 const MSG_SHIFT_LOW := preload("res://entities/Robot/radio/messages/shift_low.tres")
 const MSG_SHIFT_EMPTY := preload("res://entities/Robot/radio/messages/shift_empty.tres")
+## The reserve ran out and SR-7 towed the ship home (Main.tow_home).
+const MSG_TOWED := preload("res://entities/Robot/radio/messages/towed.tres")
 
 var queue := RadioQueue.new()
 ## Save file the show-once flags are written into. Empty keeps them in memory only, so a

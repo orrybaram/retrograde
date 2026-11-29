@@ -38,7 +38,7 @@ Other agents run playtests from this checkout and its worktrees at the same time
 **Explore live** (figure out what happens, step by step):
 ```bash
 tools/play.sh serve 7788            # windowed; add --headless before `serve` for no window
-tools/playctl state                 # JSON: main_state, paused, ui_open, cell{left,reserve,level,ceiling}, ship{state,fuel,speed,...}, nearest{planet,space_port,...}
+tools/playctl state                 # JSON: main_state, paused, ui_open, cell{left,reserve,level,ceiling,depleted}, day, ship{state,fuel,speed,...}, nearest{planet,space_port,...}
 tools/playctl screen                # all text visible on UI panels
 tools/playctl press enter           # start menu -> NEW GAME
 tools/playctl hold thrust 1.5
@@ -147,6 +147,8 @@ Planet helpers: `pt.planet(name)`, `pt.park_near_planet(name, dist, [angle_deg])
 `playtests/rest.play` rests at SR-7's port and in Veld's Gate: the dark comes down, `DAY NNN` types out (`get_tree().get_first_node_in_group("day_beat")`: `is_showing()`, `text()`), the day goes up by one, the dock has moved on its orbit and the ship is still in its berth at the same offset; the day survives a reload, and `Calendar.set_day` (the dev panel's DAY rows) carries a docked ship too. Wait for the rest to finish with `wait_until not main.get_node("FadeLayer/FadeRect").visible`.
 
 `playtests/shift.play` checks the pilot's shift (`gs.cell`, a Cell: `left`, `reserve`, `level()` 0 OK / 1 LOW / 2 RESERVE, `is_exhausted()`, `set_left(s)`, `empty()`): it holds docked and drains in flight, the cell gauge (`pt.node("hud").cell_gauge`, left arc of the dial; `level`, `ratio`, `reserve_ratio`, `flash`) goes orange below 30% with a log line and UNIT-7's call, and at empty `ship.effective_thrust()` halves, `ship.sonar.flicker` is on and REST blinks (`pt.node("hud").cell_gauge.shows_rest()`); a REST at the port fills it and the day goes up (`pt.node("hud").day_label.text`). Docking opens the port menu by itself, so after `pt.redock()` wait for it rather than pressing `action`, and let UNIT-7's call finish first: a line on air takes ENTER (`.playtest/shift_*.png`).
+
+`playtests/tow.play` runs the reserve out in flight (`gs.cell.empty()`, then `gs.cell.spend(gs.cell.reserve)`): Main fades out (`main_state` GAME_OVER for the tow) and SR-7 tows the ship home (`Session.tow`): docked at its port on the next day, the cell at 900 s (75%), 60 Stores taken (never below 0), the hold kept (the dock's Deposit then takes it in, so check it before that starts), no wreck, a `SR-7 TOW` log line and UNIT-7's `towed` call (`.playtest/tow_*.png`). A load on the nose is kept too: the ship then comes up hove-to beside SR-7, carrying it.
 
 `playtests/ring_bump.play` flies through Rook's ring: ring pieces are light bodies (`PieceBody`, `node.body`), so a 250 px/s pass knocks one tumbling off with no hit on the ship, an 800 px/s hit costs a little cell and never kills, and a new day puts the piece back in its slot, still (`.playtest/ring_bump_*.png`). Helpers: `pt.ring_nodes(planet)`, `pt.ring_snapshot(planet)` / `pt.ring_moved(planet, snap, px)`, `pt.ring_node_at(planet, dist, angle_deg)`, `pt.piece_centre(node)`, `pt.stage_ram(point, dist, speed, from_dir)`.
 
