@@ -70,12 +70,9 @@ signal core_started()
 ## A piece of SR-7 went home: a Section pulled into its Mount, or the hanging wing locked
 ## true. Fires once the clunk lands, with the Sections id.
 
-signal ship_damaged(amount: float, hull_ratio: float)
-## The hull actually lost HP — a hit the damage cooldown swallowed doesn't reach here.
-## `amount` is the HP taken, `hull_ratio` what's left of the hull (0-1) after it.
-
-signal ship_hull_changed(current: float, max_hull: float)
-## The hull reading moved, for any reason: a hit, a repair, an upgrade, a respawn.
+signal ship_damaged(amount: float, severity: float)
+## A hit landed on the ship (Ship.take_damage) — one the damage cooldown swallowed doesn't
+## reach here. `amount` is the damage, `severity` it against Ship.FATAL_DAMAGE (0-1, 1 fatal).
 
 signal ship_log_written(entry: Dictionary, cue: bool)
 ## A line was written to the ship's log (GameState.write_log). The HUD says so (LogCue)
@@ -91,9 +88,9 @@ signal sky_event_began(event: int, day: int)
 ## Alignment, the Opposition). Emitted after day_started, once per event that day. A load
 ## or a new game restores the day without it, so day 1's Grand Alignment is silent.
 
-signal shift_level_changed(level: int)
-## The pilot's shift stepped to ShiftClock.Level `level` in flight (LOW, EMPTY) or back to
-## OK on a refill (GameState). The radio warns on the way down. A load says nothing.
+signal cell_level_changed(level: int)
+## The Aux cell stepped to Cell.Level `level` in flight (LOW, RESERVE) or back on a refill
+## (GameState). The radio warns on the way down. A load says nothing.
 
 var _harvestable_nodes: Dictionary = {}  # Track ScrapNodes that can be harvested
 var _registered_nodes: Dictionary = {}  # Track registered ScrapNodes and their callables

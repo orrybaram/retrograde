@@ -196,7 +196,7 @@ func _on_collision_area_entered(_body_rid: RID, hit: Node2D, body_shape: int, _l
 	if ship and not on_load and relative_speed > DAMAGE_SPEED_THRESHOLD:
 		var damage = int((relative_speed - DAMAGE_SPEED_THRESHOLD) * DAMAGE_PER_SPEED)
 		if damage > 0:
-			ship.take_damage(damage)
+			ship.take_damage(damage, false)  # debris dents, it never kills
 
 func _on_collision_area_exited(_body: Node2D) -> void:
 	pass

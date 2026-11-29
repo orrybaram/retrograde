@@ -118,7 +118,7 @@ func _rough_up() -> void:
 
 func _destroy() -> void:
 	_rough_up()
-	_ship.take_damage(_ship.max_hull * 10.0)
+	_ship.take_damage(Ship.FATAL_DAMAGE)
 	assert_bool(_ship.is_destroyed()).is_true()
 
 ## Every flight field is back at rest, whatever it was before the loss.
@@ -127,9 +127,9 @@ func _assert_reset() -> void:
 	assert_vector(_ship.linear_velocity).is_equal(Vector2.ZERO)
 	assert_float(_ship.angular_velocity).is_equal(0.0)
 
-## The hull, the shake, the boost plume and processing: what no spawn touches.
+## The hit cooldown, the shake, the boost plume and processing: what no spawn touches.
 func _assert_whole() -> void:
-	assert_float(_ship.hull_strength).is_equal(_ship.max_hull)
+	assert_float(_ship._last_hit_time).is_equal(-INF)
 	assert_float(_ship.camera_shake_time).is_equal(0.0)
 	assert_float(_ship.damage_shake_time).is_equal(0.0)
 	assert_float(_ship.damage_shake_current_intensity).is_equal(0.0)
@@ -166,6 +166,21 @@ func test_a_relaunch_comes_up_on_the_next_day() -> void:
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
 	assert_int(Save.load_day(SAVE_PATH)).is_equal(7)
+
+## A crash of Ship.FATAL_DAMAGE ends the clone whatever its cell holds, and the next one
+## comes up on a full cell the day after (#205).
+func test_a_fatal_crash_relaunches_on_a_full_cell_the_next_day() -> void:
+	_berth()
+	Calendar.restore(6)
+	_ship.gs = _gs
+	_gs.cell.set_left(Cell.LENGTH * 0.9)  # plenty of cell: it doesn't save the ship
+	_ship.take_damage(Ship.FATAL_DAMAGE)
+	assert_bool(_ship.is_destroyed()).is_true()
+	var session := _session()
+	await session.run(session.relaunch())
+	assert_int(Calendar.day).is_equal(7)
+	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH, 1.0)  # a frame or two of flight
+	assert_bool(_ship.is_gone()).is_false()
 
 ## A load puts the day back without starting one: nothing that ticks per day runs.
 func test_a_resume_starts_no_day() -> void:
@@ -205,7 +220,7 @@ func test_the_save_holds_the_relaunched_clone_and_the_ledger() -> void:
 
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
-	assert_float(cfg.get_value("stats", "hull_strength")).is_equal(_ship.max_hull)
+	assert_bool(cfg.has_section_key("stats", "hull_strength")).is_false()
 	assert_float(cfg.get_value("stats", "fuel")).is_equal(_ship.drive.free_floor(_gs))
 	assert_int(cfg.get_value("stats", "death_count")).is_equal(3)
 	assert_int(cfg.get_value("stats", "stores")).is_equal(12)
@@ -225,6 +240,148 @@ func test_a_relaunch_boots_only_on_a_powered_station() -> void:
 	_destroy()
 	await session.run(session.relaunch())
 	assert_bool(screen.boots_asked).is_true()
+
+# --- the tow (#206) ---
+
+## Out of cell and reserve both, the way a long flight ends.
+func _run_dry() -> void:
+	_ship.gs = _gs
+	_gs.cell.empty()
+	_gs.cell.spend(Cell.RESERVE)
+	assert_bool(_gs.cell.is_depleted()).is_true()
+
+## The reserve ran out: SR-7 tows the same clone home, docked, on the next day with the cell
+## at Cell.BAD_SLEEP, for Economy.TOW_COST Stores. The hold stays; nothing explodes.
+func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_stores() -> void:
+	var berth := _berth()
+	Calendar.restore(6)
+	_gs.stores = 100
+	InventoryManager.add_item("gem", 3)
+	_ship.drive.fuel = 37.0
+	_rough_up()
+	_run_dry()
+	var session := _session()
+	await session.run(session.tow())
+	assert_array(_events).contains_exactly(
+		["cover", "day_started", "uncover", "live", "ship_respawned", "save"])
+	assert_int(Calendar.day).is_equal(7)
+	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH * Cell.BAD_SLEEP, 1.0)
+	assert_bool(_gs.cell.is_depleted()).is_false()
+	assert_bool(_gs.cell.on_reserve()).is_false()
+	assert_int(_gs.stores).is_equal(100 - Economy.TOW_COST)
+	assert_int(InventoryManager.get_inventory_dict().get("gem", 0)).is_equal(3)
+	assert_float(_ship.drive.fuel).is_equal(37.0)  # the same clone: its tank, not a new one
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
+	assert_float(_ship.global_position.distance_to(berth.global_position)).is_less(1.0)
+	_assert_reset()
+	var last: Dictionary = _gs.ship_log.entries.back()
+	assert_str(last["name"]).is_equal("SR-7 TOW")
+	assert_str(last["value"]).is_equal("HOME -%d ST" % Economy.TOW_COST)
+	# And the save after the respawn holds it
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
+	assert_int(cfg.get_value("stats", "stores")).is_equal(100 - Economy.TOW_COST)
+	assert_int(cfg.get_value("cargo", "gem")).is_equal(3)
+	assert_int(Save.load_day(SAVE_PATH)).is_equal(7)
+
+## A tow never takes the Stores below nothing: it takes what there is.
+func test_a_tow_takes_only_the_stores_there_are() -> void:
+	_berth()
+	_gs.stores = 25
+	_run_dry()
+	var session := _session()
+	await session.run(session.tow())
+	assert_int(_gs.stores).is_equal(0)
+	assert_str(_gs.ship_log.entries.back()["value"]).is_equal("HOME -25 ST")
+
+## A load on the nose is kept, clamped: no dock takes one, so the ship comes up hove-to by
+## SR-7 still carrying it. No wreck, no explosion, no gem left behind.
+func test_a_tow_keeps_the_freight_on_the_nose_and_leaves_no_wreck() -> void:
+	_berth()
+	var station := _station()
+	var load_ := Freight.spawn(_world, Vector2(-5000, 860))
+	load_.label = "TOW LOAD"
+	_ship.global_position = Vector2(-5000, 800)
+	assert_bool(_ship.carry(load_, true)).is_true()
+	InventoryManager.add_item("gem", 2)
+	_run_dry()
+	var session := _session()
+	await session.run(session.tow())
+	assert_bool(_ship.is_carrying()).is_true()
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("CarryingState")
+	assert_str(_ship.freight.label).is_equal("TOW LOAD")
+	assert_int(get_tree().get_nodes_in_group("freight").size()).is_equal(1)
+	assert_float(_ship.global_position.distance_to(station.to_global(ShipSpawner.ADRIFT_OFFSET))).is_less(5.0)
+	assert_float(_ship.drift_spin).is_equal(0.0)
+	assert_bool(_ship.is_gone()).is_false()
+	assert_array(Gem.wreck_rows()).is_empty()
+	assert_int(InventoryManager.get_inventory_dict().get("gem", 0)).is_equal(2)
+
+## A hit on the reserve can run it out too (Ship.take_damage spends the cell): that is a
+## tow, not a death.
+func test_a_hit_on_the_last_of_the_reserve_depletes_the_cell_without_killing() -> void:
+	_ship.gs = _gs
+	_gs.cell.empty()
+	_gs.cell.spend(Cell.RESERVE - 10.0)
+	_ship.take_damage(50.0)  # 300 s of repair, far more than the 10 s left
+	assert_bool(_gs.cell.is_depleted()).is_true()
+	assert_bool(_ship.is_gone()).is_false()
+	assert_bool(_ship.can_be_towed()).is_true()
+
+## A tow is owed only out flying: never docked, in a Gate's berth or gone.
+func test_only_a_ship_out_flying_can_be_towed() -> void:
+	var berth := _berth()
+	assert_bool(_ship.can_be_towed()).is_true()  # FlyingState
+	_ship.dock_at(berth, true)
+	assert_bool(_ship.can_be_towed()).is_false()
+	_ship.tow_reset()
+	_ship.take_damage(Ship.FATAL_DAMAGE)
+	assert_bool(_ship.can_be_towed()).is_false()
+
+## A death is still a death: the fatal line relaunches on a full cell, the hold gone.
+func test_a_death_on_a_depleted_cell_still_relaunches_full_and_empty_handed() -> void:
+	_berth()
+	InventoryManager.add_item("gem", 2)
+	_run_dry()
+	_destroy()
+	var session := _session()
+	await session.run(session.relaunch())
+	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH, 1.0)  # a frame or two of flight
+	assert_bool(_gs.cell.is_depleted()).is_false()
+	assert_int(InventoryManager.get_inventory_dict().get("gem", 0)).is_equal(0)
+
+## A save whose reserve had run out loads depleted (Cell.restore) and quiet, wherever it
+## was; Main tows it once the ship is out flying (never in a berth), as any tow.
+func test_a_depleted_save_resumes_depleted_and_the_tow_then_puts_it_right() -> void:
+	_berth()
+	Calendar.restore(4)
+	_gs.stores = 80
+	_run_dry()
+	_save_and_forget()
+	_gs.cell.refill()
+	_gs.stores = 0
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_bool(_gs.cell.is_depleted()).is_true()
+	assert_int(_gs.stores).is_equal(80)
+	await session.run(session.tow())
+	assert_int(Calendar.day).is_equal(5)
+	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH * Cell.BAD_SLEEP, 1.0)
+	assert_int(_gs.stores).is_equal(80 - Economy.TOW_COST)
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
+
+## On the line home the ship takes no hits and can't be towed twice; home, it can again.
+func test_a_ship_on_the_tow_takes_no_hits() -> void:
+	_ship.gs = _gs
+	_ship.tow_reset()
+	var before := _gs.cell.left
+	_ship.take_damage(Ship.FATAL_DAMAGE * 3.0)
+	assert_bool(_ship.is_gone()).is_false()
+	assert_float(_gs.cell.left).is_equal(before)
+	assert_bool(_ship.can_be_towed()).is_false()
+	_ship.tow_done()
+	_ship.take_damage(10.0)
+	assert_float(_gs.cell.left).is_less(before)
 
 # --- new game ---
 
@@ -387,7 +544,7 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 	assert_int(cfg.save(SAVE_PATH)).is_equal(OK)
 	# Start somewhere else, so landing on day one is the load's doing
 	Calendar.restore(9)
-	_gs.shift.empty()
+	_gs.cell.empty()
 	# The rings spawn under the top Node2D (Main, in the game): under the suite there is none
 	remove_child(_world)
 	get_tree().root.add_child(_world)
@@ -405,9 +562,9 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 	assert_array(collector.errors).is_empty()
 	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
 	assert_int(Calendar.FIRST_DAY).is_equal(1)
-	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
-	assert_float(ShiftClock.LENGTH).is_equal(1200.0)
-	assert_bool(_gs.shift.is_exhausted()).is_false()
+	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(Cell.LENGTH).is_equal(1200.0)
+	assert_bool(_gs.cell.is_exhausted()).is_false()
 	var placed := 0
 	for orbit in get_tree().get_nodes_in_group(Calendar.ORBIT_GROUP):
 		var motion := orbit as OrbitalMotion
@@ -427,33 +584,35 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 	assert_bool(saved.has_section_key("encounters", "elapsed")).is_false()
 	system.free()
 
-## The clone that comes up after a loss starts its shift full, however tired the last one was.
-func test_a_relaunch_comes_up_on_a_full_shift() -> void:
+## The clone that comes up after a loss starts its cell full, however far onto the reserve
+## the last one ran it: a death is no night on the reserve.
+func test_a_relaunch_comes_up_on_a_full_cell() -> void:
 	_berth()
-	_gs.shift.empty()
+	_gs.cell.empty()
+	_gs.cell.spend(100.0)
 	_destroy()
 	var session := _session()
 	await session.run(session.relaunch())
-	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
-	assert_bool(_gs.shift.is_exhausted()).is_false()
+	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_bool(_gs.cell.is_exhausted()).is_false()
 
-## A load brings the shift back exactly, and a save from before the shift is a full one.
-func test_a_resume_brings_the_shift_back_and_an_old_save_is_a_full_shift() -> void:
+## A load brings the cell back exactly, and a save without one is a full one.
+func test_a_resume_brings_the_cell_back_and_a_save_without_one_is_full() -> void:
 	_berth()
-	_gs.shift.restore(345.0)
+	_gs.cell.restore(345.0)
 	_save_and_forget()
-	_gs.shift.refill()
+	_gs.cell.refill()
 	var session := _session()
 	await session.run(session.resume(SAVE_PATH))
-	assert_float(_gs.shift.left).is_equal_approx(345.0, 0.001)
+	assert_float(_gs.cell.left).is_equal_approx(345.0, 0.001)
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
-	cfg.erase_section(Save.SHIFT_SECTION)
+	cfg.erase_section(Save.CELL_SECTION)
 	cfg.save(SAVE_PATH)
-	_gs.shift.empty()
+	_gs.cell.empty()
 	var again := _session()
 	await again.run(again.resume(SAVE_PATH))
-	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
+	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
 
 func test_a_new_game_starts_on_day_one() -> void:
 	Calendar.restore(30)

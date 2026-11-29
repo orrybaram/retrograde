@@ -364,15 +364,6 @@ func _ship_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_value_row(
-		"HULL",
-		"Arrows take or give back a tenth of the plating, ENTER repairs it.",
-		func() -> String: return "%d / %d" % [roundi(ship.hull_strength), roundi(ship.max_hull)],
-		func(direction: int) -> void:
-			ship.hull_strength = ship.max_hull if direction == 0 \
-				else clampf(ship.hull_strength + direction * ship.max_hull * GAUGE_STEP, 0.0, ship.max_hull)
-	))
-
-	rows.append(_value_row(
 		"HOLD",
 		"RIGHT or ENTER packs the hold with gems; LEFT dumps it.",
 		func() -> String: return "%d / %d" % [roundi(InventoryManager.get_total_weight()), roundi(ship.max_cargo_weight)],
@@ -415,7 +406,7 @@ func _ship_rows() -> Array[Dictionary]:
 
 	rows.append(_toggle_row(
 		"NO DAMAGE",
-		"The hull stops taking hits, so a landing can be got wrong on purpose.",
+		"Hits stop costing cell or killing, so a landing can be got wrong on purpose.",
 		func() -> bool: return ship.dev_invulnerable,
 		func(on: bool) -> void: ship.dev_invulnerable = on
 	))
@@ -441,6 +432,16 @@ func _ship_rows() -> Array[Dictionary]:
 		func() -> void:
 			ship.drive.fuel = 0.0
 			ship.drive.depleted.emit()
+			close()
+	))
+
+	rows.append(_action_row(
+		"CRASH",
+		"A fatal hit (Ship.FATAL_DAMAGE): the ship comes apart as it would hitting something at speed.",
+		func() -> void:
+			ship.dev_invulnerable = false
+			ship._last_hit_time = -INF
+			ship.take_damage(Ship.FATAL_DAMAGE)
 			close()
 	))
 
@@ -516,20 +517,23 @@ func _progress_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_value_row(
-		"SHIFT",
-		"The pilot's shift: arrows take or give back a tenth, ENTER refills it.",
-		func() -> String: return "%d / %d s" % [roundi(gs.shift.left), roundi(ShiftClock.LENGTH)],
+		"CELL",
+		"The Aux cell: arrows take or give back a tenth, ENTER refills it.",
+		func() -> String:
+			if gs.cell.on_reserve():
+				return "RESERVE %d / %d s" % [roundi(gs.cell.reserve), roundi(Cell.RESERVE)]
+			return "%d / %d s" % [roundi(gs.cell.left), roundi(Cell.LENGTH)],
 		func(direction: int) -> void:
 			if direction == 0:
-				gs.shift.refill()
+				gs.cell.refill()
 			else:
-				gs.shift.set_left(gs.shift.left + direction * ShiftClock.LENGTH * GAUGE_STEP)
+				gs.cell.set_left(gs.cell.left + direction * Cell.LENGTH * GAUGE_STEP)
 	))
 
 	rows.append(_action_row(
-		"EMPTY SHIFT",
-		"Runs the pilot's shift out: exhausted (sluggish thrust, flickering sonar) until a rest.",
-		func() -> void: gs.shift.empty()
+		"EMPTY CELL",
+		"Runs the Aux cell out onto its reserve: exhausted (half thrust, flickering sonar) until a rest.",
+		func() -> void: gs.cell.empty()
 	))
 
 	rows.append(_value_row(

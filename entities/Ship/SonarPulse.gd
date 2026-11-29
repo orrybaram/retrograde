@@ -79,7 +79,7 @@ var _rings: Array[SonarRing] = []
 const RINGS_Z := 2
 var _ring_layer: Node2D
 
-## An exhausted pilot's sonar flickers (Ship sets this from ShiftClock): the charge glow and
+## An exhausted pilot's sonar flickers (Ship sets this from the Cell's reserve): the charge glow and
 ## the rings drop in and out of sight. Only the picture: a ring still goes as far and
 ## finds what it finds. Rolled on its own RNG, never RNG.rng.
 var flicker := false:

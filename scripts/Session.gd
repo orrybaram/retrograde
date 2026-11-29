@@ -15,7 +15,7 @@ class_name Session
 ##
 ## A RefCounted Main drives, not a node or an autoload: it holds no state between launches,
 ## and a test can build one around a bare ship with a quiet Screen and its own save.
-## Every way in runs through it: new_game(), resume() and relaunch().
+## Every way in runs through it: new_game(), resume(), relaunch() and tow().
 
 ## Emitted once the clone is up and uncovered, just before the respawn is announced. Main
 ## goes to PLAYING on it.
@@ -173,7 +173,7 @@ func resume(path := "") -> Launch:
 ## home, on the next day: the bodies are placed for it and the rings refill as any day
 ## does (Calendar.end_day), before the ship is placed at its dock's new position. Nothing
 ## else is rebuilt: wreck gems stay where the ship went. The clone keeps its fitted spec
-## and Stores; the hold is gone, and it starts a full shift.
+## and Stores; the hold is gone, and it starts a full cell.
 func relaunch() -> Launch:
 	var launch := Launch.new()
 	launch.boots = StationPower.is_powered(_gs)
@@ -183,12 +183,51 @@ func relaunch() -> Launch:
 		Gem.clear_all(true)
 		if _gs:
 			_gs.clear_cargo()
-			_gs.shift.refill()  # the new clone comes up rested
+			_gs.cell.refill()  # the new clone comes up on a full cell
 	launch.restore_world = func() -> void:
 		Calendar.end_day()
 	launch.place_ship = func() -> void:
 		if _spawner:
 			await _spawner.spawn_home(_gs)
+	return launch
+
+
+## The cell's reserve ran out (Cell.depleted) and SR-7 tows the ship home: the same clone,
+## so unlike a relaunch it keeps the hold, the fitted spec, its tank and any Freight on the
+## nose. The day ends as any does (Calendar.end_day) and the cell comes up at
+## Cell.BAD_SLEEP, the night on the reserve; the tow costs Economy.TOW_COST Stores (never
+## below 0), and the log says so. Home is the dock, as for a relaunch - except with a load
+## clamped, which no dock takes: then the ship comes up hove-to beside SR-7 (where a new
+## game wakes, still), carrying it.
+func tow() -> Launch:
+	var launch := Launch.new()
+	launch.boots = StationPower.is_powered(_gs)
+	var held := {"freight": null}
+	launch.reset = func() -> void:
+		if _ship:
+			held.freight = _ship.let_go()
+			_ship.tow_reset()
+		Gem.clear_all(true)
+	launch.restore_world = func() -> void:
+		Calendar.end_day()
+		if _gs:
+			# GameState refills on the day's start already; a bare one (tests) has no ear
+			_gs.cell.refill(Cell.BAD_SLEEP)
+			var cost := mini(Economy.TOW_COST, _gs.stores)
+			_gs.stores -= cost
+			_gs.write_log(ShipLog.SYS, "SR-7 TOW", "HOME -%d ST" % cost, ShipLog.WARN)
+	launch.place_ship = func() -> void:
+		if not _spawner:
+			return
+		var load_: Variant = held.freight
+		if load_ != null and is_instance_valid(load_):
+			var station := await _spawner.find_home_station()
+			if station:
+				await _spawner.spawn_adrift(station, false)
+				_ship.drift_spin = 0.0
+				_ship.carry(load_, true)
+				return
+		await _spawner.spawn_home(_gs)
 	return launch
 
 

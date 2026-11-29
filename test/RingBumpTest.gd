@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 
 ## Ring pieces are real, light bodies (PieceBody): the ship knocks them tumbling off and
 ## feels their weight, knocked pieces scatter the ones they hit, and only a very fast hit
-## dents the hull, a little.
+## costs the Aux cell, a little - and never kills (#205).
 
 var _world: Node2D
 var _ship: Ship
@@ -15,6 +15,7 @@ func before_test() -> void:
 	_ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	_ship.mass = 3.0  # as Main.tscn flies it
 	_world.add_child(_ship)
+	_ship.gs = auto_free(GameState.new()) as GameState  # the cell a hit costs
 	_ship.global_position = Vector2(-300, 0)
 	OrbitalNode._cached_ship = null
 	_piece = ResourceNodePool.get_instance("Debris1", _world)
@@ -55,22 +56,35 @@ func test_an_untouched_piece_holds_still() -> void:
 
 
 func test_a_moderate_hit_knocks_the_piece_off_and_the_ship_feels_it() -> void:
-	var hull := _ship.hull_strength
 	await _ram(250.0)
 	assert_bool(_piece.body.knocked).is_true()
 	assert_float(_piece.body.linear_velocity.length()).is_greater(100.0)
 	assert_float(_piece.global_position.length()).is_greater(5.0)
 	assert_float(_ship.linear_velocity.x).is_between(250.0 * 0.6, 250.0 * 0.95)
-	assert_float(_ship.hull_strength).is_equal(hull)
+	# Only the flight's own drain (a fraction of a second), no hit
+	assert_float(_ship.gs.cell.left).is_greater(Cell.LENGTH - 1.0)
 
 
-func test_a_very_fast_hit_dents_the_hull_a_little() -> void:
-	var hull := _ship.hull_strength
+func test_a_very_fast_hit_costs_a_little_cell() -> void:
 	await _ram(800.0)
 	assert_bool(_piece.body.knocked).is_true()
-	var lost := hull - _ship.hull_strength
+	var lost := Cell.LENGTH - _ship.gs.cell.left - 1.0  # less the flight's own drain
 	assert_float(lost).is_greater(0.0)
-	assert_float(lost).is_less_equal((800.0 - PieceBody.KNOCK_DAMAGE_SPEED) * _ship.crash_damage_multiplier * PieceBody.KNOCK_DAMAGE_SCALE)
+	assert_float(lost).is_less_equal((800.0 - PieceBody.KNOCK_DAMAGE_SPEED) * _ship.crash_damage_multiplier \
+		* PieceBody.KNOCK_DAMAGE_SCALE * Ship.REPAIR_SECONDS_PER_POINT)
+
+
+## However hard: a piece's knock is capped under Ship.FATAL_DAMAGE.
+func test_a_ring_piece_never_kills_even_at_huge_speed() -> void:
+	assert_bool(FlyingState.knock_can_kill(_piece.body, false)).is_false()
+	var damage := FlyingState.knock_damage(_piece.body, 100000.0, _ship.damage_threshold, _ship.crash_damage_multiplier)
+	assert_float(damage).is_greater_equal(Ship.FATAL_DAMAGE)
+	_ship.take_damage(damage, FlyingState.knock_can_kill(_piece.body, false))
+	assert_bool(_ship.is_gone()).is_false()
+	assert_float(Cell.LENGTH - _ship.gs.cell.left).is_equal_approx(Ship.nonfatal_cap() * Ship.REPAIR_SECONDS_PER_POINT, 0.5)
+	_ship._last_hit_time = -INF
+	await _ram(3000.0)
+	assert_bool(_ship.is_gone()).is_false()
 
 
 func test_a_ring_piece_only_hurts_well_past_cruise_speed() -> void:
@@ -86,13 +100,13 @@ func test_the_heaviest_scrap_slows_the_ship_without_stopping_it() -> void:
 	_piece._rotation_speed = 0.0
 	await _frames(2)
 	assert_float(_piece.body.mass).is_equal_approx(0.9, 0.001)
-	var hull := _ship.hull_strength
 	_ship.global_position = Vector2(-80, 0)
 	_ship.linear_velocity = Vector2(250, 0)
 	await _frames(20)
 	assert_bool(_piece.body.knocked).is_true()
 	assert_float(_ship.linear_velocity.x).is_between(250.0 * 0.5, 250.0 * 0.9)
-	assert_float(_ship.hull_strength).is_equal(hull)
+	# Only the flight's own drain (a fraction of a second), no hit
+	assert_float(_ship.gs.cell.left).is_greater(Cell.LENGTH - 1.0)
 
 
 func test_a_placed_piece_takes_its_body_along() -> void:

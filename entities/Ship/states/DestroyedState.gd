@@ -2,7 +2,7 @@ extends ShipState
 class_name DestroyedState
 
 ## Handles ship destruction and explosion.
-## This state is entered when the ship's hull strength reaches zero.
+## This state is entered on a fatal hit (Ship.FATAL_DAMAGE, Ship.take_damage).
 ## The (hidden) ship body is pinned at the point of impact so its camera stays on the blast.
 
 var _impact := Vector2.ZERO

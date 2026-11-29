@@ -2,8 +2,8 @@ extends Node
 class_name Save
 
 ## Static save/load helpers using ConfigFile (user://save.cfg).
-## Serializes GameState (Stores, death count), Ship stats (fuel, hull, cargo),
-## InventoryManager contents, the day (Calendar) and the pilot's shift (ShiftClock), dug-out ore seams (days until they
+## Serializes GameState (Stores, death count), Ship stats (fuel, cargo),
+## InventoryManager contents, the day (Calendar) and the Aux cell (Cell), dug-out ore seams (days until they
 ## refill), the Progress ledger (every Record, see Progress.FileStore for where each kind
 ## goes), which radio tips were seen, what waits in SR-7's Cradle, the ship's log, and every piece of
 ## Freight, where it is (a load clamped to the ship puts the ship back in flight with it on
@@ -18,7 +18,12 @@ const ENCOUNTER_CLAIMED_KEY := "claimed"
 ## ignored, and such a save loads on day one.
 const CALENDAR_SECTION := "calendar"
 const CALENDAR_DAY_KEY := "day"
-## Seconds of the pilot's shift left (ShiftClock). A save without it loads a full shift.
+## The Aux cell (Cell): seconds left in it and in its reserve. A save from before the cell
+## kept the pilot's shift seconds under SHIFT_SECTION instead, read as the cell with a full
+## reserve; a save with neither loads a full cell.
+const CELL_SECTION := "cell"
+const CELL_LEFT_KEY := "left"
+const CELL_RESERVE_KEY := "reserve"
 const SHIFT_SECTION := "shift"
 const SHIFT_LEFT_KEY := "left"
 const ORE_SECTION := "ore"
@@ -44,8 +49,6 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 	if ship:
 		cfg.set_value("stats", "fuel", ship.drive.fuel)
 		cfg.set_value("stats", "max_fuel", ship.drive.max_fuel)
-		cfg.set_value("stats", "hull_strength", ship.hull_strength)
-		cfg.set_value("stats", "max_hull", ship.max_hull)
 		cfg.set_value("stats", "max_cargo_weight", ship.max_cargo_weight)
 		# Save spawn position and rotation (for docked state)
 		cfg.set_value("stats", "spawn_position_x", ship.global_position.x)
@@ -74,7 +77,8 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 
 	# The day is where every body is: each orbit is a function of it (OrbitalMotion)
 	cfg.set_value(CALENDAR_SECTION, CALENDAR_DAY_KEY, Calendar.day)
-	cfg.set_value(SHIFT_SECTION, SHIFT_LEFT_KEY, gs.shift.left)
+	cfg.set_value(CELL_SECTION, CELL_LEFT_KEY, gs.cell.left)
+	cfg.set_value(CELL_SECTION, CELL_RESERVE_KEY, gs.cell.reserve)
 
 	cfg.set_value(RADIO_SECTION, RADIO_SEEN_KEY, RobotRadio.seen_ids())
 	cfg.set_value(ORE_SECTION, ORE_REGROW_KEY, gs.spent_ore.duplicate())
@@ -242,8 +246,10 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 	gs.cradled = load_cradled(path)
 	gs.ship_log = ShipLog.from_array(cfg.get_value(SHIP_LOG_SECTION, SHIP_LOG_ENTRIES_KEY, []))
 	gs.mission_time = float(cfg.get_value(SHIP_LOG_SECTION, SHIP_LOG_TIME_KEY, 0.0))
-	# Quietly: a pilot saved tired is not a fresh warning. An old save is a full shift.
-	gs.shift.restore(float(cfg.get_value(SHIFT_SECTION, SHIFT_LEFT_KEY, ShiftClock.LENGTH)))
+	# Quietly: a pilot saved tired is not a fresh warning. An old save's shift is the cell.
+	var cell_left: Variant = cfg.get_value(SHIFT_SECTION, SHIFT_LEFT_KEY, Cell.LENGTH)
+	cell_left = cfg.get_value(CELL_SECTION, CELL_LEFT_KEY, cell_left)
+	gs.cell.restore(float(cell_left), float(cfg.get_value(CELL_SECTION, CELL_RESERVE_KEY, Cell.RESERVE)))
 	RobotRadio.guide_awake = gs.progress.flagged(Progress.CORE_STARTED)
 	
 	# Load inventory into InventoryManager
@@ -257,15 +263,13 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 					inventory_dict[k] = int(cfg.get_value("cargo", k, 0))
 	InventoryManager.set_inventory_dict(inventory_dict)
 
-	# Load current fuel and hull values. An old save's bought upgrades are ignored: the
-	# ship's limits are fixed, so a fuller tank or hull is clamped back down to them.
+	# Load the fuel. An old save's bought upgrades are ignored: the ship's limits are
+	# fixed, so a fuller tank is clamped back down to them. An old save's hull_strength /
+	# max_hull are ignored too: there is no hull (a hit costs the Aux cell).
 	if ship:
 		# Restored quietly (clamped to the tank): a load is not the tank changing, and the
 		# radio would take a low tank for a fresh warning. The HUD reads it every frame.
 		ship.drive.restore(float(cfg.get_value("stats", "fuel", ship.drive.max_fuel)))
-		ship.hull_strength = float(cfg.get_value("stats", "hull_strength", ship.max_hull))
-		# Clamp to max values (in case save has invalid values)
-		ship.hull_strength = min(ship.hull_strength, ship.max_hull)
 		ship.refit(gs)
 		ship.update_mass_from_cargo()  # Update mass based on loaded cargo
 

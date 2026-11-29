@@ -3,7 +3,7 @@ class_name Touchdown
 
 ## Rules for setting the ship down on a planet. A touchdown needs the ship on the ground
 ## within reach of a revealed ore seam, moving slowly relative to the planet, nose roughly
-## pointing away from the planet's centre. Coming in too fast damages the hull and bounces
+## pointing away from the planet's centre. Coming in too fast is a hit (Ship.take_damage) and bounces
 ## the ship off instead. Lifting off is not charged for: the ship is released where it
 ## stands and burns ordinary thruster fuel climbing out, which already costs more on a
 ## heavy planet with a full hold.

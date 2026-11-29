@@ -32,6 +32,8 @@ const CONSUMED_SILENCE := 2.4
 ## the world comes up, so a run opens on silence instead of a cut.
 const WAKE_BLACK_HOLD := 0.8
 const WAKE_FADE_TIME := 1.8
+## The world fades out over this long when SR-7 takes the ship in tow.
+const TOW_FADE := 1.2
 
 var current_game_state: MainGameState = MainGameState.MENU
 var last_game_over_reason: String = ""
@@ -84,6 +86,8 @@ func _ready() -> void:
 		ship.ship_polygon.visible = false
 
 var game_over_pending: bool = false
+## A launch's wake is still fading the world in (_wake_from_black): no tow fades over it.
+var _waking := false
 
 func _process(_delta: float) -> void:
 	# Check if ship is destroyed
@@ -91,6 +95,11 @@ func _process(_delta: float) -> void:
 		if ship.is_destroyed():
 			game_over_pending = true
 			_show_game_over_delayed("Ship Destroyed")
+		elif _cell_depleted() and ship.can_be_towed() and not _waking:
+			# Polled, not on Cell.depleted: a reserve that ran out while docked (a hit on
+			# the way in, a load, the dev panel) tows the moment the ship is out flying
+			# again, never in a berth - and never over a wake still fading in
+			tow_home()
 
 func _input(event: InputEvent) -> void:
 	if current_game_state != MainGameState.PLAYING:
@@ -217,6 +226,8 @@ func _cover_spawn(powered: bool) -> bool:
 	booted_last_spawn = powered and loading_screen != null
 	if booted_last_spawn:
 		loading_screen.show_loading()
+		if _fade_rect:
+			_fade_rect.visible = false  # a tow fades out first: the terminal goes on top
 		return true
 	_black_out()
 	return false
@@ -260,12 +271,14 @@ func play_day_beat(day: int) -> void:
 func _wake_from_black() -> void:
 	if _fade_rect == null:
 		return
+	_waking = true
 	_black_out()
 	await get_tree().create_timer(WAKE_BLACK_HOLD, true, false, true).timeout
 	var tween := _fade_rect.create_tween()
 	tween.tween_property(_fade_rect, "color:a", 0.0, WAKE_FADE_TIME)
 	await tween.finished
 	_fade_rect.visible = false
+	_waking = false
 
 func _on_quit_to_menu() -> void:
 	current_game_state = MainGameState.MENU
@@ -312,6 +325,32 @@ func load_game() -> void:
 	await session.run(session.resume())
 	if diagnostic:
 		get_tree().call_group("boot_log", "begin")
+
+## The reserve ran out: the world fades as SR-7 takes the ship over, and it is towed home
+## (Session.tow) on the next day. Nothing is lost but the Stores the tow costs; once the ship
+## is in, UNIT-7 says so. The tree is held still through the fade, so nothing can hit the
+## ship on the line, and the ship takes no hits until it is home (Ship.tow_reset).
+func tow_home() -> void:
+	if game_over_pending:
+		return
+	game_over_pending = true
+	current_game_state = MainGameState.GAME_OVER  # no pause menu, no drain, nothing else
+	RobotRadio.silence()
+	get_tree().paused = true
+	await _fade_to_black(TOW_FADE)
+	clear_screen_effects()
+	get_tree().call_group("boot_log", "arm")
+	var session := _session()
+	await session.run(session.tow())
+	if ship:
+		ship.tow_done()
+	game_over_pending = false
+	get_tree().call_group("boot_log", "begin")
+	RobotRadio.request(RobotRadio.MSG_TOWED)
+
+func _cell_depleted() -> bool:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	return gs != null and gs.cell.is_depleted()
 
 func _show_game_over_delayed(reason: String) -> void:
 	# Let the explosion play out before the next clone comes up

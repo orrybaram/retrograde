@@ -1,7 +1,7 @@
 extends Control
 
-## In-game HUD: boost gauge and hull segment bar (around the minimap), the pilot's shift
-## over it (ShiftGauge), the day in the top-left corner, speed (inside the minimap),
+## In-game HUD: boost gauge and the Aux cell (CellGauge) around the minimap, the day in
+## the top-left corner, speed (inside the minimap),
 ## cargo weight with Stores under it, the robot's radio panel and the cue that the ship's
 ## log has a new line (LogCue). Subscribes to ship signals. (Action prompts live in
 ## IndicatorManager.)
@@ -21,7 +21,7 @@ const POWER_FLARE_GAIN := 1.6
 
 @onready var dashboard: MarginContainer = $"DashboardAnchor"
 @onready var boost_gauge: BoostGauge = $"DashboardAnchor/HBox/LeftColumn/MinimapDial/BoostGauge"
-@onready var hull_segment_bar: HullSegmentBar = $"DashboardAnchor/HBox/LeftColumn/MinimapDial/HullSegmentBar"
+@onready var cell_gauge: CellGauge = %CellGauge
 @onready var current_cargo_label: Label = $"DashboardAnchor/HBox/RightColumn/CargoRow/CurrentCargoLabel"
 @onready var max_cargo_label: Label = $"DashboardAnchor/HBox/RightColumn/CargoRow/MaxCargoLabel"
 @onready var cargo_icon: TextureRect = $"DashboardAnchor/HBox/RightColumn/CargoRow/TrolleyIcon"
@@ -35,9 +35,7 @@ const POWER_FLARE_GAIN := 1.6
 	$"DashboardAnchor/HBox/RightColumn/CargoRow",
 	$"DashboardAnchor/HBox/RightColumn/StoresLabel",
 ]
-## The pilot's shift (ShiftGauge), in a row along the top of the minimap dial over the fuel
-## arc, and the day (`DAY 007`) in the screen's top-left corner. Both built in _ready.
-var shift_gauge: ShiftGauge = null
+## The day (`DAY 007`) in the screen's top-left corner, built in _ready.
 var day_label: Label = null
 const DAY_TEXT_SIZE := 12
 const DAY_MARGIN := Vector2(16.0, 14.0)
@@ -72,7 +70,6 @@ func _ready() -> void:
 
 	if boost_gauge:
 		boost_gauge.ship = ship
-	_build_shift_gauge()
 	_build_day_label()
 	add_child(HarvestMeter.new())
 	add_child(ResonanceMeter.new())
@@ -84,7 +81,6 @@ func _ready() -> void:
 	tracking.blockers = [dashboard, radio, boot_log]
 	add_child(tracking)
 	add_child(radio)
-	add_child(HullWarning.new())
 	add_child(boot_log)
 	var cue := LogCue.new()
 	cue.radio = radio
@@ -107,15 +103,6 @@ func _ready() -> void:
 		ship.drive.changed.connect(_update_labels)
 	if ship and ship.has_signal("cargo_changed"):
 		ship.cargo_changed.connect(_on_cargo_changed)
-
-## SHFT goes over the minimap dial, first in its column, and powers up straight after it.
-func _build_shift_gauge() -> void:
-	var dial := dashboard_pieces[0]
-	shift_gauge = ShiftGauge.new()
-	var column := dial.get_parent()
-	column.add_child(shift_gauge)
-	column.move_child(shift_gauge, dial.get_index())
-	dashboard_pieces.insert(1, shift_gauge)
 
 ## `DAY NNN` in the top-left corner, in the HUD's lettering.
 func _build_day_label() -> void:
@@ -295,7 +282,10 @@ func _punch_stores_label() -> void:
 
 func _update_labels(_item_id: String = "", _new_quantity: int = 0) -> void:
 	if gs == null: return
-	shift_gauge.set_shift(gs.shift.ratio(), gs.shift.level())
+	var cell: Cell = gs.cell
+	cell_gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps)
+	boost_gauge.set_cell(cell.aux_ceiling(),
+			Colors.PRIMARY if cell.level() == Cell.Level.OK else CellGauge.color_for(cell.level()))
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 	day_label.visible = dashboard.visible
@@ -322,15 +312,7 @@ func _update_labels(_item_id: String = "", _new_quantity: int = 0) -> void:
 
 		if boost_gauge:
 			boost_gauge.set_fuel(ship.drive.fuel, ship.drive.max_fuel)
-
-		# Update hull segment bar
-		var hull = ship.hull_strength if "hull_strength" in ship else 0.0
-		var max_hull = ship.max_hull if "max_hull" in ship else 100.0
-		if hull_segment_bar:
-			hull_segment_bar.set_value(hull, max_hull)
 	else:
 		velocity_label.text = "0.0 m/s"
 		if boost_gauge:
 			boost_gauge.set_fuel(0.0, 100.0)
-		if hull_segment_bar:
-			hull_segment_bar.set_value(0.0, 100.0)

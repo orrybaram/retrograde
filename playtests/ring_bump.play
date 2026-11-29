@@ -1,6 +1,6 @@
 # Rook's ring is made of real, very light bodies (PieceBody): flown through at an ordinary
-# speed the ship knocks pieces tumbling off and the hull doesn't notice; a hard boost-speed
-# hit dents it a little. A new day puts every piece back where it was, still.
+# speed the ship knocks pieces tumbling off and takes no hit; a hard boost-speed hit costs
+# a little cell, and never kills. A new day puts every piece back where it was, still.
 # Run: tools/play.sh playtests/ring_bump.play (windowed: bursts .playtest/ring_bump_*.png)
 
 press enter
@@ -24,36 +24,38 @@ eval pt.stage_ram(pt.recall("aim"), 600.0, 0.0, pt.recall("back"))
 wait 1.5
 eval pt.remember("snap", pt.ring_snapshot("Rook"))
 eval pt.remember("t_at", pt.recall("t").global_position)
-eval pt.remember("hull", ship.hull_strength)
+eval pt.remember("hit", ship.get("_last_hit_time"))
 eval pt.stage_ram(pt.recall("aim"), 150.0, 250.0, pt.recall("back"))
 burst ring_bump_slow 6 0.15
 wait 3
 eval pt.recall("t").global_position.distance_to(pt.recall("t_at"))
 eval pt.ring_moved("Rook", pt.recall("snap"), 20.0)
 eval pt.recall("t").body.linear_velocity
-eval ship.hull_strength
+eval ship.get("_last_hit_time")
 assert pt.recall("t").global_position.distance_to(pt.recall("t_at")) > 20.0 "the piece in the way was knocked off"
 assert pt.recall("t").body.knocked "and is loose"
 assert pt.ring_moved("Rook", pt.recall("snap"), 20.0) >= 1 "pieces moved"
-assert ship.hull_strength == pt.recall("hull") "a 250 px/s knock leaves the hull alone"
+assert ship.get("_last_hit_time") == pt.recall("hit") "a 250 px/s knock is no hit"
 assert ship.linear_velocity.length() > 200.0 "and barely slows the ship"
 
-# --- A hard boost-speed hit dents the hull, a little ---
+# --- A hard boost-speed hit costs a little cell ---
 eval pt.remember("t2", pt.ring_node_at("Rook", 2600.0, 20.0))
 eval pt.remember("aim2", pt.piece_centre(pt.recall("t2")))
 eval pt.remember("back2", pt.recall("aim2").direction_to(pt.planet("Rook").global_position))
 eval pt.stage_ram(pt.recall("aim2"), 600.0, 0.0, pt.recall("back2"))
 wait 1.5
 eval pt.remember("t2_at", pt.recall("t2").global_position)
-eval pt.remember("hull2", ship.hull_strength)
+eval pt.remember("hit2", ship.get("_last_hit_time"))
+eval pt.remember("cell2", gs.cell.left)
 eval pt.stage_ram(pt.recall("aim2"), 250.0, 800.0, pt.recall("back2"))
 burst ring_bump_fast 6 0.06
 wait 1.5
 eval pt.recall("t2").global_position.distance_to(pt.recall("t2_at"))
-eval pt.recall("hull2") - ship.hull_strength
+eval pt.recall("cell2") - gs.cell.left
 assert pt.recall("t2").global_position.distance_to(pt.recall("t2_at")) > 50.0 "the fast hit sent the piece flying"
-assert ship.hull_strength < pt.recall("hull2") "an 800 px/s hit dents the hull"
-assert pt.recall("hull2") - ship.hull_strength <= 20.0 "but only a little"
+assert ship.get("_last_hit_time") != pt.recall("hit2") "an 800 px/s hit lands"
+assert pt.recall("cell2") - gs.cell.left <= 20.0 * 6.0 + 3.0 "but costs only a little cell"
+assert not ship.is_gone() "and never kills"
 
 # --- A new day: back where they were, still ---
 eval pt.remember("rook_before", pt.planet("Rook").global_position)

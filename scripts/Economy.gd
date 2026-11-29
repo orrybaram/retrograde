@@ -5,10 +5,10 @@ class_name Economy
 ## to buy.
 
 ## Service costs. A full hold of ordinary gems (about 300 ST, see
-## EconomyTest) buys about a full tank from empty: 150 fuel at 2 ST. A full hull from
-## nothing costs the same.
-const REPAIR_COST_PER_POINT: int = 3  # Stores per hull point
+## EconomyTest) buys about a full tank from empty: 150 fuel at 2 ST.
 const REFUEL_COST_PER_POINT: float = 2.0  # Stores per fuel point
+## What SR-7 charges to tow the ship home when the cell's reserve runs out (Session.tow).
+const TOW_COST: int = 60
 
 
 func _ready() -> void:

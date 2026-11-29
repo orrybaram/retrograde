@@ -21,8 +21,6 @@ const SPEAKER_NAME := "UNIT-7"
 
 const MSG_WAKE := preload("res://entities/Robot/radio/messages/first_wake.tres")
 const MSG_LOW_FUEL := preload("res://entities/Robot/radio/messages/first_low_fuel.tres")
-const MSG_LOW_HULL := preload("res://entities/Robot/radio/messages/first_low_hull.tres")
-const MSG_HULL_CRITICAL := preload("res://entities/Robot/radio/messages/hull_critical.tres")
 const MSG_CARGO_FULL := preload("res://entities/Robot/radio/messages/first_cargo_full.tres")
 const MSG_SCRAP := preload("res://entities/Robot/radio/messages/first_scrap.tres")
 const MSG_NO_HOLD := preload("res://entities/Robot/radio/messages/first_no_hold.tres")
@@ -30,9 +28,11 @@ const MSG_CARGO_BAY_FITTED := preload("res://entities/Robot/radio/messages/cargo
 const MSG_FIRST_TRANSIT := preload("res://entities/Robot/radio/messages/first_transit.tres")
 const MSG_SHIP_DESTROYED := preload("res://entities/Robot/radio/messages/ship_destroyed.tres")
 const MSG_VOID_CONSUMED := preload("res://entities/Robot/radio/messages/void_consumed.tres")
-## The pilot's shift running low, then out (ShiftClock). Each time, not once: every day has one.
+## The cell running low, then onto its reserve (Cell). Each time, not once: every day has one.
 const MSG_SHIFT_LOW := preload("res://entities/Robot/radio/messages/shift_low.tres")
 const MSG_SHIFT_EMPTY := preload("res://entities/Robot/radio/messages/shift_empty.tres")
+## The reserve ran out and SR-7 towed the ship home (Main.tow_home).
+const MSG_TOWED := preload("res://entities/Robot/radio/messages/towed.tres")
 
 var queue := RadioQueue.new()
 ## Save file the show-once flags are written into. Empty keeps them in memory only, so a
@@ -56,10 +56,7 @@ func _ready() -> void:
 	EventBus.scrap_swept.connect(_on_scrap_swept)
 	EventBus.component_fitted.connect(check_fitted)
 	EventBus.ship_respawned.connect(_bind_ship)
-	# Hull comes off the bus, not off _bind_ship: it has to be heard on whichever ship
-	# is flying, including one that respawned before the binding caught up.
-	EventBus.ship_hull_changed.connect(check_hull)
-	EventBus.shift_level_changed.connect(check_shift)
+	EventBus.cell_level_changed.connect(check_cell)
 
 ## Queues a conversation. Show-once conversations already seen are dropped, and so is
 ## everything while UNIT-7 is still off.
@@ -228,31 +225,15 @@ func check_fuel(fuel: float, max_fuel: float) -> void:
 	if guide_awake and max_fuel > 0.0 and Drive.level_for(fuel, max_fuel) != Drive.Level.OK:
 		request(MSG_LOW_FUEL)
 
-## Two steps, both show-once: the first venting gets the full briefing with the game
-## held, and dropping into the red gets a single line that does NOT pause — being
-## frozen mid-fight one hit from death would be a worse warning than no warning.
-func check_hull(hull: float, max_hull: float) -> void:
-	# A hull at zero is a destroyed ship, and MSG_SHIP_DESTROYED has that conversation.
-	if not guide_awake or max_hull <= 0.0 or hull <= 0.0:
-		return
-	match LowHullEffect.level_for(hull, max_hull):
-		LowHullEffect.Level.CRITICAL:
-			request(MSG_LOW_HULL)
-			request(MSG_HULL_CRITICAL)
-		LowHullEffect.Level.LOW:
-			request(MSG_LOW_HULL)
-		_:
-			pass
-
-## The shift stepped down in flight: LOW warns to go and rest, EMPTY says the pilot is
-## exhausted. A refill (back to OK) says nothing. Level values are ShiftClock.Level's.
-func check_shift(level: int) -> void:
+## The cell stepped down in flight: LOW warns to go and rest, RESERVE says the pilot is
+## exhausted. A refill says nothing. Level values are Cell.Level's.
+func check_cell(level: int) -> void:
 	if not guide_awake:
 		return
 	match level:
-		ShiftClock.Level.LOW:
+		Cell.Level.LOW:
 			request(MSG_SHIFT_LOW)
-		ShiftClock.Level.EMPTY:
+		Cell.Level.RESERVE:
 			request(MSG_SHIFT_EMPTY)
 
 func check_cargo(weight: float, max_weight: float) -> void:

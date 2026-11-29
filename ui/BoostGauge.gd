@@ -6,7 +6,11 @@ class_name BoostGauge
 ## unit as the hull bar), and a bar outside their lower half shows what the engine is
 ## putting out right now: 1x on ordinary thrust, the boost multiplier on a burn. Ordinary
 ## thrust runs on aux power, so a low-fuel cough only drops the bar back to 1x. The stretch
-## up to the 1x notch is labelled AUX.
+## up to 1x is labelled AUX.
+##
+## The cruise notch sits at the Aux cell's ceiling (Cell.aux_ceiling): 1x while the cell is
+## fine, sliding down toward FLOOR as it runs low, with a dim ghost tick left at 1x. It takes
+## the cell's colour once the cell warns (CellGauge.color_for). HUD feeds it through set_cell.
 ##
 ## Shares the minimap's centre and sits outside its clip mask, so the arcs can draw past
 ## the scope's edge. HUD feeds it the tank through set_fuel; it reads the ship's wants
@@ -33,6 +37,9 @@ const FLUTTER := 0.15
 ## outer edge, so it still reads with the fill running through it.
 const CRUISE_NOTCH_WIDTH := 2.0
 const CRUISE_NOTCH_LENGTH := 5.0  # past the bar's outer edge
+## Where 1x was, while the notch has slid below it.
+const GHOST_NOTCH_WIDTH := 1.0
+const GHOST_NOTCH_LENGTH := 3.0
 ## "AUX" curved along the arc outside the aux-power stretch of the bar (0x to 1x), one
 ## letter at each of these fractions of it. Tops face the minimap, like lettering round
 ## the bottom of a badge, so it reads upward from the 0x end.
@@ -50,6 +57,9 @@ var ship: Ship = null
 var fuel := 0.0
 var max_fuel := 100.0
 var engine := 0.0  # shown multiplier, eased toward engine_output()
+## The Aux ceiling (the notch's multiplier) and the notch's colour, from the cell.
+var aux_ceiling := 1.0
+var notch_color := Colors.PRIMARY
 
 var _burning := false
 var _flutter := 0.0
@@ -61,6 +71,14 @@ func _ready() -> void:
 func set_fuel(current: float, max_val: float) -> void:
 	fuel = current
 	max_fuel = max_val
+	queue_redraw()
+
+## The cell's Aux `ceiling` (0..1) and the notch's `color`.
+func set_cell(ceiling: float, color: Color) -> void:
+	if is_equal_approx(ceiling, aux_ceiling) and color == notch_color:
+		return
+	aux_ceiling = clampf(ceiling, 0.0, 1.0)
+	notch_color = color
 	queue_redraw()
 
 ## The tank's color steps down toward rust as it empties.
@@ -108,7 +126,8 @@ func _process(delta: float) -> void:
 	if ship and is_instance_valid(ship) and not ship.is_locked_to_planet() and not ship.is_landed_on_planet():
 		var thrusting := ship.want_thrust or ship.want_reverse_thrust
 		_burning = ship.drive.is_lit()
-		target = engine_output(thrusting, _burning, ship.boost_power_multiplier)
+		# The cell derates every thrust (Ship.effective_thrust), so the bar tops out at its notch
+		target = engine_output(thrusting, _burning, ship.boost_power_multiplier) * aux_ceiling
 	var rate := ENGINE_RISE if target > engine else ENGINE_FALL
 	engine += (target - engine) * minf(1.0, delta * rate)
 	_flutter = _rng.randf_range(-FLUTTER, FLUTTER) * 0.5 if _burning else 0.0
@@ -145,10 +164,15 @@ func _draw_engine() -> void:
 	if shown > 0.03:
 		_arc(r, _engine_angle(0.0), _engine_angle(shown), Colors.CREAM if _burning else Colors.MUSTARD_PALE, ENGINE_WIDTH)
 	var outer := r + ENGINE_WIDTH / 2.0
-	var cruise := Vector2.from_angle(_engine_angle(1.0))
-	draw_line(rim_center + cruise * (r - ENGINE_WIDTH / 2.0 - 1.0), rim_center + cruise * (outer + CRUISE_NOTCH_LENGTH),
-			Colors.PRIMARY, CRUISE_NOTCH_WIDTH)
+	if aux_ceiling < 0.999:
+		_notch(1.0, r, outer + GHOST_NOTCH_LENGTH, Colors.PRIMARY_DIM, GHOST_NOTCH_WIDTH)
+	_notch(aux_ceiling, r, outer + CRUISE_NOTCH_LENGTH, notch_color, CRUISE_NOTCH_WIDTH)
 	_draw_aux_label(outer + AUX_OFFSET)
+
+## A tick across the engine bar (radius `r`) at `multiplier`, out to `to` px from the centre.
+func _notch(multiplier: float, r: float, to: float, color: Color, width: float) -> void:
+	var at := Vector2.from_angle(_engine_angle(multiplier))
+	draw_line(rim_center + at * (r - ENGINE_WIDTH / 2.0 - 1.0), rim_center + at * to, color, width)
 
 ## A fixed label, not a light: it names the stretch and never reacts to the engine.
 func _draw_aux_label(radius: float) -> void:
@@ -164,7 +188,14 @@ func _draw_aux_label(radius: float) -> void:
 
 ## 0x sits at the bottom of the fuel arc, ENGINE_SCALE at 3 o'clock.
 func _engine_angle(multiplier: float) -> float:
+	return engine_angle(multiplier)
+
+static func engine_angle(multiplier: float) -> float:
 	return lerpf(ARC, 0.0, multiplier / ENGINE_SCALE)
+
+## The angle the cruise notch is drawn at.
+func cruise_notch_angle() -> float:
+	return engine_angle(aux_ceiling)
 
 func _arc(r: float, from: float, to: float, color: Color, width: float) -> void:
 	var points := maxi(2, ceili(absf(to - from) / deg_to_rad(4.0)) + 1)

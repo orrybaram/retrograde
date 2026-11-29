@@ -189,19 +189,32 @@ func test_hold_row_fills_to_capacity_and_dumps() -> void:
 	assert_float(InventoryManager.get_total_weight()).is_equal(0.0)
 
 
-func test_no_damage_flag_stops_the_hull_taking_hits() -> void:
+func test_no_damage_flag_stops_hits_landing() -> void:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	ship.add_to_group("ship")
 	add_child(ship)
+	ship.gs = auto_free(GameState.new()) as GameState
 	_panel_in_tree()
 
 	_run("SHIP", "NO DAMAGE", 1)
 	ship.take_damage(500.0)
-	assert_float(ship.hull_strength).is_equal(ship.max_hull)
+	assert_bool(ship.is_gone()).is_false()
+	assert_float(ship.gs.cell.left).is_equal(Cell.LENGTH)
 
 	_run("SHIP", "NO DAMAGE", -1)
 	ship.take_damage(10.0)
-	assert_float(ship.hull_strength).is_less(ship.max_hull)
+	assert_float(ship.gs.cell.left).is_less(Cell.LENGTH)
+
+
+func test_crash_deals_a_fatal_hit() -> void:
+	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	ship.add_to_group("ship")
+	add_child(ship)
+	ship.dev_invulnerable = true
+	_panel_in_tree()
+
+	_run("SHIP", "CRASH", 0)
+	assert_bool(ship.is_destroyed()).is_true()
 
 
 func test_infinite_fuel_flag_leaves_the_tank_alone() -> void:

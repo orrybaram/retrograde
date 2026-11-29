@@ -13,7 +13,7 @@ class_name HudGlitch
 ## Three things drive it, and the loudest one wins (an exhausted pilot's nods land as
 ## small hits):
 ## - The Void, swelling with every step deeper, until the panel doesn't come back.
-## - A hit on the hull, a hard spike that decays in a fraction of a second. The
+## - A hit on the ship, a hard spike that decays in a fraction of a second. The
 ##   instruments take the blow with the ship, then steady up.
 ## - Titan Influence, a floor that rises one step per Module online and never drops.
 ##   The first two pass; this one doesn't, so after the first Gate the dashboard is
@@ -22,9 +22,8 @@ class_name HudGlitch
 ##   breaks in for a fraction of a second (the panel tears sideways, flickers, and its
 ##   readouts scramble into the Titan's purple) before handing it back exactly as it
 ##   was, so five Modules in the HUD is still legible.
-## Low hull deliberately does NOT drive it: a player down to their last few blocks
-## needs to be able to READ the hull bar, so that alarm is carried by HullSegmentBar,
-## HullAlarm and the ship itself instead of by rotting the numbers.
+## A low cell deliberately does NOT drive it beyond the nods: a player down to their last
+## few blocks needs to be able to READ the cell gauge.
 
 ## Below this the instruments are merely nervous; above it they start lying.
 const ROT_THRESHOLD := 0.35
@@ -41,7 +40,7 @@ const BLACKOUT := 0.88
 const HIT_SEVERITY := 0.62
 const HIT_DECAY := 3.2  # severity per second
 
-## An exhausted pilot (ShiftClock) nods off at the dashboard: every NOD_GAP seconds or so it
+## An exhausted pilot (Cell on reserve) nods off at the dashboard: every NOD_GAP seconds or so it
 ## takes a kick like a light hit, and steadies again. Never enough to black it out.
 const NOD_STRENGTH := 0.5
 const NOD_GAP_MIN := 3.0
@@ -62,7 +61,7 @@ var _next_cut := 0.0  ## seconds until the next one
 var _blink_left := 0.0  ## seconds remaining in the Titan's own interruption
 var _blinking := false  ## one was running last frame, so its mess needs clearing up
 var _next_blink := 0.0  ## seconds until the next one
-var _hit := 0.0       ## the decaying kick from the last hull hit
+var _hit := 0.0       ## the decaying kick from the last hit
 var _next_nod := 0.0  ## seconds until an exhausted pilot's next nod
 var _acute := false   ## something is wrong right now, as opposed to always
 var _gs: GameState = null
@@ -75,11 +74,11 @@ func _ready() -> void:
 	EventBus.ship_respawned.connect(_on_respawned)
 	EventBus.ship_damaged.connect(_on_ship_damaged)
 
-## A hit scrambles the panel in proportion to how much hull it cost, and a hit that
-## lands on an already-failing hull lands harder — the last block hurts most.
-func _on_ship_damaged(amount: float, hull_ratio: float) -> void:
+## A hit scrambles the panel in proportion to how big it was, and one closer to
+## Ship.FATAL_DAMAGE (`severity`, 0-1) lands harder still.
+func _on_ship_damaged(amount: float, severity: float) -> void:
 	var weight := clampf(amount / Ship.DAMAGE_REFERENCE, 0.3, 1.0)
-	var desperation := 1.0 + (1.0 - clampf(hull_ratio, 0.0, 1.0)) * 0.5
+	var desperation := 1.0 + clampf(severity, 0.0, 1.0) * 0.5
 	hit(HIT_SEVERITY * weight * desperation)
 
 ## Kicks the readouts by `strength` (0-1). Never lowers a bigger kick already ringing.
@@ -105,13 +104,13 @@ func _game_state() -> GameState:
 		_gs = get_tree().get_first_node_in_group("game_state") as GameState
 	return _gs
 
-## Whether the pilot has run their shift out.
+## Whether the cell is on its reserve (the pilot is exhausted).
 func pilot_exhausted() -> bool:
 	var gs := _game_state()
-	return gs != null and gs.shift.is_exhausted()
+	return gs != null and gs.cell.is_exhausted()
 
 ## While the pilot is exhausted the dashboard nods: a kick, then another a few seconds on.
-## The first comes soon after the shift runs out.
+## The first comes soon after the cell runs onto its reserve.
 func _advance_nods(delta: float) -> void:
 	if not pilot_exhausted():
 		_next_nod = NOD_GAP_MIN * 0.5

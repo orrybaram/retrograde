@@ -14,7 +14,6 @@ const STAT_LABEL_WIDTH := 110.0
 var rows: VBoxContainer
 var schematic: ShipSchematic
 
-var _hull_value: RichTextLabel
 var _fuel_value: RichTextLabel
 var _hold_row: Control
 var _hold_value: RichTextLabel
@@ -28,7 +27,6 @@ func _init() -> void:
 	schematic = ShipSchematic.new()
 	add_child(schematic)
 	add_child(_header("S T A T U S"))
-	_hull_value = _stat_row("HULL")
 	_fuel_value = _stat_row("FUEL")
 	_hold_value = _stat_row("HOLD")
 	_hold_row = _hold_value.get_parent()
@@ -53,7 +51,6 @@ func show_ship(ship: Ship, now: PackedStringArray, then: PackedStringArray, ghos
 	schematic.show_ship(ship, now, ghost, leaving)
 	if not is_instance_valid(ship):
 		return
-	_hull_value.text = "%d" % roundi(ship.max_hull)
 	_fuel_value.text = "%d" % roundi(ship.drive.max_fuel)
 	var hold_now := Components.hold(Array(now))
 	var hold_then := Components.hold(Array(then))
