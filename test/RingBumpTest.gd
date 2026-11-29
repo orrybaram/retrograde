@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## Ring pieces are real, light bodies (PieceBody): the ship knocks them tumbling off and
+## Ring pieces are real bodies (PieceBody): the ship knocks them tumbling off and
 ## feels their weight, knocked pieces scatter the ones they hit, and only a very fast hit
 ## costs the Aux cell, a little - and never kills (#205).
 
@@ -55,12 +55,14 @@ func test_an_untouched_piece_holds_still() -> void:
 	assert_float(absf(_piece.rotation)).is_greater(0.2)
 
 
+## A full-size slab outweighs the ship (11.25 against 3.0): it gets shoved off slowly and
+## takes most of the ship's speed.
 func test_a_moderate_hit_knocks_the_piece_off_and_the_ship_feels_it() -> void:
 	await _ram(250.0)
 	assert_bool(_piece.body.knocked).is_true()
-	assert_float(_piece.body.linear_velocity.length()).is_greater(100.0)
-	assert_float(_piece.global_position.length()).is_greater(5.0)
-	assert_float(_ship.linear_velocity.x).is_between(250.0 * 0.6, 250.0 * 0.95)
+	assert_float(_piece.body.linear_velocity.length()).is_between(20.0, 100.0)
+	assert_float(_piece.global_position.length()).is_greater(1.0)
+	assert_float(_ship.linear_velocity.x).is_between(250.0 * 0.05, 250.0 * 0.5)
 	# Only the flight's own drain (a fraction of a second), no hit
 	assert_float(_ship.gs.cell.left).is_greater(Cell.LENGTH - 1.0)
 

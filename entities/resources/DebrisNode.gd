@@ -14,10 +14,10 @@ func _ready() -> void:
 	monitoring = false
 	monitorable = false
 
-## Dead plating with some heft: 0.08 to 1.5 against the ship's 3.0 (Debris1 at full size
-## is the 1.5). A big slab drags the ship noticeably and gets shoved off slowly.
-const DENSITY := 0.0006
-const MASS_CAP := 1.5
+## Heavy dead plating: 0.08 to 11.25 against the ship's 3.0 (Debris1 at full size is the
+## 11.25). Small chips still get shoved aside; a big slab barely moves and stops the ship.
+const DENSITY := 0.0045
+const MASS_CAP := 11.25
 
 ## Dev-only multiplier on debris density and cap, tuned from the dev panel's GRAVITY
 ## section. A real session never moves it off 1.0.
