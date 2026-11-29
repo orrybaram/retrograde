@@ -350,8 +350,8 @@ func test_a_death_on_a_depleted_cell_still_relaunches_full_and_empty_handed() ->
 	assert_bool(_gs.cell.is_depleted()).is_false()
 	assert_int(InventoryManager.get_inventory_dict().get("gem", 0)).is_equal(0)
 
-## A save whose reserve had run out loads depleted (Cell.restore) and quiet; Main then owes
-## it the tow, which comes up as any tow does.
+## A save whose reserve had run out loads depleted (Cell.restore) and quiet, wherever it
+## was; Main tows it once the ship is out flying (never in a berth), as any tow.
 func test_a_depleted_save_resumes_depleted_and_the_tow_then_puts_it_right() -> void:
 	_berth()
 	Calendar.restore(4)
@@ -369,6 +369,19 @@ func test_a_depleted_save_resumes_depleted_and_the_tow_then_puts_it_right() -> v
 	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH * Cell.BAD_SLEEP, 1.0)
 	assert_int(_gs.stores).is_equal(80 - Economy.TOW_COST)
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
+
+## On the line home the ship takes no hits and can't be towed twice; home, it can again.
+func test_a_ship_on_the_tow_takes_no_hits() -> void:
+	_ship.gs = _gs
+	_ship.tow_reset()
+	var before := _gs.cell.left
+	_ship.take_damage(Ship.FATAL_DAMAGE * 3.0)
+	assert_bool(_ship.is_gone()).is_false()
+	assert_float(_gs.cell.left).is_equal(before)
+	assert_bool(_ship.can_be_towed()).is_false()
+	_ship.tow_done()
+	_ship.take_damage(10.0)
+	assert_float(_gs.cell.left).is_less(before)
 
 # --- new game ---
 

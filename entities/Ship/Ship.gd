@@ -79,6 +79,8 @@ var _last_hit_time := -INF
 var drive := Drive.new()
 ## Dev-panel overrides (ui/DevPanel.gd), off in normal play. Nothing but that panel
 ## writes them, and it only exists in a debug build.
+## On SR-7's line home (tow_reset .. tow_done): nothing can hit it, and it can't be towed again.
+var _towing := false
 var dev_invulnerable := false
 var low_fuel_effect: LowFuelEffect = null  # vapor + the backfire when the tank runs low
 var sonar: SonarPulse = null
@@ -336,7 +338,7 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 ## DAMAGE_COOLDOWN of the last one that counted is swallowed, unless it is fatal: a graze
 ## just before a crash never saves the ship.
 func take_damage(amount: float, can_kill := true) -> void:
-	if is_gone() or dev_invulnerable or amount <= 0.0:
+	if is_gone() or dev_invulnerable or _towing or amount <= 0.0:
 		return
 	if not can_kill:
 		amount = minf(amount, nonfatal_cap())
@@ -798,12 +800,17 @@ func relaunch(state: GameState) -> void:
 ## are as they were; only the flight is reset. The load is the tow's to take (let_go first).
 func tow_reset() -> void:
 	_reset_flight()
+	_towing = true
+
+## Home after a tow (Main.tow_home): hits land again.
+func tow_done() -> void:
+	_towing = false
 
 ## Out flying (free flight, carrying, harvesting) and whole: where a run-out reserve gets
 ## the ship towed (Main). Never docked, landed, in a Gate's berth (a transit rides there)
 ## or gone.
 func can_be_towed() -> bool:
-	if is_gone() or state_machine == null:
+	if is_gone() or _towing or state_machine == null:
 		return false
 	var current := state_machine.current_state
 	return current is FlyingState or current is HarvestingState
@@ -813,6 +820,7 @@ func can_be_towed() -> bool:
 ## it). Where the ship then comes up is the spawner's business.
 func _reset_flight() -> void:
 	_last_hit_time = -INF
+	_towing = false
 
 	linear_velocity = Vector2.ZERO
 	angular_velocity = 0.0
