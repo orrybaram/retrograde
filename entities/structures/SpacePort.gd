@@ -10,15 +10,11 @@ signal ship_took_off(ship: Ship)
 
 ## A port nobody is awake to run. SR-7 opens like this: the
 ## station is dead, UNIT-7 is off in the cold core, and a ship that docks is met by
-## nothing at all - no hub, no prompt for one, and no hold taken in, because there is
-## nobody there to take delivery. The core's cold start opens it for good.
+## nobody - no hub and no hold taken in, because there is nobody there to take delivery.
+## It is still a berth: the ship's own menu offers DEPART and REST (SpacePortDialogue).
+## The core's cold start opens it for good.
 ## Ports with nobody to wake (the Sun Station's pair) leave this false.
 @export var needs_core := false
-
-## Whether the port is out where a ship can reach it. SR-7's rides a telescoping arm that
-## sits retracted inside the hull until every piece of the station is home (DockArm); a
-## stowed port takes no ship and offers no DOCK. Every other port is always out.
-var deployed := true
 
 @export var landing_pad_size: Vector2 = Vector2(100, 20)
 @export var light_blink_rate: float = 1.0  # Blink rate in seconds
@@ -106,8 +102,12 @@ func _start_blink_animation() -> void:
 	_blink_tween.tween_property(_right_light, "modulate:a", 0.3, half_duration)
 	_blink_tween.tween_property(_right_light, "modulate:a", 1.0, half_duration).set_delay(half_duration)
 
-## Lamps on or off. A dead station's dock (SR-7 before power, StationPower) is dark: the
-## lamps stop blinking and go to unlit glass.
+## Whether the lamps are on.
+func is_lit() -> bool:
+	return _blink_tween != null and _blink_tween.is_valid()
+
+## Lamps on or off. A dead station's dock (SR-7 before its core's battery, DockArm) is
+## dark: the lamps stop blinking and go to unlit glass.
 func set_lit(on: bool) -> void:
 	if not _left_light or not _right_light:
 		return
@@ -132,9 +132,9 @@ func is_open() -> bool:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	return gs != null and gs.progress.flagged(Progress.CORE_STARTED)
 
-## Whether a ship can dock here at all: the port is out on its arm.
+## Whether a ship can dock here at all: always (SR-7's arm is out from day 1, DockArm).
 func accepts_docking() -> bool:
-	return deployed
+	return true
 
 ## Get the landing pad position in world space
 func get_landing_pad_position() -> Vector2:

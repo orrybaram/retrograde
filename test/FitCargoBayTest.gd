@@ -15,6 +15,8 @@ var _was_file: String
 func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	add_child(_gs)
+	# SR-7 running: before its core starts the dock is only a berth (RestTest)
+	_gs.progress.flag(Progress.CORE_STARTED)
 	_station = auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
 	add_child(_station)
 	InventoryManager.clear_inventory()

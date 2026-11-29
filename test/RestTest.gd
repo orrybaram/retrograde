@@ -88,9 +88,10 @@ func _gate() -> Gate:
 	return gate
 
 
-## SR-7 with its core running, so its dock arm is out and the port takes a ship.
-func _station() -> SpaceStation:
-	_gs.progress.flag(Progress.CORE_STARTED)
+## SR-7, with its core running unless `dead` (a new game: pieces out, nobody on the port).
+func _station(dead := false) -> SpaceStation:
+	if not dead:
+		_gs.progress.flag(Progress.CORE_STARTED)
 	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
 	station.orbital_distance = 4500.0
 	station.period_days = 6
@@ -110,7 +111,7 @@ func _new_ship() -> Ship:
 
 ## Docked at `dockable` with the approach skipped, and settled into the lock.
 func _docked_at(dockable: Node2D) -> Ship:
-	await get_tree().process_frame  # the dock arm runs out on a deferred refresh
+	await get_tree().process_frame  # the dock's lamps refresh deferred
 	var ship := _new_ship()
 	ship.global_position = dockable.get_dock_position()
 	assert_bool(ship.dock_at(dockable, true)).is_true()
@@ -207,6 +208,18 @@ func test_rest_at_a_port_ends_the_day_once_and_keeps_the_ship_in_its_berth() -> 
 	assert_array(_days).contains_exactly([Calendar.FIRST_DAY + 1])
 
 
+## A new game's SR-7 is dead and in pieces, and its dock is still a berth: the first days of
+## the game have somewhere to end.
+func test_rest_at_a_dead_sr7_ends_the_day() -> void:
+	var port := _port(_station(true))
+	assert_bool(port.is_open()).is_false()
+	var ship := await _docked_at(port)
+	var state := ship.state_machine.current_state as LandedState
+	assert_bool(state._awaiting_reboot()).override_failure_message("no console: the core is not whole").is_false()
+	await _assert_rides(ship, port.get_dock_position, "LandedState", func() -> void: await state._on_rest_requested())
+	assert_array(_days).contains_exactly([Calendar.FIRST_DAY + 1])
+
+
 func test_rest_at_a_gate_ends_the_day_once_and_keeps_the_ship_in_its_berth() -> void:
 	var gate := _gate()
 	var ship := await _docked_at(gate)
@@ -277,6 +290,16 @@ func test_the_port_dialogue_offers_rest_last() -> void:
 	dialogue.rest_requested.connect(func() -> void: asked[0] += 1)
 	_take_row(dialogue._menu_items, "REST")
 	assert_int(asked[0]).is_equal(1)
+
+
+## Nobody runs a dead port: the dialogue is the ship's berth, DEPART and REST and nothing
+## of the port's.
+func test_a_dead_port_offers_only_depart_and_rest() -> void:
+	var dialogue := auto_free(load("res://ui/SpacePortDialogue.tscn").instantiate()) as SpacePortDialogue
+	add_child(dialogue)
+	dialogue.open_dialogue(_port(_station(true)))
+	assert_array(_labels(dialogue._menu_items)).contains_exactly(["DEPART", "REST"])
+	assert_str(dialogue._title_label.text).is_equal(SpacePortDialogue.TITLE_BERTH)
 
 
 func test_the_core_console_offers_rest_last() -> void:

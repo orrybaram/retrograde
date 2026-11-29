@@ -10,7 +10,7 @@ class_name CoreHousing
 ##   lighting** up while the player watches - two strips along the lip of the recess,
 ##   catching with the same stutter as every other light on SR-7, and the only light on the
 ##   station until the wake. They are not a marker: a panel on standby has lit its own
-##   working area. The same battery runs the dock's arm out (DockArm). A Sweep that reaches
+##   working area. The same battery lights the dock's lamps (DockArm). A Sweep that reaches
 ##   the core gets a cold thump back.
 ## - It is rebooted from the dock's terminal (CoreTerminal), not from out here: `reboot`.
 ##   The seating clunk lands (SEAT - heard, never seen; the row stays as crooked as whoever

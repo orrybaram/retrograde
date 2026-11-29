@@ -5,7 +5,9 @@ class_name SpacePortDialogue
 ## There is no store. At SR-7, whose Cradle is where Components wait, the
 ## hub offers SHIP (with a count of what is waiting, and none when nothing is) above
 ## DEPART, and REST below it ends the day (Rest). SHIP widens the panel into ShipPage, where Components are fitted and taken off;
-## BACK returns to the hub. Elsewhere the rows are DEPART and REST.
+## BACK returns to the hub. Elsewhere the rows are DEPART and REST, and so they are at a port
+## nobody runs (SR-7 before its core starts, SpacePort.is_open): the ship's own berth menu,
+## titled BERTH, with nobody on the other end.
 
 var ship: Ship = null
 var spaceport: SpacePort = null
@@ -15,6 +17,10 @@ var _selected_index: int = 0
 var _menu_items: Array[Dictionary] = []
 ## "hub" or "ship": which page is up.
 var _page := "hub"
+
+## The panel's title at a port someone runs, and at a dead one.
+const TITLE := "/ S P A C E  P O R T /"
+const TITLE_BERTH := "/ B E R T H /"
 
 ## Rows are padded to this many characters, so a count on the right lines up.
 const ROW_WIDTH := 22
@@ -81,7 +87,7 @@ func _build_ui() -> void:
 	var title_bg = StyleBoxFlat.new()
 	title_bg.bg_color = Colors.UI_BACKGROUND_SOLID
 	_title_label.add_theme_stylebox_override("normal", title_bg)
-	_title_label.text = "/ S P A C E  P O R T /"
+	_title_label.text = TITLE
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_border_panel.add_child(_title_label)
 
@@ -174,6 +180,7 @@ func _activate_selection() -> void:
 
 func open_dialogue(target_spaceport: SpacePort) -> void:
 	spaceport = target_spaceport
+	_title_label.text = TITLE if _is_open() else TITLE_BERTH
 	_show_page("hub")
 	visible = true
 	EventBus.action_message_changed.emit("")
@@ -237,7 +244,8 @@ func _rows() -> VBoxContainer:
 	return _ship_page.rows if _page == "ship" else _hub_items_container
 
 func _hub_rows() -> void:
-	var cradle := _cradle()
+	# Nobody runs a closed port: nothing waits for the ship there but sleep
+	var cradle := _cradle() if _is_open() else null
 	if cradle:
 		var waiting := cradle.waiting().size()
 		_menu_items.append({
@@ -285,6 +293,10 @@ func _ship_rows() -> void:
 
 func _fitted() -> PackedStringArray:
 	return gs.fitted() if gs else PackedStringArray()
+
+## Whether someone runs the port the dialogue is open on.
+func _is_open() -> bool:
+	return spaceport == null or spaceport.is_open()
 
 ## SR-7's Cradle, when the ship is docked at SR-7.
 func _cradle() -> Cradle:

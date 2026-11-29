@@ -17,7 +17,7 @@ eval get_tree().root.get_node("RobotRadio").mark_seen("first_cargo_full")
 eval pt.remember("station", pt.mount("fuel_tank").get_parent())
 assert pt.state_name() == "FlyingState" "adrift, not docked"
 assert ship.global_position.distance_to(pt.recall("station").to_global(Vector2(700, 950))) < 40.0 "below and out past the belly, the station just off screen"
-assert not pt.arm().out and not pt.arm().get_port().accepts_docking() "the dock's arm is in: nowhere to dock"
+assert pt.arm().get_port().accepts_docking() and not pt.arm().is_lit() "the dock is out, its lamps dark"
 assert not pt.mount("fuel_tank").seated and not pt.mount("solar_array").seated and not pt.mount("dorsal_arm").seated "all three Mounts empty"
 assert not pt.recall("station").get_node("Visuals/FuelTank").visible "the fuel tank is gone"
 assert not pt.nudge().seated and absf(pt.nudge().off_true()) > 0.3 "the right wing hangs off true"
@@ -166,8 +166,8 @@ assert not pt.recall("station").get_node("StationPower").powered "every piece ho
 assert not pt.recall("station").get_node("Lights").lit "every light still out"
 assert pt.recall("station").get_node("Visuals/KeelLower/CommDish").limp "the dish still hangs"
 assert pt.core().listens() "the core is on standby"
-wait_until pt.arm().out 10
-assert pt.arm().get_port().accepts_docking() "and on its battery the dock's arm has run out"
+wait_until pt.arm().is_lit() 10
+assert pt.arm().get_port().accepts_docking() "and on its battery the dock's lamps catch"
 screenshot restore_3_whole
 
 # --- Seated survives reload ---
@@ -175,7 +175,7 @@ reload
 assert pt.mount("fuel_tank").seated and pt.mount("solar_array").seated and pt.mount("dorsal_arm").seated "all three still seated"
 assert pt.nudge().seated and absf(pt.nudge().off_true()) < 0.01 "the wing still true"
 assert pt.core().listens() "the core still on standby after a reload"
-assert pt.arm().out "the arm still out"
+assert pt.arm().is_lit() "the dock's lamps still lit"
 assert get_tree().get_nodes_in_group("ground_fx").is_empty() "the scar in Rook's ground doesn't outlive the session"
 assert pt.section("fuel_tank") == null and pt.section("dorsal_arm") == null "no Section comes back as Freight"
 eval pt.redock()

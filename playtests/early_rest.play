@@ -1,0 +1,47 @@
+# Act 1 has somewhere to sleep: a new game's SR-7 is dead and in pieces, but its dock is
+# out from day 1 (DockArm). Docking there is met by nobody - the ship's own BERTH menu,
+# DEPART and REST, nothing of the port's - and REST ends the day and fills the cell.
+# Run: PLAYTEST_PORT=7795 tools/play.sh --headless playtests/early_rest.play
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert pt.state_name() == "FlyingState" "a new game wakes adrift"
+assert not gs.station_whole() "SR-7 is in pieces"
+assert pt.arm().get_port().accepts_docking() "and its dock takes a ship"
+assert not pt.arm().is_lit() "its lamps dark"
+eval pt.remember("day", gs.get_node("/root/Calendar").day)
+
+# Tired: the cell run out onto its reserve
+eval gs.cell.empty()
+assert gs.cell.is_exhausted() "the pilot is exhausted"
+
+# Dock at the dead port
+eval pt.warp_to(pt.arm().get_port().get_dock_position())
+eval ship.dock_at(pt.arm().get_port())
+wait_until pt.visible_ui().has("SpacePortDialogue") 5
+assert pt.state_name() == "LandedState" "docked at the head of the boom"
+assert not pt.arm().get_port().is_open() "nobody runs the port"
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("B E R T H") "the ship's berth menu"
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("REST") "with REST"
+assert not str(pt.screen_text().get("SpacePortDialogue", [])).contains("SHIP") "and nothing of the port's"
+screenshot early_rest_1_berth
+
+# ESC leaves it; the action key brings it back
+press esc
+wait 0.2
+assert not pt.visible_ui().has("SpacePortDialogue") "ESC closes it"
+assert pt._action_message.contains("BERTH") "the prompt says BERTH"
+press action
+wait 0.2
+assert pt.visible_ui().has("SpacePortDialogue") "the action key reopens it"
+
+# REST: last row
+press up
+press enter
+wait 0.3
+wait_until not main.get_node("FadeLayer/FadeRect").visible 10
+assert gs.get_node("/root/Calendar").day == pt.recall("day") + 1 "the day goes up by one"
+assert not gs.cell.is_exhausted() "the cell is full again"
+assert pt.state_name() == "LandedState" "still in the berth"
+screenshot early_rest_2_woke
+quit

@@ -7,7 +7,7 @@ class_name StationPower
 ## every light is out and the comm dish hangs limp on its post. Power coming in while the
 ## player watches wakes it in order: the lights catch one by one outward from the core, and
 ## only then does the dish swing up, find the Sun and ping - and `woken` fires. The dock's
-## lamps are not on this circuit: they run off the core's battery with the arm (DockArm). The emergency alarms at the cuts run on their own (CutAlarm) and stop one
+## lamps are not on this circuit: they run off the core's battery (DockArm). The emergency alarms at the cuts run on their own (CutAlarm) and stop one
 ## by one as each piece goes home.
 
 signal woken  ## A live wake has run to the end: the dish is on the Sun and its ping is well out.
