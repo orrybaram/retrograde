@@ -2,8 +2,9 @@ extends RigidBody2D
 class_name PieceBody
 
 ## The physical body of a ring piece (OrbitalNode): what the ship really bumps into. A
-## piece is very light next to the ship, so a knock sends it tumbling off with barely a
-## jolt to the ship, and it drifts on in zero-g until the day turns and puts it back.
+## piece is light next to the ship, so a knock sends it tumbling off, but a big one takes
+## a felt bite out of the ship's speed; it drifts on in zero-g, scattering what it runs
+## into, until the day turns and puts it back.
 ##
 ## The body is the piece's own child but `top_level`, carrying the piece's collision
 ## polygon with the piece's scale baked in (a rigid body can't be scaled). The piece
@@ -14,11 +15,15 @@ class_name PieceBody
 ## Names no other gameplay class: OrbitalNode, Ship and FlyingState all name this one.
 
 ## Its own physics layer. Untouched, a piece is on this layer only and looks for nothing
-## but SHIP_LAYER (the ship and Freight carry that one too), so a piece that spawns
-## overlapping a neighbour or a station never shoves it - nothing moves until something hits it.
+## but SHIP_LAYER and LOOSE_LAYER, so a piece that spawns overlapping a neighbour or a
+## station never shoves it - nothing moves until something moving hits it.
 const LAYER := 9
 ## Carried by the ship and Freight (on top of layer 1): what an untouched piece answers to.
 const SHIP_LAYER := 10
+## Carried by a knocked piece. An untouched piece has to look for it too: Godot only pushes
+## a body whose mask sees the other one, so without it a resting piece is an immovable
+## wall to a tumbling one instead of being knocked loose in turn.
+const LOOSE_LAYER := 11
 ## Knocked loose, it also takes layer 1 and looks for everything: it bounces off planets
 ## and stations and scatters the pieces it runs into (which are knocked loose in turn).
 const KNOCKED_SPEED := 1.0  # px/s
@@ -75,15 +80,15 @@ static func bit(layer: int) -> int:
 func settle() -> void:
 	knocked = false
 	collision_layer = bit(LAYER)
-	collision_mask = bit(SHIP_LAYER)
+	collision_mask = bit(SHIP_LAYER) | bit(LOOSE_LAYER)
 	linear_damp = 0.0
 	angular_damp = 0.0
 
 ## Knocked loose: it collides with everything now, and slowly settles.
 func knock() -> void:
 	knocked = true
-	collision_layer = 1 | bit(LAYER)
-	collision_mask = 1 | bit(LAYER) | bit(SHIP_LAYER)
+	collision_layer = 1 | bit(LAYER) | bit(LOOSE_LAYER)
+	collision_mask = 1 | bit(LAYER) | bit(SHIP_LAYER) | bit(LOOSE_LAYER)
 	linear_damp = KNOCKED_LINEAR_DAMP
 	angular_damp = KNOCKED_ANGULAR_DAMP
 

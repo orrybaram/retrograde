@@ -124,13 +124,13 @@ func _ready() -> void:
 	_state_machine = sm
 
 
-## Denser salvage than the debris around it, and still a fifteenth of the ship (3.0) at
-## most: 0.05 to 0.2 (a container is held to the 0.2).
+## Denser salvage than the debris around it, and still under a third of the ship (3.0) at
+## most: 0.2 to 0.9 (a container is held to the 0.9).
 func _density() -> float:
-	return 0.001
+	return 0.004
 
 func _mass_range() -> Vector2:
-	return Vector2(0.05, 0.2)
+	return Vector2(0.2, 0.9)
 
 func _load_shape() -> void:
 	# Remove old inline shape nodes (legacy Scrap1-5 scene structure)

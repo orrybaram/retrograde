@@ -6,8 +6,8 @@ class_name OrbitalNode
 ## holds it in place in flight and the Calendar re-places it when the day turns
 ## (OrbitalMotion.place_for_day); the only thing that moves it in between is being hit.
 ##
-## A piece is a real, very light body (PieceBody, a top-level child carrying its collision
-## polygon): the ship knocks it tumbling off and barely feels it, and it drifts on until the
+## A piece is a real, light body (PieceBody, a top-level child carrying its collision
+## polygon): the ship knocks it tumbling off and feels the weight of it, and it drifts on until the
 ## day turns, when it is seated back at its place, still. Untouched it only turns its gentle
 ## idle spin. While its body is live the piece follows it (`_follow_body`); anything else
 ## placing the piece (a spawner, the day's orbit, a warp) re-seats the body there.
@@ -45,7 +45,7 @@ var _tier: int = -1
 
 ## A piece's mass: its collision polygon's area (px², scale included) times `_density()`,
 ## held to `_mass_range()`. Far under the ship's 3.0 (Main.tscn).
-const MASS_FLOOR := 0.02
+const MASS_FLOOR := 0.08
 
 # Bump constants for a node without a body (DerelictShip)
 const DAMAGE_SPEED_THRESHOLD: float = 150.0
@@ -118,7 +118,7 @@ func _density() -> float:
 	return 0.0001
 
 func _mass_range() -> Vector2:
-	return Vector2(MASS_FLOOR, 0.15)
+	return Vector2(MASS_FLOOR, 0.6)
 
 ## Move the CollisionArea's polygons onto a PieceBody and drop the area: the body is the
 ## piece's collision from here on.

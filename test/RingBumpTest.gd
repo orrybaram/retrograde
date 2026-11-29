@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 
-## Ring pieces are real, very light bodies (PieceBody): the ship knocks them tumbling off
-## and barely feels it, and only a very fast hit dents the hull, a little.
+## Ring pieces are real, light bodies (PieceBody): the ship knocks them tumbling off and
+## feels their weight, knocked pieces scatter the ones they hit, and only a very fast hit
+## dents the hull, a little.
 
 var _world: Node2D
 var _ship: Ship
@@ -53,13 +54,13 @@ func test_an_untouched_piece_holds_still() -> void:
 	assert_float(absf(_piece.rotation)).is_greater(0.2)
 
 
-func test_a_moderate_hit_knocks_the_piece_off_and_barely_slows_the_ship() -> void:
+func test_a_moderate_hit_knocks_the_piece_off_and_the_ship_feels_it() -> void:
 	var hull := _ship.hull_strength
 	await _ram(250.0)
 	assert_bool(_piece.body.knocked).is_true()
 	assert_float(_piece.body.linear_velocity.length()).is_greater(100.0)
 	assert_float(_piece.global_position.length()).is_greater(5.0)
-	assert_float(_ship.linear_velocity.x).is_greater(250.0 * 0.9)
+	assert_float(_ship.linear_velocity.x).is_between(250.0 * 0.6, 250.0 * 0.95)
 	assert_float(_ship.hull_strength).is_equal(hull)
 
 
@@ -77,20 +78,20 @@ func test_a_ring_piece_only_hurts_well_past_cruise_speed() -> void:
 	assert_float(FlyingState.knock_damage_scale(_piece.body)).is_less(1.0)
 
 
-func test_even_the_heaviest_scrap_barely_slows_the_ship() -> void:
+func test_the_heaviest_scrap_slows_the_ship_without_stopping_it() -> void:
 	ResourceNodePool.return_instance(_piece)
 	_piece = ResourceNodePool.get_instance("Container", _world)
 	_piece.global_position = Vector2.ZERO
 	_piece.rotation = 0.0
 	_piece._rotation_speed = 0.0
 	await _frames(2)
-	assert_float(_piece.body.mass).is_equal_approx(0.2, 0.001)
+	assert_float(_piece.body.mass).is_equal_approx(0.9, 0.001)
 	var hull := _ship.hull_strength
 	_ship.global_position = Vector2(-80, 0)
 	_ship.linear_velocity = Vector2(250, 0)
 	await _frames(20)
 	assert_bool(_piece.body.knocked).is_true()
-	assert_float(_ship.linear_velocity.x).is_greater(250.0 * 0.9)
+	assert_float(_ship.linear_velocity.x).is_between(250.0 * 0.5, 250.0 * 0.9)
 	assert_float(_ship.hull_strength).is_equal(hull)
 
 
@@ -100,3 +101,30 @@ func test_a_placed_piece_takes_its_body_along() -> void:
 	await _frames(3)
 	assert_vector(_piece.global_position).is_equal(Vector2(400, 400))
 	assert_vector(_piece.body.global_position).is_equal(Vector2(400, 400))
+
+
+func test_a_knocked_piece_knocks_the_piece_it_runs_into() -> void:
+	var other := ResourceNodePool.get_instance("Debris1", _world) as OrbitalNode
+	other.global_position = Vector2(0, 400)
+	other.rotation = 0.0
+	other._rotation_speed = 0.0
+	await _frames(3)
+	_piece.body.knock()
+	_piece.body.linear_velocity = Vector2(0, 300)
+	await _frames(90)
+	assert_bool(other.body.knocked).is_true()
+	assert_float(other.global_position.y).is_greater(405.0)
+	ResourceNodePool.return_instance(other)
+
+
+func test_untouched_pieces_that_overlap_never_shove_each_other() -> void:
+	var other := ResourceNodePool.get_instance("Debris1", _world) as OrbitalNode
+	other.global_position = Vector2(10, 5)
+	other.rotation = 0.0
+	other._rotation_speed = 0.0
+	await _frames(60)
+	assert_bool(_piece.body.knocked).is_false()
+	assert_bool(other.body.knocked).is_false()
+	assert_vector(_piece.global_position).is_equal(Vector2.ZERO)
+	assert_vector(other.global_position).is_equal(Vector2(10, 5))
+	ResourceNodePool.return_instance(other)
