@@ -265,6 +265,29 @@ func test_a_ping_in_flight_spends_the_cell() -> void:
 	assert_float(before - _gs.cell.left).is_between(Cell.PING_COST, Cell.PING_COST + 0.1)
 
 
+## Off the flight states the cell holds, pings included: a sweep while landed is free.
+func test_a_ping_off_the_flight_states_is_free() -> void:
+	var ship := _new_ship()
+	ship.global_position = Vector2(500, 0)
+	await _settle(2)
+	_gs.cell.restore(600.0)
+	# Stand in for a landed state: any state that isn't flight, with sonar allowed
+	var held := ShipState.new()
+	held.name = "HeldForTest"
+	ship.state_machine.add_child(held)
+	held.entity = ship
+	ship.state_machine.current_state = held
+	assert_bool(ship._drains_cell()).is_false()
+	var pings := [0]
+	ship.sonar.pulsed.connect(func(_at: Vector2) -> void: pings[0] += 1)
+	Input.action_press("action")
+	await _settle(6)
+	Input.action_release("action")
+	await _settle(1)
+	assert_int(pings[0]).is_equal(1)
+	assert_float(_gs.cell.left).is_equal(600.0)
+
+
 func test_resting_on_reserve_gives_three_quarters_and_before_empty_a_full_cell() -> void:
 	_gs.cell.set_left(Cell.LENGTH * 0.05)
 	Calendar.end_day()

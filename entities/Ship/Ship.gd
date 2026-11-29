@@ -289,7 +289,10 @@ func _drive_sonar() -> void:
 			if marking:
 				marks = resonance.release(sonar.held())
 			sonar.fire(marks, not marking)
-			_pay_ping()
+			# A ping in free flight costs cell; a Mark tapped into hardware, or a sweep
+			# while landed (the cell holds there), is free
+			if not marking and _drains_cell():
+				_pay_ping()
 
 ## Sonar resonance: `action` pings from anywhere the ship is free to act. It is not tied
 ## to harvesting; a scrap or a seam in the rings is what makes a ping a harvest. The state
