@@ -97,6 +97,24 @@ func test_a_spend_flashes_the_blocks_it_took_and_the_drain_does_not() -> void:
 	assert_float(gauge.flash).is_equal(0.0)
 
 
+## A load or the dev panel sets the cell outright (Cell.jumps): no flash, however far it drops.
+func test_a_jump_never_flashes() -> void:
+	var gauge := _gauge()
+	var cell := Cell.new()
+	cell.restore(1000.0)
+	gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps)
+	cell.restore(200.0)
+	gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps)
+	assert_float(gauge.flash).is_equal(0.0)
+	cell.set_left(50.0)
+	gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps)
+	assert_float(gauge.flash).is_equal(0.0)
+	# ...but a spend after it still does
+	cell.spend(10.0)
+	gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps)
+	assert_float(gauge.flash).is_equal(CellGauge.FLASH_TIME)
+
+
 func test_a_spend_onto_the_reserve_flashes_the_last_of_the_cell() -> void:
 	var gauge := _gauge()
 	gauge.set_cell(0.01, Cell.Level.LOW)

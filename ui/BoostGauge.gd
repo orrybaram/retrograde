@@ -126,7 +126,8 @@ func _process(delta: float) -> void:
 	if ship and is_instance_valid(ship) and not ship.is_locked_to_planet() and not ship.is_landed_on_planet():
 		var thrusting := ship.want_thrust or ship.want_reverse_thrust
 		_burning = ship.drive.is_lit()
-		target = engine_output(thrusting, _burning, ship.boost_power_multiplier)
+		# The cell derates every thrust (Ship.effective_thrust), so the bar tops out at its notch
+		target = engine_output(thrusting, _burning, ship.boost_power_multiplier) * aux_ceiling
 	var rate := ENGINE_RISE if target > engine else ENGINE_FALL
 	engine += (target - engine) * minf(1.0, delta * rate)
 	_flutter = _rng.randf_range(-FLUTTER, FLUTTER) * 0.5 if _burning else 0.0

@@ -284,7 +284,7 @@ func _punch_stores_label() -> void:
 func _update_labels(_item_id: String = "", _new_quantity: int = 0) -> void:
 	if gs == null: return
 	var cell: Cell = gs.cell
-	cell_gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio())
+	cell_gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps)
 	boost_gauge.set_cell(cell.aux_ceiling(),
 			Colors.PRIMARY if cell.level() == Cell.Level.OK else CellGauge.color_for(cell.level()))
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once

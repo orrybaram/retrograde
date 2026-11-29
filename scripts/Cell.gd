@@ -37,6 +37,9 @@ const BAD_SLEEP := 0.75
 const PING_COST := 2.0
 
 ## Seconds of flight left in the cell, before the reserve.
+## Counts the times the cell was set straight to a value (a load, the dev panel), not spent:
+## the gauge reads a change here as a jump, never as a spend to flash.
+var jumps := 0
 var left := LENGTH
 ## Seconds of reserve left (all of it until the cell is empty).
 var reserve := RESERVE
@@ -133,6 +136,7 @@ func empty() -> void:
 
 ## Back to a saved `seconds` left and `reserve_left`, without announcing the level.
 func restore(seconds: float, reserve_left := RESERVE) -> void:
+	jumps += 1
 	left = clampf(seconds, 0.0, LENGTH)
 	reserve = RESERVE if left > 0.0 else clampf(reserve_left, 0.0, RESERVE)
 	_level = level_for(left)
@@ -142,6 +146,7 @@ func restore(seconds: float, reserve_left := RESERVE) -> void:
 ## Straight to `seconds` left, announcing the level if it steps (the dev panel). The reserve
 ## is full again whenever there is cell left.
 func set_left(seconds: float) -> void:
+	jumps += 1
 	left = clampf(seconds, 0.0, LENGTH)
 	if left > 0.0:
 		reserve = RESERVE
