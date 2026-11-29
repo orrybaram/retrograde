@@ -15,13 +15,7 @@ signal ship_respawned()
 ## Emitted when the ship respawns after game over or reset.
 
 signal planets_restored()
-## Emitted when planet orbital angles have been restored from save file.
-
-signal resources_refresh_requested()
-## Emitted when resource nodes should respawn (e.g. docking at a space port or respawning).
-
-signal game_unpaused(pause_duration: float)
-## Emitted when game resumes from pause with the duration paused in seconds.
+## Emitted when a new game or a load has put the world back (the day included).
 
 signal harvest_began(scrap: ScrapNode)
 ## Emitted when the player starts (or resumes) holding the beam on a scrap node.
@@ -86,6 +80,15 @@ signal ship_hull_changed(current: float, max_hull: float)
 signal ship_log_written(entry: Dictionary, cue: bool)
 ## A line was written to the ship's log (GameState.write_log). The HUD says so (LogCue)
 ## unless `cue` is false: a silent line is there for whoever opens the Log.
+
+signal day_started(day: int)
+## A day ended and `day` began (Calendar.end_day: a rest, or a lost clone's relaunch):
+## every orbit has already been placed for it, and a docked or landed ship carried with
+## its dock (Ship.ride_day). A load or a new game restores the count without this.
+
+signal shift_level_changed(level: int)
+## The pilot's shift stepped to ShiftClock.Level `level` in flight (LOW, EMPTY) or back to
+## OK on a refill (GameState). The radio warns on the way down. A load says nothing.
 
 var _harvestable_nodes: Dictionary = {}  # Track ScrapNodes that can be harvested
 var _registered_nodes: Dictionary = {}  # Track registered ScrapNodes and their callables

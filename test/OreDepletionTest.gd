@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 
 ## Tests for ore depletion: harvesting crumbles the rock away, the last hit spends the
-## seam, a spent seam leaves the view and the map, seams refill on play time, and their
-## timers survive a save.
+## seam, a spent seam leaves the view and the map, seams refill as days start (1 day, rich
+## 2), never on play time or a load, and the count survives a save.
 
 const SAVE_FILE := "user://ore_test_save.cfg"
 
@@ -12,10 +12,11 @@ var _gs: GameState
 func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	add_child(_gs)
-	_gs.set_process(false)  # tests drive the regrow clock themselves
+	Calendar.restore(Calendar.FIRST_DAY)
 
 
 func after_test() -> void:
+	Calendar.restore(Calendar.FIRST_DAY)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 
 
@@ -50,7 +51,7 @@ func test_spending_breaks_the_seam_up_and_starts_its_timer() -> void:
 
 	ore.spend()
 	assert_bool(ore.is_spent()).is_true()
-	assert_float(ore.regrow_left()).is_equal(OreDeposit.REGROW_TIME)
+	assert_int(ore.regrow_left()).is_equal(OreDeposit.REGROW_DAYS)
 	assert_bool(marker.is_minimap_visible()).is_false()
 	# The last rock crumbles over CRUMBLE_TIME...
 	assert_bool(ore.visible).is_true()
@@ -99,8 +100,9 @@ func test_a_seam_spent_before_it_surfaces_is_never_shown() -> void:
 func test_rich_seams_take_longer_to_refill() -> void:
 	var ore := _ore(true)
 	ore.spend()
-	assert_float(ore.regrow_left()).is_equal(OreDeposit.RICH_REGROW_TIME)
-	assert_float(OreDeposit.RICH_REGROW_TIME).is_greater(OreDeposit.REGROW_TIME)
+	assert_int(ore.regrow_left()).is_equal(OreDeposit.RICH_REGROW_DAYS)
+	assert_int(OreDeposit.REGROW_DAYS).is_equal(1)
+	assert_int(OreDeposit.RICH_REGROW_DAYS).is_equal(2)
 
 
 func test_only_the_last_hit_spends_the_seam() -> void:
@@ -131,13 +133,49 @@ func test_spent_seams_refuse_the_key() -> void:
 	assert_object(ore.timing).is_null()
 
 
-func test_seams_refill_after_their_time() -> void:
+func test_a_seam_is_back_the_next_day() -> void:
 	var ore := _ore()
 	ore.spend()
-	_gs.tick_ore_regrowth(OreDeposit.REGROW_TIME - 1.0)
+	Calendar.end_day()
+	assert_bool(ore.is_spent()).is_false()
+	assert_dict(_gs.spent_ore).is_empty()
+
+
+func test_a_rich_seam_is_back_after_two_days() -> void:
+	var ore := _ore(true)
+	ore.spend()
+	Calendar.end_day()
 	assert_bool(ore.is_spent()).is_true()
-	assert_float(ore.regrow_left()).is_equal_approx(1.0, 0.001)
-	_gs.tick_ore_regrowth(1.0)
+	assert_int(ore.regrow_left()).is_equal(1)
+	Calendar.end_day()
+	assert_bool(ore.is_spent()).is_false()
+
+
+func test_play_time_never_regrows_a_seam() -> void:
+	var ore := _ore()
+	ore.spend()
+	_gs._process(10000.0)
+	for i in 10:
+		await get_tree().process_frame
+	assert_bool(ore.is_spent()).is_true()
+
+
+func test_a_load_restoring_the_day_regrows_nothing() -> void:
+	var ore := _ore(true)
+	ore.spend()
+	Calendar.restore(Calendar.day + 5)
+	assert_int(ore.regrow_left()).is_equal(OreDeposit.RICH_REGROW_DAYS)
+	Calendar.reset()
+	assert_bool(ore.is_spent()).is_true()
+
+
+func test_seams_refill_after_their_days() -> void:
+	var ore := _ore(true)
+	ore.spend()
+	_gs.tick_ore_regrowth(OreDeposit.RICH_REGROW_DAYS - 1)
+	assert_bool(ore.is_spent()).is_true()
+	assert_int(ore.regrow_left()).is_equal(1)
+	_gs.tick_ore_regrowth()
 	assert_bool(ore.is_spent()).is_false()
 	assert_dict(_gs.spent_ore).is_empty()
 	# Refilled rock is a full set of hits again
@@ -152,7 +190,7 @@ func test_refilling_shows_fresh_rock_surfacing_again() -> void:
 	ore.spend()
 	ore._process(2.0)
 	assert_bool(ore.visible).is_false()
-	_gs.tick_ore_regrowth(OreDeposit.REGROW_TIME)
+	_gs.tick_ore_regrowth(OreDeposit.REGROW_DAYS)
 	ore._process(0.1)
 	assert_float(ore._reveal_time).is_equal_approx(0.1, 0.001)
 	assert_float(ore.remaining()).is_equal(1.0)
@@ -170,14 +208,39 @@ func test_regrow_timers_round_trip_through_the_save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 5)
 	cfg.save(SAVE_FILE)
-	Save.save_ore_regrowth({"Veld/Rook#0": 123.5, "Sun/Crom#1": 7.0}, SAVE_FILE)
+	Save.save_ore_regrowth({"Veld/Rook#0": 2, "Sun/Crom#1": 1}, SAVE_FILE)
 	var loaded := Save.load_ore_regrowth(SAVE_FILE)
-	assert_dict(loaded).is_equal({"Veld/Rook#0": 123.5, "Sun/Crom#1": 7.0})
+	assert_dict(loaded).is_equal({"Veld/Rook#0": 2, "Sun/Crom#1": 1})
 	cfg.load(SAVE_FILE)
 	assert_int(cfg.get_value("stats", "stores")).is_equal(5)
 
 
+func test_a_full_save_keeps_the_days_left() -> void:
+	var ore := _ore(true)
+	ore.spend()
+	Save.save(_gs, null, SAVE_FILE)
+	var gs := auto_free(GameState.new()) as GameState
+	gs.spent_ore = Save.load_ore_regrowth(SAVE_FILE)
+	assert_int(gs.ore_regrow_left(ore.ore_id())).is_equal(OreDeposit.RICH_REGROW_DAYS)
+
+
+func test_a_save_from_before_days_loads_its_spent_seams_as_one_day() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("stats", "stores", 5)
+	cfg.set_value("ore", "regrow", {"Veld/Rook#0": 312.5, "Sun/Crom#1": 0.0})
+	cfg.save(SAVE_FILE)
+	var loaded := Save.load_ore_regrowth(SAVE_FILE)
+	assert_dict(loaded).is_equal({"Veld/Rook#0": 1})
+	# The next write carries days, and the seconds go
+	Save.save_ore_regrowth(loaded, SAVE_FILE)
+	var written := ConfigFile.new()
+	written.load(SAVE_FILE)
+	assert_bool(written.has_section_key("ore", "regrow")).is_false()
+	assert_int(written.get_value("stats", "stores")).is_equal(5)
+	assert_dict(Save.load_ore_regrowth(SAVE_FILE)).is_equal({"Veld/Rook#0": 1})
+
+
 func test_regrow_save_needs_an_existing_save() -> void:
-	Save.save_ore_regrowth({"Crom#0": 1.0}, SAVE_FILE)
+	Save.save_ore_regrowth({"Crom#0": 1}, SAVE_FILE)
 	assert_bool(FileAccess.file_exists(SAVE_FILE)).is_false()
 	assert_dict(Save.load_ore_regrowth(SAVE_FILE)).is_empty()

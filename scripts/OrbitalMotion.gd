@@ -1,41 +1,45 @@
 extends Node
 class_name OrbitalMotion
 
-## Composable node that handles orbital mechanics for its parent.
+## Composable node that puts its parent on an orbit around another body, one day at a time.
 ## Add as a child to any Node2D/RigidBody2D to make it orbit around another body.
+##
+## Nothing moves in flight. A body's angle is a pure function of the day (Calendar.day):
+## `initial_angle + TAU * day / period_days`, the other way round for a retrograde orbit.
+## The body is placed once when the orbit starts and again whenever the Calendar turns the
+## day (Calendar.place_bodies calls `place_for_day` on every orbit in Calendar.ORBIT_GROUP),
+## so any day's layout, past or future, can be read off exactly with `position_on`.
 ##
 ## Usage modes:
 ## 1. Auto-detection: Add as child, it finds parent's parent as orbital body
 ## 2. Manual setup: Call initialize(body) with orbital parameters
 ## 3. Spawner workflow: Set orbital params, then call initialize(body)
 
-signal orbit_updated(angle: float, position: Vector2, velocity: Vector2)
-
 enum PositionMode {
-	LOCAL,  ## Update parent.position (relative to orbital body, when parent is child of orbital body)
-	GLOBAL  ## Update parent.global_position (when parent is NOT a child of orbital body)
+	LOCAL,  ## Set parent.position (relative to orbital body, when parent is child of orbital body)
+	GLOBAL  ## Set parent.global_position (when parent is NOT a child of orbital body)
 }
 
 # Orbital parameters (exported for editor configuration)
 @export var orbital_distance: float = 500.0  ## Distance from orbital center
-@export_range(0, 100) var orbital_speed: float = 5.0  ## Speed scale (0 = static, 100 = fastest)
-@export var initial_angle: float = 0.0  ## Starting angle in radians
+## Whole days for one lap. 0 holds the body at `initial_angle` every day.
+@export var period_days: int = 0
+## Laps the other way: the angle falls by TAU / period_days a day instead of rising.
+@export var retrograde: bool = false
+@export var initial_angle: float = 0.0  ## Angle on day 0, in radians
 @export var eccentricity: float = 0.0  ## 0.0 for circular, >0.0 for elliptical (0.0-0.99)
-@export var enable_orbiting: bool = true  ## Toggle orbital motion on/off
-@export var speed_scale: float = 0.01  ## Multiplier to convert speed (0-100) to radians/sec
-@export var position_mode: PositionMode = PositionMode.LOCAL  ## How to update position
-@export var update_velocity: bool = true  ## Whether to update linear_velocity for RigidBody2D
+@export var enable_orbiting: bool = true  ## Off, the orbit never places its parent
+@export var position_mode: PositionMode = PositionMode.LOCAL  ## How to set position
 @export var auto_initialize: bool = true  ## Auto-init in _ready using parent's parent
 
 # Runtime state
 var orbital_body: Node2D = null  ## The body we orbit around
-var orbital_angle: float = 0.0
-var orbital_start_time: float = 0.0
+var orbital_angle: float = 0.0  ## The angle the parent was last placed at
 var initialized: bool = false  ## Public for spawner access
 ## Phase lock. With this set, the orbit takes its angle from another orbit around the
-## same body instead of running on its own clock, so the two always read out along one
-## line from that body. The radius stays this orbit's own: a locked orbit rides inside
-## or outside the one it follows, never beside it.
+## same body instead of its own, so it shares that orbit's period and phase and the two
+## always read out along one line from that body. The radius stays this orbit's own: a
+## locked orbit rides inside or outside the one it follows, never beside it.
 var angle_source: OrbitalMotion = null
 
 
@@ -43,49 +47,106 @@ var angle_source: OrbitalMotion = null
 func get_orbital_parent() -> Node2D:
 	return get_parent() as Node2D
 
-## Convert orbital speed from 0-100 scale to radians per second
-func get_speed_radians_per_second() -> float:
-	return (orbital_speed / 100.0) * speed_scale
-
 func is_phase_locked() -> bool:
 	return angle_source != null and is_instance_valid(angle_source)
 
-## The angle right now. Time-based either way, so it never drifts and never depends on
-## which orbit happened to update first this frame.
-func angle_now() -> float:
+## The period actually being run: a locked orbit runs its source's.
+func effective_period() -> int:
+	return angle_source.effective_period() if is_phase_locked() else period_days
+
+## The angle on `day`. Only the day within the lap counts, so a body is exactly back at its
+## day-0 angle every `period_days` days, however far the count has run.
+func angle_on(day: int) -> float:
 	if is_phase_locked():
-		return angle_source.angle_now()
-	var elapsed = Time.get_ticks_msec() / 1000.0 - orbital_start_time
-	return fmod(initial_angle + get_speed_radians_per_second() * elapsed, TAU)
+		return angle_source.angle_on(day)
+	if period_days <= 0:
+		return fposmod(initial_angle, TAU)
+	var lap := float(posmod(day, period_days)) / float(period_days)
+	var turned := TAU * lap * (-1.0 if retrograde else 1.0)
+	return fposmod(initial_angle + turned, TAU)
 
-## Radians per second actually being swept, which a locked orbit borrows as well: the
-## pair has to turn together or the line between them bends.
-func angular_rate() -> float:
-	return angle_source.angular_rate() if is_phase_locked() else get_speed_radians_per_second()
+## Offset from the orbital body at `angle` (focus at the body for an ellipse).
+func offset_at(angle: float) -> Vector2:
+	var r := orbital_distance
+	if eccentricity != 0.0:
+		var e := clampf(eccentricity, 0.0, 0.99)
+		r = orbital_distance * (1.0 - e * e) / (1.0 + e * cos(angle))
+	return Vector2(cos(angle), sin(angle)) * r
 
-## Initialize orbital motion. Call this after setting orbital parameters.
+## Offset from the orbital body on `day`.
+func offset_on(day: int) -> Vector2:
+	return offset_at(angle_on(day))
+
+## Where the parent sits (global) on `day`, without moving anything. The orbital body's own
+## position on that day is worked out the same way, so the answer never depends on which
+## orbit was placed first.
+func position_on(day: int) -> Vector2:
+	var parent := get_orbital_parent()
+	if not enable_orbiting or not initialized or not orbital_body \
+			or not is_instance_valid(orbital_body):
+		return parent.global_position if parent else Vector2.ZERO
+	var anchor := OrbitalMotion.body_position_on(orbital_body, day)
+	var offset := offset_on(day)
+	if position_mode == PositionMode.LOCAL:
+		offset = orbital_body.global_transform.basis_xform(offset)
+	return anchor + offset
+
+## Where `body` sits (global) on `day`: off its own orbit when it has one, else where it is.
+static func body_position_on(body: Node2D, day: int) -> Vector2:
+	var motion = body.get("_orbital_motion")
+	if motion is OrbitalMotion:
+		return (motion as OrbitalMotion).position_on(day)
+	return body.global_position
+
+## Put the parent where `day` says. The only thing that moves an orbiting body.
+func place_for_day(day: int) -> void:
+	if not enable_orbiting or not initialized or not orbital_body:
+		return
+	if not is_instance_valid(orbital_body):
+		return
+	var parent := get_orbital_parent()
+	if not parent:
+		return
+	orbital_angle = angle_on(day)
+	match position_mode:
+		PositionMode.LOCAL:
+			parent.position = offset_at(orbital_angle)
+		PositionMode.GLOBAL:
+			parent.global_position = position_on(day)
+	# Bodies hold still all day: nothing left over from a nudge carries them off
+	if parent is RigidBody2D:
+		(parent as RigidBody2D).linear_velocity = Vector2.ZERO
+
+## Initialize orbital motion and place the parent for today. Call after setting parameters.
 ## @param body The body to orbit around. If null, uses previously set orbital_body.
-## @param start_angle Optional starting angle (uses initial_angle if not provided)
+## @param start_angle Optional day-0 angle (uses initial_angle if not provided)
 func initialize(body: Node2D = null, start_angle: float = NAN) -> void:
 	if body:
 		orbital_body = body
 	if not is_nan(start_angle):
 		initial_angle = start_angle
-	orbital_angle = initial_angle
-	orbital_start_time = Time.get_ticks_msec() / 1000.0
+	orbital_angle = angle_on(Calendar.day)
 	initialized = true
+	_hold_body()
+	place_for_day(Calendar.day)
 
-## Configure all orbital parameters at once (useful for spawners)
-func configure(distance: float, speed: float, angle: float, ecc: float = 0.0) -> void:
-	orbital_distance = distance
-	orbital_speed = speed
-	initial_angle = angle
-	eccentricity = ecc
+## An orbiting rigid body is frozen (static): only `place_for_day` moves it. While orbits
+## ran every frame they put back whatever the physics had shoved, so nothing showed; held
+## still all day, a body the solver can move drifts off - SR-7, pushed out of its own dock
+## arm's boom collision, slid away from the pad and the Cradle at ~80 px/s. A body that
+## doesn't orbit (the Sun) is held too: it parents every planet, so a ram that set it
+## drifting would carry the whole system off.
+func _hold_body() -> void:
+	var body := get_orbital_parent() as RigidBody2D
+	if body == null:
+		return
+	body.freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
+	body.freeze = true
+
+func _enter_tree() -> void:
+	add_to_group(Calendar.ORBIT_GROUP)
 
 func _ready() -> void:
-	# Connect to unpause signal to adjust orbital start time
-	EventBus.game_unpaused.connect(_on_game_unpaused)
-
 	if not auto_initialize:
 		return
 
@@ -97,124 +158,12 @@ func _ready() -> void:
 			orbital_body = grandparent as Node2D
 			initialize()
 
-func _physics_process(_delta: float) -> void:
-	# Only auto-update if orbiting is enabled
-	# ResourceNode manages its own update timing for performance
-	if enable_orbiting:
-		update_orbit()
-
-## Core orbital update - call this manually if you want more control over timing
-func update_orbit() -> void:
-	if not enable_orbiting or not initialized or not orbital_body:
-		return
-	
-	if not is_instance_valid(orbital_body):
-		return
-	
-	var parent = get_orbital_parent()
-	if not parent:
-		return
-	
-	# Calculate time-based orbital angle (deterministic)
-	var speed_rad_per_sec = angular_rate()
-	orbital_angle = angle_now()
-	
-	# Calculate orbital offset
-	var orbital_offset = calculate_orbital_offset()
-	
-	# Calculate orbital velocity
-	var orbital_velocity = calculate_orbital_velocity(speed_rad_per_sec)
-	
-	# Update parent's position based on mode
-	match position_mode:
-		PositionMode.LOCAL:
-			parent.position = orbital_offset
-		PositionMode.GLOBAL:
-			parent.global_position = orbital_body.global_position + orbital_offset
-	
-	# If parent is RigidBody2D and velocity updates enabled, set velocity
-	if update_velocity and parent is RigidBody2D:
-		var rigid_parent = parent as RigidBody2D
-		# Add orbital body's velocity for nested orbits (moons inherit planet velocity)
-		if orbital_body is RigidBody2D:
-			rigid_parent.linear_velocity = (orbital_body as RigidBody2D).linear_velocity + orbital_velocity
-		else:
-			rigid_parent.linear_velocity = orbital_velocity
-	
-	# Emit signal for any listeners
-	orbit_updated.emit(orbital_angle, orbital_offset, orbital_velocity)
-
-## Calculate the orbital offset vector based on current angle
-func calculate_orbital_offset() -> Vector2:
-	if eccentricity == 0.0:
-		# Circular orbit
-		return Vector2(cos(orbital_angle), sin(orbital_angle)) * orbital_distance
-	else:
-		# Elliptical orbit using true elliptical formula with focus at center
-		var a = orbital_distance  # semi-major axis
-		var e = clamp(eccentricity, 0.0, 0.99)
-		var r = a * (1.0 - e * e) / (1.0 + e * cos(orbital_angle))
-		return Vector2(cos(orbital_angle), sin(orbital_angle)) * r
-
-## Calculate the orbital velocity vector based on current angle
-func calculate_orbital_velocity(speed_rad_per_sec: float = -1.0) -> Vector2:
-	if speed_rad_per_sec < 0:
-		speed_rad_per_sec = angular_rate()
-	
-	var velocity_magnitude: float
-	
-	if eccentricity == 0.0:
-		# Circular orbit: constant speed
-		velocity_magnitude = speed_rad_per_sec * orbital_distance
-	else:
-		# Elliptical orbit: velocity varies with distance (vis-viva equation)
-		var a = orbital_distance
-		var e = clamp(eccentricity, 0.0, 0.99)
-		var r = a * (1.0 - e * e) / (1.0 + e * cos(orbital_angle))
-		velocity_magnitude = speed_rad_per_sec * r
-	
-	# Velocity is tangential (perpendicular to radius vector)
-	return Vector2(-sin(orbital_angle), cos(orbital_angle)) * velocity_magnitude
-
 ## Get current orbital distance (accounts for eccentricity)
 func get_current_distance() -> float:
-	if eccentricity == 0.0:
-		return orbital_distance
-	else:
-		var a = orbital_distance
-		var e = clamp(eccentricity, 0.0, 0.99)
-		return a * (1.0 - e * e) / (1.0 + e * cos(orbital_angle))
+	return offset_at(orbital_angle).length()
 
 ## Get the global position where this orbit is centered
 func get_orbital_center_global() -> Vector2:
 	if orbital_body and is_instance_valid(orbital_body):
 		return orbital_body.global_position
 	return Vector2.ZERO
-
-## Compute the predicted global position at the current time without side effects.
-## Useful for minimap or other systems that need the position without updating state.
-func get_predicted_global_position() -> Vector2:
-	if not initialized or not orbital_body or not is_instance_valid(orbital_body):
-		return Vector2.ZERO
-	var angle = angle_now()
-	var offset: Vector2
-	if eccentricity == 0.0:
-		offset = Vector2(cos(angle), sin(angle)) * orbital_distance
-	else:
-		var a = orbital_distance
-		var e = clamp(eccentricity, 0.0, 0.99)
-		var r = a * (1.0 - e * e) / (1.0 + e * cos(angle))
-		offset = Vector2(cos(angle), sin(angle)) * r
-	return orbital_body.global_position + offset
-
-## Get full orbital velocity including parent body's velocity
-func get_full_velocity() -> Vector2:
-	var velocity = calculate_orbital_velocity()
-	if orbital_body and is_instance_valid(orbital_body) and orbital_body is RigidBody2D:
-		velocity += (orbital_body as RigidBody2D).linear_velocity
-	return velocity
-
-## Adjust orbital start time when game unpauses to prevent position jumps
-func _on_game_unpaused(pause_duration: float) -> void:
-	orbital_start_time += pause_duration
-

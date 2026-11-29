@@ -164,7 +164,7 @@ func ensure_cargo_bay() -> void:
 		piece.lodge_in(planet, offset)
 		piece.bury_in(planet, Components.pull_threshold(component))
 	elif piece.lodged:
-		piece.lodge_in(planet, piece.lodged_offset, piece.lodged_spin)
+		piece.lodge_in(planet, piece.lodged_offset)
 		if piece.is_buried():
 			piece.bury_in(planet, Components.pull_threshold(component))
 

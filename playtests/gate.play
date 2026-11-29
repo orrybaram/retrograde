@@ -73,7 +73,7 @@ press action
 wait_until pt.visible_ui().has("GateTerminal") 2
 
 # TRANSIT then DEPART once the Module is online; a Gate gives no fuel
-assert pt.node("gate_terminal")._menu_items.size() == 2 "a powered Gate offers transit and the door"
+assert pt.node("gate_terminal")._menu_items.size() == 3 "a powered Gate offers transit, the door and rest"
 press down
 press enter
 wait_until pt.visible_ui().is_empty() 2

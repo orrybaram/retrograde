@@ -54,6 +54,8 @@ extends Node
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.caption(text) (on-screen caption for recorded videos),
+##       pt.snapshot_bodies() (every planet, moon, station, port, Gate, resource node and encounter
+##       contact's position), pt.bodies_moved_since(snap) ({count, kinds, moved, missing, sample}),
 ##       pt.engine_errors() (every engine or script ERROR since the driver started, as text: a
 ##       scenario can assert it is empty, so an error fails the run instead of only printing))
 ## and this node as `self`, so get_tree() etc. also work.
@@ -148,9 +150,10 @@ func _ready() -> void:
 	else:
 		_run_file.call_deferred(target)
 
-## Frame pacing for recordings: Movie Maker renders as fast as it can, but orbits run on
-## the wall clock, so a recording would drift from how the game actually plays. With
-## --playtest-fps=<n> each frame is held back to real time.
+## Frame pacing for recordings: Movie Maker renders as fast as it can, but docking
+## animations, cooldowns, blinks and the deep-space encounter rings run on the wall clock
+## (orbits don't: they move only when the day turns), so a recording would drift from how
+## the game actually plays. With --playtest-fps=<n> each frame is held back to real time.
 var _pace_usec := 0
 var _frame_usec := 0
 
@@ -517,9 +520,11 @@ func _seek_kind(kind: String, hops: int, reply: Dictionary) -> void:
 				warp_to(found.global_position + Vector2(120, 0))
 				# Long enough for the field to reconcile (it checks every 0.25s) and
 				# release whatever the move dropped out of the window, so the caller
-				# isn't handed a node that is about to go back to the pool.
-				for _s in 30:
-					await get_tree().process_frame
+				# isn't handed a node that is about to go back to the pool - and for every
+				# node marked far before the warp to have looked again and shown
+				# (OrbitalNode.DISTANT_UPDATE_INTERVAL).
+				for _s in OrbitalNode.DISTANT_UPDATE_INTERVAL + 2:
+					await get_tree().physics_frame
 				if not is_instance_valid(found) or _deep_count(kind) == 0:
 					continue
 				reply["at"] = [found.global_position.x, found.global_position.y]
@@ -535,7 +540,8 @@ func _stage_harvest(dist: float, trophy: bool, plain: bool, want_kind: String, r
 	var scrap: ScrapNode = null
 	var best := INF
 	for n in get_tree().get_nodes_in_group("resource_nodes"):
-		if n is ScrapNode and n.is_visible_in_tree() and not n._is_depleted and n.amount > 0:
+		# Live: out in the world, not parked in the pool (a far node is hidden, so not `visible`)
+		if n is ScrapNode and n.get_parent() != ResourceNodePool and not n._is_depleted and n.amount > 0:
 			if want_kind != "" and (n as ScrapNode).kind != want_kind:
 				continue
 			var d := ship.global_position.distance_squared_to(n.global_position)
@@ -558,13 +564,13 @@ func _stage_harvest(dist: float, trophy: bool, plain: bool, want_kind: String, r
 		scrap.health_component.reset()
 	if ship.state_machine.get_current_state_name() != "FlyingState":
 		ship.state_machine.change_state("FlyingState")
-	# Distant nodes only update their orbit every 60 frames; mark it in range so it
-	# ticks every frame, then hold the pose until the cone's area_entered fires.
+	# A node out of range only looks for the ship every 60 frames; mark it in range so its
+	# collision is live at once, then hold the pose until the cone's area_entered fires.
 	scrap._cached_in_range = true
 	for i in 120:
 		if i > 3 and scrap._state_machine.get_current_state_name() == "ScrapInRangeState":
 			break
-		var vel := scrap.get_orbital_velocity()
+		var vel := scrap.get_orbital_velocity()  # a derelict's drift; zero for ring scrap
 		var approach := vel.normalized() if vel.length() > 1.0 else Vector2.RIGHT
 		var pos := scrap.global_position - approach * dist
 		var xform := Transform2D(approach.angle(), pos)
@@ -769,6 +775,47 @@ func remember(key: String, value: Variant) -> Variant:
 
 func recall(key: String, fallback: Variant = null) -> Variant:
 	return notes.get(key, fallback)
+
+## Where every fixed thing in the world is right now, `kind:id -> global_position`: planets,
+## moons, stations, ports, Gates, resource nodes (ring and deep space) and the encounter
+## field's contacts. Compare a later world with bodies_moved_since.
+func snapshot_bodies() -> Dictionary:
+	var out := {}
+	for p in get_tree().get_nodes_in_group("planets"):
+		var parent := (p as Node).get_parent() as Planet
+		var moon := parent != null and parent.planet_type != Planet.PlanetType.SUN
+		out["%s:%d" % ["moon" if moon else "planet", p.get_instance_id()]] = (p as Node2D).global_position
+	for group in ["space_stations", "space_ports", "gates", "resource_nodes"]:
+		for n in get_tree().get_nodes_in_group(group):
+			if n is Node2D:
+				out["%s:%d" % [group, n.get_instance_id()]] = (n as Node2D).global_position
+	var field := EncounterField.get_instance(get_tree())
+	if field:
+		for c in field.contacts_in_range(Vector2.ZERO, INF):
+			out["contact:%d" % c.get_instance_id()] = c.position()
+	return out
+
+## How a snapshot_bodies() has held up: `count` bodies in it, `kinds` (count per kind),
+## `moved` (now more than 0.01 px from where they were), `missing` (gone from the world) and
+## a few of the offenders' keys in `sample`.
+func bodies_moved_since(snap: Dictionary) -> Dictionary:
+	var now := snapshot_bodies()
+	var kinds := {}
+	var moved := 0
+	var missing := 0
+	var sample: Array[String] = []
+	for key: String in snap:
+		var kind := key.get_slice(":", 0)
+		kinds[kind] = int(kinds.get(kind, 0)) + 1
+		if not now.has(key):
+			missing += 1
+		elif (now[key] as Vector2).distance_to(snap[key]) > 0.01:
+			moved += 1
+		else:
+			continue
+		if sample.size() < 8:
+			sample.append(key)
+	return {"count": snap.size(), "kinds": kinds, "moved": moved, "missing": missing, "sample": sample}
 
 func warp_to(pos: Vector2) -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
@@ -1003,6 +1050,71 @@ func clear_around(keep: Node2D, radius := 500.0) -> int:
 				ResourceNodePool.return_instance(o)
 				cleared += 1
 	return cleared
+
+## The live nodes of `planet_name`'s debris ring (OrbitalRingSpawner).
+func ring_nodes(planet_name: String) -> Array:
+	var p := planet(planet_name)
+	if not p:
+		return []
+	for child in p.get_children():
+		if child is OrbitalRingSpawner:
+			return (child as OrbitalRingSpawner).nodes()
+	return []
+
+## Where every node of a ring is now, `instance id -> global_position` (see ring_moved).
+func ring_snapshot(planet_name: String) -> Dictionary:
+	var out := {}
+	for n in ring_nodes(planet_name):
+		out[n.get_instance_id()] = (n as Node2D).global_position
+	return out
+
+## How many of a ring_snapshot's nodes are now more than `px` from where they were.
+func ring_moved(planet_name: String, snap: Dictionary, px := 1.0) -> int:
+	var moved := 0
+	for n in ring_nodes(planet_name):
+		var id: int = n.get_instance_id()
+		if snap.has(id) and (n as Node2D).global_position.distance_to(snap[id]) > px:
+			moved += 1
+	return moved
+
+## The ring node nearest the point `dist` px from the planet's centre at `angle_deg`.
+func ring_node_at(planet_name: String, dist: float, angle_deg: float) -> OrbitalNode:
+	var p := planet(planet_name)
+	if not p:
+		return null
+	var at := p.global_position + Vector2.from_angle(deg_to_rad(angle_deg)) * dist
+	var best: OrbitalNode = null
+	for n in ring_nodes(planet_name):
+		if best == null or (n as Node2D).global_position.distance_to(at) < best.global_position.distance_to(at):
+			best = n
+	return best
+
+## The middle of a ring piece's collision outline (its origin can sit off the shape).
+func piece_centre(node: OrbitalNode) -> Vector2:
+	if not node:
+		return Vector2.ZERO
+	var sum := Vector2.ZERO
+	var count := 0
+	for pair in node._body_shapes:
+		var xform := node.global_transform * (pair[1] as Transform2D)
+		for point in (pair[0] as CollisionPolygon2D).polygon:
+			sum += xform * point
+			count += 1
+	return sum / count if count > 0 else node.global_position
+
+## Put the flying ship `dist` px short of `target` (a point), nose on it, closing at
+## `speed` px/s, coming from `from_dir` (a unit vector from the target back to the ship).
+func stage_ram(target: Vector2, dist: float, speed: float, from_dir := Vector2.LEFT) -> void:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if not ship:
+		return
+	var dir := -from_dir.normalized()
+	var start := target - dir * dist
+	var rid := ship.get_rid()
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(dir.angle(), start))
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, dir * speed)
+	ship.global_transform = Transform2D(dir.angle(), start)
+	ship.linear_velocity = dir * speed
 
 func stage_freight(gap := 6.0) -> Freight:
 	var ship := get_tree().get_first_node_in_group("ship") as Ship

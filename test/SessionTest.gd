@@ -58,7 +58,9 @@ func before_test() -> void:
 	# Kept out of the tree: a GameState there would let the dock autosave to the real save.
 	_gs = auto_free(GameState.new()) as GameState
 	_listen(EventBus.planets_restored, "planets_restored")
-	_listen(EventBus.resources_refresh_requested, "world_refreshed")
+	var on_day := func(_day: int) -> void: _events.append("day_started")
+	EventBus.day_started.connect(on_day)
+	_connections.append([EventBus.day_started, on_day])
 	_listen(EventBus.ship_respawned, "ship_respawned")
 
 func after_test() -> void:
@@ -69,6 +71,7 @@ func after_test() -> void:
 	get_tree().paused = false
 	Freight.clear_all(get_tree())
 	DerelictShip.clear_all(get_tree())
+	Calendar.restore(Calendar.FIRST_DAY)
 	Gem.clear_all()
 	InventoryManager.clear_inventory()
 	NavSystem.track_home()
@@ -147,7 +150,33 @@ func test_a_relaunch_restores_the_world_then_announces_the_respawn_then_saves() 
 	var session := _session()
 	await session.run(session.relaunch())
 	assert_array(_events).contains_exactly(
-		["cover", "world_refreshed", "uncover", "live", "ship_respawned", "save"])
+		["cover", "day_started", "uncover", "live", "ship_respawned", "save"])
+
+## Losing the clone ends the day: the next one wakes on the day after, once, and the save
+## written after the respawn holds it.
+func test_a_relaunch_comes_up_on_the_next_day() -> void:
+	_berth()
+	Calendar.restore(6)
+	_destroy()
+	_events.clear()
+	var session := _session()
+	await session.run(session.relaunch())
+	assert_int(Calendar.day).is_equal(7)
+	assert_int(_events.count("day_started")).is_equal(1)
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
+	assert_int(Save.load_day(SAVE_PATH)).is_equal(7)
+
+## A load puts the day back without starting one: nothing that ticks per day runs.
+func test_a_resume_starts_no_day() -> void:
+	_berth()
+	Calendar.restore(12)
+	_save_and_forget()
+	_events.clear()
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_int(Calendar.day).is_equal(12)
+	assert_array(_events).not_contains(["day_started"])
 
 func test_a_relaunch_keeps_the_world_it_came_back_to() -> void:
 	# planets_restored rebuilds every ring and encounter: a relaunch never asks for that
@@ -301,6 +330,136 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	assert_float(cfg.get_value("stats", "fuel")).is_equal(_ship.drive.max_fuel * 0.5)
 	assert_int(cfg.get_value("cargo", "gem")).is_equal(2)
 	assert_array(Array(cfg.get_value("gates", "identified"))).contains_exactly(["Veld"])
+
+func test_a_resume_brings_the_day_back() -> void:
+	_berth()
+	Calendar.restore(23)
+	_save_and_forget()
+	Calendar.restore(Calendar.FIRST_DAY)
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_int(Calendar.day).is_equal(23)
+	Calendar.restore(Calendar.FIRST_DAY)
+
+## A save from before days kept each planet's angle and the encounter rings' turn instead
+## of a day: it loads cleanly, on day one.
+func test_a_save_from_before_days_resumes_on_day_one() -> void:
+	_berth()
+	Calendar.restore(9)
+	_save_and_forget()
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
+	cfg.erase_section("calendar")
+	cfg.set_value("planets", "Veld", 2.4)
+	cfg.set_value("planets", "Veld/Rook", 0.7)
+	cfg.save(SAVE_PATH)
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
+	assert_array(_events).contains_exactly(
+		["cover", "planets_restored", "uncover", "live", "ship_respawned", "save"])
+
+## A real save written before days (main at 19c6b6b): per-planet angles under [planets], the
+## encounter rings' `elapsed` clock, no [calendar] and no shift. Resumed into the real home
+## system it comes up on day one with a full shift, every orbit where day one puts it, and
+## nothing logged as an error on the way.
+const PRE_DAYS_SAVE := "res://test/fixtures/pre_days_save.cfg"
+const HOME_SYSTEM := "res://scenes/HomeSystem.tscn"
+
+## Every error and warning logged while it is installed.
+class ErrorCollector extends Logger:
+	var errors: Array[String] = []
+	var _lock := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		_lock.lock()
+		errors.append("%d %s:%d %s: %s %s" % [error_type, file, line, function, code, rationale])
+		_lock.unlock()
+
+func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() -> void:
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(PRE_DAYS_SAVE)).is_equal(OK)
+	assert_bool(cfg.has_section("planets")).is_true()
+	assert_bool(cfg.has_section_key("encounters", "elapsed")).is_true()
+	assert_bool(cfg.has_section(Save.CALENDAR_SECTION)).is_false()
+	assert_bool(cfg.has_section(Save.SHIFT_SECTION)).is_false()
+	assert_int(cfg.save(SAVE_PATH)).is_equal(OK)
+	# Start somewhere else, so landing on day one is the load's doing
+	Calendar.restore(9)
+	_gs.shift.empty()
+	# The rings spawn under the top Node2D (Main, in the game): under the suite there is none
+	remove_child(_world)
+	get_tree().root.add_child(_world)
+	var system := (load(HOME_SYSTEM) as PackedScene).instantiate() as Node2D
+	_world.add_child(system)
+	await get_tree().process_frame  # the geosync Gate locks a frame late
+
+	var collector := ErrorCollector.new()
+	OS.add_logger(collector)
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	await get_tree().process_frame
+	OS.remove_logger(collector)
+
+	assert_array(collector.errors).is_empty()
+	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
+	assert_int(Calendar.FIRST_DAY).is_equal(1)
+	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
+	assert_float(ShiftClock.LENGTH).is_equal(1200.0)
+	assert_bool(_gs.shift.is_exhausted()).is_false()
+	var placed := 0
+	for orbit in get_tree().get_nodes_in_group(Calendar.ORBIT_GROUP):
+		var motion := orbit as OrbitalMotion
+		var body := motion.get_parent() as Node2D if motion else null
+		if not body or not system.is_ancestor_of(body) or not motion.initialized:
+			continue
+		assert_vector(body.global_position).override_failure_message(
+			"%s is off day one" % system.get_path_to(body)) \
+			.is_equal_approx(motion.position_on(1), Vector2(0.01, 0.01))
+		placed += 1
+	assert_int(placed).is_greater(10)
+	# And what it saves back is the day-model save: a day, no angles, no ring clock
+	var saved := ConfigFile.new()
+	assert_int(saved.load(SAVE_PATH)).is_equal(OK)
+	assert_int(Save.load_day(SAVE_PATH)).is_equal(1)
+	assert_bool(saved.has_section("planets")).is_false()
+	assert_bool(saved.has_section_key("encounters", "elapsed")).is_false()
+	system.free()
+
+## The clone that comes up after a loss starts its shift full, however tired the last one was.
+func test_a_relaunch_comes_up_on_a_full_shift() -> void:
+	_berth()
+	_gs.shift.empty()
+	_destroy()
+	var session := _session()
+	await session.run(session.relaunch())
+	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
+	assert_bool(_gs.shift.is_exhausted()).is_false()
+
+## A load brings the shift back exactly, and a save from before the shift is a full one.
+func test_a_resume_brings_the_shift_back_and_an_old_save_is_a_full_shift() -> void:
+	_berth()
+	_gs.shift.restore(345.0)
+	_save_and_forget()
+	_gs.shift.refill()
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_float(_gs.shift.left).is_equal_approx(345.0, 0.001)
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
+	cfg.erase_section(Save.SHIFT_SECTION)
+	cfg.save(SAVE_PATH)
+	_gs.shift.empty()
+	var again := _session()
+	await again.run(again.resume(SAVE_PATH))
+	assert_float(_gs.shift.left).is_equal(ShiftClock.LENGTH)
+
+func test_a_new_game_starts_on_day_one() -> void:
+	Calendar.restore(30)
+	var session := _session()
+	await session.run(session.new_game())
+	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
 
 func test_a_resume_with_freight_clamped_comes_back_in_flight_carrying_it() -> void:
 	_berth()  # a dock it must not go home to

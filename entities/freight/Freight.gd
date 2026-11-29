@@ -87,9 +87,6 @@ const FAINTEST_ANSWER := 0.2
 var lodged := false
 var lodged_offset := Vector2.ZERO
 var lodged_in: Node2D = null
-## Radians/s the lodged spot turns round `lodged_in`: a piece adrift in a debris ring goes
-## round with the ring (and turns with it) rather than hanging still in it. 0 hangs still.
-var lodged_spin := 0.0
 
 ## Buried in a planet's ground (the SOLAR ARRAY, lying in Rook). The magnet reaches it but
 ## can't lift it: a ship coupled onto its Lug has to fly away from the ground and keep
@@ -142,6 +139,7 @@ func _ready() -> void:
 	add_to_group("freight")
 	add_to_group("sonar_listeners")
 	z_index = 1
+	PieceBody.let_bump(self)  # loose Freight knocks ring pieces about as the ship does
 	_collider = CollisionPolygon2D.new()
 	_collider.name = "Collision"
 	_collider.polygon = outline
@@ -151,10 +149,22 @@ func _ready() -> void:
 	# running regardless, or an echo, a glow or a punch caught mid-way would freeze there.
 	_visual.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_visual)
+	EventBus.day_started.connect(_on_day_started)
 
-## Hitstop slows physics, but orbits keep wall-clock time: a lodged piece rides its
-## planet's orbit, so while time is slowed it is put straight on its spot rather than left
-## trailing behind (the ship keeps pace the same way - Ship._process).
+## A new day has carried `lodged_in` somewhere new: a lodged piece goes straight to its
+## spot there, rather than being dragged across the gap (and through whatever is in it).
+## Loose Freight stays where it is.
+func _on_day_started(_day: int) -> void:
+	if not lodged or not is_instance_valid(lodged_in):
+		return
+	var spot := Transform2D(global_rotation, lodged_in.to_global(lodged_offset))
+	global_transform = spot
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, spot)
+	linear_velocity = Vector2.ZERO
+
+## Hitstop slows physics: while time is slowed a lodged piece is put straight on its spot
+## rather than left closing on it at the slowed rate (the ship keeps pace the same way -
+## Ship._process).
 func _process(_delta: float) -> void:
 	if _reach_line and _reach_line.visible:
 		var t := Time.get_ticks_msec() / 1000.0
@@ -281,11 +291,12 @@ static func spawn_section(world: Node, id: String, pos: Vector2, rot := 0.0) -> 
 	return f
 
 ## Hold this piece `offset` from `body` from now on, until the magnet takes it.
-func lodge_in(body: Node2D, offset: Vector2, spin := 0.0) -> void:
+## Hold at `offset` in `body`'s frame. Nothing turns it round the body: like the debris
+## around it, it moves only when the day turns and carries `body` somewhere new.
+func lodge_in(body: Node2D, offset: Vector2) -> void:
 	lodged = true
 	lodged_in = body
 	lodged_offset = offset
-	lodged_spin = spin
 
 # --- buried ---
 
@@ -441,10 +452,9 @@ func part_from(body: PhysicsBody2D, seconds := 0.6) -> void:
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	if lodged and is_instance_valid(lodged_in):
 		# Keep pace: close on the lodged spot within the step
-		lodged_offset = lodged_offset.rotated(lodged_spin * state.step)
 		var spot := lodged_in.to_global(lodged_offset)
 		state.linear_velocity = (spot - state.transform.origin) / maxf(state.step, 0.0001)
-		state.angular_velocity = lodged_spin
+		state.angular_velocity = 0.0
 		return
 	var held := held_at_edge(state.transform.origin, state.linear_velocity, VoidZone.sun_position())
 	if held.is_empty():
@@ -487,7 +497,7 @@ func to_row() -> Dictionary:
 		"vx": v.x, "vy": v.y, "spin": angular_velocity if is_loose() else 0.0,
 		"label": label, "handled": handled, "clamped": is_clamped(),
 		"section": section, "lodged": lodged, "lodged_x": lodged_offset.x, "lodged_y": lodged_offset.y,
-		"lodged_spin": lodged_spin, "buried": buried, "component": component,
+		"buried": buried, "component": component,
 	}
 
 static func from_row(world: Node, row: Dictionary) -> Freight:
@@ -497,7 +507,6 @@ static func from_row(world: Node, row: Dictionary) -> Freight:
 	f.label = str(row.get("label", f.label))
 	f.lodged = bool(row.get("lodged", false))
 	f.lodged_offset = Vector2(float(row.get("lodged_x", 0.0)), float(row.get("lodged_y", 0.0)))
-	f.lodged_spin = float(row.get("lodged_spin", 0.0))
 	f.buried = bool(row.get("buried", false))  # older saves kept a count of tugs left
 	f.handled = bool(row.get("handled", false))
 	world.add_child(f)

@@ -1,0 +1,69 @@
+# Nothing moves in flight: a minute flying (well, sitting) out in deep space, and every
+# planet, moon, station, port, Gate, resource node and encounter contact in the world is
+# exactly where it was, and all of them are still there. Pausing moves nothing either.
+# Bodies move only when the day turns (Calendar); see rest.play / encounters.play for that.
+# Run: tools/play.sh --headless playtests/frozen.play
+# pt.snapshot_bodies() / pt.bodies_moved_since(snap) -> {count, kinds, moved, missing, sample}
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_cargo_full")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press down
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- Somewhere with an encounter streaming in round the ship ---
+seek Scrap
+wait 1
+assert pt.state_name() == "FlyingState" "parked in flight"
+assert pt.node("encounter_field").contacts_in_range(ship.global_position, 10000.0).size() > 0 "an encounter contact on the scanner"
+
+eval pt.remember("snap", pt.snapshot_bodies())
+eval pt.remember("day", get_node("/root/Calendar").day)
+eval pt.bodies_moved_since(pt.recall("snap"))
+assert pt.bodies_moved_since(pt.recall("snap")).kinds.get("planet", 0) >= 4 "planets in the snapshot"
+assert pt.bodies_moved_since(pt.recall("snap")).kinds.get("moon", 0) >= 1 "moons in the snapshot"
+assert pt.bodies_moved_since(pt.recall("snap")).kinds.get("space_stations", 0) >= 1 "the station in the snapshot"
+assert pt.bodies_moved_since(pt.recall("snap")).kinds.get("space_ports", 0) >= 1 "ports in the snapshot"
+assert pt.bodies_moved_since(pt.recall("snap")).kinds.get("gates", 0) >= 1 "Gates in the snapshot"
+assert pt.bodies_moved_since(pt.recall("snap")).kinds.get("resource_nodes", 0) >= 10 "resource nodes in the snapshot"
+assert pt.bodies_moved_since(pt.recall("snap")).kinds.get("contact", 0) >= 1 "encounter contacts in the snapshot"
+
+# --- 60 s in flight ---
+wait 60
+eval pt.bodies_moved_since(pt.recall("snap"))
+log after 60 s in flight
+assert pt.state_name() == "FlyingState" "still in flight"
+assert get_node("/root/Calendar").day == pt.recall("day") "no day turned meanwhile"
+assert pt.bodies_moved_since(pt.recall("snap")).moved == 0 "a minute in flight moves nothing"
+assert pt.bodies_moved_since(pt.recall("snap")).missing == 0 "and nothing vanished"
+
+# --- Paused ---
+press escape
+wait_until get_tree().paused and pt.node("pause_menu").visible 2
+wait 4
+eval pt.bodies_moved_since(pt.recall("snap"))
+log after 4 s paused
+assert pt.bodies_moved_since(pt.recall("snap")).moved == 0 "pausing moves nothing"
+assert pt.bodies_moved_since(pt.recall("snap")).missing == 0 "and loses nothing"
+press escape
+wait_until not get_tree().paused 2
+wait 1
+assert pt.bodies_moved_since(pt.recall("snap")).moved == 0 "and unpausing moves nothing"
+assert pt.engine_errors().is_empty() "no engine errors on the way"
+
+# --- And the check can see motion: turning the day moves the orbits ---
+eval get_node("/root/Calendar").end_day()
+wait 0.5
+eval pt.bodies_moved_since(pt.recall("snap"))
+assert pt.bodies_moved_since(pt.recall("snap")).moved > 0 "a new day does move the bodies"
+state

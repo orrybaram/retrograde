@@ -103,6 +103,11 @@ func physics_process(delta: float) -> void:
 	ore.tick_harvest(delta, holding)
 	_update_prompt()
 
+## What the ship rides when the day turns (Ship.ride_day): the planet it stands on. Its
+## offsets are from the planet's centre, so the move needs nothing else.
+func day_anchor() -> Node2D:
+	return ore.planet if is_instance_valid(ore) and is_instance_valid(ore.planet) else null
+
 ## Release the ship. Nothing is charged for it: the climb is the player's to fly, on
 ## ordinary thruster fuel, and running the tank dry on the way up strands them.
 func lift_off() -> void:

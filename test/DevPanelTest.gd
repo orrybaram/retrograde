@@ -151,10 +151,10 @@ func test_sr7_core_is_never_put_back_cold() -> void:
 
 
 func test_refill_ore_seams_clears_every_regrow_timer() -> void:
-	_gs.spend_ore("Veld:0", 120.0)
+	_gs.spend_ore("Veld:0", 2)
 	_panel_in_tree()
 	_run("PROGRESS", "REFILL ORE SEAMS", 0)
-	assert_float(_gs.ore_regrow_left("Veld:0")).is_equal(0.0)
+	assert_int(_gs.ore_regrow_left("Veld:0")).is_equal(0)
 
 
 func test_death_count_steps_and_floors_at_zero() -> void:
@@ -251,3 +251,19 @@ func test_sections_are_empty_without_a_ship() -> void:
 func test_will_not_open_without_a_running_game() -> void:
 	_panel_in_tree()
 	assert_bool(_panel.can_open()).is_false()
+
+
+# --- Day ---------------------------------------------------------------------
+
+func test_the_day_rows_step_jump_and_reset_the_calendar() -> void:
+	Calendar.restore(4)
+	_panel_in_tree()
+	_run("PROGRESS", "DAY", 1)
+	assert_int(Calendar.day).is_equal(5)
+	_run("PROGRESS", "DAY", -1)
+	assert_int(Calendar.day).is_equal(4)
+	_run("PROGRESS", "DAY +%d" % DevPanel.DAY_JUMP, 1)
+	assert_int(Calendar.day).is_equal(4 + DevPanel.DAY_JUMP)
+	assert_str(_read("PROGRESS", "DAY")).is_equal(str(4 + DevPanel.DAY_JUMP))
+	_run("PROGRESS", "DAY", 0)
+	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)

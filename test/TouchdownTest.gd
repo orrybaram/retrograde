@@ -177,7 +177,7 @@ func test_a_seam_refilling_under_a_landed_ship_can_be_worked_again() -> void:
 	assert_str(state.prompt_text()).is_equal("SEAM SPENT")
 	ore.tick_harvest(1.0, true)
 	assert_bool(ore.is_harvesting()).is_false()
-	_gs.tick_ore_regrowth(OreDeposit.RICH_REGROW_TIME)
+	_gs.tick_ore_regrowth(OreDeposit.RICH_REGROW_DAYS)
 	await await_millis(100)
 	assert_bool(ore.is_spent()).is_false()
 	assert_int(ore.hits_left).is_equal(ore.max_hits())

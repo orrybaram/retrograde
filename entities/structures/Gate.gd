@@ -73,15 +73,16 @@ const MODULE_COUNT := 5
 
 # Orbital parameters (passed to OrbitalMotion component)
 @export var orbital_distance: float = 10000.0
-@export_range(0, 100) var orbital_speed: float = 3.0
+@export var period_days: int = 0  # Whole days per lap (0 = holds still)
+@export var retrograde: bool = false  # Laps the other way round
 @export_range(0, 360) var initial_angle_degrees: float = 0.0
 var initial_angle: float:
 	get: return deg_to_rad(initial_angle_degrees)
 @export var enable_orbiting: bool = true
 
 ## Geostationary station-keeping: a sibling body in the same orbit system (a moon,
-## usually) that this Gate holds the line on. Set, the Gate takes its angle from that
-## body's orbit rather than its own clock, so it sits forever on the line between the
+## usually) that this Gate holds the line on. Set, the Gate runs that body's orbit's
+## period and phase instead of its own, so on every day it sits on the line between the
 ## planet and that body — flown up to, the moon is dead ahead through the ring, and it
 ## never has to be chased round the planet. `orbital_distance` still says how far out
 ## the Gate rides, and wants to be inside the body it follows.
@@ -127,15 +128,14 @@ func _setup_orbital_motion(body: Node2D) -> void:
 	_orbital_motion = OrbitalMotionClass.new()
 	_orbital_motion.auto_initialize = false
 	_orbital_motion.orbital_distance = orbital_distance
-	_orbital_motion.orbital_speed = orbital_speed
+	_orbital_motion.period_days = period_days
+	_orbital_motion.retrograde = retrograde
 	_orbital_motion.initial_angle = initial_angle
 	_orbital_motion.eccentricity = 0.0  # circular
 	_orbital_motion.enable_orbiting = enable_orbiting
 	_orbital_motion.position_mode = OrbitalMotionClass.PositionMode.LOCAL
-	_orbital_motion.update_velocity = true
 	add_child(_orbital_motion)
 	_orbital_motion.initialize(body)
-	add_to_group("orbiting_bodies")
 	# Deferred: the body being followed has to have built its own orbit first, and the
 	# scene makes no promise about which of two siblings is ready before the other.
 	_lock_to_geosync.call_deferred()
@@ -154,6 +154,7 @@ func _lock_to_geosync() -> void:
 		push_warning("Gate %s: %s has no orbit to hold station on" % [name, body.name])
 		return
 	_orbital_motion.angle_source = source
+	_orbital_motion.place_for_day(Calendar.day)  # it was placed on its own angle until now
 
 func _register_with_minimap() -> void:
 	var minimap := Minimap.get_instance(get_tree())
@@ -534,11 +535,3 @@ func _draw_blinker() -> void:
 	var lit := fmod(_clock, BLINK_PERIOD) < BLINK_PERIOD * BLINK_DUTY
 	draw_circle(at, 4.0, Color(Colors.PRIMARY, 0.25 if lit else 0.06))
 	draw_circle(at, 2.0, Colors.PRIMARY if lit else Colors.PRIMARY_DIM)
-
-## A new game: back to where the scene starts this orbit, on a fresh clock. Orbits run on
-## wall-clock time and a load re-bases them on the saved angle, so without this a new game
-## started after any play finds the system wherever it had got to.
-func reset_orbit() -> void:
-	if _orbital_motion:
-		_orbital_motion.initialize(null, initial_angle)
-		_orbital_motion.update_orbit()

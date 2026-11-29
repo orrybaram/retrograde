@@ -124,14 +124,21 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 				break
 
 			var collider_speed = collider.linear_velocity
+			# A light piece is already flung off by now: judge the hit by what it was doing
+			if collider is PieceBody:
+				collider_speed = (collider as PieceBody).velocity_before_step
 			var relative_velocity = ship_speed - collider_speed
 			var speed_along_normal = relative_velocity.dot(collision_normal)
 			var impact_speed: int = abs(speed_along_normal)
 
 			var threshold := knock_threshold(collider, ship.damage_threshold)
 			if impact_speed > threshold:
-				var damage: float = (impact_speed - threshold) * ship.crash_damage_multiplier
+				var damage: float = (impact_speed - threshold) * ship.crash_damage_multiplier \
+					* knock_damage_scale(collider)
 				ship.take_damage(damage)
+				# A ring piece's knock is its own: a planet or station hit in the same step still counts
+				if collider is PieceBody:
+					continue
 				break
 	
 	# Handle movement controls
@@ -158,18 +165,28 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# never burns fuel. Ship nose is +X, so its right side is +Y.
 	var strafe := strafe_axis(ship)
 	if strafe != 0.0:
-		var side := Vector2(0.0, strafe).rotated(ship.rotation) * ship.thrust_power * STRAFE_POWER
+		var side := Vector2(0.0, strafe).rotated(ship.rotation) * ship.effective_thrust() * STRAFE_POWER
 		state.linear_velocity = _held(state.linear_velocity, side * state.inverse_mass * state.step)
 
 	if _coupled and is_instance_valid(_coupled):
 		_hold_coupled(state)
 
 ## The closing speed above which bumping into `collider` hurts the hull: the ship's own
-## threshold, or far higher for loose Freight, which the player is meant to nudge about.
+## threshold, or far higher for loose Freight, which the player is meant to nudge about,
+## and for a ring piece (PieceBody), which only a hard boost through a ring dents it on.
 static func knock_threshold(collider: Object, ship_threshold: float) -> float:
 	if collider is Freight:
 		return maxf(ship_threshold, Freight.KNOCK_DAMAGE_SPEED)
+	if collider is PieceBody:
+		return maxf(ship_threshold, PieceBody.KNOCK_DAMAGE_SPEED)
 	return ship_threshold
+
+## What share of the ship's crash damage a knock on `collider` does: a ring piece is light
+## enough that even a fast hit only dents the hull.
+static func knock_damage_scale(collider: Object) -> float:
+	if collider is PieceBody:
+		return PieceBody.KNOCK_DAMAGE_SCALE
+	return 1.0
 
 ## Spin after one step of turn input `turn` (-1, 0 or 1). Unladen (`ratio` 1) the ship
 ## turns at exactly `turn_speed` and stops the instant the key is let go, as it always has.
@@ -187,7 +204,7 @@ static func turned_spin(spin: float, turn: float, turn_speed: float, ratio: floa
 ## can take away. One helper for both directions, so forward and reverse cannot drift apart.
 ## Ordinary thrust is held to `ship.cruise_speed` (see cruise_velocity); the boost is not.
 func _apply_thrust(state: PhysicsDirectBodyState2D, local_direction: Vector2) -> void:
-	var force := local_direction.rotated(ship.rotation) * ship.thrust_power
+	var force := local_direction.rotated(ship.rotation) * ship.effective_thrust()
 	if not ControlLock.is_capped() and ship.drive.try_burn(state.step):
 		state.apply_central_force(force * ship.boost_power_multiplier)
 		return

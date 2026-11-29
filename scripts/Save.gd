@@ -3,7 +3,7 @@ class_name Save
 
 ## Static save/load helpers using ConfigFile (user://save.cfg).
 ## Serializes GameState (Stores, death count), Ship stats (fuel, hull, cargo),
-## InventoryManager contents, planet orbital angles, dug-out ore seams (seconds until they
+## InventoryManager contents, the day (Calendar) and the pilot's shift (ShiftClock), dug-out ore seams (days until they
 ## refill), the Progress ledger (every Record, see Progress.FileStore for where each kind
 ## goes), which radio tips were seen, what waits in SR-7's Cradle, the ship's log, and every piece of
 ## Freight, where it is (a load clamped to the ship puts the ship back in flight with it on
@@ -13,10 +13,20 @@ const RADIO_SECTION := "radio"
 const RADIO_SEEN_KEY := "seen"
 const ENCOUNTER_SECTION := "encounters"
 const ENCOUNTER_CONSUMED_KEY := "consumed"
-const ENCOUNTER_ELAPSED_KEY := "elapsed"
 const ENCOUNTER_CLAIMED_KEY := "claimed"
+## A save from before days kept per-planet angles in a "planets" section instead; it is
+## ignored, and such a save loads on day one.
+const CALENDAR_SECTION := "calendar"
+const CALENDAR_DAY_KEY := "day"
+## Seconds of the pilot's shift left (ShiftClock). A save without it loads a full shift.
+const SHIFT_SECTION := "shift"
+const SHIFT_LEFT_KEY := "left"
 const ORE_SECTION := "ore"
-const ORE_REGROW_KEY := "regrow"
+## ore_id -> days until the seam refills.
+const ORE_REGROW_KEY := "regrow_days"
+## A save from before days kept seconds of play under this key instead. Each seam it lists is
+## read as one day off its refill, and the next save drops the key.
+const ORE_REGROW_SECONDS_KEY := "regrow"
 const SECTION_SECTION := "sections"
 const SECTION_CRADLE_KEY := "cradled"
 const OPENING_SECTION := "opening"
@@ -62,17 +72,9 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 		cfg.set_value("wreck", "derelicts", DerelictShip.snapshot_all(ship.get_tree()))
 		cfg.set_value("wreck", "freight", Freight.snapshot_all(ship.get_tree()))
 
-	# Save planet orbital angles
-	if ship:
-		var tree = ship.get_tree()
-		if tree:
-			var planets = tree.get_nodes_in_group("planets")
-			for planet_node in planets:
-				if planet_node is Planet:
-					var planet = planet_node as Planet
-					var planet_key = _get_planet_key(planet)
-					if planet_key != "":
-						cfg.set_value("planets", planet_key, planet.orbital_angle)
+	# The day is where every body is: each orbit is a function of it (OrbitalMotion)
+	cfg.set_value(CALENDAR_SECTION, CALENDAR_DAY_KEY, Calendar.day)
+	cfg.set_value(SHIFT_SECTION, SHIFT_LEFT_KEY, gs.shift.left)
 
 	cfg.set_value(RADIO_SECTION, RADIO_SEEN_KEY, RobotRadio.seen_ids())
 	cfg.set_value(ORE_SECTION, ORE_REGROW_KEY, gs.spent_ore.duplicate())
@@ -85,15 +87,15 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 		var boot_log := ship.get_tree().get_first_node_in_group("boot_log") as BootLog
 		cfg.set_value(OPENING_SECTION, DIAGNOSTIC_OWED_KEY, boot_log != null and boot_log.is_owed())
 
-	# Deep space doesn't refill, so remember which slots have already been stripped —
-	# and how far its rings have turned, which is the rest of where an encounter is.
+	# Deep space doesn't refill, so remember which slots have already been stripped. Where
+	# its rings stand is the day's (EncounterField.band_rotation): a save from before days
+	# also kept an `elapsed` ring clock here, which nothing reads.
 	if ship and ship.is_inside_tree():
 		var field := EncounterField.get_instance(ship.get_tree())
 		if field:
 			var encounters := field.snapshot()
 			cfg.set_value(ENCOUNTER_SECTION, ENCOUNTER_CONSUMED_KEY, encounters["consumed"])
 			cfg.set_value(ENCOUNTER_SECTION, ENCOUNTER_CLAIMED_KEY, encounters["claimed"])
-			cfg.set_value(ENCOUNTER_SECTION, ENCOUNTER_ELAPSED_KEY, encounters["elapsed"])
 
 	cfg.save(path if path != "" else Playtest.save_path())
 
@@ -117,7 +119,7 @@ static func load_radio_seen(path: String = "") -> PackedStringArray:
 		return PackedStringArray()
 	return PackedStringArray(cfg.get_value(RADIO_SECTION, RADIO_SEEN_KEY, PackedStringArray()))
 
-## The saved deep-space field: harvested slots, and how far its rings had turned.
+## The saved deep-space field: harvested slots and claimed budgets.
 ## Feed straight to EncounterField.restore().
 static func load_encounters(path: String = "") -> Dictionary:
 	var cfg := ConfigFile.new()
@@ -126,7 +128,6 @@ static func load_encounters(path: String = "") -> Dictionary:
 	return {
 		"consumed": PackedStringArray(cfg.get_value(ENCOUNTER_SECTION, ENCOUNTER_CONSUMED_KEY, PackedStringArray())),
 		"claimed": PackedStringArray(cfg.get_value(ENCOUNTER_SECTION, ENCOUNTER_CLAIMED_KEY, PackedStringArray())),
-		"elapsed": float(cfg.get_value(ENCOUNTER_SECTION, ENCOUNTER_ELAPSED_KEY, 0.0)),
 	}
 
 ## Writes only the spent-ore regrow timers into an existing save, keeping the rest. With no
@@ -137,18 +138,26 @@ static func save_ore_regrowth(spent: Dictionary, path: String = "") -> void:
 	if cfg.load(file) != OK:
 		return
 	cfg.set_value(ORE_SECTION, ORE_REGROW_KEY, spent.duplicate())
+	if cfg.has_section_key(ORE_SECTION, ORE_REGROW_SECONDS_KEY):
+		cfg.erase_section_key(ORE_SECTION, ORE_REGROW_SECONDS_KEY)
 	cfg.save(file)
 
-## ore_id -> seconds until it refills.
+## ore_id -> days until it refills. An old save's seconds-of-play timers come back as one day.
 static func load_ore_regrowth(path: String = "") -> Dictionary:
 	var cfg := ConfigFile.new()
 	if cfg.load(path if path != "" else Playtest.save_path()) != OK:
 		return {}
-	var spent = cfg.get_value(ORE_SECTION, ORE_REGROW_KEY, {})
 	var out := {}
+	var old = cfg.get_value(ORE_SECTION, ORE_REGROW_SECONDS_KEY, {})
+	if old is Dictionary:
+		for ore_id in old:
+			if float(old[ore_id]) > 0.0:
+				out[str(ore_id)] = 1
+	var spent = cfg.get_value(ORE_SECTION, ORE_REGROW_KEY, {})
 	if spent is Dictionary:
 		for ore_id in spent:
-			out[str(ore_id)] = float(spent[ore_id])
+			if int(spent[ore_id]) > 0:
+				out[str(ore_id)] = int(spent[ore_id])
 	return out
 
 ## Writes whether the diagnostic is still owed into an existing save the moment it passes,
@@ -233,6 +242,8 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 	gs.cradled = load_cradled(path)
 	gs.ship_log = ShipLog.from_array(cfg.get_value(SHIP_LOG_SECTION, SHIP_LOG_ENTRIES_KEY, []))
 	gs.mission_time = float(cfg.get_value(SHIP_LOG_SECTION, SHIP_LOG_TIME_KEY, 0.0))
+	# Quietly: a pilot saved tired is not a fresh warning. An old save is a full shift.
+	gs.shift.restore(float(cfg.get_value(SHIFT_SECTION, SHIFT_LEFT_KEY, ShiftClock.LENGTH)))
 	RobotRadio.guide_awake = gs.progress.flagged(Progress.CORE_STARTED)
 	
 	# Load inventory into InventoryManager
@@ -289,23 +300,12 @@ static func load_spawn_velocity(path: String = "") -> Vector2:
 	return Vector2(float(cfg.get_value("stats", "spawn_velocity_x", 0.0)),
 		float(cfg.get_value("stats", "spawn_velocity_y", 0.0)))
 
-## Load planet orbital angles into a dictionary
-## Returns a dictionary mapping planet keys to orbital angles
-## This should be called after planets are generated
-static func load_planet_angles(path: String = "") -> Dictionary:
-	var planet_angles: Dictionary = {}
+## The saved day, or day one for a save without one (one from before days).
+static func load_day(path: String = "") -> int:
 	var cfg := ConfigFile.new()
 	if cfg.load(_file(path)) != OK:
-		return planet_angles
-
-	if cfg.has_section("planets"):
-		var planets_section = cfg.get_section_keys("planets")
-		if planets_section:
-			for planet_key in planets_section:
-				var angle = float(cfg.get_value("planets", planet_key, 0.0))
-				planet_angles[planet_key] = angle
-
-	return planet_angles
+		return Calendar.FIRST_DAY
+	return maxi(Calendar.FIRST_DAY, int(cfg.get_value(CALENDAR_SECTION, CALENDAR_DAY_KEY, Calendar.FIRST_DAY)))
 
 ## Load spawn position from save file
 ## Returns Vector2.ZERO if no save file or no spawn position saved
@@ -445,18 +445,3 @@ static func _find_dockable_in_node(root: Node, path_parts: Array) -> Node2D:
 static func save_exists() -> bool:
 	var cfg := ConfigFile.new()
 	return cfg.load(Playtest.save_path()) == OK
-
-## Restore planet orbital angles from saved data
-## Should be called after planets are generated
-static func restore_planet_angles(tree: SceneTree, path: String = "") -> void:
-	var planet_angles = load_planet_angles(path)
-	if planet_angles.is_empty():
-		return
-
-	var planets = tree.get_nodes_in_group("planets")
-	for planet_node in planets:
-		if planet_node is Planet:
-			var planet = planet_node as Planet
-			var planet_key = _get_planet_key(planet)
-			if planet_key != "" and planet_angles.has(planet_key):
-				planet.orbital_angle = planet_angles[planet_key]

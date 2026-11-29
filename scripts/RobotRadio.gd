@@ -30,6 +30,9 @@ const MSG_CARGO_BAY_FITTED := preload("res://entities/Robot/radio/messages/cargo
 const MSG_FIRST_TRANSIT := preload("res://entities/Robot/radio/messages/first_transit.tres")
 const MSG_SHIP_DESTROYED := preload("res://entities/Robot/radio/messages/ship_destroyed.tres")
 const MSG_VOID_CONSUMED := preload("res://entities/Robot/radio/messages/void_consumed.tres")
+## The pilot's shift running low, then out (ShiftClock). Each time, not once: every day has one.
+const MSG_SHIFT_LOW := preload("res://entities/Robot/radio/messages/shift_low.tres")
+const MSG_SHIFT_EMPTY := preload("res://entities/Robot/radio/messages/shift_empty.tres")
 
 var queue := RadioQueue.new()
 ## Save file the show-once flags are written into. Empty keeps them in memory only, so a
@@ -46,7 +49,6 @@ var guide_awake := false
 var _seen: Dictionary = {}  # StringName -> true
 var _ship: Ship = null
 var _pausing := false  # this radio paused the tree
-var _pause_started := 0.0
 
 func _ready() -> void:
 	EventBus.radio_message_requested.connect(request)
@@ -57,6 +59,7 @@ func _ready() -> void:
 	# Hull comes off the bus, not off _bind_ship: it has to be heard on whichever ship
 	# is flying, including one that respawned before the binding caught up.
 	EventBus.ship_hull_changed.connect(check_hull)
+	EventBus.shift_level_changed.connect(check_shift)
 
 ## Queues a conversation. Show-once conversations already seen are dropped, and so is
 ## everything while UNIT-7 is still off.
@@ -123,7 +126,6 @@ func _sync_pause(after_key_press: bool = true) -> void:
 	if not is_inside_tree():
 		return
 	if want:
-		_pause_started = Time.get_ticks_msec() / 1000.0
 		get_tree().paused = true
 	elif after_key_press:
 		_release_pause()
@@ -148,7 +150,6 @@ func _unpause_unless_pausing() -> void:
 
 func _unpause() -> void:
 	get_tree().paused = false
-	EventBus.game_unpaused.emit(Time.get_ticks_msec() / 1000.0 - _pause_started)
 
 ## The radio is a link to UNIT-7 at SR-7, so a transmission going on air is the player
 ## meeting the Guide: from the first one they hold its Record, and the Records tab is
@@ -242,6 +243,17 @@ func check_hull(hull: float, max_hull: float) -> void:
 			request(MSG_LOW_HULL)
 		_:
 			pass
+
+## The shift stepped down in flight: LOW warns to go and rest, EMPTY says the pilot is
+## exhausted. A refill (back to OK) says nothing. Level values are ShiftClock.Level's.
+func check_shift(level: int) -> void:
+	if not guide_awake:
+		return
+	match level:
+		ShiftClock.Level.LOW:
+			request(MSG_SHIFT_LOW)
+		ShiftClock.Level.EMPTY:
+			request(MSG_SHIFT_EMPTY)
 
 func check_cargo(weight: float, max_weight: float) -> void:
 	if guide_awake and max_weight > 0.0 and weight >= max_weight:

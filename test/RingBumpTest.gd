@@ -1,0 +1,102 @@
+extends GdUnitTestSuite
+
+## Ring pieces are real, very light bodies (PieceBody): the ship knocks them tumbling off
+## and barely feels it, and only a very fast hit dents the hull, a little.
+
+var _world: Node2D
+var _ship: Ship
+var _piece: OrbitalNode
+
+
+func before_test() -> void:
+	_world = auto_free(Node2D.new()) as Node2D
+	add_child(_world)
+	_ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	_ship.mass = 3.0  # as Main.tscn flies it
+	_world.add_child(_ship)
+	_ship.global_position = Vector2(-300, 0)
+	OrbitalNode._cached_ship = null
+	_piece = ResourceNodePool.get_instance("Debris1", _world)
+	_piece.global_position = Vector2.ZERO
+	_piece.rotation = 0.0
+	_piece._rotation_speed = 0.0
+	await _frames(2)
+
+
+func after_test() -> void:
+	if is_instance_valid(_piece):
+		ResourceNodePool.return_instance(_piece)
+	OrbitalNode._cached_ship = null
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+## Fly the ship at `speed` straight at the piece until it has hit, and a little after.
+func _ram(speed: float) -> void:
+	_ship.global_position = Vector2(-60.0 - speed * 0.1, -10.0)
+	_ship.linear_velocity = Vector2(speed, 0)
+	await _frames(20)
+
+
+func test_an_untouched_piece_holds_still() -> void:
+	_piece._rotation_speed = 0.4
+	_piece.body.left_position = Vector2.INF  # re-seat with its spin
+	await _frames(2)
+	var at := _piece.global_position
+	await _frames(60)
+	assert_vector(_piece.global_position).is_equal(at)
+	assert_bool(_piece.body.knocked).is_false()
+	# It turns its idle spin all the same
+	assert_float(absf(_piece.rotation)).is_greater(0.2)
+
+
+func test_a_moderate_hit_knocks_the_piece_off_and_barely_slows_the_ship() -> void:
+	var hull := _ship.hull_strength
+	await _ram(250.0)
+	assert_bool(_piece.body.knocked).is_true()
+	assert_float(_piece.body.linear_velocity.length()).is_greater(100.0)
+	assert_float(_piece.global_position.length()).is_greater(5.0)
+	assert_float(_ship.linear_velocity.x).is_greater(250.0 * 0.9)
+	assert_float(_ship.hull_strength).is_equal(hull)
+
+
+func test_a_very_fast_hit_dents_the_hull_a_little() -> void:
+	var hull := _ship.hull_strength
+	await _ram(800.0)
+	assert_bool(_piece.body.knocked).is_true()
+	var lost := hull - _ship.hull_strength
+	assert_float(lost).is_greater(0.0)
+	assert_float(lost).is_less_equal((800.0 - PieceBody.KNOCK_DAMAGE_SPEED) * _ship.crash_damage_multiplier * PieceBody.KNOCK_DAMAGE_SCALE)
+
+
+func test_a_ring_piece_only_hurts_well_past_cruise_speed() -> void:
+	assert_float(FlyingState.knock_threshold(_piece.body, _ship.damage_threshold)).is_greater(_ship.cruise_speed)
+	assert_float(FlyingState.knock_damage_scale(_piece.body)).is_less(1.0)
+
+
+func test_even_the_heaviest_scrap_barely_slows_the_ship() -> void:
+	ResourceNodePool.return_instance(_piece)
+	_piece = ResourceNodePool.get_instance("Container", _world)
+	_piece.global_position = Vector2.ZERO
+	_piece.rotation = 0.0
+	_piece._rotation_speed = 0.0
+	await _frames(2)
+	assert_float(_piece.body.mass).is_equal_approx(0.2, 0.001)
+	var hull := _ship.hull_strength
+	_ship.global_position = Vector2(-80, 0)
+	_ship.linear_velocity = Vector2(250, 0)
+	await _frames(20)
+	assert_bool(_piece.body.knocked).is_true()
+	assert_float(_ship.linear_velocity.x).is_greater(250.0 * 0.9)
+	assert_float(_ship.hull_strength).is_equal(hull)
+
+
+func test_a_placed_piece_takes_its_body_along() -> void:
+	await get_tree().physics_frame
+	_piece.global_position = Vector2(400, 400)
+	await _frames(3)
+	assert_vector(_piece.global_position).is_equal(Vector2(400, 400))
+	assert_vector(_piece.body.global_position).is_equal(Vector2(400, 400))

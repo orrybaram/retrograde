@@ -183,6 +183,10 @@ func _arm() -> void:
 	_armed = true
 	monitorable = true
 
+## A wreck drifts by hand (`drift`) and keeps the plain bump, not a PieceBody.
+func _wants_body() -> bool:
+	return false
+
 ## The player's own lost ship: never hidden among the debris.
 func _hides_until_pinged() -> bool:
 	return false

@@ -43,12 +43,12 @@ func _gate(planet: Planet, cost := 600) -> Gate:
 
 
 ## A moon on a live orbit around `planet`, the way Rook rides Veld.
-func _moon(planet: Planet, distance := 20000.0, speed := 20.0) -> Planet:
+func _moon(planet: Planet, distance := 20000.0, period := 4) -> Planet:
 	var moon := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	moon.name = "Rook"
 	moon.radius = 200.0
 	moon.orbital_distance = distance
-	moon.orbital_speed = speed
+	moon.period_days = period
 	moon.initial_angle = PI
 	moon.eccentricity = 0.04
 	planet.add_child(moon)
@@ -61,18 +61,17 @@ func _moon(planet: Planet, distance := 20000.0, speed := 20.0) -> Planet:
 func _orbiting_gate(planet: Planet, follows := NodePath(), distance := 10800.0) -> Gate:
 	var gate := auto_free(load("res://entities/structures/Gate.tscn").instantiate()) as Gate
 	gate.orbital_distance = distance
-	gate.orbital_speed = 3.0
+	gate.period_days = 9
 	gate.initial_angle_degrees = 40.0
 	gate.geosync_with = follows
 	planet.add_child(gate)
 	return gate
 
 
-## Run both orbits forward as if `seconds` had passed, without waiting them out.
-func _run_orbits_for(seconds: float, moon: Planet, gate: Gate) -> void:
-	moon._orbital_motion.orbital_start_time -= seconds
-	moon._orbital_motion.update_orbit()
-	gate._orbital_motion.update_orbit()
+## Place both orbits for `day`, as the Calendar does when a day turns.
+func _place_on(day: int, moon: Planet, gate: Gate) -> void:
+	moon._orbital_motion.place_for_day(day)
+	gate._orbital_motion.place_for_day(day)
 
 
 func _bearing_from(planet: Planet, body: Node2D) -> Vector2:
@@ -432,8 +431,8 @@ func test_a_geosync_gate_sits_on_the_line_between_the_planet_and_its_moon() -> v
 	var gate := _orbiting_gate(planet, NodePath("../Rook"))
 	await get_tree().process_frame  # the Gate takes the moon's orbit a frame late
 
-	for seconds in [0.0, 11.0, 137.0, 4000.0]:
-		_run_orbits_for(seconds, moon, gate)
+	for day in [1, 2, 3, 41]:
+		_place_on(day, moon, gate)
 		assert_float(_bearing_from(planet, gate).dot(_bearing_from(planet, moon))) \
 			.is_equal_approx(1.0, 0.0001)
 		# And still inside the moon it follows, so it is between the two of them
@@ -447,9 +446,11 @@ func test_a_geosync_gate_keeps_up_with_the_moon_it_follows() -> void:
 	var gate := _orbiting_gate(planet, NodePath("../Rook"))
 	await get_tree().process_frame
 
-	# The pair has to sweep at one rate, not at the Gate's own slower one
-	assert_float(gate._orbital_motion.angular_rate()) \
-		.is_equal_approx(moon._orbital_motion.get_speed_radians_per_second(), 0.000001)
+	# The pair runs one period and one phase, not the Gate's own slower lap
+	assert_int(gate._orbital_motion.effective_period()).is_equal(moon.period_days)
+	for day in [0, 1, 3, 17]:
+		assert_float(gate._orbital_motion.angle_on(day)) \
+			.is_equal(moon._orbital_motion.angle_on(day))
 
 
 func test_a_gate_with_nothing_to_follow_runs_on_its_own_orbit() -> void:
@@ -458,7 +459,7 @@ func test_a_gate_with_nothing_to_follow_runs_on_its_own_orbit() -> void:
 	var gate := _orbiting_gate(planet)
 	await get_tree().process_frame
 
-	_run_orbits_for(137.0, moon, gate)
+	_place_on(3, moon, gate)
 	assert_bool(gate._orbital_motion.is_phase_locked()).is_false()
 	assert_float(_bearing_from(planet, gate).dot(_bearing_from(planet, moon))) \
 		.is_less(0.999)

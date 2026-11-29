@@ -1,6 +1,7 @@
 extends Control
 
-## In-game HUD: boost gauge and hull segment bar (around the minimap), speed (inside it),
+## In-game HUD: boost gauge and hull segment bar (around the minimap), the pilot's shift
+## over it (ShiftGauge), the day in the top-left corner, speed (inside the minimap),
 ## cargo weight with Stores under it, the robot's radio panel and the cue that the ship's
 ## log has a new line (LogCue). Subscribes to ship signals. (Action prompts live in
 ## IndicatorManager.)
@@ -34,6 +35,14 @@ const POWER_FLARE_GAIN := 1.6
 	$"DashboardAnchor/HBox/RightColumn/CargoRow",
 	$"DashboardAnchor/HBox/RightColumn/StoresLabel",
 ]
+## The pilot's shift (ShiftGauge), in a row along the top of the minimap dial over the fuel
+## arc, and the day (`DAY 007`) in the screen's top-left corner. Both built in _ready.
+var shift_gauge: ShiftGauge = null
+var day_label: Label = null
+const DAY_TEXT_SIZE := 12
+const DAY_MARGIN := Vector2(16.0, 14.0)
+## How the day reads (DayBeat.day_text, shared with the rest beat). DayBeat names no class.
+const DAY_BEAT := preload("res://ui/DayBeat.gd")
 var boot_log: BootLog = null
 const DEFAULT_DASHBOARD_SCALE := 1.35
 ## How big the dashboard draws, scaled from its bottom-left corner so it stays tucked into
@@ -63,6 +72,8 @@ func _ready() -> void:
 
 	if boost_gauge:
 		boost_gauge.ship = ship
+	_build_shift_gauge()
+	_build_day_label()
 	add_child(HarvestMeter.new())
 	add_child(ResonanceMeter.new())
 	add_child(PlacardPanel.new())
@@ -96,6 +107,29 @@ func _ready() -> void:
 		ship.drive.changed.connect(_update_labels)
 	if ship and ship.has_signal("cargo_changed"):
 		ship.cargo_changed.connect(_on_cargo_changed)
+
+## SHFT goes over the minimap dial, first in its column, and powers up straight after it.
+func _build_shift_gauge() -> void:
+	var dial := dashboard_pieces[0]
+	shift_gauge = ShiftGauge.new()
+	var column := dial.get_parent()
+	column.add_child(shift_gauge)
+	column.move_child(shift_gauge, dial.get_index())
+	dashboard_pieces.insert(1, shift_gauge)
+
+## `DAY NNN` in the top-left corner, in the HUD's lettering.
+func _build_day_label() -> void:
+	day_label = Label.new()
+	day_label.name = "DayLabel"
+	day_label.mouse_filter = MOUSE_FILTER_IGNORE
+	day_label.theme = preload("res://assets/themes/terminal.tres")
+	day_label.add_theme_font_size_override("font_size", DAY_TEXT_SIZE)
+	day_label.add_theme_color_override("font_color", Colors.PRIMARY)
+	day_label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
+	day_label.add_theme_constant_override("outline_size", 4)
+	day_label.position = DAY_MARGIN
+	add_child(day_label)
+	day_label.text = DAY_BEAT.day_text(Calendar.day)
 
 func _on_inventory_changed(item_id: String = "", new_quantity: int = 0) -> void:
 	_update_labels(item_id, new_quantity)
@@ -261,6 +295,10 @@ func _punch_stores_label() -> void:
 
 func _update_labels(_item_id: String = "", _new_quantity: int = 0) -> void:
 	if gs == null: return
+	shift_gauge.set_shift(gs.shift.ratio(), gs.shift.level())
+	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
+	day_label.text = DAY_BEAT.day_text(Calendar.day)
+	day_label.visible = dashboard.visible
 	var cargo_weight = InventoryManager.get_total_weight()
 	var max_cargo = int(ship.max_cargo_weight) if ship and is_instance_valid(ship) and "max_cargo_weight" in ship else 50
 	# No hold, no readout: the ship has nothing to fill, not an empty hold

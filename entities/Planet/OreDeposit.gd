@@ -17,8 +17,8 @@ class_name OreDeposit
 ## Harvesting eats the seam from the top down: the chunks crumble away one by one,
 ## shallowest first, as the hits land. The last hit spends the seam, so what is left
 ## breaks up and the seam leaves the view, the minimap and the tracker until it refills
-## (REGROW_TIME of play, RICH_REGROW_TIME when rich; timers live in GameState, and are
-## never shown as a clock). Lifting off early keeps whatever was already knocked loose
+## (REGROW_DAYS days, RICH_REGROW_DAYS when rich, counted as days start; the count lives in
+## GameState, and is never shown). Lifting off early keeps whatever was already knocked loose
 ## and leaves the rest of the seam standing.
 ##
 ## Deeper scans and deeper seams are a later iteration; for now every seam sits near the
@@ -74,8 +74,9 @@ const PUFF_LIFE := Vector2(0.35, 0.6)
 const PUFF_GROW := Vector2(14.0, 30.0)
 const PUFF_ALPHA := 0.3
 const PING_RADIUS := 170.0
-const REGROW_TIME := 300.0
-const RICH_REGROW_TIME := 450.0
+## Days a spent seam takes to refill: it is back once that many days have started.
+const REGROW_DAYS := 1
+const RICH_REGROW_DAYS := 2
 
 ## A timed release landed a hit and `drops` broke loose. `final` is the hit that empties
 ## the seam. PlanetLandedState throws the gems and reports it to the EventBus.
@@ -198,16 +199,16 @@ func velocity() -> Vector2:
 func is_revealed() -> bool:
 	return _revealed
 
-func regrow_time() -> float:
-	return RICH_REGROW_TIME if rich else REGROW_TIME
+func regrow_days() -> int:
+	return RICH_REGROW_DAYS if rich else REGROW_DAYS
 
-## Seconds until a spent seam refills (0 when it can be harvested). Never shown as a clock.
-func regrow_left() -> float:
+## Days until a spent seam refills (0 when it can be harvested). Never shown.
+func regrow_left() -> int:
 	var gs := _game_state()
-	return gs.ore_regrow_left(ore_id()) if gs else 0.0
+	return gs.ore_regrow_left(ore_id()) if gs else 0
 
 func is_spent() -> bool:
-	return regrow_left() > 0.0
+	return regrow_left() > 0
 
 ## Hits it takes to break this seam open.
 func max_hits() -> int:
@@ -303,12 +304,12 @@ func set_dug(share: float) -> void:
 		_dug = dug
 		queue_redraw()
 
-## The seam is emptied: break up what's left and start the regrow timer.
+## The seam is emptied: break up what's left and start counting the days to its refill.
 func spend() -> void:
 	var gs := _game_state()
 	if not gs:
 		return
-	gs.spend_ore(ore_id(), regrow_time())
+	gs.spend_ore(ore_id(), regrow_days())
 	_was_spent = true
 	# Nothing left to sweep: drop the half-finished bar with the rock it belonged to.
 	timing = null

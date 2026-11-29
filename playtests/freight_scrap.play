@@ -1,5 +1,6 @@
-# Freight and scrap: loose Freight bounces off scrap like the ship does,
-# and a knock on a clamped load bounces the ship without hurting the hull.
+# Freight and scrap: scrap is a light body (PieceBody), so loose Freight knocks it off
+# ahead of itself like the ship does, and a knock on a clamped load sends the scrap off
+# without hurting the hull. Either way the two part afterwards.
 # Run: tools/play.sh --headless playtests/freight_scrap.play
 
 press enter
@@ -19,14 +20,14 @@ stage_harvest 40 plain
 eval pt.clear_around(pt.staged, 500.0)
 eval pt.remember("d", ship.global_position.direction_to(pt.staged.global_position))
 
-# Loose Freight thrown at the scrap from the far side bounces off it
+# Loose Freight thrown at the scrap from the far side knocks it off ahead
 eval pt.remember("piece", pt.spawn_freight(pt.staged.global_position + pt.recall("d") * 110.0, pt.recall("d").angle(), pt.staged.get_orbital_velocity() - pt.recall("d") * 150.0))
 wait 1
 eval (pt.recall("piece").linear_velocity - pt.staged.get_orbital_velocity()).dot(pt.recall("d"))
-assert (pt.recall("piece").linear_velocity - pt.staged.get_orbital_velocity()).dot(pt.recall("d")) > 0.0 "Freight bounced off the scrap"
+assert (pt.recall("piece").linear_velocity - pt.staged.get_orbital_velocity()).dot(pt.recall("d")) > 0.0 "Freight and scrap parted after the knock"
 eval pt.recall("piece").set("global_position", ship.global_position + Vector2(0, 5000))
 
-# A load on the nose rammed into scrap: the ship bounces, the hull is untouched
+# A load on the nose rammed into scrap: the scrap flies off, the hull is untouched
 # (clamp clear of the scrap: beside it, SPACE belongs to the harvest)
 eval ship.set("global_position", pt.staged.global_position - pt.recall("d") * 400.0)
 eval ship.set("linear_velocity", pt.staged.get_orbital_velocity())
@@ -42,6 +43,6 @@ eval ship.set("rotation", pt.recall("d").angle())
 eval ship.set("linear_velocity", pt.staged.get_orbital_velocity() + pt.recall("d") * 220.0)
 wait 1
 eval (ship.linear_velocity - pt.staged.get_orbital_velocity()).dot(pt.recall("d"))
-assert (ship.linear_velocity - pt.staged.get_orbital_velocity()).dot(pt.recall("d")) < 100.0 "the knock on the load bounced the ship"
+assert (ship.linear_velocity - pt.staged.get_orbital_velocity()).dot(pt.recall("d")) < 100.0 "the knock on the load sent the scrap off ahead"
 assert ship.hull_strength == pt.recall("hull") "a 220 px/s knock on the load does no hull damage"
 quit

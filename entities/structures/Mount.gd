@@ -54,9 +54,6 @@ const ALARM_LAMP_SETBACK := 7.0
 @export var section_start_offset := Vector2(-460, 110)
 @export var section_start_rotation := 0.25
 @export var start_on_planet := false
-## With `start_on_planet`: adrift in the planet's debris ring, going round with it at the
-## ring's speed for its distance (OrbitalRingSpawner), instead of hanging still.
-@export var start_in_orbit := false
 ## With `start_on_planet`: buried in the planet's ground on its sunlit face, the Lug end
 ## sticking out: a ship coupled onto the Lug has to fly away pulling past
 ## `buried_pull_threshold` to tear it free. `section_start_offset` is
@@ -289,11 +286,11 @@ func ensure_section() -> void:
 		if start_buried and anchor is Planet:
 			turn += offset.angle() + PI  # standing out of the ground, Lug end up
 		piece = Freight.spawn_section(world, section, anchor.to_global(offset), anchor.global_rotation + turn)
-		piece.lodge_in(anchor, offset, start_spin(anchor, offset))
+		piece.lodge_in(anchor, offset)
 		if start_buried and anchor is Planet:
 			piece.bury_in(anchor, buried_pull_threshold)
 	elif piece.lodged and anchor:
-		piece.lodge_in(anchor, piece.lodged_offset, piece.lodged_spin)
+		piece.lodge_in(anchor, piece.lodged_offset)
 		piece.bury_in(anchor, buried_pull_threshold if piece.is_buried() else 0.0)
 
 ## What a new game's Section hangs in: the planet the station orbits when `start_on_planet`
@@ -317,17 +314,6 @@ func start_offset(anchor: Node2D) -> Vector2:
 ## How far out a planet's ground is: its collision, or its disc if that is bigger.
 static func ground_radius(planet: Planet) -> float:
 	return planet.radius * maxf(planet.collision_radius_ratio, 1.0)
-
-## How fast a new game's Section goes round `anchor` from `offset`: the debris ring's own
-## speed at that distance when `start_in_orbit`, else still.
-func start_spin(anchor: Node2D, offset: Vector2) -> float:
-	if not start_in_orbit:
-		return 0.0
-	for child in anchor.get_children():
-		var ring := child as OrbitalRingSpawner
-		if ring:
-			return OrbitalRingSpawner.angular_speed(ring.orbital_speed, offset.length())
-	return 0.0
 
 ## Pull `f` home and seat it. `f` has just been let go of, within tolerance.
 func seat(f: Freight) -> void:

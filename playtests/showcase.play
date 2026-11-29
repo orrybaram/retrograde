@@ -93,7 +93,7 @@ wait_until pt.seam().hits_left <= pt.seam().max_hits() - 2 4
 up action
 wait 3
 
-eval pt.caption("Refills after ~5 min of play (rich moon seams take longer)  //  saved")
+eval pt.caption("Back the next day (rich moon seams take two)  //  saved")
 eval gs.tick_ore_regrowth(1000)
 wait 3.5
 eval pt.caption("")

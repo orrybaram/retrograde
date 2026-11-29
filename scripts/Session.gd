@@ -111,7 +111,8 @@ func new_game() -> Launch:
 		var field := EncounterField.get_instance(_tree)
 		if field:
 			field.reset()
-		_reset_orbits()
+		Calendar.reset()  # day one, every body where the scene starts it
+		Rest.clear()
 		if _ship:
 			_ship.reset_to_initial_state()
 	launch.restore_world = func() -> void:
@@ -131,7 +132,7 @@ func new_game() -> Launch:
 
 ## Continue the save at `path` (the game save when empty). The world comes back in the order
 ## it depends on: the save's state, then its wrecks and Freight swapped in in one step (so no
-## save in between can drop them), the deep-space field, the orbits, and only then are the
+## save in between can drop them), the deep-space field, the day (which places every body), and only then are the
 ## planets announced; a physics frame settles them before the ship is placed. A ship saved
 ## with Freight clamped comes back in flight where it was, carrying it; otherwise it comes
 ## home. It boots if the save's SR-7 is powered, which the ledger says before anything loads.
@@ -151,7 +152,8 @@ func resume(path := "") -> Launch:
 		var field := EncounterField.get_instance(_tree)
 		if field:
 			field.restore(Save.load_encounters(path))
-		Save.restore_planet_angles(_tree, path)
+		Calendar.restore(Save.load_day(path))
+		Rest.clear()
 		EventBus.planets_restored.emit()
 		await _tree.physics_frame
 	launch.place_ship = func() -> void:
@@ -168,8 +170,10 @@ func resume(path := "") -> Launch:
 
 
 ## The ship was lost (destroyed, or taken by the Void) and the next clone comes up at
-## home. It keeps the world as it was: wreck gems stay where the ship went, and the rings
-## are only topped back up. The clone keeps its fitted spec and Stores; the hold is gone.
+## home, on the next day: the bodies are placed for it and the rings refill as any day
+## does (Calendar.end_day), before the ship is placed at its dock's new position. Nothing
+## else is rebuilt: wreck gems stay where the ship went. The clone keeps its fitted spec
+## and Stores; the hold is gone, and it starts a full shift.
 func relaunch() -> Launch:
 	var launch := Launch.new()
 	launch.boots = StationPower.is_powered(_gs)
@@ -179,8 +183,9 @@ func relaunch() -> Launch:
 		Gem.clear_all(true)
 		if _gs:
 			_gs.clear_cargo()
+			_gs.shift.refill()  # the new clone comes up rested
 	launch.restore_world = func() -> void:
-		EventBus.resources_refresh_requested.emit()
+		Calendar.end_day()
 	launch.place_ship = func() -> void:
 		if _spawner:
 			await _spawner.spawn_home(_gs)
@@ -193,20 +198,3 @@ func _clear_world() -> void:
 	Gem.clear_all()
 	DerelictShip.clear_all(_tree)
 	Freight.clear_all(_tree)
-
-
-## Every orbit back to where the scene starts it, parents first so each body is placed off
-## its parent's new position.
-func _reset_orbits() -> void:
-	var bodies := _tree.get_nodes_in_group("orbiting_bodies")
-	bodies.sort_custom(func(a: Node, b: Node) -> bool: return _depth(a) < _depth(b))
-	for body in bodies:
-		body.reset_orbit()
-
-
-static func _depth(n: Node) -> int:
-	var d := 0
-	while n.get_parent():
-		n = n.get_parent()
-		d += 1
-	return d

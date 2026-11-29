@@ -69,7 +69,7 @@ wait_until pt.state_name() == "FlyingState" 3
 eval gs.set("stores", 30)
 eval ship.drive.set("fuel", 0.0)
 eval ship.set("hull_strength", 50.0)
-eval ship.dock_at(pt.node("space_ports"))
+eval pt.redock()
 wait_until gs.stores == 0 3
 wait 1.5
 assert is_equal_approx(ship.hull_strength, 60.0) "30 ST patched ten points"
@@ -83,7 +83,7 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
 wait_until pt.state_name() == "FlyingState" 3
 eval ship.drive.set("fuel", ship.drive.max_fuel * 0.6)
-eval ship.dock_at(pt.node("space_ports"))
+eval pt.redock()
 wait 1.5
 assert is_equal_approx(ship.drive.fuel, ship.drive.max_fuel * 0.6) "above half SR-7 adds nothing for free"
 state

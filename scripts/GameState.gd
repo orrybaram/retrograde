@@ -20,7 +20,8 @@ var stores: int = 0 :
 ## Body's ore seams, which stay dormant until then.
 var scanned_planets: Dictionary = {}
 
-## Dug-out ore seams: OreDeposit.ore_id() -> seconds of play left until they refill.
+## Dug-out ore seams: OreDeposit.ore_id() -> days left until they refill (int). Counted
+## down as each day starts (EventBus.day_started), never by play time.
 var spent_ore: Dictionary = {}
 
 ## The Progress ledger: the facts the player has earned (Visited Bodies, named Gates and
@@ -42,6 +43,10 @@ var death_count: int = 0
 var ship_log := ShipLog.new()
 var mission_time := 0.0
 
+## The pilot's shift (ShiftClock): drained by the ship in free flight, full again when a
+## day starts, and saved.
+var shift := ShiftClock.new()
+
 ## The Sections that count as SR-7's missing parts in the log: the ones that come home as
 ## Freight. The right wing is pushed home (ArrayNudge) and never counted missing.
 const MISSING_SECTIONS: Array[String] = [Sections.FUEL_TANK, Sections.SOLAR_ARRAY, Sections.DORSAL_ARM]
@@ -49,11 +54,27 @@ const MISSING_SECTIONS: Array[String] = [Sections.FUEL_TANK, Sections.SOLAR_ARRA
 func _ready() -> void:
 	add_to_group("game_state")
 	EventBus.section_seated.connect(_log_seated)
+	EventBus.day_started.connect(_on_day_started)
+	shift.level_changed.connect(_on_shift_level)
 
 func _process(delta: float) -> void:
-	# Seams refill on play time: the tree is paused in menus
-	tick_ore_regrowth(delta)
 	mission_time += delta
+
+## A day has started: seams count one day nearer their refill. A load restores the day
+## without starting one (Calendar.restore), so it regrows nothing.
+func _on_day_started(_day: int) -> void:
+	tick_ore_regrowth()
+	shift.refill()
+
+## The shift ran low or out: the log says so (with the HUD's cue) and the bus tells the
+## radio (EventBus.shift_level_changed). A refill says nothing.
+func _on_shift_level(level: ShiftClock.Level) -> void:
+	match level:
+		ShiftClock.Level.LOW:
+			write_log(ShipLog.SYS, "SHIFT", "LOW - REST SOON", ShipLog.WARN)
+		ShiftClock.Level.EMPTY:
+			write_log(ShipLog.SYS, "PILOT", "EXHAUSTED - REST", ShipLog.ERR)
+	EventBus.shift_level_changed.emit(level)
 
 ## Write one line to the ship's log, stamped now (EventBus.ship_log_written). `cue` false
 ## writes it silently: no LOG UPDATED on the HUD.
@@ -151,17 +172,18 @@ func fitted() -> PackedStringArray:
 			on.append(id)
 	return on
 
-func spend_ore(ore_id: String, regrow_seconds: float) -> void:
-	spent_ore[ore_id] = regrow_seconds
+func spend_ore(ore_id: String, regrow_days: int) -> void:
+	spent_ore[ore_id] = maxi(regrow_days, 1)
 
-## Seconds until a spent ore seam refills (0 when it can be harvested).
-func ore_regrow_left(ore_id: String) -> float:
-	return spent_ore.get(ore_id, 0.0)
+## Days until a spent ore seam refills (0 when it can be harvested).
+func ore_regrow_left(ore_id: String) -> int:
+	return int(spent_ore.get(ore_id, 0))
 
-func tick_ore_regrowth(delta: float) -> void:
+## `days` days have started: every spent seam counts down, and those at 0 are whole again.
+func tick_ore_regrowth(days := 1) -> void:
 	for ore_id in spent_ore.keys():
-		var left: float = spent_ore[ore_id] - delta
-		if left <= 0.0:
+		var left: int = int(spent_ore[ore_id]) - days
+		if left <= 0:
 			spent_ore.erase(ore_id)
 		else:
 			spent_ore[ore_id] = left
@@ -182,6 +204,7 @@ func reset_all_state() -> void:
 	death_count = 0
 	ship_log = ShipLog.new()
 	mission_time = 0.0
+	shift.restore(ShiftClock.LENGTH)
 	InventoryManager.clear_inventory()
 
 	# Emit signals for any listeners

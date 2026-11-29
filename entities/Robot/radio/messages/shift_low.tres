@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RadioConversation" format=3]
+
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioConversation.gd" id="1_conv"]
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioLine.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+text = "Pilot, your shift is nearly done. Dock at a port or a Gate and REST before you run on empty."
+expression = &"worried"
+
+[resource]
+script = ExtResource("1_conv")
+id = &"shift_low"
+priority = 2
+once = false
+pause_game = false
+lines = Array[ExtResource("2_line")]([SubResource("line_1")])

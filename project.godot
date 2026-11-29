@@ -24,6 +24,7 @@ config/icon="res://icon.svg"
 Controls="*res://scripts/Controls.gd"
 RNG="*res://scripts/RNG.gd"
 EventBus="*res://scripts/EventBus.gd"
+Calendar="*res://scripts/Calendar.gd"
 InventoryManager="*res://scripts/InventoryManager.gd"
 Colors="*res://scripts/Colors.gd"
 ResourceNodePool="*res://scripts/ResourceNodePool.gd"
@@ -46,6 +47,11 @@ enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
 [gui]
 
 theme/custom_font="uid://bcxox7kvpv6rh"
+
+[layer_names]
+
+2d_physics/layer_9="pieces"
+2d_physics/layer_10="ship"
 
 [physics]
 

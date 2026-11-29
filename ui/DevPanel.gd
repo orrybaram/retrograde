@@ -47,6 +47,8 @@ const MINIMAP_LIMIT := Vector2(1_000.0, 200_000.0)
 ## LEFT/RIGHT on the HUD size moves it by this much, between these limits.
 const HUD_SCALE_STEP := 0.05
 const HUD_SCALE_LIMIT := Vector2(0.5, 2.0)
+## How far the DAY +N row jumps the calendar.
+const DAY_JUMP := 10
 ## How far off a planet's centre an orbit warp parks, as a multiple of its scan radius.
 const ORBIT_DISTANCE := 1.0
 ## Warping to the Void parks this far inside its edge, so the clock is already running.
@@ -510,6 +512,39 @@ func _progress_rows() -> Array[Dictionary]:
 			if direction >= 0:
 				for gate in get_tree().get_nodes_in_group("gates"):
 					gs.progress.mark(Progress.IDENTIFIED_GATES, (gate as Gate).save_key())
+	))
+
+	rows.append(_value_row(
+		"DAY",
+		"Arrows go a day on or back, re-placing every orbit; ENTER goes back to day one.",
+		func() -> String: return str(Calendar.day),
+		func(direction: int) -> void:
+			Calendar.set_day(Calendar.FIRST_DAY if direction == 0 else Calendar.day + direction)
+	))
+
+	rows.append(_value_row(
+		"DAY +%d" % DAY_JUMP,
+		"Arrows jump %d days on or back, for finding a layout." % DAY_JUMP,
+		func() -> String: return str(Calendar.day),
+		func(direction: int) -> void:
+			Calendar.set_day(Calendar.day + (DAY_JUMP if direction >= 0 else -DAY_JUMP))
+	))
+
+	rows.append(_value_row(
+		"SHIFT",
+		"The pilot's shift: arrows take or give back a tenth, ENTER refills it.",
+		func() -> String: return "%d / %d s" % [roundi(gs.shift.left), roundi(ShiftClock.LENGTH)],
+		func(direction: int) -> void:
+			if direction == 0:
+				gs.shift.refill()
+			else:
+				gs.shift.set_left(gs.shift.left + direction * ShiftClock.LENGTH * GAUGE_STEP)
+	))
+
+	rows.append(_action_row(
+		"EMPTY SHIFT",
+		"Runs the pilot's shift out: exhausted (sluggish thrust, flickering sonar) until a rest.",
+		func() -> void: gs.shift.empty()
 	))
 
 	rows.append(_value_row(

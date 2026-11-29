@@ -150,9 +150,12 @@ var original_boost_lifetime: float = 1.5
 
 func _ready() -> void:
 	add_to_group("ship")
+	add_to_group(Calendar.RIDER_GROUP)  # a docked or landed ship goes with its dock (ride_day)
 	z_index = 2  # over planets, stations and landing pads it sits on
 	contact_monitor = true
-	max_contacts_reported = 4
+	# Room for a handful of ring pieces at once without crowding out a planet or station contact
+	max_contacts_reported = 16
+	PieceBody.let_bump(self)  # ring pieces are real bodies the ship knocks about
 	can_sleep = false  # keep body awake while testing input; turn back on later if you like
 	# Try to get GameState, with fallback
 	gs = get_tree().get_first_node_in_group("game_state")
@@ -253,7 +256,10 @@ func _physics_process(dt: float) -> void:
 	# The flight states tick the Drive themselves, straight after sampling the stick
 	if not _in_flight():
 		drive.rest()
+	if gs and _drains_shift():
+		gs.shift.drain(dt)
 	if sonar:
+		sonar.flicker = is_exhausted()
 		_drive_sonar()
 		resonance.tick(dt, sonar.charging, Resonance.available_for(self))
 
@@ -305,6 +311,28 @@ func tick_drive(dt: float) -> void:
 func _in_flight() -> bool:
 	var current := state_machine.current_state if state_machine else null
 	return current is FlyingState or current is HarvestingState
+
+## Whether this flight step costs the pilot shift (ShiftClock): in flight (FlyingState,
+## CarryingState, HarvestingState) with the game being played and no menu over it. Docked,
+## landed on a planet, resting or in a Gate transit (both run in the berth), gone, paused
+## (the physics step doesn't run) or with the dev panel up (it pauses) it holds.
+func _drains_shift() -> bool:
+	if not _in_flight():
+		return false
+	var main := get_tree().get_first_node_in_group("main")
+	if main and main.has_method("is_playing") and not main.is_playing():
+		return false
+	var flying := state_machine.states.get("FlyingState") as FlyingState
+	return flying == null or not flying._is_ui_blocking_input()
+
+## The pilot ran their shift out: sluggish, flickering, never hurt.
+func is_exhausted() -> bool:
+	return gs != null and gs.shift.is_exhausted()
+
+## The engines' push, px/s² per unit mass: `thrust_power`, cut back while the pilot is
+## exhausted. Every thrust the flight states apply (main engine, boost, side jets) scales by it.
+func effective_thrust() -> float:
+	return thrust_power * (ShiftClock.EXHAUSTED_THRUST if is_exhausted() else 1.0)
 
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# Delegate to current state
@@ -507,6 +535,41 @@ func dock_at(dockable: Node2D, instant := false) -> bool:
 	docked.stage(dockable, instant)
 	state_machine.change_state(docked.name)
 	return true
+
+# --- Riding the day (Calendar.place_bodies) ---------------------------------------------
+
+## What the ship is held to while the day turns (a dock, a Gate, a planet), and where that
+## was before the bodies moved. Null in flight: a free ship stays where it is.
+var _day_anchor: Node2D = null
+var _day_anchor_from := Vector2.ZERO
+
+## Calendar, before the bodies are placed: note what the current state holds the ship to.
+func hold_for_day() -> void:
+	_day_anchor = null
+	var state := state_machine.current_state if state_machine else null
+	if state and state.has_method("day_anchor"):
+		_day_anchor = state.day_anchor()
+	if is_instance_valid(_day_anchor):
+		_day_anchor_from = _day_anchor.global_position
+
+## Calendar, once the bodies are placed: move by however far the anchor moved, so the
+## ship is in its berth again before anything hears the day start. A day only ever
+## translates a body (place_for_day sets positions, never rotations), so the shift is all
+## there is. The state is told, so a docking approach still under way lerps from the
+## carried start rather than flying back across the system.
+func ride_day() -> void:
+	var anchor := _day_anchor
+	_day_anchor = null
+	if not is_instance_valid(anchor):
+		return
+	var shift := anchor.global_position - _day_anchor_from
+	if shift == Vector2.ZERO:
+		return
+	global_position += shift
+	linear_velocity = Vector2.ZERO
+	var state := state_machine.current_state if state_machine else null
+	if state and state.has_method("carried_by_day"):
+		state.carried_by_day(shift)
 
 # --- What the verbs do to the hull (CarryingState and the verbs only) --------------------
 

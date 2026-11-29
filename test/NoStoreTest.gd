@@ -30,7 +30,7 @@ func test_the_dock_menu_offers_nothing_to_buy() -> void:
 	add_child(dialogue)
 	dialogue.open_dialogue(null)
 	var labels := dialogue._menu_items.map(func(item: Dictionary) -> String: return item["label"])
-	assert_array(labels).contains_exactly(["DEPART"])
+	assert_array(labels).contains_exactly(["DEPART", "REST"])
 
 
 func test_sr7s_port_carries_no_store() -> void:

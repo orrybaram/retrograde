@@ -76,7 +76,7 @@ func enter() -> void:
 	var gs = ship.get_tree().get_first_node_in_group("game_state") as GameState
 
 	# Space ports: top the tank up to SR-7's free half, fly the hold into the port as
-	# Stores, refresh resources
+	# Stores. The rings refill when a day starts, not on docking (OrbitalRingSpawner).
 	var at_port := locked_dockable.is_in_group("space_ports")
 	# A port nobody runs takes no delivery: the hold keeps what it carries until someone
 	# is awake to receive it (SpacePort.is_open).
@@ -85,7 +85,6 @@ func enter() -> void:
 		_start_refuel(gs)
 		if port_open:
 			_begin_deposit(gs)
-		EventBus.resources_refresh_requested.emit()
 
 	# Auto-save on landing (wait a frame to ensure position is set)
 	await ship.get_tree().process_frame
@@ -124,6 +123,8 @@ func exit() -> void:
 	if _dialogue and is_instance_valid(_dialogue):
 		if _dialogue.dialogue_closed.is_connected(_on_dialogue_closed):
 			_dialogue.dialogue_closed.disconnect(_on_dialogue_closed)
+		if _dialogue.rest_requested.is_connected(_on_rest_requested):
+			_dialogue.rest_requested.disconnect(_on_rest_requested)
 		_dialogue.close_dialogue()
 	_dialogue = null
 	locked_dockable = null
@@ -148,7 +149,7 @@ func exit() -> void:
 ## (every menu marks its keys handled), so SPACE or A on a menu row is that row's, and
 ## never also closes the menu under it or reopens one it just closed.
 func _unhandled_input(event: InputEvent) -> void:
-	if not _is_current() or not is_ship_valid():
+	if not _is_current() or not is_ship_valid() or Rest.is_resting():
 		return
 	if event.is_action_pressed(&"action") and not event.is_echo():
 		if _awaiting_reboot():
@@ -156,6 +157,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_toggle_dialogue()
 		get_viewport().set_input_as_handled()
+
+## What the ship rides when the day turns (Ship.ride_day): the port.
+func day_anchor() -> Node2D:
+	return locked_dockable if is_instance_valid(locked_dockable) else null
+
+## The day moved the port by `shift`; the approach's start moves with it. The lock's
+## offset is from the port, so it needs nothing.
+func carried_by_day(shift: Vector2) -> void:
+	_initial_ship_position += shift
 
 func _is_current() -> bool:
 	var machine := get_parent() as StateMachine
@@ -171,7 +181,7 @@ func physics_process(delta: float) -> void:
 	
 	# Release lock if thrusting - transition back to FlyingState
 	# Don't allow takeoff if any UI is open (dialogue, terminal)
-	var is_ui_blocking = (_dialogue and _dialogue.visible) or _is_terminal_open()
+	var is_ui_blocking = (_dialogue and _dialogue.visible) or _is_terminal_open() or Rest.is_resting()
 	if (ship.want_thrust or ship.want_reverse_thrust) and not is_ui_blocking:
 		_exit_to_flying()
 		return
@@ -289,6 +299,8 @@ func _open_spaceport_dialogue() -> void:
 	if _dialogue and _dialogue.has_method("open_dialogue"):
 		if not _dialogue.dialogue_closed.is_connected(_on_dialogue_closed):
 			_dialogue.dialogue_closed.connect(_on_dialogue_closed)
+		if _dialogue.has_signal("rest_requested") and not _dialogue.rest_requested.is_connected(_on_rest_requested):
+			_dialogue.rest_requested.connect(_on_rest_requested)
 		_dialogue.open_dialogue(spaceport)
 
 func _toggle_dialogue() -> void:
@@ -306,6 +318,8 @@ func _toggle_dialogue() -> void:
 	if _dialogue and _dialogue.has_method("open_dialogue"):
 		if not _dialogue.dialogue_closed.is_connected(_on_dialogue_closed):
 			_dialogue.dialogue_closed.connect(_on_dialogue_closed)
+		if _dialogue.has_signal("rest_requested") and not _dialogue.rest_requested.is_connected(_on_rest_requested):
+			_dialogue.rest_requested.connect(_on_rest_requested)
 		if _dialogue.visible:
 			_dialogue.close_dialogue()
 		else:
@@ -472,6 +486,8 @@ func _open_core_terminal() -> void:
 		terminal.reboot_requested.connect(_on_reboot_requested)
 	if not terminal.terminal_closed.is_connected(_on_terminal_closed):
 		terminal.terminal_closed.connect(_on_terminal_closed)
+	if not terminal.rest_requested.is_connected(_on_rest_requested):
+		terminal.rest_requested.connect(_on_rest_requested)
 	EventBus.action_message_changed.emit("")
 	terminal.open()
 
@@ -483,6 +499,8 @@ func _close_core_terminal() -> void:
 		terminal.terminal_closed.disconnect(_on_terminal_closed)
 	if terminal.reboot_requested.is_connected(_on_reboot_requested):
 		terminal.reboot_requested.disconnect(_on_reboot_requested)
+	if terminal.rest_requested.is_connected(_on_rest_requested):
+		terminal.rest_requested.disconnect(_on_rest_requested)
 	terminal.close()
 
 func _toggle_core_terminal() -> void:
@@ -532,3 +550,23 @@ func _show_enter_spaceport_message() -> void:
 
 func _on_dialogue_closed() -> void:
 	_show_enter_spaceport_message()
+
+# --- Rest -----------------------------------------------------------------------
+
+## REST off the dialogue or the core's console: the menu comes down, the pilot sleeps on
+## the dock and wakes on the next day, still on it (Rest; Calendar carries the ship).
+func _on_rest_requested() -> void:
+	if Rest.is_resting() or not is_ship_valid():
+		return
+	if _dialogue and is_instance_valid(_dialogue) and _dialogue.visible:
+		_dialogue.close_dialogue()
+	if _is_terminal_open():
+		_terminal.close()
+	EventBus.action_message_changed.emit("")
+	await Rest.run(ship)
+	if not _is_current() or not is_ship_valid() or not is_instance_valid(locked_dockable):
+		return
+	if _port_is_open():
+		_show_enter_spaceport_message()
+	elif _awaiting_reboot():
+		_show_terminal_message()
