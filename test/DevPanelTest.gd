@@ -271,12 +271,35 @@ func test_will_not_open_without_a_running_game() -> void:
 func test_the_day_rows_step_jump_and_reset_the_calendar() -> void:
 	Calendar.restore(4)
 	_panel_in_tree()
-	_run("PROGRESS", "DAY", 1)
+	_run("DAYS", "DAY", 1)
 	assert_int(Calendar.day).is_equal(5)
-	_run("PROGRESS", "DAY", -1)
+	_run("DAYS", "DAY", -1)
 	assert_int(Calendar.day).is_equal(4)
-	_run("PROGRESS", "DAY +%d" % DevPanel.DAY_JUMP, 1)
+	_run("DAYS", "DAY +%d" % DevPanel.DAY_JUMP, 1)
 	assert_int(Calendar.day).is_equal(4 + DevPanel.DAY_JUMP)
-	assert_str(_read("PROGRESS", "DAY")).is_equal(str(4 + DevPanel.DAY_JUMP))
-	_run("PROGRESS", "DAY", 0)
+	assert_str(_read("DAYS", "DAY")).is_equal(str(4 + DevPanel.DAY_JUMP))
+	_run("DAYS", "DAY", 0)
 	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
+
+
+## With the home sky loaded: a whole-cycle jump, and a row per sky event that names its
+## next day and jumps to it.
+func test_the_day_rows_jump_a_sky_cycle_and_find_each_sky_event() -> void:
+	var system := (load("res://scenes/HomeSystem.tscn") as PackedScene).instantiate() as Node2D
+	add_child(system)
+	await get_tree().process_frame
+	Calendar.restore(5)
+	_panel_in_tree()
+	assert_str(_read("DAYS", "DAY +120")).is_equal("SKY 5 / 120")
+	_run("DAYS", "DAY +120", 1)
+	assert_int(Calendar.day).is_equal(125)
+	_run("DAYS", "DAY +120", -1)
+	assert_int(Calendar.day).is_equal(5)
+	assert_str(_read("DAYS", "OPPOSITION")).is_equal("DAY 61")
+	_run("DAYS", "OPPOSITION", 0)
+	assert_int(Calendar.day).is_equal(61)
+	assert_str(_read("DAYS", "OPPOSITION")).is_equal("TODAY")
+	_run("DAYS", "GRAND ALIGNMENT", 1)
+	assert_int(Calendar.day).is_equal(121)
+	system.free()
+	Calendar.restore(Calendar.FIRST_DAY)

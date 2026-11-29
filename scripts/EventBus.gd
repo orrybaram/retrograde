@@ -83,6 +83,11 @@ signal day_started(day: int)
 ## every orbit has already been placed for it, and a docked or landed ship carried with
 ## its dock (Ship.ride_day). A load or a new game restores the count without this.
 
+signal sky_event_began(event: int, day: int)
+## A day started (day_started) on which Almanac.Event `event` happens in the sky (the Grand
+## Alignment, the Opposition). Emitted after day_started, once per event that day. A load
+## or a new game restores the day without it, so day 1's Grand Alignment is silent.
+
 signal cell_level_changed(level: int)
 ## The Aux cell stepped to Cell.Level `level` in flight (LOW, RESERVE) or back on a refill
 ## (GameState). The radio warns on the way down. A load says nothing.
