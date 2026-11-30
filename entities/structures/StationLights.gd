@@ -3,9 +3,10 @@ class_name StationLights
 
 ## SR-7's running lights and windows. Dark glass and dead lenses while the station has no
 ## power; lit once the core is running (StationPower). Coming on while the player
-## watches, they catch one by one, slowly, outward from the core where the power comes from,
-## each with a flicker, so the station wakes up rather than switching on. `woken` fires as
-## the last one catches.
+## watches, they catch section by section outward from the core where the power comes from -
+## the hub, then the modules, then the ring pods, then the beacons out on the masts - each
+## light in a section a beat after the last, each with a flicker, so the station wakes up
+## rather than switching on. `woken` fires as the last one catches.
 ##
 ## Nothing about them is quite regular: each window sits a little off its line, some are
 ## wider or narrower, a few are gone altogether (more on one side than the other), some burn
@@ -20,13 +21,19 @@ const BEACON_SIZE := 3.5
 ## Beacons blink: a short flash every BEACON_PERIOD s.
 const BEACON_PERIOD := 2.0
 const BEACON_FLASH := 0.35
-## Powering up while watched: a light catches every WAKE_STEP s, flickering for
-## WAKE_FLICKER s first, starting WAKE_DELAY s after the power comes in, nearest
-## WAKE_ORIGIN first.
+## Powering up while watched: the first light catches WAKE_DELAY s after the power comes
+## in. Within a section a light catches every WAKE_STEP s, nearest WAKE_ORIGIN first; the
+## next section starts WAKE_SECTION_GAP s after the last one's final light. Each flickers
+## for WAKE_FLICKER s before it holds.
 const WAKE_DELAY := 0.8
-const WAKE_STEP := 0.16
+const WAKE_STEP := 0.05
+const WAKE_SECTION_GAP := 0.5
 const WAKE_FLICKER := 0.3
 const WAKE_ORIGIN := Vector2(0, 15)  # the core (CoreHousing)
+## The sections the windows wake in, by the row they sit on, in the order the power reaches
+## them: the hub, the modules, the ring pods. A window joins the row it sits nearest; the
+## beacons are one last section of their own.
+const WAKE_ROWS: Array[float] = [-134.0, -228.0, -380.0]
 
 ## The windows' irregularity: how far each strays off its line (px), how much wider or
 ## narrower it can be, and how often one is missing - the left side of the station more
@@ -119,22 +126,42 @@ func set_lit(on: bool, instant := true) -> void:
 		_delays = wake_order_delays(windows, beacons)
 	queue_redraw()
 
-## When each light (windows, then beacons) catches, s from the power coming in: one every
-## WAKE_STEP, nearest WAKE_ORIGIN first.
+## When each light (windows, then beacons) catches, s from the power coming in: section by
+## section (wake_section), and within one, one every WAKE_STEP, nearest WAKE_ORIGIN first.
 static func wake_order_delays(w: PackedVector2Array, b: PackedVector2Array) -> PackedFloat32Array:
 	var all := w + b
-	var order := range(all.size())
-	order.sort_custom(func(i: int, j: int) -> bool:
-		return all[i].distance_to(WAKE_ORIGIN) < all[j].distance_to(WAKE_ORIGIN))
 	var out := PackedFloat32Array()
 	out.resize(all.size())
-	for rank in order.size():
-		out[order[rank]] = WAKE_DELAY + rank * WAKE_STEP
+	var start := WAKE_DELAY
+	for section in WAKE_ROWS.size() + 1:
+		var members := range(all.size()).filter(func(i: int) -> bool:
+			return wake_section(all[i], i >= w.size()) == section)
+		if members.is_empty():
+			continue
+		members.sort_custom(func(i: int, j: int) -> bool:
+			return all[i].distance_to(WAKE_ORIGIN) < all[j].distance_to(WAKE_ORIGIN))
+		for rank in members.size():
+			out[members[rank]] = start + rank * WAKE_STEP
+		start += (members.size() - 1) * WAKE_STEP + WAKE_SECTION_GAP
 	return out
 
-## How long a full wake takes, s.
+## Which section a light at `at` wakes with: the index of the WAKE_ROWS row it sits nearest,
+## or, for a beacon, the last one after them.
+static func wake_section(at: Vector2, beacon := false) -> int:
+	if beacon:
+		return WAKE_ROWS.size()
+	var best := 0
+	for i in WAKE_ROWS.size():
+		if absf(at.y - WAKE_ROWS[i]) < absf(at.y - WAKE_ROWS[best]):
+			best = i
+	return best
+
+## How long a full wake takes, s: until the last light catches.
 func wake_time() -> float:
-	return WAKE_DELAY + (windows.size() + beacons.size()) * WAKE_STEP
+	var last := 0.0
+	for d in wake_order_delays(windows, beacons):
+		last = maxf(last, d)
+	return last
 
 func is_waking() -> bool:
 	for d in _delays:

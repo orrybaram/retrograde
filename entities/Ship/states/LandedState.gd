@@ -12,6 +12,8 @@ var _initial_ship_position: Vector2 = Vector2.ZERO
 var _initial_ship_rotation: float = 0.0
 var _dialogue = null  # SpacePortDialogue
 var _terminal: CoreTerminal = null
+## SR-7 coming alive, watched: holds the controls and the camera while it plays.
+var _cinematic: WakeCinematic = null
 var _deposit: HoldDeposit = null
 var _refueling := false
 ## Where this dock's fill stops: SR-7's free half (Drive.free_floor).
@@ -120,6 +122,7 @@ func exit() -> void:
 	_topping_up = false
 	_settle()
 	_gs = null
+	_end_cinematic()
 	_close_core_terminal()
 	# Close dialogue if open
 	if _dialogue and is_instance_valid(_dialogue):
@@ -151,7 +154,7 @@ func exit() -> void:
 ## (every menu marks its keys handled), so SPACE or A on a menu row is that row's, and
 ## never also closes the menu under it or reopens one it just closed.
 func _unhandled_input(event: InputEvent) -> void:
-	if not _is_current() or not is_ship_valid() or Rest.is_resting():
+	if not _is_current() or not is_ship_valid() or Rest.is_resting() or _cinematic_playing():
 		return
 	if event.is_action_pressed(&"action") and not event.is_echo():
 		if _awaiting_reboot():
@@ -183,15 +186,15 @@ func physics_process(delta: float) -> void:
 	
 	# Release lock if thrusting - transition back to FlyingState
 	# Don't allow takeoff if any UI is open (dialogue, terminal)
-	var is_ui_blocking = (_dialogue and _dialogue.visible) or _is_terminal_open() or Rest.is_resting()
+	var is_ui_blocking = (_dialogue and _dialogue.visible) or _is_terminal_open() or Rest.is_resting() or _cinematic_playing()
 	if (ship.want_thrust or ship.want_reverse_thrust) and not is_ui_blocking:
 		_exit_to_flying()
 		return
 	
 	_service(delta)
 
-	# Reset camera shake
-	if ship.camera:
+	# Reset camera shake (the wake's cinematic has the camera while it plays)
+	if ship.camera and not _cinematic_playing():
 		ship.camera_shake_time = 0.0
 		ship.damage_shake_time = 0.0
 		ship.damage_shake_current_intensity = 0.0
@@ -505,18 +508,21 @@ func _on_terminal_closed() -> void:
 	if _awaiting_reboot():
 		_show_terminal_message()
 
-## The console asked for it: the core reboots, and the camera pulls back so the player
-## watches the power come up across the station from where they sit. Once the dish has
-## pinged the port is open, and docking is met by someone at last.
+## The console asked for it: the core reboots, and the controls are taken away while the
+## camera frames the station and the power comes up across it (WakeCinematic), until the
+## dish has pinged or the player skips. Once the wake is over the port is open, and
+## docking is met by someone at last.
 func _on_reboot_requested() -> void:
 	var core := _port_core()
 	if not core or not core.reboot():
 		return
 	EventBus.action_message_changed.emit("")
-	if ship.camera:
+	var power := core.get_parent().get_node_or_null("StationPower") as StationPower
+	if ship.camera and power:
+		_start_cinematic(power)
+	elif ship.camera:
 		ship.camera.zoom_camera_out()
 	await EventBus.core_started
-	var power := core.get_parent().get_node_or_null("StationPower") as StationPower
 	if power:
 		await power.woken
 	if not is_ship_valid() or not locked_dockable or not is_instance_valid(locked_dockable):
@@ -529,6 +535,28 @@ func _on_reboot_requested() -> void:
 	if _port_is_open():
 		_begin_deposit(gs)
 		_show_dock_message()
+
+func _start_cinematic(power: StationPower) -> void:
+	_end_cinematic()
+	_cinematic = WakeCinematic.new()
+	_cinematic.name = "WakeCinematic"
+	ship.add_child(_cinematic)
+	_cinematic.start(ship.camera, power, ship.camera_base_offset)
+	_cinematic.finished.connect(_on_cinematic_finished)
+
+func _on_cinematic_finished() -> void:
+	var c := _cinematic
+	_cinematic = null
+	if is_instance_valid(c):
+		c.queue_free()
+
+func _end_cinematic() -> void:
+	if _cinematic and is_instance_valid(_cinematic):
+		_cinematic.stop()
+	_cinematic = null
+
+func _cinematic_playing() -> bool:
+	return _cinematic != null and is_instance_valid(_cinematic) and _cinematic.is_playing()
 
 ## The prompt for the dock's menu: ENTER PORT at a port someone runs, BERTH at a dead one.
 func _show_dock_message() -> void:
