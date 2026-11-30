@@ -5,7 +5,8 @@ class_name BigDerelictMinimapTarget
 ## until SR-7's dish comes back on the air and its great ping reaches the hull, then a ping
 ## on the scope in range, and a `? ? ?` search area on the chart from further off -
 ## something out there answered. Off the scope once it
-## has been boarded; on the chart until its computer has been read.
+## has been boarded. Once located it stays on the chart for good: a landmark, and the
+## way back to the hauler's trail.
 
 var derelict: BigDerelict
 
@@ -33,10 +34,9 @@ func search_key() -> String:
 func chart_label() -> String:
 	return "DERELICT"
 
-## Located, it stays on the chart until its computer has been read: boarding alone leaves
-## something to go back for.
+## Located, it stays on the chart for good, read or not.
 func in_play() -> bool:
-	return _alive() and derelict.heard and not derelict.is_computer_read()
+	return _alive() and derelict.heard
 
 func _alive() -> bool:
 	return derelict != null and is_instance_valid(derelict)

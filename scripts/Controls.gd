@@ -58,6 +58,7 @@ const ACTIONS := [
 	{"id": &"chart_pan_left", "label": "PAN LEFT", "group": "CHART", "ctx": CTX_MENU},
 	{"id": &"chart_pan_right", "label": "PAN RIGHT", "group": "CHART", "ctx": CTX_MENU},
 	{"id": &"chart_center", "label": "CENTER", "group": "CHART", "ctx": CTX_MENU},
+	{"id": &"chart_track", "label": "TRACK", "group": "CHART", "ctx": CTX_MENU},
 	{"id": &"menu_up", "label": "UP", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_down", "label": "DOWN", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_left", "label": "LEFT", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
@@ -370,6 +371,8 @@ static func defaults() -> Dictionary:
 		&"chart_pan_left": [[key(KEY_A)], [axis(JOY_AXIS_RIGHT_X, -1)]],
 		&"chart_pan_right": [[key(KEY_D)], [axis(JOY_AXIS_RIGHT_X, 1)]],
 		&"chart_center": [[key(KEY_C)], [button(JOY_BUTTON_Y)]],
+		# A second TRACK key beside ENTER; the pad already tracks on A.
+		&"chart_track": [[key(KEY_SPACE)], []],
 		&"menu_up": [[named_key(KEY_UP)], [button(JOY_BUTTON_DPAD_UP)]],
 		&"menu_down": [[named_key(KEY_DOWN)], [button(JOY_BUTTON_DPAD_DOWN)]],
 		&"menu_left": [[named_key(KEY_LEFT)], [button(JOY_BUTTON_DPAD_LEFT)]],

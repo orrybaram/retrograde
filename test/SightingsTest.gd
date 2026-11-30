@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
-## Sightings: the chart fills in by sight. A body goes on it the first frame any of its
-## disc is in the game camera's view.
+## Sightings: the chart fills in as the ship reaches each body. A body goes on it the
+## first frame the ship is inside its outer gravity ring (Planet.field_radius).
 
 const VIEW := Rect2(0, 0, 1000, 600)
 
@@ -12,6 +12,14 @@ func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	_gs.set_process(false)
 	add_child(_gs)
+
+
+func _ship(at: Vector2) -> Node2D:
+	var ship := auto_free(Node2D.new()) as Node2D
+	ship.add_to_group("ship")
+	add_child(ship)
+	ship.global_position = at
+	return ship
 
 
 func _planet(planet_name: String, at: Vector2, radius: float) -> Planet:
@@ -55,21 +63,28 @@ func test_a_disc_around_the_whole_view_is_seen() -> void:
 
 # --- Watching ----------------------------------------------------------------
 
-## What is on screen is sighted, for good; what is off it stays black.
-func test_a_frame_sights_what_the_camera_shows() -> void:
+## Inside a body's outer gravity ring it is sighted, for good; on screen is not enough.
+func test_a_frame_sights_the_bodies_whose_ring_the_ship_is_inside() -> void:
 	var sightings := auto_free(Sightings.new()) as Sightings
 	add_child(sightings)
 	sightings.set_process(false)
-	var view := sightings.visible_world_rect()
-	var near := _planet("Near", view.get_center(), 50.0)
-	var far := _planet("Far", view.get_center() + Vector2(1_000_000, 0), 50.0)
+	var near := _planet("Near", Vector2.ZERO, 50.0)
+	var seen := _planet("Seen", Vector2(400, 0), 50.0)
+	_ship(Vector2(0, near.field_radius() - 1.0))
 
 	sightings._process(0.0)
 	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()
-	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, far.save_key())).is_false()
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, seen.save_key())).override_failure_message("in view but not reached").is_false()
 	assert_bool(SystemMap.is_charted(near, _gs)).is_true()
 	# Inside the system, the Void stays off the chart
 	assert_bool(_gs.progress.flagged(Progress.VOID_CHARTED)).is_false()
+
+
+func test_the_outer_ring_is_the_line() -> void:
+	var planet := _planet("Edge", Vector2(1000, 1000), 100.0)
+	var reach := planet.field_radius()
+	assert_bool(Sightings.in_field(planet.global_position + Vector2(reach - 1.0, 0), planet)).is_true()
+	assert_bool(Sightings.in_field(planet.global_position + Vector2(reach + 1.0, 0), planet)).is_false()
 
 
 class _Main extends Node:
@@ -77,7 +92,7 @@ class _Main extends Node:
 	func is_playing() -> bool:
 		return playing
 
-## While a launch brings the clone up, the camera still sits where the scene left it (on the
+## While a launch brings the clone up, the ship still sits where the scene left it (on the
 ## Sun): nothing is sighted until Main is PLAYING.
 func test_nothing_is_sighted_until_the_clone_is_live() -> void:
 	var main := auto_free(_Main.new()) as _Main
@@ -86,10 +101,36 @@ func test_nothing_is_sighted_until_the_clone_is_live() -> void:
 	var sightings := auto_free(Sightings.new()) as Sightings
 	add_child(sightings)
 	sightings.set_process(false)
-	var near := _planet("Near", sightings.visible_world_rect().get_center(), 50.0)
+	var near := _planet("Near", Vector2.ZERO, 50.0)
+	_ship(Vector2.ZERO)
 
 	sightings._process(0.0)
 	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).override_failure_message("not live yet").is_false()
 	main.playing = true
+	sightings._process(0.0)
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()
+
+
+class _Host extends Node:
+	var inside := false
+	func is_inside() -> bool:
+		return inside
+
+## Aboard a derelict the drone is inside, not out flying: nothing is sighted until it is
+## back out.
+func test_nothing_is_sighted_while_aboard_a_derelict() -> void:
+	var host := auto_free(_Host.new()) as _Host
+	host.inside = true
+	host.add_to_group(&"interior_host")
+	add_child(host)
+	var sightings := auto_free(Sightings.new()) as Sightings
+	add_child(sightings)
+	sightings.set_process(false)
+	var near := _planet("Near", Vector2.ZERO, 50.0)
+	_ship(Vector2.ZERO)
+
+	sightings._process(0.0)
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).override_failure_message("seen from aboard").is_false()
+	host.inside = false
 	sightings._process(0.0)
 	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()

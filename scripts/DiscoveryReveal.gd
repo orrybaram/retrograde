@@ -1,7 +1,7 @@
 extends Node
 class_name DiscoveryReveal
 
-## The first sighting of a body is an event: the camera pulls back to take in the whole
+## The first time the ship crosses a body's outer gravity ring (Sightings) is an event: the camera pulls back to take in the whole
 ## thing and the ship beside it, the body's name decodes big across the top of the screen
 ## with `> ADDED TO CHART  [M]` under it, and then the view settles back onto the ship.
 ##
@@ -10,8 +10,8 @@ class_name DiscoveryReveal
 ## a menu, not under the diagnostic or a wake's fade), then plays; two at once play one
 ## after the other. Time all but stops while it plays (`time_scale`): the pilot keeps the
 ## stick, but at SLOW_SCALE nothing gets far, so a ship coasting at a planet isn't flown into
-## it while the camera is away. The reveal itself runs on real time. While a reveal runs Sightings looks away, so whatever the wide view takes in
-## is left for the ship to find (and reveal) for itself.
+## it while the camera is away. The reveal itself runs on real time. While a reveal runs Sightings looks away: a ring
+## crossed during one waits its turn.
 ##
 ## The camera is its own Camera2D, made current for the reveal and handed back after, so
 ## the ship's states keep owning ShipCamera's zoom. It blends from wherever ShipCamera is

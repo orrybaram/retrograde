@@ -72,10 +72,16 @@ func test_a_clash_swaps_the_inputs() -> void:
 
 ## Flight and the menus are never live together, so W can pan the chart and thrust.
 func test_actions_on_different_screens_may_share() -> void:
-	var result := Controls.rebind(&"chart_center", Controls.Kind.KEY, 0, Controls.key(KEY_SPACE))
+	var result := Controls.rebind(&"chart_center", Controls.Kind.KEY, 0, Controls.key(KEY_SHIFT))
 	assert_str(String(result["swapped"])).is_equal("")
+	assert_bool(_key_event(KEY_SHIFT).is_action("boost")).is_true()
+	assert_bool(_key_event(KEY_SHIFT).is_action("chart_center")).is_true()
+
+
+## SPACE tracks on the chart as ENTER does, and is still the ACTION key in flight.
+func test_space_tracks_on_the_chart_and_acts_in_flight() -> void:
+	assert_str(String(Controls.menu_action(_key_event(KEY_SPACE)))).is_equal("chart_track")
 	assert_bool(_key_event(KEY_SPACE).is_action("action")).is_true()
-	assert_bool(_key_event(KEY_SPACE).is_action("chart_center")).is_true()
 
 
 func test_fixed_actions_cannot_be_rebound_or_taken() -> void:
