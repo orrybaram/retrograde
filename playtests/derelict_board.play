@@ -36,6 +36,8 @@ assert not ship.visible "the ship is out of sight"
 assert ship.global_position.distance_to(pt.big_derelict().breach_park().origin) < 1.0 "parked at the breach"
 assert not pt.node("hud").dashboard.visible "the dashboard is put away"
 assert get_tree().get_first_node_in_group("indicator_manager").prompt_text() == "" "and the world's prompts"
+wait 0.5
+assert not gs.progress.holds("sighted_bodies", pt.planet("Sun").save_key()) "the interior sits over the Sun: nothing outside is sighted from aboard"
 
 # --- The world outside holds still ------------------------------------------------------
 eval pt.remember("day", get_node("/root/Calendar").day)

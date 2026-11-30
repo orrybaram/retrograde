@@ -10,7 +10,9 @@ class_name Sightings
 ## it only looks while the game runs (paused with the tree under the start menu).
 ##
 ## It looks away while a discovery reveal (DiscoveryReveal) has the camera out wide: what
-## the wide view takes in is left for the ship to find for itself.
+## the wide view takes in is left for the ship to find for itself. And it looks away while
+## the ship is boarded (InteriorHost): the camera rides the drone through an interior laid
+## over the world's origin, where the Sun is.
 
 ## A body went on the chart by sight just now, for the first time (DiscoveryReveal plays
 ## it). The dev panel's CHART ALL marks the ledger directly and never comes through here.
@@ -20,7 +22,7 @@ var _game_state: GameState = null
 
 func _process(_delta: float) -> void:
 	var gs := _gs()
-	if gs == null or not live(get_tree()) or revealing(get_tree()):
+	if gs == null or not live(get_tree()) or revealing(get_tree()) or aboard(get_tree()):
 		return
 	var view := visible_world_rect()
 	for node in get_tree().get_nodes_in_group("planets"):
@@ -53,6 +55,12 @@ static func live(tree: SceneTree) -> bool:
 static func revealing(tree: SceneTree) -> bool:
 	var reveal = tree.get_first_node_in_group("discovery_reveal")
 	return reveal != null and reveal.is_revealing()
+
+## Whether the drone is inside a derelict (InteriorHost.is_inside). Reached untyped
+## through its group, as with revealing(): no class_name cycle through the ship.
+static func aboard(tree: SceneTree) -> bool:
+	var host = tree.get_first_node_in_group(&"interior_host")
+	return host != null and host.is_inside()
 
 ## Whether any part of the disc at `center` with `radius` lies inside `rect`.
 static func disc_in_rect(center: Vector2, radius: float, rect: Rect2) -> bool:
