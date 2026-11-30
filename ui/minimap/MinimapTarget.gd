@@ -26,6 +26,11 @@ func echo_world_radius() -> float:
 func echo_strength() -> float:
 	return 1.0
 
+## Its outline, world space, for something big enough that its shape matters on the scope:
+## the echo comes back as this shape rather than a round smudge. Empty for a smudge.
+func echo_outline() -> PackedVector2Array:
+	return PackedVector2Array()
+
 ## A planet: comes back as a disc at true scale rather than a smudge.
 func is_body() -> bool:
 	return false

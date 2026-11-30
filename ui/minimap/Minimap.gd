@@ -12,7 +12,8 @@ class_name Minimap
 ##   fades - the way real sonar only hears the side turned toward it.
 ## - **Solid echoes.** Every hull, chunk of scrap and bit of debris comes back as the same
 ##   mustard smudge, stretched a little along the sweep. Size is the only thing that tells
-##   them apart, down to ECHO_MIN_PX. Reading the scope is a skill, not a legend.
+##   them apart, down to ECHO_MIN_PX. Reading the scope is a skill, not a legend. Something
+##   big enough to have a shape (MinimapTarget.echo_outline: the derelict) comes back as it.
 ## - **Pings.** Things that answer (MinimapTarget.is_ping): when the beam crosses one it
 ##   sends a hollow ring out, and goes quiet until the next pass. Only inside the scope: nothing
 ##   is held on the rim. Something heard from far off is a `? ? ?` search area on the chart
@@ -206,6 +207,7 @@ func _sweep() -> void:
 			"target": target, "world": world, "jitter": jitter, "time": t,
 			"radius": echo_radius(target), "ping": target.is_ping(), "body": target.is_body(),
 			"charted": charted, "strength": target.echo_strength(), "discovered": _undiscovered.erase(id),
+			"outline": target.echo_outline(),
 		})
 	var keep := SWEEP_PERIOD * 1.05 + AFTERGLOW
 	_echoes = _echoes.filter(func(e: Dictionary) -> bool: return t - e["time"] <= keep)
@@ -389,6 +391,10 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 		return
 	if e["discovered"]:
 		_draw_rings(pos, age)
+	var outline: PackedVector2Array = e["outline"]
+	if not outline.is_empty():
+		_draw_shaped_echo(center, outline, age, a, float(e["strength"]), ship_rotation)
+		return
 	# A smudge along the sweep: the arc of the echo's own range, a little each way
 	var rel := pos - center
 	var d := maxf(rel.length(), 0.001)
@@ -398,6 +404,21 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 	draw_arc(center, d, th - half * 0.7, th + half * 0.7, 6, Color(Colors.PRIMARY, 0.95 * a), r * 1.3)
 	if age < HIT_FLASH_TIME:
 		draw_circle(pos, r * 0.9, Color(Colors.CREAM, HIT_FLASH * float(e["strength"]) * (1.0 - age / HIT_FLASH_TIME)))
+
+## An echo in the thing's own shape (MinimapTarget.echo_outline), where the beam found it:
+## filled like a smudge, its edge brighter, flashing cream as the beam crosses.
+func _draw_shaped_echo(center: Vector2, outline: PackedVector2Array, age: float, a: float, strength: float, ship_rotation: float) -> void:
+	var points := PackedVector2Array()
+	for p in outline:
+		points.append(_to_minimap_unclamped(center, p, ship_rotation))
+	if Geometry2D.triangulate_polygon(points).is_empty():
+		return
+	draw_colored_polygon(points, Color(Colors.PRIMARY, 0.35 * a))
+	var edge := points.duplicate()
+	edge.append(points[0])
+	draw_polyline(edge, Color(Colors.PRIMARY, 0.95 * a), 1.0, true)
+	if age < HIT_FLASH_TIME:
+		draw_colored_polygon(points, Color(Colors.CREAM, HIT_FLASH * strength * (1.0 - age / HIT_FLASH_TIME)))
 
 ## What the beam adds to something already on the chart, drawn where it is now (the chart
 ## moves with it): a planet's crescent, or a discovery's rings.
