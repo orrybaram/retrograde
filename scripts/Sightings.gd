@@ -34,7 +34,10 @@ func _process(_delta: float) -> void:
 ## The part of the world the game camera shows: the viewport's rect taken back through
 ## the canvas transform.
 func visible_world_rect() -> Rect2:
-	var viewport := get_viewport()
+	return world_rect_of(get_viewport())
+
+## The part of the world `viewport`'s camera shows.
+static func world_rect_of(viewport: Viewport) -> Rect2:
 	return viewport.get_canvas_transform().affine_inverse() * viewport.get_visible_rect()
 
 ## Whether the clone is up and placed (Main is PLAYING). While a launch brings it up, the

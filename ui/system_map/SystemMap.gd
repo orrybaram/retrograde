@@ -63,6 +63,8 @@ const SEARCH_FILL_ALPHA := 0.12
 const SEARCH_BREATH := 1.4
 const SEARCH_TAG := "? ? ?"
 const SEARCH_WAYPOINT_LABEL := "???"
+## How close the ship has to come to a located thing for its waypoint to count as reached.
+const LOCATED_ARRIVAL := 200.0
 
 ## The order the pieces of a Charted region arrive in, outwards from the planet.
 enum Reveal { PLANET, ORBIT, MOON, STATION, GATE }
@@ -408,7 +410,8 @@ func _cursor_bounds() -> Rect2:
 	return Rect2(Vector2.ZERO, _chart.size).grow(-CURSOR_EDGE_MARGIN)
 
 ## ENTER: hand the mark to the nav system. A body under it is tracked as a body,
-## so the marker rides the orbit; a search area becomes a `???` waypoint at its centre,
+## so the marker rides the orbit; a located thing (Minimap.located) is tracked the same
+## way, so the marker rides with it; a search area becomes a `???` waypoint at its centre,
 ## and bare space a fixed waypoint.
 func _set_tracking_point() -> void:
 	var mark := _snap()
@@ -420,14 +423,18 @@ func _set_tracking_point() -> void:
 	var body: Node2D = mark["body"]
 	if body == null:
 		NavSystem.track_point(cursor_world, SEARCH_WAYPOINT_LABEL)
+	elif mark.get("located", false):
+		var f := body as Freight
+		NavSystem.track(f.tracking_target() if f else NodeTrackingTarget.new(body, mark["label"], LOCATED_ARRIVAL))
 	elif body == _home_station():
 		NavSystem.track_home()
 	else:
 		NavSystem.track(NodeTrackingTarget.new(body, _body_label(body), _arrival_radius(body)))
 	_mark_flash = 1.0
 
-## What the mark is locked onto: {position, label, body} for the nearest body or search
-## area close enough on screen (body is null for an area), or empty over bare space.
+## What the mark is locked onto: {position, label, body} for the nearest body, located
+## thing or search area close enough on screen (body is null for an area), or empty over
+## bare space.
 func _snap() -> Dictionary:
 	var at := _map_pos(cursor_world)
 	var best := {}
@@ -436,6 +443,12 @@ func _snap() -> Dictionary:
 	if body:
 		best = {"position": body.global_position, "label": _body_label(body), "body": body}
 		best_distance = _map_pos(body.global_position).distance_to(at)
+	for thing in _located():
+		var node: Node2D = thing["node"]
+		var distance := _map_pos(thing["position"]).distance_to(at)
+		if node and distance < CURSOR_SNAP_PX and distance < best_distance:
+			best = {"position": thing["position"], "label": thing["label"], "body": node, "located": true}
+			best_distance = distance
 	var area := snap_area(_search_areas(), at, scale_factor, _map_pos)
 	if not area.is_empty():
 		var center: Vector2 = area["center"]
@@ -671,6 +684,7 @@ func draw_chart(c: Control) -> void:
 	_draw_gates(c, rect)
 	_draw_search_areas(c, rect)
 	_draw_freight_marks(c, rect)
+	_draw_located(c, rect)
 	_draw_nav_target(c, rect)
 	_draw_ship(c)
 	_draw_cursor(c)
@@ -986,6 +1000,29 @@ func _search_areas() -> Array[Dictionary]:
 		return none
 	return minimap.search_areas()
 
+## Everything heard, then seen, and still in play (Minimap.located).
+func _located() -> Array[Dictionary]:
+	var minimap := Minimap.get_instance(get_tree())
+	if minimap == null:
+		var none: Array[Dictionary] = []
+		return none
+	return minimap.located()
+
+## A located thing: a small diamond where it is, with its name. Drawn over a Freight mark
+## for the same piece, which it replaces.
+func _draw_located(c: Control, rect: Rect2) -> void:
+	for thing in _located():
+		var pos := _map_pos(thing["position"])
+		if not rect.grow(20.0).has_point(pos):
+			continue
+		var r := 4.5
+		var diamond := PackedVector2Array([
+			pos + Vector2(0, -r), pos + Vector2(r, 0), pos + Vector2(0, r), pos + Vector2(-r, 0), pos + Vector2(0, -r),
+		])
+		c.draw_colored_polygon(diamond, Color(Colors.SPACE_BG, 0.9))
+		c.draw_polyline(diamond, Colors.PRIMARY, 1.2, true)
+		_draw_body_label(c, pos, r + 2.0, thing["label"], Color(Colors.PRIMARY, 0.85))
+
 ## Each search area as sonar haze: a fill that thickens toward the middle, five rings
 ## brightening inward and breathing slowly, and a `? ? ?` at the centre. No hard rim:
 ## the thing is somewhere in there, not at an edge. Off-screen ones are skipped.
@@ -1028,7 +1065,12 @@ static func freight_marks(tree: SceneTree) -> Array[Dictionary]:
 
 ## A hollow square for a piece of Freight; a hull holding one gets a chevron over it.
 func _draw_freight_marks(c: Control, rect: Rect2) -> void:
+	var located := {}
+	for thing in _located():
+		located[thing["position"]] = true
 	for mark in freight_marks(get_tree()):
+		if located.has(mark["position"]):
+			continue
 		var pos := _map_pos(mark["position"])
 		if not rect.grow(20.0).has_point(pos):
 			continue

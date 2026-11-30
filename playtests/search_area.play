@@ -1,6 +1,7 @@
 # Something located from far off is a `? ? ?` search area on the chart, not a ping held on the
-# minimap's rim: the scope only shows it once it is in range, and that clears the area for good.
-# The area rides with what it stands for as the days turn.
+# minimap's rim. The area stays, even in scope range, until the part has been on screen; that
+# clears it for good, and the part goes on the chart as a mark of its own, waypointable, until
+# it is seated. The area rides with what it stands for as the days turn.
 # Run: tools/play.sh playtests/search_area.play   (frames land in .playtest/sa_*.png)
 
 press enter
@@ -30,7 +31,7 @@ screenshot sa_2_minimap_far
 
 # The area holds the part, off centre
 eval pt.remember("area", pt.node("minimap").search_areas()[0])
-assert pt.recall("area")["center"].distance_to(pt.section("dorsal_arm").global_position) <= 3000.0 "the part is inside the area"
+assert pt.recall("area")["center"].distance_to(pt.section("dorsal_arm").global_position) <= 2250.0 "the part is inside the area"
 assert pt.recall("area")["center"].distance_to(pt.section("dorsal_arm").global_position) > 500.0 "but not at its centre"
 
 # The area rides with the part through a day
@@ -58,17 +59,45 @@ screenshot sa_5_waypoint
 press m
 wait 0.5
 
-# In range, the part is pinpointed and the area is gone, for good
-eval pt.warp_to(pt.section("dorsal_arm").global_position + (pt.section("dorsal_arm").global_position - pt.planet("Rook").global_position).normalized() * 900.0)
-wait 5.5
-assert gs.progress.holds("pinpointed", "dorsal_arm") "in range it is pinpointed"
+# In scope range but off screen, the area stays: only seeing the part places it
+eval pt.remember("dir", (pt.section("dorsal_arm").global_position - pt.planet("Rook").global_position).normalized())
+eval pt.warp_to(pt.section("dorsal_arm").global_position + pt.recall("dir") * 1000.0)
+wait 1.0
+assert not (get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()).has_point(pt.section("dorsal_arm").global_position) "the part is off screen"
+assert pt.section("dorsal_arm").global_position.distance_to(ship.global_position) <= pt.node("minimap").world_range "but in scope range"
+assert not gs.progress.holds("pinpointed", "dorsal_arm") "so it isn't pinpointed"
+assert pt.node("minimap").search_areas().size() == 1 "and the area stays"
+
+# On screen, the part is pinpointed and the area is gone, for good
+eval pt.warp_to(pt.section("dorsal_arm").global_position + pt.recall("dir") * 300.0)
+wait 1.0
+assert gs.progress.holds("pinpointed", "dorsal_arm") "on screen it is pinpointed"
 assert pt.node("minimap").search_areas().is_empty() "and its area is gone"
+assert pt.node("minimap").located().size() == 1 "the part itself is located"
+assert pt.node("minimap").located()[0]["position"].distance_to(pt.section("dorsal_arm").global_position) < 1.0 "where it is"
 screenshot sa_6_minimap_near
+
+# On the chart the located part is a mark, and ENTER on it tracks the part itself
+eval pt.warp_to(pt.section("dorsal_arm").global_position + pt.recall("dir") * 5000.0)
+wait 0.5
+assert pt.node("minimap").located().size() == 1 "it stays located when the ship flies off"
 press m
 wait 1.4
-screenshot sa_7_chart_cleared
+screenshot sa_7_located
+eval pt.node("system_map").set("cursor_world", pt.node("minimap").located()[0]["position"])
+wait 0.2
+press enter
+wait 0.3
+assert get_node("/root/NavSystem").get_target().get_label() == pt.section("dorsal_arm").label "tracking the part by name"
+assert get_node("/root/NavSystem").get_target().get_position().distance_to(pt.section("dorsal_arm").global_position) < 1.0 "at the part"
+screenshot sa_7b_located_waypoint
 press m
 wait 0.5
+
+# Seated, it is out of play and its mark goes
+eval pt.seat_sr7()
+wait 0.5
+assert pt.node("minimap").located().is_empty() "seated, the mark is gone"
 
 # Seeing Rook charts it; Veld stays black until it has been seen too
 eval pt.warp_to(pt.planet("Rook").global_position + Vector2(pt.planet("Rook").radius + 250.0, 0))
@@ -87,5 +116,6 @@ reload
 wait_until main.current_game_state == 1 10
 assert gs.progress.holds("pinpointed", "dorsal_arm") "still pinpointed after a reload"
 assert pt.node("minimap").search_areas().is_empty() "the area does not come back"
+assert pt.node("minimap").located().is_empty() "nor the mark"
 assert not gs.progress.holds("sighted_bodies", "Sun") "and the Sun is still unseen"
 state

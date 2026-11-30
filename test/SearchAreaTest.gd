@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 
 ## Search areas (MinimapTarget.search_radius): something heard but not placed is a `? ? ?`
 ## circle on the chart. The thing is always inside it but never at its middle, the circle
-## rides with the thing, and it closes for good once the scope has had the thing in range.
+## rides with the thing, and it closes for good once the game camera has had the thing in
+## view. Then the thing itself is on the chart (Minimap.located) until it is out of play.
 
 ## A target that is wherever the test puts it.
 class Heard extends MinimapTarget:
@@ -106,8 +107,8 @@ func test_an_area_goes_with_the_thing() -> void:
 
 
 func test_sections_and_the_wreck_are_searched_for_and_derelicts_are_not() -> void:
-	assert_float(SectionMinimapTarget.new(null).search_radius()).is_equal(3000.0)
-	assert_float(HaulerWreckMinimapTarget.new(null).search_radius()).is_equal(3000.0)
+	assert_float(SectionMinimapTarget.new(null).search_radius()).is_equal(2250.0)
+	assert_float(HaulerWreckMinimapTarget.new(null).search_radius()).is_equal(2250.0)
 	assert_float(DerelictMinimapTarget.new(null).search_radius()).is_equal(0.0)
 	assert_float(MinimapTarget.new().search_radius()).is_equal(0.0)
 	var derelict: Array[MinimapTarget] = [DerelictMinimapTarget.new(null)]
@@ -116,23 +117,47 @@ func test_sections_and_the_wreck_are_searched_for_and_derelicts_are_not() -> voi
 
 # --- Pinpointing -------------------------------------------------------------
 
-## Far off, the area stays; the first time the thing is in scope range it is placed, and
-## the area does not come back when the ship flies away again.
-func test_scope_range_pinpoints_for_good() -> void:
+## Out of view, the area stays, however close; the first time the thing is in the
+## camera's view it is placed, and the area does not come back when the view moves away.
+func test_the_camera_view_pinpoints_for_good() -> void:
 	var minimap := auto_free(Minimap.new()) as Minimap
 	add_child(minimap)
 	minimap.set_process(false)
 	var target := _heard(Vector2(5000, 0), "fuel_tank")
 	minimap.register_target(target)
 
-	minimap.pinpoint(Vector2.ZERO)
+	minimap.pinpoint(Rect2(4000, 400, 2000, 1000))
 	assert_int(minimap.search_areas().size()).is_equal(1)
 	assert_bool(_gs.progress.holds(Progress.PINPOINTED, "fuel_tank")).is_false()
 
-	minimap.pinpoint(Vector2(5000 - minimap.world_range + 10.0, 0))
+	minimap.pinpoint(Rect2(4000, -500, 2000, 1000))
 	assert_bool(_gs.progress.holds(Progress.PINPOINTED, "fuel_tank")).is_true()
-	minimap.pinpoint(Vector2.ZERO)
+	minimap.pinpoint(Rect2(-1000, -500, 2000, 1000))
 	assert_array(minimap.search_areas()).is_empty()
+
+
+# --- Located -----------------------------------------------------------------
+
+## Heard but unseen, the thing is only an area; seen, it is a mark of its own at its live
+## position, under its name.
+func test_a_seen_thing_is_located_on_the_chart() -> void:
+	var target := _heard(Vector2(5000, 0), "fuel_tank")
+	assert_array(Minimap.located_of(_list(target), _gs.progress)).is_empty()
+	_gs.progress.mark(Progress.PINPOINTED, "fuel_tank")
+	var marks := Minimap.located_of(_list(target), _gs.progress)
+	assert_int(marks.size()).is_equal(1)
+	assert_vector(marks[0]["position"]).is_equal(Vector2(5000, 0))
+	assert_str(marks[0]["label"]).is_equal("CONTACT")
+	target.at = Vector2(7000, 100)
+	assert_vector(Minimap.located_of(_list(target), _gs.progress)[0]["position"]).is_equal(Vector2(7000, 100))
+
+
+## Out of play (seated, for a part), the mark goes too.
+func test_the_mark_goes_once_out_of_play() -> void:
+	var target := _heard()
+	_gs.progress.mark(Progress.PINPOINTED, target.key)
+	target.visible = false
+	assert_array(Minimap.located_of(_list(target), _gs.progress)).is_empty()
 
 
 # --- The mark ----------------------------------------------------------------

@@ -4,11 +4,8 @@ class_name BigDerelictMinimapTarget
 ## MinimapTarget for the big derelict out past Rook (BigDerelict): nothing on the scope
 ## until SR-7's dish comes back on the air and its great ping reaches the hull, then a ping
 ## on the scope in range, and a `? ? ?` search area on the chart from further off -
-## something out there answered. Gone once it has
-## been boarded: it has been investigated.
-
-## How far out the chart's `? ? ?` area reaches around it, world px.
-const SEARCH_RADIUS := 3000.0
+## something out there answered. Off the scope once it
+## has been boarded; on the chart until its computer has been read.
 
 var derelict: BigDerelict
 
@@ -32,6 +29,14 @@ func search_radius() -> float:
 
 func search_key() -> String:
 	return derelict.key if _alive() else ""
+
+func chart_label() -> String:
+	return "DERELICT"
+
+## Located, it stays on the chart until its computer has been read: boarding alone leaves
+## something to go back for.
+func in_play() -> bool:
+	return _alive() and derelict.heard and not derelict.is_computer_read()
 
 func _alive() -> bool:
 	return derelict != null and is_instance_valid(derelict)
