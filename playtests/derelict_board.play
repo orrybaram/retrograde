@@ -1,5 +1,6 @@
-# Boarding the big derelict past Rook (#212, #241): flying the ship into its open breach
-# loads the interior and flies the ship itself in, the world outside frozen (the day, the
+# Boarding the big derelict past Rook (#212, #241, #243): flying the ship into its open
+# breach fades through, loads the interior and flies the ship itself in, a share of its
+# speed carried, the world outside frozen (the day, the
 # planets, the cell all hold). Inside it flies as it does anywhere, stops against walls,
 # and pings - rings shaped by the interior's walls. Flying it back into the breach puts it
 # back outside the breach, the world thawed. A save made inside reloads outside at the
@@ -30,6 +31,7 @@ hold thrust 1.2
 wait_until pt.in_interior() 6
 assert pt.in_interior() "flying into the breach boards"
 assert pt.state_name() == "BoardedState" "the ship is aboard"
+assert pt.interior().ship_velocity().x > 0.0 "still drifting in, a share of its speed carried"
 assert pt.big_derelict().is_boarded() "the boarding is marked"
 assert ship.visible and ship.camera.is_current() "the ship is inside, and the camera on it"
 assert pt.interior_position().distance_to(pt.interior().spawn_position()) < 80.0 "at the interior's start"
@@ -85,6 +87,7 @@ assert pt.state_name() == "FlyingState" "the ship is flying again"
 assert ship.camera.is_current() "the camera is on the ship"
 assert ship.global_position.distance_to(pt.big_derelict().breach_park().origin) < 40.0 "just outside the breach"
 assert ship.global_transform.x.dot(pt.big_derelict().breach_outward()) > 0.9 "nose pointed out"
+assert ship.linear_velocity.dot(pt.big_derelict().breach_outward()) >= 19.0 "drifting away from the breach"
 wait 0.2
 assert pt.planet("Rook").can_process() and pt.planet("Rook").is_visible_in_tree() "the world is back"
 assert pt.planet("Rook").global_position == pt.recall("rook") "where it was"
