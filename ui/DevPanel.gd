@@ -550,6 +550,8 @@ func _progress_rows() -> Array[Dictionary]:
 			var chart := get_tree().get_first_node_in_group("system_map")
 			if chart and chart.has_method("_prime_charted"):
 				chart._prime_charted()
+			# And the moons' orbit lines in the world, which wait on their planets' sightings
+			get_tree().call_group("planets", "refresh_orbit_visual")
 	))
 
 	rows.append(_value_row(
