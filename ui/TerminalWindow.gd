@@ -126,6 +126,16 @@ func set_title(text: String) -> void:
 	_title.text = text
 
 
+func title() -> String:
+	return _title.text
+
+
+## Change the window's size in place, keeping it centered.
+func resize(size_px: Vector2) -> void:
+	window_size = size_px
+	_place(0.0)
+
+
 func set_hint(text: String) -> void:
 	_hint.text = text
 
@@ -199,6 +209,39 @@ static func label(text: String, font_size: int, color: Color) -> Label:
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	return l
+
+
+## One selectable menu row, as the dock's terminals draw it: `> LABEL ......... right`,
+## the selected one lit with a bar down its left edge.
+static func menu_row(text: String, right: String, selected: bool, height := 26.0, right_width := 130.0) -> Control:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.y = height
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := box(Colors.PRIMARY_GHOST if selected else Color.TRANSPARENT, Colors.PRIMARY_DIM, 0)
+	if selected:
+		bg.border_width_left = 2
+		bg.border_color = Colors.PRIMARY
+	bg.content_margin_left = 10
+	bg.content_margin_right = 10
+	panel.add_theme_stylebox_override("panel", bg)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	panel.add_child(row)
+
+	var caret := label(">" if selected else " ", TEXT_SIZE, Colors.PRIMARY)
+	caret.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(caret)
+	var name_label := label(text, TEXT_SIZE, Colors.PRIMARY)
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(name_label)
+	row.add_child(spacer())
+	var aside := label(right, TEXT_SIZE, Colors.PRIMARY_DIM)
+	aside.custom_minimum_size.x = right_width
+	aside.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	aside.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(aside)
+	return panel
 
 
 static func header(text: String) -> Label:

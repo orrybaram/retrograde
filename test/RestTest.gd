@@ -299,7 +299,7 @@ func test_a_dead_port_offers_only_depart_and_rest() -> void:
 	add_child(dialogue)
 	dialogue.open_dialogue(_port(_station(true)))
 	assert_array(_labels(dialogue._menu_items)).contains_exactly(["DEPART", "REST"])
-	assert_str(dialogue._title_label.text).is_equal(SpacePortDialogue.TITLE_BERTH)
+	assert_str(dialogue._frame.title()).is_equal(SpacePortDialogue.TITLE_BERTH)
 
 
 func test_the_core_console_offers_rest_last() -> void:

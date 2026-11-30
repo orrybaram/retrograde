@@ -76,11 +76,11 @@ assert ship.max_cargo_weight == 0.0 "no hold before it is fitted"
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 10
 wait_until pt.visible_ui().has("SpacePortDialogue") 10
-assert str(pt.screen_text()).contains("> SHIP") "SHIP offered, selected"
+assert pt.node("spaceport_dialogue").selected_label() == "SHIP" "SHIP offered, selected"
 screenshot cradle_4_ship_offered
 press enter
 wait 0.1
-assert str(pt.screen_text()).contains("> FIT CARGO BAY") "FIT CARGO BAY offered, selected"
+assert pt.node("spaceport_dialogue").selected_label() == "FIT CARGO BAY" "FIT CARGO BAY offered, selected"
 screenshot cradle_4b_fit_previewed
 press enter
 wait 0.1
@@ -92,7 +92,7 @@ assert not str(pt.screen_text()).contains("FIT CARGO BAY") "nothing more to fit"
 screenshot cradle_5_fitted_ship
 press esc
 wait 0.1
-assert str(pt.screen_text()).contains("> SHIP") "back to the hub"
+assert pt.node("spaceport_dialogue").selected_label() == "SHIP" "back to the hub"
 press space
 wait 0.2
 assert pt.visible_ui().has("SpacePortDialogue") and str(pt.screen_text()).contains("STOW CARGO BAY") "SPACE opens SHIP, and the dock does not close it"

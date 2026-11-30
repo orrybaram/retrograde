@@ -97,34 +97,7 @@ func _build_ui() -> void:
 
 ## One selectable row: `> LABEL            right`.
 func _make_row(item: Dictionary, selected: bool) -> Control:
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size.y = ROW_HEIGHT
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := TerminalWindow.box(Colors.PRIMARY_GHOST if selected else Color.TRANSPARENT, Colors.PRIMARY_DIM, 0)
-	if selected:
-		bg.border_width_left = 2
-		bg.border_color = Colors.PRIMARY
-	bg.content_margin_left = 10
-	bg.content_margin_right = 10
-	panel.add_theme_stylebox_override("panel", bg)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	panel.add_child(row)
-
-	var caret := TerminalWindow.label(">" if selected else " ", TEXT_SIZE, Colors.PRIMARY)
-	caret.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(caret)
-	var name_label := TerminalWindow.label(item["label"], TEXT_SIZE, Colors.PRIMARY)
-	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(name_label)
-	row.add_child(TerminalWindow.spacer())
-	var right := TerminalWindow.label(item["right"], TEXT_SIZE, Colors.PRIMARY_DIM)
-	right.custom_minimum_size.x = RIGHT_WIDTH
-	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(right)
-	return panel
+	return TerminalWindow.menu_row(item["label"], item["right"], selected, ROW_HEIGHT, RIGHT_WIDTH)
 
 # --- Open / close ------------------------------------------------------------
 

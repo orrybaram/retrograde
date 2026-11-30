@@ -90,18 +90,13 @@ func _draw_handling() -> void:
 		_handling.draw_rect(Rect2(i * (w + gap), 0, w, _handling.size.y), color)
 
 func _header(text: String) -> Label:
-	var label := Label.new()
-	label.add_theme_color_override("font_color", Colors.PRIMARY)
-	label.text = text
-	return label
+	return TerminalWindow.label(text, TerminalWindow.TEXT_SIZE, Colors.PRIMARY)
 
 func _row(title: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	var name_label := Label.new()
-	name_label.text = title
+	var name_label := TerminalWindow.label(title, TerminalWindow.TEXT_SIZE, Colors.PRIMARY_DIM)
 	name_label.custom_minimum_size.x = STAT_LABEL_WIDTH
-	name_label.add_theme_color_override("font_color", Colors.PRIMARY_DIM)
 	row.add_child(name_label)
 	add_child(row)
 	return row
@@ -114,6 +109,7 @@ func _stat_row(title: String) -> RichTextLabel:
 	value.scroll_active = false
 	value.autowrap_mode = TextServer.AUTOWRAP_OFF
 	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value.add_theme_font_size_override("normal_font_size", TerminalWindow.TEXT_SIZE)
 	value.add_theme_color_override("default_color", Colors.TEXT_SECONDARY)
 	row.add_child(value)
 	return value
