@@ -411,8 +411,8 @@ func _cursor_bounds() -> Rect2:
 
 ## ENTER: hand the mark to the nav system. A body under it is tracked as a body,
 ## so the marker rides the orbit; a located thing (Minimap.located) is tracked the same
-## way, so the marker rides with it; a search area becomes a `???` waypoint at its centre,
-## and bare space a fixed waypoint.
+## way, so the marker rides with it; a search area becomes a `???` waypoint at its centre
+## that rides with the area (search_waypoint), and bare space a fixed waypoint.
 func _set_tracking_point() -> void:
 	var mark := _snap()
 	if mark.is_empty():
@@ -422,7 +422,7 @@ func _set_tracking_point() -> void:
 	cursor_world = mark["position"]
 	var body: Node2D = mark["body"]
 	if body == null:
-		NavSystem.track_point(cursor_world, SEARCH_WAYPOINT_LABEL)
+		NavSystem.track(search_waypoint(mark.get("area", {}), cursor_world))
 	elif mark.get("located", false):
 		var f := body as Freight
 		NavSystem.track(f.tracking_target() if f else NodeTrackingTarget.new(body, mark["label"], LOCATED_ARRIVAL))
@@ -453,8 +453,18 @@ func _snap() -> Dictionary:
 	if not area.is_empty():
 		var center: Vector2 = area["center"]
 		if _map_pos(center).distance_to(at) < best_distance:
-			best = {"position": center, "label": SEARCH_WAYPOINT_LABEL, "body": null}
+			best = {"position": center, "label": SEARCH_WAYPOINT_LABEL, "body": null, "area": area}
 	return best
+
+## The `???` waypoint for a search area (Minimap.search_areas): one that rides with the thing
+## the area hides, so it is still over the area after the day turns. An area with nothing
+## under it any more is a fixed waypoint at `center`.
+static func search_waypoint(area: Dictionary, center: Vector2) -> PointTrackingTarget:
+	var target := area.get("target") as MinimapTarget
+	var thing := target.get_minimap_node() if target else null
+	if thing == null or not is_instance_valid(thing):
+		return PointTrackingTarget.new(center, SEARCH_WAYPOINT_LABEL)
+	return SearchAreaTrackingTarget.new(thing, center - thing.global_position, SEARCH_WAYPOINT_LABEL)
 
 ## The search area the mark at chart position `at` locks onto: the nearest one whose centre
 ## is within CURSOR_SNAP_PX, or whose innermost ring the mark is inside. Empty if none.
