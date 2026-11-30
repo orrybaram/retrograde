@@ -51,7 +51,9 @@ screenshot derelict_1_inside
 # --- The ship flies and pings ----------------------------------------------------------
 eval pt.ship_to(Vector2i(6, 6), 0.0)
 eval pt.remember("ship_start", pt.interior_position())
-hold thrust 0.8
+down thrust
+wait_until pt.interior_position().x > pt.recall("ship_start").x + 140.0 6
+up thrust
 assert pt.interior_position().x > pt.recall("ship_start").x + 40.0 "thrust flies the ship along the corridor"
 assert pt.interior().is_exit_armed() "far enough from the start for the breach to let it out"
 hold reverse_thrust 1.5

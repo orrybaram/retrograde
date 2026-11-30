@@ -279,3 +279,20 @@ func test_the_dev_reset_puts_the_derelict_back_and_parks_off_the_breach() -> voi
 	_host.board(_derelict)
 	assert_bool(_host.interior.is_door_open(1)).is_false()
 	assert_bool(_host.interior.is_door_open(2)).is_false()
+
+
+func test_a_fade_in_still_running_is_cut_short_by_the_next_fade() -> void:
+	_host.board(_derelict)
+	_host._arrive()
+	_host._fade.color.a = 1.0
+	assert_bool(_host.fly_out()).is_true()
+	assert_object(_host._fade_in).override_failure_message("one tween drives the black").is_null()
+
+
+func test_a_boarding_refused_in_the_dark_puts_the_ship_back_outside() -> void:
+	_host.fly_in(_derelict)
+	_derelict.interior_scene = "res://scenes/interiors/Missing.tscn"  # it can't load
+	await await_millis(int(InteriorHost.FADE_OUT * 1000.0) + 120)
+	assert_bool(_host.is_inside()).is_false()
+	assert_vector(_ship.global_position).is_equal_approx(_derelict.breach_park().origin, Vector2.ONE * 6.0)
+	assert_float(_ship.linear_velocity.dot(_derelict.breach_outward())).is_greater_equal(InteriorHost.LEAVE_DRIFT - 0.01)

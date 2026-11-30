@@ -61,7 +61,9 @@ screenshot doors_3_door2_open
 # --- Through both doors ------------------------------------------------------------------
 eval pt.ship_to(Vector2i(23, 6), 0.0)
 wait 0.2
-hold thrust 1.6
+down thrust
+wait_until pt.interior_position().x > pt.interior().door(2).rect.end.x 8
+up thrust
 assert pt.interior_position().x > pt.interior().door(2).rect.end.x "the ship flies through door 2"
 screenshot doors_4_through
 

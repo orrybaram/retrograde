@@ -60,6 +60,8 @@ var derelict: BigDerelict = null
 var _freeze: WorldFreeze = null
 ## A fade is running (fly_in, fly_out): no other starts until it is done.
 var _transit: Tween = null
+## The fade back up after a switch, cut short by the next fade or a jump.
+var _fade_in: Tween = null
 var _fade: ColorRect = null
 var _camera_tween: Tween = null
 var _camera_base := Vector2.ZERO
@@ -127,6 +129,7 @@ func fly_in(d: BigDerelict) -> bool:
 	if ship == null or not _can_board(ship):
 		return false
 	# Through the hull while the screen goes: the cut never lands on a scrape
+	_stop_fade_in()
 	_ghost(d)
 	_transit = _fade_to(1.0, FADE_OUT)
 	_transit.tween_callback(func() -> void:
@@ -134,10 +137,10 @@ func fly_in(d: BigDerelict) -> bool:
 		_switching = true
 		var went := board(d)
 		_switching = false
-		if went:
-			_arrive()
-		else:
-			_fade_to(0.0, FADE_IN))
+		if not went and is_instance_valid(ship) and not ship.is_gone() and is_instance_valid(d):
+			# Not let in after all: back out of the hull it was passing through
+			BoardedState.place_ship(ship, d.breach_park(), carry_out(Vector2(-ship.linear_velocity.length(), 0.0), d))
+		_arrive())
 	return true
 
 ## Out through the breach smoothly: the screen fades as the ship flies on, it leaves in the
@@ -149,6 +152,7 @@ func fly_out() -> bool:
 	if ship:
 		# Through the breach's back wall while the screen goes
 		ship.collision_mask &= ~FlyingState.INTERIOR_LAYER
+	_stop_fade_in()
 	_transit = _fade_to(1.0, FADE_OUT)
 	_transit.tween_callback(func() -> void:
 		_switching = true
@@ -168,7 +172,8 @@ func _ghost(d: BigDerelict) -> void:
 
 ## The fade back up, and the camera easing out from close in.
 func _arrive() -> void:
-	_fade_to(0.0, FADE_IN)
+	_stop_fade_in()
+	_fade_in = _fade_to(0.0, FADE_IN)
 	var ship := _ship()
 	if ship == null or ship.camera == null:
 		return
@@ -180,6 +185,11 @@ func _arrive() -> void:
 	_camera_tween = create_tween()
 	_camera_tween.tween_property(ship.camera, "zoom", _camera_base, CAMERA_EASE) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _stop_fade_in() -> void:
+	if _fade_in and _fade_in.is_valid():
+		_fade_in.kill()
+	_fade_in = null
 
 func _fade_to(alpha: float, seconds: float) -> Tween:
 	var t := create_tween()
@@ -204,6 +214,7 @@ func _clear_fade() -> void:
 	if _transit and _transit.is_valid():
 		_transit.kill()
 	_transit = null
+	_stop_fade_in()
 	_ghost(null)
 	if _fade:
 		_fade.color.a = 0.0
