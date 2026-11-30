@@ -67,19 +67,47 @@ func test_lights_come_on_dark_and_wake_one_by_one() -> void:
 	assert_bool(lights._showing(0)).is_false()
 
 
-func test_the_lights_wake_outward_from_the_core_one_at_a_time() -> void:
+func test_the_lights_wake_section_by_section_outward_from_the_core() -> void:
 	var w := StationLights.default_windows()
 	var b := StationLights.default_beacons()
 	var delays := StationLights.wake_order_delays(w, b)
 	var all := w + b
-	var sorted := Array(delays)
-	sorted.sort()
-	for i in range(1, sorted.size()):
-		assert_float(sorted[i] - sorted[i - 1]).is_equal_approx(StationLights.WAKE_STEP, 0.0001)
-	# The hub (next to the core) catches before the ring pods up top
+	# Each section starts only after the one before it has finished, with a gap between
+	var first: Array[float] = []
+	var last: Array[float] = []
+	for s in StationLights.WAKE_ROWS.size() + 1:
+		var mine: Array = []
+		for i in all.size():
+			if StationLights.wake_section(all[i], i >= w.size()) == s:
+				mine.append(delays[i])
+		mine.sort()
+		assert_int(mine.size()).override_failure_message("section %d has lights" % s).is_greater(0)
+		for k in range(1, mine.size()):
+			assert_float(mine[k] - mine[k - 1]).is_equal_approx(StationLights.WAKE_STEP, 0.0001)
+		first.append(mine.front())
+		last.append(mine.back())
+	assert_float(first[0]).is_equal_approx(StationLights.WAKE_DELAY, 0.0001)
+	for s in range(1, first.size()):
+		assert_float(first[s] - last[s - 1]).is_equal_approx(StationLights.WAKE_SECTION_GAP, 0.0001)
+	# The hub (next to the core) catches before the ring pods up top, the beacons last
 	var hub := _nearest(w, Vector2(0, -134))
 	var pod := _nearest(w, Vector2(-368, -380))
 	assert_float(delays[hub]).is_less(delays[pod])
+	assert_float(delays[w.size()]).is_greater(delays[pod])
+
+
+func test_the_wake_is_over_in_a_few_seconds() -> void:
+	var lights: StationLights = auto_free(StationLights.new())
+	lights.windows = StationLights.default_windows()
+	lights.beacons = StationLights.default_beacons()
+	assert_float(lights.wake_time()).is_between(2.0, 5.0)
+
+
+func test_a_window_wakes_with_the_row_it_sits_nearest() -> void:
+	assert_int(StationLights.wake_section(Vector2(10, -131))).is_equal(0)
+	assert_int(StationLights.wake_section(Vector2(-150, -226))).is_equal(1)
+	assert_int(StationLights.wake_section(Vector2(300, -381))).is_equal(2)
+	assert_int(StationLights.wake_section(Vector2(0, 294), true)).is_equal(StationLights.WAKE_ROWS.size())
 
 
 func test_the_dish_pings_once_it_finds_the_sun_under_power() -> void:
@@ -97,6 +125,67 @@ func test_the_dish_pings_once_it_finds_the_sun_under_power() -> void:
 			break
 	assert_bool(dish.is_waking()).is_false()
 	assert_object(dish.get_node_or_null("Ping")).is_not_null()
+
+
+func test_the_dish_swings_up_within_its_budget_wherever_the_sun_is() -> void:
+	# Turning the post round moves the Sun round the dish: every way it can lie
+	for k in 12:
+		var holder: Node2D = auto_free(Node2D.new())
+		holder.rotation = k * TAU / 12.0
+		add_child(holder)
+		var dish := CommDish.new()
+		holder.add_child(dish)
+		dish.set_process(false)
+		dish.limp = true
+		dish._process(0.016)
+		dish.limp = false
+		var t := 0.0
+		while dish.is_waking() and t < 10.0:
+			dish._process(0.05)
+			t += 0.05
+		assert_bool(dish.is_waking()).is_false()
+		assert_float(t).is_less_equal(CommDish.WAKE_SWING_MAX_TIME + 0.1)
+
+
+func test_a_live_wake_goes_on_the_air_then_wakes_with_a_glow_pulse() -> void:
+	var station: Node2D = auto_free(Node2D.new())
+	add_child(station)
+	var lights := StationLights.new()
+	lights.name = "Lights"
+	station.add_child(lights)
+	var dish := CommDish.new()
+	dish.name = "Dish"
+	station.add_child(dish)
+	var power := StationPower.new()
+	power.name = "StationPower"
+	power.lights = NodePath("../Lights")
+	power.dish = NodePath("../Dish")
+	station.add_child(power)
+	await await_idle_frame()
+	lights.set_process(false)
+	dish.set_process(false)
+	power._apply(false, true)
+	dish._process(0.016)
+	var order: Array[String] = []
+	power.on_air.connect(func() -> void: order.append("on_air"))
+	power.woken.connect(func() -> void: order.append("woken"))
+	power._apply(true, false)
+	assert_bool(dish.limp).override_failure_message("the dish waits for the lights").is_true()
+	lights._process(lights.wake_time() + 0.1)
+	assert_bool(dish.limp).is_false()
+	# The station swells warm as the last light catches...
+	await await_millis(int(StationPower.PULSE_RISE * 1000.0) + 50)
+	assert_float(station.modulate.r).is_greater(1.0)
+	for i in 200:
+		dish._process(0.05)
+		if not order.is_empty():
+			break
+	assert_array(order).is_equal(["on_air"])
+	# ...and settles back to its own colours
+	await await_millis(int(StationPower.PULSE_FALL * 1000.0) + 100)
+	assert_that(station.modulate).is_equal(Color.WHITE)
+	await await_millis(int(StationPower.PING_WATCH * 1000.0) - 700)
+	assert_array(order).is_equal(["on_air", "woken"])
 
 
 func test_a_load_brings_the_dish_up_without_a_ping() -> void:

@@ -17,8 +17,11 @@ const SWAY := deg_to_rad(4.0)
 const SWAY_PERIOD := 5.0
 ## How fast it swings between the two (radians/s at a full turn's error).
 const SWING_RATE := 2.5
-## Coming back up under power it swings this much slower: a heavy dish, straining.
-const WAKE_SWING_RATE := 0.8
+## Coming back up under power it swings at a steady WAKE_SWING_SPEED (radians/s) instead:
+## a heavy dish hauled round by its drive, not easing in. Half a turn at most, so the
+## swing is over in WAKE_SWING_MAX_TIME s and a watched wake (WakeCinematic) stays short.
+const WAKE_SWING_SPEED := deg_to_rad(120.0)
+const WAKE_SWING_MAX_TIME := PI / WAKE_SWING_SPEED
 ## On the Sun to within this: settled.
 const SETTLE_ANGLE := deg_to_rad(1.5)
 ## The ping it sends once settled: this many ordinary Sweep rings' reach - broadcast far,
@@ -71,8 +74,10 @@ func _process(delta: float) -> void:
 		rotation = target
 		_settled = true
 		return
-	var rate := WAKE_SWING_RATE if _waking else SWING_RATE
-	rotation = lerp_angle(rotation, target, minf(1.0, rate * delta))
+	if _waking:
+		rotation = rotate_toward(rotation, rotation + angle_difference(rotation, target), WAKE_SWING_SPEED * delta)
+	else:
+		rotation = lerp_angle(rotation, target, minf(1.0, SWING_RATE * delta))
 	if _waking and absf(angle_difference(rotation, target)) <= SETTLE_ANGLE:
 		_waking = false
 		ping()
