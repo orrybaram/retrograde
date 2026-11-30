@@ -150,11 +150,21 @@ func open(section: String) -> void:
 
 ## What a section's range field reads: a distance, "--", or IN_RANGE in SUCCESS. The
 ## dots take up the slack, so the row stays one width and never retypes.
+##
+## A section's checks only ask for their key while the field reads IN_RANGE: out of range
+## they sit dim and never nudge, and their nudge clock starts when they come into range.
 func set_range(section: String, value: String, ink: Color) -> void:
 	for row in _rows:
-		if row["section"] == section and row.get("range", false):
+		if row["section"] != section:
+			continue
+		if row.get("range", false):
 			row["value"] = value
 			row["ink"] = ink
+		elif row["kind"] == Kind.CHECK:
+			if value != IN_RANGE:
+				row.erase("armed_at")
+			elif not row.has("armed_at"):
+				row["armed_at"] = time
 
 
 ## The range field's value, or "" when the section has none up.
@@ -390,7 +400,7 @@ func _segments(row: Dictionary) -> Array:
 			return runs
 	var c: Dictionary = row["check"]
 	var done := _done.has(c["id"])
-	var ink := Colors.PRIMARY_DIM if done else Colors.PRIMARY
+	var ink := Colors.PRIMARY_DIM if done or not _armed(row) else Colors.PRIMARY
 	var out: Array = [
 		[c["label"] + " ", ink],
 		[".".repeat(LABEL_COL - c["label"].length() - 1) + " ", Colors.PRIMARY_DIM],
@@ -401,7 +411,7 @@ func _segments(row: Dictionary) -> Array:
 		key_len += 5
 	for action in c["keys"]:
 		var key := "[%s]" % _label_of.call(action)
-		var spent := done or _used.has(action)
+		var spent := done or _used.has(action) or not _armed(row)
 		out.append([key, Colors.PRIMARY_DIM if spent else Colors.PRIMARY])
 		key_len += key.length()
 	out.append([" ".repeat(maxi(1, KEY_COL - key_len)), Colors.PRIMARY_DIM])
@@ -434,10 +444,16 @@ static func hold_meter(progress: float) -> String:
 	return "[" + "█".repeat(filled) + "·".repeat(HOLD_CELLS - filled) + "]"
 
 
+## A check whose section has a range field can only be done in range (set_range); the
+## rest can be done whenever they are up.
+func _armed(row: Dictionary) -> bool:
+	return not SECTIONS[row["section"]].has("range") or row.has("armed_at")
+
+
 func _nudging(row: Dictionary) -> bool:
-	if row["kind"] != Kind.CHECK or _done.has(row["check"]["id"]):
+	if row["kind"] != Kind.CHECK or _done.has(row["check"]["id"]) or not _armed(row):
 		return false
-	var waited: float = time - row["born"]
+	var waited: float = time - row.get("armed_at", row["born"])
 	return waited > NUDGE_AFTER and fmod(waited - NUDGE_AFTER, NUDGE_EVERY) < NUDGE_FOR \
 		and int(time * 5.0) % 2 == 0
 

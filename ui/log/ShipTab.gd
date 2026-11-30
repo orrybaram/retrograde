@@ -4,10 +4,10 @@ extends LogTab
 ## The Log's opening tab: what the ship is carrying and what shape it is in.
 ## Ship gauges and the hold manifest, across the full body width.
 
-const TEXT_SIZE := TerminalWindow.TEXT_SIZE
-const SMALL_SIZE := TerminalWindow.SMALL_SIZE
-const STAT_LABEL_WIDTH := 64.0
-const STAT_VALUE_WIDTH := 96.0
+const TEXT_SIZE := TerminalWindow.TEXT_SIZE * 2
+const SMALL_SIZE := TerminalWindow.SMALL_SIZE * 2
+const STAT_LABEL_WIDTH := 128.0
+const STAT_VALUE_WIDTH := 192.0
 ## Clear air between the tab's sections, so S Y S T E M S and C A R G O read as two
 ## blocks rather than one long column.
 const SECTION_GAP := 18
@@ -137,7 +137,7 @@ func _update_cargo() -> void:
 		icon.color = color
 		row.add_child(icon)
 		var name_label := TerminalWindow.label(GemData.display_name(item_id).to_upper(), TEXT_SIZE, color)
-		name_label.custom_minimum_size.x = STAT_LABEL_WIDTH + 24
+		name_label.custom_minimum_size.x = STAT_LABEL_WIDTH + 48
 		row.add_child(name_label)
 		row.add_child(TerminalWindow.label("x%d" % qty, TEXT_SIZE, Colors.TEXT if qty > 0 else Colors.PRIMARY_DIM))
 		row.add_child(TerminalWindow.spacer())
@@ -188,7 +188,7 @@ func _hold_color(ratio: float) -> Color:
 
 ## Small diamond marking a gem tier.
 class GemIcon extends Control:
-	const SIZE := 10.0
+	const SIZE := 20.0
 
 	var color := Colors.PRIMARY
 

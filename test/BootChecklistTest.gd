@@ -301,3 +301,52 @@ func test_keys_are_escaped_for_bbcode() -> void:
 	c.open(BootChecklist.FLIGHT)
 	_settle(c)
 	assert_str(c.render()).contains("[lb]UP[rb]")
+
+
+func _bb_line(c: BootChecklist, has: String) -> String:
+	for line in c.render().split("\n"):
+		if has in line:
+			return line
+	return ""
+
+
+func test_a_hold_row_is_dim_until_its_target_is_in_range() -> void:
+	var c := _checklist()
+	c.open(BootChecklist.MAGNET)
+	_settle(c)
+	var lit := "[color=#%s]ENGAGE" % Colors.hex(Colors.PRIMARY)
+	assert_str(_bb_line(c, "ENGAGE")).not_contains(lit)
+	c.set_range(BootChecklist.MAGNET, "84 M", Color.WHITE)
+	assert_str(_bb_line(c, "ENGAGE")).not_contains(lit)
+	c.set_range(BootChecklist.MAGNET, BootChecklist.IN_RANGE, Color.WHITE)
+	assert_str(_bb_line(c, "ENGAGE")).contains(lit)
+	c.set_range(BootChecklist.MAGNET, "84 M", Color.WHITE)
+	assert_str(_bb_line(c, "ENGAGE")).not_contains(lit)
+
+
+## Sample every frame for `seconds`: did the row ever flicker?
+func _nudged(c: BootChecklist, starts: String, seconds: float) -> bool:
+	var row: Dictionary = c._rows.filter(func(r: Dictionary) -> bool:
+		return r["kind"] == BootChecklist.Kind.CHECK and r["check"]["label"] == starts)[0]
+	var t := 0.0
+	var seen := false
+	while t < seconds:
+		c.tick(0.05)
+		t += 0.05
+		seen = seen or c._nudging(row)
+	return seen
+
+
+func test_a_hold_row_only_nudges_once_it_has_waited_in_range() -> void:
+	var c := _checklist()
+	c.open(BootChecklist.MAGNET)
+	assert_bool(_nudged(c, "ENGAGE", BootChecklist.NUDGE_AFTER * 3.0)).is_false()
+	c.set_range(BootChecklist.MAGNET, BootChecklist.IN_RANGE, Color.WHITE)
+	assert_bool(_nudged(c, "ENGAGE", BootChecklist.NUDGE_AFTER - 0.5)).is_false()
+	assert_bool(_nudged(c, "ENGAGE", BootChecklist.NUDGE_EVERY + 1.0)).is_true()
+
+
+func test_rows_without_a_range_still_nudge() -> void:
+	var c := _checklist()
+	c.open(BootChecklist.FLIGHT)
+	assert_bool(_nudged(c, "THRUST", BootChecklist.NUDGE_AFTER + BootChecklist.NUDGE_EVERY)).is_true()

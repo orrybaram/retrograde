@@ -36,12 +36,14 @@ const NO_SURVEY := "UNSURVEYED"
 ## The keys this tab owns, laid before the shell's in the bottom border.
 static func cursor_keys() -> String:
 	return "[%s] SELECT" % Controls.nav_label()
-const TEXT_SIZE := TerminalWindow.TEXT_SIZE
+const TEXT_SIZE := TerminalWindow.TEXT_SIZE * 2
+const SMALL_SIZE := TerminalWindow.SMALL_SIZE * 2
+const HEADER_SIZE := TerminalWindow.HEADER_SIZE * 2
 ## Section headings inside the list column. Smaller than TerminalWindow.header(): these
 ## label a list within a column rather than a panel of the screen.
-const HEADING_SIZE := TerminalWindow.SMALL_SIZE
+const HEADING_SIZE := SMALL_SIZE
 ## How far a place's Hardware sits in from the place's name (file_hardware).
-const PLACE_INDENT := 12.0
+const PLACE_INDENT := 24.0
 ## How wide the open Record is. A Note is written in lines, not reflowed prose, so
 ## the pane has to be wide enough to hold an authored line without breaking it.
 const DETAIL_WIDTH := 440.0
@@ -102,7 +104,9 @@ func _build() -> void:
 	_empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_empty.add_theme_constant_override("separation", 4)
 	for line in EMPTY_STATE:
-		_empty.add_child(TerminalWindow.label(line, TerminalWindow.TEXT_SIZE, Colors.PRIMARY_DIM))
+		var empty_line := TerminalWindow.label(line, TEXT_SIZE, Colors.PRIMARY_DIM)
+		empty_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_empty.add_child(empty_line)
 	add_child(_empty)
 
 	# Both sections share one detail column, so the rule between them runs the full
@@ -325,9 +329,9 @@ func _draw_automaton_detail(index: int) -> void:
 		return
 	var npc := _met[index]
 	_detail.add_child(TerminalWindow.label(npc.record_key(),
-			TerminalWindow.HEADER_SIZE, Colors.PRIMARY))
+			HEADER_SIZE, Colors.PRIMARY))
 	_detail.add_child(TerminalWindow.label("STATION   %s" % npc.station,
-			TerminalWindow.SMALL_SIZE, Colors.PRIMARY_DIM))
+			SMALL_SIZE, Colors.PRIMARY_DIM))
 	# Notes arrive one Module at a time, so a Record read early is a portrait and the
 	# one Note keyed to no Modules online. The rest are absent until their step, with
 	# nothing standing in for them.
@@ -445,7 +449,7 @@ func _draw_hardware_detail(index: int) -> void:
 		return
 	var r := _read[index]
 	_detail.add_child(TerminalWindow.label(r.title if r.title != "" else r.heading,
-			TerminalWindow.HEADER_SIZE, Colors.PRIMARY))
+			HEADER_SIZE, Colors.PRIMARY))
 	# What it is and where: `MOUNT` under a title, `SR-7 / MOUNT` once it has a place.
 	var subtitle: PackedStringArray = []
 	if r.category != "":
@@ -453,7 +457,7 @@ func _draw_hardware_detail(index: int) -> void:
 	if r.title != "":
 		subtitle.append(r.heading)
 	if not subtitle.is_empty():
-		_detail.add_child(TerminalWindow.label(" / ".join(subtitle), TerminalWindow.SMALL_SIZE,
+		_detail.add_child(TerminalWindow.label(" / ".join(subtitle), SMALL_SIZE,
 				Colors.PRIMARY_DIM))
 	_detail.add_child(_note_gap())
 	for row: ReadoutRow in r.rows:
