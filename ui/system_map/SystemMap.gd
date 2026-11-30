@@ -31,8 +31,6 @@ const TEXT_SIZE := 9
 const SMALL_SIZE := 8
 const READOUT_INSET := 18.0
 const DASH_PERIOD_PX := 20.0
-const STAR_COUNT := 160
-const STARFIELD_SEED := 20260917
 ## Hazard hatching: spacing between the diagonals, and how far the chart reaches
 ## past the void's edge so the band is always visible at full zoom-out.
 const HATCH_SPACING_PX := 13.0
@@ -74,7 +72,6 @@ const REVEAL_SPAN := REVEAL_TIME + REVEAL_STAGGER * float(Reveal.GATE)
 @export_group("Colors")
 @export var background_color: Color = Colors.UI_BACKGROUND
 @export var border_color: Color = Colors.UI_BORDER
-@export var grid_color: Color = Colors.PRIMARY_SUBTLE
 @export var orbit_color: Color = Colors.PRIMARY_FADED
 @export var moon_orbit_color: Color = Colors.MOON_ORBIT
 @export var space_station_orbit_color: Color = Colors.MOON_ORBIT
@@ -117,11 +114,9 @@ var _frame_rect: Rect2 = Rect2()
 var _anim: float = 0.0  ## 0 = closed, 1 = fully open
 var _anim_dir: int = 0  ## +1 opening, 0 settled
 var _time: float = 0.0
-var _stars: PackedVector2Array = PackedVector2Array()  ## Unit-square star positions
-var _star_alpha: PackedFloat32Array = PackedFloat32Array()
 var _mark_flash: float = 0.0  ## 1 -> 0 confirm pulse after a tracking point is set
-## Regions the chart has already drawn, keyed by the region planet's save_key(), and
-## how far into its reveal each newly Charted one is.
+## Regions and sighted bodies the chart has already drawn, keyed by save_key() (a region
+## by its planet's), and how far into its reveal each newly charted one is.
 var _charted_known: Dictionary = {}
 var _reveals: Dictionary = {}
 var _primed: bool = false  ## Whether the saved Modules have been taken as already drawn
@@ -144,7 +139,6 @@ func _ready() -> void:
 	_chrome.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_chrome)
 
-	_build_starfield()
 	_layout()
 	resized.connect(_on_resized)
 
@@ -152,17 +146,9 @@ func _ready() -> void:
 	_find_celestial_bodies()
 	ship = get_tree().get_first_node_in_group("ship") as Ship
 
-	# Modules already online when the world loads are simply on the chart; only ones
-	# powered from here on get the staged reveal.
+	# Modules online and bodies sighted when the world loads are simply on the chart; only
+	# ones powered or sighted from here on get the staged reveal.
 	EventBus.planets_restored.connect(_prime_charted)
-
-func _build_starfield() -> void:
-	# One fixed field so the chart backdrop is stable between openings.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = STARFIELD_SEED
-	for _i in range(STAR_COUNT):
-		_stars.append(Vector2(rng.randf(), rng.randf()))
-		_star_alpha.append(rng.randf_range(0.05, 0.22))
 
 func _layout() -> void:
 	_frame_rect = Rect2(Vector2.ZERO, size.floor())
@@ -495,7 +481,7 @@ func _snap_candidates() -> Array[Node2D]:
 			bodies.append(planet)
 	for node in get_tree().get_nodes_in_group("space_stations"):
 		var station := node as SpaceStation
-		if station and is_instance_valid(station) and _charted(station.parent_planet):
+		if station and is_instance_valid(station) and _station_charted(station):
 			bodies.append(station)
 	for gate in _powered_gates():
 		bodies.append(gate)
@@ -511,6 +497,10 @@ func _body_label(body: Node2D) -> String:
 func _home_station() -> Node2D:
 	return get_tree().get_first_node_in_group("space_stations") as Node2D
 
+## Whether the chart draws a station: home always, any other with its planet.
+func _station_charted(station: SpaceStation) -> bool:
+	return station == _home_station() or _charted(station.parent_planet)
+
 ## Close enough to count as arrived: clear of a planet's own bulk, or the same
 ## short hop home base uses for a station.
 static func _arrival_radius(body: Node2D) -> float:
@@ -522,14 +512,14 @@ static func _arrival_radius(body: Node2D) -> float:
 
 # --- Charted regions ---------------------------------------------------------
 
-## The chart is the Titan's own map, handed over one region at a time: powering a
-## planet's Gate charts that planet, its orbit, its moons and their orbits, its station
-## and the Gate itself. Nothing else is drawn, however close the ship
-## has flown to it — the minimap is what covers "what is near me".
+## The chart starts black and fills in two ways. By sight: a body any of whose disc has
+## been in the game camera's view (Sightings, Progress.SIGHTED_BODIES) is on the chart with
+## its own orbit. And from the Titan, one region at a time: powering a planet's Gate charts
+## that planet, its orbit, its moons and their orbits, its station and the Gate itself.
 ##
-## Home is the exception. The player's own planet and its station are on the chart from
-## the first minute; the orbit that carries them around their planet is not, and arrives
-## with that planet's Gate like the rest of the region.
+## SR-7, the home station, is always drawn, so the player can find the way back; the orbit
+## it rides round its planet only once that planet is on the chart. The Void goes on the
+## chart once the ship has been out in it (Progress.VOID_CHARTED).
 
 func _game_state_node() -> GameState:
 	if _game_state == null or not is_instance_valid(_game_state):
@@ -547,24 +537,24 @@ static func is_region_charted(body: Planet, sun_body: Planet, gs: GameState) -> 
 	var root := region_planet(body, sun_body)
 	return root != null and gs != null and gs.progress.holds(Progress.POWERED_GATES, root.save_key())
 
-## True when the chart draws the body itself: its region is Charted, or it is home.
-static func is_charted(body: Planet, sun_body: Planet, home: Planet, gs: GameState) -> bool:
+## True once any of the body's disc has been in the game camera's view (Sightings).
+static func is_sighted(body: Planet, gs: GameState) -> bool:
+	return body != null and gs != null and gs.progress.holds(Progress.SIGHTED_BODIES, body.save_key())
+
+## True when the chart draws the body itself, with its own orbit: it has been sighted, or
+## its region is Charted.
+static func is_charted(body: Planet, sun_body: Planet, gs: GameState) -> bool:
 	if body == null:
 		return false
-	if home != null and body == home:
-		return true
-	return is_region_charted(body, sun_body, gs)
+	return is_sighted(body, gs) or is_region_charted(body, sun_body, gs)
 
 func _charted(body: Planet) -> bool:
-	return is_charted(body, sun, _home_planet(), _game_state_node())
+	return is_charted(body, sun, _game_state_node())
 
-func _region_charted(body: Planet) -> bool:
-	return is_region_charted(body, sun, _game_state_node())
-
-## The planet the player's base orbits. Its region is on the chart from the start.
-func _home_planet() -> Planet:
-	var station := _home_station() as SpaceStation
-	return station.parent_planet if station and is_instance_valid(station) else null
+## Whether the ship has been out in the Void, which puts it on the chart.
+func _void_charted() -> bool:
+	var gs := _game_state_node()
+	return gs != null and gs.progress.flagged(Progress.VOID_CHARTED)
 
 func _region_key(body: Planet) -> String:
 	var root := region_planet(body, sun)
@@ -581,24 +571,38 @@ func _powered_gates() -> Array[Gate]:
 
 # --- Reveal ------------------------------------------------------------------
 
-## Take the Modules already online as regions the chart has always held, so loading a
-## save does not replay every reveal the player has already been given.
+## Take the Modules already online and the bodies already sighted as what the chart has
+## always held, so loading a save does not replay every reveal the player has already been
+## given.
 func _prime_charted() -> void:
 	_primed = true
 	_reveals.clear()
-	for gate in _powered_gates():
-		_charted_known[gate.save_key()] = true
+	_charted_known.clear()
+	for key in _charted_keys():
+		_charted_known[key] = true
 
-## Anything charted since the chart was last open draws itself in on this opening.
+## Anything charted or sighted since the chart was last open draws itself in on this opening.
 func _refresh_charted() -> void:
 	if not _primed:
 		_prime_charted()
 		return
-	for gate in _powered_gates():
-		var key := gate.save_key()
-		if key != "" and not _charted_known.has(key):
+	for key in _charted_keys():
+		if not _charted_known.has(key):
 			_charted_known[key] = true
 			_reveals[key] = 0.0
+
+## What the chart holds, by reveal key: each powered Gate's key (its region's), and each
+## sighted body's save_key. A planet's two are the same key, so sighting it and powering
+## its Gate share one reveal.
+func _charted_keys() -> PackedStringArray:
+	var keys := PackedStringArray()
+	for gate in _powered_gates():
+		if gate.save_key() != "":
+			keys.append(gate.save_key())
+	var gs := _game_state_node()
+	if gs:
+		keys.append_array(gs.progress.list(Progress.SIGHTED_BODIES))
+	return keys
 
 ## The reveal waits for the frame to finish drawing itself on, then hands the region
 ## over piece by piece rather than switching it on.
@@ -617,12 +621,12 @@ func _advance_reveals(delta: float) -> void:
 func _reveal(key: String, stage: int) -> float:
 	return _reveal_stage(_reveals[key], stage) if _reveals.has(key) else 1.0
 
-## Bodies that were already on the chart before their region was Charted — home and its
-## station — never draw themselves in again. The orbits under them still do.
+## A body draws itself in when it is sighted, or when its region is Charted, whichever is
+## still arriving.
 func _body_reveal(body: Planet, stage: int) -> float:
-	if body != null and body == _home_planet():
+	if body == null:
 		return 1.0
-	return _reveal(_region_key(body), stage)
+	return minf(_reveal(body.save_key(), stage), _reveal(_region_key(body), stage))
 
 ## Each piece of the region starts a beat after the one before it.
 static func _reveal_stage(elapsed: float, stage: int) -> float:
@@ -643,14 +647,15 @@ func _unmap_pos(chart_pos: Vector2) -> Vector2:
 
 func draw_chart(c: Control) -> void:
 	var rect := Rect2(Vector2.ZERO, c.size)
+	# Black until earned: no stars, no rings, only what has been sighted or Charted, the
+	# station, and the ship's own marks.
 	c.draw_rect(rect, background_color)
-	_draw_starfield(c)
 
 	if not sun or not is_instance_valid(sun):
 		return
 
-	_draw_void(c, rect)
-	_draw_range_rings(c, rect)
+	if _void_charted():
+		_draw_void(c, rect)
 	_draw_orbits(c, rect)
 	_draw_child_orbits(c, rect)
 	# The sun holds the Core, and the Core's own Gate is the last thing to take power,
@@ -665,17 +670,6 @@ func draw_chart(c: Control) -> void:
 	_draw_nav_target(c, rect)
 	_draw_ship(c)
 	_draw_cursor(c)
-
-func _draw_starfield(c: Control) -> void:
-	# One multiline for the whole field: a star per 1px segment
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	for i in range(_stars.size()):
-		var p := Vector2(_stars[i].x * c.size.x, _stars[i].y * c.size.y).floor()
-		points.append(p)
-		points.append(p + Vector2.RIGHT)
-		colors.append(Color(Colors.STAR, _star_alpha[i]))
-	c.draw_multiline_colors(points, colors, 1.0)
 
 ## Everything past the last orbit, struck through with hazard hatching: one set of
 ## diagonals from the edge out, a second set crossing them past DEEP_RADIUS where
@@ -784,30 +778,6 @@ static func _rim_distance(center: Vector2, direction: Vector2, rect: Rect2) -> f
 		return maxf(rect.end.y - center.y, 0.0)
 	return maxf(center.y - rect.position.y, 0.0)
 
-func _draw_range_rings(c: Control, rect: Rect2) -> void:
-	# Distance rings from the sun at round intervals, labelled on the way out
-	var center := _map_pos(_sun_pos())
-	var step := _nice_step(150.0 / scale_factor)
-	# Hairline rings: sub-pixel width, antialiased so they stay a whisper
-	var ring_color := Color(grid_color, 0.045)
-	var label_color := Color(grid_color, 0.14)
-	# Keep ring labels out of the border, where the title and hints live
-	var label_rect := rect.grow_individual(-10.0, -28.0, -10.0, -28.0)
-
-	for i in range(1, 13):
-		var distance := step * float(i)
-		var radius := distance * scale_factor
-		var arc := _visible_arc(center, radius, rect)
-		if arc.y <= 0.0:
-			if radius > rect.size.length():
-				break
-			continue
-		var ring_points := clampi(int(radius * arc.y / 6.0), 8, 192)
-		c.draw_arc(center, radius, arc.x, arc.x + arc.y, ring_points, ring_color, 0.7, true)
-		var label_pos := center + Vector2.from_angle(-PI / 4.0) * (radius + 4.0)
-		if label_rect.has_point(label_pos):
-			c.draw_string(_font, label_pos, _format_distance(distance), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, label_color)
-
 func _draw_orbits(c: Control, rect: Rect2) -> void:
 	var center := _map_pos(_sun_pos())
 	for planet in planets:
@@ -816,9 +786,9 @@ func _draw_orbits(c: Control, rect: Rect2) -> void:
 		# Moons orbit their parent planet, not the sun
 		if planet.parent_planet and planet.parent_planet != sun:
 			continue
-		if not _region_charted(planet):
+		if not _charted(planet):
 			continue
-		var reveal := _reveal(_region_key(planet), Reveal.ORBIT)
+		var reveal := _body_reveal(planet, Reveal.ORBIT)
 		if reveal <= 0.0:
 			continue
 		_draw_dashed_orbit(c, rect, center, planet.orbital_distance, _eccentricity(planet), Color(orbit_color, orbit_color.a * reveal), 1.0)
@@ -830,11 +800,10 @@ func _draw_child_orbits(c: Control, rect: Rect2) -> void:
 			continue
 		if not planet.parent_planet or planet.parent_planet == sun:
 			continue
-		# A moon's orbit belongs to its planet's region, home's moon included: the path
-		# the base rides round is drawn only once that planet's Gate is powered.
-		if not _region_charted(planet):
+		# A moon's orbit comes with the moon: sighted, or its planet's Gate powered.
+		if not _charted(planet):
 			continue
-		var reveal := _reveal(_region_key(planet), Reveal.MOON)
+		var reveal := _body_reveal(planet, Reveal.MOON)
 		if reveal <= 0.0:
 			continue
 		var center := _map_pos(planet.parent_planet.global_position)
@@ -934,14 +903,15 @@ func _draw_stations(c: Control, rect: Rect2) -> void:
 		var station := node as SpaceStation
 		if not station or not is_instance_valid(station):
 			continue
-		if not _charted(station.parent_planet):
+		if not _station_charted(station):
 			continue
 
 		var pos := _map_pos(station.global_position)
 		if not rect.grow(16.0).has_point(pos):
 			continue
 
-		var reveal := _body_reveal(station.parent_planet, Reveal.STATION)
+		# Home has been on the chart all along; another station arrives with its planet
+		var reveal := 1.0 if station == _home_station() else _body_reveal(station.parent_planet, Reveal.STATION)
 		if reveal <= 0.0:
 			continue
 
