@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
 ## SR-7's dish coming back on the air (CommDish.ping) puts the hauler down on Veld on the
-## minimap as a ping, held on the rim for its bearing, until the ship flies close enough to
+## minimap as a ping (and a search area on the chart from far off), until the ship flies close enough to
 ## name it.
 
 var _gs: GameState
@@ -35,7 +35,6 @@ func test_the_dish_ping_puts_it_on_the_scope() -> void:
 	wreck.on_dish_ping()
 	assert_bool(t.is_minimap_visible()).is_true()
 	assert_bool(t.is_ping()).is_true()
-	assert_bool(t.pins_to_edge()).override_failure_message("gives the bearing from anywhere").is_true()
 	assert_vector(t.get_minimap_position()).is_equal(wreck.global_position)
 
 

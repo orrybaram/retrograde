@@ -42,7 +42,3 @@ func is_ping() -> bool:
 ## position every frame instead of waiting on the beam (Minimap._draw_chart).
 func is_charted() -> bool:
 	return false
-
-## Keep coming back on the rim when out of range, so it can be found.
-func pins_to_edge() -> bool:
-	return false
