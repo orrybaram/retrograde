@@ -315,6 +315,9 @@ func test_the_minimap_sweeps_the_walls_aboard() -> void:
 	var walls := map.echoes().filter(func(e: Dictionary) -> bool: return e.get("interior", false))
 	assert_int(walls.size()).is_greater(0)
 	assert_bool(walls.any(func(e: Dictionary) -> bool: return e["world"] == wall)).is_true()
+	# And the scope can draw them
+	map.queue_redraw()
+	await get_tree().process_frame
 	_host.leave()
 	map._last_beam = PI - 0.1
 	var before := map.echoes().size()
