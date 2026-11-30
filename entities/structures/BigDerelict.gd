@@ -4,7 +4,9 @@ class_name BigDerelict
 ## A big dead ship out past Rook: a long hull, far bigger than any of SR-7's modules, with a
 ## breach torn in its flank. It is what answers SR-7's dish (CommDish.ping, group
 ## `dish_listeners`): once the core has started it is `heard`, and pings on the minimap's
-## rim (BigDerelictMinimapTarget) until it has been boarded.
+## rim (BigDerelictMinimapTarget) until it has been boarded. Its hull is on the scope the
+## whole time as a solid echo at its own size (BigDerelictHullMinimapTarget), so nothing
+## flies into it blind.
 ##
 ## Its hull is a PLATE outline (SonarSurface on the hull's collision): it shapes a Sweep
 ## ring like the station does. The breach is a gap in that outline.
@@ -76,6 +78,7 @@ var heard := false
 var _orbital_motion = null
 var _breach: Area2D = null
 var _minimap_target: BigDerelictMinimapTarget = null
+var _hull_target: BigDerelictHullMinimapTarget = null
 
 func _ready() -> void:
 	add_to_group("big_derelicts")
@@ -143,15 +146,18 @@ func _lock_to_geosync() -> void:
 func _register_with_minimap() -> void:
 	var minimap := Minimap.get_instance(get_tree())
 	if minimap:
+		_hull_target = BigDerelictHullMinimapTarget.new(self)
+		minimap.register_target(_hull_target)
 		_minimap_target = BigDerelictMinimapTarget.new(self)
 		minimap.register_target(_minimap_target)
 
 func _exit_tree() -> void:
-	if _minimap_target:
-		var minimap := Minimap.get_instance(get_tree())
-		if minimap:
-			minimap.unregister_target(_minimap_target)
-		_minimap_target = null
+	var minimap := Minimap.get_instance(get_tree())
+	for target: MinimapTarget in [_hull_target, _minimap_target]:
+		if target and minimap:
+			minimap.unregister_target(target)
+	_hull_target = null
+	_minimap_target = null
 
 ## The first big derelict in `tree`, or null.
 static func find(tree: SceneTree) -> BigDerelict:
