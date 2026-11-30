@@ -528,6 +528,10 @@ func _progress_rows() -> Array[Dictionary]:
 		func() -> void:
 			gs.progress.clear(Progress.SIGHTED_BODIES)
 			gs.progress.clear(Progress.VOID_CHARTED)
+			# The chart forgets them too, so each one draws itself in again when re-sighted
+			var chart := get_tree().get_first_node_in_group("system_map")
+			if chart and chart.has_method("_prime_charted"):
+				chart._prime_charted()
 	))
 
 	rows.append(_value_row(

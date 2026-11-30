@@ -180,5 +180,22 @@ func test_a_newly_sighted_body_is_revealed() -> void:
 
 	_gs.progress.mark(Progress.SIGHTED_BODIES, crom.save_key())
 	map._refresh_charted()
-	assert_bool(map._reveals.has(crom.save_key())).is_true()
-	assert_bool(map._reveals.has(veld.save_key())).is_false()
+	assert_bool(map._reveals.has(SystemMap._body_key(crom))).is_true()
+	assert_bool(map._reveals.has(SystemMap._body_key(veld))).is_false()
+
+
+## A moon already on the chart stays put when its planet is sighted: only the planet
+## draws itself in.
+func test_sighting_a_planet_does_not_replay_its_charted_moon() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	var map := auto_free(SystemMap.new()) as SystemMap
+	add_child(map)
+	_gs.progress.mark(Progress.SIGHTED_BODIES, rook.save_key())
+	map._prime_charted()
+
+	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
+	map._refresh_charted()
+	assert_float(map._body_reveal(rook, SystemMap.Reveal.MOON)).is_equal(1.0)
+	assert_float(map._body_reveal(veld, SystemMap.Reveal.PLANET)).is_less(1.0)

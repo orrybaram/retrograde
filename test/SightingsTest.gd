@@ -70,3 +70,26 @@ func test_a_frame_sights_what_the_camera_shows() -> void:
 	assert_bool(SystemMap.is_charted(near, null, _gs)).is_true()
 	# Inside the system, the Void stays off the chart
 	assert_bool(_gs.progress.flagged(Progress.VOID_CHARTED)).is_false()
+
+
+class _Main extends Node:
+	var playing := false
+	func is_playing() -> bool:
+		return playing
+
+## While a launch brings the clone up, the camera still sits where the scene left it (on the
+## Sun): nothing is sighted until Main is PLAYING.
+func test_nothing_is_sighted_until_the_clone_is_live() -> void:
+	var main := auto_free(_Main.new()) as _Main
+	main.add_to_group("main")
+	add_child(main)
+	var sightings := auto_free(Sightings.new()) as Sightings
+	add_child(sightings)
+	sightings.set_process(false)
+	var near := _planet("Near", sightings.visible_world_rect().get_center(), 50.0)
+
+	sightings._process(0.0)
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).override_failure_message("not live yet").is_false()
+	main.playing = true
+	sightings._process(0.0)
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()

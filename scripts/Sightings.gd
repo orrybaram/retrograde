@@ -13,7 +13,7 @@ var _game_state: GameState = null
 
 func _process(_delta: float) -> void:
 	var gs := _gs()
-	if gs == null:
+	if gs == null or not live(get_tree()):
 		return
 	var view := visible_world_rect()
 	for node in get_tree().get_nodes_in_group("planets"):
@@ -28,6 +28,13 @@ func _process(_delta: float) -> void:
 func visible_world_rect() -> Rect2:
 	var viewport := get_viewport()
 	return viewport.get_canvas_transform().affine_inverse() * viewport.get_visible_rect()
+
+## Whether the clone is up and placed (Main is PLAYING). While a launch brings it up, the
+## tree runs for a few frames with the ship and its camera still where the scene left them
+## (on the Sun), and nothing seen then counts. Without a Main (tests) it is always live.
+static func live(tree: SceneTree) -> bool:
+	var main := tree.get_first_node_in_group("main")
+	return main == null or not main.has_method("is_playing") or main.is_playing()
 
 ## Whether any part of the disc at `center` with `radius` lies inside `rect`.
 static func disc_in_rect(center: Vector2, radius: float, rect: Rect2) -> bool:

@@ -195,6 +195,8 @@ func _process(delta: float) -> void:
 	_handle_panning(delta)
 	_calculate_scale()
 	_handle_cursor(delta)
+	# Something sighted while the chart is up draws itself in now, not on the next opening
+	_refresh_charted()
 	_advance_reveals(delta)
 	_mark_flash = maxf(_mark_flash - delta / MARK_FLASH_TIME, 0.0)
 	_chart.queue_redraw()
@@ -556,9 +558,6 @@ func _void_charted() -> bool:
 	var gs := _game_state_node()
 	return gs != null and gs.progress.flagged(Progress.VOID_CHARTED)
 
-func _region_key(body: Planet) -> String:
-	var root := region_planet(body, sun)
-	return root.save_key() if root else ""
 
 ## Every Gate whose Module is online.
 func _powered_gates() -> Array[Gate]:
@@ -591,18 +590,28 @@ func _refresh_charted() -> void:
 			_charted_known[key] = true
 			_reveals[key] = 0.0
 
-## What the chart holds, by reveal key: each powered Gate's key (its region's), and each
-## sighted body's save_key. A planet's two are the same key, so sighting it and powering
-## its Gate share one reveal.
+## What the chart holds, by reveal key: "gate:<key>" for each powered Gate (its glyph and
+## links), and "body:<save_key>" for each body that is charted, by sight or by its Gate,
+## whichever came first. One key per body, so a body already on the chart never draws
+## itself in again when its Gate is powered or its parent is sighted.
 func _charted_keys() -> PackedStringArray:
 	var keys := PackedStringArray()
 	for gate in _powered_gates():
 		if gate.save_key() != "":
-			keys.append(gate.save_key())
-	var gs := _game_state_node()
-	if gs:
-		keys.append_array(gs.progress.list(Progress.SIGHTED_BODIES))
+			keys.append(_gate_key(gate))
+	var all: Array[Planet] = planets.duplicate()
+	if sun:
+		all.append(sun)
+	for body in all:
+		if body and is_instance_valid(body) and _charted(body):
+			keys.append(_body_key(body))
 	return keys
+
+static func _gate_key(gate: Gate) -> String:
+	return "gate:" + gate.save_key()
+
+static func _body_key(body: Planet) -> String:
+	return "body:" + body.save_key()
 
 ## The reveal waits for the frame to finish drawing itself on, then hands the region
 ## over piece by piece rather than switching it on.
@@ -621,12 +630,11 @@ func _advance_reveals(delta: float) -> void:
 func _reveal(key: String, stage: int) -> float:
 	return _reveal_stage(_reveals[key], stage) if _reveals.has(key) else 1.0
 
-## A body draws itself in when it is sighted, or when its region is Charted, whichever is
-## still arriving.
+## A body draws itself in once, the first time it goes on the chart.
 func _body_reveal(body: Planet, stage: int) -> float:
 	if body == null:
 		return 1.0
-	return minf(_reveal(body.save_key(), stage), _reveal(_region_key(body), stage))
+	return _reveal(_body_key(body), stage)
 
 ## Each piece of the region starts a beat after the one before it.
 static func _reveal_stage(elapsed: float, stage: int) -> float:
@@ -943,7 +951,7 @@ func _draw_gates(c: Control, rect: Rect2) -> void:
 		var pos := _map_pos(gate.global_position)
 		if not rect.grow(20.0).has_point(pos):
 			continue
-		var reveal := _reveal(gate.save_key(), Reveal.GATE)
+		var reveal := _reveal(_gate_key(gate), Reveal.GATE)
 		if reveal <= 0.0:
 			continue
 
@@ -966,7 +974,7 @@ func _draw_gate_links(c: Control, rect: Rect2, powered: Array[Gate]) -> void:
 			var leg := _clip_segment(from, to, rect.grow(8.0))
 			if leg.size() != 2:
 				continue
-			var reveal := minf(_reveal(powered[i].save_key(), Reveal.GATE), _reveal(powered[j].save_key(), Reveal.GATE))
+			var reveal := minf(_reveal(_gate_key(powered[i]), Reveal.GATE), _reveal(_gate_key(powered[j]), Reveal.GATE))
 			c.draw_line(leg[0], leg[1], Color(gate_color, 0.3 * reveal), 1.0, true)
 
 ## A Gate is named for the Module it powers.

@@ -134,7 +134,9 @@ func _process(_delta: float) -> void:
 		ship = get_tree().get_first_node_in_group("ship") as Ship
 	note_discoveries()
 	if ship and is_instance_valid(ship):
-		pinpoint(ship.global_position)
+		# Not while a launch is still placing the ship: it is wherever the last one left it
+		if Sightings.live(get_tree()):
+			pinpoint(ship.global_position)
 		_sweep()
 	queue_redraw()
 
