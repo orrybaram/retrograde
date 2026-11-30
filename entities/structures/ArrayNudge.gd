@@ -9,9 +9,10 @@ class_name ArrayNudge
 ## meets a wing that will not give. The node's own transform is the wing seated; its
 ## rotation is how far off true it hangs. Seated state: the ledger's Progress.SEATED_SECTIONS.
 ##
-## A ring (a Sweep or the dish's ping) reaching it while it hangs shows where it seats: a
-## ghost of its outline at the seated pose, fading as the ring's touch glow does
-## (SonarGlow.GLOW_TIME). Seated, it says nothing.
+## A ring (a Sweep or the dish's ping) reaching it while it hangs shows where it seats, the
+## way an empty Mount shows its gap: its outline at the seated pose is a reactive SonarSurface,
+## glowing white where a Sweep reaches it, and the wing being touched runs the mustard found
+## trace round that outline and fills it faintly (SonarGlow.trace_from). Seated, it says nothing.
 
 ## How far off true a new game leaves it: well down, so it plainly hangs.
 const HANG_ANGLE := deg_to_rad(50.0)
@@ -31,11 +32,6 @@ const MAX_TURN_SPEED := deg_to_rad(35.0)
 ## speed (px/s) along the way the engine drives - forward, or back on reverse thrust.
 const THRUST_PUSH := 120.0
 const LOCK_TIME := 0.3
-## The ghost of the seated wing a ring shows: how long it takes to fade (the touch glow's
-## time), how bright it starts and how wide its line is.
-const GHOST_TIME := SonarGlow.GLOW_TIME
-const GHOST_ALPHA := 0.8
-const GHOST_WIDTH := 1.5
 
 @export var section := Sections.SOLAR_ARRAY_2
 @export var hang_angle := HANG_ANGLE
@@ -47,9 +43,9 @@ var _locking: Tween
 var _sway_clock := 0.0
 ## Sparks at the hinge and a red strobe on the keel beside it, while the wing hangs.
 var alarm: CutAlarm
-## Where it seats, outlined: on the station like the alarm, shown only while a ring's fades.
-var ghost: Line2D
-var _ghost_fade: Tween
+## Where it seats, outlined: on the station like the alarm, there only while the wing hangs.
+var ghost: SonarSurface
+var ghost_glow: SonarGlow
 
 func _ready() -> void:
 	add_to_group("nudges")
@@ -82,8 +78,7 @@ func _show_seated(on: bool) -> void:
 	seated = on
 	if alarm:
 		alarm.active = not on
-	if on:
-		_hide_ghost()
+	_show_ghost_surface(not on)
 	transform = _home * Transform2D(0.0 if on else hang_angle, Vector2.ZERO)
 
 ## How far off true it hangs right now (radians, clockwise on screen).
@@ -151,7 +146,7 @@ func lock() -> void:
 	if seated:
 		return
 	seated = true
-	_hide_ghost()
+	_show_ghost_surface(false)
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
 		gs.progress.mark(Progress.SEATED_SECTIONS, section)
@@ -187,59 +182,49 @@ func sonar_point() -> Vector2:
 		mid += p
 	return to_global(mid / shape.polygon.size())
 
-## Hanging, it answers a ring by showing where it seats.
+## Hanging, it answers a ring by showing where it seats: the found trace round its seated
+## outline, from the side nearest the ship.
 func on_sonar_touched(_strength := 1.0) -> void:
-	if not seated:
-		show_ghost()
+	if seated or ghost_glow == null:
+		return
+	var ship := get_tree().get_first_node_in_group("ship") as Node2D
+	ghost_glow.trace_from(ship.global_position if ship else sonar_point())
 
-## The ghost of the seated wing, lit and fading over GHOST_TIME.
-func show_ghost() -> void:
+## Whether the seated outline is showing anything: a Sweep's touch or the found trace.
+func is_ghost_showing() -> bool:
+	return ghost_glow != null and ghost != null and ghost.visible \
+		and (ghost_glow.is_lit() or ghost_glow.is_tracing())
+
+## There while it hangs; seated, gone, and any glow mid-trace with it.
+func _show_ghost_surface(on: bool) -> void:
 	if ghost == null:
 		return
-	if _ghost_fade:
-		_ghost_fade.kill()
-	ghost.visible = true
-	ghost.modulate.a = 1.0
-	_ghost_fade = create_tween()
-	_ghost_fade.tween_method(func(t: float) -> void: ghost.modulate.a = ghost_fade(t), 0.0, GHOST_TIME, GHOST_TIME)
-	_ghost_fade.tween_callback(_hide_ghost)
+	if ghost.visible and not on and ghost_glow:
+		ghost_glow.clear()
+	ghost.visible = on
 
-## How much of the ghost is left `t` s after a ring showed it: 1 to 0, straight down, as
-## the touch glow fades (SonarGlow._touch_alpha).
-static func ghost_fade(t: float) -> float:
-	return clampf(1.0 - t / GHOST_TIME, 0.0, 1.0)
-
-## How bright the ghost is now (0: not showing).
-func ghost_alpha() -> float:
-	if ghost == null or not ghost.visible:
-		return 0.0
-	return ghost.modulate.a
-
-func _hide_ghost() -> void:
-	if _ghost_fade:
-		_ghost_fade.kill()
-		_ghost_fade = null
-	if ghost:
-		ghost.visible = false
-		ghost.modulate.a = 0.0
-
-## On the station, at the wing's seated pose: the wing's outline, closed.
+## On the station, at the wing's seated pose, like the alarm: the wing's outline as open
+## lines a ring touches and passes, lit like an empty Mount's cut edges (Mount._build_sonar).
 func _build_ghost() -> void:
 	var station := get_parent() as Node2D
 	var shape := get_node_or_null("Visual") as Polygon2D
 	if station == null or shape == null:
 		return
-	ghost = Line2D.new()
+	var mat := SonarMaterial.make(0.0, 1.0, false)
+	mat.reactive = true
+	ghost = SonarSurface.new()
 	ghost.name = "NudgeGhost"
 	ghost.z_index = 2
 	ghost.transform = _home
-	ghost.points = shape.polygon
-	ghost.closed = true
-	ghost.width = GHOST_WIDTH
-	ghost.antialiased = true
-	ghost.default_color = Color(Colors.PRIMARY, GHOST_ALPHA)
-	ghost.visible = false
+	ghost.sonar_material = mat
+	ghost.visible = not seated
+	var loop := shape.polygon.duplicate()
+	loop.append(loop[0])
+	var lines: Array[PackedVector2Array] = [loop]
+	ghost_glow = SonarGlow.on(ghost)
+	ghost_glow.fill_polygons.append(shape.polygon)
 	station.add_child.call_deferred(ghost)
+	ghost.set_polylines.call_deferred(lines)
 
 func is_locking() -> bool:
 	return _locking != null and _locking.is_running()
