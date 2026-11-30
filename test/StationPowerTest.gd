@@ -127,6 +127,67 @@ func test_the_dish_pings_once_it_finds_the_sun_under_power() -> void:
 	assert_object(dish.get_node_or_null("Ping")).is_not_null()
 
 
+func test_the_dish_swings_up_within_its_budget_wherever_the_sun_is() -> void:
+	# Turning the post round moves the Sun round the dish: every way it can lie
+	for k in 12:
+		var holder: Node2D = auto_free(Node2D.new())
+		holder.rotation = k * TAU / 12.0
+		add_child(holder)
+		var dish := CommDish.new()
+		holder.add_child(dish)
+		dish.set_process(false)
+		dish.limp = true
+		dish._process(0.016)
+		dish.limp = false
+		var t := 0.0
+		while dish.is_waking() and t < 10.0:
+			dish._process(0.05)
+			t += 0.05
+		assert_bool(dish.is_waking()).is_false()
+		assert_float(t).is_less_equal(CommDish.WAKE_SWING_MAX_TIME + 0.1)
+
+
+func test_a_live_wake_goes_on_the_air_then_wakes_with_a_glow_pulse() -> void:
+	var station: Node2D = auto_free(Node2D.new())
+	add_child(station)
+	var lights := StationLights.new()
+	lights.name = "Lights"
+	station.add_child(lights)
+	var dish := CommDish.new()
+	dish.name = "Dish"
+	station.add_child(dish)
+	var power := StationPower.new()
+	power.name = "StationPower"
+	power.lights = NodePath("../Lights")
+	power.dish = NodePath("../Dish")
+	station.add_child(power)
+	await await_idle_frame()
+	lights.set_process(false)
+	dish.set_process(false)
+	power._apply(false, true)
+	dish._process(0.016)
+	var order: Array[String] = []
+	power.on_air.connect(func() -> void: order.append("on_air"))
+	power.woken.connect(func() -> void: order.append("woken"))
+	power._apply(true, false)
+	assert_bool(dish.limp).override_failure_message("the dish waits for the lights").is_true()
+	lights._process(lights.wake_time() + 0.1)
+	assert_bool(dish.limp).is_false()
+	# The station swells warm as the last light catches...
+	await await_millis(int(StationPower.PULSE_RISE * 1000.0) + 50)
+	assert_float(station.modulate.r).is_greater(1.0)
+	for i in 200:
+		dish._process(0.05)
+		if not order.is_empty():
+			break
+	assert_array(order).is_equal(["on_air"])
+	# ...and settles back to its own colours
+	await await_millis(int(StationPower.PULSE_FALL * 1000.0) + 100)
+	assert_that(station.modulate).is_equal(Color.WHITE)
+	await await_millis(int(StationPower.PING_WATCH * 1000.0) - 700)
+	assert_array(order).is_equal(["on_air", "woken"])
+
+
 func test_a_load_brings_the_dish_up_without_a_ping() -> void:
 	var holder: Node2D = auto_free(Node2D.new())
 	add_child(holder)

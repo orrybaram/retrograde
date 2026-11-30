@@ -25,9 +25,9 @@ const BEACON_FLASH := 0.35
 ## in. Within a section a light catches every WAKE_STEP s, nearest WAKE_ORIGIN first; the
 ## next section starts WAKE_SECTION_GAP s after the last one's final light. Each flickers
 ## for WAKE_FLICKER s before it holds.
-const WAKE_DELAY := 0.8
+const WAKE_DELAY := 0.4
 const WAKE_STEP := 0.05
-const WAKE_SECTION_GAP := 0.5
+const WAKE_SECTION_GAP := 0.35
 const WAKE_FLICKER := 0.3
 const WAKE_ORIGIN := Vector2(0, 15)  # the core (CoreHousing)
 ## The sections the windows wake in, by the row they sit on, in the order the power reaches

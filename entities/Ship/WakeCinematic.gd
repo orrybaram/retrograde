@@ -27,6 +27,9 @@ const FRAME_ZOOM_MAX := 1.2
 const PING_HOLD := 1.4
 ## Whatever happens, the controls come back after this long, s.
 const MAX_TIME := 25.0
+## The skip keys are the console's too (CoreTerminal skips its reboot log with them), so a
+## press this soon after the start is the tail of mashing through that log, not a skip, s.
+const SKIP_GRACE := 0.4
 
 enum Phase { FRAMING, HOLDING, RETURNING, DONE }
 
@@ -99,7 +102,7 @@ func stop() -> void:
 	finished.emit()
 
 func _input(event: InputEvent) -> void:
-	if phase == Phase.DONE or phase == Phase.RETURNING or event.is_echo():
+	if phase == Phase.DONE or phase == Phase.RETURNING or event.is_echo() or _clock < SKIP_GRACE:
 		return
 	for a: StringName in [&"action", &"ui_accept", &"ui_cancel"]:
 		if event.is_action_pressed(a):

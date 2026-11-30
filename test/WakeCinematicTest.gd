@@ -105,3 +105,48 @@ func test_stop_puts_the_camera_home_at_once() -> void:
 	cine.stop()
 	assert_bool(cine.is_playing()).is_false()
 	assert_vector(camera.offset).is_equal(Vector2.ZERO)
+
+
+func _press(action: StringName) -> InputEventAction:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	return e
+
+
+func test_the_action_key_skips() -> void:
+	var cine: WakeCinematic = _rig()[0]
+	cine._process(WakeCinematic.SKIP_GRACE + 0.1)
+	cine._input(_press(&"action"))
+	assert_bool(cine.skipped).is_true()
+	assert_int(cine.phase).is_equal(WakeCinematic.Phase.RETURNING)
+
+
+func test_enter_and_esc_skip_too() -> void:
+	for a: StringName in [&"ui_accept", &"ui_cancel"]:
+		var cine: WakeCinematic = _rig()[0]
+		cine._process(WakeCinematic.SKIP_GRACE + 0.1)
+		cine._input(_press(a))
+		assert_bool(cine.skipped).override_failure_message("%s skips" % a).is_true()
+
+
+func test_a_press_straight_after_the_console_log_is_not_a_skip() -> void:
+	# The same keys skip the reboot log: mashing through it must not skip this unseen
+	var cine: WakeCinematic = _rig()[0]
+	cine._process(WakeCinematic.SKIP_GRACE * 0.5)
+	cine._input(_press(&"action"))
+	assert_bool(cine.skipped).is_false()
+	assert_int(cine.phase).is_equal(WakeCinematic.Phase.FRAMING)
+
+
+func test_a_watched_wake_is_over_in_a_few_seconds() -> void:
+	# From REBOOT CORE to the dish's ping: the core's cold start, the lights, the dish's
+	# swing up - however far round the Sun is
+	var lights: StationLights = auto_free(StationLights.new())
+	lights.windows = StationLights.default_windows()
+	lights.beacons = StationLights.default_beacons()
+	var cold_start := CoreHousing.SEAT_TIME + CoreHousing.CYCLE_DELAY + CoreHousing.CATCH_TIME
+	var to_ping := cold_start + lights.wake_time() + CommDish.WAKE_SWING_MAX_TIME
+	assert_float(to_ping).is_less_equal(8.0)
+	# and the controls back soon after
+	assert_float(to_ping + WakeCinematic.PING_HOLD + WakeCinematic.RETURN_TIME).is_less_equal(10.5)
