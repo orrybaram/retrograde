@@ -121,6 +121,24 @@ func test_a_single_key_kind_is_flagged_once() -> void:
 	assert_int(ledger.count(Progress.CORE_STARTED)).is_equal(1)
 
 
+## The dev panel's way back: a cleared kind holds nothing, here or on a continue, and
+## leaves the other kinds alone.
+func test_a_cleared_kind_holds_nothing() -> void:
+	var store := Progress.MemoryStore.new()
+	var ledger := Progress.new(store)
+	ledger.mark(Progress.SIGHTED_BODIES, "Sun/Veld")
+	ledger.flag(Progress.VOID_CHARTED)
+	ledger.mark(KIND, "Sun/Veld")
+	ledger.clear(Progress.SIGHTED_BODIES)
+	ledger.clear(Progress.VOID_CHARTED)
+	assert_bool(ledger.holds(Progress.SIGHTED_BODIES, "Sun/Veld")).is_false()
+	assert_bool(ledger.flagged(Progress.VOID_CHARTED)).is_false()
+	var resumed := Progress.new(store).resumed()
+	assert_array(Array(resumed.list(Progress.SIGHTED_BODIES))).is_empty()
+	assert_bool(resumed.flagged(Progress.VOID_CHARTED)).is_false()
+	assert_bool(resumed.holds(KIND, "Sun/Veld")).is_true()
+
+
 ## Every kind survives a continue from its Store.
 func test_every_kind_round_trips_through_the_store() -> void:
 	var store := Progress.MemoryStore.new()

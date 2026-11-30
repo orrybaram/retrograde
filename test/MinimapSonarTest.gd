@@ -138,3 +138,18 @@ func test_a_station_charts_the_same_whether_its_wing_hangs_or_not() -> void:
 	for i in seated.size():
 		assert_array(hanging[i]).is_equal(seated[i])
 	Freight.clear_all(get_tree())
+
+
+## Nothing is held on the rim: a ping out past the scope's range is simply not on it. Only
+## the nav target's arrow is pinned, and that is the ship's own plot.
+func test_an_echo_out_of_range_is_not_on_the_scope() -> void:
+	var map: Minimap = auto_free(Minimap.new())
+	map.ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	map.ship.position = Vector2.ZERO
+	var center := Vector2(80, 80)
+	var inside := Vector2(map.world_range * 0.5, 0.0)
+	var outside := Vector2(map.world_range * 3.0, 0.0)
+	assert_object(map._to_minimap(center, inside, 0.0, false)).is_not_null()
+	assert_object(map._to_minimap(center, outside, 0.0, false)) \
+		.override_failure_message("out of range is off the scope, not on the rim").is_null()
+	assert_bool(MinimapTarget.new().has_method("pins_to_edge")).is_false()

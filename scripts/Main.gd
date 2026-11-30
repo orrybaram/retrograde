@@ -61,6 +61,10 @@ func _ready() -> void:
 		gs.progress = Progress.new(Progress.FileStore.new(Playtest.save_path()))
 	RobotRadio.save_path = Playtest.save_path()
 	_build_fade_overlay()
+	# The chart fills in by sight
+	var sightings := Sightings.new()
+	sightings.name = "Sightings"
+	add_child(sightings)
 	# Connect menu signals
 	if start_menu:
 		start_menu.start_game.connect(_on_start_game)

@@ -534,6 +534,24 @@ func _progress_rows() -> Array[Dictionary]:
 					gs.progress.mark(Progress.IDENTIFIED_GATES, (gate as Gate).save_key())
 	))
 
+	rows.append(_action_row(
+		"CHART ALL",
+		"Sights every body and puts the Void on the chart, as if the ship had seen it all.",
+		func() -> void: _chart_all()
+	))
+
+	rows.append(_action_row(
+		"UNCHART",
+		"Forgets every sighting and the Void: the chart goes black but for the station and Gate regions, and whatever is on screen comes straight back.",
+		func() -> void:
+			gs.progress.clear(Progress.SIGHTED_BODIES)
+			gs.progress.clear(Progress.VOID_CHARTED)
+			# The chart forgets them too, so each one draws itself in again when re-sighted
+			var chart := get_tree().get_first_node_in_group("system_map")
+			if chart and chart.has_method("_prime_charted"):
+				chart._prime_charted()
+	))
+
 	rows.append(_value_row(
 		"CELL",
 		"The Aux cell: arrows take or give back a tenth, ENTER refills it.",
@@ -601,6 +619,15 @@ func _power_modules(count: int) -> void:
 			return
 		if gs.progress.mark(Progress.POWERED_GATES, gate.save_key()):
 			count -= 1
+
+
+## Every body sighted (the Sun included) and the Void flagged: the whole chart drawn.
+func _chart_all() -> void:
+	for node in get_tree().get_nodes_in_group("planets"):
+		var planet := node as Planet
+		if planet:
+			gs.progress.mark(Progress.SIGHTED_BODIES, planet.save_key())
+	gs.progress.flag(Progress.VOID_CHARTED)
 
 
 func _orbit_planets() -> Array[Planet]:

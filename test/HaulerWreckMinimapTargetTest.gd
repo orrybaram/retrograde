@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
 
-## The hauler down on Veld goes on the minimap as a ping, held on the rim for its bearing,
-## once the big derelict's computer has been read (Progress.READ_COMPUTERS), until the ship
-## flies close enough to name it. SR-7's dish no longer reaches it: the derelict answers.
+## Once the big derelict's computer has been read (Progress.READ_COMPUTERS), the hauler down
+## on Veld goes on the minimap as a ping in range (and a search area on the chart from far
+## off), until the ship flies close enough to name it. SR-7's dish no longer reaches it: the
+## derelict answers.
 
 var _gs: GameState
 
@@ -44,7 +45,6 @@ func test_reading_the_computer_puts_it_on_the_scope() -> void:
 	assert_bool(wreck.heard).is_true()
 	assert_bool(t.is_minimap_visible()).is_true()
 	assert_bool(t.is_ping()).is_true()
-	assert_bool(t.pins_to_edge()).override_failure_message("gives the bearing from anywhere").is_true()
 	assert_vector(t.get_minimap_position()).is_equal(wreck.global_position)
 
 
@@ -101,3 +101,21 @@ func test_a_new_game_takes_it_off_the_scope() -> void:
 	wreck.heard = true
 	EventBus.planets_restored.emit()
 	assert_bool(wreck.heard).is_false()
+
+
+## Named by the computer from across the system, the wreck is a search area on the chart, not a bearing:
+## it holds the wreck off centre, and closes once the ship has the wreck in scope range.
+func test_once_heard_it_is_a_search_area() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var wreck := _wreck()
+	var t := HaulerWreckMinimapTarget.new(wreck)
+	var list: Array[MinimapTarget] = [t]
+	assert_array(Minimap.search_areas_of(list, _gs.progress)).override_failure_message("unheard, no area").is_empty()
+	_gs.progress.mark(Progress.READ_COMPUTERS, BigDerelict.FIRST)
+	var areas := Minimap.search_areas_of(list, _gs.progress)
+	assert_int(areas.size()).is_equal(1)
+	assert_float(areas[0]["radius"]).is_equal(3000.0)
+	var off: float = (areas[0]["center"] as Vector2).distance_to(wreck.global_position)
+	assert_bool(off > 0.0 and off <= 0.7 * 3000.0 + 0.01).override_failure_message("inside, off centre: %f" % off).is_true()
+	_gs.progress.mark(Progress.PINPOINTED, t.search_key())
+	assert_array(Minimap.search_areas_of(list, _gs.progress)).is_empty()

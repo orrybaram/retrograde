@@ -61,7 +61,8 @@ func test_the_dish_ping_puts_it_on_the_scope() -> void:
 	d.on_dish_ping()
 	assert_bool(t.is_minimap_visible()).is_true()
 	assert_bool(t.is_ping()).is_true()
-	assert_bool(t.pins_to_edge()).override_failure_message("gives the bearing from anywhere").is_true()
+	assert_float(t.search_radius()).override_failure_message("a search area from anywhere").is_greater(0.0)
+	assert_str(t.search_key()).is_equal(d.key)
 	assert_vector(t.get_minimap_position()).is_equal(d.global_position)
 
 

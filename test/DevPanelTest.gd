@@ -303,3 +303,21 @@ func test_the_day_rows_jump_a_sky_cycle_and_find_each_sky_event() -> void:
 	assert_int(Calendar.day).is_equal(121)
 	system.free()
 	Calendar.restore(Calendar.FIRST_DAY)
+
+
+# --- The chart ---------------------------------------------------------------
+
+## CHART ALL draws the whole chart; UNCHART takes the sightings and the Void back.
+func test_chart_all_and_unchart() -> void:
+	var sun := _planet("Sun", Planet.PlanetType.SUN)
+	var veld := _planet("Veld")
+	_panel_in_tree()
+
+	_run("PROGRESS", "CHART ALL", 0)
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, sun.save_key())).is_true()
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, veld.save_key())).is_true()
+	assert_bool(_gs.progress.flagged(Progress.VOID_CHARTED)).is_true()
+
+	_run("PROGRESS", "UNCHART", 0)
+	assert_array(Array(_gs.progress.list(Progress.SIGHTED_BODIES))).is_empty()
+	assert_bool(_gs.progress.flagged(Progress.VOID_CHARTED)).is_false()

@@ -1,6 +1,7 @@
-# The Chart starts blank and is filled in by powering Gates: it opens holding only Rook,
-# its station and the void, and a planet's region arrives — named, live and drawn in a
-# piece at a time — when that planet's Gate is powered.
+# The Chart starts black and is filled in by sight and by powering Gates: it opens holding
+# SR-7's station and whatever the ship has seen, a body goes on it the first time any of it
+# is on screen, and a planet's region arrives — named, live and drawn in a piece at a time —
+# when that planet's Gate is powered.
 # Run: tools/play.sh playtests/chart.play   (frames land in .playtest/chart_*.png)
 
 press enter
@@ -14,17 +15,16 @@ eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
 eval gs.set("stores", 5000)
 
-# A new chart holds home and nothing else
+# A new chart holds the station and only what has been seen
 press m
 wait 1.2
 assert pt.node("log_ui").is_on_map() "the chart is open"
 screenshot chart_1_blank
-assert pt.node("system_map")._charted(pt.planet("Rook")) "home is on the chart from the first minute"
-assert not pt.node("system_map")._charted(pt.planet("Veld")) "Veld waits for its Gate"
-assert not pt.node("system_map")._charted(pt.planet("Crom")) "so does Crom"
+assert not gs.progress.holds("sighted_bodies", "Sun") "launching on the Sun's spot sights nothing"
 assert not pt.node("system_map")._charted(pt.node("system_map").sun) "the sun waits for the Core"
-assert not pt.node("system_map")._region_charted(pt.planet("Rook")) "the orbit home rides round Veld is Veld's to hand over"
-assert pt.node("system_map")._snap_candidates().size() == 2 "only home and its station can be marked"
+assert not pt.node("system_map")._charted(pt.planet("Veld")) "Veld waits until it is seen"
+assert not pt.node("system_map")._charted(pt.planet("Crom")) "so does Crom"
+assert pt.node("system_map")._snap_candidates().has(pt.node("system_map")._home_station()) "the station can always be marked"
 
 # Powering Veld's Gate charts the whole region
 press m
@@ -37,7 +37,7 @@ screenshot chart_2_arriving
 wait 2.0
 screenshot chart_3_veld_charted
 assert pt.node("system_map")._charted(pt.planet("Veld")) "Veld is on the chart"
-assert pt.node("system_map")._region_charted(pt.planet("Rook")) "and so is the orbit home rides round it"
+assert pt.node("system_map")._charted(pt.planet("Rook")) "and so is Rook, which home rides round"
 assert pt.node("system_map")._body_label(pt.gate("Veld")) == "VELD GATE" "the Gate is named"
 
 # The mark can be driven onto what the chart holds, and onto the Gate
@@ -66,6 +66,19 @@ assert pt.node("system_map")._charted(pt.planet("Crom")) "Crom is on the chart"
 assert pt.node("system_map")._charted(pt.planet("Dross")) "with its moons"
 assert not pt.node("system_map")._charted(pt.planet("Roke")) "and nothing else"
 
+# Seeing a planet charts it: put Roke on screen and it is on the chart, drawn in
+press m
+wait 0.5
+eval pt.warp_to(pt.planet("Roke").global_position + Vector2(pt.planet("Roke").radius + 200, 0))
+eval ship.state_machine.change_state("FlyingState")
+wait 0.3
+assert gs.progress.holds("sighted_bodies", pt.planet("Roke").save_key()) "Roke on screen is sighted"
+assert pt.node("system_map")._charted(pt.planet("Roke")) "and so it is on the chart"
+assert not pt.node("system_map")._charted(pt.planet("Sonder")) "Sonder, unseen, is not"
+press m
+wait 2.4
+screenshot chart_4b_roke_sighted
+
 # The regions stay charted across a reload, and are not handed over a second time
 press m
 wait 0.5
@@ -78,4 +91,5 @@ wait 1.2
 screenshot chart_5_reloaded
 assert pt.node("system_map")._charted(pt.planet("Veld")) "Veld is still charted"
 assert pt.node("system_map")._charted(pt.planet("Crom")) "Crom is still charted"
+assert pt.node("system_map")._charted(pt.planet("Roke")) "and Roke is still sighted"
 state

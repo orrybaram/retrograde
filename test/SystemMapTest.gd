@@ -69,28 +69,50 @@ func test_arrival_radius_clears_a_planet_bulk() -> void:
 
 # --- Charted regions ---------------------------------------------------------
 
-## The chart opens holding home and nothing else: the system is out there, but the
-## Titan has not handed any of it over yet.
-func test_a_new_chart_holds_only_home() -> void:
+## The chart opens black: home included, nothing is on it until it has been seen.
+func test_a_new_chart_holds_nothing() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	var home := _planet("TERRA-0", sun)
+
+	assert_bool(SystemMap.is_charted(home, sun, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(rook, sun, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(sun, sun, _gs)).is_false()
+
+
+## Seeing a body puts it on the chart, and only it: a sighted moon brings neither its
+## planet nor the rest of the region.
+func test_a_sighted_body_is_charted_alone() -> void:
 	var sun := _planet("Sun")
 	var veld := _planet("Veld", sun)
 	var rook := _planet("Rook", veld)
 
-	assert_bool(SystemMap.is_charted(rook, sun, rook, _gs)).is_true()
-	assert_bool(SystemMap.is_charted(veld, sun, rook, _gs)).is_false()
-	assert_bool(SystemMap.is_charted(sun, sun, rook, _gs)).is_false()
-
-
-## Home is on the chart, but the orbit it rides round its planet is part of that
-## planet's region and waits for the Gate like everything else.
-func test_home_is_drawn_but_its_orbit_is_not() -> void:
-	var sun := _planet("Sun")
-	var veld := _planet("Veld", sun)
-	var rook := _planet("Rook", veld)
-
+	_gs.progress.mark(Progress.SIGHTED_BODIES, rook.save_key())
+	assert_bool(SystemMap.is_charted(rook, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_false()
 	assert_bool(SystemMap.is_region_charted(rook, sun, _gs)).is_false()
+	# Later, Veld comes into view too
+	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
+	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_true()
+
+
+## A body is on the chart if it has been sighted or its region's Gate is powered: either
+## is enough, and the Gate still brings bodies never seen.
+func test_charted_is_sighted_or_gate_powered() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	var crom := _planet("Crom", sun)
+
+	_gs.progress.mark(Progress.SIGHTED_BODIES, crom.save_key())
 	_gs.progress.mark(Progress.POWERED_GATES, veld.save_key())
-	assert_bool(SystemMap.is_region_charted(rook, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(crom, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_sighted(rook, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(rook, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(sun, sun, _gs)).is_false()
 
 
 ## Powering one planet's Gate charts the whole region: the planet and its moons.
@@ -102,10 +124,10 @@ func test_powering_a_gate_charts_the_planet_and_its_moons() -> void:
 
 	_gs.progress.mark(Progress.POWERED_GATES, crom.save_key())
 
-	assert_bool(SystemMap.is_charted(crom, sun, null, _gs)).is_true()
-	assert_bool(SystemMap.is_charted(dross, sun, null, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(crom, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(dross, sun, _gs)).is_true()
 	# A neighbour with a dormant Gate stays off the chart.
-	assert_bool(SystemMap.is_charted(veld, sun, null, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_false()
 
 
 ## A moon is charted by its planet's Gate, never by one of its own.
@@ -126,10 +148,10 @@ func test_the_sun_waits_for_its_own_gate() -> void:
 	var veld := _planet("Veld", sun)
 	_gs.progress.mark(Progress.POWERED_GATES, veld.save_key())
 
-	assert_bool(SystemMap.is_charted(veld, sun, null, _gs)).is_true()
-	assert_bool(SystemMap.is_charted(sun, sun, null, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(sun, sun, _gs)).is_false()
 	_gs.progress.mark(Progress.POWERED_GATES, sun.save_key())
-	assert_bool(SystemMap.is_charted(sun, sun, null, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(sun, sun, _gs)).is_true()
 
 
 # --- Reveal ------------------------------------------------------------------
@@ -143,3 +165,37 @@ func test_a_region_arrives_piece_by_piece() -> void:
 	# By the end of the span every piece is fully drawn.
 	assert_float(SystemMap._reveal_stage(SystemMap.REVEAL_SPAN, SystemMap.Reveal.GATE)).is_equal(1.0)
 	assert_float(SystemMap._reveal_stage(SystemMap.REVEAL_SPAN, SystemMap.Reveal.PLANET)).is_equal(1.0)
+
+
+## A body sighted since the chart was last open draws itself in on the next opening; one
+## already sighted when the world loaded is simply there.
+func test_a_newly_sighted_body_is_revealed() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var crom := _planet("Crom", sun)
+	var map := auto_free(SystemMap.new()) as SystemMap
+	add_child(map)
+	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
+	map._prime_charted()
+
+	_gs.progress.mark(Progress.SIGHTED_BODIES, crom.save_key())
+	map._refresh_charted()
+	assert_bool(map._reveals.has(SystemMap._body_key(crom))).is_true()
+	assert_bool(map._reveals.has(SystemMap._body_key(veld))).is_false()
+
+
+## A moon already on the chart stays put when its planet is sighted: only the planet
+## draws itself in.
+func test_sighting_a_planet_does_not_replay_its_charted_moon() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	var map := auto_free(SystemMap.new()) as SystemMap
+	add_child(map)
+	_gs.progress.mark(Progress.SIGHTED_BODIES, rook.save_key())
+	map._prime_charted()
+
+	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
+	map._refresh_charted()
+	assert_float(map._body_reveal(rook, SystemMap.Reveal.MOON)).is_equal(1.0)
+	assert_float(map._body_reveal(veld, SystemMap.Reveal.PLANET)).is_less(1.0)

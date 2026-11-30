@@ -52,10 +52,6 @@ func test_a_missing_piece_pings_from_where_it_is() -> void:
 	assert_vector(t.get_minimap_position()).is_equal(f.global_position)
 
 
-func test_it_pins_to_the_rim_to_give_the_bearing() -> void:
-	assert_bool(_target(Sections.SOLAR_ARRAY).pins_to_edge()).is_true()
-
-
 func test_no_pulse_without_a_piece() -> void:
 	assert_bool(_target(Sections.DORSAL_ARM).is_minimap_visible()).is_false()
 
