@@ -110,3 +110,15 @@ func test_the_breach_lets_out_only_after_leaving_the_start() -> void:
 	i._physics_process(0.016)
 	i._physics_process(0.016)
 	assert_int(left[0]).is_equal(1)
+
+
+func test_walls_block_rings_but_give_nothing_back() -> void:
+	var i := _make()
+	var wall_surfaces := i.walls.find_children("*", "SonarSurface", true, false)
+	assert_int(wall_surfaces.size()).is_greater(0)
+	for s: SonarSurface in wall_surfaces:
+		var m := s.get_sonar_material()
+		assert_bool(m.is_solid()).override_failure_message("a wall still blocks a ring").is_true()
+		assert_bool(m.echo).override_failure_message("no reflected arc").is_false()
+		assert_bool(m.reactive).override_failure_message("no glow").is_false()
+	assert_int(i.walls.find_children("*", "SonarGlow", true, false).size()).is_equal(0)

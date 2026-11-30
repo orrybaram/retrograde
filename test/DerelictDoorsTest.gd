@@ -153,3 +153,10 @@ func test_doors_already_opened_start_open() -> void:
 	assert_bool(again.door(2).collision.disabled).is_true()
 	assert_bool(again.lock(2).is_heard()).is_true()
 	assert_bool(again.is_door_open(1)).is_false()
+
+
+func test_grates_and_locks_still_glow_but_walls_and_doors_do_not() -> void:
+	assert_int(_in.walls.find_children("*", "SonarGlow", true, false).size()).is_equal(0)
+	assert_int(_in.door(1).find_children("*", "SonarGlow", true, false).size()).is_equal(0)
+	assert_int(_in.grates.find_children("*", "SonarGlow", true, false).size()).is_greater(0)
+	assert_object(_in.lock(1).glow).is_not_null()

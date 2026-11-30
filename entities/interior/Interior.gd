@@ -7,8 +7,8 @@ class_name Interior
 ## (SonarPulse.enter_realm), and nothing in here shapes a ring outside.
 ##
 ## The geometry is `layout`, a grid of TILE px cells, one string per row:
-##   `#` wall: solid bulkhead plate (SonarMaterial.BULKHEAD), glowing where a ring touches
-##       it (SonarGlow); runs of wall are merged into rectangles (wall_rects)
+##   `#` wall: solid bulkhead plate (SonarMaterial.BULKHEAD): it blocks a ring and gives
+##       nothing back; runs of wall are merged into rectangles (wall_rects)
 ##   `.` deck, open
 ##   `B` the breach: open deck the ship came in by and leaves by (once it has been
 ##       EXIT_ARM_DISTANCE from where it started)
@@ -305,7 +305,7 @@ func _find_markers() -> void:
 
 # --- Building ------------------------------------------------------------------
 
-## Solid wall: one body, a collision polygon and a glowing BULKHEAD surface per rectangle.
+## Solid wall: one body, a collision polygon and a BULKHEAD surface per rectangle.
 func _build_walls() -> void:
 	walls = StaticBody2D.new()
 	walls.name = "Walls"
@@ -336,8 +336,8 @@ func _build_frame() -> void:
 	add_child(frame)
 	frame.set_polygons(slabs)
 
-## A solid rectangle `rect` (this node's space) under `body`, that a ring meets as `mat`
-## and that glows where one touches it. The pieces of later tickets (a door's leaf) are
+## A solid rectangle `rect` (this node's space) under `body`, that a ring meets as `mat`,
+## glowing where one touches it when `mat` is reactive (grates and locks; not walls). The pieces of later tickets (a door's leaf) are
 ## built the same way on their own bodies. Returns the collision polygon.
 func add_wall_piece(body: CollisionObject2D, rect: Rect2, piece_name: String, mat: SonarMaterial = SonarMaterial.BULKHEAD) -> CollisionPolygon2D:
 	var cp := CollisionPolygon2D.new()

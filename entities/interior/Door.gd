@@ -3,7 +3,7 @@ class_name Door
 
 ## A door across a derelict's corridor (Interior: a run of one digit, `1` to `9`, in the
 ## layout). Shut, it is solid bulkhead to the ship and to a ring alike (a BULKHEAD piece,
-## Interior.add_wall_piece). Its lock (GrateLock) opens it: the leaf slides up into the
+## Interior.add_wall_piece: no glow, no reflected arcs). Its lock (GrateLock) opens it: the leaf slides up into the
 ## wall over SLIDE_TIME, and then its collision and its SonarSurface go (a disabled
 ## collision polygon drops the outline), so the ship flies through and rings carry on.
 ## Open is for good: Progress OPENED_DOORS with `key` (Interior marks it), and a door

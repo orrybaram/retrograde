@@ -26,10 +26,10 @@ static var PLATE := make(INF, 1.0, true)
 static var ROCK := make(3.0, 0.8, true)
 ## A Body's ground: solid.
 static var PLANET := make(INF, 1.0, true)
-## A derelict's inner walls (Interior): solid plate that glows where a ring touches it
-## (SonarGlow), since inside the dark that is all the drone sees of them. No reflected arcs:
-## in a corridor they would cross the walls opposite.
-static var BULKHEAD := make(INF, 1.0, false, true)
+## A derelict's inner walls and doors (Interior): solid plate that blocks and shapes a ring
+## like any hull, but answers it with nothing: no glow where it touches, and no reflected
+## arcs (in a corridor they would cross the walls opposite).
+static var BULKHEAD := make(INF, 1.0, false)
 
 ## A grate in a derelict's wall (Interior): a ring goes through, but every px of it costs
 ## GRATE_DENSITY more of the ring's reach (3 px of reach per px crossed in all). Tuned on the

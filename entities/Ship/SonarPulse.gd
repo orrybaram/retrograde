@@ -143,7 +143,8 @@ func _flicker_step(delta: float) -> void:
 	modulate.a = 0.0 if _flicker_rng.randf() < FLICKER_DROPOUT else _flicker_rng.randf_range(0.35, 1.0)
 
 ## Every SonarSurface taking part in `realm` (null: the open world), brought up to date
-## with where things are now.
+## with where things are now. One whose outline the update emptied (a door just opened,
+## its collision disabled) is left out.
 static func active_surfaces(tree: SceneTree, in_realm: Node = null) -> Array[SonarSurface]:
 	var out: Array[SonarSurface] = []
 	if tree == null:
@@ -152,7 +153,8 @@ static func active_surfaces(tree: SceneTree, in_realm: Node = null) -> Array[Son
 		var s := node as SonarSurface
 		if s and s.realm() == in_realm and s.is_active():
 			s.refresh()
-			out.append(s)
+			if s.is_active():
+				out.append(s)
 	return out
 
 ## The realm this pulse rings in (SonarSurface.realm_of): null in the open world.
