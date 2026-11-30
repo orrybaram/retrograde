@@ -32,20 +32,30 @@ wait_until pt.node("discovery_reveal").is_revealing() 2
 assert pt.node("discovery_reveal").current() == pt.planet("Veld") "Veld is the one revealed"
 assert gs.progress.holds("sighted_bodies", pt.planet("Veld").save_key()) "and it is on the chart"
 assert not ship.camera.is_current() "the reveal has the camera"
-wait 0.6
+# Time all but stops while it plays (wait and hold count game time, so the steps under the
+# reveal wait on its own real-time clock instead)
+wait_until pt.node("discovery_reveal").get("_t") >= 0.6 5
 screenshot reveal_1_pulling
-wait 1.8
+assert pt.time_scale() < 0.05 "time all but stops under the reveal"
+# The pilot keeps the stick, but thrusting through the hold barely moves the ship
+eval pt.remember("pos", ship.global_position)
+down thrust
+wait_until pt.node("discovery_reveal").get("_t") >= 2.4 5
+up thrust
+assert pt.state_name() == "FlyingState" "still flying"
+assert ship.global_position.distance_to(pt.recall("pos")) < 5.0 "the ship barely moves under the reveal"
 assert get_viewport().get_camera_2d().zoom.x < 0.2 "pulled right out"
 assert pt.node("reveal_card").text().contains("V E L D") "the name is up"
 assert pt.node("reveal_card").text().contains("ADDED TO CHART") "and it says it is charted"
 screenshot reveal_2_named
-# The pilot keeps the stick under the wide view
-hold thrust 0.3
-assert pt.state_name() == "FlyingState" "still flying"
 
-# Then back to normal
+# Then back to normal, time and all
 wait_until not pt.node("discovery_reveal").is_revealing() 8
 assert ship.camera.is_current() "the ship's camera is back"
+assert pt.time_scale() == 1.0 "time back at full speed"
+eval pt.remember("pos", ship.global_position)
+hold thrust 0.5
+assert ship.global_position.distance_to(pt.recall("pos")) > 5.0 "and thrust moves the ship again"
 assert not pt.node("reveal_card").is_showing() "the card is down"
 screenshot reveal_3_back
 

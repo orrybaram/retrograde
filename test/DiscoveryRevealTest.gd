@@ -7,6 +7,10 @@ extends GdUnitTestSuite
 var _gs: GameState
 
 
+func after_test() -> void:
+	Engine.time_scale = 1.0
+
+
 func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	_gs.set_process(false)
@@ -117,6 +121,56 @@ func test_the_chart_line_types_in_after_the_name() -> void:
 	assert_int(DiscoveryReveal.chart_typed(DiscoveryReveal.CHART_DELAY + 0.1, length)).is_greater(0)
 	assert_int(DiscoveryReveal.chart_typed(DiscoveryReveal.TOTAL_TIME, length)).is_equal(length)
 	assert_str(DiscoveryReveal.chart_line()).starts_with(DiscoveryReveal.CHART_TEXT)
+
+
+## Time all but stops for the reveal and comes back after: full speed before and after,
+## SLOW_SCALE through the hold, and never faster than full on the way.
+func test_time_slows_for_the_reveal_and_comes_back() -> void:
+	assert_float(DiscoveryReveal.time_scale(0.0)).is_equal(1.0)
+	assert_float(DiscoveryReveal.time_scale(DiscoveryReveal.SLOW_IN_TIME)).is_equal_approx(DiscoveryReveal.SLOW_SCALE, 0.0001)
+	assert_float(DiscoveryReveal.time_scale(DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME)).is_equal_approx(DiscoveryReveal.SLOW_SCALE, 0.0001)
+	assert_float(DiscoveryReveal.time_scale(DiscoveryReveal.TOTAL_TIME)).is_equal(1.0)
+	var last := 2.0
+	var t := 0.0
+	while t < DiscoveryReveal.PULL_TIME:
+		var s := DiscoveryReveal.time_scale(t)
+		assert_float(s).is_less_equal(last)
+		assert_float(s).is_between(DiscoveryReveal.SLOW_SCALE - 0.0001, 1.0)
+		last = s
+		t += 0.05
+	t = DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME
+	while t < DiscoveryReveal.TOTAL_TIME:
+		var s := DiscoveryReveal.time_scale(t)
+		assert_float(s).is_greater_equal(last)
+		last = s
+		t += 0.05
+
+
+## A reveal hands time back as it found it when it ends, and a menu over it runs at speed.
+func test_the_reveal_hands_time_back() -> void:
+	var reveal := _reveal()
+	reveal._body = _planet("Roke", Vector2.ZERO, 50.0)
+	Engine.time_scale = 0.5
+	reveal._base_time_scale = Engine.time_scale
+	reveal._t = DiscoveryReveal.PULL_TIME
+	reveal._apply_time_scale()
+	assert_float(Engine.time_scale).is_equal_approx(0.5 * DiscoveryReveal.SLOW_SCALE, 0.00001)
+	reveal._notification(Node.NOTIFICATION_PAUSED)
+	assert_float(Engine.time_scale).is_equal(0.5)
+	reveal._notification(Node.NOTIFICATION_UNPAUSED)
+	assert_float(Engine.time_scale).is_equal_approx(0.5 * DiscoveryReveal.SLOW_SCALE, 0.00001)
+	reveal._finish()
+	assert_float(Engine.time_scale).is_equal(0.5)
+
+
+## No harvest hitstop under a reveal: it would restore its own scale over the reveal's.
+func test_no_hitstop_under_a_reveal() -> void:
+	var reveal := _reveal()
+	reveal._body = _planet("Roke", Vector2.ZERO, 50.0)
+	HarvestJuice.hitstop(get_tree(), 0.1)
+	assert_bool(HarvestJuice.is_hitstopped()).is_false()
+	assert_float(Engine.time_scale).is_equal(1.0)
+	reveal._body = null
 
 
 # --- Framing -----------------------------------------------------------------
