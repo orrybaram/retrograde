@@ -30,6 +30,15 @@ func _planet(planet_name: String, at: Vector2, radius: float) -> Planet:
 	return planet
 
 
+## A stand-in for the ship, for Sightings to measure from.
+func _in_ship_group(at: Vector2) -> Node2D:
+	var ship := auto_free(Node2D.new()) as Node2D
+	ship.add_to_group("ship")
+	add_child(ship)
+	ship.global_position = at
+	return ship
+
+
 func _reveal() -> DiscoveryReveal:
 	var reveal := auto_free(DiscoveryReveal.new()) as DiscoveryReveal
 	add_child(reveal)
@@ -292,12 +301,13 @@ func test_clear_now_drops_the_queue() -> void:
 
 # --- Sightings ---------------------------------------------------------------
 
-## Sightings says when a body goes on the chart by sight, once, and never again.
+## Sightings says when a body goes on the chart (its ring reached), once, and never again.
 func test_sightings_announce_a_first_sighting_once() -> void:
 	var sightings := auto_free(Sightings.new()) as Sightings
 	add_child(sightings)
 	sightings.set_process(false)
-	var near := _planet("Near", sightings.visible_world_rect().get_center(), 50.0)
+	var near := _planet("Near", Vector2.ZERO, 50.0)
+	_in_ship_group(Vector2.ZERO)
 	var heard: Array[Planet] = []
 	sightings.body_sighted.connect(func(p: Planet) -> void: heard.append(p))
 	sightings._process(0.0)
@@ -305,13 +315,14 @@ func test_sightings_announce_a_first_sighting_once() -> void:
 	assert_array(heard).is_equal([near])
 
 
-## While a reveal has the camera out wide, Sightings looks away.
+## While a reveal plays, Sightings looks away.
 func test_sightings_look_away_during_a_reveal() -> void:
 	var reveal := _reveal()
 	var sightings := auto_free(Sightings.new()) as Sightings
 	add_child(sightings)
 	sightings.set_process(false)
-	var near := _planet("Near", sightings.visible_world_rect().get_center(), 50.0)
+	var near := _planet("Near", Vector2.ZERO, 50.0)
+	_in_ship_group(Vector2.ZERO)
 	reveal._body = near
 	assert_bool(Sightings.revealing(get_tree())).is_true()
 	sightings._process(0.0)
