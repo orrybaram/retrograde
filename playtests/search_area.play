@@ -1,0 +1,91 @@
+# Something located from far off is a `? ? ?` search area on the chart, not a ping held on the
+# minimap's rim: the scope only shows it once it is in range, and that clears the area for good.
+# The area rides with what it stands for as the days turn.
+# Run: tools/play.sh playtests/search_area.play   (frames land in .playtest/sa_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+wait 1.0
+
+# A new chart is black but for the ship and the station; the launch sights nothing
+assert not gs.progress.holds("sighted_bodies", "Sun") "the launch frames on the Sun's spot sight nothing"
+press m
+wait 1.4
+screenshot sa_1_new_chart
+press m
+wait 0.5
+
+# The dorsal arm is located from far off: 5000u out, clear of Rook
+eval gs.find_section("dorsal_arm", "LOCATED")
+eval pt.remember("out", pt.section("dorsal_arm").global_position + (pt.section("dorsal_arm").global_position - pt.planet("Rook").global_position).normalized() * 5000.0)
+eval pt.warp_to(pt.recall("out"))
+eval ship.state_machine.change_state("FlyingState")
+wait 6.0
+assert pt.node("minimap").search_areas().size() == 1 "one open search area"
+assert not gs.progress.holds("pinpointed", "dorsal_arm") "5000u out it isn't pinpointed"
+assert pt.node("minimap")._to_minimap(Vector2(80, 80), pt.section("dorsal_arm").global_position, 0.0, false) == null "and it isn't on the scope, rim or otherwise"
+screenshot sa_2_minimap_far
+
+# The area holds the part, off centre
+eval pt.remember("area", pt.node("minimap").search_areas()[0])
+assert pt.recall("area")["center"].distance_to(pt.section("dorsal_arm").global_position) <= 3000.0 "the part is inside the area"
+assert pt.recall("area")["center"].distance_to(pt.section("dorsal_arm").global_position) > 500.0 "but not at its centre"
+
+# The area rides with the part through a day
+eval pt.remember("off", pt.recall("area")["center"] - pt.section("dorsal_arm").global_position)
+eval pt.remember("before", pt.section("dorsal_arm").global_position)
+eval get_node("/root/Calendar").end_day()
+wait 0.3
+assert pt.section("dorsal_arm").global_position.distance_to(pt.recall("before")) > 100.0 "the part drifted with Rook"
+assert pt.node("minimap").search_areas()[0]["center"].distance_to(pt.section("dorsal_arm").global_position + pt.recall("off")) < 0.5 "and the area went with it"
+eval pt.warp_to(pt.section("dorsal_arm").global_position + (pt.section("dorsal_arm").global_position - pt.planet("Rook").global_position).normalized() * 5000.0)
+wait 0.3
+
+# On the chart, the mark locks onto the area and ENTER plots a ??? waypoint at its centre
+press m
+wait 1.4
+screenshot sa_3_area
+eval pt.node("system_map").set("cursor_world", pt.node("minimap").search_areas()[0]["center"])
+wait 0.2
+screenshot sa_4_area_marked
+press enter
+wait 0.3
+assert get_node("/root/NavSystem").get_target().get_label() == "???" "a ??? waypoint"
+assert get_node("/root/NavSystem").get_target().get_position().distance_to(pt.node("minimap").search_areas()[0]["center"]) < 1.0 "at the area's centre"
+screenshot sa_5_waypoint
+press m
+wait 0.5
+
+# In range, the part is pinpointed and the area is gone, for good
+eval pt.warp_to(pt.section("dorsal_arm").global_position + (pt.section("dorsal_arm").global_position - pt.planet("Rook").global_position).normalized() * 900.0)
+wait 5.5
+assert gs.progress.holds("pinpointed", "dorsal_arm") "in range it is pinpointed"
+assert pt.node("minimap").search_areas().is_empty() "and its area is gone"
+screenshot sa_6_minimap_near
+press m
+wait 1.4
+screenshot sa_7_chart_cleared
+press m
+wait 0.5
+
+# Seeing Rook charts it; Veld stays black until it has been seen too
+eval pt.warp_to(pt.planet("Rook").global_position + Vector2(pt.planet("Rook").radius + 250.0, 0))
+wait 0.3
+assert gs.progress.holds("sighted_bodies", pt.planet("Rook").save_key()) "Rook on screen is sighted"
+assert pt.node("system_map")._charted(pt.planet("Rook")) "and on the chart"
+assert not gs.progress.holds("sighted_bodies", pt.planet("Veld").save_key()) "Veld, off screen, is unseen"
+assert not pt.node("system_map")._charted(pt.planet("Veld")) "so Veld stays black"
+press m
+wait 2.6
+screenshot sa_8_rook_sighted
+press m
+wait 0.5
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+assert gs.progress.holds("pinpointed", "dorsal_arm") "still pinpointed after a reload"
+assert pt.node("minimap").search_areas().is_empty() "the area does not come back"
+assert not gs.progress.holds("sighted_bodies", "Sun") "and the Sun is still unseen"
+state

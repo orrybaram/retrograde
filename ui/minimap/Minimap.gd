@@ -14,7 +14,9 @@ class_name Minimap
 ##   mustard smudge, stretched a little along the sweep. Size is the only thing that tells
 ##   them apart, down to ECHO_MIN_PX. Reading the scope is a skill, not a legend.
 ## - **Pings.** Things that answer (MinimapTarget.is_ping): when the beam crosses one it
-##   sends a hollow ring out, and goes quiet until the next pass.
+##   sends a hollow ring out, and goes quiet until the next pass. Only inside the scope: nothing
+##   is held on the rim. Something heard from far off is a `? ? ?` search area on the chart
+##   (MinimapTarget.search_radius), not a bearing here.
 ##
 ## Anything that turns up after the game has started - scrap a Sweep finds, a Gate once its
 ## planet is scanned - rings out once the first time the beam crosses it: a discovery.
@@ -85,7 +87,7 @@ const VOID_HATCH_SPACING := 13.0
 const SHIP_SIZE := 7.0
 const NAV_SIZE := 9.0
 const NAV_POINTER_SIZE := 4.0 # the rim arrow that only gives the bearing
-const EDGE_INSET := 11.0 # how far inside the rim pinned echoes sit
+const EDGE_INSET := 11.0 # how far inside the rim the nav arrow sits
 const NAV_MARGIN := 4.0 # clearance the nav diamond keeps around the echo it rings
 
 ## Whether to rotate the minimap with the ship's heading
@@ -97,7 +99,7 @@ const NAV_MARGIN := 4.0 # clearance the nav diamond keeps around the echo it rin
 var targets: Array[MinimapTarget] = []
 var ship: Ship = null
 
-## Echoes on the glass: {target, world (position when found), jitter, time, radius, ping, body, pin, charted, strength, discovered}
+## Echoes on the glass: {target, world (position when found), jitter, time, radius, ping, body, charted, strength, discovered}
 var _echoes: Array[Dictionary] = []
 var _last_beam := 0.0
 ## Targets the scope has known about (instance id -> true): whatever was already there, or
@@ -132,6 +134,9 @@ func _process(_delta: float) -> void:
 		ship = get_tree().get_first_node_in_group("ship") as Ship
 	note_discoveries()
 	if ship and is_instance_valid(ship):
+		# Not while a launch is still placing the ship: it is wherever the last one left it
+		if Sightings.live(get_tree()):
+			pinpoint(ship.global_position)
 		_sweep()
 	queue_redraw()
 
@@ -178,7 +183,7 @@ func _sweep() -> void:
 		if charted and not (target.is_body() or _undiscovered.has(id)):
 			continue
 		var world := target.get_minimap_position()
-		var at = _to_minimap(center, world, ship_rotation, target.pins_to_edge())
+		var at = _to_minimap(center, world, ship_rotation, false)
 		if charted and target.is_body():
 			at = _body_return_point(center, world, echo_radius(target), ship_rotation)
 		if at == null:
@@ -190,7 +195,7 @@ func _sweep() -> void:
 		_echoes.append({
 			"target": target, "world": world, "jitter": jitter, "time": t,
 			"radius": echo_radius(target), "ping": target.is_ping(), "body": target.is_body(),
-			"pin": target.pins_to_edge(), "charted": charted, "strength": target.echo_strength(), "discovered": _undiscovered.erase(id),
+			"charted": charted, "strength": target.echo_strength(), "discovered": _undiscovered.erase(id),
 		})
 	var keep := SWEEP_PERIOD * 1.05 + AFTERGLOW
 	_echoes = _echoes.filter(func(e: Dictionary) -> bool: return t - e["time"] <= keep)
@@ -206,6 +211,48 @@ func note_discoveries() -> void:
 		if not _known.has(id):
 			_known[id] = true
 			_undiscovered[id] = true
+
+# --- Search areas ----------------------------------------------------------------
+
+## Every search area the chart should draw: {center, radius, key, target} for each target
+## that is visible, has an area, and has not been pinpointed (Progress.PINPOINTED).
+func search_areas() -> Array[Dictionary]:
+	return search_areas_of(targets, _progress())
+
+## The search areas of `list`, as `search_areas` gives them. A null ledger pinpoints nothing.
+static func search_areas_of(list: Array[MinimapTarget], progress: Progress) -> Array[Dictionary]:
+	var areas: Array[Dictionary] = []
+	for target in list:
+		if not has_open_area(target, progress):
+			continue
+		areas.append({
+			"center": target.search_center(), "radius": target.search_radius(),
+			"key": target.search_key(), "target": target,
+		})
+	return areas
+
+## Whether `target` still has a search area on the chart.
+static func has_open_area(target: MinimapTarget, progress: Progress) -> bool:
+	if target == null or target.search_radius() <= 0.0 or not target.is_minimap_visible():
+		return false
+	var key := target.search_key()
+	return key != "" and not (progress and progress.holds(Progress.PINPOINTED, key))
+
+## Anything with an open search area that is now within scope range of `from` is placed:
+## its area closes for good.
+func pinpoint(from: Vector2) -> void:
+	var progress := _progress()
+	if progress == null:
+		return
+	for target in targets:
+		if has_open_area(target, progress) and target.get_minimap_position().distance_to(from) <= world_range:
+			progress.mark(Progress.PINPOINTED, target.search_key())
+
+func _progress() -> Progress:
+	if not is_inside_tree():
+		return null
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	return gs.progress if gs else null
 
 ## Whether `target` is waiting for the beam to discover it.
 func is_undiscovered(target: MinimapTarget) -> bool:
@@ -257,7 +304,7 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 	if e["charted"]:
 		_draw_charted_return(center, e, age, ship_rotation)
 		return
-	var at = _to_minimap(center, e["world"], ship_rotation, e["pin"])
+	var at = _to_minimap(center, e["world"], ship_rotation, false)
 	if at == null:
 		return
 	var pos: Vector2 = at + e["jitter"]
@@ -454,7 +501,8 @@ func _to_minimap_unclamped(center: Vector2, world_pos: Vector2, ship_rotation: f
 		relative_pos = relative_pos.rotated(-ship_rotation - PI / 2)
 	return center + relative_pos / world_range * display_radius
 
-## Where to put a world position on the minimap (pinned to the rim when out of range).
+## Where to put a world position on the minimap: null when off the disc, or held on the rim
+## with `pin` (only the nav target's arrow is: an echo out of range is simply not there).
 func _to_minimap(center: Vector2, world_pos: Vector2, ship_rotation: float, pin: bool) -> Variant:
 	var relative_pos := world_pos - ship.global_position
 	if rotate_with_ship:

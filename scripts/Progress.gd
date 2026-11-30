@@ -2,9 +2,9 @@ extends RefCounted
 class_name Progress
 
 ## The Progress ledger: every fact the player has earned, by kind, each one written through
-## to a Store the moment it is marked. Nothing goes backwards: a fact, once
-## marked, holds for the rest of the save, so there is no way to unmark one. A new game is
-## a `fresh` ledger; a continue is `resumed` from the Store.
+## to a Store the moment it is marked. Nothing goes backwards: a fact, once marked, holds
+## for the rest of the save, and play has no way to unmark one (`clear` is the dev panel's).
+## A new game is a `fresh` ledger; a continue is `resumed` from the Store.
 ##
 ## GameState owns the ledger (`GameState.progress`). A bare ledger keeps its facts in
 ## memory; Main points the game's at the save file (`FileStore`).
@@ -44,10 +44,21 @@ const READ_READOUTS := "swept_readouts"
 ## on the minimap (SectionMinimapTarget) and has its line in the ship's log.
 const FOUND_SECTIONS := "found_sections"
 
+## Search areas the scope has closed, keyed by MinimapTarget.search_key(): the first time
+## the thing was in scope range it was placed, and its `? ? ?` area leaves the chart for good.
+const PINPOINTED := "pinpointed"
+
+## Bodies the chart holds by sight, keyed by Planet.save_key(): any of the body's disc was
+## in the game camera's view (Sightings). The chart starts black and fills in from these.
+const SIGHTED_BODIES := "sighted_bodies"
+## The ship has been out in the Void: from then on the chart draws it. A single-key kind.
+const VOID_CHARTED := "void_charted"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them.
 const KINDS: Array[String] = [
 	VISITED_BODIES, IDENTIFIED_GATES, IDENTIFIED_WRECKS, MET_AUTOMATONS, POWERED_GATES,
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
+	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED,
 ]
 
 var _store: Store
@@ -111,6 +122,13 @@ func flag(kind: String) -> bool:
 ## Whether a single-key kind has been marked (`flag`).
 func flagged(kind: String) -> bool:
 	return holds(kind, kind)
+
+
+## Takes every fact of `kind` back and writes the empty kind through. The one way
+## backwards, and only for the dev panel (unmapping the chart): play never calls it.
+func clear(kind: String) -> void:
+	_facts[kind] = {}
+	_store.write(kind, PackedStringArray())
 
 
 ## Where a ledger's facts are kept between sessions. `read` gives kind -> keys for every
