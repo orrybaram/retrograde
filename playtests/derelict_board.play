@@ -12,7 +12,7 @@ eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
-press action
+hold action 0.1
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
 press down
 press enter
@@ -56,7 +56,7 @@ assert pt.drone().velocity.length() <= 150.1 "never past its top speed"
 assert pt.interior().is_exit_armed() "far enough from the start for the breach to let it out"
 hold reverse_thrust 1.0
 assert pt.drone().velocity.length() < 5.0 "reverse brakes it to a stop"
-press action
+hold action 0.1
 wait 0.25
 assert pt.drone().sonar.ring_count() == 1 "a tap sends a ring"
 screenshot derelict_2_ring

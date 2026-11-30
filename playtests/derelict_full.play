@@ -25,7 +25,7 @@ assert not pt.hauler().heard and not pt.hauler()._minimap_target.is_minimap_visi
 assert pt.goal() == "FIND WHAT ANSWERS THE DISH" "the goal points at the derelict"
 
 # --- Undock and fly into the breach ---------------------------------------------------
-press action
+hold action 0.1
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
 press down
 press enter
@@ -43,7 +43,7 @@ assert pt.goal() == "READ THE DERELICT'S COMPUTER" "aboard, the goal is the comp
 # --- Door 1: a tap through one grate tile ----------------------------------------------
 eval pt.drone_to(pt.lock_cell(1) + Vector2i(0, 3), -90.0)
 wait 0.5
-press action
+hold action 0.1
 wait_until pt.door_open(1) 4
 assert pt.door_open(1) "a tap opens door 1"
 

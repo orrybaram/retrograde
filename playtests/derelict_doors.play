@@ -10,7 +10,7 @@ eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
-press action
+hold action 0.1
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
 press down
 press enter
@@ -27,7 +27,7 @@ assert pt.interior().door(1).collision.disabled == false "door 1 is solid"
 # --- Door 1: a tap through one grate tile ----------------------------------------------
 eval pt.drone_to(pt.lock_cell(1) + Vector2i(0, 3), -90.0)
 wait 0.5
-press action
+hold action 0.1
 wait 0.12
 screenshot doors_0_ring_through_grate
 wait_until pt.lock_heard(1) 2
@@ -43,7 +43,7 @@ assert pt.interior().door(1).collision.disabled "and lets the drone through"
 # --- Door 2: a tap dies in the grate, a held ping gets through --------------------------
 eval pt.drone_to(pt.lock_cell(2) + Vector2i(0, 5), -90.0)
 wait 1.0
-press action
+hold action 0.1
 wait 1.5
 assert not pt.lock_heard(2) "a tap dies in three grate tiles"
 assert not pt.door_open(2) "door 2 stays shut"
