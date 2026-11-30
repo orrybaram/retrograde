@@ -93,3 +93,27 @@ func test_nothing_is_sighted_until_the_clone_is_live() -> void:
 	main.playing = true
 	sightings._process(0.0)
 	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()
+
+
+class _Host extends Node:
+	var inside := false
+	func is_inside() -> bool:
+		return inside
+
+## Aboard a derelict the camera rides the drone through an interior laid over the world's
+## origin, where the Sun is: nothing out there is sighted until the drone is back out.
+func test_nothing_is_sighted_while_aboard_a_derelict() -> void:
+	var host := auto_free(_Host.new()) as _Host
+	host.inside = true
+	host.add_to_group(&"interior_host")
+	add_child(host)
+	var sightings := auto_free(Sightings.new()) as Sightings
+	add_child(sightings)
+	sightings.set_process(false)
+	var near := _planet("Near", sightings.visible_world_rect().get_center(), 50.0)
+
+	sightings._process(0.0)
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).override_failure_message("seen from aboard").is_false()
+	host.inside = false
+	sightings._process(0.0)
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()
