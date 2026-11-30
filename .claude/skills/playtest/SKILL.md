@@ -128,6 +128,8 @@ still taking a waypoint on it, a purple link between two powered Gates, and both
 (`.playtest/chart_*.png`). Powering a Gate by hand (`eval pt.gate("Veld").power(gs)`) doesn't save on its own —
 `eval pt.save_now()` before a `reload`.
 
+`playtests/search_area.play` locates the DORSAL ARM from 5000u out: no ping on the minimap rim, a `? ? ?` search area on the chart holding it off centre and riding with it through a day, the mark locking onto the area and ENTER plotting a `???` waypoint, the area clearing for good once the part is in scope range (`gs.progress.holds("pinpointed", id)`, `pt.node("minimap").search_areas()`), and Rook going on the chart once it's on screen (`.playtest/sa_*.png`).
+
 `playtests/controls.play` opens CONTROLS from the start menu, rebinds BOOST to Q (swapping STRAFE LEFT onto SHIFT), reopens it over the pause menu and checks Q boosts in flight. `pt.controls_ui()` is whichever CONTROLS screen is up; runs use their own controls file, so a player's rebinds never leak into a scenario.
 
 `playtests/minimap.play` screenshots the minimap markers (ship arrow, station silhouette + beacon, shaded planets, scrap chunks, a far derelict off the scope, not pinned to the rim).
