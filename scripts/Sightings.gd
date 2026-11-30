@@ -8,18 +8,26 @@ class_name Sightings
 ##
 ## Cheap: a rect-circle test for each of the dozen bodies, once a frame. Main adds it, so
 ## it only looks while the game runs (paused with the tree under the start menu).
+##
+## It looks away while a discovery reveal (DiscoveryReveal) has the camera out wide: what
+## the wide view takes in is left for the ship to find for itself.
+
+## A body went on the chart by sight just now, for the first time (DiscoveryReveal plays
+## it). The dev panel's CHART ALL marks the ledger directly and never comes through here.
+signal body_sighted(planet: Planet)
 
 var _game_state: GameState = null
 
 func _process(_delta: float) -> void:
 	var gs := _gs()
-	if gs == null or not live(get_tree()):
+	if gs == null or not live(get_tree()) or revealing(get_tree()):
 		return
 	var view := visible_world_rect()
 	for node in get_tree().get_nodes_in_group("planets"):
 		var planet := node as Planet
 		if planet and disc_in_rect(planet.global_position, planet.radius, view):
-			gs.progress.mark(Progress.SIGHTED_BODIES, planet.save_key())
+			if gs.progress.mark(Progress.SIGHTED_BODIES, planet.save_key()):
+				body_sighted.emit(planet)
 	if VoidZone.is_inside():
 		gs.progress.flag(Progress.VOID_CHARTED)
 
@@ -35,6 +43,13 @@ func visible_world_rect() -> Rect2:
 static func live(tree: SceneTree) -> bool:
 	var main := tree.get_first_node_in_group("main")
 	return main == null or not main.has_method("is_playing") or main.is_playing()
+
+## Whether a discovery reveal has the camera out wide. The node is reached untyped: naming
+## DiscoveryReveal here (the Minimap names Sightings) closes a class_name cycle through the
+## ship and breaks the script class cache at boot.
+static func revealing(tree: SceneTree) -> bool:
+	var reveal = tree.get_first_node_in_group("discovery_reveal")
+	return reveal != null and reveal.is_revealing()
 
 ## Whether any part of the disc at `center` with `radius` lies inside `rect`.
 static func disc_in_rect(center: Vector2, radius: float, rect: Rect2) -> bool:

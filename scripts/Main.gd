@@ -44,6 +44,9 @@ var force_wake_sequence := false
 ## The manual diagnostic (BootLog) locks the controls, so scenarios run without it unless
 ## they ask: playtests/boot_log.play sets this.
 var force_boot_log := false
+## A first sighting's reveal (DiscoveryReveal) pulls the camera out, so scenarios run
+## without it unless they ask: playtests/discovery_reveal.play sets this.
+var force_discovery_reveal := false
 ## Black sheet above every layer, used for the wake-up fade. Built in code so it
 ## sits outside CanvasLayer (Playtest.visible_ui() only scans that one).
 var _fade_rect: ColorRect = null
@@ -65,6 +68,11 @@ func _ready() -> void:
 	var sightings := Sightings.new()
 	sightings.name = "Sightings"
 	add_child(sightings)
+	# ...and each first sighting is an event
+	var reveal := DiscoveryReveal.new()
+	reveal.name = "DiscoveryReveal"
+	add_child(reveal)
+	sightings.body_sighted.connect(reveal.on_body_sighted)
 	# Connect menu signals
 	if start_menu:
 		start_menu.start_game.connect(_on_start_game)
@@ -177,6 +185,10 @@ func _on_load_game() -> void:
 
 func is_game_over() -> bool:
 	return current_game_state == MainGameState.GAME_OVER
+
+## A launch's wake is still fading the world in.
+func is_waking() -> bool:
+	return _waking
 
 ## Flying, with no game-over call up: the only time the dev panel will open.
 func is_playing() -> bool:

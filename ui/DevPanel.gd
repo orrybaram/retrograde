@@ -565,6 +565,12 @@ func _progress_rows() -> Array[Dictionary]:
 				gs.progress.flag(Progress.CHART_OPENED)
 	))
 
+	rows.append(_action_row(
+		"REPLAY REVEAL",
+		"Plays the first-sighting reveal for the body nearest the ship, once the panel closes and the ship is out flying. Changes nothing on the chart.",
+		func() -> void: _replay_reveal()
+	))
+
 	rows.append(_value_row(
 		"CELL",
 		"The Aux cell: arrows take or give back a tenth, ENTER refills it.",
@@ -641,6 +647,26 @@ func _chart_all() -> void:
 		if planet:
 			gs.progress.mark(Progress.SIGHTED_BODIES, planet.save_key())
 	gs.progress.flag(Progress.VOID_CHARTED)
+
+
+## Queues the discovery reveal (DiscoveryReveal) for the body whose surface is nearest the
+## ship; it plays once the panel is shut.
+func _replay_reveal() -> void:
+	var reveal := get_tree().get_first_node_in_group("discovery_reveal") as DiscoveryReveal
+	var ship := _ship()
+	if reveal == null or ship == null:
+		return
+	var nearest: Planet = null
+	var best := INF
+	for node in get_tree().get_nodes_in_group("planets"):
+		var planet := node as Planet
+		if planet == null:
+			continue
+		var gap := ship.global_position.distance_to(planet.global_position) - planet.radius
+		if gap < best:
+			best = gap
+			nearest = planet
+	reveal.queue_body(nearest)
 
 
 func _orbit_planets() -> Array[Planet]:
