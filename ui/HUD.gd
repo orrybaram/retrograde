@@ -42,8 +42,9 @@ const DAY_MARGIN := Vector2(16.0, 14.0)
 ## How the day reads (DayBeat.day_text, shared with the rest beat). DayBeat names no class.
 const DAY_BEAT := preload("res://ui/DayBeat.gd")
 var boot_log: BootLog = null
-## Inside a derelict (InteriorHost): the dashboard and the tracking arrow are put away, as
-## nothing on them means anything in there. The radio and the goal line stay.
+## Inside a derelict (InteriorHost): the gauges, speed, hold and Stores stay (the ship is
+## the same ship in there), but the minimap's scope and the tracking arrow are put away, as
+## the frozen world they show means nothing inside. The radio and the goal line stay.
 var aboard := false
 var _tracking: Control = null
 const DEFAULT_DASHBOARD_SCALE := 1.35
@@ -195,7 +196,7 @@ func _process(dt: float) -> void:
 ## skipped opening).
 func _cede_corner() -> void:
 	var held := boot_log != null and boot_log.holds_corner()
-	if held or aboard:
+	if held:
 		if _power_t >= 0.0:
 			_settle_pieces()
 		dashboard.visible = false
@@ -207,11 +208,15 @@ func _cede_corner() -> void:
 		else:
 			_settle_pieces()
 
-## Put the dashboard away while inside a derelict, and back on the way out (InteriorHost).
+## The minimap's scope and the tracking arrow away while inside a derelict, and back on the
+## way out (InteriorHost).
 func set_aboard(on: bool) -> void:
 	aboard = on
 	if _tracking:
 		_tracking.visible = not on
+	var scope := get_node_or_null("DashboardAnchor/HBox/LeftColumn/MinimapDial/Minimap") as CanvasItem
+	if scope:
+		scope.visible = not on
 	_cede_corner()
 
 ## Each piece in turn stutters on: it cuts in and out and tears sideways, catching more

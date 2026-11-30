@@ -43,10 +43,12 @@ func test_the_grid_reads_back() -> void:
 	assert_array(i.markers.keys()).contains_exactly_in_any_order(["S", "C"])
 
 
-func test_no_drone_and_no_lamp() -> void:
+func test_no_drone_and_it_is_dark() -> void:
 	var i := _make()
 	assert_object(i.find_child("Drone", true, false)).is_null()
-	assert_object(i.find_child("Art", false, false).material).is_null()
+	var mat := i.find_child("Art", false, false).material as ShaderMaterial
+	assert_object(mat).is_not_null()
+	assert_float(mat.get_shader_parameter("ambient")).is_less(0.15)
 	# With no ship aboard, it reads as at the start
 	assert_vector(i.ship_position()).is_equal(i.spawn_position())
 
@@ -122,3 +124,50 @@ func test_walls_block_rings_but_give_nothing_back() -> void:
 		assert_bool(m.echo).override_failure_message("no reflected arc").is_false()
 		assert_bool(m.reactive).override_failure_message("no glow").is_false()
 	assert_int(i.walls.find_children("*", "SonarGlow", true, false).size()).is_equal(0)
+
+
+
+# --- The dark and the Sweep (SonarReveal) -------------------------------------------------
+
+## A ring of `strength` from `cell`, stepped `seconds` through the interior's walls, stamped
+## into `i`'s reveal every step. Returns the ring.
+func _sweep(i: Interior, cell: Vector2i, strength: float, seconds: float) -> SonarRing:
+	var at := i.to_global(i.cell_center(cell))
+	var ring := SonarRing.new(at, strength, SonarPulse.END_RADIUS * strength, SonarPulse.LIFETIME * strength, SonarPulse.START_RADIUS)
+	var surfaces := SonarPulse.active_surfaces(get_tree(), i)
+	var t := 0.0
+	while t < seconds:
+		ring.age += 1.0 / 60.0
+		ring.advance(surfaces)
+		t += 1.0 / 60.0
+		i.reveal.stamp([ring], t, i.global_position)
+	return ring
+
+
+func test_a_ring_lights_the_deck_it_sweeps_and_the_wall_it_meets_but_not_past_it() -> void:
+	var i := _make()
+	assert_float(i.reveal.lit_time(i.cell_center(Vector2i(5, 1)))).is_equal(SonarReveal.NEVER)
+	_sweep(i, Vector2i(3, 1), 1.0, 0.6)
+	# Along the corridor, and the face of the wall above it
+	assert_float(i.reveal.lit_time(i.cell_center(Vector2i(5, 1)))).is_greater(0.0)
+	assert_float(i.reveal.lit_time(i.cell_rect(Vector2i(3, 0)).end - Vector2(20, 3))).is_greater(0.0)
+	# Not through the wall: the top of the wall row, and the row past the bottom wall
+	assert_float(i.reveal.lit_time(i.cell_rect(Vector2i(3, 0)).position + Vector2(20, 2))).is_equal(SonarReveal.NEVER)
+	assert_float(i.reveal.lit_time(i.cell_center(Vector2i(6, 3)))).is_equal(SonarReveal.NEVER)
+
+
+func test_a_cell_is_lit_when_the_front_passes_not_for_the_whole_ring() -> void:
+	var i := _make()
+	_sweep(i, Vector2i(3, 1), 1.0, 0.8)
+	var near := i.reveal.lit_time(i.cell_center(Vector2i(4, 1)))
+	var far := i.reveal.lit_time(i.cell_center(Vector2i(7, 1)))
+	assert_float(near).is_greater(0.0)
+	assert_float(far).is_greater(near)
+
+
+func test_the_reveal_reaches_the_shader() -> void:
+	var i := _make()
+	var mat := i.find_child("Art", false, false).material as ShaderMaterial
+	assert_object(i.reveal.texture()).is_not_null()
+	assert_vector(Vector2(i.reveal.texture().get_size())).is_equal(Vector2(i.reveal.size))
+	assert_vector(mat.get_shader_parameter("reveal_size")).is_equal(Vector2(i.reveal.size) * SonarReveal.CELL)

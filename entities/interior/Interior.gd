@@ -34,6 +34,11 @@ class_name Interior
 ## nearly still, gets a TERMINAL prompt (`prompt`, shown by IndicatorManager), and the
 ## confirm key opens the DerelictTerminal (%DerelictTerminal, group `derelict_terminal`) on
 ## computer_key(). While it is open the ship takes no input (FlyingState.ui_blocks_input).
+##
+## It is all but black inside: the art and the doors are drawn through the lamp shader at
+## AMBIENT, with a faint glow round the ship, and lit full wherever the ship's Sweep ring
+## has just passed (SonarReveal), fading back over REVEAL_FADE. The console's screen and the
+## locks light themselves.
 
 ## The ship flew back into the breach: the host takes it out.
 signal left_through_breach
@@ -57,6 +62,13 @@ const EXIT_ARM_DISTANCE := 120.0
 const CONSOLE_REACH := 60.0
 const CONSOLE_STILL := 30.0
 const INTERIOR_LAYER := FlyingState.INTERIOR_LAYER
+## The dark (InteriorLamp.gdshader): how bright the interior is with nothing lighting it, the
+## faint glow round the ship (px, and how bright at its heart), and how long (s) what a Sweep
+## ring lit takes to fade back into the dark (SonarReveal).
+const AMBIENT := 0.08
+const GLOW_RADIUS := 60.0
+const GLOW_STRENGTH := 0.45
+const REVEAL_FADE := 1.5
 ## How far past the grid the solid frame round it runs (px): further than any charge a
 ## player will hold (a ring's reach is SonarPulse.END_RADIUS per strength).
 const FRAME := 12000.0
@@ -86,6 +98,11 @@ var _spawn := Vector2.ZERO
 var _exit_armed := false
 var _left := false
 var _art: Node2D = null
+## The dark: the lamp shader the art and the doors are drawn through, and what the ship's
+## Sweep has lit (SonarReveal), on the interior's own clock (`_now`).
+var _lamp_material: ShaderMaterial = null
+var reveal: SonarReveal = null
+var _now := 0.0
 ## The breach's look: a few stars through the tear, on their own RNG (never RNG.rng).
 var _stars := PackedVector2Array()
 var _terminal: DerelictTerminal = null
@@ -120,6 +137,8 @@ func _physics_process(_dt: float) -> void:
 
 func _process(dt: float) -> void:
 	_console_t += dt
+	_now += dt
+	_update_dark()
 	if _console_fx:
 		_console_fx.queue_redraw()
 
@@ -390,6 +409,7 @@ func _build_door(n: int, rect: Rect2) -> Door:
 	d.rect = rect
 	d.collision_layer = INTERIOR_LAYER
 	d.collision_mask = 0
+	d.material = _lamp_material
 	add_child(d)
 	d.collision = add_wall_piece(d, rect, "Leaf")
 	doors[n] = d
@@ -436,10 +456,42 @@ func _game_state() -> GameState:
 
 # --- Looks ---------------------------------------------------------------------
 
+## The dark brought up to date: the glow on the ship, and what its rings have swept lit.
+func _update_dark() -> void:
+	if _lamp_material == null:
+		return
+	_lamp_material.set_shader_parameter("now", _now)
+	_lamp_material.set_shader_parameter("reveal_origin", global_position)
+	if not _has_ship():
+		return
+	_lamp_material.set_shader_parameter("lamp_pos", ship.global_position)
+	var sonar := ship.get("sonar") as SonarPulse
+	if sonar:
+		reveal.stamp(sonar.rings(), _now, global_position)
+	_lamp_material.set_shader_parameter("reveal", reveal.texture())
+
 func _build_art() -> void:
+	# Behind it all, black out past the hull as far as the camera can see: the space round a
+	# derelict's insides is darker than its darkest deck
+	var backdrop := Node2D.new()
+	backdrop.name = "Backdrop"
+	backdrop.z_index = -2
+	backdrop.draw.connect(func() -> void:
+		backdrop.draw_rect(Rect2(Vector2.ZERO, Vector2(size_cells()) * TILE).grow(FRAME), Color.BLACK))
+	add_child(backdrop)
 	_art = Node2D.new()
 	_art.name = "Art"
 	_art.z_index = -1
+	reveal = SonarReveal.new(Vector2(size_cells()) * TILE)
+	_lamp_material = ShaderMaterial.new()
+	_lamp_material.shader = preload("res://entities/interior/InteriorLamp.gdshader")
+	_lamp_material.set_shader_parameter("ambient", AMBIENT)
+	_lamp_material.set_shader_parameter("lamp_radius", GLOW_RADIUS)
+	_lamp_material.set_shader_parameter("lamp_strength", GLOW_STRENGTH)
+	_lamp_material.set_shader_parameter("reveal_fade", REVEAL_FADE)
+	_lamp_material.set_shader_parameter("reveal_size", Vector2(reveal.size) * SonarReveal.CELL)
+	_lamp_material.set_shader_parameter("lamp_pos", Vector2(-1.0e6, -1.0e6))
+	_art.material = _lamp_material
 	_art.draw.connect(_draw_art)
 	add_child(_art)
 	var rng := RandomNumberGenerator.new()

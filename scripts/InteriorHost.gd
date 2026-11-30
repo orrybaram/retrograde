@@ -10,8 +10,9 @@ class_name InteriorHost
 ## derelict's `interior_scene` (an Interior) is loaded under this node. The ship itself goes
 ## in: it flies on in BoardedState (free flight, its body meeting the interior's walls),
 ## its Sweep rings in the interior's realm (SonarPulse.enter_realm), and it is put at the
-## interior's start. The HUD's dashboard goes (SR-7's chart and the world's prompts mean
-## nothing inside; the prompt panel shows the interior's); the radio and the goal line stay.
+## interior's start. The HUD keeps its gauges but puts the minimap's scope and the tracking
+## arrow away (the frozen world means nothing inside), and the prompt panel shows only the
+## interior's; the radio and the goal line stay.
 ##
 ## The Interior is a realm of its own for the Sweep (SonarSurface.REALM_GROUP), so it can sit
 ## at this node's origin, the same coordinates as the frozen world, without a ring inside
@@ -302,8 +303,9 @@ func _settle_camera(ship: Ship) -> void:
 		ship.camera.make_current()
 		ship.camera.reset_smoothing()
 
-## The dashboard away while aboard (the radio and the goal line stay). The world's prompts
-## go by themselves: aboard, the prompt panel shows only the interior's (IndicatorManager).
+## The minimap's scope and the tracking arrow away while aboard (HUD.set_aboard). The world's
+## prompts go by themselves: aboard, the prompt panel shows only the interior's
+## (IndicatorManager).
 func _put_away_hud(away: bool) -> void:
 	get_tree().call_group("hud", "set_aboard", away)
 
