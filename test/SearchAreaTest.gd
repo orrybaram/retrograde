@@ -174,3 +174,70 @@ func test_the_mark_snaps_to_an_area() -> void:
 	# Zoomed right out the ring is tiny, and the plain snap distance still reaches it
 	assert_dict(SystemMap.snap_area(areas, Vector2(1, 0) + Vector2(10, 0), 0.001,
 		func(world: Vector2) -> Vector2: return world * 0.001)).is_equal(area)
+
+
+# --- The `???` waypoint -------------------------------------------------------
+
+## A thing heard on a planet: a node the test moves, the way a new day places the planet.
+class Riding extends Heard:
+	var node: Node2D
+
+	func get_minimap_position() -> Vector2:
+		return node.global_position
+
+	func get_minimap_node() -> Node2D:
+		return node
+
+
+## A `???` waypoint set on day one still points at the area once the day has turned and
+## the thing under it has moved on.
+func test_a_search_waypoint_rides_with_the_area_across_a_day() -> void:
+	var thing: Node2D = auto_free(Node2D.new())
+	add_child(thing)
+	thing.global_position = Vector2(1000, 0)
+	var target := Riding.new()
+	target.node = thing
+	var area: Dictionary = Minimap.search_areas_of(_list(target), _gs.progress)[0]
+	var waypoint := SystemMap.search_waypoint(area, area["center"])
+	assert_vector(waypoint.get_position()).is_equal(target.search_center())
+
+	thing.global_position = Vector2(-4000, 2500)  # the next day's orbit
+	assert_vector(waypoint.get_position()).is_equal(target.search_center())
+	assert_str(waypoint.get_label()).is_equal(SystemMap.SEARCH_WAYPOINT_LABEL)
+
+
+## It is still a waypoint: reaching where the area now is clears it, not where it was.
+func test_a_search_waypoint_is_reached_where_the_area_now_is() -> void:
+	var thing: Node2D = auto_free(Node2D.new())
+	add_child(thing)
+	var target := Riding.new()
+	target.node = thing
+	var area: Dictionary = Minimap.search_areas_of(_list(target), _gs.progress)[0]
+	var waypoint := SystemMap.search_waypoint(area, area["center"])
+	var old_center: Vector2 = area["center"]
+	thing.global_position = Vector2(20000, 0)
+	assert_bool(NavSystem.waypoint_reached(waypoint, old_center)).is_false()
+	assert_bool(NavSystem.waypoint_reached(waypoint, target.search_center())).is_true()
+
+
+## The thing gone, the waypoint stays where the area last was.
+func test_a_search_waypoint_stays_put_once_its_thing_is_gone() -> void:
+	var thing := Node2D.new()
+	add_child(thing)
+	thing.global_position = Vector2(500, 500)
+	var target := Riding.new()
+	target.node = thing
+	var area: Dictionary = Minimap.search_areas_of(_list(target), _gs.progress)[0]
+	var waypoint := SystemMap.search_waypoint(area, area["center"])
+	var last := waypoint.get_position()
+	thing.free()
+	assert_vector(waypoint.get_position()).is_equal(last)
+	assert_bool(waypoint.is_valid()).is_true()
+
+
+## An area with no node under it (a bare MinimapTarget) is a plain fixed waypoint.
+func test_a_search_waypoint_without_a_node_is_fixed() -> void:
+	var area: Dictionary = Minimap.search_areas_of(_list(_heard(Vector2(10, 10))), _gs.progress)[0]
+	var waypoint := SystemMap.search_waypoint(area, area["center"])
+	assert_object(waypoint).is_not_instanceof(SearchAreaTrackingTarget)
+	assert_vector(waypoint.get_position()).is_equal(area["center"])
