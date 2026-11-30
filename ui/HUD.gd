@@ -91,6 +91,11 @@ func _ready() -> void:
 	cue.radio = radio
 	tracking.blockers.append(cue)
 	add_child(cue)
+	var chart_cue := ChartCue.new()
+	chart_cue.radio = radio
+	chart_cue.log_cue = cue
+	tracking.blockers.append(chart_cue)
+	add_child(chart_cue)
 	# The words over a first sighting's reveal (DiscoveryReveal)
 	add_child(RevealCard.new())
 	# Only the scrap a harvest press will cut is locked now: reads show nothing on screen

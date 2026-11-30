@@ -36,6 +36,16 @@ static func waypoint_reached(target: TrackingTarget, ship_position: Vector2) -> 
 	return target is PointTrackingTarget \
 		and ship_position.distance_to(target.get_position()) <= target.get_arrival_radius()
 
+## The ship has docked at `port`: if that is what was tracked (SR-7's dock once the station
+## is whole, DockArm), it has been reached, and the tracker lets it go.
+func docked_at(port: Node2D) -> void:
+	if docked_reaches(get_target(), port):
+		clear()
+
+## Whether docking at `port` reaches `target`: it tracks that very port.
+static func docked_reaches(target: TrackingTarget, port: Node2D) -> bool:
+	return port != null and target is NodeTrackingTarget and (target as NodeTrackingTarget).node == port
+
 func get_target() -> TrackingTarget:
 	return player_tracker.target if player_tracker.has_target() else null
 

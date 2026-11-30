@@ -103,8 +103,39 @@ func _set_color(c: Color) -> void:
 
 func _set_show_orbit_path(v: bool) -> void:
 	show_orbit_path = v
+	refresh_orbit_visual()
+
+## The orbit line is drawn when the scene asks for it and the line is earned: a moon's
+## waits for its planet to be on the chart, or it would give that planet away.
+func refresh_orbit_visual() -> void:
 	if orbit_visual:
-		orbit_visual.show_orbit = v
+		orbit_visual.show_orbit = show_orbit_path and orbit_earned()
+
+## A moon's orbit line is earned once its planet is on the chart (on_chart). A planet's
+## round the Sun always is. With no GameState (a bare scene) nothing is held back.
+func orbit_earned() -> bool:
+	if not is_moon():
+		return true
+	var gs := _game_state()
+	return gs == null or on_chart(parent_planet, gs)
+
+## Whether `body` is on the chart: sighted (Sightings), or its region's Gate powered.
+## The one copy of the rule: SystemMap.is_charted draws the big map by it too.
+static func on_chart(body: Planet, gs: GameState) -> bool:
+	if body == null or gs == null:
+		return false
+	if gs.progress.holds(Progress.SIGHTED_BODIES, body.save_key()):
+		return true
+	return gs.progress.holds(Progress.POWERED_GATES, body.chart_region().save_key())
+
+## The planet whose Gate charts this Body: a moon belongs to its planet's region.
+func chart_region() -> Planet:
+	return parent_planet if is_moon() else self
+
+## A sighting or a powered Gate can be what charts this moon's planet.
+func _on_progress_marked(kind: String, _key: String) -> void:
+	if kind == Progress.SIGHTED_BODIES or kind == Progress.POWERED_GATES:
+		refresh_orbit_visual()
 
 func _get_gravity_strength() -> float:
 	return mass * gravitational_constant
@@ -228,9 +259,11 @@ func _ready() -> void:
 		lock_rotation = true
 		# Create and configure OrbitalMotion component
 		_setup_orbital_motion(parent_planet)
-		# Update orbit visual if it exists
-		if orbit_visual:
-			orbit_visual.show_orbit = show_orbit_path
+		# A moon's orbit line shows once its planet is on the chart, and again on every load
+		refresh_orbit_visual()
+		if is_moon():
+			EventBus.progress_marked.connect(_on_progress_marked)
+			EventBus.planets_restored.connect(refresh_orbit_visual)
 	else:
 		# The root body (the Sun) orbits nothing but parents every planet: held still, so a
 		# ram can't set it - and the whole system with it - drifting.

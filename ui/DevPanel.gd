@@ -550,6 +550,19 @@ func _progress_rows() -> Array[Dictionary]:
 			var chart := get_tree().get_first_node_in_group("system_map")
 			if chart and chart.has_method("_prime_charted"):
 				chart._prime_charted()
+			# And the moons' orbit lines in the world, which wait on their planets' sightings
+			get_tree().call_group("planets", "refresh_orbit_visual")
+	))
+
+	rows.append(_value_row(
+		"CHART OPENED",
+		"Whether the star chart has ever been opened. OFF, the bottom-right cue names its key once a Section is found (ChartCue): LEFT takes it back to replay the cue, RIGHT or ENTER marks it.",
+		func() -> String: return "ON" if gs.progress.flagged(Progress.CHART_OPENED) else "OFF",
+		func(direction: int) -> void:
+			if direction < 0:
+				gs.progress.clear(Progress.CHART_OPENED)
+			else:
+				gs.progress.flag(Progress.CHART_OPENED)
 	))
 
 	rows.append(_action_row(

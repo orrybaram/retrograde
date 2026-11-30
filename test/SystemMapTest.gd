@@ -23,6 +23,7 @@ func _planet(planet_name: String, parent: Node = null) -> Planet:
 	if parent:
 		parent.add_child(planet)
 	else:
+		planet.planet_type = Planet.PlanetType.SUN
 		add_child(planet)
 	for grown in planet.get_ore_deposits():
 		grown.free()
@@ -76,10 +77,10 @@ func test_a_new_chart_holds_nothing() -> void:
 	var rook := _planet("Rook", veld)
 	var home := _planet("TERRA-0", sun)
 
-	assert_bool(SystemMap.is_charted(home, sun, _gs)).is_false()
-	assert_bool(SystemMap.is_charted(rook, sun, _gs)).is_false()
-	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_false()
-	assert_bool(SystemMap.is_charted(sun, sun, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(home, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(rook, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(veld, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(sun, _gs)).is_false()
 
 
 ## Seeing a body puts it on the chart, and only it: a sighted moon brings neither its
@@ -90,12 +91,11 @@ func test_a_sighted_body_is_charted_alone() -> void:
 	var rook := _planet("Rook", veld)
 
 	_gs.progress.mark(Progress.SIGHTED_BODIES, rook.save_key())
-	assert_bool(SystemMap.is_charted(rook, sun, _gs)).is_true()
-	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_false()
-	assert_bool(SystemMap.is_region_charted(rook, sun, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(rook, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(veld, _gs)).is_false()
 	# Later, Veld comes into view too
 	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
-	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(veld, _gs)).is_true()
 
 
 ## A body is on the chart if it has been sighted or its region's Gate is powered: either
@@ -108,11 +108,11 @@ func test_charted_is_sighted_or_gate_powered() -> void:
 
 	_gs.progress.mark(Progress.SIGHTED_BODIES, crom.save_key())
 	_gs.progress.mark(Progress.POWERED_GATES, veld.save_key())
-	assert_bool(SystemMap.is_charted(crom, sun, _gs)).is_true()
-	assert_bool(SystemMap.is_sighted(rook, _gs)).is_false()
-	assert_bool(SystemMap.is_charted(rook, sun, _gs)).is_true()
-	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_true()
-	assert_bool(SystemMap.is_charted(sun, sun, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(crom, _gs)).is_true()
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, rook.save_key())).is_false()
+	assert_bool(SystemMap.is_charted(rook, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(veld, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(sun, _gs)).is_false()
 
 
 ## Powering one planet's Gate charts the whole region: the planet and its moons.
@@ -124,10 +124,10 @@ func test_powering_a_gate_charts_the_planet_and_its_moons() -> void:
 
 	_gs.progress.mark(Progress.POWERED_GATES, crom.save_key())
 
-	assert_bool(SystemMap.is_charted(crom, sun, _gs)).is_true()
-	assert_bool(SystemMap.is_charted(dross, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(crom, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(dross, _gs)).is_true()
 	# A neighbour with a dormant Gate stays off the chart.
-	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(veld, _gs)).is_false()
 
 
 ## A moon is charted by its planet's Gate, never by one of its own.
@@ -136,9 +136,9 @@ func test_a_moon_belongs_to_its_planets_region() -> void:
 	var veld := _planet("Veld", sun)
 	var rook := _planet("Rook", veld)
 
-	assert_object(SystemMap.region_planet(rook, sun)).is_same(veld)
-	assert_object(SystemMap.region_planet(veld, sun)).is_same(veld)
-	assert_object(SystemMap.region_planet(sun, sun)).is_same(sun)
+	assert_object(rook.chart_region()).is_same(veld)
+	assert_object(veld.chart_region()).is_same(veld)
+	assert_object(sun.chart_region()).is_same(sun)
 
 
 ## The sun holds the Core, whose Gate is the last thing to take power, so the middle of
@@ -148,10 +148,10 @@ func test_the_sun_waits_for_its_own_gate() -> void:
 	var veld := _planet("Veld", sun)
 	_gs.progress.mark(Progress.POWERED_GATES, veld.save_key())
 
-	assert_bool(SystemMap.is_charted(veld, sun, _gs)).is_true()
-	assert_bool(SystemMap.is_charted(sun, sun, _gs)).is_false()
+	assert_bool(SystemMap.is_charted(veld, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(sun, _gs)).is_false()
 	_gs.progress.mark(Progress.POWERED_GATES, sun.save_key())
-	assert_bool(SystemMap.is_charted(sun, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(sun, _gs)).is_true()
 
 
 # --- Reveal ------------------------------------------------------------------
@@ -199,3 +199,64 @@ func test_sighting_a_planet_does_not_replay_its_charted_moon() -> void:
 	map._refresh_charted()
 	assert_float(map._body_reveal(rook, SystemMap.Reveal.MOON)).is_equal(1.0)
 	assert_float(map._body_reveal(veld, SystemMap.Reveal.PLANET)).is_less(1.0)
+
+
+## A moon's orbit waits for its planet: a sighted moon round a planet nobody has seen
+## would draw the planet's position in on the chart before the ship found it.
+func test_a_moons_orbit_waits_for_its_planet() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	_gs.progress.mark(Progress.SIGHTED_BODIES, rook.save_key())
+	assert_bool(SystemMap.is_charted(rook, _gs)).is_true()
+	assert_bool(SystemMap.is_orbit_charted(rook, sun, _gs)).is_false()
+
+	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
+	assert_bool(SystemMap.is_orbit_charted(rook, sun, _gs)).is_true()
+
+
+## Powering a planet's Gate charts it, so its moons' orbits come with it.
+func test_a_powered_gate_charts_its_moons_orbits() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	_gs.progress.mark(Progress.POWERED_GATES, veld.save_key())
+	assert_bool(SystemMap.is_orbit_charted(rook, sun, _gs)).is_true()
+
+
+## A planet's own orbit round the Sun still comes with the planet: the Sun is no secret.
+func test_a_planets_orbit_comes_with_the_planet() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	assert_bool(SystemMap.is_orbit_charted(veld, sun, _gs)).is_false()
+	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
+	assert_bool(SystemMap.is_orbit_charted(veld, sun, _gs)).is_true()
+
+
+## A moon sighted before its planet: when the planet is sighted, the moon's orbit draws
+## itself in with the planet rather than popping on.
+func test_a_moons_orbit_draws_in_with_its_planet() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	var map := auto_free(SystemMap.new()) as SystemMap
+	add_child(map)
+	_gs.progress.mark(Progress.SIGHTED_BODIES, rook.save_key())
+	map._prime_charted()
+
+	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
+	map._refresh_charted()
+	assert_float(map._moon_orbit_reveal(rook)).is_less(1.0)
+
+
+## The first opening is fully zoomed in; after that the player's zoom is kept.
+func test_the_first_opening_is_fully_zoomed_in() -> void:
+	var map := auto_free(SystemMap.new()) as SystemMap
+	add_child(map)
+	map.open_map()
+	assert_float(map.zoom_level).is_equal(map.max_zoom_level)
+
+	map._zoom_to(4.0)
+	map.close_map()
+	map.open_map()
+	assert_float(map.zoom_level).is_equal(4.0)

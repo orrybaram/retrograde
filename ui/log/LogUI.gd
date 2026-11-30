@@ -127,10 +127,19 @@ func _show_tab(index: int) -> void:
 	for i in _tabs.size():
 		_tabs[i].visible = i == _active
 	_frame.select_tab(_active)
+	# The chart has been seen: its cue (ChartCue) is done for good
+	if _active == MAP_TAB:
+		_mark_chart_opened()
 	var tab := _tabs[_active]
 	tab.refresh()
 	tab.on_shown()
 	_frame.set_hint(tab.hint())
+
+
+func _mark_chart_opened() -> void:
+	var game := get_tree().get_first_node_in_group("game_state") as GameState
+	if game:
+		game.progress.flag(Progress.CHART_OPENED)
 
 
 # --- Content -----------------------------------------------------------------

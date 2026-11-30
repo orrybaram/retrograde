@@ -63,13 +63,16 @@ const PINPOINTED := "pinpointed"
 const SIGHTED_BODIES := "sighted_bodies"
 ## The ship has been out in the Void: from then on the chart draws it. A single-key kind.
 const VOID_CHARTED := "void_charted"
+## The player has opened the Log on its star chart. Until then, once something is on it
+## (a found Section), a cue says which key opens it (ChartCue). A single-key kind.
+const CHART_OPENED := "chart_opened"
 
 ## Every kind the ledger keeps, in the order a Store reads and writes them.
 const KINDS: Array[String] = [
 	VISITED_BODIES, IDENTIFIED_GATES, IDENTIFIED_WRECKS, MET_AUTOMATONS, POWERED_GATES,
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
-	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED,
+	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED,
 ]
 
 var _store: Store
