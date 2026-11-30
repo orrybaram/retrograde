@@ -79,6 +79,35 @@ func test_coming_out_puts_the_world_back_and_the_ship_outside() -> void:
 	assert_bool(_derelict.is_boarded()).is_true()
 
 
+func test_a_ping_held_on_the_way_out_is_not_the_ships() -> void:
+	_host.board(_derelict)
+	Input.action_press("action")
+	_host.leave()
+	_ship._drive_sonar()
+	assert_bool(_ship.sonar.charging).is_false()
+	Input.action_release("action")
+	_ship._drive_sonar()
+	assert_bool(_ship._sonar_blocked).is_false()
+
+
+func test_the_void_holds_while_boarded() -> void:
+	_host.board(_derelict)
+	VoidZone._ship = _ship
+	VoidZone._inside = true
+	VoidZone.depth = 0.4
+	VoidZone.shroud = 0.4
+	var exits := [0]
+	var count := func() -> void: exits[0] += 1
+	VoidZone.exited.connect(count)
+	VoidZone._process(0.1)
+	assert_bool(VoidZone.is_inside()).is_true()
+	assert_float(VoidZone.shroud).is_equal(0.4)
+	assert_int(exits[0]).is_equal(0)
+	VoidZone.exited.disconnect(count)
+	VoidZone._inside = false
+	VoidZone.reset()
+
+
 func test_anything_that_brings_a_clone_up_leaves_first() -> void:
 	_host.board(_derelict)
 	get_tree().call_group(InteriorHost.GROUP, "leave")

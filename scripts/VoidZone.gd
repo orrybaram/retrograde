@@ -86,6 +86,8 @@ func reset() -> void:
 
 func _process(delta: float) -> void:
 	_ship = _ship if is_instance_valid(_ship) else get_tree().get_first_node_in_group("ship") as Ship
+	if _ship != null and _is_boarded():
+		return  # parked at a derelict's breach, the world frozen: the dark holds as it was
 	if _ship == null or not _playing() or not _is_flying():
 		_relax(delta)
 		return
@@ -130,6 +132,11 @@ func _playing() -> bool:
 func _is_flying() -> bool:
 	var sm: StateMachine = _ship.state_machine
 	return sm != null and (sm.current_state is FlyingState or sm.current_state is HarvestingState)
+
+## The drone is inside a derelict (BoardedState): the world is held still, and so is this.
+func _is_boarded() -> bool:
+	var sm: StateMachine = _ship.state_machine
+	return sm != null and sm.current_state is BoardedState
 
 func _distance_from_sun() -> float:
 	return _ship.global_position.distance_to(sun_position())

@@ -46,8 +46,9 @@ var want_reverse := false
 var want_turn := 0.0
 var want_strafe := 0.0
 ## This hold of `action` began somewhere a ping isn't allowed (a menu): it is ignored until
-## the key comes up, as the ship's is.
-var _sonar_blocked := false
+## the key comes up, as the ship's is. A hold the ship was in when the drone went in is the
+## ship's: it starts blocked.
+var _sonar_blocked := true
 ## Seconds left on the knock's flash, and its own RNG for the jolt (never RNG.rng).
 var _knock_t := 0.0
 var _fx_rng := RandomNumberGenerator.new()

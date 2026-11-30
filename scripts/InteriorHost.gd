@@ -110,6 +110,7 @@ func leave() -> void:
 	if ship and ship.state_machine and ship.state_machine.current_state is BoardedState:
 		ship.state_machine.change_state("FlyingState")
 		(ship.state_machine.current_state as FlyingState).hold_stick_until_released()
+		ship.hold_ping_until_released()
 		if d and is_instance_valid(d):
 			BoardedState.park_ship(ship, d.breach_park())
 	if ship and ship.camera:

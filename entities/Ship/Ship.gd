@@ -244,6 +244,13 @@ func _physics_process(dt: float) -> void:
 		_drive_sonar()
 		resonance.tick(dt, sonar.charging, Resonance.available_for(self))
 
+## Ignore `action` until it next comes up: a hold that began on the drone (InteriorHost.leave)
+## is the drone's, not a charge for the ship.
+func hold_ping_until_released() -> void:
+	_sonar_blocked = true
+	if sonar and sonar.charging:
+		sonar.cancel()
+
 ## `action` held charges a ping, let go sends it. A hold that was ever somewhere a ping
 ## isn't allowed (docked, a menu, a load clamped - including the hold that lets the load
 ## go) belongs to that, not the sonar: any charge is dropped, and the rest of the hold is
