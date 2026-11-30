@@ -44,10 +44,15 @@ const READ_READOUTS := "swept_readouts"
 ## on the minimap (SectionMinimapTarget) and has its line in the ship's log.
 const FOUND_SECTIONS := "found_sections"
 
+## Search areas the scope has closed, keyed by MinimapTarget.search_key(): the first time
+## the thing was in scope range it was placed, and its `? ? ?` area leaves the chart for good.
+const PINPOINTED := "pinpointed"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them.
 const KINDS: Array[String] = [
 	VISITED_BODIES, IDENTIFIED_GATES, IDENTIFIED_WRECKS, MET_AUTOMATONS, POWERED_GATES,
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
+	PINPOINTED,
 ]
 
 var _store: Store

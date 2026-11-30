@@ -6,6 +6,9 @@ class_name HaulerWreckMinimapTarget
 ## range, and a `? ? ?` search area on the chart from further off - something out there answered. Gone once the ship has flown
 ## close enough to name it: it has been investigated.
 
+## How far out the chart's `? ? ?` area reaches around it, world px.
+const SEARCH_RADIUS := 3000.0
+
 var wreck: HaulerWreck
 
 func _init(w: HaulerWreck) -> void:
@@ -22,6 +25,12 @@ func is_minimap_visible() -> bool:
 
 func get_minimap_node() -> Node2D:
 	return wreck if _alive() else null
+
+func search_radius() -> float:
+	return SEARCH_RADIUS
+
+func search_key() -> String:
+	return wreck.save_key() if _alive() else ""
 
 
 func _alive() -> bool:

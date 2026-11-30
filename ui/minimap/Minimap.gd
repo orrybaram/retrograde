@@ -134,6 +134,7 @@ func _process(_delta: float) -> void:
 		ship = get_tree().get_first_node_in_group("ship") as Ship
 	note_discoveries()
 	if ship and is_instance_valid(ship):
+		pinpoint(ship.global_position)
 		_sweep()
 	queue_redraw()
 
@@ -208,6 +209,48 @@ func note_discoveries() -> void:
 		if not _known.has(id):
 			_known[id] = true
 			_undiscovered[id] = true
+
+# --- Search areas ----------------------------------------------------------------
+
+## Every search area the chart should draw: {center, radius, key, target} for each target
+## that is visible, has an area, and has not been pinpointed (Progress.PINPOINTED).
+func search_areas() -> Array[Dictionary]:
+	return search_areas_of(targets, _progress())
+
+## The search areas of `list`, as `search_areas` gives them. A null ledger pinpoints nothing.
+static func search_areas_of(list: Array[MinimapTarget], progress: Progress) -> Array[Dictionary]:
+	var areas: Array[Dictionary] = []
+	for target in list:
+		if not has_open_area(target, progress):
+			continue
+		areas.append({
+			"center": target.search_center(), "radius": target.search_radius(),
+			"key": target.search_key(), "target": target,
+		})
+	return areas
+
+## Whether `target` still has a search area on the chart.
+static func has_open_area(target: MinimapTarget, progress: Progress) -> bool:
+	if target == null or target.search_radius() <= 0.0 or not target.is_minimap_visible():
+		return false
+	var key := target.search_key()
+	return key != "" and not (progress and progress.holds(Progress.PINPOINTED, key))
+
+## Anything with an open search area that is now within scope range of `from` is placed:
+## its area closes for good.
+func pinpoint(from: Vector2) -> void:
+	var progress := _progress()
+	if progress == null:
+		return
+	for target in targets:
+		if has_open_area(target, progress) and target.get_minimap_position().distance_to(from) <= world_range:
+			progress.mark(Progress.PINPOINTED, target.search_key())
+
+func _progress() -> Progress:
+	if not is_inside_tree():
+		return null
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	return gs.progress if gs else null
 
 ## Whether `target` is waiting for the beam to discover it.
 func is_undiscovered(target: MinimapTarget) -> bool:

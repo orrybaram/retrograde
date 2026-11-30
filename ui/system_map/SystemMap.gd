@@ -56,6 +56,15 @@ const GATE_MOUTH := deg_to_rad(52.0)
 const GATE_LINK_MIN_PX := 6.0
 ## How far below its own line a Gate's name sits, clear of the planet's name beside it.
 const GATE_LABEL_DROP := 9.0
+## A search area (Minimap.search_areas): something heard but not placed, drawn as sonar
+## haze. Its rings, how the fill thickens toward the middle, how fast it breathes, and
+## what a waypoint on it is called.
+const SEARCH_RINGS := 5
+const SEARCH_FILL_LAYERS := 6
+const SEARCH_FILL_ALPHA := 0.12
+const SEARCH_BREATH := 1.4
+const SEARCH_TAG := "? ? ?"
+const SEARCH_WAYPOINT_LABEL := "???"
 
 ## The order the pieces of a Charted region arrive in, outwards from the planet.
 enum Reveal { PLANET, ORBIT, MOON, STATION, GATE }
@@ -412,18 +421,54 @@ func _cursor_bounds() -> Rect2:
 	return Rect2(Vector2.ZERO, _chart.size).grow(-CURSOR_EDGE_MARGIN)
 
 ## ENTER: hand the mark to the nav system. A body under it is tracked as a body,
-## so the marker rides the orbit; bare space becomes a fixed waypoint.
+## so the marker rides the orbit; a search area becomes a `???` waypoint at its centre,
+## and bare space a fixed waypoint.
 func _set_tracking_point() -> void:
-	var body := _snap_body()
-	if body == null:
+	var mark := _snap()
+	if mark.is_empty():
 		NavSystem.track_point(cursor_world)
+		_mark_flash = 1.0
+		return
+	cursor_world = mark["position"]
+	var body: Node2D = mark["body"]
+	if body == null:
+		NavSystem.track_point(cursor_world, SEARCH_WAYPOINT_LABEL)
+	elif body == _home_station():
+		NavSystem.track_home()
 	else:
-		cursor_world = body.global_position
-		if body == _home_station():
-			NavSystem.track_home()
-		else:
-			NavSystem.track(NodeTrackingTarget.new(body, _body_label(body), _arrival_radius(body)))
+		NavSystem.track(NodeTrackingTarget.new(body, _body_label(body), _arrival_radius(body)))
 	_mark_flash = 1.0
+
+## What the mark is locked onto: {position, label, body} for the nearest body or search
+## area close enough on screen (body is null for an area), or empty over bare space.
+func _snap() -> Dictionary:
+	var at := _map_pos(cursor_world)
+	var best := {}
+	var best_distance := INF
+	var body := _snap_body()
+	if body:
+		best = {"position": body.global_position, "label": _body_label(body), "body": body}
+		best_distance = _map_pos(body.global_position).distance_to(at)
+	var area := snap_area(_search_areas(), at, scale_factor, _map_pos)
+	if not area.is_empty():
+		var center: Vector2 = area["center"]
+		if _map_pos(center).distance_to(at) < best_distance:
+			best = {"position": center, "label": SEARCH_WAYPOINT_LABEL, "body": null}
+	return best
+
+## The search area the mark at chart position `at` locks onto: the nearest one whose centre
+## is within CURSOR_SNAP_PX, or whose innermost ring the mark is inside. Empty if none.
+## `to_chart` maps a world position onto the chart.
+static func snap_area(areas: Array[Dictionary], at: Vector2, px_per_unit: float, to_chart: Callable) -> Dictionary:
+	var best := {}
+	var best_distance := INF
+	for area in areas:
+		var distance: float = (to_chart.call(area["center"]) as Vector2).distance_to(at)
+		var reach := maxf(CURSOR_SNAP_PX, float(area["radius"]) * px_per_unit / float(SEARCH_RINGS))
+		if distance < reach and distance < best_distance:
+			best_distance = distance
+			best = area
+	return best
 
 ## The body under the mark, when one is close enough on screen to be what the
 ## player means by it. Nearest wins, so crowded orbits still resolve.
@@ -615,6 +660,7 @@ func draw_chart(c: Control) -> void:
 	_draw_planets(c, rect)
 	_draw_stations(c, rect)
 	_draw_gates(c, rect)
+	_draw_search_areas(c, rect)
 	_draw_freight_marks(c, rect)
 	_draw_nav_target(c, rect)
 	_draw_ship(c)
@@ -958,6 +1004,38 @@ func _gate_label(gate: Gate) -> String:
 	var planet := gate.parent_planet
 	return "%s GATE" % (planet.planet_name if planet else gate.save_key()).to_upper()
 
+## Every open search area, from the scope (Minimap.search_areas).
+func _search_areas() -> Array[Dictionary]:
+	var minimap := Minimap.get_instance(get_tree())
+	if minimap == null:
+		var none: Array[Dictionary] = []
+		return none
+	return minimap.search_areas()
+
+## Each search area as sonar haze: a fill that thickens toward the middle, five rings
+## brightening inward and breathing slowly, and a `? ? ?` at the centre. No hard rim:
+## the thing is somewhere in there, not at an edge. Off-screen ones are skipped.
+func _draw_search_areas(c: Control, rect: Rect2) -> void:
+	var k := sin(_time * SEARCH_BREATH) * 0.5 + 0.5
+	var breath := 0.7 + 0.3 * k
+	var tag_width := _font.get_string_size(SEARCH_TAG, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE).x
+	for area in _search_areas():
+		var pos := _map_pos(area["center"])
+		var r: float = float(area["radius"]) * scale_factor
+		if r < 1.0 or not Rect2(pos - Vector2(r, r), Vector2(r, r) * 2.0).intersects(rect):
+			continue
+		# Stacked discs, each the same faint alpha, add up to SEARCH_FILL_ALPHA at the
+		# centre and fall away to nothing at the rim.
+		var layer := 1.0 - pow(1.0 - SEARCH_FILL_ALPHA, 1.0 / float(SEARCH_FILL_LAYERS))
+		for i in range(SEARCH_FILL_LAYERS, 0, -1):
+			c.draw_circle(pos, r * float(i) / float(SEARCH_FILL_LAYERS), Color(Colors.PRIMARY, layer))
+		var segments := clampi(int(r / 4.0), 24, 256)
+		for i in range(1, SEARCH_RINGS + 1):
+			var alpha := (0.08 + 0.06 * float(SEARCH_RINGS + 1 - i) / float(SEARCH_RINGS)) * breath
+			c.draw_arc(pos, r * float(i) / float(SEARCH_RINGS), 0.0, TAU, segments, Color(Colors.PRIMARY, alpha), 1.0, true)
+		c.draw_string(_font, pos + Vector2(-tag_width / 2.0, SMALL_SIZE / 2.0 - 1.0), SEARCH_TAG,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Color(Colors.PRIMARY, 0.85))
+
 ## The ship's own marks: Freight it has handled and let go of, and hulls
 ## abandoned with Freight still clamped, labelled with what they hold. Each is
 ## {"position", "label", "hull"}. They are the ship's, not the Titan's, so they are drawn
@@ -1067,10 +1145,11 @@ func _draw_ship(c: Control) -> void:
 	c.draw_polyline(outline, Color(Colors.SPACE_BG, 0.8), 1.0, true)
 
 ## The mark: a broken crosshair the arrow keys drive around, ringed once it has
-## locked onto a body. Blue, because all of it is navigation.
+## locked onto a body or a search area. Blue, because all of it is navigation.
 func _draw_cursor(c: Control) -> void:
-	var body := _snap_body()
-	var at := _map_pos(body.global_position if body else cursor_world)
+	var mark := _snap()
+	var locked := not mark.is_empty()
+	var at := _map_pos(mark["position"] if locked else cursor_world)
 	var gap := 4.0
 	var arm := 7.0
 
@@ -1080,7 +1159,7 @@ func _draw_cursor(c: Control) -> void:
 		ticks.append(at + direction * (gap + arm))
 	c.draw_multiline(ticks, Color(nav_color, 0.85), 1.0)
 
-	if body:
+	if locked:
 		c.draw_arc(at, gap + 2.0, 0.0, TAU, 24, Color(nav_color, 0.45), 1.0, true)
 	else:
 		c.draw_rect(Rect2(at - Vector2.ONE, Vector2(2.0, 2.0)), Color(nav_color, 0.85))
@@ -1171,9 +1250,9 @@ func _draw_readout(c: Control, alpha: float) -> void:
 		var relative := ship.global_position - _sun_pos()
 		rows.append(["SHIP", "%+.1f / %+.1f Mm" % [relative.x / 1000.0, relative.y / 1000.0]])
 
-	var marked := _snap_body()
-	if marked:
-		rows.append(["MARK", _body_label(marked)])
+	var marked := _snap()
+	if not marked.is_empty():
+		rows.append(["MARK", marked["label"]])
 	else:
 		var offset := cursor_world - _sun_pos()
 		rows.append(["MARK", "%+.1f / %+.1f Mm" % [offset.x / 1000.0, offset.y / 1000.0]])

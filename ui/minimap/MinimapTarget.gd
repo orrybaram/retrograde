@@ -42,3 +42,27 @@ func is_ping() -> bool:
 ## position every frame instead of waiting on the beam (Minimap._draw_chart).
 func is_charted() -> bool:
 	return false
+
+## How far off it can be heard but not placed, world px: the radius of the `? ? ?` search
+## area the chart draws for it (SystemMap) until the scope has had it in range
+## (Progress.PINPOINTED). 0 for no area: most things are only on the scope.
+func search_radius() -> float:
+	return 0.0
+
+## What its search area is known by: the PINPOINTED key, and the seed of the area's offset.
+func search_key() -> String:
+	return ""
+
+## The search area's centre: where the thing is, plus a fixed offset from its key, so the
+## thing is always inside the area but never at its middle. It rides with the target, so
+## an area over a part on a planet drifts with the planet as the days turn.
+func search_center() -> Vector2:
+	return get_minimap_position() + search_offset(search_key(), search_radius())
+
+## The search area's fixed offset from the thing it hides: a pure hash of `key`, never a
+## roll (RNG.rng stays untouched), between 0.25 and 0.7 of `radius` in a direction of its own.
+static func search_offset(key: String, radius: float) -> Vector2:
+	var h := hash(key)
+	var angle := float(h & 0xFFFF) / 65536.0 * TAU
+	var reach := lerpf(0.25, 0.7, float((h >> 16) & 0xFFFF) / 65535.0)
+	return Vector2.from_angle(angle) * reach * radius
