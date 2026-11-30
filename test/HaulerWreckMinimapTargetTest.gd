@@ -73,3 +73,21 @@ func test_a_new_game_takes_it_off_the_scope() -> void:
 	wreck.on_dish_ping()
 	EventBus.planets_restored.emit()
 	assert_bool(wreck.heard).is_false()
+
+
+## Heard from across the system, the wreck is a search area on the chart, not a bearing:
+## it holds the wreck off centre, and closes once the ship has the wreck in scope range.
+func test_once_heard_it_is_a_search_area() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var wreck := _wreck()
+	var t := HaulerWreckMinimapTarget.new(wreck)
+	var list: Array[MinimapTarget] = [t]
+	assert_array(Minimap.search_areas_of(list, _gs.progress)).override_failure_message("unheard, no area").is_empty()
+	wreck.on_dish_ping()
+	var areas := Minimap.search_areas_of(list, _gs.progress)
+	assert_int(areas.size()).is_equal(1)
+	assert_float(areas[0]["radius"]).is_equal(3000.0)
+	var off: float = (areas[0]["center"] as Vector2).distance_to(wreck.global_position)
+	assert_bool(off > 0.0 and off <= 0.7 * 3000.0 + 0.01).override_failure_message("inside, off centre: %f" % off).is_true()
+	_gs.progress.mark(Progress.PINPOINTED, t.search_key())
+	assert_array(Minimap.search_areas_of(list, _gs.progress)).is_empty()

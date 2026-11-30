@@ -75,7 +75,8 @@ eval pt.warp_to(pt.planet("Rook").global_position + Vector2(pt.planet("Rook").ra
 wait 0.3
 assert gs.progress.holds("sighted_bodies", pt.planet("Rook").save_key()) "Rook on screen is sighted"
 assert pt.node("system_map")._charted(pt.planet("Rook")) "and on the chart"
-assert pt.node("system_map")._charted(pt.planet("Veld")) == gs.progress.holds("sighted_bodies", pt.planet("Veld").save_key()) "Veld only once seen"
+assert not gs.progress.holds("sighted_bodies", pt.planet("Veld").save_key()) "Veld, off screen, is unseen"
+assert not pt.node("system_map")._charted(pt.planet("Veld")) "so Veld stays black"
 press m
 wait 2.6
 screenshot sa_8_rook_sighted
