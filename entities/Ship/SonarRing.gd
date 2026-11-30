@@ -437,6 +437,10 @@ func bounce_count() -> int:
 ## Spread amplitude sideways between neighbouring open rays, for a front that moved `d_e`.
 ## A ray's rate is D * d_e / (its spacing)^2, taken in substeps that stay stable. A neighbour
 ## inside a solid, or too far off along its ray, counts as the ray's own value (no flow).
+## Nor does anything spread inside a finite material (a grate's bars, rock): a ray in there
+## carries what it came in with, so a ray that came in through a wall beside it (dark, and
+## with reach to spare: a solid costs no more than the open) is not filled back in there by
+## the rays that paid to come in through the face.
 ## Only rays within reach of an amplitude step can change, so only those are worked.
 func _diffuse(d_e: float) -> void:
 	if d_e <= 0.0:
@@ -448,6 +452,7 @@ func _diffuse(d_e: float) -> void:
 	var amp := _amp
 	var dist := _dist
 	var solid := _solid
+	var inside := _inside
 	# Scratch: each ray's rate, whether each neighbour counts, the amplitude being worked
 	var ks := PackedFloat32Array()
 	ks.resize(RAYS)
@@ -467,15 +472,15 @@ func _diffuse(d_e: float) -> void:
 		var lo := 0
 		var ro := 0
 		var ai := amp[i]
-		if solid[i] == 0:
+		if solid[i] == 0 and inside[i] == 0:
 			var d := dist[i]
 			if d >= DIFFUSE_FROM:
 				k = rate / (d * d)
-			if solid[l] == 0 and absf(dist[l] - d) < NEIGHBOUR_GAP:
+			if solid[l] == 0 and inside[l] == 0 and absf(dist[l] - d) < NEIGHBOUR_GAP:
 				lo = 1
 				if absf(amp[l] - ai) > 1e-4:
 					steps.append(i)
-			if solid[r] == 0 and absf(dist[r] - d) < NEIGHBOUR_GAP:
+			if solid[r] == 0 and inside[r] == 0 and absf(dist[r] - d) < NEIGHBOUR_GAP:
 				ro = 1
 				if lo == 0 or absf(amp[l] - ai) <= 1e-4:
 					if absf(amp[r] - ai) > 1e-4:

@@ -1224,6 +1224,30 @@ func place_drone(cell: Vector2i, turn_deg := 0.0) -> void:
 	inside.drone.velocity = Vector2.ZERO
 	inside.drone.rotation = deg_to_rad(turn_deg)
 
+## Put the drone at `cell` of the interior (centre), at rest, turned to `turn_deg`: the same
+## as place_drone.
+func drone_to(cell: Vector2i, turn_deg := 0.0) -> void:
+	place_drone(cell, turn_deg)
+
+## Whether door `n` of the interior the drone is in is open (slid up and passable).
+func door_open(n: int) -> bool:
+	var inside := interior()
+	return inside != null and inside.is_door_open(n)
+
+## Whether door `n`'s lock has heard a ring (its door opens GrateLock.OPEN_DELAY later).
+func lock_heard(n: int) -> bool:
+	var inside := interior()
+	var l := inside.lock(n) if inside else null
+	return l != null and l.is_heard()
+
+## The cell of door `n`'s lock in the interior the drone is in (Vector2i(-1, -1) if none).
+func lock_cell(n: int) -> Vector2i:
+	var inside := interior()
+	if inside == null or n < 1 or n > Interior.LOCKS.length():
+		return Vector2i(-1, -1)
+	var cells := inside.cells_of(Interior.LOCKS[n - 1])
+	return cells[0] if not cells.is_empty() else Vector2i(-1, -1)
+
 ## How many answers (SonarEcho) are on `f` right now, and how many of those are broken.
 func answers(f: Freight) -> int:
 	return f._visual.get_children().filter(func(c): return c is SonarEcho).size()

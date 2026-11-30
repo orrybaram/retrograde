@@ -13,14 +13,21 @@ class_name Interior
 ##       EXIT_ARM_DISTANCE from where it started)
 ##   `S` where the drone starts, nose east (+X)
 ##   ` ` nothing: outside the hull, never drawn
+##   `g` grate: solid to the drone, but a ring goes through at a cost (SonarMaterial.GRATE);
+##       hatched bars, glowing mustard where a ring crosses
+##   `1`..`9` a door (Door) across the deck, one run of cells per digit: solid until its
+##       lock opens it
+##   `a`..`f` the lock (GrateLock) of door `1`..`6`, in the wall behind a grate: a ring that
+##       still reaches it opens its door
 ##   anything else: open deck, kept in `markers` for the pieces built on it
 ##       (_build_pieces). `C` is the console's cell.
 ##
-## Later pieces go in through markers: a door, a grate run or a lock is a letter in the
-## layout and a node built on its cell in _build_pieces (its own StaticBody2D on
-## INTERIOR_LAYER with a SonarSurface of its own material: a door one that can open, a grate
-## one rings pass through at a cost). Cells and positions: cells_of(), cell_rect(),
-## cell_center().
+## Pieces go in through markers: a letter in the layout and a node built on its cells in
+## _build_pieces (its own StaticBody2D on INTERIOR_LAYER with a SonarSurface of its own
+## material). Cells and positions: cells_of(), cell_rect(), cell_center().
+##
+## A door opened is marked in Progress (OPENED_DOORS, door_key()) as its lock hears the ring,
+## and a door already marked starts open when the interior loads.
 ##
 ## It is dark inside: everything drawn under `_art` goes through the lamp shader, at
 ## AMBIENT away from the drone and lit within Drone.LAMP_RADIUS of it.
@@ -35,6 +42,10 @@ const BREACH := "B"
 const START := "S"
 const VOID := " "
 const CONSOLE := "C"
+const GRATE := "g"
+## Door digits, and the lock letter of each in the same place: lock `a` opens door `1`.
+const DOORS := "123456789"
+const LOCKS := "abcdef"
 ## How far (px) the drone has to get from where it started before the breach lets it out.
 const EXIT_ARM_DISTANCE := 72.0
 const INTERIOR_LAYER := Drone.INTERIOR_LAYER
@@ -57,6 +68,10 @@ var drone: Drone = null
 ## wall, deck, void or breach.
 var markers := {}
 var walls: StaticBody2D = null
+var grates: StaticBody2D = null
+## Door number -> Door, and -> its GrateLock.
+var doors := {}
+var locks := {}
 var _grid: Array[String] = []
 var _spawn := Vector2.ZERO
 var _exit_armed := false
@@ -125,10 +140,27 @@ func cells_of(letter: String) -> Array[Vector2i]:
 				out.append(Vector2i(x, y))
 	return out
 
-## Whether `cell` is open: anything but wall or void.
+## Whether `cell` is open deck: anything but wall, void, grate or lock (a door's cells are
+## deck, shut or not).
 func is_open(cell: Vector2i) -> bool:
 	var c := cell_char(cell)
-	return c != WALL and c != VOID
+	return c != WALL and c != VOID and c != GRATE and not LOCKS.contains(c)
+
+## Door `n` (its digit in the layout), or null.
+func door(n: int) -> Door:
+	return doors.get(n) as Door
+
+## Door `n`'s lock, or null.
+func lock(n: int) -> GrateLock:
+	return locks.get(n) as GrateLock
+
+func is_door_open(n: int) -> bool:
+	var d := door(n)
+	return d != null and d.is_open()
+
+## Door `n`'s Progress key (OPENED_DOORS): `<derelict_key>/door_<n>`.
+func door_key(n: int) -> String:
+	return "%s/door_%d" % [derelict_key, n]
 
 ## Where the drone starts (this node's space).
 func spawn_position() -> Vector2:
@@ -236,9 +268,90 @@ func add_wall_piece(body: CollisionObject2D, rect: Rect2, piece_name: String, ma
 		SonarGlow.on(surface)
 	return cp
 
-## The pieces built on marker cells (doors, grates, locks, the console). None yet.
+## The pieces built on marker cells: grates, doors and their locks (the console is #214's).
 func _build_pieces() -> void:
-	pass
+	_build_grates()
+	for k in DOORS.length():
+		var digit := DOORS[k]
+		var cells := cells_of(digit)
+		if cells.is_empty():
+			continue
+		var n := k + 1
+		var d := _build_door(n, _cells_rect(cells))
+		if k < LOCKS.length():
+			for lock_cell in cells_of(LOCKS[k]):
+				_build_lock(n, lock_cell, d)
+	_open_what_was_opened()
+
+## Every grate run, one body: GRATE pieces, glowing mustard where a ring crosses them.
+func _build_grates() -> void:
+	var rects := wall_rects(layout, GRATE)
+	if rects.is_empty():
+		return
+	grates = StaticBody2D.new()
+	grates.name = "Grates"
+	grates.collision_layer = INTERIOR_LAYER
+	grates.collision_mask = 0
+	add_child(grates)
+	var i := 0
+	for r in rects:
+		add_wall_piece(grates, Rect2(Vector2(r.position) * TILE, Vector2(r.size) * TILE), "Grate%d" % i, SonarMaterial.GRATE)
+		i += 1
+	for glow in grates.find_children("SonarGlow", "SonarGlow", true, false):
+		(glow as SonarGlow).touch_color = Colors.MUSTARD
+
+func _build_door(n: int, rect: Rect2) -> Door:
+	var d := Door.new()
+	d.name = "Door%d" % n
+	d.number = n
+	d.key = door_key(n)
+	d.rect = rect
+	d.collision_layer = INTERIOR_LAYER
+	d.collision_mask = 0
+	d.material = _lamp_material
+	add_child(d)
+	d.collision = add_wall_piece(d, rect, "Leaf")
+	doors[n] = d
+	return d
+
+func _build_lock(n: int, cell: Vector2i, d: Door) -> void:
+	var l := GrateLock.new()
+	l.name = "Lock%d" % n
+	l.rect = cell_rect(cell)
+	l.door = d
+	l.collision_layer = INTERIOR_LAYER
+	l.collision_mask = 0
+	add_child(l)
+	add_wall_piece(l, l.rect, "Plate", SonarMaterial.LOCK)
+	l.glow = l.find_child("SonarGlow", true, false) as SonarGlow
+	l.heard.connect(_on_lock_heard.bind(n))
+	locks[n] = l
+
+## The smallest rect (this node's space) round `cells`.
+func _cells_rect(cells: Array[Vector2i]) -> Rect2:
+	var r := cell_rect(cells[0])
+	for c in cells:
+		r = r.merge(cell_rect(c))
+	return r
+
+func _on_lock_heard(n: int) -> void:
+	var gs := _game_state()
+	if gs:
+		gs.progress.mark(Progress.OPENED_DOORS, door_key(n))
+
+## Doors already marked open (a load, a second boarding) start open, their locks lit.
+func _open_what_was_opened() -> void:
+	var gs := _game_state()
+	if gs == null:
+		return
+	for n in doors:
+		if gs.progress.holds(Progress.OPENED_DOORS, door_key(n)):
+			(doors[n] as Door).open(false)
+			if locks.has(n):
+				(locks[n] as GrateLock).set_heard_quietly()
+
+func _game_state() -> GameState:
+	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null
 
 func _spawn_drone() -> void:
 	drone = Drone.new()
@@ -275,6 +388,10 @@ func _draw_art() -> void:
 			var r := cell_rect(cell)
 			if c == BREACH:
 				_art.draw_rect(r, Colors.SPACE)
+			elif c == GRATE:
+				_draw_grate(r)
+			elif LOCKS.contains(c):
+				_art.draw_rect(r, Colors.HULL_MID)
 			elif is_open(cell):
 				_art.draw_rect(r, Colors.NEBULA_HAZE)
 				_art.draw_rect(r.grow(-1.0), Colors.HULL_DARK, false, 1.0)
@@ -312,6 +429,20 @@ func _draw_art() -> void:
 func _touches_open(cell: Vector2i) -> bool:
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
-			if is_open(cell + Vector2i(dx, dy)):
+			var near := cell + Vector2i(dx, dy)
+			if is_open(near) or cell_char(near) == GRATE:
 				return true
 	return false
+
+## A grate cell: the dark behind it, a frame, and hatched bars across it.
+func _draw_grate(r: Rect2) -> void:
+	_art.draw_rect(r, Colors.SPACE)
+	_art.draw_rect(r.grow(-1.0), Colors.HULL_MID, false, 2.0)
+	var bars := 4
+	for k in bars:
+		var x := r.position.x + (k + 0.5) * r.size.x / bars
+		_art.draw_line(Vector2(x, r.position.y + 2.0), Vector2(x, r.end.y - 2.0), Colors.HULL_LIGHT, 1.5)
+	# The hatch across them
+	for k in 3:
+		var y := r.position.y + (k + 0.5) * r.size.y / 3.0
+		_art.draw_line(Vector2(r.position.x + 2.0, y + 3.0), Vector2(r.end.x - 2.0, y - 3.0), Color(Colors.HULL_LIGHT, 0.6), 1.0)

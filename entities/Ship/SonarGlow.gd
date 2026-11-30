@@ -41,6 +41,8 @@ const NEVER := -1.0e9
 var fill_polygons: Array[PackedVector2Array] = []
 ## How many found traces have been started (one per ring that reached it).
 var traces := 0
+## The touch glow's colour (a grate's is mustard).
+var touch_color := Color.WHITE
 
 var _surface: SonarSurface
 var _t := 0.0
@@ -128,6 +130,21 @@ func _on_touched(i: int, amplitude: float, origin: Vector2, ring: int) -> void:
 	_trace_from_d = d
 	_start_trace(i)
 
+## Start the found trace now (FOUND_DELAY from now), from the sample nearest global `from`,
+## whether or not the surface is discoverable: something that decides for itself it was
+## found (GrateLock, once a ring it hears gets there) answers with it.
+func trace_from(from: Vector2) -> void:
+	_fit()
+	var pts := _surface.global_samples()
+	if pts.is_empty():
+		return
+	var best := 0
+	for i in pts.size():
+		if pts[i].distance_squared_to(from) < pts[best].distance_squared_to(from):
+			best = i
+	_start_trace(best)
+	queue_redraw()
+
 ## Keep the per-sample arrays the size of the outline (it can be re-cut).
 func _fit() -> void:
 	var n := _surface.sample_count()
@@ -194,7 +211,7 @@ func _draw() -> void:
 			continue
 		var a := minf(_touch_alpha(i), _touch_alpha(j))
 		if a > 0.01:
-			_line(pts[i], pts[j], Color.WHITE, a)
+			_line(pts[i], pts[j], touch_color, a)
 	if t >= 0.0 and t <= FOUND_LIFE:
 		var head := t / TRACE_TIME * _trace_span
 		for k in pts.size():
