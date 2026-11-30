@@ -223,10 +223,6 @@ func cancel() -> void:
 	charging = false
 	queue_redraw()
 
-## The rings out now (read only: what a derelict's dark shows of them, SonarReveal).
-func rings() -> Array[SonarRing]:
-	return _rings
-
 ## How many ordinary rings' worth of reach a hold of `held` seconds buys. A tap is 1.
 static func strength_for(held_seconds: float) -> float:
 	return 1.0 + maxf(held_seconds, 0.0) / CHARGE_TIME

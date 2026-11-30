@@ -298,13 +298,25 @@ func test_a_boarding_refused_in_the_dark_puts_the_ship_back_outside() -> void:
 	assert_float(_ship.linear_velocity.dot(_derelict.breach_outward())).is_greater_equal(InteriorHost.LEAVE_DRIFT - 0.01)
 
 
-func test_the_chart_is_kept_between_boardings_and_the_reset_forgets_it() -> void:
+
+## Aboard, the minimap's beam finds the interior's walls as echoes, the way it finds debris,
+## and they go the way any echo goes. Back outside, they are not drawn.
+func test_the_minimap_sweeps_the_walls_aboard() -> void:
 	_host.board(_derelict)
-	var at := _host.interior.cell_center(Vector2i(8, 6))
-	_host.interior.reveal._light_ray(at, Vector2.RIGHT, 0.0, 20.0, 1.0)
+	var map: Minimap = auto_free(Minimap.new())
+	add_child(map)
+	map.ship = _ship
+	var wall: Vector2 = _host.interior.sweep_points()[0]
+	_ship.global_position = wall + Vector2(60, 0)
+	# One frame's beam from just short of the wall's bearing to just past it (scope frame:
+	# the wall lies at -x of the ship)
+	map._last_beam = PI - 0.1
+	map._sweep_interior(map.size / 2.0, PI + 0.1, Minimap.now(), 0.0)
+	var walls := map.echoes().filter(func(e: Dictionary) -> bool: return e.get("interior", false))
+	assert_int(walls.size()).is_greater(0)
+	assert_bool(walls.any(func(e: Dictionary) -> bool: return e["world"] == wall)).is_true()
 	_host.leave()
-	_host.board(_derelict)
-	assert_bool(_host.interior.reveal.is_seen(at)).override_failure_message("kept").is_true()
-	Playtest.reset_derelict()
-	_host.board(_derelict)
-	assert_bool(_host.interior.reveal.is_seen(at)).override_failure_message("forgotten").is_false()
+	map._last_beam = PI - 0.1
+	var before := map.echoes().size()
+	map._sweep_interior(map.size / 2.0, PI + 0.1, Minimap.now(), 0.0)
+	assert_int(map.echoes().size()).override_failure_message("nothing swept once out").is_equal(before)
