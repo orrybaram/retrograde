@@ -153,6 +153,31 @@ func test_zoom_blends_by_ratio() -> void:
 	assert_float(DiscoveryReveal.zoom_between(1.0, 0.01, 1.0)).is_equal_approx(0.01, 1e-5)
 
 
+## The pan keeps pace with the pull: a big body far off (the Sun) widens the view before
+## the camera slides over, so the ship is on screen every frame of the way out.
+func test_the_ship_stays_in_view_all_the_way_out() -> void:
+	var view := Vector2(1280, 720)
+	var ship := Vector2.ZERO
+	var from_zoom := 1.2
+	for case in [[Vector2(12000, 0), 9000.0], [Vector2(3000, 2000), 2400.0], [Vector2(400, 0), 300.0]]:
+		var wide := DiscoveryReveal.framing(ship, case[0], case[1], view, from_zoom)
+		for i in 101:
+			var p := i / 100.0
+			var zoom := DiscoveryReveal.zoom_between(from_zoom, wide["zoom"], p)
+			var center := DiscoveryReveal.center_between(ship, wide["center"], from_zoom, wide["zoom"], p)
+			var seen := Rect2(center - view / zoom * 0.5, view / zoom)
+			assert_bool(seen.has_point(ship)).override_failure_message(
+					"ship out of view at p=%.2f for body at %s" % [p, case[0]]).is_true()
+		assert_vector(DiscoveryReveal.center_between(ship, wide["center"], from_zoom, wide["zoom"], 1.0)) \
+				.is_equal_approx(wide["center"], Vector2.ONE * 0.01)
+
+
+## With no widening (the framing already fits), the centre still slides along with the pull.
+func test_the_centre_slides_when_the_zoom_holds() -> void:
+	var mid := DiscoveryReveal.center_between(Vector2.ZERO, Vector2(100, 0), 1.2, 1.2, 0.5)
+	assert_vector(mid).is_equal_approx(Vector2(50, 0), Vector2.ONE * 0.01)
+
+
 func test_the_kind_line_names_star_planet_and_moon() -> void:
 	var sun := _planet("Sun", Vector2.ZERO, 100.0)
 	sun.planet_type = Planet.PlanetType.SUN
@@ -188,6 +213,18 @@ func test_nothing_plays_without_a_ship_out_flying() -> void:
 	reveal._process(0.1)
 	assert_bool(reveal.is_revealing()).is_false()
 	assert_array(reveal.pending()).is_equal([roke])
+
+
+## A body seen from a port's berth (the home planet on a new game) is no discovery; one
+## seen flying, or out of a Gate, is.
+func test_a_sighting_from_the_berth_is_no_discovery() -> void:
+	var landed: Node = auto_free(LandedState.new())
+	var flying: Node = auto_free(FlyingState.new())
+	var gate: Node = auto_free(GateDockedState.new())
+	assert_bool(DiscoveryReveal.at_berth(landed)).is_true()
+	assert_bool(DiscoveryReveal.at_berth(flying)).is_false()
+	assert_bool(DiscoveryReveal.at_berth(gate)).is_false()
+	assert_bool(DiscoveryReveal.at_berth(null)).is_false()
 
 
 ## A new game, a load or a quit drops everything waiting.

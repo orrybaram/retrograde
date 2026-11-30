@@ -1,7 +1,7 @@
 # A body's first sighting is an event (DiscoveryReveal): the camera pulls out to take in
 # the whole body and the ship, the name decodes big across the top with ADDED TO CHART under
-# it, then the view settles back onto the ship. Sightings made while docked wait for the ship
-# to be out flying; a body already on the chart never plays again.
+# it, then the view settles back onto the ship. A body first seen from the berth goes on the
+# chart with no reveal; a body already on the chart never plays again.
 # Run: tools/play.sh playtests/discovery_reveal.play   (frames land in .playtest/reveal_*.png)
 
 press enter
@@ -16,7 +16,8 @@ eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
 hold thrust 1.5
 assert pt.state_name() == "FlyingState" "thrust undocks the ship"
-# Whatever the ship saw from its berth plays now; let it run out
+# Nothing the ship saw from its berth plays: the home view is no discovery
+assert pt.node("discovery_reveal").pending().is_empty() "no reveals queued from the berth"
 wait_until not pt.node("discovery_reveal").is_revealing() and pt.node("discovery_reveal").pending().is_empty() 30
 
 # Out by Veld, clear of its disc: nothing new on screen

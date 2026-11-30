@@ -76,10 +76,20 @@ func _ready() -> void:
 
 ## A body the ship has just sighted for the first time (Sightings.body_sighted). Ignored
 ## under the playtest driver unless Main asks for it: a reveal would pull every scenario's
-## camera out from under its screenshots.
+## camera out from under its screenshots. A body first seen from a port's berth goes on
+## the chart without one: on a new game that is the home planet and whatever else the clone
+## wakes in view of, and none of it is a discovery (nor should it all play the moment the
+## ship first undocks).
 func on_body_sighted(planet: Planet) -> void:
-	if _enabled():
+	var ship := _ship()
+	if _enabled() and not at_berth(ship.state_machine.current_state if ship and ship.state_machine else null):
 		queue_body(planet)
+
+
+## Whether a ship in `state` is sitting in a port's berth (LandedState). A Gate is not a
+## berth: a transit can bring the ship out in view of something new.
+static func at_berth(state: Node) -> bool:
+	return state is LandedState
 
 
 ## Puts `planet` in line for a reveal (the dev panel's REPLAY REVEAL comes straight here).
@@ -178,6 +188,20 @@ static func framing(ship_pos: Vector2, body_pos: Vector2, radius: float, view: V
 	return {"center": box.get_center(), "zoom": clampf(fit, MIN_ZOOM, ship_zoom)}
 
 
+## Where the camera looks `p` of the way between `from` (at `from_zoom`) and `to` (at
+## `to_zoom`): as far along as the view has widened (zoom_between), so the pan never runs
+## ahead of the pull. The visible half-width is linear in 1/zoom, and so is this, which
+## keeps the ship (in view at both ends) in view the whole way. With no widening to speak
+## of, it slides along with `p`.
+static func center_between(from: Vector2, to: Vector2, from_zoom: float, to_zoom: float,
+		p: float) -> Vector2:
+	var span := 1.0 / to_zoom - 1.0 / from_zoom
+	if absf(span) < 1e-6:
+		return from.lerp(to, p)
+	var zoom := zoom_between(from_zoom, to_zoom, p)
+	return from.lerp(to, clampf((1.0 / zoom - 1.0 / from_zoom) / span, 0.0, 1.0))
+
+
 ## Partway between two zooms, `p` of the way along: in steps of ratio, not of distance, so
 ## the pull reads as steady all the way out rather than lurching at the start.
 static func zoom_between(from: float, to: float, p: float) -> float:
@@ -265,7 +289,7 @@ func _frame(ship: Ship) -> void:
 	var wide := framing(ship.global_position, _body.global_position, _body.radius,
 			get_viewport().get_visible_rect().size, from_zoom)
 	var p := pull(_t)
-	_camera.global_position = from.lerp(wide["center"], p)
+	_camera.global_position = center_between(from, wide["center"], from_zoom, wide["zoom"], p)
 	_camera.zoom = Vector2.ONE * zoom_between(from_zoom, wide["zoom"], p)
 
 
