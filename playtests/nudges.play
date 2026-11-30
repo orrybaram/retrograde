@@ -1,0 +1,66 @@
+# Two Act 1 nudges. The first Section a Mount's call finds goes on the star chart, and a
+# bottom-right cue, `> ON THE CHART  [M]`, holds until the chart is opened, after which it
+# never shows again (ChartCue, #224). The last piece of SR-7 going home lights the dock's
+# lamps and points the tracker at the dock, and docking there clears it (DockArm, #225).
+# Run: PLAYTEST_PORT=7861 tools/play.sh --headless playtests/nudges.play
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().call_group("boot_log", "forget")
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+wait 1.0
+assert not pt.node("chart_cue").is_showing() "nothing on the chart, no cue"
+
+# --- A Sweep at an empty Mount: its Section answers and goes on the chart ---
+eval pt.remember("m", pt.mount("solar_array"))
+eval pt.remember("station", pt.recall("m").get_parent())
+eval pt.warp_to(pt.recall("m").global_position + (pt.recall("m").global_position - pt.recall("station").global_position).normalized() * 150.0)
+eval ship.set("linear_velocity", pt.recall("station").linear_velocity)
+wait 0.5
+hold action 0.1
+wait_until gs.progress.holds("found_sections", "solar_array") 30
+wait 1.5
+assert pt.node("chart_cue").is_showing() "the cue is up"
+assert pt.node("chart_cue").text() == "> ON THE CHART  [M]" "naming the chart's key"
+wait 3.0
+assert pt.node("chart_cue").is_showing() "and it holds"
+screenshot nudges_0_chart_cue
+
+# --- Kept until the chart is opened ---
+eval pt.save_now()
+reload
+wait 1.5
+assert pt.node("chart_cue").is_showing() "still up after a reload"
+press m
+wait_until pt.visible_ui().has("LogUI") 2
+assert gs.progress.flagged("chart_opened") "opening the chart is recorded"
+assert not pt.node("chart_cue").is_showing() "the cue steps aside"
+press m
+wait 1.0
+assert not pt.node("chart_cue").is_showing() "and is gone"
+eval pt.save_now()
+reload
+wait 1.0
+assert not pt.node("chart_cue").is_showing() "for good"
+
+# --- The last piece home: the dock is tracked until the ship docks there ---
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+eval pt.warp_to(pt.node("space_stations").global_position + Vector2(0, 1500))
+eval ship.set("linear_velocity", Vector2(0, 0))
+eval get_node("/root/NavSystem").clear()
+eval pt.seat_sr7(true)
+wait_until pt.arm().is_lit() 6
+wait 0.2
+assert get_node("/root/NavSystem").get_target() != null "the dock is tracked"
+assert get_node("/root/NavSystem").get_target().get_label() == "DOCK" "labelled DOCK"
+wait 0.5
+screenshot nudges_1_dock_pointer
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 10
+wait 0.5
+assert get_node("/root/NavSystem").get_target() == null "docked, the pointer clears"
+screenshot nudges_2_docked

@@ -52,6 +52,7 @@ func enter() -> void:
 
 	locked_dockable = port
 	locked_offset_from_target = Vector2.ZERO  # Will be calculated on first frame
+	NavSystem.docked_at(port)  # the dock the tracker pointed at is reached
 	ship.drift_spin = 0.0  # docked is under control, whatever it was doing before
 
 	if instant:

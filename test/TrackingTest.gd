@@ -129,3 +129,12 @@ func test_a_body_stays_tracked_when_the_ship_reaches_it() -> void:
 	var body := auto_free(Node2D.new()) as Node2D
 	add_child(body)
 	assert_bool(NavSystem.waypoint_reached(NodeTrackingTarget.new(body, "ROOK"), Vector2.ZERO)).is_false()
+
+
+func test_docking_reaches_only_the_tracked_port() -> void:
+	var port: Node2D = auto_free(Node2D.new())
+	var other: Node2D = auto_free(Node2D.new())
+	assert_bool(NavSystem.docked_reaches(NodeTrackingTarget.new(port, "DOCK"), port)).is_true()
+	assert_bool(NavSystem.docked_reaches(NodeTrackingTarget.new(other, "DOCK"), port)).is_false()
+	assert_bool(NavSystem.docked_reaches(PointTrackingTarget.new(Vector2.ZERO), port)).is_false()
+	assert_bool(NavSystem.docked_reaches(null, port)).is_false()

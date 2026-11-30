@@ -555,6 +555,17 @@ func _progress_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_value_row(
+		"CHART OPENED",
+		"Whether the star chart has ever been opened. OFF, the bottom-right cue names its key once a Section is found (ChartCue): LEFT takes it back to replay the cue, RIGHT or ENTER marks it.",
+		func() -> String: return "ON" if gs.progress.flagged(Progress.CHART_OPENED) else "OFF",
+		func(direction: int) -> void:
+			if direction < 0:
+				gs.progress.clear(Progress.CHART_OPENED)
+			else:
+				gs.progress.flag(Progress.CHART_OPENED)
+	))
+
+	rows.append(_value_row(
 		"CELL",
 		"The Aux cell: arrows take or give back a tenth, ENTER refills it.",
 		func() -> String:
