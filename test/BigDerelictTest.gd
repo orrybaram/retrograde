@@ -103,6 +103,18 @@ func test_its_hull_is_on_the_scope_before_the_dish_pings() -> void:
 	assert_object(hull.get_minimap_node()).is_same(d)
 
 
+## On the scope it is the hull's own shape, where the derelict lies, not a round blob.
+func test_its_hull_echo_is_the_hull_shape() -> void:
+	var d := _derelict()
+	var outline := BigDerelictHullMinimapTarget.new(d).echo_outline()
+	assert_int(outline.size()).is_equal(BigDerelict.HULL.size())
+	var box := Rect2(outline[0], Vector2.ZERO)
+	for p in outline:
+		box = box.expand(p)
+	assert_float(maxf(box.size.x, box.size.y)).is_greater(1200.0)
+	assert_bool(Geometry2D.is_point_in_polygon(d.global_position, outline)).is_true()
+
+
 func test_its_hull_stays_on_the_scope_once_boarded() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	var d := _derelict()
