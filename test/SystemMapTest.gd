@@ -199,3 +199,64 @@ func test_sighting_a_planet_does_not_replay_its_charted_moon() -> void:
 	map._refresh_charted()
 	assert_float(map._body_reveal(rook, SystemMap.Reveal.MOON)).is_equal(1.0)
 	assert_float(map._body_reveal(veld, SystemMap.Reveal.PLANET)).is_less(1.0)
+
+
+## A moon's orbit waits for its planet: a sighted moon round a planet nobody has seen
+## would draw the planet's position in on the chart before the ship found it.
+func test_a_moons_orbit_waits_for_its_planet() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	_gs.progress.mark(Progress.SIGHTED_BODIES, rook.save_key())
+	assert_bool(SystemMap.is_charted(rook, sun, _gs)).is_true()
+	assert_bool(SystemMap.is_orbit_charted(rook, sun, _gs)).is_false()
+
+	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
+	assert_bool(SystemMap.is_orbit_charted(rook, sun, _gs)).is_true()
+
+
+## Powering a planet's Gate charts it, so its moons' orbits come with it.
+func test_a_powered_gate_charts_its_moons_orbits() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	_gs.progress.mark(Progress.POWERED_GATES, veld.save_key())
+	assert_bool(SystemMap.is_orbit_charted(rook, sun, _gs)).is_true()
+
+
+## A planet's own orbit round the Sun still comes with the planet: the Sun is no secret.
+func test_a_planets_orbit_comes_with_the_planet() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	assert_bool(SystemMap.is_orbit_charted(veld, sun, _gs)).is_false()
+	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
+	assert_bool(SystemMap.is_orbit_charted(veld, sun, _gs)).is_true()
+
+
+## A moon sighted before its planet: when the planet is sighted, the moon's orbit draws
+## itself in with the planet rather than popping on.
+func test_a_moons_orbit_draws_in_with_its_planet() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	var map := auto_free(SystemMap.new()) as SystemMap
+	add_child(map)
+	_gs.progress.mark(Progress.SIGHTED_BODIES, rook.save_key())
+	map._prime_charted()
+
+	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
+	map._refresh_charted()
+	assert_float(map._moon_orbit_reveal(rook)).is_less(1.0)
+
+
+## The first opening is fully zoomed in; after that the player's zoom is kept.
+func test_the_first_opening_is_fully_zoomed_in() -> void:
+	var map := auto_free(SystemMap.new()) as SystemMap
+	add_child(map)
+	map.open_map()
+	assert_float(map.zoom_level).is_equal(map.max_zoom_level)
+
+	map._zoom_to(4.0)
+	map.close_map()
+	map.open_map()
+	assert_float(map.zoom_level).is_equal(4.0)

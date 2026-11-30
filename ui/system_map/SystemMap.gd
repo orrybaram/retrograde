@@ -90,7 +90,6 @@ const REVEAL_SPAN := REVEAL_TIME + REVEAL_STAGGER * float(Reveal.GATE)
 @export var ship_size: float = 8.0  ## Ship indicator size
 
 @export_group("Zoom and Pan")
-@export var default_zoom_level: float = 25.0  ## Default zoom multiplier
 @export var min_zoom_level: float = 1.0  ## Minimum zoom level (1.0 fits the whole system)
 @export var max_zoom_level: float = 100.0  ## Maximum zoom level
 @export var zoom_speed: float = 1.5  ## Zoom multiplier per key press
@@ -103,7 +102,7 @@ var ship: Ship = null
 var base_scale_factor: float = 1.0  ## Original auto-calculated scale
 var scale_factor: float = 1.0  ## Current scale (base_scale_factor * zoom_level)
 var map_center: Vector2 = Vector2.ZERO  ## Chart-local center of the view
-var zoom_level: float = 0.0  ## Current zoom multiplier (0 until the first open; preserved after)
+var zoom_level: float = 0.0  ## Current zoom multiplier (0 until the first open, which takes max_zoom_level; preserved after)
 var pan_offset: Vector2 = Vector2.ZERO  ## Current pan offset from center
 var cursor_world: Vector2 = Vector2.ZERO  ## World position the mark sits on
 
@@ -252,9 +251,9 @@ func open_map() -> void:
 	if not ship:
 		ship = get_tree().get_first_node_in_group("ship") as Ship
 
-	# Initialize zoom level on first open, otherwise preserve it
+	# The first opening is fully zoomed in on the ship; after that the player's zoom is kept
 	if zoom_level == 0.0 or zoom_level < min_zoom_level:
-		zoom_level = default_zoom_level
+		zoom_level = max_zoom_level
 
 	# Calculate scale first (needed for centering calculation)
 	_refresh_charted()
@@ -550,6 +549,15 @@ static func is_charted(body: Planet, sun_body: Planet, gs: GameState) -> bool:
 		return false
 	return is_sighted(body, gs) or is_region_charted(body, sun_body, gs)
 
+## True when the chart draws the body's orbit. A moon's waits for its planet to be on the
+## chart too: drawn round a planet nobody has seen, it would give the planet away. A
+## station's orbit follows the same rule (its planet charted, _draw_child_orbits).
+static func is_orbit_charted(body: Planet, sun_body: Planet, gs: GameState) -> bool:
+	if not is_charted(body, sun_body, gs):
+		return false
+	var parent := body.parent_planet
+	return parent == null or parent == sun_body or is_charted(parent, sun_body, gs)
+
 func _charted(body: Planet) -> bool:
 	return is_charted(body, sun, _game_state_node())
 
@@ -635,6 +643,11 @@ func _body_reveal(body: Planet, stage: int) -> float:
 	if body == null:
 		return 1.0
 	return _reveal(_body_key(body), stage)
+
+## A moon's orbit draws itself in with whichever of the moon and its planet went on the
+## chart last.
+func _moon_orbit_reveal(moon: Planet) -> float:
+	return minf(_body_reveal(moon, Reveal.MOON), _body_reveal(moon.parent_planet, Reveal.MOON))
 
 ## Each piece of the region starts a beat after the one before it.
 static func _reveal_stage(elapsed: float, stage: int) -> float:
@@ -808,10 +821,10 @@ func _draw_child_orbits(c: Control, rect: Rect2) -> void:
 			continue
 		if not planet.parent_planet or planet.parent_planet == sun:
 			continue
-		# A moon's orbit comes with the moon: sighted, or its planet's Gate powered.
-		if not _charted(planet):
+		# A moon's orbit comes with the moon and its planet both on the chart.
+		if not is_orbit_charted(planet, sun, _game_state_node()):
 			continue
-		var reveal := _body_reveal(planet, Reveal.MOON)
+		var reveal := _moon_orbit_reveal(planet)
 		if reveal <= 0.0:
 			continue
 		var center := _map_pos(planet.parent_planet.global_position)
