@@ -119,15 +119,18 @@ func orbit_earned() -> bool:
 	var gs := _game_state()
 	return gs == null or on_chart(parent_planet, gs)
 
-## Whether `body` is on the chart, the rule SystemMap.is_charted draws by: sighted
-## (Sightings), or its region's Gate powered (a moon's region is its planet's).
+## Whether `body` is on the chart: sighted (Sightings), or its region's Gate powered.
+## The one copy of the rule: SystemMap.is_charted draws the big map by it too.
 static func on_chart(body: Planet, gs: GameState) -> bool:
 	if body == null or gs == null:
 		return false
 	if gs.progress.holds(Progress.SIGHTED_BODIES, body.save_key()):
 		return true
-	var region := body.parent_planet if body.is_moon() else body
-	return gs.progress.holds(Progress.POWERED_GATES, region.save_key())
+	return gs.progress.holds(Progress.POWERED_GATES, body.chart_region().save_key())
+
+## The planet whose Gate charts this Body: a moon belongs to its planet's region.
+func chart_region() -> Planet:
+	return parent_planet if is_moon() else self
 
 ## A sighting or a powered Gate can be what charts this moon's planet.
 func _on_progress_marked(kind: String, _key: String) -> void:

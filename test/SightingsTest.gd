@@ -67,7 +67,7 @@ func test_a_frame_sights_what_the_camera_shows() -> void:
 	sightings._process(0.0)
 	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()
 	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, far.save_key())).is_false()
-	assert_bool(SystemMap.is_charted(near, null, _gs)).is_true()
+	assert_bool(SystemMap.is_charted(near, _gs)).is_true()
 	# Inside the system, the Void stays off the chart
 	assert_bool(_gs.progress.flagged(Progress.VOID_CHARTED)).is_false()
 

@@ -527,39 +527,22 @@ func _game_state_node() -> GameState:
 		_game_state = get_tree().get_first_node_in_group("game_state") as GameState
 	return _game_state
 
-## The planet whose Gate charts a body: a moon belongs to its planet's region.
-static func region_planet(body: Planet, sun_body: Planet) -> Planet:
-	if body and body.parent_planet and body.parent_planet != sun_body:
-		return body.parent_planet
-	return body
-
-## True once a region's Gate is powered, which is what puts its orbits on the chart.
-static func is_region_charted(body: Planet, sun_body: Planet, gs: GameState) -> bool:
-	var root := region_planet(body, sun_body)
-	return root != null and gs != null and gs.progress.holds(Progress.POWERED_GATES, root.save_key())
-
-## True once any of the body's disc has been in the game camera's view (Sightings).
-static func is_sighted(body: Planet, gs: GameState) -> bool:
-	return body != null and gs != null and gs.progress.holds(Progress.SIGHTED_BODIES, body.save_key())
-
-## True when the chart draws the body itself, with its own orbit: it has been sighted, or
-## its region is Charted.
-static func is_charted(body: Planet, sun_body: Planet, gs: GameState) -> bool:
-	if body == null:
-		return false
-	return is_sighted(body, gs) or is_region_charted(body, sun_body, gs)
+## True when the chart draws the body itself, with its own orbit. The rule is
+## Planet.on_chart, kept there so a moon's orbit line in the world agrees with this chart.
+static func is_charted(body: Planet, gs: GameState) -> bool:
+	return Planet.on_chart(body, gs)
 
 ## True when the chart draws the body's orbit. A moon's waits for its planet to be on the
 ## chart too: drawn round a planet nobody has seen, it would give the planet away. A
 ## station's orbit follows the same rule (its planet charted, _draw_child_orbits).
 static func is_orbit_charted(body: Planet, sun_body: Planet, gs: GameState) -> bool:
-	if not is_charted(body, sun_body, gs):
+	if not is_charted(body, gs):
 		return false
 	var parent := body.parent_planet
-	return parent == null or parent == sun_body or is_charted(parent, sun_body, gs)
+	return parent == null or parent == sun_body or is_charted(parent, gs)
 
 func _charted(body: Planet) -> bool:
-	return is_charted(body, sun, _game_state_node())
+	return is_charted(body, _game_state_node())
 
 ## Whether the ship has been out in the Void, which puts it on the chart.
 func _void_charted() -> bool:
