@@ -69,8 +69,10 @@ func _init(tree: SceneTree, ship: Ship, spawner: ShipSpawner, gs: GameState, scr
 	_save = save if save.is_valid() else func(state: GameState, ship_: Ship) -> void: Save.save(state, ship_)
 
 
-## Bring a clone up as `launch` describes.
+## Bring a clone up as `launch` describes. A drone inside a derelict is brought out first
+## (InteriorHost.leave), so every launch starts from the world, thawed.
 func run(launch: Launch) -> void:
+	_tree.call_group("interior_host", "leave")
 	await launch.reset.call()
 	var polygon := _ship.ship_polygon if _ship else null
 	if polygon:
@@ -135,7 +137,9 @@ func new_game() -> Launch:
 ## save in between can drop them), the deep-space field, the day (which places every body), and only then are the
 ## planets announced; a physics frame settles them before the ship is placed. A ship saved
 ## with Freight clamped comes back in flight where it was, carrying it; otherwise it comes
-## home. It boots if the save's SR-7 is powered, which the ledger says before anything loads.
+## home. A save made with the drone inside a derelict (Save.load_aboard) comes back in flight
+## at rest outside its breach (BigDerelict.breach_park), never inside. It boots if the save's
+## SR-7 is powered, which the ledger says before anything loads.
 func resume(path := "") -> Launch:
 	var launch := Launch.new()
 	launch.boots = _gs != null and _gs.progress.resumed().flagged(Progress.CORE_STARTED)
@@ -160,10 +164,17 @@ func resume(path := "") -> Launch:
 		if not _spawner:
 			return
 		var clamped: Variant = held.clamped
+		var aboard := Save.load_aboard(path)
 		if clamped != null:
 			await _spawner.spawn_in_flight(Save.load_spawn_position(path), Save.load_spawn_rotation(path), Save.load_spawn_velocity(path))
 			if is_instance_valid(clamped):
 				_ship.carry(clamped, true)
+		elif aboard != "":
+			var at := Transform2D(Save.load_spawn_rotation(path), Save.load_spawn_position(path))
+			var d := BigDerelict.find_by_key(_tree, aboard)
+			if d:
+				at = d.breach_park()
+			await _spawner.spawn_in_flight(at.origin, at.get_rotation(), Vector2.ZERO)
 		else:
 			await _spawner.spawn_home(_gs, path)
 	return launch

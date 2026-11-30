@@ -42,6 +42,10 @@ const DAY_MARGIN := Vector2(16.0, 14.0)
 ## How the day reads (DayBeat.day_text, shared with the rest beat). DayBeat names no class.
 const DAY_BEAT := preload("res://ui/DayBeat.gd")
 var boot_log: BootLog = null
+## Inside a derelict (InteriorHost): the dashboard and the tracking arrow are put away, as
+## nothing on them means anything in there. The radio and the goal line stay.
+var aboard := false
+var _tracking: Control = null
 const DEFAULT_DASHBOARD_SCALE := 1.35
 ## How big the dashboard draws, scaled from its bottom-left corner so it stays tucked into
 ## the screen's. The dev panel adjusts it; not saved.
@@ -76,6 +80,7 @@ func _ready() -> void:
 	add_child(PlacardPanel.new())
 	var radio := RadioPanel.new()
 	var tracking := TrackingIndicator.new()
+	_tracking = tracking
 	boot_log = BootLog.new()
 	boot_log.dashboard = dashboard
 	tracking.blockers = [dashboard, radio, boot_log]
@@ -181,17 +186,24 @@ func _process(dt: float) -> void:
 ## skipped opening).
 func _cede_corner() -> void:
 	var held := boot_log != null and boot_log.holds_corner()
-	if held:
+	if held or aboard:
 		if _power_t >= 0.0:
 			_settle_pieces()
 		dashboard.visible = false
 	elif not dashboard.visible:
 		dashboard.visible = true
-		if boot_log.handed_over:
+		if boot_log and boot_log.handed_over:
 			boot_log.handed_over = false
 			_power_up()
 		else:
 			_settle_pieces()
+
+## Put the dashboard away while inside a derelict, and back on the way out (InteriorHost).
+func set_aboard(on: bool) -> void:
+	aboard = on
+	if _tracking:
+		_tracking.visible = not on
+	_cede_corner()
 
 ## Each piece in turn stutters on: it cuts in and out and tears sideways, catching more
 ## often as it warms, then flares as it holds.

@@ -1,0 +1,109 @@
+# Boarding the big derelict past Rook (#212): flying the ship into its open breach parks
+# the ship outside and loads the interior with the drone, the world outside frozen (the
+# day, the planets, the ship, the cell all hold). The drone flies ship-style, bumps walls
+# softly, and pings - rings shaped by the interior's walls. Flying it back into the breach
+# hands the ship back, at rest just outside, the world thawed. A save made inside reloads
+# outside at the breach, boarded still marked.
+# Run: PLAYTEST_PORT=7795 tools/play.sh playtests/derelict_board.play   (.playtest/derelict_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+hold action 0.1
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press down
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.4
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- The breach is open once the core runs; fly into it --------------------------------
+wait_until pt.big_derelict().is_breach_armed() 2
+assert not pt.big_derelict().is_boarded() "not boarded yet"
+eval pt.park_at_derelict(120.0)
+wait 0.3
+screenshot derelict_0_breach
+hold thrust 1.2
+wait_until pt.in_interior() 6
+assert pt.in_interior() "flying into the breach boards"
+assert pt.state_name() == "BoardedState" "the ship waits outside, parked"
+assert pt.big_derelict().is_boarded() "the boarding is marked"
+assert pt.drone() != null and pt.drone().camera.is_current() "the drone is inside, and the camera is on it"
+assert not ship.visible "the ship is out of sight"
+assert ship.global_position.distance_to(pt.big_derelict().breach_park().origin) < 1.0 "parked at the breach"
+assert not pt.node("hud").dashboard.visible "the dashboard is put away"
+assert get_tree().get_first_node_in_group("indicator_manager").prompt_text() == "" "and the world's prompts"
+
+# --- The world outside holds still ------------------------------------------------------
+eval pt.remember("day", get_node("/root/Calendar").day)
+eval pt.remember("rook", pt.planet("Rook").global_position)
+eval pt.remember("ship_at", ship.global_position)
+eval pt.remember("cell", gs.cell.left)
+eval pt.remember("rook_mode", pt.planet("Rook").can_process())
+assert not pt.planet("Rook").can_process() "the system is frozen"
+assert not pt.planet("Rook").is_visible_in_tree() "and hidden"
+wait 0.5
+screenshot derelict_1_inside
+
+# --- The drone flies and pings ----------------------------------------------------------
+eval pt.remember("drone_start", pt.drone().position)
+hold thrust 1.0
+assert pt.drone().position.x > pt.recall("drone_start").x + 40.0 "thrust flies the drone along the corridor"
+assert pt.drone().velocity.length() <= 150.1 "never past its top speed"
+assert pt.interior().is_exit_armed() "far enough from the start for the breach to let it out"
+hold reverse_thrust 1.0
+assert pt.drone().velocity.length() < 5.0 "reverse brakes it to a stop"
+hold action 0.1
+wait 0.25
+assert pt.drone().sonar.ring_count() == 1 "a tap sends a ring"
+screenshot derelict_2_ring
+wait 0.6
+screenshot derelict_3_ring_walls
+wait 0.3
+assert pt.drone().sonar.ring_count() == 0 "the ring dies out"
+# Into the corridor's wall: a soft knock, no harm
+hold turn_left 0.45
+hold thrust 0.8
+wait_until pt.drone().knocks > 0 3
+assert pt.drone().knocks > 0 "the drone knocks into the wall"
+assert pt.in_interior() "and is still inside, unharmed"
+
+# Still frozen outside after all that
+assert get_node("/root/Calendar").day == pt.recall("day") "no day passed"
+assert pt.planet("Rook").global_position == pt.recall("rook") "Rook hasn't moved"
+assert ship.global_position == pt.recall("ship_at") "the ship hasn't moved"
+assert gs.cell.left == pt.recall("cell") "the cell hasn't drained"
+
+# --- Out the breach ---------------------------------------------------------------------
+eval pt.place_drone(Vector2i(5, 6), 180.0)
+hold thrust 1.0
+wait_until not pt.in_interior() 4
+assert not pt.in_interior() "flying back into the breach leaves"
+wait 0.2
+assert pt.state_name() == "FlyingState" "the ship is flying again"
+assert ship.visible "and in sight"
+assert ship.camera.is_current() "the camera is back on the ship"
+assert ship.global_position.distance_to(pt.big_derelict().breach_park().origin) < 4.0 "parked by the breach"
+assert ship.linear_velocity.length() < 1.0 "at rest, the drone's thrust still held not reaching the ship"
+assert ship.global_transform.x.dot(pt.big_derelict().breach_outward()) > 0.99 "nose pointed out"
+assert pt.planet("Rook").can_process() and pt.planet("Rook").is_visible_in_tree() "the world is back"
+assert pt.planet("Rook").global_position == pt.recall("rook") "where it was"
+assert pt.node("hud").dashboard.visible "the dashboard is back"
+screenshot derelict_4_out
+
+# --- Saved inside, loaded outside -------------------------------------------------------
+eval pt.board_derelict()
+wait 0.3
+assert pt.in_interior() "boarded again"
+eval pt.save_now()
+reload
+assert not pt.in_interior() "a load never starts inside"
+assert pt.state_name() == "FlyingState" "it comes back flying"
+assert ship.global_position.distance_to(pt.big_derelict().breach_park().origin) < 4.0 "outside the breach"
+assert ship.linear_velocity.length() < 1.0 "at rest"
+assert pt.big_derelict().is_boarded() "still boarded"
+assert pt.planet("Rook").can_process() and pt.planet("Rook").is_visible_in_tree() "with the world running"
+quit

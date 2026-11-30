@@ -25,6 +25,11 @@ class_name SonarSurface
 ## never enters - the cut edges round a Mount's gap. It has no inside, so it blocks nothing.
 ## One-sided lines are faces: a ring only touches them from the side they face. A closed
 ## outline faces outward the same way, so a ring bending round a solid never lights its back.
+##
+## A surface belongs to a realm: its nearest ancestor in REALM_GROUP (a derelict's interior,
+## Interior), or none for the open world. A ring only meets surfaces of its own pulse's
+## realm (SonarPulse.active_surfaces), so walls inside never shape a ring outside, and the
+## world's hulls and planets never shape one inside, whatever the coordinates.
 
 ## A ring reached outline sample `sample_index` (global_samples) with `amplitude` (0..1),
 ## sent from `origin`; `ring` tells one ring from the next. Reactive materials only, once per
@@ -32,6 +37,9 @@ class_name SonarSurface
 signal touched(sample_index: int, amplitude: float, origin: Vector2, ring: int)
 
 const GROUP := &"sonar_surfaces"
+## A closed space with its own rings: a node in this group, and everything under it, is a
+## realm of its own (realm_of).
+const REALM_GROUP := &"sonar_realms"
 ## Spacing of a reactive outline's samples, px.
 const SAMPLE := 5.0
 
@@ -74,6 +82,9 @@ var _next := PackedInt32Array()
 ## The way each sample faces, outward (empty: every side is touched - two-sided lines).
 var _facing := PackedVector2Array()
 var _one_sided := false
+## The realm (realm_of), found on first use after entering the tree.
+var _realm: Node = null
+var _realm_known := false
 
 ## A surface of `mat` (a preset if null) on `collision`, added under `parent`.
 static func attach(parent: Node, collision: Node2D, mat_preset := Preset.PLATE, mat: SonarMaterial = null) -> SonarSurface:
@@ -87,7 +98,10 @@ static func attach(parent: Node, collision: Node2D, mat_preset := Preset.PLATE, 
 
 func _notification(what: int) -> void:
 	match what:
-		NOTIFICATION_ENTER_TREE, NOTIFICATION_VISIBILITY_CHANGED:
+		NOTIFICATION_ENTER_TREE:
+			_realm_known = false
+			_sync_group()
+		NOTIFICATION_VISIBILITY_CHANGED:
 			_sync_group()
 		NOTIFICATION_EXIT_TREE:
 			if is_in_group(GROUP):
@@ -99,6 +113,23 @@ func _sync_group() -> void:
 		add_to_group(GROUP)
 	elif not on and is_in_group(GROUP):
 		remove_from_group(GROUP)
+
+## The realm this surface is in (realm_of): null in the open world.
+func realm() -> Node:
+	if not _realm_known:
+		_realm = realm_of(self)
+		_realm_known = is_inside_tree()
+	return _realm
+
+## The nearest of `node` and its ancestors that is a realm (REALM_GROUP), or null: the open
+## world.
+static func realm_of(node: Node) -> Node:
+	var n := node
+	while n != null:
+		if n.is_in_group(REALM_GROUP):
+			return n
+		n = n.get_parent()
+	return null
 
 func get_sonar_material() -> SonarMaterial:
 	if sonar_material:

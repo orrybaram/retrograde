@@ -1156,6 +1156,117 @@ func component_count(id: String) -> int:
 func hauler() -> HaulerWreck:
 	return HaulerWreck.find(get_tree())
 
+## The big derelict out past Rook that answers SR-7's dish (BigDerelict).
+func big_derelict() -> BigDerelict:
+	return BigDerelict.find(get_tree())
+
+## The same: `pt.derelict()`. (A small drifting DerelictShip is `abandoned_ship()`.)
+func derelict() -> BigDerelict:
+	return big_derelict()
+
+## Park the ship `dist` px off the big derelict's breach, still, nose pointed into it.
+func park_at_derelict(dist := 160.0) -> void:
+	var d := big_derelict()
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if not d or not ship:
+		return
+	var out := d.breach_outward()
+	var pos := d.breach_position() + out * dist
+	var rot := (-out).angle()
+	var rid := ship.get_rid()
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rot, pos))
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
+	ship.global_position = pos
+	ship.rotation = rot
+
+## The InteriorHost (boarding derelicts), or null.
+func interior_host() -> InteriorHost:
+	return get_tree().get_first_node_in_group(InteriorHost.GROUP) as InteriorHost
+
+## Warp to the big derelict's breach and board it at once (InteriorHost.board): the ship
+## parked outside, the world frozen, the drone inside. Returns whether it boarded.
+func board_derelict() -> bool:
+	var host := interior_host()
+	var d := big_derelict()
+	if host == null or d == null:
+		return false
+	park_at_derelict(40.0)
+	return host.board(d)
+
+## Whether the drone is inside a derelict.
+func in_interior() -> bool:
+	var host := interior_host()
+	return host != null and host.is_inside()
+
+## The drone, while inside a derelict; null otherwise.
+func drone() -> Drone:
+	var host := interior_host()
+	return host.drone() if host else null
+
+## The interior the drone is in, or null.
+func interior() -> Interior:
+	var host := interior_host()
+	return host.interior if host else null
+
+## Out of the derelict, as flying the drone into the breach does.
+func leave_interior() -> void:
+	var host := interior_host()
+	if host:
+		host.leave()
+
+## Put the drone at `cell` of the interior (centre), at rest, turned to `turn_deg`.
+func place_drone(cell: Vector2i, turn_deg := 0.0) -> void:
+	var inside := interior()
+	if inside == null or inside.drone == null:
+		return
+	inside.drone.position = inside.cell_center(cell)
+	inside.drone.velocity = Vector2.ZERO
+	inside.drone.rotation = deg_to_rad(turn_deg)
+
+## Put the drone at `cell` of the interior (centre), at rest, turned to `turn_deg`: the same
+## as place_drone.
+func drone_to(cell: Vector2i, turn_deg := 0.0) -> void:
+	place_drone(cell, turn_deg)
+
+## Whether door `n` of the interior the drone is in is open (slid up and passable).
+func door_open(n: int) -> bool:
+	var inside := interior()
+	return inside != null and inside.is_door_open(n)
+
+## Whether door `n`'s lock has heard a ring (its door opens GrateLock.OPEN_DELAY later).
+func lock_heard(n: int) -> bool:
+	var inside := interior()
+	var l := inside.lock(n) if inside else null
+	return l != null and l.is_heard()
+
+## The cell of door `n`'s lock in the interior the drone is in (Vector2i(-1, -1) if none).
+func lock_cell(n: int) -> Vector2i:
+	var inside := interior()
+	if inside == null or n < 1 or n > Interior.LOCKS.length():
+		return Vector2i(-1, -1)
+	var cells := inside.cells_of(Interior.LOCKS[n - 1])
+	return cells[0] if not cells.is_empty() else Vector2i(-1, -1)
+
+## The console's cell in the interior the drone is in (Vector2i(-1, -1) if none).
+func console_cell() -> Vector2i:
+	var inside := interior()
+	var cells := inside.cells_of(Interior.CONSOLE) if inside else ([] as Array[Vector2i])
+	return cells[0] if not cells.is_empty() else Vector2i(-1, -1)
+
+## The derelict's computer (DerelictTerminal), open or not.
+func derelict_terminal() -> DerelictTerminal:
+	return get_tree().get_first_node_in_group("derelict_terminal") as DerelictTerminal
+
+## The goal the ladder gives right now (Objectives.current), as its text: what the goal
+## line would say.
+func goal() -> String:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if gs == null:
+		return ""
+	return Objectives.current(gs.progress, gs.cradled, gs.stores,
+			Objectives.next_gate(get_tree().get_nodes_in_group("gates")))["text"]
+
 ## How many answers (SonarEcho) are on `f` right now, and how many of those are broken.
 func answers(f: Freight) -> int:
 	return f._visual.get_children().filter(func(c): return c is SonarEcho).size()

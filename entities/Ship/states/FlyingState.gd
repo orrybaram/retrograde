@@ -26,6 +26,9 @@ var _ground_grace := 0.0
 ## `action` must be seen up once in this state before a press counts, so the press that
 ## brought the ship here (a release, a clamp) is never read twice.
 var _action_armed := false
+## The stick is not read until every flight key is up (hold_stick_until_released): keys
+## still held from flying the drone don't throw the ship about the moment it is back.
+var _stick_held_over := false
 ## The piece marked in reach of the clamp (_update_reach), if any.
 var _reach: Freight = null
 
@@ -50,8 +53,10 @@ func physics_process(delta: float) -> void:
 		return
 	_ground_grace = maxf(_ground_grace - delta, 0.0)
 
+	if _stick_held_over and not _any_flight_key():
+		_stick_held_over = false
 	# Don't process ship input if any blocking UI is open
-	if _is_ui_blocking_input():
+	if _stick_held_over or _is_ui_blocking_input():
 		ship.want_turn_left = false
 		ship.want_turn_right = false
 		ship.want_strafe_left = false
@@ -80,6 +85,20 @@ func physics_process(delta: float) -> void:
 		_action_armed = true
 	_update_action()
 	_update_reach()
+
+## Leave the stick alone until every flight key has come up once (the drone's keys, on the
+## way back out of a derelict: InteriorHost.leave).
+func hold_stick_until_released() -> void:
+	_stick_held_over = true
+
+const FLIGHT_KEYS: Array[StringName] = [&"thrust", &"reverse_thrust", &"turn_left", &"turn_right",
+	&"strafe_left", &"strafe_right", &"boost"]
+
+static func _any_flight_key() -> bool:
+	for key in FLIGHT_KEYS:
+		if Input.is_action_pressed(key):
+			return true
+	return false
 
 ## Sample the flight keys into `ship`'s wants.
 static func read_stick(ship: Ship) -> void:
@@ -657,7 +676,11 @@ func _attempt_dock() -> void:
 func _is_ui_blocking_input() -> bool:
 	if not ship or not is_instance_valid(ship):
 		return false
-	var tree = ship.get_tree()
+	return ui_blocks_input(ship.get_tree())
+
+## Whether a menu over the game (the chart, a dock dialogue, the start or pause menu, the
+## Log, a derelict's computer) has the flight keys. The drone inside a derelict asks the same (Drone).
+static func ui_blocks_input(tree: SceneTree) -> bool:
 	if not tree:
 		return false
 
@@ -684,6 +707,12 @@ func _is_ui_blocking_input() -> bool:
 	# Check the Log
 	var log_ui = tree.get_first_node_in_group("log_ui") as LogUI
 	if log_ui and log_ui.visible:
+		return true
+
+	# A derelict's computer (DerelictTerminal), reached as a CanvasItem: the drone asks this,
+	# and the terminal must not be named back through a class_name chain to here
+	var derelict_terminal := tree.get_first_node_in_group("derelict_terminal") as CanvasItem
+	if derelict_terminal and derelict_terminal.visible:
 		return true
 
 	return false

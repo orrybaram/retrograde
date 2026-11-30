@@ -46,7 +46,7 @@ expression = &"neutral"
 
 [sub_resource type="Resource" id="line_9"]
 script = ExtResource("2_line")
-text = "And... the dish is back up. Something down on Veld keeps answering it."
+text = "And... the dish is back up. Something big out past Rook keeps answering it."
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_10"]

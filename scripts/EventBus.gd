@@ -88,6 +88,10 @@ signal sky_event_began(event: int, day: int)
 ## Alignment, the Opposition). Emitted after day_started, once per event that day. A load
 ## or a new game restores the day without it, so day 1's Grand Alignment is silent.
 
+signal progress_marked(kind: String, key: String)
+## A new fact went into a Progress ledger (Progress.mark): `kind` is one of Progress.KINDS.
+## Only a fact marked for the first time; a load restores the ledger without it.
+
 signal cell_level_changed(level: int)
 ## The Aux cell stepped to Cell.Level `level` in flight (LOW, RESERVE) or back on a refill
 ## (GameState). The radio warns on the way down. A load says nothing.

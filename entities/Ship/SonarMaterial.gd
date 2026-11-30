@@ -26,12 +26,32 @@ static var PLATE := make(INF, 1.0, true)
 static var ROCK := make(3.0, 0.8, true)
 ## A Body's ground: solid.
 static var PLANET := make(INF, 1.0, true)
+## A derelict's inner walls (Interior): solid plate that glows where a ring touches it
+## (SonarGlow), since inside the dark that is all the drone sees of them. No reflected arcs:
+## in a corridor they would cross the walls opposite.
+static var BULKHEAD := make(INF, 1.0, false, true)
 
-static func make(density_value: float, speed_value: float, echoes: bool) -> SonarMaterial:
+## A grate in a derelict's wall (Interior): a ring goes through, but every px of it costs
+## GRATE_DENSITY more of the ring's reach (5.5 px of reach per px crossed in all). From the
+## prototype's rule (a grate tile takes 0.3 of a ring's amplitude, divided by its strength, and
+## a lock needs 0.3 left after the fade over the last 30 % of reach): a tile taking 0.3 of a
+## tap's reach is 3.5, and the hearing margin on top makes it 4.5. So a tap gets through one
+## tile (Interior.TILE) from the corridor in front of it and dies in three; through three, a
+## ring of strength 1.3 to 1.5 (by how far back in the corridor) gets there. Nothing spreads
+## sideways inside it (SonarRing._diffuse). Solid to the drone (its body is on the interior
+## layer); no reflected arcs; it glows where a ring crosses it (Interior: in mustard). A grate
+## takes reach, not amplitude: what gets through is heard (SonarRing.FIND) wherever it reaches.
+const GRATE_DENSITY := 4.5
+static var GRATE := make(GRATE_DENSITY, 1.0, false, true)
+## A lock behind a grate (GrateLock): solid, and it shows where a ring touched it.
+static var LOCK := make(INF, 1.0, false, true)
+
+static func make(density_value: float, speed_value: float, echoes: bool, reacts := false) -> SonarMaterial:
 	var m := SonarMaterial.new()
 	m.density = density_value
 	m.speed = speed_value
 	m.echo = echoes
+	m.reactive = reacts
 	return m
 
 func is_solid() -> bool:

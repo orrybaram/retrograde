@@ -150,6 +150,24 @@ func test_every_kind_round_trips_through_the_store() -> void:
 		assert_array(Array(resumed.list(kind))).contains_exactly(["key_" + kind])
 
 
+## The derelict's kinds are kept like any other.
+func test_the_derelict_kinds_are_listed() -> void:
+	for kind in [Progress.BOARDED_DERELICTS, Progress.OPENED_DOORS, Progress.READ_COMPUTERS]:
+		assert_bool(kind in Progress.KINDS).is_true()
+
+
+## A new fact is announced once, as it is marked; marking it again says nothing.
+func test_a_new_fact_is_announced() -> void:
+	var heard: Array = []
+	var on_marked := func(kind: String, key: String) -> void: heard.append([kind, key])
+	EventBus.progress_marked.connect(on_marked)
+	var ledger := Progress.new()
+	ledger.mark(Progress.READ_COMPUTERS, "derelict_01")
+	ledger.mark(Progress.READ_COMPUTERS, "derelict_01")
+	EventBus.progress_marked.disconnect(on_marked)
+	assert_array(heard).contains_exactly([[Progress.READ_COMPUTERS, "derelict_01"]])
+
+
 # --- The save file (FileStore) -----------------------------------------------
 
 const SAVE_FILE := "user://progress_test_save.cfg"

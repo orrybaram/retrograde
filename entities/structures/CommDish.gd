@@ -100,7 +100,7 @@ func ping() -> void:
 	EventBus.sonar_pulsed.emit(global_position)
 	_reach_dish_listeners()
 
-## Whatever listens for the dish itself (HaulerWreck) hears it this long after it leaves,
+## Whatever listens for the dish itself (BigDerelict) hears it this long after it leaves,
 ## however far off: an answer from across the system, back while the ring is still going
 ## out and before UNIT-7 comes on the comms (StationPower.PING_WATCH).
 func _reach_dish_listeners() -> void:

@@ -44,6 +44,16 @@ const READ_READOUTS := "swept_readouts"
 ## on the minimap (SectionMinimapTarget) and has its line in the ship's log.
 const FOUND_SECTIONS := "found_sections"
 
+## Big derelicts the ship has boarded through their breach, keyed by BigDerelict.key. A
+## boarded derelict stops pinging on the minimap.
+const BOARDED_DERELICTS := "boarded_derelicts"
+## Doors inside a derelict that have been opened, keyed by the door's id. An open door
+## stays open.
+const OPENED_DOORS := "opened_doors"
+## Derelict computers whose logs have been read, keyed by BigDerelict.computer_key(). The
+## first one's NAV LOG names the hauler down on Veld (HaulerWreck.heard).
+const READ_COMPUTERS := "read_computers"
+
 ## Search areas the scope has closed, keyed by MinimapTarget.search_key(): the first time
 ## the thing was in scope range it was placed, and its `? ? ?` area leaves the chart for good.
 const PINPOINTED := "pinpointed"
@@ -58,6 +68,7 @@ const VOID_CHARTED := "void_charted"
 const KINDS: Array[String] = [
 	VISITED_BODIES, IDENTIFIED_GATES, IDENTIFIED_WRECKS, MET_AUTOMATONS, POWERED_GATES,
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
+	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED,
 ]
 
@@ -89,13 +100,15 @@ func resumed() -> Progress:
 
 
 ## Marks `key` as holding for `kind` and writes the kind through to the Store. Returns
-## true when this call is what marked it; a fact already held is left as it is.
+## true when this call is what marked it; a fact already held is left as it is. A new fact
+## is announced (EventBus.progress_marked).
 func mark(kind: String, key: String) -> bool:
 	var facts: Dictionary = _facts[kind]
 	if key == "" or facts.has(key):
 		return false
 	facts[key] = true
 	_store.write(kind, list(kind))
+	EventBus.progress_marked.emit(kind, key)
 	return true
 
 
