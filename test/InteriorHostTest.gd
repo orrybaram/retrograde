@@ -251,3 +251,31 @@ func test_a_jump_during_the_fade_in_cancels_it() -> void:
 	await await_millis(int(InteriorHost.FADE_OUT * 1000.0) + 120)
 	assert_bool(_host.is_inside()).override_failure_message("the cut never comes").is_false()
 	assert_bool(_ship.get_collision_exceptions().has(_derelict)).override_failure_message("solid again").is_false()
+
+
+# --- The dev panel's DERELICT (RESET) (#244) ---------------------------------------------
+
+func test_the_dev_reset_puts_the_derelict_back_and_parks_off_the_breach() -> void:
+	_host.board(_derelict)
+	_gs.progress.mark(Progress.OPENED_DOORS, "derelict_01/door_1")
+	_gs.progress.mark(Progress.OPENED_DOORS, "derelict_01/door_2")
+	_gs.progress.mark(Progress.OPENED_DOORS, "elsewhere/door_1")
+	_gs.progress.mark(Progress.READ_COMPUTERS, BigDerelict.FIRST)
+	Playtest.reset_derelict()
+	await await_idle_frame()
+	assert_bool(_host.is_inside()).override_failure_message("out of it first").is_false()
+	assert_bool(_derelict.is_boarded()).is_false()
+	assert_bool(_derelict.is_computer_read()).is_false()
+	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "derelict_01/door_1")).is_false()
+	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "derelict_01/door_2")).is_false()
+	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "elsewhere/door_1")).override_failure_message("only this derelict's doors").is_true()
+	assert_bool(_derelict.is_breach_armed()).is_true()
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("FlyingState")
+	var out := _derelict.breach_outward()
+	assert_float((_ship.global_position - _derelict.breach_position()).normalized().dot(out)).is_greater(0.999)
+	assert_float(_ship.global_transform.x.dot(-out)).override_failure_message("nose in").is_greater(0.999)
+	assert_vector(_ship.linear_velocity).is_equal(Vector2.ZERO)
+	# Boarded again, the doors are shut
+	_host.board(_derelict)
+	assert_bool(_host.interior.is_door_open(1)).is_false()
+	assert_bool(_host.interior.is_door_open(2)).is_false()

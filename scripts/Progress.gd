@@ -140,6 +140,17 @@ func flagged(kind: String) -> bool:
 	return holds(kind, kind)
 
 
+## Takes one fact back (`key` of `kind`) and writes the kind through. Returns whether it was
+## held. Like clear, only for the dev panel (resetting the derelict): play never calls it.
+func unmark(kind: String, key: String) -> bool:
+	var facts: Dictionary = _facts[kind]
+	if not facts.has(key):
+		return false
+	facts.erase(key)
+	_store.write(kind, list(kind))
+	return true
+
+
 ## Takes every fact of `kind` back and writes the empty kind through. The one way
 ## backwards, and only for the dev panel (unmapping the chart): play never calls it.
 func clear(kind: String) -> void:
