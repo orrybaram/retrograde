@@ -536,9 +536,9 @@ static func _arrival_radius(body: Node2D) -> float:
 
 # --- Charted regions ---------------------------------------------------------
 
-## The chart starts black and fills in two ways. By sight: a body any of whose disc has
-## been in the game camera's view (Sightings, Progress.SIGHTED_BODIES) is on the chart with
-## its own orbit. And from the Titan, one region at a time: powering a planet's Gate charts
+## The chart starts black and fills in two ways. By reaching it: a body whose outer
+## gravity ring the ship has been inside (Sightings, Progress.SIGHTED_BODIES) is on the
+## chart with its own orbit. And from the Titan, one region at a time: powering a planet's Gate charts
 ## that planet, its orbit, its moons and their orbits, its station and the Gate itself.
 ##
 ## SR-7, the home station, is always drawn, so the player can find the way back; the orbit

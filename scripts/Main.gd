@@ -64,7 +64,7 @@ func _ready() -> void:
 		gs.progress = Progress.new(Progress.FileStore.new(Playtest.save_path()))
 	RobotRadio.save_path = Playtest.save_path()
 	_build_fade_overlay()
-	# The chart fills in by sight
+	# The chart fills in as the ship reaches each body's gravity ring
 	var sightings := Sightings.new()
 	sightings.name = "Sightings"
 	add_child(sightings)

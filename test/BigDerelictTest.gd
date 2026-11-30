@@ -159,3 +159,18 @@ func test_the_breach_is_inert_until_armed() -> void:
 	var surface := d.get_node("SonarSurface") as SonarSurface
 	surface.refresh()
 	assert_bool(surface.contains(d.breach_position())).is_false()
+
+
+## Once it has been seen it is a landmark: on the chart for good, boarded and read or not.
+func test_located_it_stays_on_the_chart_for_good() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var d := _derelict()
+	d.on_dish_ping()
+	var t := BigDerelictMinimapTarget.new(d)
+	_gs.progress.mark(Progress.PINPOINTED, t.search_key())
+	_gs.progress.mark(Progress.BOARDED_DERELICTS, d.key)
+	_gs.progress.mark(Progress.READ_COMPUTERS, d.computer_key())
+	assert_bool(t.is_minimap_visible()).override_failure_message("no ping once boarded").is_false()
+	var marks := Minimap.located_of([t] as Array[MinimapTarget], _gs.progress)
+	assert_int(marks.size()).is_equal(1)
+	assert_str(marks[0]["label"]).is_equal("DERELICT")
