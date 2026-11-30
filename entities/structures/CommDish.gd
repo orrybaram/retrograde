@@ -7,6 +7,11 @@ class_name CommDish
 ## down, swaying a little. Power back, it swings slowly up and finds the Sun again, and
 ## once it is on the Sun it sends out one great ping - SR-7 is back on the air. From then on, with
 ## the power on, a Sweep that reaches the dish is answered with the same great ping.
+##
+## Its parts are drawn at their own size and the node is scaled up in the station scene (a
+## big dish, to read at flying range); its post is longer than the feed horn reaches so the
+## whole dish swings clear of the keel. The ping and a Sweep's touch are at its hinge, so the scale
+## moves neither.
 
 signal settled  ## Power back, and it has found the Sun.
 

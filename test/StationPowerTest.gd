@@ -367,3 +367,34 @@ func _nearest(w: PackedVector2Array, spot: Vector2) -> int:
 		if w[i].distance_to(spot) < w[best].distance_to(spot):
 			best = i
 	return best
+
+
+## #227: SR-7's dish is big enough to read at flying range, and its post is long enough that
+## the bowl swings round on it, whichever way the Sun is, without its back cutting into the keel.
+func test_the_dish_is_big_and_hangs_clear_of_the_keel() -> void:
+	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
+	var keel := station.get_node("Visuals/KeelLower") as Polygon2D
+	var dish := station.get_node("Visuals/KeelLower/CommDish") as CommDish
+	var bowl := dish.get_node("D1") as Polygon2D
+	var span := 0.0
+	for p in bowl.polygon:
+		span = maxf(span, absf(p.y) * 2.0 * dish.scale.y)
+	# Every part swings round the hinge: the feed arm and horn reach furthest
+	var reach := 0.0
+	for part in dish.get_children():
+		var pts := PackedVector2Array()
+		if part is Polygon2D:
+			pts = (part as Polygon2D).polygon
+		elif part is Line2D:
+			pts = (part as Line2D).points
+		for p in pts:
+			reach = maxf(reach, (p * dish.scale).length())
+	assert_float(reach).is_greater(50.0)
+	assert_float(span).override_failure_message("bowl only %.0f px across" % span).is_greater_equal(64.0)
+	var keel_bottom := -INF
+	for p in keel.polygon:
+		keel_bottom = maxf(keel_bottom, p.y)
+	assert_float(dish.position.y - keel_bottom).is_greater(reach)
+	# The post runs from the keel to the dish's hinge
+	var post := station.get_node("Visuals/KeelLower/D10") as Line2D
+	assert_vector(post.points[post.points.size() - 1]).is_equal_approx(dish.position, Vector2(0.5, 0.5))
