@@ -68,8 +68,13 @@ static func hitstop_catch_up(velocity: Vector2, real_dt: float) -> Vector2:
 		return Vector2.ZERO
 	return velocity * real_dt * (_hitstop_restore - Engine.time_scale)
 
-## Briefly slow the whole game. Overlapping calls extend rather than stack.
+## Briefly slow the whole game. Overlapping calls extend rather than stack. Not under a
+## discovery reveal: time is already all but stopped, and the reveal owns the scale.
 static func hitstop(tree: SceneTree, seconds: float) -> void:
+	# Reached untyped through its group: naming DiscoveryReveal here would close a class cycle
+	var reveal = tree.get_first_node_in_group("discovery_reveal")
+	if reveal != null and reveal.is_revealing():
+		return
 	if _hitstop_restore < 0.0:
 		_hitstop_restore = Engine.time_scale
 	Engine.time_scale = _hitstop_restore * HITSTOP_TIME_SCALE

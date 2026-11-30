@@ -8,8 +8,9 @@ class_name DiscoveryReveal
 ## Sightings says what is new (`body_sighted`); Main wires the two together. A sighting
 ## waits in the queue until the ship is out flying with its own camera (not docked, not in
 ## a menu, not under the diagnostic or a wake's fade), then plays; two at once play one
-## after the other. The pilot keeps the stick the whole time: the ship flies on under the
-## wide view. While a reveal runs Sightings looks away, so whatever the wide view takes in
+## after the other. Time all but stops while it plays (`time_scale`): the pilot keeps the
+## stick, but at SLOW_SCALE nothing gets far, so a ship coasting at a planet isn't flown into
+## it while the camera is away. The reveal itself runs on real time. While a reveal runs Sightings looks away, so whatever the wide view takes in
 ## is left for the ship to find (and reveal) for itself.
 ##
 ## The camera is its own Camera2D, made current for the reveal and handed back after, so
@@ -42,6 +43,12 @@ const TYPE_RATE := 40.0
 ## The card fades over this long, starting as the camera turns for home.
 const FADE_TIME := 0.5
 
+## Game time while the reveal plays, as a fraction of real time: the world barely moves.
+const SLOW_SCALE := 0.01
+## Time slows down to SLOW_SCALE over this long at the start, and comes back up over the
+## RETURN_TIME settle at the end.
+const SLOW_IN_TIME := 0.4
+
 ## The framing's room around the body and the ship: 1.0 is edge to edge.
 const FRAME_MARGIN := 1.4
 ## How far out the camera may go, whatever the body: the Sun is 18 000 across.
@@ -59,6 +66,8 @@ var _camera: Camera2D = null
 var _rng := RandomNumberGenerator.new()
 var _glyph_seed := 0
 var _glyph_roll := -1
+## Engine.time_scale from before the reveal took it over (-1 when it hasn't).
+var _base_time_scale := -1.0
 
 
 func _ready() -> void:
@@ -131,6 +140,18 @@ static func pull(t: float) -> float:
 	if t < PULL_TIME + HOLD_TIME:
 		return 1.0
 	return 1.0 - _ease((t - PULL_TIME - HOLD_TIME) / RETURN_TIME)
+
+
+## How fast game time runs `t` seconds in, as a fraction of real time: 1 before and after,
+## SLOW_SCALE through the hold. The steps are by ratio (zoom_between), so the slow-down
+## reads even rather than doing all its work in the last instant.
+static func time_scale(t: float) -> float:
+	if t <= 0.0 or t >= TOTAL_TIME:
+		return 1.0
+	var slowed := 1.0 - _ease((t - PULL_TIME - HOLD_TIME) / RETURN_TIME)
+	if t < SLOW_IN_TIME:
+		slowed = _ease(t / SLOW_IN_TIME)
+	return zoom_between(1.0, SLOW_SCALE, slowed)
 
 
 ## How opaque the card is `t` seconds in.
@@ -232,12 +253,14 @@ func _process(dt: float) -> void:
 	if not _still_on(ship):
 		_finish()
 		return
-	_t += dt
+	# dt comes in slowed by our own time scale: the reveal keeps real time
+	_t += dt / Engine.time_scale if Engine.time_scale > 0.0 else dt
 	if _t >= TOTAL_TIME:
 		_finish()
 		return
 	_frame(ship)
 	_draw_card()
+	_apply_time_scale()
 
 
 func _try_start() -> void:
@@ -253,12 +276,15 @@ func _try_start() -> void:
 	_frame(ship)
 	_camera.make_current()
 	_draw_card()
+	_base_time_scale = Engine.time_scale
+	_apply_time_scale()
 
 
-## The ship out flying on its own camera, nothing else holding the screen.
+## The ship out flying on its own camera, nothing else holding the screen (nor a harvest's
+## hitstop holding time: it would hand time back to its own scale under us).
 func _can_start() -> bool:
 	var tree := get_tree()
-	if tree.paused or ControlLock.any():
+	if tree.paused or ControlLock.any() or HarvestJuice.is_hitstopped():
 		return false
 	var main := tree.get_first_node_in_group("main")
 	if main:
@@ -314,9 +340,23 @@ func _draw_card() -> void:
 		card_alpha(_t))
 
 
+## Game time at the reveal's pace, scaled off whatever it ran at before.
+func _apply_time_scale() -> void:
+	if _base_time_scale >= 0.0:
+		Engine.time_scale = _base_time_scale * time_scale(_t)
+
+
+## Game time handed back as it was before the reveal.
+func _release_time_scale() -> void:
+	if _base_time_scale >= 0.0:
+		Engine.time_scale = _base_time_scale
+		_base_time_scale = -1.0
+
+
 func _finish() -> void:
 	_body = null
 	_t = 0.0
+	_release_time_scale()
 	if _camera and _camera.is_current():
 		var ship := _ship()
 		if ship and ship.camera:
@@ -329,6 +369,16 @@ func _finish() -> void:
 
 
 func _notification(what: int) -> void:
+	# Freed mid-reveal (a scene swap): time doesn't stay slowed behind us
+	if what == NOTIFICATION_PREDELETE or what == NOTIFICATION_EXIT_TREE:
+		_release_time_scale()
+		return
+	# A menu over the reveal runs at full speed, and the slow comes back with play
+	if _body != null and _base_time_scale >= 0.0:
+		if what == NOTIFICATION_PAUSED:
+			Engine.time_scale = _base_time_scale
+		elif what == NOTIFICATION_UNPAUSED:
+			_apply_time_scale()
 	# A menu over the reveal: the card steps aside until play comes back
 	var card := _card() if is_inside_tree() and _body != null else null
 	if card == null:

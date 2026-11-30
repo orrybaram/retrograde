@@ -778,6 +778,10 @@ func remember(key: String, value: Variant) -> Variant:
 func recall(key: String, fallback: Variant = null) -> Variant:
 	return notes.get(key, fallback)
 
+## Engine.time_scale, which an Expression can't reach (`wait` and `hold` count game time).
+func time_scale() -> float:
+	return Engine.time_scale
+
 ## Where every fixed thing in the world is right now, `kind:id -> global_position`: planets,
 ## moons, stations, ports, Gates, resource nodes (ring and deep space) and the encounter
 ## field's contacts. Compare a later world with bodies_moved_since.

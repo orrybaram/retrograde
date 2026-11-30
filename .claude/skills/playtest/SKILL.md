@@ -74,7 +74,7 @@ successful live exploration into one. A scenario stops at the first failing non-
 
 Expressions are Godot `Expression`s with `ship`, `main`, `gs` (GameState), `inv` (InventoryManager), `bus`
 (EventBus), `pt` (driver: `pt.state_name()`, `pt.visible_ui()`, `pt.screen_text()`, `pt.nearest(group)`,
-`pt.node(group)`, `pt.count_kind(kind)`, `pt.nearest_kind(kind)`, `pt.remember(key, value)` / `pt.recall(key)`, `pt.save_now()`, `pt.item_count()` (gems in hold), `pt.gem_count()` (loose gems), `pt.spawn_gem(id, offset, [rel_vel])`, `pt.last_drops`, `pt.staged`), and `self` = driver so `get_tree()` works.
+`pt.node(group)`, `pt.count_kind(kind)`, `pt.nearest_kind(kind)`, `pt.remember(key, value)` / `pt.recall(key)`, `pt.time_scale()` (Engine.time_scale; `Engine` isn't reachable), `pt.save_now()`, `pt.item_count()` (gems in hold), `pt.gem_count()` (loose gems), `pt.spawn_gem(id, offset, [rel_vel])`, `pt.last_drops`, `pt.staged`), and `self` = driver so `get_tree()` works.
 `main.current_game_state`: 0 MENU, 1 PLAYING, 2 GAME_OVER.
 
 ## Game flow cheatsheet
