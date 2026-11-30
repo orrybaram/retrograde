@@ -1,0 +1,127 @@
+extends GdUnitTestSuite
+
+## The big derelict out past Rook answers SR-7's dish (CommDish.ping): heard, it pings on
+## the minimap's rim until it has been boarded. Its hull shapes a Sweep ring (PLATE), and
+## its breach waits, inert, for boarding.
+
+var _gs: GameState
+
+func before_test() -> void:
+	_gs = auto_free(GameState.new())
+	add_child(_gs)
+
+func _derelict() -> BigDerelict:
+	var veld := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
+	veld.name = "Veld"
+	veld.radius = 2400.0
+	veld.enable_orbiting = false
+	add_child(veld)
+	var d: BigDerelict = auto_free(load("res://entities/structures/BigDerelict.tscn").instantiate())
+	d.orbital_distance = 29000.0
+	veld.add_child(d)
+	return d
+
+
+func test_it_is_far_bigger_than_a_station_module() -> void:
+	var d := _derelict()
+	var box := Rect2(d.HULL[0], Vector2.ZERO)
+	for p: Vector2 in d.HULL:
+		box = box.expand(p)
+	assert_float(box.size.x).is_greater(1200.0)
+	assert_float(box.size.y).is_greater(400.0)
+
+
+func test_its_hull_shapes_a_ring_as_plate() -> void:
+	var d := _derelict()
+	var surface := d.get_node("SonarSurface") as SonarSurface
+	assert_object(surface).is_not_null()
+	assert_object(surface.get_sonar_material()).is_same(SonarMaterial.PLATE)
+	surface.refresh()
+	assert_bool(surface.is_active()).is_true()
+	assert_bool(surface.contains(d.global_position)).is_true()
+	# The breach is a gap in the plate
+	assert_bool(surface.contains(d.to_global(d.BREACH_RECT.get_center()))).is_false()
+
+
+func test_it_rides_out_from_its_planet() -> void:
+	var d := _derelict()
+	assert_float(d.position.length()).is_equal_approx(29000.0, 1.0)
+
+
+func test_nothing_on_the_scope_before_the_dish_pings() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var t := BigDerelictMinimapTarget.new(_derelict())
+	assert_bool(t.is_minimap_visible()).is_false()
+
+
+func test_the_dish_ping_puts_it_on_the_scope() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var d := _derelict()
+	var t := BigDerelictMinimapTarget.new(d)
+	d.on_dish_ping()
+	assert_bool(t.is_minimap_visible()).is_true()
+	assert_bool(t.is_ping()).is_true()
+	assert_bool(t.pins_to_edge()).override_failure_message("gives the bearing from anywhere").is_true()
+	assert_vector(t.get_minimap_position()).is_equal(d.global_position)
+
+
+func test_it_hears_the_dish_from_across_the_system() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var d := _derelict()
+	assert_bool(d.is_in_group("dish_listeners")).is_true()
+	var dish: CommDish = auto_free(CommDish.new())
+	dish.add_child(Polygon2D.new())  # a part to glow
+	add_child(dish)
+	dish.global_position = d.global_position + Vector2(-9000, 0)
+	dish.ping()
+	assert_bool(d.heard).override_failure_message("an answer, not instant").is_false()
+	await await_millis(int(CommDish.DISH_ANSWER_DELAY * 1000.0) + 200)
+	assert_bool(d.heard).is_true()
+
+
+func test_it_goes_quiet_once_boarded() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var d := _derelict()
+	var t := BigDerelictMinimapTarget.new(d)
+	d.on_dish_ping()
+	assert_bool(d.mark_boarded()).is_true()
+	assert_bool(d.is_boarded()).is_true()
+	assert_bool(_gs.progress.holds(Progress.BOARDED_DERELICTS, BigDerelict.FIRST)).is_true()
+	assert_bool(t.is_minimap_visible()).is_false()
+
+
+## An old save from before the derelict, the core running: it is heard on load.
+func test_a_load_after_the_cold_start_has_it_pinging() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var d := _derelict()
+	EventBus.planets_restored.emit()
+	assert_bool(BigDerelictMinimapTarget.new(d).is_minimap_visible()).is_true()
+
+
+func test_a_new_game_takes_it_off_the_scope() -> void:
+	var d := _derelict()
+	d.on_dish_ping()
+	EventBus.planets_restored.emit()
+	assert_bool(d.heard).is_false()
+
+
+func test_its_computer_is_read_under_its_key() -> void:
+	var d := _derelict()
+	assert_str(d.computer_key()).is_equal(BigDerelict.FIRST)
+	assert_bool(d.is_computer_read()).is_false()
+	_gs.progress.mark(Progress.READ_COMPUTERS, d.computer_key())
+	assert_bool(d.is_computer_read()).is_true()
+
+
+func test_the_breach_is_inert_until_armed() -> void:
+	var d := _derelict()
+	var breach := d.breach_area()
+	assert_object(breach).is_not_null()
+	assert_bool(breach.monitoring).is_false()
+	d.arm_breach()
+	await await_idle_frame()
+	assert_bool(breach.monitoring).is_true()
+	# The mouth is outside the hull, off the breach's flank
+	var surface := d.get_node("SonarSurface") as SonarSurface
+	surface.refresh()
+	assert_bool(surface.contains(d.breach_position())).is_false()

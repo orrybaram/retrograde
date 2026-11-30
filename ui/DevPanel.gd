@@ -507,6 +507,24 @@ func _progress_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_value_row(
+		"DERELICT BOARDED",
+		"RIGHT or ENTER marks the big derelict past Rook boarded, for good: it stops pinging and the goal moves on to its computer (RESET ALL STATE).",
+		func() -> String: return "ON" if gs.progress.holds(Progress.BOARDED_DERELICTS, BigDerelict.FIRST) else "OFF",
+		func(direction: int) -> void:
+			if direction >= 0:
+				gs.progress.mark(Progress.BOARDED_DERELICTS, BigDerelict.FIRST)
+	))
+
+	rows.append(_value_row(
+		"DERELICT COMPUTER READ",
+		"RIGHT or ENTER marks the derelict's computer read, for good: its NAV LOG puts the hauler on Veld on the minimap (RESET ALL STATE).",
+		func() -> String: return "ON" if gs.progress.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST) else "OFF",
+		func(direction: int) -> void:
+			if direction >= 0:
+				gs.progress.mark(Progress.READ_COMPUTERS, BigDerelict.FIRST)
+	))
+
+	rows.append(_value_row(
 		"GATES NAMED",
 		"RIGHT or ENTER names every Gate, for good: a name is never taken back (RESET ALL STATE).",
 		func() -> String: return "%d / %d" % [gs.progress.list(Progress.IDENTIFIED_GATES).size(), get_tree().get_nodes_in_group("gates").size()],
@@ -744,6 +762,13 @@ func _warp_rows() -> Array[Dictionary]:
 		"Warps to Rook's port and docks, as if the ship had flown in and landed.",
 		func() -> void: _warp(func() -> void: Playtest.redock())
 	))
+
+	if BigDerelict.find(get_tree()):
+		rows.append(_action_row(
+			"DERELICT (BREACH)",
+			"Parks off the big derelict past Rook, still, facing its breach.",
+			func() -> void: _warp(func() -> void: Playtest.park_at_derelict())
+		))
 
 	for node in get_tree().get_nodes_in_group("gates"):
 		var gate := node as Gate

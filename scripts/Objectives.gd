@@ -10,7 +10,12 @@ class_name Objectives
 ##   RETURN SR-7'S SECTIONS  n/3       - the Sections are seated in their Mounts
 ##   PUSH THE RIGHT WING HOME          - the hanging wing (ArrayNudge) is seated
 ##   WAKE SR-7'S CORE                  - CORE_STARTED
-##   FIND WHAT ANSWERS THE DISH  VELD  - the hauler is identified (or the Cargo Bay is home)
+##   FIND WHAT ANSWERS THE DISH  PAST ROOK - the big derelict is boarded
+##   READ THE DERELICT'S COMPUTER      - its computer is read (Progress.READ_COMPUTERS)
+##   FIND THE HAULER  VELD             - the hauler is identified
+##     (the three rungs above are skipped once the hauler is identified or the Cargo Bay is
+##     home, however it got there: flying near the hauler names it, read or not, and an old
+##     save from before the derelict must not be sent back to it)
 ##   BRING THE CARGO BAY HOME  ...     - it is in the Cradle, or fitted
 ##   FIT THE CARGO BAY  ...            - it is fitted
 ##   POWER <PLANET>'S GATE  n/cost ST  - the cheapest unpowered Gate is powered, five times
@@ -22,7 +27,10 @@ const RETURN_SECTIONS := "RETURN SR-7'S SECTIONS"
 const PUSH_WING := "PUSH THE RIGHT WING HOME"
 const WAKE_CORE := "WAKE SR-7'S CORE"
 const FIND_DISH := "FIND WHAT ANSWERS THE DISH"
-const FIND_DISH_WHERE := "VELD"
+const FIND_DISH_WHERE := "PAST ROOK"
+const READ_COMPUTER := "READ THE DERELICT'S COMPUTER"
+const FIND_HAULER := "FIND THE HAULER"
+const FIND_HAULER_WHERE := "VELD"
 const BRING_CARGO_BAY := "BRING THE CARGO BAY HOME"
 const BRING_CARGO_BAY_WHERE := "SR-7'S CRADLE"
 const FIT_CARGO_BAY := "FIT THE CARGO BAY"
@@ -51,7 +59,11 @@ static func current(progress: Progress, cradled: PackedStringArray, stores: int,
 	var bay_home := Components.CARGO_BAY in cradled \
 			or progress.holds(Progress.FITTED_COMPONENTS, Components.CARGO_BAY)
 	if not bay_home and progress.count(Progress.IDENTIFIED_WRECKS) == 0:
-		return _goal(FIND_DISH, FIND_DISH_WHERE)
+		if not progress.holds(Progress.BOARDED_DERELICTS, BigDerelict.FIRST):
+			return _goal(FIND_DISH, FIND_DISH_WHERE)
+		if not progress.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST):
+			return _goal(READ_COMPUTER)
+		return _goal(FIND_HAULER, FIND_HAULER_WHERE)
 	if not bay_home:
 		return _goal(BRING_CARGO_BAY, BRING_CARGO_BAY_WHERE)
 	if Components.CARGO_BAY in cradled:

@@ -64,12 +64,53 @@ func test_a_whole_station_asks_for_the_core() -> void:
 	assert_str(_goal(p)["text"]).is_equal(Objectives.WAKE_CORE)
 
 
-func test_a_running_core_sends_the_pilot_to_veld() -> void:
+func test_a_running_core_sends_the_pilot_after_what_answers_the_dish() -> void:
 	var p := Progress.new()
 	_core_started(p)
 	var g := _goal(p)
 	assert_str(g["text"]).is_equal(Objectives.FIND_DISH)
+	assert_str(g["detail"]).is_equal("PAST ROOK")
+
+
+func test_boarding_the_derelict_asks_for_its_computer() -> void:
+	var p := Progress.new()
+	_core_started(p)
+	p.mark(Progress.BOARDED_DERELICTS, BigDerelict.FIRST)
+	var g := _goal(p)
+	assert_str(g["text"]).is_equal(Objectives.READ_COMPUTER)
+	assert_str(g["detail"]).is_empty()
+
+
+func test_reading_the_computer_sends_the_pilot_to_veld() -> void:
+	var p := Progress.new()
+	_core_started(p)
+	p.mark(Progress.BOARDED_DERELICTS, BigDerelict.FIRST)
+	p.mark(Progress.READ_COMPUTERS, BigDerelict.FIRST)
+	var g := _goal(p)
+	assert_str(g["text"]).is_equal(Objectives.FIND_HAULER)
 	assert_str(g["detail"]).is_equal("VELD")
+
+
+func test_another_derelict_boarded_is_not_this_one() -> void:
+	var p := Progress.new()
+	_core_started(p)
+	p.mark(Progress.BOARDED_DERELICTS, "derelict_99")
+	assert_str(_goal(p)["text"]).is_equal(Objectives.FIND_DISH)
+
+
+func test_an_old_save_with_the_hauler_named_skips_the_derelict() -> void:
+	var p := Progress.new()
+	_core_started(p)
+	p.mark(Progress.IDENTIFIED_WRECKS, "hauler")
+	assert_str(_goal(p)["text"]).is_equal(Objectives.BRING_CARGO_BAY)
+
+
+func test_the_hauler_named_by_flying_near_skips_the_computer() -> void:
+	var p := Progress.new()
+	_core_started(p)
+	p.mark(Progress.BOARDED_DERELICTS, BigDerelict.FIRST)
+	p.mark(Progress.IDENTIFIED_WRECKS, "hauler")
+	assert_str(_goal(p)["text"]).is_equal(Objectives.BRING_CARGO_BAY)
 
 
 func test_the_named_hauler_asks_for_the_cargo_bay() -> void:

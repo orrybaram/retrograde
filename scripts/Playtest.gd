@@ -1156,6 +1156,30 @@ func component_count(id: String) -> int:
 func hauler() -> HaulerWreck:
 	return HaulerWreck.find(get_tree())
 
+## The big derelict out past Rook that answers SR-7's dish (BigDerelict).
+func big_derelict() -> BigDerelict:
+	return BigDerelict.find(get_tree())
+
+## The same: `pt.derelict()`. (A small drifting DerelictShip is `abandoned_ship()`.)
+func derelict() -> BigDerelict:
+	return big_derelict()
+
+## Park the ship `dist` px off the big derelict's breach, still, nose pointed into it.
+func park_at_derelict(dist := 160.0) -> void:
+	var d := big_derelict()
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if not d or not ship:
+		return
+	var out := d.breach_outward()
+	var pos := d.breach_position() + out * dist
+	var rot := (-out).angle()
+	var rid := ship.get_rid()
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rot, pos))
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
+	ship.global_position = pos
+	ship.rotation = rot
+
 ## How many answers (SonarEcho) are on `f` right now, and how many of those are broken.
 func answers(f: Freight) -> int:
 	return f._visual.get_children().filter(func(c): return c is SonarEcho).size()
