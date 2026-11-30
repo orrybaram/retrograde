@@ -10,7 +10,8 @@ class_name InteriorHost
 ## fuel, cell, ring piece, encounter or Void clock moves), and the derelict's
 ## `interior_scene` (an Interior) is loaded under this node, with its drone and the camera
 ## on the drone. The HUD's dashboard and the world's prompts go (nothing on them means
-## anything inside); the radio and the goal line stay.
+## anything inside; the prompt panel shows the drone's instead); the radio and the goal
+## line stay.
 ##
 ## The Interior is a realm of its own for the Sweep (SonarSurface.REALM_GROUP), so it can sit
 ## at this node's origin, the same coordinates as the frozen world, without a ring inside
@@ -35,8 +36,6 @@ var interior: Interior = null
 ## The derelict it is the inside of.
 var derelict: BigDerelict = null
 var _freeze: WorldFreeze = null
-## [node, visible] for the HUD pieces put away while aboard.
-var _put_away: Array = []
 
 func _ready() -> void:
 	add_to_group(GROUP)
@@ -118,21 +117,9 @@ func leave() -> void:
 	_put_away_hud(false)
 	left.emit()
 
-## The dashboard and the world's prompts away while aboard (the radio and the goal line stay).
+## The dashboard away while aboard (the radio and the goal line stay). The world's prompts
+## go by themselves: aboard, the prompt panel shows only the drone's (IndicatorManager).
 func _put_away_hud(away: bool) -> void:
-	if away:
-		_put_away.clear()
-		for group in ["indicator_manager"]:
-			for node in get_tree().get_nodes_in_group(group):
-				var item := node as CanvasItem
-				if item:
-					_put_away.append([item, item.visible])
-					item.visible = false
-	else:
-		for entry: Array in _put_away:
-			if is_instance_valid(entry[0]):
-				(entry[0] as CanvasItem).visible = entry[1]
-		_put_away.clear()
 	get_tree().call_group("hud", "set_aboard", away)
 
 func _ship() -> Ship:

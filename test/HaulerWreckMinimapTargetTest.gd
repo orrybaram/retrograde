@@ -75,6 +75,18 @@ func test_an_old_save_can_still_name_it_by_flying_near() -> void:
 	assert_bool(wreck.is_identified()).is_true()
 
 
+
+## That old save named it by flying near, then reads the derelict's computer anyway: the
+## hauler is heard, but there is nothing left to pin.
+func test_an_old_save_named_by_flying_near_pins_nothing_on_a_later_read() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var wreck := _wreck()
+	EventBus.planets_restored.emit()
+	wreck.identify_if_near(wreck.global_position)
+	_gs.progress.mark(Progress.READ_COMPUTERS, BigDerelict.FIRST)
+	assert_bool(wreck.heard).is_true()
+	assert_bool(HaulerWreckMinimapTarget.new(wreck).is_minimap_visible()).is_false()
+
 func test_a_load_after_the_read_has_it_pinging() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_gs.progress.mark(Progress.READ_COMPUTERS, BigDerelict.FIRST)

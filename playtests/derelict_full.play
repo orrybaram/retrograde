@@ -1,0 +1,140 @@
+# The first derelict end to end (#214): a game with SR-7's core running has the big derelict
+# past Rook answering the dish, pinned on the minimap, and the hauler on Veld still quiet.
+# Board it through the breach, open door 1 with a tap through its grate and door 2 with a
+# charged ping, park the drone at the console in the end room and read the NAV LOG: the
+# hauler is heard and pinned, UNIT-7 says so, and the goal moves on to FIND THE HAULER.
+# Back out through the breach, the ship is parked beside it.
+# Run: PLAYTEST_PORT=7797 tools/play.sh playtests/derelict_full.play   (.playtest/full_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_no_hold")
+# Act 1 done: every Section home, the core running; the Cargo Bay still buried on Veld
+eval pt.seat_sr7()
+eval pt.skip_opening(false)
+wait_until pt.state_name() == "LandedState" 5
+# A load past the cold start: the dish has been answered, UNIT-7 is awake
+eval pt.save_now()
+reload
+wait_until pt.state_name() == "LandedState" 5
+assert get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 is on the comms"
+assert pt.big_derelict().heard and pt.big_derelict()._minimap_target.is_minimap_visible() "the derelict answers the dish and is pinned"
+assert not pt.hauler().heard and not pt.hauler()._minimap_target.is_minimap_visible() "the hauler is not"
+assert pt.goal() == "FIND WHAT ANSWERS THE DISH" "the goal points at the derelict"
+
+# --- Undock and fly into the breach ---------------------------------------------------
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press down
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.4
+wait_until pt.state_name() == "FlyingState" 3
+wait_until pt.big_derelict().is_breach_armed() 2
+eval pt.park_at_derelict(120.0)
+wait 0.3
+hold thrust 1.2
+wait_until pt.in_interior() 6
+assert pt.in_interior() "boarded through the breach"
+assert pt.goal() == "READ THE DERELICT'S COMPUTER" "aboard, the goal is the computer"
+
+# --- Door 1: a tap through one grate tile ----------------------------------------------
+eval pt.drone_to(pt.lock_cell(1) + Vector2i(0, 3), -90.0)
+wait 0.5
+press action
+wait_until pt.door_open(1) 4
+assert pt.door_open(1) "a tap opens door 1"
+
+# --- Door 2: a charged ping through three ----------------------------------------------
+eval pt.drone_to(pt.lock_cell(2) + Vector2i(0, 5), -90.0)
+wait 1.0
+hold action 1.2
+wait_until pt.door_open(2) 4
+assert pt.door_open(2) "a charged ping opens door 2"
+
+# --- The console ------------------------------------------------------------------------
+assert get_tree().get_first_node_in_group("indicator_manager").prompt_text() == "" "no prompt away from the console"
+eval pt.drone_to(pt.console_cell() + Vector2i(-1, 0), 0.0)
+wait 0.4
+assert pt.interior().at_console() "parked at the console"
+assert get_tree().get_first_node_in_group("indicator_manager").prompt_text().contains("TERMINAL") "the console offers its terminal"
+screenshot full_1_console_prompt
+press enter
+wait_until pt.visible_ui().has("DerelictTerminal") 2
+assert pt.derelict_terminal().is_open() "the confirm key opens the derelict's computer"
+assert get_tree().get_first_node_in_group("indicator_manager").prompt_text() == "" "and the prompt goes"
+wait_until pt.derelict_terminal().phase() == 2 8
+assert pt.derelict_terminal().shown_text().contains("MV TALLOW") "it boots: the carrier's name"
+assert pt.derelict_terminal().shown_text().contains("2,113 DAYS AGO") "and how long it has waited"
+screenshot full_2_terminal_menu
+# Held while it is open: the stick moves nothing (strafe: thrust is UP, which the menu takes)
+eval pt.remember("drone_at", pt.drone().position)
+hold strafe_left 0.5
+assert pt.drone().position.distance_to(pt.recall("drone_at")) < 1.0 "the drone holds still under the terminal"
+assert pt.derelict_terminal().is_open() "and the terminal stays up"
+
+# CREW LOG
+press enter
+wait_until not pt.derelict_terminal().is_running() 15
+assert pt.derelict_terminal().shown_text().contains("HAULER CALLOW") "the crew log names the hauler"
+assert not gs.progress.holds("read_computers", "derelict_01") "the crew log sends nothing"
+screenshot full_3_crew_log
+press escape
+wait_until pt.derelict_terminal().phase() == 2 2
+
+# NAV LOG
+press down
+press enter
+wait_until not pt.derelict_terminal().is_running() 15
+assert pt.derelict_terminal().shown_text().contains("POSITION SENT TO YOUR SHIP") "the nav log sends the position"
+wait 0.1
+screenshot full_4_nav_log
+assert gs.progress.holds("read_computers", "derelict_01") "the computer is read"
+assert pt.hauler().heard "the hauler on Veld is heard"
+assert pt.hauler()._minimap_target.is_minimap_visible() "and pinned"
+assert get_tree().root.get_node("RobotRadio").has_seen("derelict_nav_log") "UNIT-7's line is requested"
+assert pt.goal() == "FIND THE HAULER" "the goal is the hauler"
+
+# Back to the menu, out, and the radio speaks once the terminal is down
+press escape
+wait_until pt.derelict_terminal().phase() == 2 2
+press escape
+wait_until not pt.derelict_terminal().is_open() 2
+assert not pt.visible_ui().has("DerelictTerminal") "disconnected"
+wait_until pt.node("radio_panel").visible 3
+assert get_tree().root.get_node("RobotRadio").current_line().display_text(get_tree().root.get_node("RobotRadio").queue.current.vars).contains("CALLOW") "UNIT-7 names the hauler"
+wait 1.5
+screenshot full_5_radio
+eval get_tree().root.get_node("RobotRadio").silence()
+wait 0.6
+
+# Opened again: straight to the menu, and nothing more on the radio
+press enter
+wait_until pt.derelict_terminal().is_open() 2
+assert pt.derelict_terminal().phase() == 2 "read before: straight to the menu"
+press down
+press enter
+wait_until not pt.derelict_terminal().is_running() 15
+press escape
+wait_until pt.derelict_terminal().phase() == 2 2
+press escape
+wait_until not pt.derelict_terminal().is_open() 2
+wait 0.5
+assert not get_tree().root.get_node("RobotRadio").is_active() "UNIT-7 doesn't say it again"
+
+# --- Out the breach -----------------------------------------------------------------------
+eval pt.place_drone(Vector2i(5, 6), 180.0)
+hold thrust 1.0
+wait_until not pt.in_interior() 4
+assert not pt.in_interior() "out through the breach"
+wait 0.2
+assert pt.state_name() == "FlyingState" "flying again"
+assert ship.global_position.distance_to(pt.big_derelict().breach_park().origin) < 4.0 "parked by the breach"
+assert ship.linear_velocity.length() < 1.0 "at rest"
+assert pt.hauler()._minimap_target.is_minimap_visible() "the hauler is on the scope"
+assert not pt.big_derelict()._minimap_target.is_minimap_visible() "and the boarded derelict no longer is"
+wait 0.8
+burst full_6_minimap_hauler 8 0.35
+quit

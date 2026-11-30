@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3 uid="uid://fwg0xs6xishl"]
+[gd_scene load_steps=28 format=3 uid="uid://fwg0xs6xishl"]
 
 [ext_resource type="Script" uid="uid://urrcn52ni20b" path="res://scripts/Main.gd" id="1"]
 [ext_resource type="Script" uid="uid://cecim8w208xji" path="res://scripts/GameState.gd" id="2"]
@@ -29,6 +29,7 @@
 [ext_resource type="PackedScene" path="res://scenes/CRT.tscn" id="31_crt"]
 [ext_resource type="Script" path="res://ui/UIGlow.gd" id="32_glow"]
 [ext_resource type="Script" path="res://scripts/InteriorHost.gd" id="33_interior"]
+[ext_resource type="Script" path="res://ui/DerelictTerminal.gd" id="34_derelict_term"]
 
 [node name="Main" type="Node2D" unique_id=1692069879]
 script = ExtResource("1")
@@ -115,6 +116,18 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("27_term")
 script = ExtResource("26_core")
+
+[node name="DerelictTerminal" type="Control" parent="CanvasLayer/Glow/UI"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("27_term")
+script = ExtResource("34_derelict_term")
 
 [node name="PauseMenu" parent="CanvasLayer/Glow/UI" unique_id=125140598 instance=ExtResource("22")]
 unique_name_in_owner = true

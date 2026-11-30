@@ -679,7 +679,7 @@ func _is_ui_blocking_input() -> bool:
 	return ui_blocks_input(ship.get_tree())
 
 ## Whether a menu over the game (the chart, a dock dialogue, the start or pause menu, the
-## Log) has the flight keys. The drone inside a derelict asks the same (Drone).
+## Log, a derelict's computer) has the flight keys. The drone inside a derelict asks the same (Drone).
 static func ui_blocks_input(tree: SceneTree) -> bool:
 	if not tree:
 		return false
@@ -707,6 +707,12 @@ static func ui_blocks_input(tree: SceneTree) -> bool:
 	# Check the Log
 	var log_ui = tree.get_first_node_in_group("log_ui") as LogUI
 	if log_ui and log_ui.visible:
+		return true
+
+	# A derelict's computer (DerelictTerminal), reached as a CanvasItem: the drone asks this,
+	# and the terminal must not be named back through a class_name chain to here
+	var derelict_terminal := tree.get_first_node_in_group("derelict_terminal") as CanvasItem
+	if derelict_terminal and derelict_terminal.visible:
 		return true
 
 	return false

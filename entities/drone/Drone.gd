@@ -41,6 +41,8 @@ var sonar: SonarPulse = null
 var camera: Camera2D = null
 ## Knocks so far (for scenarios and tests).
 var knocks := 0
+## The prompt shown under the drone (IndicatorManager), set by the interior: "" for none.
+var prompt := ""
 var want_thrust := false
 var want_reverse := false
 var want_turn := 0.0

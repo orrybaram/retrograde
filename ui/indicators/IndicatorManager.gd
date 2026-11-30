@@ -5,6 +5,9 @@ class_name IndicatorManager
 ## piece of scrap a harvest press will cut is marked by its lock (ReadoutLock), not here.
 ## With a full hold the harvest prompt gives way to HOLD FULL: gems knocked loose would only
 ## wait in space.
+##
+## Aboard a derelict (a drone in group `drone`) it sits below the drone instead and says
+## only what the drone can do there (its `prompt`): nothing out in the frozen world counts.
 
 const PROMPT_FONT_SIZE := 8
 const PROMPT_SHIP_OFFSET := 26.0  # below the ship's center, in screen px
@@ -46,15 +49,30 @@ func _process(_delta: float) -> void:
 		camera = ship.get_node_or_null("Camera2D") as Camera2D
 	_place_prompt()
 
-## What the prompt says right now: the action, or HOLD FULL in place of a harvest prompt.
+## The drone inside a derelict, or null. Reached by group and as a Node2D, so this panel
+## names nothing of the interior's.
+func _drone() -> Node2D:
+	return get_tree().get_first_node_in_group("drone") as Node2D
+
+## What the prompt says right now: the action, or HOLD FULL in place of a harvest prompt;
+## aboard, the drone's.
 func prompt_text() -> String:
+	var drone := _drone()
+	if drone:
+		return str(drone.get("prompt"))
 	if _prompt_text == EventBus.harvest_prompt() and is_instance_valid(ship) and ship.is_cargo_full():
 		return HOLD_FULL
 	return _prompt_text
 
 func _place_prompt() -> void:
 	var text := prompt_text()
-	var shown := text != "" and camera != null and is_instance_valid(ship) and not get_tree().paused
+	var target: Node2D = ship
+	var view := camera
+	var drone := _drone()
+	if drone:
+		target = drone
+		view = drone.get("camera") as Camera2D
+	var shown := text != "" and view != null and is_instance_valid(target) and not get_tree().paused
 	_prompt.visible = shown
 	if not shown:
 		return
@@ -65,6 +83,6 @@ func _place_prompt() -> void:
 	# Soft breathing so it reads as a hint, not a banner
 	_prompt.modulate.a = PROMPT_ALPHA * (0.75 + 0.25 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 0.6))
 	var viewport_size := get_viewport_rect().size
-	var ship_screen := (ship.global_position - camera.global_position) * camera.zoom + viewport_size / 2.0
+	var ship_screen := (target.global_position - view.global_position) * view.zoom + viewport_size / 2.0
 	var pos := ship_screen + Vector2(-_prompt.size.x / 2.0, PROMPT_SHIP_OFFSET)
 	_prompt.position = pos.clamp(Vector2.ZERO, (viewport_size - _prompt.size).max(Vector2.ZERO)).round()

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="RadioConversation" format=3]
+
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioConversation.gd" id="1_conv"]
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioLine.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+text = "Got the position. Hauler {hauler}, down on {planet}."
+expression = &"neutral"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+text = "Nobody ever came back for that crew. I don't like that."
+expression = &"worried"
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+text = "But if she's still in one piece down there, their Cargo Bay might still be aboard."
+expression = &"neutral"
+
+[resource]
+script = ExtResource("1_conv")
+id = &"derelict_nav_log"
+priority = 1
+once = true
+pause_game = false
+lines = Array[ExtResource("2_line")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])

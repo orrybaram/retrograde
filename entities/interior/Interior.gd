@@ -29,6 +29,11 @@ class_name Interior
 ## A door opened is marked in Progress (OPENED_DOORS, door_key()) as its lock hears the ring,
 ## and a door already marked starts open when the interior loads.
 ##
+## The console (`C`) is the derelict's computer: the drone parked within CONSOLE_REACH of it,
+## nearly still, gets a TERMINAL prompt (Drone.prompt), and the confirm key opens the
+## DerelictTerminal (%DerelictTerminal, group `derelict_terminal`) on computer_key(). While
+## it is open the drone takes no input (FlyingState.ui_blocks_input).
+##
 ## It is dark inside: everything drawn under `_art` goes through the lamp shader, at
 ## AMBIENT away from the drone and lit within Drone.LAMP_RADIUS of it.
 
@@ -48,6 +53,10 @@ const DOORS := "123456789"
 const LOCKS := "abcdef"
 ## How far (px) the drone has to get from where it started before the breach lets it out.
 const EXIT_ARM_DISTANCE := 72.0
+## How near the console (px, from its cell's centre) and how slow (px/s) the drone has to be
+## for its terminal to open.
+const CONSOLE_REACH := 40.0
+const CONSOLE_STILL := 25.0
 const INTERIOR_LAYER := Drone.INTERIOR_LAYER
 ## How bright the dark is away from the lamp.
 const AMBIENT := 0.3
@@ -80,6 +89,9 @@ var _art: Node2D = null
 var _lamp_material: ShaderMaterial = null
 ## The breach's look: a few stars through the tear, on their own RNG (never RNG.rng).
 var _stars := PackedVector2Array()
+var _terminal: DerelictTerminal = null
+var _console_t := 0.0
+var _console_fx: Node2D = null
 
 func _init() -> void:
 	# A realm before anything under it enters the tree (SonarSurface.realm)
@@ -92,6 +104,7 @@ func _ready() -> void:
 	_build_art()
 	_build_walls()
 	_build_pieces()
+	_build_console_fx()
 	_spawn_drone()
 
 func _physics_process(_dt: float) -> void:
@@ -101,11 +114,66 @@ func _physics_process(_dt: float) -> void:
 		_exit_armed = true
 	if _exit_armed and cell_char(cell_of(drone.position)) == BREACH:
 		_left = true
+		drone.prompt = ""
 		left_through_breach.emit()
+		return
+	drone.prompt = EventBus.key_prompt("menu_accept", "TERMINAL") if can_open_terminal() else ""
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if _lamp_material and drone:
 		_lamp_material.set_shader_parameter("lamp_pos", drone.global_position)
+	_console_t += dt
+	if _console_fx:
+		_console_fx.queue_redraw()
+
+## The confirm key at the console opens its terminal. Only a press nothing over the game
+## took (a radio line on air, a menu).
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"menu_accept") and not event.is_echo() and can_open_terminal():
+		if open_terminal():
+			get_viewport().set_input_as_handled()
+
+func _exit_tree() -> void:
+	if is_terminal_open():
+		_terminal.close()
+
+# --- The console ---------------------------------------------------------------
+
+## Whether the drone is parked at the console: within CONSOLE_REACH of it and no faster
+## than CONSOLE_STILL.
+func at_console() -> bool:
+	if drone == null or _left or cells_of(CONSOLE).is_empty():
+		return false
+	return drone.position.distance_to(console_position()) <= CONSOLE_REACH \
+			and drone.velocity.length() <= CONSOLE_STILL
+
+## Parked at the console with nothing over the game: the confirm key would open it.
+func can_open_terminal() -> bool:
+	return at_console() and not is_terminal_open() and not FlyingState.ui_blocks_input(get_tree())
+
+## The key its computer is read under: the derelict's (BigDerelict.computer_key()), or
+## this interior's derelict_key with no derelict about.
+func computer_key() -> String:
+	var d := BigDerelict.find_by_key(get_tree(), derelict_key) if is_inside_tree() else null
+	return d.computer_key() if d else derelict_key
+
+## Opens the console's terminal, the drone brought to rest. Returns whether it opened.
+func open_terminal() -> bool:
+	var t := _find_terminal()
+	if t == null or t.visible or drone == null:
+		return false
+	drone.velocity = Vector2.ZERO
+	drone.prompt = ""
+	t.open(computer_key())
+	return true
+
+func is_terminal_open() -> bool:
+	return _terminal != null and is_instance_valid(_terminal) and _terminal.visible
+
+func _find_terminal() -> DerelictTerminal:
+	if (_terminal == null or not is_instance_valid(_terminal)) and is_inside_tree():
+		_terminal = get_tree().get_first_node_in_group("derelict_terminal") as DerelictTerminal
+	return _terminal
 
 # --- The grid ------------------------------------------------------------------
 
@@ -421,10 +489,38 @@ func _draw_art() -> void:
 			var x := mid.x + 6.0 - i * 9.0
 			_art.draw_polyline(PackedVector2Array([Vector2(x + 5, mid.y - 7), Vector2(x, mid.y), Vector2(x + 5, mid.y + 7)]),
 				Color(Colors.MUSTARD, 0.8 - i * 0.3), 2.0)
-	# Where the console will stand
+	# The console: a desk against the bulkhead, its screen drawn lit (_draw_console_screen)
 	for cell in cells_of(CONSOLE):
-		_art.draw_rect(cell_rect(cell).grow(-5.0), Colors.MUSTARD_DARK)
-		_art.draw_rect(cell_rect(cell).grow(-5.0), Colors.MUSTARD, false, 1.0)
+		var r := cell_rect(cell)
+		var desk := Rect2(r.position + Vector2(5, 3), Vector2(TILE - 8, TILE - 6))
+		_art.draw_rect(desk, Colors.HULL_MID)
+		_art.draw_rect(desk, Colors.HULL_LIGHT, false, 1.0)
+		_art.draw_line(desk.position + Vector2(2, desk.size.y - 4), desk.end - Vector2(2, 4), Colors.HULL_DARK, 1.0)
+
+## The console's screen, on the last of the aux power: lit on its own, outside the lamp's
+## dark, with a slow cursor. Over the art and under the drone.
+func _build_console_fx() -> void:
+	if cells_of(CONSOLE).is_empty():
+		return
+	_console_fx = Node2D.new()
+	_console_fx.name = "ConsoleScreen"
+	_console_fx.draw.connect(_draw_console_screen)
+	add_child(_console_fx)
+
+func _draw_console_screen() -> void:
+	for cell in cells_of(CONSOLE):
+		var r := cell_rect(cell)
+		var screen := Rect2(r.position + Vector2(8, 6), Vector2(TILE - 14, TILE - 16))
+		var glow := 0.75 + 0.25 * sin(_console_t * TAU * 0.4)
+		_console_fx.draw_rect(screen.grow(2.0), Color(Colors.PRIMARY, 0.12 * glow))
+		_console_fx.draw_rect(screen, Color(Colors.PRIMARY_DIM, 0.9))
+		_console_fx.draw_rect(screen, Color(Colors.PRIMARY, glow), false, 1.0)
+		for k in 2:
+			var y := screen.position.y + 2.5 + k * 2.5
+			_console_fx.draw_line(Vector2(screen.position.x + 2, y), Vector2(screen.end.x - 3 - k * 3, y), Color(Colors.PRIMARY, 0.7 * glow), 1.0)
+		if fmod(_console_t, 1.0) < 0.55:
+			var c := Vector2(screen.position.x + 2, screen.end.y - 2.5)
+			_console_fx.draw_rect(Rect2(c, Vector2(2, 1.5)), Colors.CREAM)
 
 func _touches_open(cell: Vector2i) -> bool:
 	for dy in range(-1, 2):

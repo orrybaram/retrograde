@@ -1248,6 +1248,25 @@ func lock_cell(n: int) -> Vector2i:
 	var cells := inside.cells_of(Interior.LOCKS[n - 1])
 	return cells[0] if not cells.is_empty() else Vector2i(-1, -1)
 
+## The console's cell in the interior the drone is in (Vector2i(-1, -1) if none).
+func console_cell() -> Vector2i:
+	var inside := interior()
+	var cells := inside.cells_of(Interior.CONSOLE) if inside else ([] as Array[Vector2i])
+	return cells[0] if not cells.is_empty() else Vector2i(-1, -1)
+
+## The derelict's computer (DerelictTerminal), open or not.
+func derelict_terminal() -> DerelictTerminal:
+	return get_tree().get_first_node_in_group("derelict_terminal") as DerelictTerminal
+
+## The goal the ladder gives right now (Objectives.current), as its text: what the goal
+## line would say.
+func goal() -> String:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if gs == null:
+		return ""
+	return Objectives.current(gs.progress, gs.cradled, gs.stores,
+			Objectives.next_gate(get_tree().get_nodes_in_group("gates")))["text"]
+
 ## How many answers (SonarEcho) are on `f` right now, and how many of those are broken.
 func answers(f: Freight) -> int:
 	return f._visual.get_children().filter(func(c): return c is SonarEcho).size()
