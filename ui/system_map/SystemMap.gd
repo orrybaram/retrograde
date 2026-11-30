@@ -223,7 +223,7 @@ func handle_action(action: StringName) -> bool:
 		return false
 	match action:
 		# Hand whatever the mark is sitting on to the nav system
-		&"menu_accept":
+		&"menu_accept", &"chart_track":
 			_set_tracking_point()
 		# Drop the tracking point. Nothing is tracked until the player picks again.
 		&"menu_clear":
@@ -1234,7 +1234,10 @@ func hint_text() -> String:
 	var pan := "RS" if Controls.using_pad else "%s%s%s%s" % [L.call(&"chart_pan_up"), L.call(&"chart_pan_left"),
 			L.call(&"chart_pan_down"), L.call(&"chart_pan_right")]
 	var mark := "LS" if Controls.using_pad else "ARROWS"
-	var hint := "[ %s ] ZOOM   [ %s ] PAN   [ %s ] MARK   [ %s ] TRACK" % [zoom, pan, mark, L.call(&"menu_accept")]
+	var track: String = L.call(&"menu_accept")
+	if not Controls.using_pad and Controls.label(&"chart_track") != "--":
+		track += "/" + L.call(&"chart_track")
+	var hint := "[ %s ] ZOOM   [ %s ] PAN   [ %s ] MARK   [ %s ] TRACK" % [zoom, pan, mark, track]
 	if NavSystem.get_target() != null:
 		hint += "   [ %s ] CLEAR" % L.call(&"menu_clear")
 	return hint + "   [ %s ] CENTER" % L.call(&"chart_center")
