@@ -16,7 +16,8 @@ class_name Minimap
 ## - **Pings.** Things that answer (MinimapTarget.is_ping): when the beam crosses one it
 ##   sends a hollow ring out, and goes quiet until the next pass. Only inside the scope: nothing
 ##   is held on the rim. Something heard from far off is a `? ? ?` search area on the chart
-##   (MinimapTarget.search_radius), not a bearing here.
+##   (MinimapTarget.search_radius), not a bearing here, until the game camera has it in view;
+##   then the chart marks the thing itself (located) for as long as it is in play.
 ##
 ## Anything that turns up after the game has started - scrap a Sweep finds, a Gate once its
 ## planet is scanned - rings out once the first time the beam crosses it: a discovery.
@@ -135,8 +136,8 @@ func _process(_delta: float) -> void:
 	note_discoveries()
 	if ship and is_instance_valid(ship):
 		# Not while a launch is still placing the ship: it is wherever the last one left it
-		if Sightings.live(get_tree()):
-			pinpoint(ship.global_position)
+		if Sightings.live(get_tree()) and not Sightings.revealing(get_tree()):
+			pinpoint(Sightings.world_rect_of(get_viewport()))
 		_sweep()
 	queue_redraw()
 
@@ -238,15 +239,39 @@ static func has_open_area(target: MinimapTarget, progress: Progress) -> bool:
 	var key := target.search_key()
 	return key != "" and not (progress and progress.holds(Progress.PINPOINTED, key))
 
-## Anything with an open search area that is now within scope range of `from` is placed:
-## its area closes for good.
-func pinpoint(from: Vector2) -> void:
+## Anything with an open search area that is now in `view` (the game camera's world rect)
+## has been seen: its area closes for good, and the thing itself goes on the chart
+## (located).
+func pinpoint(view: Rect2) -> void:
 	var progress := _progress()
 	if progress == null:
 		return
 	for target in targets:
-		if has_open_area(target, progress) and target.get_minimap_position().distance_to(from) <= world_range:
+		if has_open_area(target, progress) and Sightings.disc_in_rect(
+				target.get_minimap_position(), target.echo_world_radius(), view):
 			progress.mark(Progress.PINPOINTED, target.search_key())
+
+## Everything once heard that has since been seen and is still in play, for the chart to
+## mark and to take as a waypoint: {position, label, node, key} for each.
+func located() -> Array[Dictionary]:
+	return located_of(targets, _progress())
+
+## The located things of `list`, as `located` gives them. A null ledger has seen nothing.
+static func located_of(list: Array[MinimapTarget], progress: Progress) -> Array[Dictionary]:
+	var marks: Array[Dictionary] = []
+	if progress == null:
+		return marks
+	for target in list:
+		if target == null or target.search_radius() <= 0.0:
+			continue
+		var key := target.search_key()
+		if key == "" or not progress.holds(Progress.PINPOINTED, key) or not target.in_play():
+			continue
+		marks.append({
+			"position": target.get_minimap_position(), "label": target.chart_label(),
+			"node": target.get_minimap_node(), "key": key,
+		})
+	return marks
 
 func _progress() -> Progress:
 	if not is_inside_tree():

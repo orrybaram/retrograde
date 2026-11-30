@@ -43,8 +43,11 @@ func is_ping() -> bool:
 func is_charted() -> bool:
 	return false
 
+## The search radius every heard-but-not-placed thing uses, world px.
+const SEARCH_RADIUS := 2250.0
+
 ## How far off it can be heard but not placed, world px: the radius of the `? ? ?` search
-## area the chart draws for it (SystemMap) until the scope has had it in range
+## area the chart draws for it (SystemMap) until it has been in the game camera's view
 ## (Progress.PINPOINTED). 0 for no area: most things are only on the scope.
 func search_radius() -> float:
 	return 0.0
@@ -52,6 +55,16 @@ func search_radius() -> float:
 ## What its search area is known by: the PINPOINTED key, and the seed of the area's offset.
 func search_key() -> String:
 	return ""
+
+## Once its area has closed, the chart marks the thing itself (Minimap.located), under this
+## name, and the mark can be set as a waypoint.
+func chart_label() -> String:
+	return "CONTACT"
+
+## Whether the thing is still worth a mark on the chart once it has been located. Gone
+## once it is out of play: a part seated in its Mount, a find fully worked.
+func in_play() -> bool:
+	return is_minimap_visible()
 
 ## The search area's centre: where the thing is, plus a fixed offset from its key, so the
 ## thing is always inside the area but never at its middle. It rides with the target, so

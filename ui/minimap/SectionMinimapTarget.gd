@@ -8,9 +8,6 @@ class_name SectionMinimapTarget
 ## the alarm at the cut leads the player to the Mount, and a Sweep there to the piece. Gone once the piece is seated, and while the ship has
 ## it clamped (it is right there on the nose).
 
-## How far out the chart's `? ? ?` area reaches around it, world px.
-const SEARCH_RADIUS := 3000.0
-
 var mount: Mount
 var _section: Freight = null
 
@@ -43,3 +40,7 @@ func search_radius() -> float:
 
 func search_key() -> String:
 	return mount.section if mount and is_instance_valid(mount) else ""
+
+func chart_label() -> String:
+	var f := _piece()
+	return f.label if f else super()
