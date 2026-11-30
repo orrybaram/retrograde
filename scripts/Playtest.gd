@@ -1189,13 +1189,17 @@ func park_at_derelict(dist := 160.0) -> void:
 ## The big derelict as it was before anyone boarded it, and the ship parked off its breach,
 ## still, nose in, flying: out of it first if aboard; its doors shut, and its boarding and
 ## computer marks taken back (Progress.unmark), so the goal, the minimap ping and the
-## hauler's pin go back to before; the breach open. The dev panel's DERELICT (RESET).
+## hauler's pin go back to before; its chart forgotten; the breach open. The dev
+## panel's DERELICT (RESET).
 func reset_derelict() -> void:
 	var d := big_derelict()
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	if d == null or ship == null:
 		return
 	leave_interior()
+	var host := interior_host()
+	if host:
+		host.forget(d.key)
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
 		for key in gs.progress.list(Progress.OPENED_DOORS):

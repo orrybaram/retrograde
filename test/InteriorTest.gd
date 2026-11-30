@@ -171,3 +171,39 @@ func test_the_reveal_reaches_the_shader() -> void:
 	assert_object(i.reveal.texture()).is_not_null()
 	assert_vector(Vector2(i.reveal.texture().get_size())).is_equal(Vector2(i.reveal.size))
 	assert_vector(mat.get_shader_parameter("reveal_size")).is_equal(Vector2(i.reveal.size) * SonarReveal.CELL)
+
+
+func test_walls_stay_dark_and_the_deck_is_lit() -> void:
+	var i := _make()
+	var deck := i.find_child("Art", false, false).material as ShaderMaterial
+	var walls := i.find_child("WallArt", false, false).material as ShaderMaterial
+	assert_bool(deck.get_shader_parameter("use_reveal") != false).override_failure_message("the deck is lit by a ring (the default)").is_true()
+	assert_bool(walls.get_shader_parameter("use_reveal")).override_failure_message("a ring never lights the walls").is_false()
+
+
+func test_the_chart_holds_what_the_sweep_found_walls_bright_deck_faint() -> void:
+	var i := _make()
+	var tex := i.chart_texture()
+	assert_vector(Vector2(tex.get_size())).is_equal(Vector2(i.reveal.size))
+	_sweep(i, Vector2i(3, 1), 1.0, 0.6)
+	i._update_chart()
+	var img: Image = i._chart
+	var at := func(local: Vector2) -> Color:
+		var c := i.reveal.cell_of(local)
+		return img.get_pixel(c.x, c.y)
+	assert_float(at.call(i.cell_center(Vector2i(5, 1))).a).is_equal_approx(Interior.CHART_DECK.a, 0.01)
+	# The wall face over the corridor is on the chart, bright
+	assert_float(at.call(i.cell_rect(Vector2i(3, 0)).end - Vector2(20, 3)).a).is_equal_approx(Interior.CHART_WALL.a, 0.01)
+	# Unswept: clear
+	assert_float(at.call(i.cell_rect(Vector2i(3, 0)).position + Vector2(20, 2)).a).is_equal(0.0)
+
+
+func test_the_chart_is_remembered() -> void:
+	var i := _make()
+	_sweep(i, Vector2i(3, 1), 1.0, 0.6)
+	var seen := i.reveal.seen.duplicate()
+	var again := _make()
+	again.reveal.remember(seen)
+	again._update_chart()
+	var c := again.reveal.cell_of(again.cell_center(Vector2i(5, 1)))
+	assert_float(again._chart.get_pixel(c.x, c.y).a).is_greater(0.0)

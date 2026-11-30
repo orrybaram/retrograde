@@ -35,10 +35,15 @@ class_name Interior
 ## confirm key opens the DerelictTerminal (%DerelictTerminal, group `derelict_terminal`) on
 ## computer_key(). While it is open the ship takes no input (FlyingState.ui_blocks_input).
 ##
-## It is all but black inside: the art and the doors are drawn through the lamp shader at
-## AMBIENT, with a faint glow round the ship, and lit full wherever the ship's Sweep ring
-## has just passed (SonarReveal), fading back over REVEAL_FADE. The console's screen and the
-## locks light themselves.
+## It is all but black inside: everything is drawn through the lamp shader at AMBIENT, with
+## a faint glow round the ship, and the deck is lit full wherever the ship's Sweep ring has
+## just passed (SonarReveal), fading back over REVEAL_FADE. The walls, grates and doors are
+## drawn on their own (`_wall_art`, `_wall_material`) and the ring never lights them: they
+## stand dark against the lit deck. The console's screen and the locks light themselves.
+##
+## What the Sweep has found is kept as a chart (chart_texture), which the minimap draws while
+## the ship is aboard: deck faint, walls bright, only where a ring has been. The host keeps it
+## between boardings in a session (InteriorHost).
 
 ## The ship flew back into the breach: the host takes it out.
 signal left_through_breach
@@ -101,7 +106,14 @@ var _art: Node2D = null
 ## The dark: the lamp shader the art and the doors are drawn through, and what the ship's
 ## Sweep has lit (SonarReveal), on the interior's own clock (`_now`).
 var _lamp_material: ShaderMaterial = null
+## The walls' own: the same dark, but a ring never lights them (`use_reveal` off).
+var _wall_material: ShaderMaterial = null
+var _wall_art: Node2D = null
 var reveal: SonarReveal = null
+## The minimap's chart of what the Sweep has found (chart_texture): one pixel per
+## SonarReveal cell, deck faint and walls bright where seen, clear where not.
+var _chart: Image = null
+var _chart_tex: ImageTexture = null
 var _now := 0.0
 ## The breach's look: a few stars through the tear, on their own RNG (never RNG.rng).
 var _stars := PackedVector2Array()
@@ -409,8 +421,9 @@ func _build_door(n: int, rect: Rect2) -> Door:
 	d.rect = rect
 	d.collision_layer = INTERIOR_LAYER
 	d.collision_mask = 0
-	d.material = _lamp_material
+	d.material = _wall_material
 	add_child(d)
+	d.opened.connect(_recolor_chart)
 	d.collision = add_wall_piece(d, rect, "Leaf")
 	doors[n] = d
 	return d
@@ -460,15 +473,69 @@ func _game_state() -> GameState:
 func _update_dark() -> void:
 	if _lamp_material == null:
 		return
-	_lamp_material.set_shader_parameter("now", _now)
-	_lamp_material.set_shader_parameter("reveal_origin", global_position)
-	if not _has_ship():
-		return
-	_lamp_material.set_shader_parameter("lamp_pos", ship.global_position)
-	var sonar := ship.get("sonar") as SonarPulse
-	if sonar:
-		reveal.stamp(sonar.rings(), _now, global_position)
+	for m: ShaderMaterial in [_lamp_material, _wall_material]:
+		m.set_shader_parameter("now", _now)
+		m.set_shader_parameter("reveal_origin", global_position)
+		if _has_ship():
+			m.set_shader_parameter("lamp_pos", ship.global_position)
+	if _has_ship():
+		var sonar := ship.get("sonar") as SonarPulse
+		if sonar:
+			reveal.stamp(sonar.rings(), _now, global_position)
 	_lamp_material.set_shader_parameter("reveal", reveal.texture())
+	_update_chart()
+
+# --- The chart (the minimap aboard) --------------------------------------------
+
+## The chart colours: deck the Sweep has found, and the walls round it.
+static var CHART_DECK := Color(Colors.PRIMARY, 0.18)
+static var CHART_WALL := Color(Colors.PRIMARY, 1.0)
+
+## What the Sweep has found of this interior, for the minimap: one pixel per SonarReveal
+## cell (chart_cell() px), from chart_origin(). Deck seen is a faint fill, walls (and grates,
+## locks, shut doors) seen are bright, the rest clear.
+func chart_texture() -> Texture2D:
+	return _chart_tex
+
+## The chart's top-left, global px.
+func chart_origin() -> Vector2:
+	return global_position
+
+## World px per chart pixel.
+func chart_cell() -> float:
+	return SonarReveal.CELL
+
+## What the chart shows at `local` once seen: CHART_WALL, CHART_DECK, or clear off the hull.
+func chart_color(local: Vector2) -> Color:
+	var cell := cell_of(local)
+	var c := cell_char(cell)
+	if c == VOID:
+		return Color(0, 0, 0, 0)
+	if c == WALL or c == GRATE or LOCKS.contains(c):
+		return CHART_WALL
+	if DOORS.contains(c) and not is_door_open(DOORS.find(c) + 1):
+		return CHART_WALL
+	return CHART_DECK
+
+## Newly seen cells onto the chart.
+func _update_chart() -> void:
+	if reveal == null or _chart == null:
+		return
+	var fresh := reveal.take_fresh()
+	if fresh.is_empty():
+		return
+	for k in fresh:
+		_chart.set_pixel(k % reveal.size.x, k / reveal.size.x, chart_color(reveal.cell_center(k)))
+	_chart_tex.update(_chart)
+
+## Every seen cell coloured again (a door opened: its cells are deck now).
+func _recolor_chart() -> void:
+	if reveal == null or _chart == null:
+		return
+	for k in reveal.seen.size():
+		if reveal.seen[k] == 1:
+			_chart.set_pixel(k % reveal.size.x, k / reveal.size.x, chart_color(reveal.cell_center(k)))
+	_chart_tex.update(_chart)
 
 func _build_art() -> void:
 	# Behind it all, black out past the hull as far as the camera can see: the space round a
@@ -493,7 +560,18 @@ func _build_art() -> void:
 	_lamp_material.set_shader_parameter("lamp_pos", Vector2(-1.0e6, -1.0e6))
 	_art.material = _lamp_material
 	_art.draw.connect(_draw_art)
+	_wall_material = _lamp_material.duplicate() as ShaderMaterial
+	_wall_material.set_shader_parameter("use_reveal", false)
+	_wall_art = Node2D.new()
+	_wall_art.name = "WallArt"
+	_wall_art.z_index = -1
+	_wall_art.material = _wall_material
+	_wall_art.draw.connect(_draw_walls)
+	_chart = Image.create_empty(reveal.size.x, reveal.size.y, false, Image.FORMAT_RGBA8)
+	_chart.fill(Color(0, 0, 0, 0))
+	_chart_tex = ImageTexture.create_from_image(_chart)
 	add_child(_art)
+	add_child(_wall_art)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(derelict_key)
 	for cell in cells_of(BREACH):
@@ -509,27 +587,9 @@ func _draw_art() -> void:
 			var r := cell_rect(cell)
 			if c == BREACH:
 				_art.draw_rect(r, Colors.SPACE)
-			elif c == GRATE:
-				_draw_grate(r)
-			elif LOCKS.contains(c):
-				_art.draw_rect(r, Colors.HULL_MID)
 			elif is_open(cell):
 				_art.draw_rect(r, Colors.NEBULA_HAZE)
 				_art.draw_rect(r.grow(-1.0), Colors.HULL_DARK, false, 1.0)
-			elif c == WALL and _touches_open(cell):
-				_art.draw_rect(r, Colors.HULL_MID)
-	# The wall's faces onto the deck
-	for y in dims.y:
-		for x in dims.x:
-			var cell := Vector2i(x, y)
-			if cell_char(cell) != WALL:
-				continue
-			var r := cell_rect(cell)
-			for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				if is_open(cell + side):
-					var a := r.get_center() + Vector2(side) * TILE * 0.5 + Vector2(side).orthogonal() * TILE * 0.5
-					var b := r.get_center() + Vector2(side) * TILE * 0.5 - Vector2(side).orthogonal() * TILE * 0.5
-					_art.draw_line(a, b, Colors.HULL_LIGHT, 2.0)
 	# Through the breach: space, a few stars, and the hazard chevrons pointing out
 	for p in _stars:
 		_art.draw_circle(p, 0.8, Colors.CREAM_SOFT)
@@ -549,6 +609,33 @@ func _draw_art() -> void:
 		_art.draw_rect(desk, Colors.HULL_MID)
 		_art.draw_rect(desk, Colors.HULL_LIGHT, false, 1.0)
 		_art.draw_line(desk.position + Vector2(2, desk.size.y - 4), desk.end - Vector2(2, 4), Colors.HULL_DARK, 1.0)
+
+## The bulkheads, grates and lock housings, and the walls' faces onto the deck: drawn through
+## _wall_material, so a ring never lights them.
+func _draw_walls() -> void:
+	var dims := size_cells()
+	for y in dims.y:
+		for x in dims.x:
+			var cell := Vector2i(x, y)
+			var c := cell_char(cell)
+			var r := cell_rect(cell)
+			if c == GRATE:
+				_draw_grate(r)
+			elif LOCKS.contains(c):
+				_wall_art.draw_rect(r, Colors.HULL_MID)
+			elif c == WALL and _touches_open(cell):
+				_wall_art.draw_rect(r, Colors.HULL_MID)
+	for y in dims.y:
+		for x in dims.x:
+			var cell := Vector2i(x, y)
+			if cell_char(cell) != WALL:
+				continue
+			var r := cell_rect(cell)
+			for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if is_open(cell + side):
+					var a := r.get_center() + Vector2(side) * TILE * 0.5 + Vector2(side).orthogonal() * TILE * 0.5
+					var b := r.get_center() + Vector2(side) * TILE * 0.5 - Vector2(side).orthogonal() * TILE * 0.5
+					_wall_art.draw_line(a, b, Colors.HULL_LIGHT, 2.0)
 
 ## The console's screen, on the last of the aux power, with a slow cursor. Over the art and
 ## under the ship.
@@ -583,15 +670,15 @@ func _touches_open(cell: Vector2i) -> bool:
 				return true
 	return false
 
-## A grate cell: the dark behind it, a frame, and hatched bars across it.
+## A grate cell: the dark behind it, a frame, and hatched bars across it (on the walls' art).
 func _draw_grate(r: Rect2) -> void:
-	_art.draw_rect(r, Colors.SPACE)
-	_art.draw_rect(r.grow(-1.0), Colors.HULL_MID, false, 2.0)
+	_wall_art.draw_rect(r, Colors.SPACE)
+	_wall_art.draw_rect(r.grow(-1.0), Colors.HULL_MID, false, 2.0)
 	var bars := 4
 	for k in bars:
 		var x := r.position.x + (k + 0.5) * r.size.x / bars
-		_art.draw_line(Vector2(x, r.position.y + 2.0), Vector2(x, r.end.y - 2.0), Colors.HULL_LIGHT, 1.5)
+		_wall_art.draw_line(Vector2(x, r.position.y + 2.0), Vector2(x, r.end.y - 2.0), Colors.HULL_LIGHT, 1.5)
 	# The hatch across them
 	for k in 3:
 		var y := r.position.y + (k + 0.5) * r.size.y / 3.0
-		_art.draw_line(Vector2(r.position.x + 2.0, y + 3.0), Vector2(r.end.x - 2.0, y - 3.0), Color(Colors.HULL_LIGHT, 0.6), 1.0)
+		_wall_art.draw_line(Vector2(r.position.x + 2.0, y + 3.0), Vector2(r.end.x - 2.0, y - 3.0), Color(Colors.HULL_LIGHT, 0.6), 1.0)

@@ -296,3 +296,15 @@ func test_a_boarding_refused_in_the_dark_puts_the_ship_back_outside() -> void:
 	assert_bool(_host.is_inside()).is_false()
 	assert_vector(_ship.global_position).is_equal_approx(_derelict.breach_park().origin, Vector2.ONE * 6.0)
 	assert_float(_ship.linear_velocity.dot(_derelict.breach_outward())).is_greater_equal(InteriorHost.LEAVE_DRIFT - 0.01)
+
+
+func test_the_chart_is_kept_between_boardings_and_the_reset_forgets_it() -> void:
+	_host.board(_derelict)
+	var at := _host.interior.cell_center(Vector2i(8, 6))
+	_host.interior.reveal._light_ray(at, Vector2.RIGHT, 0.0, 20.0, 1.0)
+	_host.leave()
+	_host.board(_derelict)
+	assert_bool(_host.interior.reveal.is_seen(at)).override_failure_message("kept").is_true()
+	Playtest.reset_derelict()
+	_host.board(_derelict)
+	assert_bool(_host.interior.reveal.is_seen(at)).override_failure_message("forgotten").is_false()

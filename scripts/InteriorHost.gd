@@ -10,9 +10,9 @@ class_name InteriorHost
 ## derelict's `interior_scene` (an Interior) is loaded under this node. The ship itself goes
 ## in: it flies on in BoardedState (free flight, its body meeting the interior's walls),
 ## its Sweep rings in the interior's realm (SonarPulse.enter_realm), and it is put at the
-## interior's start. The HUD keeps its gauges but puts the minimap's scope and the tracking
-## arrow away (the frozen world means nothing inside), and the prompt panel shows only the
-## interior's; the radio and the goal line stay.
+## interior's start. The HUD keeps its dashboard (the minimap shows the interior's chart of
+## what the Sweep has found) but puts the tracking arrow away, and the prompt panel shows
+## only the interior's; the radio and the goal line stay.
 ##
 ## The Interior is a realm of its own for the Sweep (SonarSurface.REALM_GROUP), so it can sit
 ## at this node's origin, the same coordinates as the frozen world, without a ring inside
@@ -59,6 +59,9 @@ var interior: Interior = null
 ## The derelict it is the inside of.
 var derelict: BigDerelict = null
 var _freeze: WorldFreeze = null
+## What the Sweep has found of each derelict (BigDerelict.key -> SonarReveal.seen), kept from
+## one boarding to the next for the session (not saved). The dev reset forgets it (forget).
+var _charts := {}
 ## A fade is running (fly_in, fly_out): no other starts until it is done.
 var _transit: Tween = null
 ## The fade back up after a switch, cut short by the next fade or a jump.
@@ -85,6 +88,10 @@ func _listen() -> void:
 
 func is_inside() -> bool:
 	return interior != null
+
+## Forget what the Sweep had found of the derelict under `key` (the dev reset).
+func forget(key: String) -> void:
+	_charts.erase(key)
 
 ## Whether a fade in or out is running.
 func is_transiting() -> bool:
@@ -251,6 +258,8 @@ func board(d: BigDerelict) -> bool:
 	interior.left_through_breach.connect(fly_out, CONNECT_DEFERRED)
 	add_child(interior)
 	interior.ship = ship
+	if _charts.has(d.key):
+		interior.reveal.remember(_charts[d.key])
 	if ship.sonar:
 		ship.sonar.enter_realm(interior)
 	ship.hold_ping_until_released()
@@ -271,6 +280,8 @@ func leave() -> void:
 		return
 	var d := derelict
 	var inside := interior
+	if d and is_instance_valid(d) and inside.reveal:
+		_charts[d.key] = inside.reveal.seen.duplicate()
 	interior = null
 	derelict = null
 	# Gone from sight and from the step now; freed at the end of the frame. Its walls are in
@@ -303,7 +314,7 @@ func _settle_camera(ship: Ship) -> void:
 		ship.camera.make_current()
 		ship.camera.reset_smoothing()
 
-## The minimap's scope and the tracking arrow away while aboard (HUD.set_aboard). The world's
+## The tracking arrow away while aboard (HUD.set_aboard). The world's
 ## prompts go by themselves: aboard, the prompt panel shows only the interior's
 ## (IndicatorManager).
 func _put_away_hud(away: bool) -> void:
