@@ -95,3 +95,47 @@ func test_a_seated_save_puts_it_back_true() -> void:
 func test_it_is_not_freight() -> void:
 	assert_bool(_wing.is_in_group("freight")).is_false()
 	assert_bool(Sections.exists(Sections.SOLAR_ARRAY_2)).is_false()
+
+## Where it seats (#228): a ring reaching the wing while it hangs shows its seated pose as a
+## ghost outline, fading like the touch glow; seated, nothing shows.
+func test_it_listens_for_rings_at_the_middle_of_the_wing() -> void:
+	assert_bool(_wing.is_in_group("sonar_listeners")).is_true()
+	var mid := _wing.to_global(Vector2(75, 0))
+	assert_vector(_wing.sonar_point()).is_equal_approx(mid, Vector2(0.5, 0.5))
+
+func test_a_ring_shows_where_it_seats_and_the_ghost_fades() -> void:
+	assert_float(_wing.ghost_alpha()).is_equal(0.0)
+	_wing.on_sonar_touched(1.0)
+	assert_float(_wing.ghost_alpha()).is_greater(0.5)
+	var ghost := _wing.ghost
+	assert_object(ghost).is_not_null()
+	# Drawn at the wing's seated pose, not where it hangs
+	assert_float(ghost.rotation).is_equal_approx(_wing.home_transform().get_rotation(), 0.0001)
+	assert_vector(ghost.position).is_equal_approx(_wing.home_transform().origin, Vector2(0.01, 0.01))
+	assert_int(ghost.points.size()).is_greater_equal(4)
+	await await_millis(int(ArrayNudge.GHOST_TIME * 1000.0) + 200)
+	assert_float(_wing.ghost_alpha()).is_equal(0.0)
+
+func test_the_ghost_fades_on_the_touch_glow_s_clock() -> void:
+	assert_float(ArrayNudge.GHOST_TIME).is_equal(SonarGlow.GLOW_TIME)
+	assert_float(ArrayNudge.ghost_fade(0.0)).is_equal(1.0)
+	assert_float(ArrayNudge.ghost_fade(ArrayNudge.GHOST_TIME * 0.5)).is_equal_approx(0.5, 0.001)
+	assert_float(ArrayNudge.ghost_fade(ArrayNudge.GHOST_TIME + 1.0)).is_equal(0.0)
+
+func test_seated_a_ring_shows_no_ghost() -> void:
+	var gs := auto_free(GameState.new()) as GameState
+	gs.add_to_group("game_state")
+	add_child(gs)
+	gs.progress.mark(Progress.SEATED_SECTIONS, Sections.SOLAR_ARRAY_2)
+	_wing.refresh()
+	_wing.on_sonar_touched(1.0)
+	assert_float(_wing.ghost_alpha()).is_equal(0.0)
+
+func test_locking_drops_the_ghost_at_once() -> void:
+	var gs := auto_free(GameState.new()) as GameState
+	gs.add_to_group("game_state")
+	add_child(gs)
+	_wing.on_sonar_touched(1.0)
+	assert_float(_wing.ghost_alpha()).is_greater(0.5)
+	_wing.lock()
+	assert_float(_wing.ghost_alpha()).is_equal(0.0)

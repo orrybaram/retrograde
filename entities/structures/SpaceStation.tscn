@@ -1056,12 +1056,13 @@ color = Color(0.58, 0.545, 0.451, 0.9)
 polygon = PackedVector2Array(-11, 317, -7, 317, -7, 321, -11, 321)
 
 [node name="D10" type="Line2D" parent="Visuals/KeelLower"]
-points = PackedVector2Array(14, 290, 14, 314)
-width = 2.5
+points = PackedVector2Array(14, 290, 14, 332)
+width = 3.5
 default_color = Color(0.58, 0.545, 0.451, 0.9)
 
 [node name="CommDish" type="Node2D" parent="Visuals/KeelLower"]
-position = Vector2(14, 314)
+position = Vector2(14, 332)
+scale = Vector2(2, 2)
 script = ExtResource("8_dish")
 
 [node name="D0" type="Polygon2D" parent="Visuals/KeelLower/CommDish"]
