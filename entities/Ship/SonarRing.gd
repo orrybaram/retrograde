@@ -169,6 +169,28 @@ static func _build_dirs() -> void:
 func front_dist(i: int) -> float:
 	return maxf(_dist[i] - _over[i], 0.0)
 
+## How far along ray `i` (px from the origin) the ring has gone still carrying at least
+## `min_amp`: its front, or where it first fell below that (into a solid, or deep in a
+## shadow). What a derelict's dark shows of a ring (SonarReveal).
+func lit_reach(i: int, min_amp: float) -> float:
+	var reach := front_dist(i)
+	var base := i * _cells
+	var c := 0
+	while c < _cells and c * CELL < reach:
+		var a := _hist[base + c]
+		if a < 0.0:
+			break
+		if a < min_amp:
+			return c * CELL
+		c += 1
+	return reach
+
+## Ray `i`'s direction.
+static func ray_dir(i: int) -> Vector2:
+	if _DIR.is_empty():
+		_build_dirs()
+	return _DIR[i]
+
 ## The front's effective distance `at` s after leaving.
 func front(at: float) -> float:
 	var t := clampf(at / lifetime, 0.0, 1.0)

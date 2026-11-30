@@ -40,7 +40,7 @@ const DIAGNOSTIC_OWED_KEY := "diagnostic_owed"
 const SHIP_LOG_SECTION := "ship_log"
 const SHIP_LOG_ENTRIES_KEY := "entries"
 const SHIP_LOG_TIME_KEY := "mission_time"
-## Under "stats": the derelict the drone was inside (BigDerelict.key), "" when not aboard.
+## Under "stats": the derelict the ship was inside (BigDerelict.key), "" when not aboard.
 const ABOARD_KEY := "aboard"
 
 ## `path` defaults to the game save.
@@ -58,8 +58,8 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 		cfg.set_value("stats", "spawn_rotation", ship.rotation)
 		cfg.set_value("stats", "spawn_velocity_x", ship.linear_velocity.x)
 		cfg.set_value("stats", "spawn_velocity_y", ship.linear_velocity.y)
-		# The drone inside a derelict: the ship is where it waits, outside the breach, at
-		# rest, and a load brings it back there (Session.resume), never inside
+		# Aboard a derelict: the ship is saved outside the breach, at rest, and a load
+		# brings it back there (Session.resume), never inside
 		var aboard := _aboard_key(ship)
 		cfg.set_value("stats", ABOARD_KEY, aboard)
 		if aboard != "":
@@ -116,7 +116,7 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 
 	cfg.save(path if path != "" else Playtest.save_path())
 
-## The key of the derelict the drone was inside when the save was made (BigDerelict.key),
+## The key of the derelict the ship was inside when the save was made (BigDerelict.key),
 ## or "" for a save made anywhere else.
 static func load_aboard(path: String = "") -> String:
 	var cfg := ConfigFile.new()
@@ -124,7 +124,7 @@ static func load_aboard(path: String = "") -> String:
 		return ""
 	return str(cfg.get_value("stats", ABOARD_KEY, ""))
 
-## The derelict the ship's drone is inside, by its key (BoardedState.aboard_key), or "".
+## The derelict the ship is inside, by its key (BoardedState.aboard_key), or "".
 ## Asked by duck type, so this file names no ship state it doesn't already.
 static func _aboard_key(ship: Ship) -> String:
 	var machine := ship.get_node_or_null("StateMachine") as StateMachine

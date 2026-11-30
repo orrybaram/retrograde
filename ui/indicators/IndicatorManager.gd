@@ -6,8 +6,8 @@ class_name IndicatorManager
 ## With a full hold the harvest prompt gives way to HOLD FULL: gems knocked loose would only
 ## wait in space.
 ##
-## Aboard a derelict (a drone in group `drone`) it sits below the drone instead and says
-## only what the drone can do there (its `prompt`): nothing out in the frozen world counts.
+## Aboard a derelict (an interior in group `interiors`) it says only what the ship can do
+## in there (the interior's `prompt`): nothing out in the frozen world counts.
 
 const PROMPT_FONT_SIZE := 8
 const PROMPT_SHIP_OFFSET := 26.0  # below the ship's center, in screen px
@@ -49,17 +49,17 @@ func _process(_delta: float) -> void:
 		camera = ship.get_node_or_null("Camera2D") as Camera2D
 	_place_prompt()
 
-## The drone inside a derelict, or null. Reached by group and as a Node2D, so this panel
+## The derelict interior the ship is flying in, or null. Reached by group, so this panel
 ## names nothing of the interior's.
-func _drone() -> Node2D:
-	return get_tree().get_first_node_in_group("drone") as Node2D
+func _interior() -> Node:
+	return get_tree().get_first_node_in_group("interiors")
 
 ## What the prompt says right now: the action, or HOLD FULL in place of a harvest prompt;
-## aboard, the drone's.
+## aboard, the interior's.
 func prompt_text() -> String:
-	var drone := _drone()
-	if drone:
-		return str(drone.get("prompt"))
+	var inside := _interior()
+	if inside:
+		return str(inside.get("prompt"))
 	if _prompt_text == EventBus.harvest_prompt() and is_instance_valid(ship) and ship.is_cargo_full():
 		return HOLD_FULL
 	return _prompt_text
@@ -68,10 +68,6 @@ func _place_prompt() -> void:
 	var text := prompt_text()
 	var target: Node2D = ship
 	var view := camera
-	var drone := _drone()
-	if drone:
-		target = drone
-		view = drone.get("camera") as Camera2D
 	var shown := text != "" and view != null and is_instance_valid(target) and not get_tree().paused
 	_prompt.visible = shown
 	if not shown:

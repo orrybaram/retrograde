@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 
 ## The derelict's computer (DerelictTerminal): reading its NAV LOG marks
 ## Progress.READ_COMPUTERS under the derelict's computer key, once, and puts UNIT-7 on the
-## radio once. The console in the Interior opens it only for a drone parked there.
+## radio once. The console in the Interior opens it only for a ship parked there.
 
 const LAYOUT := [
 	"#########",
@@ -127,24 +127,29 @@ func test_the_menu_reads_the_nav_log_and_a_second_visit_says_nothing() -> void:
 	await get_tree().process_frame
 
 
-func test_the_console_opens_only_for_a_drone_parked_there() -> void:
+func test_the_console_opens_only_for_a_ship_parked_there() -> void:
 	var t := _terminal()
 	var i: Interior = auto_free(Interior.new())
 	i.layout = PackedStringArray(LAYOUT)
 	i.derelict_key = "test_derelict"
 	add_child(i)
-	i.drone.set_physics_process(false)
+	var ship: RigidBody2D = auto_free(RigidBody2D.new())
+	ship.gravity_scale = 0.0
+	add_child(ship)
+	assert_bool(i.at_console()).override_failure_message("no ship aboard").is_false()
+	i.ship = ship
+	ship.global_position = i.to_global(i.spawn_position())
 	assert_bool(i.at_console()).is_false()
-	i.drone.position = i.console_position() + Vector2(-Interior.CONSOLE_REACH + 4.0, 0)
+	ship.global_position = i.to_global(i.console_position() + Vector2(-Interior.CONSOLE_REACH + 4.0, 0))
 	assert_bool(i.at_console()).is_true()
-	i.drone.velocity = Vector2(Interior.CONSOLE_STILL * 2.0, 0)
+	ship.linear_velocity = Vector2(Interior.CONSOLE_STILL * 2.0, 0)
 	assert_bool(i.at_console()).override_failure_message("not while still moving").is_false()
-	i.drone.velocity = Vector2.ZERO
+	ship.linear_velocity = Vector2.ZERO
 	assert_bool(i.can_open_terminal()).is_true()
 	assert_bool(i.open_terminal()).is_true()
 	assert_bool(t.visible).is_true()
 	assert_str(t.computer_key).override_failure_message("no derelict about: its own key").is_equal("test_derelict")
 	assert_bool(i.can_open_terminal()).override_failure_message("already open").is_false()
-	assert_bool(FlyingState.ui_blocks_input(get_tree())).override_failure_message("the drone is held").is_true()
+	assert_bool(FlyingState.ui_blocks_input(get_tree())).override_failure_message("the ship is held").is_true()
 	t.close()
 	assert_bool(FlyingState.ui_blocks_input(get_tree())).is_false()

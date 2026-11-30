@@ -69,7 +69,7 @@ func _init(tree: SceneTree, ship: Ship, spawner: ShipSpawner, gs: GameState, scr
 	_save = save if save.is_valid() else func(state: GameState, ship_: Ship) -> void: Save.save(state, ship_)
 
 
-## Bring a clone up as `launch` describes. A drone inside a derelict is brought out first
+## Bring a clone up as `launch` describes. A ship inside a derelict is brought out first
 ## (InteriorHost.leave), so every launch starts from the world, thawed.
 func run(launch: Launch) -> void:
 	_tree.call_group("interior_host", "leave")
@@ -137,7 +137,7 @@ func new_game() -> Launch:
 ## save in between can drop them), the deep-space field, the day (which places every body), and only then are the
 ## planets announced; a physics frame settles them before the ship is placed. A ship saved
 ## with Freight clamped comes back in flight where it was, carrying it; otherwise it comes
-## home. A save made with the drone inside a derelict (Save.load_aboard) comes back in flight
+## home. A save made with the ship inside a derelict (Save.load_aboard) comes back in flight
 ## at rest outside its breach (BigDerelict.breach_park), never inside. It boots if the save's
 ## SR-7 is powered, which the ledger says before anything loads.
 func resume(path := "") -> Launch:

@@ -13,7 +13,7 @@ class_name Sightings
 ##
 ## It looks away while a discovery reveal (DiscoveryReveal) plays, so a ring crossed
 ## then waits for the next frame after it. And it looks away while the ship is boarded
-## (InteriorHost): the drone is inside a derelict, not out flying.
+## (InteriorHost): the ship is inside a derelict, not out in the system.
 
 ## The ship reached a body's gravity ring just now, and it went on the chart, for the first time (DiscoveryReveal plays
 ## it). The dev panel's CHART ALL marks the ledger directly and never comes through here.
@@ -58,8 +58,9 @@ static func revealing(tree: SceneTree) -> bool:
 	var reveal = tree.get_first_node_in_group("discovery_reveal")
 	return reveal != null and reveal.is_revealing()
 
-## Whether the drone is inside a derelict (InteriorHost.is_inside). Reached untyped
-## through its group, as with revealing(): no class_name cycle through the ship.
+## Whether the ship is inside a derelict (InteriorHost): the world outside is frozen and out
+## of sight, and nothing of it is seen. Reached untyped through its group, as with
+## revealing(): no class_name cycle through the ship.
 static func aboard(tree: SceneTree) -> bool:
 	var host = tree.get_first_node_in_group(&"interior_host")
 	return host != null and host.is_inside()

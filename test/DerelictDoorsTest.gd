@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 
 ## The first derelict's doors (Derelict01, the Spine): each door's lock sits behind a grate,
-## and the drone opens it by pinging through the grate. Real rings fired in the real interior:
-## a tap from in front of door 1 opens lock 1; no tap from anywhere the drone can get to opens
+## and the ship opens it by pinging through the grate. Real rings fired in the real interior:
+## a tap from in front of door 1 opens lock 1; no tap from anywhere the ship can get to opens
 ## lock 2; a ping charged to strength 1.6 (a hold of about 0.9 s) from in front of door 2's
 ## grate column does; and lock 2 can't be heard at all before door 1 is open.
 
@@ -11,13 +11,17 @@ const DT := 1.0 / 60.0
 
 var _gs: GameState
 var _in: Interior
+## The ship's ping, as it rings aboard (SonarPulse.enter_realm).
+var _pulse: SonarPulse
 
 func before_test() -> void:
 	_gs = auto_free(GameState.new())
 	add_child(_gs)
 	_in = load(SCENE).instantiate() as Interior
 	add_child(auto_free(_in))
-	_in.drone.set_physics_process(false)
+	_pulse = auto_free(SonarPulse.new())
+	add_child(_pulse)
+	_pulse.enter_realm(_in)
 	await await_idle_frame()
 
 ## Fire one ring of `strength` from the centre of `cell` and step it till it dies. Which
@@ -25,8 +29,8 @@ func before_test() -> void:
 func _fire(cell: Vector2i, strength: float) -> Array[int]:
 	for n in _in.locks:
 		(_in.locks[n] as GrateLock)._heard = false
-	_in.drone.position = _in.cell_center(cell)
-	var pulse := _in.drone.sonar
+	_pulse.global_position = _in.to_global(_in.cell_center(cell))
+	var pulse := _pulse
 	pulse.send(strength)
 	var guard := 600
 	while pulse.ring_count() > 0 and guard > 0:
@@ -38,7 +42,7 @@ func _fire(cell: Vector2i, strength: float) -> Array[int]:
 			out.append(n)
 	return out
 
-## Every cell the drone can get to from the start with the doors as they are.
+## Every cell the ship can get to from the start with the doors as they are.
 func _reachable() -> Array[Vector2i]:
 	var start := _in.cell_of(_in.spawn_position())
 	var seen := {start: true}
@@ -75,18 +79,18 @@ func test_the_spine_has_two_doors_each_with_a_lock_behind_a_grate() -> void:
 		assert_str(_in.cell_char(_in.cells_of("b")[0] + Vector2i(0, k))).is_equal(Interior.GRATE)
 
 
-func test_a_shut_door_and_a_grate_stop_the_drone() -> void:
-	_in.drone.set_physics_process(true)
-	_in.drone.position = _in.cell_center(Vector2i(14, 6))
-	_in.drone.velocity = Vector2(150, 0)
+func test_a_shut_door_and_a_grate_stop_the_ship() -> void:
+	var ship := load("res://entities/Ship/Ship.tscn").instantiate() as Ship
+	add_child(auto_free(ship))
+	ship.collision_mask |= FlyingState.INTERIOR_LAYER
+	BoardedState.place_ship(ship, Transform2D(0.0, _in.cell_center(Vector2i(13, 6))), Vector2(150, 0))
 	for i in 60:
 		await get_tree().physics_frame
-	assert_float(_in.drone.position.x).is_less(_in.door(1).rect.position.x)
-	_in.drone.position = _in.cell_center(Vector2i(14, 5))
-	_in.drone.velocity = Vector2(0, -150)
+	assert_float(ship.global_position.x).is_less(_in.door(1).rect.position.x)
+	BoardedState.place_ship(ship, Transform2D(-PI / 2.0, _in.cell_center(Vector2i(14, 6))), Vector2(0, -150))
 	for i in 60:
 		await get_tree().physics_frame
-	assert_float(_in.drone.position.y).is_greater(5.0 * Interior.TILE - 0.5)
+	assert_float(ship.global_position.y).is_greater(5.0 * Interior.TILE)
 
 
 func test_a_tap_in_front_of_door_1_opens_lock_1() -> void:
@@ -119,12 +123,12 @@ func test_a_charged_ping_in_front_of_the_grate_column_opens_lock_2() -> void:
 
 func test_a_heard_lock_opens_its_door_and_marks_it() -> void:
 	var col := _grate_column(1)
-	_in.drone.position = _in.cell_center(Vector2i(col, 6))
-	_in.drone.sonar.send(1.0)
+	_pulse.global_position = _in.to_global(_in.cell_center(Vector2i(col, 6)))
+	_pulse.send(1.0)
 	var guard := 600
-	while _in.drone.sonar.ring_count() > 0 and guard > 0:
+	while _pulse.ring_count() > 0 and guard > 0:
 		guard -= 1
-		_in.drone.sonar._process(DT)
+		_pulse._process(DT)
 	var lock := _in.lock(1)
 	assert_bool(lock.is_heard()).is_true()
 	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "derelict_01/door_1")).is_true()
@@ -149,3 +153,10 @@ func test_doors_already_opened_start_open() -> void:
 	assert_bool(again.door(2).collision.disabled).is_true()
 	assert_bool(again.lock(2).is_heard()).is_true()
 	assert_bool(again.is_door_open(1)).is_false()
+
+
+func test_grates_and_locks_still_glow_but_walls_and_doors_do_not() -> void:
+	assert_int(_in.walls.find_children("*", "SonarGlow", true, false).size()).is_equal(0)
+	assert_int(_in.door(1).find_children("*", "SonarGlow", true, false).size()).is_equal(0)
+	assert_int(_in.grates.find_children("*", "SonarGlow", true, false).size()).is_greater(0)
+	assert_object(_in.lock(1).glow).is_not_null()

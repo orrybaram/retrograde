@@ -19,6 +19,9 @@ const STRAFE_POWER := 0.6
 ## FREIGHT_KNOCK_SCALE of what the same knock on the hull would do, and never fatally.
 const FREIGHT_KNOCK_SPEED := 400.0
 const FREIGHT_KNOCK_SCALE := 0.5
+## Physics layer of a derelict interior's walls, doors, grates and locks (project layer 12,
+## "interior"). The ship's body meets it only while aboard (BoardedState).
+const INTERIOR_LAYER := 1 << 11
 
 var _state_enter_time: float = 0.0
 var _touchdown_pending := false
@@ -27,7 +30,7 @@ var _ground_grace := 0.0
 ## brought the ship here (a release, a clamp) is never read twice.
 var _action_armed := false
 ## The stick is not read until every flight key is up (hold_stick_until_released): keys
-## still held from flying the drone don't throw the ship about the moment it is back.
+## still held from before a jump don't throw the ship about the moment it lands.
 var _stick_held_over := false
 ## The piece marked in reach of the clamp (_update_reach), if any.
 var _reach: Freight = null
@@ -86,8 +89,8 @@ func physics_process(delta: float) -> void:
 	_update_action()
 	_update_reach()
 
-## Leave the stick alone until every flight key has come up once (the drone's keys, on the
-## way back out of a derelict: InteriorHost.leave).
+## Leave the stick alone until every flight key has come up once (keys still held from a
+## warp or a dev-panel jump).
 func hold_stick_until_released() -> void:
 	_stick_held_over = true
 
@@ -135,7 +138,7 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 
 			if collider == null or collider == ship:
 				continue
-			if not (collider is RigidBody2D):
+			if not (collider is RigidBody2D or is_interior_body(collider)):
 				continue
 			# A clamped load's knocks count only when hard (knock_damage), and never kill
 			var on_load := ship.is_freight_shape(state.get_contact_local_shape(i))
@@ -145,7 +148,7 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 			if not on_load and collider is Planet and _ground_contact(state, collider, ship_speed):
 				break
 
-			var collider_speed = collider.linear_velocity
+			var collider_speed: Vector2 = collider.linear_velocity if collider is RigidBody2D else Vector2.ZERO
 			# A light piece is already flung off by now: judge the hit by what it was doing
 			if collider is PieceBody:
 				collider_speed = (collider as PieceBody).velocity_before_step
@@ -192,6 +195,11 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 
 	if _coupled and is_instance_valid(_coupled):
 		_hold_coupled(state)
+
+## Whether `collider` is part of a derelict's interior (a wall, door, grate or lock): still,
+## and hit like any other hull.
+static func is_interior_body(collider: Object) -> bool:
+	return collider is StaticBody2D and ((collider as StaticBody2D).collision_layer & INTERIOR_LAYER) != 0
 
 ## The closing speed above which bumping into `collider` hurts the hull: the ship's own
 ## threshold, or far higher for loose Freight, which the player is meant to nudge about,
@@ -671,7 +679,7 @@ func _is_ui_blocking_input() -> bool:
 	return ui_blocks_input(ship.get_tree())
 
 ## Whether a menu over the game (the chart, a dock dialogue, the start or pause menu, the
-## Log, a derelict's computer) has the flight keys. The drone inside a derelict asks the same (Drone).
+## Log, a derelict's computer) has the flight keys.
 static func ui_blocks_input(tree: SceneTree) -> bool:
 	if not tree:
 		return false
@@ -701,8 +709,7 @@ static func ui_blocks_input(tree: SceneTree) -> bool:
 	if log_ui and log_ui.visible:
 		return true
 
-	# A derelict's computer (DerelictTerminal), reached as a CanvasItem: the drone asks this,
-	# and the terminal must not be named back through a class_name chain to here
+	# A derelict's computer (DerelictTerminal), reached as a CanvasItem: the terminal must not be named back through a class_name chain to here
 	var derelict_terminal := tree.get_first_node_in_group("derelict_terminal") as CanvasItem
 	if derelict_terminal and derelict_terminal.visible:
 		return true

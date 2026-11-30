@@ -2,7 +2,7 @@ extends StaticBody2D
 class_name GrateLock
 
 ## A door's lock, set in a derelict's wall behind a grate (Interior: a letter `a` for door
-## `1`, `b` for `2`, ...). The drone can't get at it; a ring can, through the grate
+## `1`, `b` for `2`, ...). The ship can't get at it; a ring can, through the grate
 ## (SonarMaterial.GRATE), if it still reaches that far. The lock is solid (SonarMaterial.LOCK)
 ## and listens (`sonar_listeners`, in the interior's realm): the ring is heard at the lock's
 ## face where it still has SonarRing.FIND of its amplitude, which past a grate means where the
@@ -49,8 +49,8 @@ func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
 		return
 	_heard = true
 	if glow:
-		var drone := get_tree().get_first_node_in_group("drone") as Node2D
-		glow.trace_from(drone.global_position if drone else sonar_point())
+		var ship := get_tree().get_first_node_in_group("ship") as Node2D
+		glow.trace_from(ship.global_position if ship else sonar_point())
 	_open_in = OPEN_DELAY
 	queue_redraw()
 	heard.emit()

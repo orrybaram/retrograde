@@ -1,7 +1,7 @@
 extends Control
 class_name DerelictTerminal
 
-## The big derelict's own computer, opened by the Interior when the drone parks at the
+## The big derelict's own computer, opened by the Interior when the ship parks at the
 ## console (Interior.console_position()). Not UNIT-7 and not SR-7: a dead bulk carrier's
 ## logs, on the last of its aux power. It types a short boot log, then offers CREW LOG,
 ## NAV LOG and DISCONNECT.
@@ -12,7 +12,7 @@ class_name DerelictTerminal
 ## radio (MSG_NAV_LOG, show-once). Read again, it marks and says nothing.
 ##
 ## UP/DOWN select, ENTER confirms, ESC leaves (or goes back from a log to the menu). A log
-## typing itself out is skipped by ENTER, ESC or the action key. While it is open the drone
+## typing itself out is skipped by ENTER, ESC or the action key. While it is open the ship
 ## takes no input (FlyingState.ui_blocks_input) and the radio waits (RadioPanel).
 ##
 ## Built in code; the scene tree holds only the root (Main.tscn, %DerelictTerminal).
