@@ -11,7 +11,7 @@ class_name InteriorHost
 ## in: it flies on in BoardedState (free flight, its body meeting the interior's walls),
 ## its Sweep rings in the interior's realm (SonarPulse.enter_realm), and it is put at the
 ## interior's start. The HUD keeps its dashboard (the minimap's beam finds the interior's
-## walls, Interior.sweep_points) but puts the tracking arrow away, and the prompt panel shows
+## walls, Interior.sweep_edges) but puts the tracking arrow away, and the prompt panel shows
 ## only the interior's; the radio and the goal line stay.
 ##
 ## The Interior is a realm of its own for the Sweep (SonarSurface.REALM_GROUP), so it can sit

@@ -29,6 +29,9 @@ func before_test() -> void:
 func _fire(cell: Vector2i, strength: float) -> Array[int]:
 	for n in _in.locks:
 		(_in.locks[n] as GrateLock)._heard = false
+	for lights in _in.shaft_lights.values():
+		for l: ShaftLight in lights:
+			l._since = ShaftLight.NEVER
 	_pulse.global_position = _in.to_global(_in.cell_center(cell))
 	var pulse := _pulse
 	pulse.send(strength)
@@ -119,6 +122,30 @@ func test_a_charged_ping_in_front_of_the_grate_column_opens_lock_2() -> void:
 		assert_array(_fire(cell, 1.6)).contains([2])
 	# Just short of it, a weak charge still dies in the grate
 	assert_array(_fire(Vector2i(col, 7), 1.2)).not_contains([2])
+
+
+## Lock 2's shaft is three grates deep, with a light on each; lock 1's, one grate, has none.
+## A ring lights the ones it reaches, nearest the deck first, so a charge that falls short
+## still shows how far it got.
+func test_the_lights_down_lock_2s_shaft_show_how_far_a_ring_got() -> void:
+	assert_bool(_in.shaft_lights.has(1)).is_false()
+	var lights: Array = _in.shaft_lights[2]
+	assert_int(lights.size()).is_equal(3)
+	_in.door(1).open(false)
+	var col := _grate_column(2)
+	var lit := func() -> Array:
+		return lights.map(func(l: ShaftLight) -> bool: return l.is_lit())
+	# A tap from the corridor gets partway: some lit, never the deepest
+	_fire(Vector2i(col, 7), 1.0)
+	var tap: Array = lit.call()
+	assert_bool(tap[0]).override_failure_message("the nearest light: %s" % [tap]).is_true()
+	assert_bool(tap[2]).override_failure_message("not the deepest: %s" % [tap]).is_false()
+	# A charge that reaches the lock lights them all, and they stay on
+	assert_array(_fire(Vector2i(col, 5), 1.6)).contains([2])
+	assert_array(lit.call()).is_equal([true, true, true])
+	for l: ShaftLight in lights:
+		l._since = ShaftLight.NEVER
+	assert_array(lit.call()).is_equal([true, true, true])
 
 
 func test_a_heard_lock_opens_its_door_and_marks_it() -> void:

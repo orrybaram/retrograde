@@ -306,7 +306,8 @@ func test_the_minimap_sweeps_the_walls_aboard() -> void:
 	var map: Minimap = auto_free(Minimap.new())
 	add_child(map)
 	map.ship = _ship
-	var wall: Vector2 = _host.interior.sweep_points()[0]
+	var edges := _host.interior.sweep_edges()
+	var wall: Vector2 = (edges[0] + edges[1]) * 0.5
 	_ship.global_position = wall + Vector2(60, 0)
 	# One frame's beam from just short of the wall's bearing to just past it (scope frame:
 	# the wall lies at -x of the ship)
@@ -314,7 +315,7 @@ func test_the_minimap_sweeps_the_walls_aboard() -> void:
 	map._sweep_interior(map.size / 2.0, PI + 0.1, Minimap.now(), 0.0)
 	var walls := map.echoes().filter(func(e: Dictionary) -> bool: return e.get("interior", false))
 	assert_int(walls.size()).is_greater(0)
-	assert_bool(walls.any(func(e: Dictionary) -> bool: return e["world"] == wall)).is_true()
+	assert_bool(walls.any(func(e: Dictionary) -> bool: return e["world"] == wall and e["edge"][0] == edges[0])).is_true()
 	# And the scope can draw them
 	map.queue_redraw()
 	await get_tree().process_frame

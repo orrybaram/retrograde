@@ -21,9 +21,10 @@ class_name Minimap
 ##   then the chart marks the thing itself (located) for as long as it is in play.
 ##
 ## - **Aboard a derelict** (an Interior in group `interiors`), the scope sweeps that instead,
-##   at INTERIOR_RANGE px across its radius: the beam finds the walls (Interior.sweep_points)
-##   the way it finds debris, each a smudge that fades in the same afterglow. The frozen world
-##   outside is not drawn.
+##   at INTERIOR_RANGE px across its radius: the beam traces the walls' faces onto the deck
+##   (Interior.sweep_edges), each edge a line that lights as the beam crosses it and fades in
+##   the same afterglow, so the corridors come back as an outline. The frozen world outside
+##   is not drawn.
 ##
 ## Anything that turns up after the game has started - scrap a Sweep finds, a Gate once its
 ## planet is scanned - rings out once the first time the beam crosses it: a discovery.
@@ -33,10 +34,10 @@ class_name Minimap
 ## blue diamond (the ship's own plot, not a return), the range rings and the rim are never
 ## swept. Each target only says where it is, how big it is, and whether it pings.
 
-## World px across the scope's radius aboard a derelict, and how big a wall echo is there
-## (world px: an Interior.TILE wall cell, a little under so a run of them stays a line).
+## World px across the scope's radius aboard a derelict, and how wide a wall's outline is
+## drawn there (scope px).
 const INTERIOR_RANGE := 260.0
-const INTERIOR_WALL_PX := 30.0
+const INTERIOR_LINE_PX := 1.5
 ## The sweep
 const SWEEP_PERIOD := 5.0
 const SWEEP_CLOCKWISE := true
@@ -110,7 +111,7 @@ const NAV_MARGIN := 4.0 # clearance the nav diamond keeps around the echo it rin
 var targets: Array[MinimapTarget] = []
 var ship: Ship = null
 
-## Echoes on the glass: {target, world (position when found), jitter, time, radius, ping, body, charted, strength, discovered}, plus `interior` on a derelict wall's (target null)
+## Echoes on the glass: {target, world (position when found), jitter, time, radius, ping, body, charted, strength, discovered}, plus `interior` and `edge` (its two ends, global px) on a derelict wall's (target null)
 var _echoes: Array[Dictionary] = []
 var _last_beam := 0.0
 ## Targets the scope has known about (instance id -> true): whatever was already there, or
@@ -214,17 +215,16 @@ func _sweep() -> void:
 	_echoes = _echoes.filter(func(e: Dictionary) -> bool: return t - e["time"] <= keep)
 	_last_beam = beam
 
-## Aboard a derelict, a wall echo for every wall the beam passed over since last frame: a
-## smudge the size of a wall cell at INTERIOR_RANGE, no jitter, so a run of them reads as
-## the wall.
+## Aboard a derelict, an outline echo for every wall edge whose middle the beam passed over
+## since last frame (Interior.sweep_edges): drawn as the edge itself, no jitter.
 func _sweep_interior(center: Vector2, beam: float, t: float, ship_rotation: float) -> void:
 	var inside := _interior()
 	if inside == null:
 		return
-	var points: PackedVector2Array = inside.call("sweep_points")
-	var reach := INTERIOR_RANGE + INTERIOR_WALL_PX
-	var r := INTERIOR_WALL_PX * 0.5 / INTERIOR_RANGE * display_radius
-	for world in points:
+	var edges: PackedVector2Array = inside.call("sweep_edges")
+	var reach := INTERIOR_RANGE * 1.2  # an edge whose middle is just off the disc still crosses it
+	for k in range(0, edges.size() - 1, 2):
+		var world := (edges[k] + edges[k + 1]) * 0.5
 		if world.distance_squared_to(ship.global_position) > reach * reach:
 			continue
 		var at := _interior_to_scope(center, world, ship_rotation)
@@ -232,9 +232,10 @@ func _sweep_interior(center: Vector2, beam: float, t: float, ship_rotation: floa
 		if not beam_crossed(_last_beam, beam, bearing):
 			continue
 		_echoes.append({
-			"target": null, "world": world, "jitter": Vector2.ZERO, "time": t, "radius": r,
+			"target": null, "world": world, "jitter": Vector2.ZERO, "time": t, "radius": 0.0,
 			"ping": false, "body": false, "charted": false, "strength": 1.0, "discovered": false,
 			"interior": true, "outline": PackedVector2Array(),
+			"edge": PackedVector2Array([edges[k], edges[k + 1]]),
 		})
 
 ## Anything visible now that the scope has never known about is a discovery: its first
@@ -385,6 +386,9 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 	if e["charted"]:
 		_draw_charted_return(center, e, age, ship_rotation)
 		return
+	if e.has("edge"):
+		_draw_wall_edge(center, e["edge"], age, ship_rotation)
+		return
 	var at = _interior_to_scope(center, e["world"], ship_rotation) if e.get("interior", false) \
 		else _to_minimap(center, e["world"], ship_rotation, false)
 	if at == null:
@@ -410,6 +414,16 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 	draw_arc(center, d, th - half * 0.7, th + half * 0.7, 6, Color(Colors.PRIMARY, 0.95 * a), r * 1.3)
 	if age < HIT_FLASH_TIME:
 		draw_circle(pos, r * 0.9, Color(Colors.CREAM, HIT_FLASH * float(e["strength"]) * (1.0 - age / HIT_FLASH_TIME)))
+
+## A derelict wall's edge, as the line it is, glowing as the beam crosses and fading.
+func _draw_wall_edge(center: Vector2, edge: PackedVector2Array, age: float, ship_rotation: float) -> void:
+	var a := _interior_to_scope(center, edge[0], ship_rotation)
+	var b := _interior_to_scope(center, edge[1], ship_rotation)
+	var g := glow(age)
+	draw_line(a, b, Color(Colors.PRIMARY, 0.25 * g), INTERIOR_LINE_PX * 2.5)
+	draw_line(a, b, Color(Colors.PRIMARY, 0.95 * g), INTERIOR_LINE_PX)
+	if age < HIT_FLASH_TIME:
+		draw_line(a, b, Color(Colors.CREAM, HIT_FLASH * (1.0 - age / HIT_FLASH_TIME)), INTERIOR_LINE_PX)
 
 ## An echo in the thing's own shape (MinimapTarget.echo_outline), where the beam found it:
 ## filled like a smudge, its edge brighter, flashing cream as the beam crosses.
