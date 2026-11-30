@@ -91,6 +91,11 @@ func _ready() -> void:
 	cue.radio = radio
 	tracking.blockers.append(cue)
 	add_child(cue)
+	var chart_cue := ChartCue.new()
+	chart_cue.radio = radio
+	chart_cue.log_cue = cue
+	tracking.blockers.append(chart_cue)
+	add_child(chart_cue)
 	# Only the scrap a harvest press will cut is locked now: reads show nothing on screen
 	add_child(ReadoutLock.new())
 	# Added last so it processes after _update_labels and rots the finished readouts

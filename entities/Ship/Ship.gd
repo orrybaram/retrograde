@@ -398,6 +398,12 @@ func is_gone() -> bool:
 func is_locked_to_planet() -> bool:
 	return state_machine and state_machine.current_state is LandedState
 
+## The port the ship is docked at, or null when it is not docked.
+func docked_port() -> Node2D:
+	if not is_locked_to_planet():
+		return null
+	return (state_machine.current_state as LandedState).locked_dockable
+
 ## True while sitting on a planet's landing site.
 func is_landed_on_planet() -> bool:
 	return state_machine and state_machine.current_state is PlanetLandedState

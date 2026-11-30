@@ -79,3 +79,29 @@ func test_the_port_moves_with_the_station_through_the_arm() -> void:
 	# keep the station's motion, not be left standing as SR-7 drifts on
 	_station.linear_velocity = Vector2(30, -40)
 	assert_vector(_arm().get_port().get_dock_velocity()).is_equal(Vector2(30, -40))
+
+
+func test_the_lamps_catching_point_the_tracker_at_the_dock() -> void:
+	NavSystem.clear()
+	var arm := _arm()
+	_whole()
+	await arm.catch_lamps()
+	var target := NavSystem.get_target() as NodeTrackingTarget
+	assert_object(target).override_failure_message("the dock is tracked").is_not_null()
+	assert_object(target.node).is_same(arm.get_port())
+	assert_str(target.get_label()).is_equal(DockArm.DOCK_LABEL)
+
+
+func test_docking_there_clears_the_pointer() -> void:
+	var arm := _arm()
+	NavSystem.track(arm.dock_target())
+	NavSystem.docked_at(arm.get_port())
+	assert_object(NavSystem.get_target()).is_null()
+
+
+func test_docking_elsewhere_keeps_the_pointer() -> void:
+	var arm := _arm()
+	NavSystem.track(arm.dock_target())
+	NavSystem.docked_at(_station)
+	assert_object(NavSystem.get_target()).is_not_null()
+	NavSystem.clear()

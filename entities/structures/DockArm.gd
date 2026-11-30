@@ -16,6 +16,10 @@ class_name DockArm
 ##
 ## Whether the lamps are lit is the world's state, never saved on its own: the station whole,
 ## or the core already running (a dev skip, a playtest).
+##
+## The lamps catching is also where the player is sent next: the core is woken from the dock's
+## terminal, so once they are lit the ship's tracker points at the dock (DOCK_LABEL), and
+## docking there clears it (NavSystem.docked_at). Only on the live catch: a load says nothing.
 
 ## The lamps have caught on a live run (the last piece going home).
 signal lit
@@ -23,6 +27,10 @@ signal lit
 ## The beat after the last piece goes home before the lamps catch, s: long enough for the
 ## bay's aux strips to catch first, so the battery is seen to come up before it is used.
 const LAMP_DELAY := 2.2
+## What the tracker calls the dock it points the pilot at once the lamps catch.
+const DOCK_LABEL := "DOCK"
+## How close counts as there, world px: the tracker's marker goes from over the berth.
+const DOCK_ARRIVAL := 60.0
 
 @export var port: NodePath
 
@@ -84,3 +92,17 @@ func catch_lamps() -> void:
 	if p:
 		p.set_lit(true)
 	lit.emit()
+	point_to_dock()
+
+## Track the dock, unless the ship is already on it: the station is whole, and the core
+## behind the dock's terminal is the next thing to do.
+func point_to_dock() -> void:
+	var p := get_port()
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if p == null or (ship and ship.docked_port() == p):
+		return
+	NavSystem.track(dock_target())
+
+## The dock as something to steer toward.
+func dock_target() -> NodeTrackingTarget:
+	return NodeTrackingTarget.new(get_port(), DOCK_LABEL, DOCK_ARRIVAL)
