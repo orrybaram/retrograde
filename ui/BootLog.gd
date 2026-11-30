@@ -11,9 +11,8 @@ class_name BootLog
 ##
 ## While it runs the ship's controls are locked (ControlLock) and come back a section at a
 ## time, as each section's heading types: FLIGHT's stick, SONAR's Sweep, MAGNET's clamp,
-## LATERAL's strafe, MOUNT's let-go. Until it completes, thrust is held to
-## ControlLock.SYSTEM_SPEED in SR-7's frame and the boost is held off. A new game locks from
-## its first frame (prepare); a ship lost mid-diagnostic relaunches locked where it left
+## LATERAL's strafe, MOUNT's let-go. The boost (BOOST_LOCK) stays locked until it completes.
+## A new game locks from its first frame (prepare); a ship lost mid-diagnostic relaunches locked where it left
 ## off, its passes on file (arm, begin). Anything else that stops the log clears every lock.
 ##
 ## Everything it knows it reads, never asks for: the ship's stick flags for the flight
@@ -47,6 +46,8 @@ const UNLOCKS := {
 	BootChecklist.LATERAL: [&"strafe_left", &"strafe_right"],
 	BootChecklist.LET_GO: [ControlLock.RELEASE],
 }
+## Held through the whole diagnostic: no section hands it back, only completing does.
+const BOOST_LOCK: Array[StringName] = [&"boost"]
 
 var checklist: BootChecklist = null
 ## The dashboard it stands in for: its bottom edge is where the log sits.
@@ -105,7 +106,7 @@ func prepare() -> void:
 	arm()
 
 
-## Lock every control a section still owed would hand back. A relaunch arms again from its
+## Lock every control a section still owed would hand back, and the boost. A relaunch arms again from its
 ## first frame, so a clone lost mid-diagnostic comes up locked where it left off.
 func arm() -> void:
 	if not _owed:
@@ -113,9 +114,7 @@ func arm() -> void:
 	for section in UNLOCKS:
 		if not section in _passed:
 			ControlLock.lock(UNLOCKS[section])
-	# CTRL AUTH is the system's: thrust is held slow until it hands over
-	ControlLock.speed_cap = ControlLock.SYSTEM_SPEED
-	_track_frame()
+	ControlLock.lock(BOOST_LOCK)
 
 
 ## Start the log, if the game still owes one: the sections already passed (by a clone lost
@@ -216,8 +215,6 @@ func _use(mark: StringName) -> void:
 
 
 func _process(dt: float) -> void:
-	if ControlLock.is_capped():
-		_track_frame()  # through the wake too, before the log starts
 	if checklist == null:
 		return
 	_place()
@@ -263,12 +260,6 @@ func _apply_size() -> void:
 		var width := BootChecklist.LABEL_COL + BootChecklist.KEY_COL + BootChecklist.STAMP_OK.length() + 1
 		_label.custom_minimum_size.x = font.get_string_size("0".repeat(width), HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
 	_label.reset_size()
-
-
-## The speed cap counts in SR-7's frame: keep its velocity current.
-func _track_frame() -> void:
-	var station := get_tree().get_first_node_in_group("space_stations") as RigidBody2D
-	ControlLock.frame_velocity = station.linear_velocity if station else Vector2.ZERO
 
 
 ## Bottom left, growing upward from the dashboard's bottom edge. Read off its offsets, not

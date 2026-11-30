@@ -57,14 +57,14 @@ func test_rows_type_in_one_at_a_time() -> void:
 	assert_str(c.plain()).is_equal(BootChecklist.TITLE.substr(0, 5) + BootChecklist.CURSOR)
 
 
-func test_it_opens_by_saying_the_controls_are_locked() -> void:
+func test_it_opens_with_the_title_and_then_the_first_section() -> void:
 	var c := _checklist()
 	c.open(BootChecklist.FLIGHT)
 	_settle(c)
 	var lines := c.plain().split("\n")
 	assert_str(lines[0]).is_equal(BootChecklist.TITLE)
-	assert_str(lines[1]).is_equal(_field(BootChecklist.AUTHORITY, BootChecklist.HELD_BY))
-	assert_str(lines[3]).is_equal("PROPULSION")
+	assert_str(lines[1]).is_empty()
+	assert_str(lines[2]).is_equal("PROPULSION")
 
 
 func test_a_section_is_live_once_its_heading_has_typed() -> void:
@@ -173,10 +173,8 @@ func test_complete_once_every_section_is_open_and_done() -> void:
 	assert_bool(c.is_complete()).is_true()
 	var lines := c.plain().trim_suffix(BootChecklist.CURSOR).split("\n")
 	assert_str(lines[0]).is_equal(BootChecklist.TITLE)
-	assert_int(lines.size()).is_equal(1 + BootChecklist.ORDER.size() + 3)
-	assert_str(lines[-2]).is_equal(_field(BootChecklist.RESULT[0], BootChecklist.RESULT[1]))
-	assert_str(lines[-1]).is_equal(_field(BootChecklist.AUTHORITY, BootChecklist.HANDED_TO))
-	assert_str(c.plain()).not_contains(BootChecklist.HELD_BY)
+	assert_int(lines.size()).is_equal(1 + BootChecklist.ORDER.size() + 2)
+	assert_str(lines[-1]).is_equal(_field(BootChecklist.RESULT[0], BootChecklist.RESULT[1]))
 	assert_bool(c.is_finished()).is_false()
 	_settle(c, BootChecklist.COMPLETE_HOLD + 0.5)
 	assert_bool(c.is_finished()).is_true()
@@ -196,8 +194,8 @@ func test_a_finished_section_clears_and_the_rest_close_up() -> void:
 	assert_str(c.plain()).not_contains("THRUST")
 	var lines := c.plain().split("\n")
 	assert_str(lines[0]).is_equal(BootChecklist.TITLE)
-	assert_str(lines[2]).is_equal(_field("PROPULSION", BootChecklist.STAMP_OK))
-	assert_str(lines[4]).is_equal("SONAR")
+	assert_str(lines[1]).is_equal(_field("PROPULSION", BootChecklist.STAMP_OK))
+	assert_str(lines[3]).is_equal("SONAR")
 	assert_bool(c.is_complete()).is_false()
 
 
@@ -242,7 +240,7 @@ func test_the_range_field_keeps_its_width_whatever_it_reads() -> void:
 	assert_int(_line(c, "LUG ").length()).is_equal(width)
 
 
-func test_nav_comes_online_once_under_who_holds_the_controls() -> void:
+func test_nav_comes_online_once_under_the_title() -> void:
 	var c := _checklist()
 	c.open(BootChecklist.FLIGHT)
 	_settle(c)
@@ -251,8 +249,7 @@ func test_nav_comes_online_once_under_who_holds_the_controls() -> void:
 	c.nav_online()
 	_settle(c, 1.0)
 	var lines := c.plain().split("\n")
-	assert_str(lines[1]).is_equal(_field(BootChecklist.AUTHORITY, BootChecklist.HELD_BY))
-	assert_str(lines[2]).is_equal(_field(BootChecklist.NAV[0], BootChecklist.NAV[1]))
+	assert_str(lines[1]).is_equal(_field(BootChecklist.NAV[0], BootChecklist.NAV[1]))
 	assert_int(c.plain().count(BootChecklist.NAV[1])).is_equal(1)
 
 
@@ -267,17 +264,18 @@ func test_passes_list_in_the_order_they_clear() -> void:
 	c.use(BootChecklist.SWEEP)
 	_settle(c)
 	var lines := c.plain().split("\n")
-	assert_str(lines[2]).is_equal(_field("CLAMP", BootChecklist.STAMP_OK))
-	assert_str(lines[3]).is_equal(_field("SONAR", BootChecklist.STAMP_OK))
-	assert_str(lines[5]).is_equal("PROPULSION")
+	assert_str(lines[1]).is_equal(_field("CLAMP", BootChecklist.STAMP_OK))
+	assert_str(lines[2]).is_equal(_field("SONAR", BootChecklist.STAMP_OK))
+	assert_str(lines[4]).is_equal("PROPULSION")
 
 
-func test_who_holds_the_controls_is_small_and_dim() -> void:
+func test_nav_is_small_and_dim() -> void:
 	var c := _checklist()
+	c.nav_online()
 	_settle(c)
 	var bb := c.render()
 	assert_str(bb).contains("[font_size=%d]" % BootChecklist.SMALL_SIZE)
-	assert_str(bb).not_contains("[color=#%s]%s" % [Colors.hex(Colors.PRIMARY), BootChecklist.AUTHORITY])
+	assert_str(bb).not_contains("[color=#%s]%s" % [Colors.hex(Colors.PRIMARY), BootChecklist.NAV[0]])
 
 
 func test_a_lost_clone_comes_back_with_its_passes_on_file() -> void:
@@ -290,9 +288,9 @@ func test_a_lost_clone_comes_back_with_its_passes_on_file() -> void:
 	c.open(BootChecklist.FLIGHT)
 	_settle(c)
 	var lines := c.plain().split("\n")
-	assert_str(lines[2]).is_equal(_field("PROPULSION", BootChecklist.STAMP_OK))
-	assert_str(lines[3]).is_equal(_field("SONAR", BootChecklist.STAMP_OK))
-	assert_int(lines.size()).is_equal(4)
+	assert_str(lines[1]).is_equal(_field("PROPULSION", BootChecklist.STAMP_OK))
+	assert_str(lines[2]).is_equal(_field("SONAR", BootChecklist.STAMP_OK))
+	assert_int(lines.size()).is_equal(3)
 	assert_array(c.cleared_sections()).is_equal(passed)
 
 

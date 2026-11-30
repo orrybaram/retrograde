@@ -106,7 +106,7 @@ static func read_stick(ship: Ship) -> void:
 	ship.want_turn_right = _stick("turn_right")
 	ship.want_strafe_left = _stick("strafe_left")
 	ship.want_strafe_right = _stick("strafe_right")
-	ship.want_boost = Input.is_action_pressed("boost")
+	ship.want_boost = _stick("boost")
 	ship.want_thrust = _stick("thrust")
 	ship.want_reverse_thrust = _stick("reverse_thrust")
 
@@ -188,7 +188,7 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	var strafe := strafe_axis(ship)
 	if strafe != 0.0:
 		var side := Vector2(0.0, strafe).rotated(ship.rotation) * ship.effective_thrust() * STRAFE_POWER
-		state.linear_velocity = _held(state.linear_velocity, side * state.inverse_mass * state.step)
+		state.linear_velocity = cruise_velocity(state.linear_velocity, side * state.inverse_mass * state.step, ship.cruise_speed)
 
 	if _coupled and is_instance_valid(_coupled):
 		_hold_coupled(state)
@@ -246,19 +246,11 @@ static func turned_spin(spin: float, turn: float, turn_speed: float, ratio: floa
 ## Ordinary thrust is held to `ship.cruise_speed` (see cruise_velocity); the boost is not.
 func _apply_thrust(state: PhysicsDirectBodyState2D, local_direction: Vector2) -> void:
 	var force := local_direction.rotated(ship.rotation) * ship.effective_thrust()
-	if not ControlLock.is_capped() and ship.drive.try_burn(state.step):
+	if ship.drive.try_burn(state.step):
 		state.apply_central_force(force * ship.boost_power_multiplier)
 		return
 	var dv := force * state.inverse_mass * state.step
-	state.linear_velocity = _held(state.linear_velocity, dv)
-
-## Ordinary thrust's velocity: held to cruise speed, or - while the diagnostic holds
-## control (ControlLock) - to its slower cap, counted relative to SR-7's frame.
-func _held(velocity: Vector2, dv: Vector2) -> Vector2:
-	if ControlLock.is_capped():
-		var frame := ControlLock.frame_velocity
-		return cruise_velocity(velocity - frame, dv, ControlLock.speed_cap) + frame
-	return cruise_velocity(velocity, dv, ship.cruise_speed)
+	state.linear_velocity = cruise_velocity(state.linear_velocity, dv, ship.cruise_speed)
 
 ## Velocity after ordinary thrust adds `dv` to `velocity`, held to `cap`: it may speed the
 ## ship up to the cap, but never past it, and never faster than it already was once over

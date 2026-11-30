@@ -65,22 +65,19 @@ const SECTIONS := {
 ## works on is (set_range): the Lug for CLAMP, the Mount's seat for MOUNT.
 const RANGE_UNKNOWN := "--"
 const IN_RANGE := "IN RANGE"
-## Typed under who holds the controls once PROPULSION clears: the ship starts tracking the
+## Typed under the title once PROPULSION clears: the ship starts tracking the
 ## nearest loose Section of SR-7 (BootLog).
 const NAV := ["NAV", "ONLINE"]
 
 ## Status lines are fields - a name, dots, and a value right-aligned under the stamps.
 const CONTACT := ["CONTACT", "FREIGHT"]
-## Heads the log until the diagnostic is done: what this is, and who has the controls.
+## Heads the log until the diagnostic is done.
 const TITLE := "MANUAL DIAGNOSTIC"
-const AUTHORITY := "CTRL AUTH"
-const HELD_BY := "SYSTEM"
-const HANDED_TO := "PILOT"
 const RESULT := ["DIAGNOSTIC", "PASS"]
 const INTRO := "intro"
 ## Where a cleared section's system name is listed, under the header, for good.
 const PASSED := "passed"
-## Who holds the controls is an aside: smaller than the log, and dim.
+## An aside (NAV ... ONLINE) is smaller than the log, and dim.
 const SMALL_SIZE := 9
 
 ## Label and its dots fill this many columns, then the keys, then the stamp.
@@ -129,7 +126,6 @@ var _label_of: Callable
 func _init(label_of := Callable()) -> void:
 	_label_of = label_of if label_of.is_valid() else Controls.label
 	_add(Kind.TITLE, INTRO, TITLE)
-	_add_field(INTRO, AUTHORITY, HELD_BY, Colors.PRIMARY_DIM, true)
 
 
 func open(section: String) -> void:
@@ -175,7 +171,7 @@ func range_value(section: String) -> String:
 	return ""
 
 
-## Navigation comes up: a small NAV ... ONLINE line under who holds the controls. Once.
+## Navigation comes up: a small NAV ... ONLINE line under the title. Once.
 func nav_online() -> void:
 	if _nav:
 		return
@@ -276,11 +272,10 @@ func tick(dt: float) -> void:
 	_clear_finished()
 	if _complete_at < 0.0 and _all_cleared():
 		_complete_at = time
-		# The header and the list of passes stay; the controls change hands
+		# The header and the list of passes stay
 		_rows.assign(_rows.filter(func(r: Dictionary) -> bool: return r["kind"] == Kind.TITLE or r["section"] == PASSED))
 		_add(Kind.BLANK, "")
 		_add_field("", RESULT[0], RESULT[1], Colors.SUCCESS)
-		_add_field("", AUTHORITY, HANDED_TO, Colors.PRIMARY_DIM, true)
 
 
 ## Every section open and every row stamped: the complete line is up.
@@ -424,7 +419,7 @@ func _segments(row: Dictionary) -> Array:
 	return out
 
 
-## "CTRL AUTH ...... SYSTEM": the value ends in the stamps' column.
+## "NAV ...... ONLINE": the value ends in the stamps' column.
 static func field(name: String, value: String, ink: Color) -> Array:
 	var width := LABEL_COL + KEY_COL + STAMP_OK.length()
 	var dots := maxi(2, width - name.length() - value.length() - 2)
