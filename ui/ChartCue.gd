@@ -14,6 +14,8 @@ const TYPE_RATE := LogCue.TYPE_RATE
 
 var radio: Control = null
 var log_cue: Control = null
+## The dashboard whose bottom edge the corner shares (HUD sets it), as LogCue's.
+var dashboard: Control = null
 var _label: RichTextLabel
 var _age := -1.0  # seconds into it showing; < 0 when it is not
 
@@ -95,11 +97,11 @@ func _can_show() -> bool:
 ## UNIT-7's panel.
 func _place() -> void:
 	var box := _label.get_combined_minimum_size()
-	var bottom := get_parent_area_size().y - LogCue.SCREEN_MARGIN.y
+	var bottom := get_parent_area_size().y + (dashboard.offset_bottom if dashboard else 0.0)
 	if radio and radio.visible:
 		bottom = radio.position.y - LogCue.GAP
 	if log_cue and log_cue.visible:
 		bottom = log_cue.position.y - LogCue.GAP
 	_label.size = box
 	size = box
-	position = Vector2(get_parent_area_size().x - LogCue.SCREEN_MARGIN.x - box.x, bottom - box.y)
+	position = Vector2(get_parent_area_size().x - LogCue.RIGHT_MARGIN - box.x, bottom - box.y)

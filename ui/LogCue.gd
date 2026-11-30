@@ -10,13 +10,17 @@ const TEXT_SIZE := BootLog.TEXT_SIZE
 const OUTLINE := BootLog.OUTLINE
 const TEXT := "> LOG UPDATED"
 const TYPE_RATE := BootChecklist.TYPE_RATE
-const HOLD := 2.5
+const HOLD := 4.5
 const FADE_TIME := 0.8
-## Where it sits: the radio panel's corner, a gap above that panel while it is up.
-const SCREEN_MARGIN := RadioPanel.SCREEN_MARGIN
+## Where it sits: the bottom-right corner, its bottom edge on the dashboard's and inset from
+## the right edge as the diagnostic (BootLog) is from the left; a gap above UNIT-7's panel
+## while that is up.
+const RIGHT_MARGIN := BootLog.LEFT_MARGIN
 const GAP := 10.0
 
 var radio: Control = null
+## The dashboard whose bottom edge it shares (HUD sets it).
+var dashboard: Control = null
 var _label: RichTextLabel
 var _pending := false
 var _age := -1.0  # seconds into the cue showing now; < 0 when none is
@@ -111,12 +115,13 @@ func _can_show() -> bool:
 	return ship != null and not ship.is_destroyed()
 
 
-## Bottom right: its bottom edge on the corner's margin, or a gap above UNIT-7's panel.
+## Bottom right: its bottom edge on the dashboard's, or a gap above UNIT-7's panel. Read off
+## the dashboard's offsets, not its position, which HudGlitch shakes.
 func _place() -> void:
 	var box := _label.get_combined_minimum_size()
-	var bottom := get_parent_area_size().y - SCREEN_MARGIN.y
+	var bottom := get_parent_area_size().y + (dashboard.offset_bottom if dashboard else 0.0)
 	if radio and radio.visible:
 		bottom = radio.position.y - GAP
 	_label.size = box
 	size = box
-	position = Vector2(get_parent_area_size().x - SCREEN_MARGIN.x - box.x, bottom - box.y)
+	position = Vector2(get_parent_area_size().x - RIGHT_MARGIN - box.x, bottom - box.y)

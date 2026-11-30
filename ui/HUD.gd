@@ -89,11 +89,13 @@ func _ready() -> void:
 	add_child(boot_log)
 	var cue := LogCue.new()
 	cue.radio = radio
+	cue.dashboard = dashboard
 	tracking.blockers.append(cue)
 	add_child(cue)
 	var chart_cue := ChartCue.new()
 	chart_cue.radio = radio
 	chart_cue.log_cue = cue
+	chart_cue.dashboard = dashboard
 	tracking.blockers.append(chart_cue)
 	add_child(chart_cue)
 	# The words over a first sighting's reveal (DiscoveryReveal)
