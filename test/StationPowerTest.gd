@@ -288,10 +288,19 @@ func test_the_dish_is_big_and_hangs_clear_of_the_keel() -> void:
 	var dish := station.get_node("Visuals/KeelLower/CommDish") as CommDish
 	var bowl := dish.get_node("D1") as Polygon2D
 	var span := 0.0
-	var reach := 0.0
 	for p in bowl.polygon:
 		span = maxf(span, absf(p.y) * 2.0 * dish.scale.y)
-		reach = maxf(reach, (p * dish.scale).length())
+	# Every part swings round the hinge: the feed arm and horn reach furthest
+	var reach := 0.0
+	for part in dish.get_children():
+		var pts := PackedVector2Array()
+		if part is Polygon2D:
+			pts = (part as Polygon2D).polygon
+		elif part is Line2D:
+			pts = (part as Line2D).points
+		for p in pts:
+			reach = maxf(reach, (p * dish.scale).length())
+	assert_float(reach).is_greater(50.0)
 	assert_float(span).override_failure_message("bowl only %.0f px across" % span).is_greater_equal(64.0)
 	var keel_bottom := -INF
 	for p in keel.polygon:

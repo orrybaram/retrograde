@@ -139,3 +139,27 @@ func test_locking_drops_the_ghost_at_once() -> void:
 	assert_float(_wing.ghost_alpha()).is_greater(0.5)
 	_wing.lock()
 	assert_float(_wing.ghost_alpha()).is_equal(0.0)
+
+## The real path (#228): a ring sent beside the hanging wing reaches it through
+## SonarPulse/SonarRing - not shadowed by the station's own hull, not dropped by realm.
+func test_a_real_ring_beside_the_hanging_wing_shows_the_ghost() -> void:
+	var pulse: SonarPulse = auto_free(SonarPulse.new())
+	_world.add_child(pulse)
+	var mid := _wing.sonar_point()
+	var out := (mid - _station.global_position).normalized()
+	pulse.global_position = mid + out * 40.0
+	pulse.send(1.0)
+	await await_millis(int(SonarPulse.time_to_reach(40.0) * 1000.0) + 150)
+	assert_float(_wing.ghost_alpha()).is_greater(0.0)
+
+## The dish's own ping, from its hinge, reaches the hanging wing too.
+func test_the_dish_s_ping_shows_the_ghost() -> void:
+	var dish := _station.get_node("Visuals/KeelLower/CommDish") as CommDish
+	var pulse: SonarPulse = auto_free(SonarPulse.new())
+	pulse.sweep = false
+	_world.add_child(pulse)
+	pulse.global_position = dish.global_position
+	pulse.send(CommDish.PING_STRENGTH)
+	var d := dish.global_position.distance_to(_wing.sonar_point())
+	await await_millis(int(SonarPulse.time_to_reach(d, CommDish.PING_STRENGTH) * 1000.0) + 150)
+	assert_float(_wing.ghost_alpha()).is_greater(0.0)
