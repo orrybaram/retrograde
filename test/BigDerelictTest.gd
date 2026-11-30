@@ -91,6 +91,39 @@ func test_it_goes_quiet_once_boarded() -> void:
 	assert_bool(t.is_minimap_visible()).is_false()
 
 
+## Its hull is a solid echo at its own size whatever the dish has done, so the ship can
+## see it coming rather than fly into it.
+func test_its_hull_is_on_the_scope_before_the_dish_pings() -> void:
+	var d := _derelict()
+	var hull := BigDerelictHullMinimapTarget.new(d)
+	assert_bool(hull.is_minimap_visible()).is_true()
+	assert_bool(hull.is_ping()).is_false()
+	assert_float(hull.echo_world_radius()).is_greater(400.0)
+	assert_float(hull.search_radius()).override_failure_message("only the ping is heard from afar").is_equal(0.0)
+	assert_object(hull.get_minimap_node()).is_same(d)
+
+
+func test_its_hull_stays_on_the_scope_once_boarded() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var d := _derelict()
+	d.on_dish_ping()
+	d.mark_boarded()
+	assert_bool(BigDerelictHullMinimapTarget.new(d).is_minimap_visible()).is_true()
+
+
+func test_it_registers_its_hull_with_the_minimap() -> void:
+	var minimap: Minimap = auto_free(Minimap.new())
+	add_child(minimap)
+	var d := _derelict()
+	await await_idle_frame()
+	var hulls := minimap.targets.filter(func(t: MinimapTarget) -> bool:
+		return t is BigDerelictHullMinimapTarget and t.get_minimap_node() == d)
+	assert_int(hulls.size()).is_equal(1)
+	d.get_parent().remove_child(d)
+	assert_bool(minimap.targets.any(func(t: MinimapTarget) -> bool:
+		return t.get_minimap_node() == d)).is_false()
+
+
 ## An old save from before the derelict, the core running: it is heard on load.
 func test_a_load_after_the_cold_start_has_it_pinging() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
