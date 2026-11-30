@@ -19,10 +19,10 @@ class_name Minimap
 ##   (MinimapTarget.search_radius), not a bearing here, until the game camera has it in view;
 ##   then the chart marks the thing itself (located) for as long as it is in play.
 ##
-## - **Aboard a derelict** (an Interior in group `interiors`), the scope shows that instead:
-##   the interior's chart of what the Sweep has found (Interior.chart_texture), at
-##   INTERIOR_RANGE px across its radius, deck faint and walls bright, round the ship. The
-##   frozen world outside is not drawn.
+## - **Aboard a derelict** (an Interior in group `interiors`), the scope sweeps that instead,
+##   at INTERIOR_RANGE px across its radius: the beam finds the walls (Interior.sweep_points)
+##   the way it finds debris, each a smudge that fades in the same afterglow. The frozen world
+##   outside is not drawn.
 ##
 ## Anything that turns up after the game has started - scrap a Sweep finds, a Gate once its
 ## planet is scanned - rings out once the first time the beam crosses it: a discovery.
@@ -32,8 +32,10 @@ class_name Minimap
 ## blue diamond (the ship's own plot, not a return), the range rings and the rim are never
 ## swept. Each target only says where it is, how big it is, and whether it pings.
 
-## World px across the scope's radius aboard a derelict.
+## World px across the scope's radius aboard a derelict, and how big a wall echo is there
+## (world px: an Interior.TILE wall cell, a little under so a run of them stays a line).
 const INTERIOR_RANGE := 260.0
+const INTERIOR_WALL_PX := 30.0
 ## The sweep
 const SWEEP_PERIOD := 5.0
 const SWEEP_CLOCKWISE := true
@@ -107,7 +109,7 @@ const NAV_MARGIN := 4.0 # clearance the nav diamond keeps around the echo it rin
 var targets: Array[MinimapTarget] = []
 var ship: Ship = null
 
-## Echoes on the glass: {target, world (position when found), jitter, time, radius, ping, body, charted, strength, discovered}
+## Echoes on the glass: {target, world (position when found), jitter, time, radius, ping, body, charted, strength, discovered}, plus `interior` on a derelict wall's (target null)
 var _echoes: Array[Dictionary] = []
 var _last_beam := 0.0
 ## Targets the scope has known about (instance id -> true): whatever was already there, or
@@ -123,8 +125,6 @@ var _disc := ShaderMaterial.new()
 func _ready() -> void:
 	add_to_group("minimap")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# The interior chart is a coarse grid (one pixel a cell): drawn crisp, not smeared
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	custom_minimum_size = Vector2(display_radius * 2 + 20, display_radius * 2 + 20)
 	_rng.seed = 7
 	_last_beam = beam_angle(now())
@@ -207,9 +207,33 @@ func _sweep() -> void:
 			"radius": echo_radius(target), "ping": target.is_ping(), "body": target.is_body(),
 			"charted": charted, "strength": target.echo_strength(), "discovered": _undiscovered.erase(id),
 		})
+	_sweep_interior(center, beam, t, ship_rotation)
 	var keep := SWEEP_PERIOD * 1.05 + AFTERGLOW
 	_echoes = _echoes.filter(func(e: Dictionary) -> bool: return t - e["time"] <= keep)
 	_last_beam = beam
+
+## Aboard a derelict, a wall echo for every wall the beam passed over since last frame: a
+## smudge the size of a wall cell at INTERIOR_RANGE, no jitter, so a run of them reads as
+## the wall.
+func _sweep_interior(center: Vector2, beam: float, t: float, ship_rotation: float) -> void:
+	var inside := _interior()
+	if inside == null:
+		return
+	var points: PackedVector2Array = inside.call("sweep_points")
+	var reach := INTERIOR_RANGE + INTERIOR_WALL_PX
+	var r := INTERIOR_WALL_PX * 0.5 / INTERIOR_RANGE * display_radius
+	for world in points:
+		if world.distance_squared_to(ship.global_position) > reach * reach:
+			continue
+		var at := _interior_to_scope(center, world, ship_rotation)
+		var bearing := fposmod((at - center).angle(), TAU)
+		if not beam_crossed(_last_beam, beam, bearing):
+			continue
+		_echoes.append({
+			"target": null, "world": world, "jitter": Vector2.ZERO, "time": t, "radius": r,
+			"ping": false, "body": false, "charted": false, "strength": 1.0, "discovered": false,
+			"interior": true,
+		})
 
 ## Anything visible now that the scope has never known about is a discovery: its first
 ## echo will ring out.
@@ -306,17 +330,16 @@ func _draw() -> void:
 		draw_arc(center, display_radius, 0, TAU, 64, border_color, 2.0)
 		return
 	var ship_rotation := ship.rotation if rotate_with_ship else 0.0
-	var inside := _interior()
-	if inside:
-		_draw_interior(center, ship_rotation, inside)
-	else:
+	var inside := _interior() != null
+	if not inside:
 		_draw_void(center, ship_rotation)
 		_draw_chart(center, ship_rotation)
 	var t := now()
 	var beam := beam_angle(t)
 	_draw_trail(center, beam)
-	if not inside:
-		for e in _echoes:
+	# Aboard, only the interior's walls; outside, only the world
+	for e in _echoes:
+		if e.get("interior", false) == inside:
 			_draw_echo(center, e, t - e["time"], ship_rotation)
 	_draw_grain(center)
 	draw_line(center, center + Vector2.from_angle(beam) * display_radius, Color(Colors.PRIMARY, BEAM_ALPHA), BEAM_WIDTH_PX, true)
@@ -333,24 +356,6 @@ func _interior() -> Node2D:
 		return null
 	var inside := get_tree().get_first_node_in_group("interiors") as Node2D
 	return inside if inside and inside.is_visible_in_tree() else null
-
-## The interior's chart round the ship, turned with the scope, INTERIOR_RANGE px across.
-func _draw_interior(center: Vector2, ship_rotation: float, inside: Node2D) -> void:
-	var tex := inside.call("chart_texture") as Texture2D
-	if tex == null:
-		return
-	var cell: float = inside.call("chart_cell")
-	var origin: Vector2 = inside.call("chart_origin")
-	# Corners placed by hand rather than through draw_set_transform: the scope's disc mask
-	# (ScopeDisc) reads untransformed vertices, and would clip the chart in the wrong place
-	var span := Vector2(tex.get_size()) * cell
-	var corners := PackedVector2Array()
-	for k: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
-		var world := origin + span * k
-		corners.append(_interior_to_scope(center, world, ship_rotation))
-	var white := Color.WHITE
-	draw_primitive(corners, PackedColorArray([white, white, white, white]),
-		PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]), tex)
 
 ## A world position inside a derelict on the scope, at INTERIOR_RANGE.
 func _interior_to_scope(center: Vector2, world_pos: Vector2, ship_rotation: float) -> Vector2:
@@ -378,7 +383,8 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 	if e["charted"]:
 		_draw_charted_return(center, e, age, ship_rotation)
 		return
-	var at = _to_minimap(center, e["world"], ship_rotation, false)
+	var at = _interior_to_scope(center, e["world"], ship_rotation) if e.get("interior", false) \
+		else _to_minimap(center, e["world"], ship_rotation, false)
 	if at == null:
 		return
 	var pos: Vector2 = at + e["jitter"]
