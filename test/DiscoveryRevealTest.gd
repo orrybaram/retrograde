@@ -1,0 +1,230 @@
+extends GdUnitTestSuite
+
+## DiscoveryReveal: a body's first sighting pulls the camera out to it, names it big and
+## says it is on the chart, then settles back. The timeline and the framing are pure; the
+## queue and Sightings' hand-off are checked on bare nodes.
+
+var _gs: GameState
+
+
+func before_test() -> void:
+	_gs = auto_free(GameState.new()) as GameState
+	_gs.set_process(false)
+	add_child(_gs)
+
+
+func _planet(planet_name: String, at: Vector2, radius: float) -> Planet:
+	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
+	planet.name = planet_name
+	planet.planet_name = planet_name
+	planet.radius = radius
+	planet.enable_orbiting = false
+	add_child(planet)
+	planet.global_position = at
+	for grown in planet.get_ore_deposits():
+		grown.free()
+	return planet
+
+
+func _reveal() -> DiscoveryReveal:
+	var reveal := auto_free(DiscoveryReveal.new()) as DiscoveryReveal
+	add_child(reveal)
+	reveal.set_process(false)
+	return reveal
+
+
+# --- Timeline ----------------------------------------------------------------
+
+## On the ship before and after, all the way out through the hold, and in between on the way.
+func test_the_camera_pulls_out_holds_and_comes_back() -> void:
+	assert_float(DiscoveryReveal.pull(0.0)).is_equal(0.0)
+	var halfway := DiscoveryReveal.pull(DiscoveryReveal.PULL_TIME * 0.5)
+	assert_float(halfway).is_greater(0.0).is_less(1.0)
+	assert_float(DiscoveryReveal.pull(DiscoveryReveal.PULL_TIME)).is_equal(1.0)
+	assert_float(DiscoveryReveal.pull(DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME * 0.5)).is_equal(1.0)
+	var returning := DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME + DiscoveryReveal.RETURN_TIME * 0.5
+	assert_float(DiscoveryReveal.pull(returning)).is_greater(0.0).is_less(1.0)
+	assert_float(DiscoveryReveal.pull(DiscoveryReveal.TOTAL_TIME)).is_equal(0.0)
+
+
+## The pull never jumps: small steps of time are small steps of pull.
+func test_the_pull_is_smooth() -> void:
+	var last := 0.0
+	var t := 0.0
+	while t <= DiscoveryReveal.TOTAL_TIME:
+		var p := DiscoveryReveal.pull(t)
+		assert_float(absf(p - last)).is_less(0.05)
+		last = p
+		t += 1.0 / 60.0
+
+
+## Up through the hold, gone by the end, fading as the camera turns for home.
+func test_the_card_fades_as_the_camera_returns() -> void:
+	assert_float(DiscoveryReveal.card_alpha(DiscoveryReveal.PULL_TIME)).is_equal(1.0)
+	var turn := DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME
+	assert_float(DiscoveryReveal.card_alpha(turn + DiscoveryReveal.FADE_TIME * 0.5)).is_equal_approx(0.5, 0.01)
+	assert_float(DiscoveryReveal.card_alpha(turn + DiscoveryReveal.FADE_TIME)).is_equal_approx(0.0, 1e-4)
+	assert_float(DiscoveryReveal.card_alpha(DiscoveryReveal.TOTAL_TIME)).is_equal(0.0)
+
+
+## The name decodes letter by letter, each one scrambling before it settles, and reads
+## true well before the card fades.
+func test_the_name_decodes_into_place() -> void:
+	var rng := RandomNumberGenerator.new()
+	var title := "V E L D"
+	assert_str(DiscoveryReveal.name_at(title, 0.0, rng)).is_empty()
+	var early := DiscoveryReveal.name_at(title, DiscoveryReveal.NAME_DELAY + 0.01, rng)
+	assert_int(early.length()).is_equal(1)
+	assert_int(DiscoveryReveal.name_settled(DiscoveryReveal.NAME_DELAY + 0.01, title.length())).is_equal(0)
+	var read_by := DiscoveryReveal.NAME_DELAY + title.length() / DiscoveryReveal.NAME_RATE + DiscoveryReveal.SCRAMBLE_TIME
+	assert_float(read_by).is_less(DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME)
+	assert_str(DiscoveryReveal.name_at(title, read_by, rng)).is_equal(title)
+
+
+## A scrambling letter is drawn from the glyph set, and a space never scrambles.
+func test_scrambling_letters_are_glyphs() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var text := "A B C D E F"
+	var t := DiscoveryReveal.NAME_DELAY + (text.length() - 1) / DiscoveryReveal.NAME_RATE
+	var shown := DiscoveryReveal.name_at(text, t, rng)
+	assert_int(shown.length()).is_equal(text.length())
+	for i in shown.length():
+		if text[i] == " ":
+			assert_str(shown[i]).is_equal(" ")
+		elif i >= DiscoveryReveal.name_settled(t, text.length()):
+			assert_bool(DiscoveryReveal.SCRAMBLE_GLYPHS.contains(shown[i])).is_true()
+
+
+## The scramble draws from the reveal's own RNG: a reveal never moves a gameplay roll.
+func test_the_scramble_leaves_the_gameplay_rng_alone() -> void:
+	var before := RNG.rng.state
+	var reveal := _reveal()
+	var veld := _planet("Veld", Vector2.ZERO, 100.0)
+	reveal._body = veld
+	var card := auto_free(RevealCard.new()) as RevealCard
+	add_child(card)
+	for i in 20:
+		reveal._t = DiscoveryReveal.NAME_DELAY + i * DiscoveryReveal.SCRAMBLE_ROLL
+		reveal._draw_card()
+	assert_int(RNG.rng.state).is_equal(before)
+	reveal._body = null
+
+
+func test_the_chart_line_types_in_after_the_name() -> void:
+	var length := DiscoveryReveal.chart_line().length()
+	assert_int(DiscoveryReveal.chart_typed(DiscoveryReveal.CHART_DELAY - 0.01, length)).is_equal(0)
+	assert_int(DiscoveryReveal.chart_typed(DiscoveryReveal.CHART_DELAY + 0.1, length)).is_greater(0)
+	assert_int(DiscoveryReveal.chart_typed(DiscoveryReveal.TOTAL_TIME, length)).is_equal(length)
+	assert_str(DiscoveryReveal.chart_line()).starts_with(DiscoveryReveal.CHART_TEXT)
+
+
+# --- Framing -----------------------------------------------------------------
+
+## The wide view takes in the whole disc and the ship, with room to spare.
+func test_the_framing_fits_the_body_and_the_ship() -> void:
+	var view := Vector2(1280, 720)
+	var ship := Vector2(0, 0)
+	var body := Vector2(3000, 0)
+	var radius := 2400.0
+	var wide := DiscoveryReveal.framing(ship, body, radius, view, 1.2)
+	var zoom: float = wide["zoom"]
+	var seen := Rect2(wide["center"] - view / zoom * 0.5, view / zoom)
+	assert_bool(seen.has_point(ship)).is_true()
+	assert_bool(seen.encloses(Rect2(body - Vector2.ONE * radius, Vector2.ONE * radius * 2.0))).is_true()
+	assert_float(zoom).is_less(1.2)
+
+
+## A pebble right under the ship never zooms the camera in past where it was.
+func test_the_framing_never_zooms_in() -> void:
+	var wide := DiscoveryReveal.framing(Vector2.ZERO, Vector2(10, 0), 1.0, Vector2(1280, 720), 1.2)
+	assert_float(wide["zoom"]).is_equal(1.2)
+
+
+## However big the body, the camera stops at MIN_ZOOM.
+func test_the_framing_stops_at_the_min_zoom() -> void:
+	var wide := DiscoveryReveal.framing(Vector2.ZERO, Vector2(1e7, 0), 1e7, Vector2(1280, 720), 1.2)
+	assert_float(wide["zoom"]).is_equal(DiscoveryReveal.MIN_ZOOM)
+
+
+func test_zoom_blends_by_ratio() -> void:
+	assert_float(DiscoveryReveal.zoom_between(1.0, 0.01, 0.0)).is_equal_approx(1.0, 1e-5)
+	assert_float(DiscoveryReveal.zoom_between(1.0, 0.01, 0.5)).is_equal_approx(0.1, 1e-5)
+	assert_float(DiscoveryReveal.zoom_between(1.0, 0.01, 1.0)).is_equal_approx(0.01, 1e-5)
+
+
+func test_the_kind_line_names_star_planet_and_moon() -> void:
+	var sun := _planet("Sun", Vector2.ZERO, 100.0)
+	sun.planet_type = Planet.PlanetType.SUN
+	var roke := _planet("Roke", Vector2(1000, 0), 50.0)
+	roke.parent_planet = sun
+	var cairn := _planet("Cairn", Vector2(1200, 0), 10.0)
+	cairn.parent_planet = roke
+	assert_str(DiscoveryReveal.kind_text(sun)).is_equal("STAR")
+	assert_str(DiscoveryReveal.kind_text(roke)).is_equal("PLANET")
+	assert_str(DiscoveryReveal.kind_text(cairn)).is_equal("MOON OF ROKE")
+
+
+# --- Queue -------------------------------------------------------------------
+
+## Two sightings at once wait their turn, and a body is never queued twice.
+func test_sightings_queue_once_each_in_order() -> void:
+	var reveal := _reveal()
+	var roke := _planet("Roke", Vector2.ZERO, 50.0)
+	var cairn := _planet("Cairn", Vector2(200, 0), 10.0)
+	reveal.queue_body(roke)
+	reveal.queue_body(cairn)
+	reveal.queue_body(roke)
+	reveal.queue_body(null)
+	assert_array(reveal.pending()).is_equal([roke, cairn])
+	assert_bool(reveal.is_revealing()).is_false()
+
+
+## Nothing plays without a ship out flying: the queue holds until one is.
+func test_nothing_plays_without_a_ship_out_flying() -> void:
+	var reveal := _reveal()
+	var roke := _planet("Roke", Vector2.ZERO, 50.0)
+	reveal.queue_body(roke)
+	reveal._process(0.1)
+	assert_bool(reveal.is_revealing()).is_false()
+	assert_array(reveal.pending()).is_equal([roke])
+
+
+## A new game, a load or a quit drops everything waiting.
+func test_clear_now_drops_the_queue() -> void:
+	var reveal := _reveal()
+	reveal.queue_body(_planet("Roke", Vector2.ZERO, 50.0))
+	reveal.clear_now()
+	assert_array(reveal.pending()).is_empty()
+	assert_bool(Sightings.revealing(get_tree())).is_false()
+
+
+# --- Sightings ---------------------------------------------------------------
+
+## Sightings says when a body goes on the chart by sight, once, and never again.
+func test_sightings_announce_a_first_sighting_once() -> void:
+	var sightings := auto_free(Sightings.new()) as Sightings
+	add_child(sightings)
+	sightings.set_process(false)
+	var near := _planet("Near", sightings.visible_world_rect().get_center(), 50.0)
+	var heard: Array[Planet] = []
+	sightings.body_sighted.connect(func(p: Planet) -> void: heard.append(p))
+	sightings._process(0.0)
+	sightings._process(0.0)
+	assert_array(heard).is_equal([near])
+
+
+## While a reveal has the camera out wide, Sightings looks away.
+func test_sightings_look_away_during_a_reveal() -> void:
+	var reveal := _reveal()
+	var sightings := auto_free(Sightings.new()) as Sightings
+	add_child(sightings)
+	sightings.set_process(false)
+	var near := _planet("Near", sightings.visible_world_rect().get_center(), 50.0)
+	reveal._body = near
+	assert_bool(Sightings.revealing(get_tree())).is_true()
+	sightings._process(0.0)
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_false()
+	reveal._body = null
+	sightings._process(0.0)
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()
