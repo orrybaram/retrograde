@@ -234,7 +234,7 @@ func _sweep_interior(center: Vector2, beam: float, t: float, ship_rotation: floa
 		_echoes.append({
 			"target": null, "world": world, "jitter": Vector2.ZERO, "time": t, "radius": r,
 			"ping": false, "body": false, "charted": false, "strength": 1.0, "discovered": false,
-			"interior": true,
+			"interior": true, "outline": PackedVector2Array(),
 		})
 
 ## Anything visible now that the scope has never known about is a discovery: its first
