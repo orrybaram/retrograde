@@ -18,8 +18,8 @@ class_name BigDerelict
 ## Boarding: the `Breach` Area2D (breach_area()) sits in the gap, inert until
 ## `arm_breach()`, which happens once the core has started (the dish has pinged it, or a
 ## load of a game past that); then a ship flying into it emits `breach_entered`, and the
-## InteriorHost parks the ship (BoardedState, at breach_park()) and loads `interior_scene`
-## with the drone. The host marks Progress.BOARDED_DERELICTS with `key` (mark_boarded()),
+## InteriorHost loads `interior_scene` and flies the ship in (BoardedState); it comes back
+## out at breach_park(). The host marks Progress.BOARDED_DERELICTS with `key` (mark_boarded()),
 ## and the derelict's computer, once read, marks Progress.READ_COMPUTERS with
 ## `computer_key()` (HaulerWreck listens for that one).
 
@@ -31,8 +31,8 @@ const FIRST := "derelict_01"
 ## The ship flew into the armed breach (arm_breach). InteriorHost boards on it.
 signal breach_entered(ship: Node2D)
 
-## How far out past the breach's mouth a ship waits while its drone is inside, and comes
-## back to (breach_park).
+## How far out past the breach's mouth a ship comes back out to (breach_park), and where a
+## save made aboard puts it.
 const PARK_OUT := 24.0
 
 @export var key := FIRST
@@ -223,8 +223,8 @@ func breach_position() -> Vector2:
 func breach_outward() -> Vector2:
 	return Vector2.UP.rotated(global_rotation)
 
-## Where a ship waits outside while its drone is inside, global: PARK_OUT past the mouth,
-## nose pointed straight out (breach_outward). A save made aboard puts the ship here.
+## Where a ship comes out of the breach, global: PARK_OUT past the mouth, nose pointed
+## straight out (breach_outward). A save made aboard puts the ship here.
 func breach_park() -> Transform2D:
 	var out := breach_outward()
 	return Transform2D(out.angle(), breach_position() + out * PARK_OUT)

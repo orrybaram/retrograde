@@ -20,7 +20,7 @@ var _game_state: GameState = null
 
 func _process(_delta: float) -> void:
 	var gs := _gs()
-	if gs == null or not live(get_tree()) or revealing(get_tree()):
+	if gs == null or not live(get_tree()) or revealing(get_tree()) or aboard(get_tree()):
 		return
 	var view := visible_world_rect()
 	for node in get_tree().get_nodes_in_group("planets"):
@@ -46,6 +46,12 @@ static func world_rect_of(viewport: Viewport) -> Rect2:
 static func live(tree: SceneTree) -> bool:
 	var main := tree.get_first_node_in_group("main")
 	return main == null or not main.has_method("is_playing") or main.is_playing()
+
+## Whether the ship is inside a derelict (InteriorHost): the world outside is frozen and out
+## of sight, and nothing of it is seen. Reached by group and untyped, as `revealing` is.
+static func aboard(tree: SceneTree) -> bool:
+	var host = tree.get_first_node_in_group(&"interior_host")
+	return host != null and host.is_inside()
 
 ## Whether a discovery reveal has the camera out wide. The node is reached untyped: naming
 ## DiscoveryReveal here (the Minimap names Sightings) closes a class_name cycle through the

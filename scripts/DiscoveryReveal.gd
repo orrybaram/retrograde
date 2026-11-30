@@ -295,13 +295,16 @@ func _can_start() -> bool:
 	var ship := _ship()
 	if ship == null or ship.is_destroyed() or ship.camera == null or not ship.camera.is_current():
 		return false
-	return ship.state_machine != null and ship.state_machine.current_state is FlyingState
+	return ship.state_machine != null and ship.state_machine.current_state is FlyingState \
+		and not ship.is_aboard()
 
 
 ## Whether a running reveal can carry on: the body and ship still there, the game still on,
-## and the screen still ours (a boarding hands the camera to the drone).
+## the ship not gone inside a derelict, and the screen still ours.
 func _still_on(ship: Ship) -> bool:
 	if not is_instance_valid(_body) or ship == null or ship.is_destroyed() or ship.camera == null:
+		return false
+	if ship.is_aboard():
 		return false
 	var main := get_tree().get_first_node_in_group("main")
 	if main and main.has_method("is_playing") and not main.is_playing():

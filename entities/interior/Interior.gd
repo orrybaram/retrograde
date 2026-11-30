@@ -2,18 +2,19 @@ extends Node2D
 class_name Interior
 
 ## The inside of a big derelict, loaded while it is boarded (InteriorHost) and freed on the
-## way out. It is a realm of its own for the Sweep (SonarSurface.REALM_GROUP): its walls are
-## the only surfaces the drone's rings meet, and nothing in here shapes a ring outside.
+## way out. The ship itself flies in it (BoardedState). It is a realm of its own for the
+## Sweep (SonarSurface.REALM_GROUP): while the ship is aboard its rings meet only these walls
+## (SonarPulse.enter_realm), and nothing in here shapes a ring outside.
 ##
 ## The geometry is `layout`, a grid of TILE px cells, one string per row:
 ##   `#` wall: solid bulkhead plate (SonarMaterial.BULKHEAD), glowing where a ring touches
 ##       it (SonarGlow); runs of wall are merged into rectangles (wall_rects)
 ##   `.` deck, open
-##   `B` the breach: open deck the drone came in by and leaves by (once it has been
+##   `B` the breach: open deck the ship came in by and leaves by (once it has been
 ##       EXIT_ARM_DISTANCE from where it started)
-##   `S` where the drone starts, nose east (+X)
+##   `S` where the ship starts, nose east (+X)
 ##   ` ` nothing: outside the hull, never drawn
-##   `g` grate: solid to the drone, but a ring goes through at a cost (SonarMaterial.GRATE);
+##   `g` grate: solid to the ship, but a ring goes through at a cost (SonarMaterial.GRATE);
 ##       hatched bars, glowing mustard where a ring crosses
 ##   `1`..`9` a door (Door) across the deck, one run of cells per digit: solid until its
 ##       lock opens it
@@ -29,18 +30,16 @@ class_name Interior
 ## A door opened is marked in Progress (OPENED_DOORS, door_key()) as its lock hears the ring,
 ## and a door already marked starts open when the interior loads.
 ##
-## The console (`C`) is the derelict's computer: the drone parked within CONSOLE_REACH of it,
-## nearly still, gets a TERMINAL prompt (Drone.prompt), and the confirm key opens the
-## DerelictTerminal (%DerelictTerminal, group `derelict_terminal`) on computer_key(). While
-## it is open the drone takes no input (FlyingState.ui_blocks_input).
-##
-## It is dark inside: everything drawn under `_art` goes through the lamp shader, at
-## AMBIENT away from the drone and lit within Drone.LAMP_RADIUS of it.
+## The console (`C`) is the derelict's computer: the ship parked within CONSOLE_REACH of it,
+## nearly still, gets a TERMINAL prompt (`prompt`, shown by IndicatorManager), and the
+## confirm key opens the DerelictTerminal (%DerelictTerminal, group `derelict_terminal`) on
+## computer_key(). While it is open the ship takes no input (FlyingState.ui_blocks_input).
 
-## The drone flew back into the breach: the host takes the player out.
+## The ship flew back into the breach: the host takes it out.
 signal left_through_breach
 
-const TILE := 24.0
+## Sized so the ship (about 22 x 18 px) has room: a corridor three cells wide is 120 px.
+const TILE := 40.0
 const WALL := "#"
 const DECK := "."
 const BREACH := "B"
@@ -51,15 +50,13 @@ const GRATE := "g"
 ## Door digits, and the lock letter of each in the same place: lock `a` opens door `1`.
 const DOORS := "123456789"
 const LOCKS := "abcdef"
-## How far (px) the drone has to get from where it started before the breach lets it out.
-const EXIT_ARM_DISTANCE := 72.0
-## How near the console (px, from its cell's centre) and how slow (px/s) the drone has to be
+## How far (px) the ship has to get from where it started before the breach lets it out.
+const EXIT_ARM_DISTANCE := 120.0
+## How near the console (px, from its cell's centre) and how slow (px/s) the ship has to be
 ## for its terminal to open.
-const CONSOLE_REACH := 40.0
-const CONSOLE_STILL := 25.0
-const INTERIOR_LAYER := Drone.INTERIOR_LAYER
-## How bright the dark is away from the lamp.
-const AMBIENT := 0.3
+const CONSOLE_REACH := 60.0
+const CONSOLE_STILL := 30.0
+const INTERIOR_LAYER := FlyingState.INTERIOR_LAYER
 ## How far past the grid the solid frame round it runs (px): further than any charge a
 ## player will hold (a ring's reach is SonarPulse.END_RADIUS per strength).
 const FRAME := 12000.0
@@ -72,7 +69,10 @@ static var OUTSIDE := SonarMaterial.make(INF, 1.0, false)
 ## The derelict this is the inside of (BigDerelict.key).
 @export var derelict_key := ""
 
-var drone: Drone = null
+## The ship flying in here (set by the host as it boards), or null.
+var ship: Node2D = null
+## The prompt shown under the ship while it is aboard (IndicatorManager): "" for none.
+var prompt := ""
 ## Marker letter -> the cells it is on (Array[Vector2i]), for every letter that isn't
 ## wall, deck, void or breach.
 var markers := {}
@@ -86,7 +86,6 @@ var _spawn := Vector2.ZERO
 var _exit_armed := false
 var _left := false
 var _art: Node2D = null
-var _lamp_material: ShaderMaterial = null
 ## The breach's look: a few stars through the tear, on their own RNG (never RNG.rng).
 var _stars := PackedVector2Array()
 var _terminal: DerelictTerminal = null
@@ -105,23 +104,21 @@ func _ready() -> void:
 	_build_walls()
 	_build_pieces()
 	_build_console_fx()
-	_spawn_drone()
 
 func _physics_process(_dt: float) -> void:
-	if drone == null or _left:
+	if not _has_ship() or _left:
 		return
-	if not _exit_armed and drone.position.distance_to(_spawn) > EXIT_ARM_DISTANCE:
+	var at := ship_position()
+	if not _exit_armed and at.distance_to(_spawn) > EXIT_ARM_DISTANCE:
 		_exit_armed = true
-	if _exit_armed and cell_char(cell_of(drone.position)) == BREACH:
+	if _exit_armed and cell_char(cell_of(at)) == BREACH:
 		_left = true
-		drone.prompt = ""
+		prompt = ""
 		left_through_breach.emit()
 		return
-	drone.prompt = EventBus.key_prompt("menu_accept", "TERMINAL") if can_open_terminal() else ""
+	prompt = EventBus.key_prompt("menu_accept", "TERMINAL") if can_open_terminal() else ""
 
 func _process(dt: float) -> void:
-	if _lamp_material and drone:
-		_lamp_material.set_shader_parameter("lamp_pos", drone.global_position)
 	_console_t += dt
 	if _console_fx:
 		_console_fx.queue_redraw()
@@ -139,13 +136,27 @@ func _exit_tree() -> void:
 
 # --- The console ---------------------------------------------------------------
 
-## Whether the drone is parked at the console: within CONSOLE_REACH of it and no faster
+## Whether the ship is parked at the console: within CONSOLE_REACH of it and no faster
 ## than CONSOLE_STILL.
 func at_console() -> bool:
-	if drone == null or _left or cells_of(CONSOLE).is_empty():
+	if not _has_ship() or _left or cells_of(CONSOLE).is_empty():
 		return false
-	return drone.position.distance_to(console_position()) <= CONSOLE_REACH \
-			and drone.velocity.length() <= CONSOLE_STILL
+	return ship_position().distance_to(console_position()) <= CONSOLE_REACH \
+			and ship_velocity().length() <= CONSOLE_STILL
+
+## Where the ship is, in this node's space (the spawn with no ship).
+func ship_position() -> Vector2:
+	return to_local(ship.global_position) if _has_ship() else _spawn
+
+## The ship's velocity (px/s, global), or zero.
+func ship_velocity() -> Vector2:
+	if not _has_ship():
+		return Vector2.ZERO
+	var v: Variant = ship.get("linear_velocity")
+	return v if v is Vector2 else Vector2.ZERO
+
+func _has_ship() -> bool:
+	return ship != null and is_instance_valid(ship)
 
 ## Parked at the console with nothing over the game: the confirm key would open it.
 func can_open_terminal() -> bool:
@@ -157,13 +168,16 @@ func computer_key() -> String:
 	var d := BigDerelict.find_by_key(get_tree(), derelict_key) if is_inside_tree() else null
 	return d.computer_key() if d else derelict_key
 
-## Opens the console's terminal, the drone brought to rest. Returns whether it opened.
+## Opens the console's terminal, the ship brought to rest. Returns whether it opened.
 func open_terminal() -> bool:
 	var t := _find_terminal()
-	if t == null or t.visible or drone == null:
+	if t == null or t.visible or not _has_ship():
 		return false
-	drone.velocity = Vector2.ZERO
-	drone.prompt = ""
+	var body := ship as RigidBody2D
+	if body:
+		body.linear_velocity = Vector2.ZERO
+		body.angular_velocity = 0.0
+	prompt = ""
 	t.open(computer_key())
 	return true
 
@@ -230,7 +244,7 @@ func is_door_open(n: int) -> bool:
 func door_key(n: int) -> String:
 	return "%s/door_%d" % [derelict_key, n]
 
-## Where the drone starts (this node's space).
+## Where the ship starts (this node's space).
 func spawn_position() -> Vector2:
 	return _spawn
 
@@ -239,7 +253,7 @@ func console_position() -> Vector2:
 	var cells := cells_of(CONSOLE)
 	return cell_center(cells[0]) if not cells.is_empty() else Vector2(size_cells()) * TILE
 
-## Whether the breach lets the drone out yet (it has been far enough from the start).
+## Whether the breach lets the ship out yet (it has been far enough from the start).
 func is_exit_armed() -> bool:
 	return _exit_armed
 
@@ -304,7 +318,7 @@ func _build_walls() -> void:
 		add_wall_piece(walls, Rect2(Vector2(r.position) * TILE, Vector2(r.size) * TILE), "Wall%d" % i)
 		i += 1
 
-## Four slabs round the grid, a SonarSurface and no body: the drone never gets there.
+## Four slabs round the grid, a SonarSurface and no body: the ship never gets there.
 func _build_frame() -> void:
 	var box := Rect2(Vector2.ZERO, Vector2(size_cells()) * TILE)
 	var outer := box.grow(FRAME)
@@ -376,7 +390,6 @@ func _build_door(n: int, rect: Rect2) -> Door:
 	d.rect = rect
 	d.collision_layer = INTERIOR_LAYER
 	d.collision_mask = 0
-	d.material = _lamp_material
 	add_child(d)
 	d.collision = add_wall_piece(d, rect, "Leaf")
 	doors[n] = d
@@ -421,24 +434,12 @@ func _open_what_was_opened() -> void:
 func _game_state() -> GameState:
 	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null
 
-func _spawn_drone() -> void:
-	drone = Drone.new()
-	drone.name = "Drone"
-	drone.position = _spawn
-	add_child(drone)
-
 # --- Looks ---------------------------------------------------------------------
 
 func _build_art() -> void:
 	_art = Node2D.new()
 	_art.name = "Art"
 	_art.z_index = -1
-	_lamp_material = ShaderMaterial.new()
-	_lamp_material.shader = preload("res://entities/interior/InteriorLamp.gdshader")
-	_lamp_material.set_shader_parameter("lamp_radius", Drone.LAMP_RADIUS)
-	_lamp_material.set_shader_parameter("ambient", AMBIENT)
-	_lamp_material.set_shader_parameter("lamp_pos", _spawn)
-	_art.material = _lamp_material
 	_art.draw.connect(_draw_art)
 	add_child(_art)
 	var rng := RandomNumberGenerator.new()
@@ -497,8 +498,8 @@ func _draw_art() -> void:
 		_art.draw_rect(desk, Colors.HULL_LIGHT, false, 1.0)
 		_art.draw_line(desk.position + Vector2(2, desk.size.y - 4), desk.end - Vector2(2, 4), Colors.HULL_DARK, 1.0)
 
-## The console's screen, on the last of the aux power: lit on its own, outside the lamp's
-## dark, with a slow cursor. Over the art and under the drone.
+## The console's screen, on the last of the aux power, with a slow cursor. Over the art and
+## under the ship.
 func _build_console_fx() -> void:
 	if cells_of(CONSOLE).is_empty():
 		return

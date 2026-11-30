@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 
 ## A derelict's inside (Interior): walls from its layout, merged into rectangles; a realm of
 ## its own for the Sweep, so its walls and the world's never meet each other's rings; and a
-## breach that lets the drone out once it has been away from the start.
+## breach that lets the ship out once it has been away from the start.
 
 const LAYOUT := [
 	"#########",
@@ -43,10 +43,12 @@ func test_the_grid_reads_back() -> void:
 	assert_array(i.markers.keys()).contains_exactly_in_any_order(["S", "C"])
 
 
-func test_the_drone_starts_at_the_start() -> void:
+func test_no_drone_and_no_lamp() -> void:
 	var i := _make()
-	assert_object(i.drone).is_not_null()
-	assert_vector(i.drone.position).is_equal(i.spawn_position())
+	assert_object(i.find_child("Drone", true, false)).is_null()
+	assert_object(i.find_child("Art", false, false).material).is_null()
+	# With no ship aboard, it reads as at the start
+	assert_vector(i.ship_position()).is_equal(i.spawn_position())
 
 
 func test_its_walls_ring_only_inside() -> void:
@@ -68,8 +70,13 @@ func test_the_world_never_rings_inside() -> void:
 	s.set_polygons([PackedVector2Array([Vector2(0, 0), Vector2(50, 0), Vector2(50, 50)])] as Array[PackedVector2Array])
 	assert_bool(SonarPulse.active_surfaces(get_tree()).has(s)).is_true()
 	assert_bool(SonarPulse.active_surfaces(get_tree(), i).has(s)).is_false()
-	# And the drone's pulse is in the interior's realm
-	assert_object(i.drone.sonar.realm()).is_same(i)
+	# And a pulse moved into it (the ship's, aboard) rings there, and back out again
+	var pulse: SonarPulse = auto_free(SonarPulse.new())
+	add_child(pulse)
+	pulse.enter_realm(i)
+	assert_object(pulse.realm()).is_same(i)
+	pulse.enter_realm(null)
+	assert_object(pulse.realm()).is_null()
 
 
 func test_listeners_are_heard_only_in_their_realm() -> void:
@@ -89,15 +96,17 @@ func test_the_breach_lets_out_only_after_leaving_the_start() -> void:
 	var i := _make()
 	var left := [0]
 	i.left_through_breach.connect(func() -> void: left[0] += 1)
-	i.drone.set_physics_process(false)
-	i.drone.position = i.cell_center(Vector2i(1, 1))
+	var ship := Node2D.new()
+	add_child(auto_free(ship))
+	i.ship = ship
+	ship.global_position = i.to_global(i.cell_center(Vector2i(1, 1)))
 	i._physics_process(0.016)
 	assert_int(left[0]).is_equal(0)
 	assert_bool(i.is_exit_armed()).is_false()
-	i.drone.position = i.cell_center(Vector2i(7, 1))
+	ship.global_position = i.to_global(i.cell_center(Vector2i(7, 1)))
 	i._physics_process(0.016)
 	assert_bool(i.is_exit_armed()).is_true()
-	i.drone.position = i.cell_center(Vector2i(1, 1))
+	ship.global_position = i.to_global(i.cell_center(Vector2i(1, 1)))
 	i._physics_process(0.016)
 	i._physics_process(0.016)
 	assert_int(left[0]).is_equal(1)

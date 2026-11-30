@@ -133,7 +133,7 @@ func _is_flying() -> bool:
 	var sm: StateMachine = _ship.state_machine
 	return sm != null and (sm.current_state is FlyingState or sm.current_state is HarvestingState)
 
-## The drone is inside a derelict (BoardedState): the world is held still, and so is this.
+## The ship is inside a derelict (BoardedState): the world is held still, and so is this.
 func _is_boarded() -> bool:
 	var sm: StateMachine = _ship.state_machine
 	return sm != null and sm.current_state is BoardedState

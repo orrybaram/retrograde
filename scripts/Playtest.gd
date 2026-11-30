@@ -1188,8 +1188,8 @@ func park_at_derelict(dist := 160.0) -> void:
 func interior_host() -> InteriorHost:
 	return get_tree().get_first_node_in_group(InteriorHost.GROUP) as InteriorHost
 
-## Warp to the big derelict's breach and board it at once (InteriorHost.board): the ship
-## parked outside, the world frozen, the drone inside. Returns whether it boarded.
+## Warp to the big derelict's breach and board it at once (InteriorHost.board): the world
+## frozen, the ship flying inside. Returns whether it boarded.
 func board_derelict() -> bool:
 	var host := interior_host()
 	var d := big_derelict()
@@ -1198,42 +1198,36 @@ func board_derelict() -> bool:
 	park_at_derelict(40.0)
 	return host.board(d)
 
-## Whether the drone is inside a derelict.
+## Whether the ship is inside a derelict.
 func in_interior() -> bool:
 	var host := interior_host()
 	return host != null and host.is_inside()
 
-## The drone, while inside a derelict; null otherwise.
-func drone() -> Drone:
-	var host := interior_host()
-	return host.drone() if host else null
-
-## The interior the drone is in, or null.
+## The interior the ship is in, or null.
 func interior() -> Interior:
 	var host := interior_host()
 	return host.interior if host else null
 
-## Out of the derelict, as flying the drone into the breach does.
+## The ship's position in the interior's space (Vector2.ZERO when not aboard).
+func interior_position() -> Vector2:
+	var inside := interior()
+	return inside.ship_position() if inside else Vector2.ZERO
+
+## Out of the derelict, as flying the ship into the breach does.
 func leave_interior() -> void:
 	var host := interior_host()
 	if host:
 		host.leave()
 
-## Put the drone at `cell` of the interior (centre), at rest, turned to `turn_deg`.
-func place_drone(cell: Vector2i, turn_deg := 0.0) -> void:
+## Put the ship at `cell` of the interior (centre), at rest, turned to `turn_deg`.
+func ship_to(cell: Vector2i, turn_deg := 0.0) -> void:
 	var inside := interior()
-	if inside == null or inside.drone == null:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if inside == null or ship == null:
 		return
-	inside.drone.position = inside.cell_center(cell)
-	inside.drone.velocity = Vector2.ZERO
-	inside.drone.rotation = deg_to_rad(turn_deg)
+	BoardedState.place_ship(ship, inside.global_transform * Transform2D(deg_to_rad(turn_deg), inside.cell_center(cell)))
 
-## Put the drone at `cell` of the interior (centre), at rest, turned to `turn_deg`: the same
-## as place_drone.
-func drone_to(cell: Vector2i, turn_deg := 0.0) -> void:
-	place_drone(cell, turn_deg)
-
-## Whether door `n` of the interior the drone is in is open (slid up and passable).
+## Whether door `n` of the interior the ship is in is open (slid up and passable).
 func door_open(n: int) -> bool:
 	var inside := interior()
 	return inside != null and inside.is_door_open(n)
@@ -1244,7 +1238,7 @@ func lock_heard(n: int) -> bool:
 	var l := inside.lock(n) if inside else null
 	return l != null and l.is_heard()
 
-## The cell of door `n`'s lock in the interior the drone is in (Vector2i(-1, -1) if none).
+## The cell of door `n`'s lock in the interior the ship is in (Vector2i(-1, -1) if none).
 func lock_cell(n: int) -> Vector2i:
 	var inside := interior()
 	if inside == null or n < 1 or n > Interior.LOCKS.length():
@@ -1252,7 +1246,7 @@ func lock_cell(n: int) -> Vector2i:
 	var cells := inside.cells_of(Interior.LOCKS[n - 1])
 	return cells[0] if not cells.is_empty() else Vector2i(-1, -1)
 
-## The console's cell in the interior the drone is in (Vector2i(-1, -1) if none).
+## The console's cell in the interior the ship is in (Vector2i(-1, -1) if none).
 func console_cell() -> Vector2i:
 	var inside := interior()
 	var cells := inside.cells_of(Interior.CONSOLE) if inside else ([] as Array[Vector2i])

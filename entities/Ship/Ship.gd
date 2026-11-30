@@ -244,8 +244,8 @@ func _physics_process(dt: float) -> void:
 		_drive_sonar()
 		resonance.tick(dt, sonar.charging, Resonance.available_for(self))
 
-## Ignore `action` until it next comes up: a hold that began on the drone (InteriorHost.leave)
-## is the drone's, not a charge for the ship.
+## Ignore `action` until it next comes up: a hold that began on the other side of a boarding
+## (InteriorHost) is not a charge for this side.
 func hold_ping_until_released() -> void:
 	_sonar_blocked = true
 	if sonar and sonar.charging:
@@ -312,9 +312,10 @@ func _pay_ping() -> void:
 ## Whether this flight step costs Aux cell (Cell): in flight (FlyingState,
 ## CarryingState, HarvestingState) with the game being played and no menu over it. Docked,
 ## landed on a planet, resting or in a Gate transit (both run in the berth), gone, paused
-## (the physics step doesn't run) or with the dev panel up (it pauses) it holds.
+## (the physics step doesn't run), with the dev panel up (it pauses) or aboard a derelict
+## (the world is frozen) it holds.
 func _drains_cell() -> bool:
-	if not _in_flight():
+	if not _in_flight() or is_aboard():
 		return false
 	var main := get_tree().get_first_node_in_group("main")
 	if main and main.has_method("is_playing") and not main.is_playing():
@@ -826,7 +827,11 @@ func can_be_towed() -> bool:
 	if is_gone() or _towing or state_machine == null:
 		return false
 	var current := state_machine.current_state
-	return current is FlyingState or current is HarvestingState
+	return (current is FlyingState and not current is BoardedState) or current is HarvestingState
+
+## Flying inside a derelict (BoardedState): the world outside is frozen.
+func is_aboard() -> bool:
+	return state_machine != null and state_machine.current_state is BoardedState
 
 ## Every flight field back to a ship under control: no hit cooldown, at rest, level, no tumble,
 ## no shake, the boost plume as built, flying, and processing again (DestroyedState stops

@@ -1,5 +1,5 @@
 # The first derelict's doors (#213): each door's lock sits in the corridor wall behind a
-# grate, and the drone opens it by pinging through. Door 1's lock is one grate tile deep:
+# grate, and the ship opens it by pinging through. Door 1's lock is one grate tile deep:
 # a tap from in front of it opens it. Door 2's is three deep: a tap dies in the grate, and a
 # ping held about a second gets through. Opened doors stay open through a save and a reload.
 # Run: PLAYTEST_PORT=7796 tools/play.sh playtests/derelict_doors.play   (.playtest/doors_*.png)
@@ -25,7 +25,7 @@ assert not pt.door_open(1) and not pt.door_open(2) "both doors shut"
 assert pt.interior().door(1).collision.disabled == false "door 1 is solid"
 
 # --- Door 1: a tap through one grate tile ----------------------------------------------
-eval pt.drone_to(pt.lock_cell(1) + Vector2i(0, 3), -90.0)
+eval pt.ship_to(pt.lock_cell(1) + Vector2i(0, 3), -90.0)
 wait 0.5
 hold action 0.1
 wait 0.12
@@ -38,10 +38,10 @@ screenshot doors_1_lock_glow
 assert not pt.door_open(1) "the door waits for the trace"
 wait_until pt.door_open(1) 3
 assert pt.door_open(1) "door 1 opens"
-assert pt.interior().door(1).collision.disabled "and lets the drone through"
+assert pt.interior().door(1).collision.disabled "and lets the ship through"
 
 # --- Door 2: a tap dies in the grate, a held ping gets through --------------------------
-eval pt.drone_to(pt.lock_cell(2) + Vector2i(0, 5), -90.0)
+eval pt.ship_to(pt.lock_cell(2) + Vector2i(0, 5), -90.0)
 wait 1.0
 hold action 0.1
 wait 1.5
@@ -59,10 +59,10 @@ wait 0.3
 screenshot doors_3_door2_open
 
 # --- Through both doors ------------------------------------------------------------------
-eval pt.drone_to(Vector2i(23, 6), 0.0)
+eval pt.ship_to(Vector2i(23, 6), 0.0)
 wait 0.2
 hold thrust 1.6
-assert pt.drone().position.x > pt.interior().door(2).rect.end.x "the drone flies through door 2"
+assert pt.interior_position().x > pt.interior().door(2).rect.end.x "the ship flies through door 2"
 screenshot doors_4_through
 
 # --- Saved, reloaded, boarded again: still open ------------------------------------------

@@ -37,9 +37,9 @@ class_name SonarPulse
 ## closes round the hull meanwhile. Ship skips it near a Procedure device, where Marks are
 ## laid down in quick taps, and SR-7's dish (send) never has one.
 ##
-## A pulse only rings in its own realm (SonarSurface.realm_of): the drone's, inside a
-## derelict (Interior), meets that interior's walls and listeners and nothing of the world
-## outside; every other pulse meets only the world's.
+## A pulse only rings in its own realm (SonarSurface.realm_of, or realm_override): the
+## ship's, while it flies inside a derelict (Interior), meets that interior's walls and
+## listeners and nothing of the world outside; otherwise it meets only the world's.
 ##
 ## A Commit (Resonance) is a ring that carries Marks. Listeners with `on_procedure(marks)`
 ## get those instead of `on_sonar_touched` when it reaches them; the rest hear an ordinary ring.
@@ -77,6 +77,9 @@ var _held := 0.0
 var _recharge := 0.0
 ## Live rings (SonarRing: age, lifetime, radius, color, ...).
 var _rings: Array[SonarRing] = []
+## The realm this pulse rings in when it isn't the one it sits in: the ship's, while it flies
+## inside a derelict (InteriorHost), is that interior. Null: realm_of(self).
+var realm_override: Node = null
 ## Rings draw on their own layer above the station and planets (z RINGS_Z, absolute), so a
 ## ring is seen breaking against a hull rather than hidden under its art. The charge and
 ## recharge glows stay on the pulse itself, under the ship.
@@ -154,7 +157,19 @@ static func active_surfaces(tree: SceneTree, in_realm: Node = null) -> Array[Son
 
 ## The realm this pulse rings in (SonarSurface.realm_of): null in the open world.
 func realm() -> Node:
+	if realm_override and is_instance_valid(realm_override):
+		return realm_override
 	return SonarSurface.realm_of(self) if is_inside_tree() else null
+
+## Move this pulse into `into` (null: back to where it sits in the tree), dropping any rings
+## still out and any charge: what rang on one side never reaches the other.
+func enter_realm(into: Node) -> void:
+	realm_override = into
+	_rings.clear()
+	charging = false
+	queue_redraw()
+	if _ring_layer:
+		_ring_layer.queue_redraw()
 
 ## Every `sonar_listeners` node in `in_realm` (null: the open world).
 static func listeners_in(tree: SceneTree, in_realm: Node = null) -> Array[Node]:

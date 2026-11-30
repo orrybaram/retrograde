@@ -32,16 +32,15 @@ static var PLANET := make(INF, 1.0, true)
 static var BULKHEAD := make(INF, 1.0, false, true)
 
 ## A grate in a derelict's wall (Interior): a ring goes through, but every px of it costs
-## GRATE_DENSITY more of the ring's reach (5.5 px of reach per px crossed in all). From the
-## prototype's rule (a grate tile takes 0.3 of a ring's amplitude, divided by its strength, and
-## a lock needs 0.3 left after the fade over the last 30 % of reach): a tile taking 0.3 of a
-## tap's reach is 3.5, and the hearing margin on top makes it 4.5. So a tap gets through one
-## tile (Interior.TILE) from the corridor in front of it and dies in three; through three, a
-## ring of strength 1.3 to 1.5 (by how far back in the corridor) gets there. Nothing spreads
-## sideways inside it (SonarRing._diffuse). Solid to the drone (its body is on the interior
-## layer); no reflected arcs; it glows where a ring crosses it (Interior: in mustard). A grate
-## takes reach, not amplitude: what gets through is heard (SonarRing.FIND) wherever it reaches.
-const GRATE_DENSITY := 4.5
+## GRATE_DENSITY more of the ring's reach (3 px of reach per px crossed in all). Tuned on the
+## Spine at Interior.TILE 40 against the real rings (DerelictDoorsTest): a tap gets through
+## door 1's one grate tile from anywhere in the corridor in front of it, no tap reaches door
+## 2's lock behind three, and a ring of strength 1.6 (a hold of about 0.9 s) from in front of
+## that grate column does, while 1.2 still dies in it. Nothing spreads sideways inside it
+## (SonarRing._diffuse). Solid to the ship (its body meets the interior layer); no reflected
+## arcs; it glows where a ring crosses it (Interior: in mustard). A grate takes reach, not
+## amplitude: what gets through is heard (SonarRing.FIND) wherever it reaches.
+const GRATE_DENSITY := 2.0
 static var GRATE := make(GRATE_DENSITY, 1.0, false, true)
 ## A lock behind a grate (GrateLock): solid, and it shows where a ring touched it.
 static var LOCK := make(INF, 1.0, false, true)

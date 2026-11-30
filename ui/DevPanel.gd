@@ -837,7 +837,7 @@ func _warp_rows() -> Array[Dictionary]:
 		))
 		rows.append(_action_row(
 			"DERELICT (BOARD)",
-			"Parks at the big derelict's breach and boards it: the drone inside, the world outside frozen.",
+			"Parks at the big derelict's breach and boards it: the ship inside, the world outside frozen.",
 			func() -> void: _warp(func() -> void: Playtest.board_derelict())
 		))
 
