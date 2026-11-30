@@ -105,3 +105,30 @@ func test_docking_elsewhere_keeps_the_pointer() -> void:
 	NavSystem.docked_at(_station)
 	assert_object(NavSystem.get_target()).is_not_null()
 	NavSystem.clear()
+
+
+func test_a_load_into_a_whole_cold_station_points_at_the_dock_once_the_ship_is_placed() -> void:
+	NavSystem.clear()
+	_whole()
+	EventBus.planets_restored.emit()
+	assert_object(NavSystem.get_target()).override_failure_message("not before the ship is placed").is_null()
+	EventBus.ship_respawned.emit()
+	var target := NavSystem.get_target() as NodeTrackingTarget
+	assert_object(target).override_failure_message("the pointer comes back on a load").is_not_null()
+	assert_object(target.node).is_same(_arm().get_port())
+
+
+func test_a_load_into_a_running_station_does_not_point_at_the_dock() -> void:
+	NavSystem.clear()
+	_whole()
+	_gs.progress.flag(Progress.CORE_STARTED)
+	EventBus.planets_restored.emit()
+	EventBus.ship_respawned.emit()
+	assert_object(NavSystem.get_target()).is_null()
+
+
+func test_a_respawn_without_a_load_does_not_point_at_the_dock() -> void:
+	NavSystem.clear()
+	_whole()
+	EventBus.ship_respawned.emit()
+	assert_object(NavSystem.get_target()).override_failure_message("a relaunch is not a load").is_null()
