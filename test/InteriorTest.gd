@@ -1,0 +1,103 @@
+extends GdUnitTestSuite
+
+## A derelict's inside (Interior): walls from its layout, merged into rectangles; a realm of
+## its own for the Sweep, so its walls and the world's never meet each other's rings; and a
+## breach that lets the drone out once it has been away from the start.
+
+const LAYOUT := [
+	"#########",
+	"#B.S...C#",
+	"##..#####",
+	"#########",
+]
+
+var _interior: Interior
+
+func _make() -> Interior:
+	var i := Interior.new()
+	i.layout = PackedStringArray(LAYOUT)
+	i.derelict_key = "test"
+	add_child(auto_free(i))
+	return i
+
+
+func test_runs_of_wall_merge_into_rectangles() -> void:
+	var rects := Interior.wall_rects(PackedStringArray(LAYOUT))
+	var cells := 0
+	for r in rects:
+		cells += r.get_area()
+	assert_int(cells).is_equal(36 - 9)
+	assert_bool(rects.has(Rect2i(0, 0, 9, 1))).is_true()
+	assert_bool(rects.has(Rect2i(0, 3, 9, 1))).is_true()
+	assert_bool(rects.has(Rect2i(4, 2, 5, 1))).is_true()
+
+
+func test_the_grid_reads_back() -> void:
+	var i := _make()
+	assert_str(i.cell_char(Vector2i(1, 1))).is_equal("B")
+	assert_str(i.cell_char(Vector2i(-1, 0))).is_equal(" ")
+	assert_bool(i.is_open(Vector2i(2, 2))).is_true()
+	assert_bool(i.is_open(Vector2i(0, 2))).is_false()
+	assert_vector(i.spawn_position()).is_equal(Vector2(3.5, 1.5) * Interior.TILE)
+	assert_vector(i.console_position()).is_equal(Vector2(7.5, 1.5) * Interior.TILE)
+	assert_array(i.markers.keys()).contains_exactly_in_any_order(["S", "C"])
+
+
+func test_the_drone_starts_at_the_start() -> void:
+	var i := _make()
+	assert_object(i.drone).is_not_null()
+	assert_vector(i.drone.position).is_equal(i.spawn_position())
+
+
+func test_its_walls_ring_only_inside() -> void:
+	var i := _make()
+	var inside := SonarPulse.active_surfaces(get_tree(), i)
+	assert_int(inside.size()).is_greater(1)
+	for s in SonarPulse.active_surfaces(get_tree()):
+		assert_object(s.realm()).is_null()
+	for s in inside:
+		assert_bool(i.is_ancestor_of(s)).is_true()
+
+
+func test_the_world_never_rings_inside() -> void:
+	var i := _make()
+	var world := Node2D.new()
+	add_child(auto_free(world))
+	var s := SonarSurface.new()
+	world.add_child(s)
+	s.set_polygons([PackedVector2Array([Vector2(0, 0), Vector2(50, 0), Vector2(50, 50)])] as Array[PackedVector2Array])
+	assert_bool(SonarPulse.active_surfaces(get_tree()).has(s)).is_true()
+	assert_bool(SonarPulse.active_surfaces(get_tree(), i).has(s)).is_false()
+	# And the drone's pulse is in the interior's realm
+	assert_object(i.drone.sonar.realm()).is_same(i)
+
+
+func test_listeners_are_heard_only_in_their_realm() -> void:
+	var i := _make()
+	var outside := Node2D.new()
+	outside.add_to_group("sonar_listeners")
+	add_child(auto_free(outside))
+	var within := Node2D.new()
+	within.add_to_group("sonar_listeners")
+	i.add_child(within)
+	assert_bool(SonarPulse.listeners_in(get_tree(), i).has(within)).is_true()
+	assert_bool(SonarPulse.listeners_in(get_tree(), i).has(outside)).is_false()
+	assert_bool(SonarPulse.listeners_in(get_tree()).has(within)).is_false()
+
+
+func test_the_breach_lets_out_only_after_leaving_the_start() -> void:
+	var i := _make()
+	var left := [0]
+	i.left_through_breach.connect(func() -> void: left[0] += 1)
+	i.drone.set_physics_process(false)
+	i.drone.position = i.cell_center(Vector2i(1, 1))
+	i._physics_process(0.016)
+	assert_int(left[0]).is_equal(0)
+	assert_bool(i.is_exit_armed()).is_false()
+	i.drone.position = i.cell_center(Vector2i(7, 1))
+	i._physics_process(0.016)
+	assert_bool(i.is_exit_armed()).is_true()
+	i.drone.position = i.cell_center(Vector2i(1, 1))
+	i._physics_process(0.016)
+	i._physics_process(0.016)
+	assert_int(left[0]).is_equal(1)

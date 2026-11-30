@@ -26,12 +26,17 @@ static var PLATE := make(INF, 1.0, true)
 static var ROCK := make(3.0, 0.8, true)
 ## A Body's ground: solid.
 static var PLANET := make(INF, 1.0, true)
+## A derelict's inner walls (Interior): solid plate that glows where a ring touches it
+## (SonarGlow), since inside the dark that is all the drone sees of them. No reflected arcs:
+## in a corridor they would cross the walls opposite.
+static var BULKHEAD := make(INF, 1.0, false, true)
 
-static func make(density_value: float, speed_value: float, echoes: bool) -> SonarMaterial:
+static func make(density_value: float, speed_value: float, echoes: bool, reacts := false) -> SonarMaterial:
 	var m := SonarMaterial.new()
 	m.density = density_value
 	m.speed = speed_value
 	m.echo = echoes
+	m.reactive = reacts
 	return m
 
 func is_solid() -> bool:

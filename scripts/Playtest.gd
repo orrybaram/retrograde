@@ -1180,6 +1180,50 @@ func park_at_derelict(dist := 160.0) -> void:
 	ship.global_position = pos
 	ship.rotation = rot
 
+## The InteriorHost (boarding derelicts), or null.
+func interior_host() -> InteriorHost:
+	return get_tree().get_first_node_in_group(InteriorHost.GROUP) as InteriorHost
+
+## Warp to the big derelict's breach and board it at once (InteriorHost.board): the ship
+## parked outside, the world frozen, the drone inside. Returns whether it boarded.
+func board_derelict() -> bool:
+	var host := interior_host()
+	var d := big_derelict()
+	if host == null or d == null:
+		return false
+	park_at_derelict(40.0)
+	return host.board(d)
+
+## Whether the drone is inside a derelict.
+func in_interior() -> bool:
+	var host := interior_host()
+	return host != null and host.is_inside()
+
+## The drone, while inside a derelict; null otherwise.
+func drone() -> Drone:
+	var host := interior_host()
+	return host.drone() if host else null
+
+## The interior the drone is in, or null.
+func interior() -> Interior:
+	var host := interior_host()
+	return host.interior if host else null
+
+## Out of the derelict, as flying the drone into the breach does.
+func leave_interior() -> void:
+	var host := interior_host()
+	if host:
+		host.leave()
+
+## Put the drone at `cell` of the interior (centre), at rest, turned to `turn_deg`.
+func place_drone(cell: Vector2i, turn_deg := 0.0) -> void:
+	var inside := interior()
+	if inside == null or inside.drone == null:
+		return
+	inside.drone.position = inside.cell_center(cell)
+	inside.drone.velocity = Vector2.ZERO
+	inside.drone.rotation = deg_to_rad(turn_deg)
+
 ## How many answers (SonarEcho) are on `f` right now, and how many of those are broken.
 func answers(f: Freight) -> int:
 	return f._visual.get_children().filter(func(c): return c is SonarEcho).size()

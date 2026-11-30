@@ -13,21 +13,29 @@ class_name BigDerelict
 ## moon): always on Rook's far side from Veld, a short flight from SR-7's orbit. Like every
 ## orbiting body it is frozen and only moves when the day turns (OrbitalMotion).
 ##
-## Boarding is a later ticket. The seam: the `Breach` Area2D (breach_area()) sits in the
-## gap, inert until `arm_breach()`; then a ship flying into it emits `breach_entered`.
-## Whoever boards marks Progress.BOARDED_DERELICTS with `key` (mark_boarded()), and the
-## derelict's computer, once read, marks Progress.READ_COMPUTERS with `computer_key()`
-## (HaulerWreck listens for that one).
+## Boarding: the `Breach` Area2D (breach_area()) sits in the gap, inert until
+## `arm_breach()`, which happens once the core has started (the dish has pinged it, or a
+## load of a game past that); then a ship flying into it emits `breach_entered`, and the
+## InteriorHost parks the ship (BoardedState, at breach_park()) and loads `interior_scene`
+## with the drone. The host marks Progress.BOARDED_DERELICTS with `key` (mark_boarded()),
+## and the derelict's computer, once read, marks Progress.READ_COMPUTERS with
+## `computer_key()` (HaulerWreck listens for that one).
 
 const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 
 ## The first derelict's key, for both its boarding and its computer.
 const FIRST := "derelict_01"
 
-## The ship flew into the armed breach (arm_breach). Nothing listens yet.
+## The ship flew into the armed breach (arm_breach). InteriorHost boards on it.
 signal breach_entered(ship: Node2D)
 
+## How far out past the breach's mouth a ship waits while its drone is inside, and comes
+## back to (breach_park).
+const PARK_OUT := 24.0
+
 @export var key := FIRST
+## The inside, loaded while boarded (InteriorHost): an Interior scene.
+@export_file("*.tscn") var interior_scene := "res://scenes/interiors/Derelict01.tscn"
 @export var orbital_distance: float = 29000.0
 ## The sibling body whose orbit this one holds the line on (Rook).
 @export var geosync_with: NodePath
@@ -84,6 +92,7 @@ func _ready() -> void:
 		parent_planet = parent as Planet
 		_setup_orbital_motion(parent_planet)
 	EventBus.planets_restored.connect(_restore_heard)
+	EventBus.progress_marked.connect(_on_progress_marked)
 	queue_redraw()
 	_register_with_minimap.call_deferred()
 
@@ -148,17 +157,33 @@ func _exit_tree() -> void:
 static func find(tree: SceneTree) -> BigDerelict:
 	return tree.get_first_node_in_group("big_derelicts") as BigDerelict
 
+## The big derelict boarded under `derelict_key`, or null.
+static func find_by_key(tree: SceneTree, derelict_key: String) -> BigDerelict:
+	for node in tree.get_nodes_in_group("big_derelicts"):
+		var d := node as BigDerelict
+		if d and d.key == derelict_key:
+			return d
+	return null
+
 # --- The dish ------------------------------------------------------------------
 
-## SR-7's dish ping has reached it (CommDish.ping).
+## SR-7's dish ping has reached it (CommDish.ping). The breach opens with it.
 func on_dish_ping() -> void:
 	heard = true
+	arm_breach()
 
 ## A load or a new game: the dish has already pinged if the core is running (a load skips
-## the wake, so no ping will come to set it).
+## the wake, so no ping will come to set it). The breach is open exactly while it is heard.
 func _restore_heard() -> void:
 	var gs := _game_state()
 	heard = gs != null and gs.progress.flagged(Progress.CORE_STARTED)
+	arm_breach(heard)
+
+## The core started (however it did: the cold start, the dev panel, a scenario skipping
+## the opening): the breach is open from then on, whether or not the ping got here yet.
+func _on_progress_marked(kind: String, _key: String) -> void:
+	if kind == Progress.CORE_STARTED:
+		arm_breach()
 
 # --- Boarding (the seam for the interior) --------------------------------------
 
@@ -191,6 +216,16 @@ func breach_position() -> Vector2:
 ## Straight out of the breach, global: the way a ship faces leaving it.
 func breach_outward() -> Vector2:
 	return Vector2.UP.rotated(global_rotation)
+
+## Where a ship waits outside while its drone is inside, global: PARK_OUT past the mouth,
+## nose pointed straight out (breach_outward). A save made aboard puts the ship here.
+func breach_park() -> Transform2D:
+	var out := breach_outward()
+	return Transform2D(out.angle(), breach_position() + out * PARK_OUT)
+
+## Whether the breach is open: a ship flying into it boards.
+func is_breach_armed() -> bool:
+	return _breach != null and _breach.monitoring
 
 ## Turns the breach on: from now a ship flying into it emits breach_entered.
 func arm_breach(on := true) -> void:

@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://entities/Ship/states/ConsumedState.gd" id="8_void"]
 [ext_resource type="Script" path="res://entities/Ship/states/GateDockedState.gd" id="9_gate"]
 [ext_resource type="Script" path="res://entities/Ship/states/CarryingState.gd" id="10_carrying"]
+[ext_resource type="Script" path="res://entities/Ship/states/BoardedState.gd" id="11_boarded"]
 [ext_resource type="PackedScene" uid="uid://wcorfxm65hls" path="res://entities/Ship/HarvestCone.tscn" id="9_vnnms"]
 
 [sub_resource type="Gradient" id="Gradient_1"]
@@ -168,3 +169,6 @@ script = ExtResource("5")
 
 [node name="ConsumedState" type="Node" parent="StateMachine"]
 script = ExtResource("8_void")
+
+[node name="BoardedState" type="Node" parent="StateMachine"]
+script = ExtResource("11_boarded")

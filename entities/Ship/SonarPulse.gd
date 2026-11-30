@@ -37,6 +37,10 @@ class_name SonarPulse
 ## closes round the hull meanwhile. Ship skips it near a Procedure device, where Marks are
 ## laid down in quick taps, and SR-7's dish (send) never has one.
 ##
+## A pulse only rings in its own realm (SonarSurface.realm_of): the drone's, inside a
+## derelict (Interior), meets that interior's walls and listeners and nothing of the world
+## outside; every other pulse meets only the world's.
+##
 ## A Commit (Resonance) is a ring that carries Marks. Listeners with `on_procedure(marks)`
 ## get those instead of `on_sonar_touched` when it reaches them; the rest hear an ordinary ring.
 
@@ -114,7 +118,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if _rings.is_empty():
 		return
-	var surfaces := active_surfaces(get_tree())
+	var surfaces := active_surfaces(get_tree(), realm())
 	var heard: Array = []
 	for ring in _rings:
 		ring.age += delta
@@ -135,16 +139,29 @@ func _flicker_step(delta: float) -> void:
 	_flicker_left = FLICKER_STEP * _flicker_rng.randf_range(0.5, 2.0)
 	modulate.a = 0.0 if _flicker_rng.randf() < FLICKER_DROPOUT else _flicker_rng.randf_range(0.35, 1.0)
 
-## Every SonarSurface taking part, brought up to date with where things are now.
-static func active_surfaces(tree: SceneTree) -> Array[SonarSurface]:
+## Every SonarSurface taking part in `realm` (null: the open world), brought up to date
+## with where things are now.
+static func active_surfaces(tree: SceneTree, in_realm: Node = null) -> Array[SonarSurface]:
 	var out: Array[SonarSurface] = []
 	if tree == null:
 		return out
 	for node in tree.get_nodes_in_group(SonarSurface.GROUP):
 		var s := node as SonarSurface
-		if s and s.is_active():
+		if s and s.realm() == in_realm and s.is_active():
 			s.refresh()
 			out.append(s)
+	return out
+
+## The realm this pulse rings in (SonarSurface.realm_of): null in the open world.
+func realm() -> Node:
+	return SonarSurface.realm_of(self) if is_inside_tree() else null
+
+## Every `sonar_listeners` node in `in_realm` (null: the open world).
+static func listeners_in(tree: SceneTree, in_realm: Node = null) -> Array[Node]:
+	var out: Array[Node] = []
+	for node in tree.get_nodes_in_group("sonar_listeners"):
+		if SonarSurface.realm_of(node) == in_realm:
+			out.append(node)
 	return out
 
 ## How long `action` has been held on this charge, in seconds.
@@ -174,8 +191,9 @@ func send(strength: float, alpha := MAX_ALPHA, width := WIDTH, color := Colors.P
 	ring.marks = marks
 	ring.sweep = sweep
 	if is_inside_tree():
-		ring.ignore_own_body(active_surfaces(get_tree()), self)
-		ring.listen(get_tree().get_nodes_in_group("sonar_listeners"))
+		var here := realm()
+		ring.ignore_own_body(active_surfaces(get_tree(), here), self)
+		ring.listen(listeners_in(get_tree(), here))
 	_rings.append(ring)
 	pulsed.emit(global_position)
 	if not marks.is_empty():

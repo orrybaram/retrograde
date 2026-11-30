@@ -769,6 +769,11 @@ func _warp_rows() -> Array[Dictionary]:
 			"Parks off the big derelict past Rook, still, facing its breach.",
 			func() -> void: _warp(func() -> void: Playtest.park_at_derelict())
 		))
+		rows.append(_action_row(
+			"DERELICT (BOARD)",
+			"Parks at the big derelict's breach and boards it: the drone inside, the world outside frozen.",
+			func() -> void: _warp(func() -> void: Playtest.board_derelict())
+		))
 
 	for node in get_tree().get_nodes_in_group("gates"):
 		var gate := node as Gate
@@ -802,6 +807,8 @@ func _warp_rows() -> Array[Dictionary]:
 ## transform, rather than sitting on a frozen one until the panel is dismissed.
 func _warp(move: Callable) -> void:
 	close()
+	# Out of any derelict first: the warp moves the ship in the world
+	get_tree().call_group("interior_host", "leave")
 	move.call()
 
 
