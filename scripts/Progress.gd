@@ -77,8 +77,11 @@ const BERTH_GIFT := "berth_gift"
 ## The storm hit SR-7 (OddReturn.storm_hits): the pilot woke the robot at the derelict's
 ## console on DAY_3, UNIT-7 is awake from then on, and the crew channel is silent for good.
 ## The stage stays DAY_3 until the pilot leaves the derelict (the aftermath sets
-## POST_STORM). A single-key kind.
+## POST_STORM, StormAftermath). A single-key kind.
 const STORM_HIT := "storm_hit"
+## The first rest after the storm played its empty roll call (RollCall.run_empty): the
+## pilot checked in and nobody answered. Once a save. A single-key kind.
+const EMPTY_ROLL_CALL := "empty_roll_call"
 
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
@@ -87,7 +90,7 @@ const KINDS: Array[String] = [
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
-	BERTH_GIFT, STORM_HIT,
+	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SR-7 and a

@@ -51,6 +51,11 @@ class Screen extends RefCounted:
 	func wake_up() -> void:
 		pass
 
+## A launch is under way (run): from its start until the clone is live. The ship leaving a
+## derelict meanwhile (InteriorHost.leave) is the launch clearing the way, not the pilot
+## flying out (StormAftermath waits for the respawn instead).
+static var _launching := false
+
 var _tree: SceneTree
 var _ship: Ship
 var _spawner: ShipSpawner
@@ -72,6 +77,7 @@ func _init(tree: SceneTree, ship: Ship, spawner: ShipSpawner, gs: GameState, scr
 ## Bring a clone up as `launch` describes. A ship inside a derelict is brought out first
 ## (InteriorHost.leave), so every launch starts from the world, thawed.
 func run(launch: Launch) -> void:
+	_launching = true
 	_tree.call_group("interior_host", "leave")
 	await launch.reset.call()
 	var polygon := _ship.ship_polygon if _ship else null
@@ -89,6 +95,7 @@ func run(launch: Launch) -> void:
 	if polygon:
 		polygon.visible = true
 	_tree.paused = false
+	_launching = false
 	live.emit()
 	EventBus.ship_respawned.emit()
 	if _gs and _ship:
@@ -250,8 +257,15 @@ func tow() -> Launch:
 	return launch
 
 
-## Everything a new game or a load replaces: abandoned ships, and every piece of
-## Freight, the one on the ship's nose included.
+## Whether a launch is bringing a clone up right now (run).
+static func is_launching() -> bool:
+	return _launching
+
+
+## Everything a new game or a load replaces: abandoned ships, every piece of Freight (the
+## one on the ship's nose included), and the berth gift's debris from the storm.
 func _clear_world() -> void:
 	DerelictShip.clear_all(_tree)
 	Freight.clear_all(_tree)
+	for piece in _tree.get_nodes_in_group(BerthDecoration.DEBRIS_GROUP):
+		piece.queue_free()

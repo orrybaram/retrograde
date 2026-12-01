@@ -16,7 +16,10 @@ class_name CoreHousing
 ##   The seating clunk lands (SEAT - heard, never seen; the row stays as crooked as whoever
 ##   left it), it turns over and the slots catch outward (CYCLE), and the power comes up
 ##   from here (StationPower). Once the dish is on the Sun, UNIT-7 comes on the comms
-##   (RobotRadio.wake_guide). The started state is the ledger's Progress.CORE_STARTED.
+##   (RobotRadio.wake_guide). After the storm UNIT-7 has been riding with the pilot since
+##   the derelict (Progress.STORM_HIT): it is not woken again and first_wake never plays;
+##   it says the station is back (RobotRadio.MSG_CORE_RESTORED) instead. The started state
+##   is the ledger's Progress.CORE_STARTED.
 
 ## Cold start pacing, s: the beat before the clunk lands, the beat after it, and the catch.
 const SEAT_TIME := 0.5
@@ -153,7 +156,18 @@ func cold_start() -> void:
 	var power := get_parent().get_node_or_null("StationPower") as StationPower
 	if power:
 		await power.woken
-	RobotRadio.wake_guide()
+	if wakes_guide(gs):
+		RobotRadio.wake_guide()
+	else:
+		RobotRadio.guide_awake = true
+		RobotRadio.request(RobotRadio.MSG_CORE_RESTORED)
+
+## Whether the cold start in the game `gs` is what wakes UNIT-7 (its first_wake): not when
+## it is already awake, and never after the storm, which woke it in the derelict.
+static func wakes_guide(gs: GameState) -> bool:
+	if RobotRadio.guide_awake:
+		return false
+	return gs == null or not gs.progress.flagged(Progress.STORM_HIT)
 
 func _process(delta: float) -> void:
 	_clock += delta

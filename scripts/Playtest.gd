@@ -52,6 +52,7 @@ extends Node
 ##       pt.stage_freight([gap]) (test Freight on the nose, ready to clamp), pt.spawn_freight(pos, [rot], [vel]),
 ##       pt.freight() (every piece), pt.test_freight() (every piece that is not a Section), pt.freight_near(pos, [radius]),
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
+##       pt.berth_debris() (the gift adrift after the storm), pt.aftermath_state(gs) (state JSON story.aftermath),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SR-7's intake), pt.intake(),
 ##       pt.caption(text) (on-screen caption for recorded videos),
@@ -697,6 +698,7 @@ func snapshot() -> Dictionary:
 				"pinned": d._minimap_target != null and d._minimap_target.is_minimap_visible(),
 			} if d else null,
 			"interior_depth": snappedf(inside.depth(), 0.001) if inside else -1.0,
+			"aftermath": aftermath_state(gs),
 		}
 	if ship:
 		s["ship"] = {
@@ -729,6 +731,47 @@ func snapshot() -> Dictionary:
 	return s
 
 ## First node in a group, e.g. pt.node("pause_menu").visible
+## The storm's aftermath as the state JSON shows it (StormAftermath): SR-7's ledger and
+## Mounts, the shower passing, the gift's debris, the empty roll call.
+func aftermath_state(gs: GameState) -> Dictionary:
+	var mounts := {}
+	for node in get_tree().get_nodes_in_group("mounts"):
+		var m := node as Mount
+		if m:
+			mounts[m.section] = {"seated": m.seated, "piece_out": m._find_section() != null}
+	var nudge := get_tree().get_first_node_in_group("nudges")
+	var shower := get_tree().get_first_node_in_group(MeteorShower.GROUP) as MeteorShower
+	var aftermath := StormAftermath.find(get_tree())
+	return {
+		"runs": aftermath.runs if aftermath else 0,
+		"seated_sections": gs.progress.list(Progress.SEATED_SECTIONS),
+		"found_sections": gs.progress.list(Progress.FOUND_SECTIONS),
+		"core_started": gs.progress.flagged(Progress.CORE_STARTED),
+		"empty_roll_call": gs.progress.flagged(Progress.EMPTY_ROLL_CALL),
+		"mounts": mounts,
+		"wing_off_true": snappedf(nudge.off_true(), 0.001) if nudge and nudge.has_method("off_true") else null,
+		"core_lit": pt_core_started(),
+		"station_powered": get_tree().get_first_node_in_group("station_power").powered if get_tree().get_first_node_in_group("station_power") else null,
+		"meteors": shower.meteors.size() if shower else 0,
+		"shower_age": snappedf(shower.age, 0.1) if shower else -1.0,
+		"berth_debris": get_tree().get_nodes_in_group(BerthDecoration.DEBRIS_GROUP).filter(
+			func(n: Node) -> bool: return n is BerthDecoration).size(),
+		"berth_showing": (get_tree().get_first_node_in_group(BerthDecoration.GROUP) as BerthDecoration).is_showing()
+			if get_tree().get_first_node_in_group(BerthDecoration.GROUP) else false,
+		"goal": Objectives.current(gs.progress, gs.stores, {}).get("text", ""),
+	}
+
+## The berth gift's debris piece the storm left (StormAftermath), or null.
+func berth_debris() -> BerthDecoration:
+	for n in get_tree().get_nodes_in_group(BerthDecoration.DEBRIS_GROUP):
+		if n is BerthDecoration:
+			return n
+	return null
+
+func pt_core_started() -> Variant:
+	var core := get_tree().get_first_node_in_group("core_housing") as CoreHousing
+	return core.started if core else null
+
 func node(group: String) -> Node:
 	return get_tree().get_first_node_in_group(group)
 

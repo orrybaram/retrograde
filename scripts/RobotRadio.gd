@@ -49,6 +49,9 @@ const MSG_SHIFT_LOW := preload("res://entities/Robot/radio/messages/shift_low.tr
 const MSG_SHIFT_EMPTY := preload("res://entities/Robot/radio/messages/shift_empty.tres")
 ## The reserve ran out and SR-7 towed the ship home (Main.tow_home).
 const MSG_TOWED := preload("res://entities/Robot/radio/messages/towed.tres")
+## SR-7's core caught after the storm (CoreHousing.cold_start): UNIT-7 has been awake since
+## the derelict, so this, not MSG_WAKE.
+const MSG_CORE_RESTORED := preload("res://entities/Robot/radio/messages/core_restored.tres")
 
 ## Seconds a SHIP line from a conversation stays up when nothing clears it first.
 const SHIP_LINE_TIMEOUT := 10.0
@@ -343,6 +346,22 @@ func _mark_guide_met() -> void:
 func wake_guide(conv: RadioConversation = MSG_WAKE) -> void:
 	guide_awake = true
 	request(conv)
+
+## UNIT-7 woke in the derelict when the storm hit (OddReturn.storm_hits, and the
+## aftermath, StormAftermath): its wake at SR-7's core (MSG_WAKE) never plays now, and a
+## scrap lesson the SHIP already taught in the prologue (SHIP_SCRAP_LESSON) is not taught
+## again by UNIT-7 (MSG_SCRAP).
+func mark_storm_seen() -> void:
+	mark_seen(MSG_WAKE.id)
+	if has_seen(SHIP_SCRAP_LESSON):
+		mark_seen(MSG_SCRAP.id)
+
+## One line on the cut crew channel: the pilot calling into it after the storm, and the
+## slots nobody answers (RollCall.run_empty). Unlike crew() it plays with the channel cut
+## (crew_off); it is the only thing that does.
+func crew_dead_air(callsign: String, text: String) -> void:
+	if crew_channel.push(RadioLine.crew_line(callsign, text)) == CrewChannel.Push.STARTED:
+		_play_crew()
 
 ## The storm cut the crew channel (OddReturn.storm_hits): nothing gets through (crew_signal
 ## 0), the log and its history go quiet, and no crew line plays again (crew_off). SHIP

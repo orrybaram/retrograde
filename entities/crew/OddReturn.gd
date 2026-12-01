@@ -17,8 +17,9 @@ class_name OddReturn
 ## - The wake (storm_hits): the pilot wakes the robot at the console (DerelictTerminal's
 ##   WAKE UNIT). That is the moment the storm hits: Progress.STORM_HIT is marked, the crew
 ##   channel is cut for good (RobotRadio.cut_crew), the crew fleet is gone (CrewFleet), the
-##   robot is awake and says so (RobotRadio.wake_guide, MSG_WAKE), and EventBus.storm_hit
-##   fires. The stage stays DAY_3: leaving the derelict is the aftermath's.
+##   robot is awake and says so (RobotRadio.wake_guide, MSG_WAKE; its first_wake at SR-7
+##   is marked seen, RobotRadio.mark_storm_seen), and EventBus.storm_hit fires. The stage
+##   stays DAY_3: leaving the derelict is the aftermath's (StormAftermath).
 ##
 ## Crew talk here obeys CrewChatter.enabled (the playtest driver runs without it unless a
 ## scenario asks). Nothing here rolls anything: no RNG at all.
@@ -186,6 +187,7 @@ func storm_hits() -> bool:
 	var target := NavSystem.get_target()
 	if target is NodeTrackingTarget and (target as NodeTrackingTarget).node is BigDerelict:
 		NavSystem.clear()
+	RobotRadio.mark_storm_seen()  # it never wakes at SR-7's core now
 	RobotRadio.wake_guide(MSG_WAKE)
 	EventBus.storm_hit.emit()
 	return true

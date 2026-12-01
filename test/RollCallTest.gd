@@ -42,7 +42,8 @@ func after_test() -> void:
 		EventBus.tally_read.disconnect(_on_tally_read)
 	Almanac.prologue_probe = Callable()
 	RollCall.release(&"test")
-	RobotRadio.silence()
+	RobotRadio.reset()
+	RobotRadio.guide_awake = false
 	Rest.clear()
 	Calendar.restore(Calendar.FIRST_DAY)
 	Playtest.active = _was_active
@@ -365,3 +366,95 @@ func test_the_morning_is_owed_on_a_new_prologue_day_and_not_after_the_storm() ->
 	EventBus.scrap_delivered.emit(20)
 	await get_tree().process_frame
 	assert_bool(RobotRadio.crew_channel.is_active()).is_false()
+
+
+# --- After the storm: the empty roll call (#265) ---------------------------------------
+
+## The story just past the storm: POST_STORM with the storm hit, UNIT-7 awake.
+func _after_storm() -> void:
+	_gs.progress.set_stage(Progress.Stage.POST_STORM)
+	_gs.progress.flag(Progress.STORM_HIT)
+	RobotRadio.crew_off = true
+	RobotRadio.crew_signal = 0.0
+	RobotRadio.guide_awake = true
+
+
+## Pumps the crew channel as _pump does, and dismisses UNIT-7's lines as they come.
+func _pump_all(body: Callable) -> Array:
+	var robot: Array = []
+	var state := {"done": false}
+	var runner := func() -> void:
+		await body.call()
+		state.done = true
+	runner.call()
+	var frames := 0
+	while not state.done and frames < 2000:
+		while RobotRadio.crew_channel.is_active():
+			var line := RobotRadio.crew_channel.current_line()
+			_heard.append([line.callsign, line.display_text(), RobotRadio.crew_signal])
+			RobotRadio.crew_advance()
+		while RobotRadio.is_active():
+			robot.append(RobotRadio.current_line().text)
+			RobotRadio.advance()
+		await get_tree().process_frame
+		frames += 1
+	assert_bool(state.done).override_failure_message("the empty roll call never finished").is_true()
+	return robot
+
+
+func test_the_first_rest_after_the_storm_plays_the_empty_roll_call_once() -> void:
+	_after_storm()
+	var robot := await _pump_all(func() -> void: await RollCall.run(get_tree()))
+	assert_array(_callsigns()).is_equal(["DALLA", "BEX", "OLLO", CrewLines.PILOT, "FOREMAN", ""])
+	# Nobody answers: every crew slot is empty, the pilot checks in, the channel ends dead
+	for i in [0, 1, 2, 4]:
+		assert_str(_heard[i][1]).is_empty()
+	assert_str(_heard[3][1]).is_equal("New hand. Berth four. Home.")
+	assert_str(_heard[5][1]).is_equal(CrewChannel.NO_CARRIER)
+	# It plays clear (the pilot's own set) through the cut channel, which is dead again after
+	assert_float(_heard[3][2]).is_equal(1.0)
+	assert_float(RobotRadio.crew_signal).is_equal(0.0)
+	assert_bool(RobotRadio.crew_off).is_true()
+	assert_bool(_gs.progress.flagged(Progress.EMPTY_ROLL_CALL)).is_true()
+	# UNIT-7 says something small after it
+	assert_str(robot[0]).contains("Nobody")
+	assert_array(_read).is_empty()
+	# Once only
+	_heard.clear()
+	await _pump_all(func() -> void: await RollCall.run(get_tree()))
+	assert_array(_heard).is_empty()
+
+
+func test_the_empty_roll_call_never_holds_the_rest() -> void:
+	_after_storm()
+	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	add_child(ship)
+	var scale := Engine.time_scale
+	Engine.time_scale = 60.0  # the waits count game time: nothing plays the log or the robot out
+	var state := {"done": false}
+	var runner := func() -> void:
+		await Rest.run(ship, null, func(_g, _s) -> void: pass)
+		state.done = true
+	runner.call()
+	for i in 200:  # 10 s of real time at most
+		if state.done:
+			break
+		await get_tree().create_timer(0.05, true, false, true).timeout
+	Engine.time_scale = scale
+	assert_bool(state.done).override_failure_message("the rest hung on the empty roll call").is_true()
+	assert_bool(_gs.progress.flagged(Progress.EMPTY_ROLL_CALL)).is_true()
+	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY + 1)
+	assert_float(RobotRadio.crew_signal).is_equal(0.0)
+
+
+func test_no_empty_roll_call_without_a_storm() -> void:
+	# An old save, and a POST_STORM new game: the storm never hit in them
+	_gs.progress.set_stage(Progress.Stage.POST_STORM)
+	RobotRadio.guide_awake = true
+	await _pump_all(func() -> void: await RollCall.run(get_tree()))
+	assert_array(_heard).is_empty()
+	assert_bool(RollCall.plays_empty(_gs.progress)).is_false()
+	# Nor in the prologue's day 3, the storm hit but not yet left
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.flag(Progress.STORM_HIT)
+	assert_bool(RollCall.plays_empty(_gs.progress)).is_false()

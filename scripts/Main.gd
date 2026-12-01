@@ -89,6 +89,10 @@ func _ready() -> void:
 	var odd_return := OddReturn.new()
 	odd_return.name = "OddReturn"
 	add_child(odd_return)
+	# Out of the derelict after the storm: SR-7 a wreck, the shower passing, the gift adrift
+	var aftermath := StormAftermath.new()
+	aftermath.name = "StormAftermath"
+	add_child(aftermath)
 	# The Foreman's day-2 gift for the pilot's berth, at roll call
 	var gift := BerthGift.new()
 	gift.name = "BerthGift"

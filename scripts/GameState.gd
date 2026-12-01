@@ -94,9 +94,11 @@ func write_log(source: String, name: String, value: String, status := ShipLog.IN
 
 ## A new game's first lines, written silently: the station is critical and its Sections are
 ## missing. They are there when the player first opens the Log, with nothing on the HUD.
-func open_ship_log() -> void:
-	write_log(ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR, false)
-	_log_missing(false)
+## The storm's aftermath (StormAftermath) writes the same lines with `cue`: news, as the
+## pilot comes out of the derelict to it.
+func open_ship_log(cue := false) -> void:
+	write_log(ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR, cue)
+	_log_missing(cue)
 
 ## Whether the log tells of the station's parts yet - finds and seatings: only once the fuel
 ## tank is seated, which writes FUEL TANK SEATED and SECTIONS MISSING 2.

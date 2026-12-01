@@ -10,7 +10,8 @@ class_name RollCall
 ##   -> EventBus.tally_read(stage, topped), and any hold (the day-2 berth gift) -> the forecast
 ##
 ## The rest waits for it to finish, so the pilot sees it all in the berth. DAY_3 has none (its
-## night is the storm) and nor does anything after.
+## night is the storm). After the storm, the first rest plays it once more, empty (run_empty):
+## the crew slots go by with nobody in them. Nothing after that.
 ##
 ## The tally reads the Stores the pilot delivered that day (Progress.delivered) against
 ## scripted crew numbers derived from it (standings), so it reads as a race: on DAY_1 the
@@ -45,6 +46,23 @@ const DAY_2_CHASE := [
 ]
 ## Day 2 when the pilot delivered nothing: the crew's own numbers.
 const DAY_2_CREW := [["DALLA", 58], ["BEX", 52], ["FOREMAN", 47], ["OLLO", 44]]
+
+## The empty roll call after the storm (run_empty): [callsign, text] in the order the slots
+## go by. The crew's slots come and go with nothing in them, the pilot checks in as always,
+## the Foreman's slot (his check-in and the tally) is empty too, and the channel ends on no
+## carrier.
+const EMPTY := [
+	["DALLA", ""],
+	["BEX", ""],
+	["OLLO", ""],
+	[CrewLines.PILOT, "New hand. Berth four. Home."],
+	["FOREMAN", ""],
+	["", CrewChannel.NO_CARRIER],
+]
+## What UNIT-7 says after the empty roll call.
+const MSG_EMPTY := preload("res://entities/Robot/radio/messages/empty_roll_call.tres")
+## Slack on top of UNIT-7's lines' read time before the rest stops waiting for it (s).
+const ROBOT_SLACK := 4.0
 
 ## Reasons something is holding the roll call before its forecast (hold / release).
 static var _holds := {}
@@ -163,6 +181,9 @@ static func sequence(parts: Dictionary) -> Array:
 ## was cut off (a new game, a load).
 static func run(tree: SceneTree, alive := Callable()) -> void:
 	var gs := tree.get_first_node_in_group("game_state") as GameState
+	if gs and plays_empty(gs.progress):
+		await run_empty(tree, alive)
+		return
 	if gs == null or not plays_on(gs.progress.stage()):
 		return
 	_holds.clear()
@@ -185,6 +206,39 @@ static func run(tree: SceneTree, alive := Callable()) -> void:
 		return
 	_say(parts["forecast"])
 	await _quiet(tree, alive)
+
+
+## Whether a rest at `progress` plays the empty roll call: the first one after the storm
+## (Progress.STORM_HIT, POST_STORM), once a save (Progress.EMPTY_ROLL_CALL). An old save, or
+## a POST_STORM new game, never had a storm hit: none.
+static func plays_empty(progress: Progress) -> bool:
+	return progress.stage() == Progress.Stage.POST_STORM and progress.flagged(Progress.STORM_HIT) \
+		and not progress.flagged(Progress.EMPTY_ROLL_CALL)
+
+
+## The first night after the storm: the roll call's slots go by on the cut channel with
+## nobody in them (EMPTY), then UNIT-7 says something small (MSG_EMPTY). Marked played at the
+## start (Progress.EMPTY_ROLL_CALL), so a rest cut off part way never plays it again. The
+## channel reads clear while it plays (it is the pilot's own set; nobody else is on it) and is
+## dead again after. Every wait is capped like the roll call's, so it never holds the rest.
+static func run_empty(tree: SceneTree, alive := Callable()) -> void:
+	var gs := tree.get_first_node_in_group("game_state") as GameState
+	if gs == null or not plays_empty(gs.progress):
+		return
+	gs.progress.flag(Progress.EMPTY_ROLL_CALL)
+	RobotRadio.crew_signal = 1.0
+	for line in EMPTY:
+		RobotRadio.crew_dead_air(line[0], line[1])
+	var went := await _quiet(tree, alive)
+	RobotRadio.crew_signal = 0.0
+	if not went:
+		return
+	if RobotRadio.request(MSG_EMPTY) == RadioQueue.Result.REJECTED:
+		return
+	var budget := ROBOT_SLACK
+	for line in MSG_EMPTY.lines:
+		budget += line.display_text().length() / CrewLog.CHARS_PER_SECOND + line.read_time()
+	await _wait(tree, alive, func() -> bool: return not RobotRadio.is_active(), budget)
 
 
 static func _say(lines: Array) -> void:
