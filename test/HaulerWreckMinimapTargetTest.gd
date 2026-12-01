@@ -119,3 +119,11 @@ func test_once_heard_it_is_a_search_area() -> void:
 	assert_bool(off > 0.0 and off <= 0.7 * MinimapTarget.SEARCH_RADIUS + 0.01).override_failure_message("inside, off centre: %f" % off).is_true()
 	_gs.progress.mark(Progress.PINPOINTED, t.search_key())
 	assert_array(Minimap.search_areas_of(list, _gs.progress)).is_empty()
+
+
+func test_nobody_names_it_in_the_prologue_even_with_the_core_running() -> void:
+	_gs.progress.flag(Progress.CORE_STARTED)
+	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	var wreck := _wreck()
+	assert_bool(wreck.identify()).is_false()
+	assert_bool(wreck.is_identified()).is_false()

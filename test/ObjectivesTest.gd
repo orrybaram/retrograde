@@ -150,3 +150,12 @@ func test_no_gates_left_short_of_five_is_no_goal() -> void:
 	var p := Progress.new()
 	_hauler_named(p)
 	assert_str(_goal(p, 0, {})["text"]).is_empty()
+
+
+func test_the_prologue_shows_no_goal_on_a_whole_running_station() -> void:
+	var p := Progress.new()
+	_core_started(p)
+	p.set_stage(Progress.Stage.DAY_1)
+	assert_str(_goal(p)["text"]).is_equal("")
+	p.set_stage(Progress.Stage.POST_STORM)
+	assert_str(_goal(p)["text"]).is_equal(Objectives.FIND_DISH)

@@ -43,6 +43,9 @@ const OLD_SAVE_BAY := "cargo_bay"
 ## empty when every one is.
 static func current(progress: Progress, stores: int,
 		next_gate: Dictionary) -> Dictionary:
+	# The prologue's SR-7 is whole and running: none of the restore ladder applies yet.
+	if progress.in_prologue():
+		return NONE
 	var seated := 0
 	for id in Sections.DATA:
 		if progress.holds(Progress.SEATED_SECTIONS, id):
