@@ -210,17 +210,90 @@ func test_the_prologue_teaches_scrap_through_ship_prompts() -> void:
 	radio.check_scrap(false)  # the scrap's gone; the block prompt stays
 	assert_str(radio.prompt_text()).contains("BLOCK FREE")
 	# Clamped: tow it. Let go short of the port: clamp it again
-	radio.check_tow(true)
+	radio.check_lesson(true, true, 0.1)
 	assert_str(radio.prompt_text()).contains("SR-7'S PORT")
-	radio.check_tow(false)
+	radio.check_lesson(false, true, RADIO_SCRIPT.LESSON_GRACE)
 	assert_str(radio.prompt_text()).contains("BLOCK FREE")
-	radio.check_tow(true)
+	radio.check_lesson(true, true, 0.1)
 	# In at the port: done, for good
 	radio.check_scrap_delivered()
 	assert_str(radio.prompt_text()).is_equal("")
 	assert_bool(radio.has_seen(RADIO_SCRIPT.SHIP_SCRAP_LESSON)).is_true()
 	radio.check_scrap(true)
 	assert_str(radio.prompt_text()).is_equal("")
+
+
+## A timed warning takes the strip mid-lesson; once it runs out the lesson's prompt is back.
+func test_the_lesson_prompt_comes_back_after_a_warning() -> void:
+	var radio := _radio(false)
+	radio.check_scrap(true)
+	radio.check_scrap_felled()
+	radio.check_lesson(true, true, 0.1)
+	radio.check_fuel(100.0 * Drive.LOW_RATIO, 100.0)
+	assert_str(radio.prompt_text()).contains("FUEL LOW")
+	radio.tick_prompt(RADIO_SCRIPT.SHIP_WARNING_TIME + 0.1)
+	assert_str(radio.prompt_text()).is_equal("")
+	radio.check_lesson(true, true, 0.1)
+	assert_str(radio.prompt_text()).contains("SR-7'S PORT")
+	# The same at the clamp step, after a cell warning
+	radio.check_lesson(false, true, RADIO_SCRIPT.LESSON_GRACE)
+	radio.check_cell(Cell.Level.LOW)
+	radio.tick_prompt(RADIO_SCRIPT.SHIP_WARNING_TIME + 0.1)
+	radio.check_lesson(false, true, 0.1)
+	assert_str(radio.prompt_text()).contains("BLOCK FREE")
+
+
+## The block is lost (wrecked, drifted off, left behind): the lesson doesn't hang on its
+## prompt, and starts over on the next scrap in range.
+func test_a_lost_block_resets_the_lesson() -> void:
+	var radio := _radio(false)
+	radio.check_scrap(true)
+	radio.check_scrap_felled()
+	radio.check_lesson(false, false, RADIO_SCRIPT.LESSON_GRACE * 0.5)  # just felled: grace
+	assert_str(radio.prompt_text()).contains("BLOCK FREE")
+	radio.check_lesson(false, false, RADIO_SCRIPT.LESSON_GRACE)
+	assert_str(radio.prompt_text()).is_equal("")
+	assert_int(radio.lesson()).is_equal(RADIO_SCRIPT.Lesson.IDLE)
+	assert_bool(radio.has_seen(RADIO_SCRIPT.SHIP_SCRAP_LESSON)).is_false()
+	radio.check_scrap(true)
+	assert_str(radio.prompt_text()).contains("SCRAP IN RANGE")
+	# Lost while towing, too
+	radio.check_scrap_felled()
+	radio.check_lesson(true, true, 0.1)
+	radio.check_lesson(false, false, RADIO_SCRIPT.LESSON_GRACE)
+	assert_int(radio.lesson()).is_equal(RADIO_SCRIPT.Lesson.IDLE)
+	assert_str(radio.prompt_text()).is_equal("")
+
+
+## The clamp lets go before the port swallows the block (scrap_delivered comes after the
+## draw-in): the strip doesn't flash back to the clamp prompt in between.
+func test_a_delivery_does_not_flash_the_clamp_prompt() -> void:
+	var radio := _radio(false)
+	radio.check_scrap(true)
+	radio.check_scrap_felled()
+	radio.check_lesson(true, true, 0.1)
+	var seen := []
+	radio.ship_prompt_changed.connect(func(t: String) -> void: seen.append(t))
+	for i in int(ScrapIntake.INTAKE_TIME / 0.05) + 1:
+		radio.check_lesson(false, true, 0.05)
+	radio.check_scrap_delivered()
+	assert_array(seen).is_equal([""])
+	assert_int(radio.lesson()).is_equal(RADIO_SCRIPT.Lesson.DONE)
+
+
+## A full crew channel drops a show-once conversation without marking it seen.
+func test_a_full_channel_does_not_spend_a_show_once_line() -> void:
+	var radio := _radio(false)
+	for i in CrewChannel.MAX_PENDING + 1:  # one on air, the queue full behind it
+		radio.crew("OLLO", "filler %d" % i)
+	assert_bool(radio.crew_channel.has_room()).is_false()
+	var conv := _voices([RadioLine.crew_line("DALLA", "Once.")] as Array[RadioLine], true)
+	assert_int(radio.request(conv)).is_equal(Result.REJECTED)
+	assert_bool(radio.has_seen(&"voices")).is_false()
+	assert_int(radio.crew_channel.push(RadioLine.crew_line("BEX", "x"))).is_equal(CrewChannel.Push.FULL)
+	radio.crew_advance()
+	assert_int(radio.request(conv)).is_equal(Result.QUEUED)
+	assert_bool(radio.has_seen(&"voices")).is_true()
 
 
 func test_after_the_prologue_the_robot_teaches_and_the_ship_is_quiet() -> void:

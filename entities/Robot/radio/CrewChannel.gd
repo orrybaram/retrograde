@@ -27,15 +27,22 @@ var current: Dictionary = {}
 var history: Array[Dictionary] = []
 var _pending: Array[Dictionary] = []
 
-## Queues `line`. True when it goes straight on air (nothing was playing).
-func push(line: RadioLine, vars: Dictionary = {}) -> bool:
-	if line == null or _pending.size() >= MAX_PENDING:
-		return false
+enum Push { STARTED, QUEUED, FULL }
+
+## Queues `line`: STARTED when it goes straight on air (nothing was playing), QUEUED behind
+## what is, FULL (dropped) when MAX_PENDING lines already wait or there is no line.
+func push(line: RadioLine, vars: Dictionary = {}) -> Push:
+	if line == null or not has_room():
+		return Push.FULL
 	_pending.append({"line": line, "vars": vars})
 	if current.is_empty():
 		_next()
-		return true
-	return false
+		return Push.STARTED
+	return Push.QUEUED
+
+## Whether `count` more lines fit in the queue.
+func has_room(count := 1) -> bool:
+	return _pending.size() + count <= MAX_PENDING
 
 ## The line on air is done: the next one goes on, or the channel goes quiet (null).
 func advance() -> RadioLine:

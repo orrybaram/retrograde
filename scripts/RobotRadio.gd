@@ -66,6 +66,8 @@ const SHIP_FUEL_ID := &"ship_low_fuel"
 const SHIP_CELL_LOW := "AUX CELL LOW. DOCK AND REST."
 const SHIP_CELL_RESERVE := "AUX CELL ON RESERVE. DOCK AND REST NOW."
 const SHIP_WARNING_TIME := 8.0
+## Seconds the lesson waits before reading a missing or let-go block as lost or dropped.
+const LESSON_GRACE := 1.0
 
 enum Lesson { IDLE, SCRAP, BLOCK, TOW, DONE }
 
@@ -98,6 +100,8 @@ var _prompt := ""  # the SHIP prompt up, filled and in caps
 var _prompt_id: StringName = &""
 var _prompt_left := 0.0  # seconds before it times out; 0 stays up
 var _lesson := Lesson.IDLE
+var _no_block_for := 0.0  # seconds the lesson has gone without a scrap block in the world
+var _let_go_for := 0.0  # seconds since the towed block came off the nose
 
 func _ready() -> void:
 	EventBus.radio_message_requested.connect(request)
@@ -112,10 +116,14 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	tick_prompt(delta)
-	if _lesson == Lesson.BLOCK or _lesson == Lesson.TOW:
-		if not is_instance_valid(_ship) and is_inside_tree():
-			_ship = get_tree().get_first_node_in_group("ship") as Ship
-		check_tow(is_instance_valid(_ship) and _ship.freight is ScrapBlock)
+	if _lesson == Lesson.IDLE or _lesson == Lesson.DONE or not is_inside_tree():
+		return
+	if not is_instance_valid(_ship):
+		_ship = get_tree().get_first_node_in_group("ship") as Ship
+	var carrying := is_instance_valid(_ship) and _ship.freight is ScrapBlock
+	var block_out := carrying or get_tree().get_nodes_in_group("freight").any(
+		func(n: Node) -> bool: return n is ScrapBlock and not n.is_queued_for_deletion())
+	check_lesson(carrying, block_out, delta)
 
 ## Queues a conversation. Show-once conversations already seen are dropped, and so is
 ## everything while UNIT-7 is still off.
@@ -146,11 +154,18 @@ func _request_voices(conv: RadioConversation) -> RadioQueue.Result:
 	if conv.once and has_seen(conv.id):
 		return RadioQueue.Result.REJECTED
 	var robot_lines: Array[RadioLine] = []
-	var started := false
+	var voice_lines: Array[RadioLine] = []
 	for line in conv.lines:
 		if line.is_robot():
 			robot_lines.append(line)
-		elif crew_channel.push(line, conv.vars):
+		else:
+			voice_lines.append(line)
+	# A full channel takes none of it: nothing plays, so nothing is marked seen either
+	if not crew_channel.has_room(voice_lines.size()):
+		return RadioQueue.Result.REJECTED
+	var started := false
+	for line in voice_lines:
+		if crew_channel.push(line, conv.vars) == CrewChannel.Push.STARTED:
 			started = true
 	if conv.once:
 		mark_seen(conv.id)
@@ -168,7 +183,7 @@ func _request_voices(conv: RadioConversation) -> RadioQueue.Result:
 ## Queues one crew line: `callsign` (FOREMAN, DALLA, ...) says `text`. Plays while UNIT-7
 ## sleeps. `{key:<action>}` and `{name}` (from `vars`) fill as in any RadioLine.
 func crew(callsign: String, text: String, vars: Dictionary = {}) -> void:
-	if crew_channel.push(RadioLine.crew_line(callsign, text), vars):
+	if crew_channel.push(RadioLine.crew_line(callsign, text), vars) == CrewChannel.Push.STARTED:
 		_play_crew()
 
 ## The log is done with the crew line on air (its read time ran out): the next one plays.
@@ -439,17 +454,51 @@ func check_scrap_felled() -> void:
 		return
 	if _lesson == Lesson.IDLE or _lesson == Lesson.SCRAP:
 		_lesson = Lesson.BLOCK
+		_no_block_for = 0.0
+		_let_go_for = 0.0
 		ship_prompt(SHIP_BLOCK, SHIP_SCRAP_LESSON)
 
-## Whether a scrap block rides the nose (polled while the lesson waits on it): tow it home,
-## or, let go short of the port, clamp it again.
-func check_tow(carrying_block: bool) -> void:
+## Keeps the lesson in step with the world (polled each frame while it runs):
+## - a scrap block on the nose: tow it home; let go short of the port for LESSON_GRACE:
+##   clamp it again. The grace covers the port drawing a released block in, as the clamp
+##   lets go before scrap_delivered fires (ScrapIntake.INTAKE_TIME).
+## - no block anywhere for LESSON_GRACE once one was felled (lost, wrecked, left behind):
+##   the lesson starts over on the next scrap in range.
+## - the strip empty mid-lesson (a timed warning took its place and ran out): the step's
+##   prompt goes back up.
+func check_lesson(carrying_block: bool, block_out: bool, delta: float) -> void:
+	if _lesson == Lesson.IDLE or _lesson == Lesson.DONE:
+		return
+	if _lesson == Lesson.BLOCK or _lesson == Lesson.TOW:
+		_no_block_for = 0.0 if block_out else _no_block_for + delta
+		if _no_block_for >= LESSON_GRACE:
+			_lesson = Lesson.IDLE
+			_no_block_for = 0.0
+			_let_go_for = 0.0
+			clear_prompt(SHIP_SCRAP_LESSON)
+			return
 	if _lesson == Lesson.BLOCK and carrying_block:
 		_lesson = Lesson.TOW
 		ship_prompt(SHIP_TOW, SHIP_SCRAP_LESSON)
-	elif _lesson == Lesson.TOW and not carrying_block:
-		_lesson = Lesson.BLOCK
-		ship_prompt(SHIP_BLOCK, SHIP_SCRAP_LESSON)
+	elif _lesson == Lesson.TOW:
+		_let_go_for = 0.0 if carrying_block else _let_go_for + delta
+		if _let_go_for >= LESSON_GRACE:
+			_lesson = Lesson.BLOCK
+			_let_go_for = 0.0
+			ship_prompt(SHIP_BLOCK, SHIP_SCRAP_LESSON)
+	if _prompt == "":
+		ship_prompt(_lesson_text(), SHIP_SCRAP_LESSON)
+
+## The prompt of the lesson's step now.
+func _lesson_text() -> String:
+	match _lesson:
+		Lesson.SCRAP:
+			return SHIP_SCRAP
+		Lesson.BLOCK:
+			return SHIP_BLOCK
+		Lesson.TOW:
+			return SHIP_TOW
+	return ""
 
 ## A block went in at SR-7's port: the lesson is learned, for good.
 func check_scrap_delivered() -> void:
