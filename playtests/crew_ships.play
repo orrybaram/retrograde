@@ -1,0 +1,72 @@
+# The prologue's crew ships (#261): SR-7's crew fly their routes as ghosts (undock, fly out to
+# Rook's ring, hover and cut with a beam, fly home and back into their berths). On day one
+# Dalla waits at her berth under the dock arm until the pilot undocks, leads them out (the
+# HUD tracks her, she holds when the pilot falls behind), cuts, and lights the piece next to
+# hers for the pilot. The storm (POST_STORM) clears the crew away.
+# Run: PLAYTEST_PORT=7894 tools/play.sh playtests/crew_ships.play   (frames in .playtest/crew_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait 1
+assert gs.progress.stage() == 0 "day one of the prologue"
+assert pt.crew_ships().size() == 4 "four crew ships out"
+assert pt.crew("DALLA") != null and pt.crew("FOREMAN") != null and pt.crew("BEX") != null and pt.crew("OLLO") != null "the whole crew"
+wait 3
+assert pt.crew("DALLA").phase == 0 "Dalla waits docked while the pilot is"
+assert pt.crew("OLLO").phase != 0 "Ollo is off on his own"
+screenshot crew_01_berths
+
+# --- Dalla leads ---
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+wait_until pt.crew("DALLA").phase == 1 4
+assert pt.crew("DALLA").escorting "escorting"
+assert get_tree().root.get_node("NavSystem").get_target().get_label() == "DALLA" "the HUD tracks Dalla"
+wait 1.5
+screenshot crew_02_on_me
+wait_until pt.crew("DALLA").phase == 2 15
+wait 3
+# Fall a long way behind: she holds
+eval pt.warp_to(pt.crew("DALLA").global_position + Vector2(1400, 0))
+wait_until pt.crew("DALLA").lagging 3
+wait 3
+assert pt.crew("DALLA").speed() < 5.0 "she holds for the pilot"
+assert pt.crew("DALLA").phase == 2 "still on the way out"
+# Catch up and keep station on her tail until she is over the scrap
+wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").phase == 3 120
+assert not pt.crew("DALLA").lagging "going again with the pilot close"
+assert pt.crew("DALLA").target_scrap() != null "cutting a real piece of Rook's scrap"
+assert pt.crew("DALLA").neighbour_scrap() != null "a piece for the pilot"
+assert pt.crew("DALLA").neighbour_scrap().revealed "lit up for the pilot"
+assert get_tree().root.get_node("NavSystem").get_target().get_label() == "SCRAP" "the tracker hands over to it"
+assert not pt.crew("DALLA").target_scrap().harvest_spent() "her beam takes nothing"
+assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla") "led out once"
+eval pt.warp_to(pt.crew("DALLA").global_position + (pt.crew("DALLA").neighbour_scrap().global_position - pt.crew("DALLA").global_position).limit_length(150.0))
+eval ship.set("rotation", (pt.crew("DALLA").global_position - ship.global_position).angle())
+wait 2.5
+screenshot crew_03_dalla_cutting
+wait_until pt.crew("DALLA").phase == 4 40
+assert pt.crew("DALLA").neighbour_scrap() != null "her beam left the pilot's piece alone"
+
+# --- The rest of the crew on their own loops: pull the camera back over SR-7 ---
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait 1.5
+press esc
+wait 0.5
+eval ship.camera.set("zoom", Vector2(0.5, 0.5))
+eval ship.camera.set("offset", Vector2(500, 150))
+wait 1
+burst crew_04_wide 4 5
+
+# --- The storm takes the crew away ---
+eval gs.progress.set_stage(3)
+wait 0.3
+assert pt.crew_ships().is_empty() "no crew after the storm"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

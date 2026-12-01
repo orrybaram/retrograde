@@ -55,6 +55,8 @@ extends Node
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SR-7's intake), pt.intake(),
 ##       pt.caption(text) (on-screen caption for recorded videos),
+##       pt.crew(callsign) (a prologue CrewShip), pt.crew_ships(), pt.tail_crew(callsign, [dist]) (warp
+##       behind a crew ship, nose on it; true, so `wait_until` can follow with it),
 ##       pt.snapshot_bodies() (every planet, moon, station, port, Gate, resource node and encounter
 ##       contact's position), pt.bodies_moved_since(snap) ({count, kinds, moved, missing, sample}),
 ##       pt.engine_errors() (every engine or script ERROR since the driver started, as text: a
@@ -827,6 +829,28 @@ func warp_to(pos: Vector2) -> void:
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(ship.rotation, pos))
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
 	ship.global_position = pos
+
+## The prologue's crew ship flown by `callsign` (DALLA, FOREMAN, BEX, OLLO), or null.
+func crew(callsign: String) -> CrewShip:
+	var fleet := CrewFleet.find(get_tree())
+	return fleet.ship(callsign) if fleet else null
+
+## Every crew ship out now (CrewFleet.ships).
+func crew_ships() -> Array[CrewShip]:
+	var fleet := CrewFleet.find(get_tree())
+	return fleet.ships() if fleet else ([] as Array[CrewShip])
+
+## Warp the ship `dist` px behind `callsign`'s crew ship (off its tail), at rest, nose on it:
+## a pilot keeping station on an escort. True, so a `wait_until` can call it every poll.
+func tail_crew(callsign: String, dist := 160.0) -> bool:
+	var c := crew(callsign)
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if c == null or ship == null:
+		return true
+	var at := c.global_position - Vector2.from_angle(c.rotation) * dist
+	ship.rotation = (c.global_position - at).angle()
+	warp_to(at)
+	return true
 
 ## A planet (or moon) by node name, e.g. pt.planet("Rook").
 func planet(planet_name: String) -> Planet:

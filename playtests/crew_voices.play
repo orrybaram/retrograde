@@ -7,6 +7,9 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 wait 1
 assert gs.progress.in_prologue() "the prologue"
 assert not get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 asleep"
+# Dalla's escort lines (crew_ships.play) would join the log: she has led the pilot out already
+eval get_tree().root.get_node("RobotRadio").mark_seen("crew_escort_dalla")
+eval pt.crew("DALLA").set("_escort_pending", false)
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
 press up

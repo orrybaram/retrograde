@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3 uid="uid://fwg0xs6xishl"]
+[gd_scene load_steps=29 format=3 uid="uid://fwg0xs6xishl"]
 
 [ext_resource type="Script" uid="uid://urrcn52ni20b" path="res://scripts/Main.gd" id="1"]
 [ext_resource type="Script" uid="uid://cecim8w208xji" path="res://scripts/GameState.gd" id="2"]
@@ -30,6 +30,7 @@
 [ext_resource type="Script" path="res://ui/UIGlow.gd" id="32_glow"]
 [ext_resource type="Script" path="res://scripts/InteriorHost.gd" id="33_interior"]
 [ext_resource type="Script" path="res://ui/DerelictTerminal.gd" id="34_derelict_term"]
+[ext_resource type="Script" path="res://entities/crew/CrewFleet.gd" id="35_crew"]
 
 [node name="Main" type="Node2D" unique_id=1692069879]
 script = ExtResource("1")
@@ -46,6 +47,9 @@ script = ExtResource("3")
 script = ExtResource("5")
 
 [node name="HomeSystem" parent="." unique_id=1870575369 instance=ExtResource("18")]
+
+[node name="CrewFleet" type="Node2D" parent="."]
+script = ExtResource("35_crew")
 
 [node name="ShipSpawner" type="Node" parent="." unique_id=1609137174]
 script = ExtResource("20")
