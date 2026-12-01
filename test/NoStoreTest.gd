@@ -42,7 +42,6 @@ func test_an_old_saves_upgrades_do_not_raise_the_ships_limits() -> void:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	add_child(ship)
 	var tank := ship.drive.max_fuel
-	var hold := ship.max_cargo_weight
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "fuel", tank * 3.0)
 	cfg.set_value("stats", "hull_strength", 300.0)  # there is no hull any more: ignored
@@ -54,7 +53,6 @@ func test_an_old_saves_upgrades_do_not_raise_the_ships_limits() -> void:
 	cfg.save(SAVE_FILE)
 	Save.load_into(_gs, ship)
 	assert_float(ship.drive.max_fuel).is_equal(tank)
-	assert_float(ship.max_cargo_weight).is_equal(hold)
 	assert_float(ship.drive.fuel).is_equal(tank)
 	assert_bool("hull_strength" in ship).is_false()
 	assert_bool("upgrade_levels" in _gs).is_false()

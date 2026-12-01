@@ -60,8 +60,7 @@ func waiting() -> PackedStringArray:
 	return gs.cradled if gs else PackedStringArray()
 
 ## Fit `id` - or, with none given, the first Component waiting - to the ship:
-## it is the ship's now, not the Cradle's. The Cargo Bay makes the
-## hold. A Component already in `id`'s place comes off and waits here instead.
+## it is the ship's now, not the Cradle's. A Component already in `id`'s place comes off and waits here instead.
 ## Returns the Component fitted, or "" with nothing to fit.
 func fit(id := "") -> String:
 	var gs := _game_state()

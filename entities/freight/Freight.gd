@@ -75,7 +75,7 @@ var component := ""
 ## reaches: faint and broken at the edge, firming up closer (answer_clarity). 0 answers
 ## only where a ring reaches, like any piece.
 var answer_range := 0.0
-## Dead to the Sweep until SR-7's core is cold-started (the Cargo Bay).
+## Dead to the Sweep until SR-7's core is cold-started.
 var answers_needs_power := false
 ## How clear (0..1) an answer is from the very edge of `answer_range`.
 const FAINTEST_ANSWER := 0.2
@@ -178,7 +178,7 @@ func sonar_point() -> Vector2:
 
 ## The Lug answers as the ring passes: the coupling alone lights up and fades - no ring back,
 ## and nothing purple (that is the Titan's). The one exception is a piece that answers from
-## far off (`answer_range`, the Cargo Bay answering the dish): it pings back with a ring as
+## far off (`answer_range`): it pings back with a ring as
 ## strong as the one that reached it, or the answer would never be seen. A `clarity` under 1
 ## is an answer from past the ring's reach (answer_clarity): fainter, and broken up.
 func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
@@ -501,7 +501,7 @@ func to_row() -> Dictionary:
 	}
 
 static func from_row(world: Node, row: Dictionary) -> Freight:
-	var f := Freight.new()
+	var f := _blank_for(row)
 	Sections.apply(f, str(row.get("section", "")))
 	Components.apply(f, str(row.get("component", "")))
 	f.label = str(row.get("label", f.label))
@@ -515,6 +515,13 @@ static func from_row(world: Node, row: Dictionary) -> Freight:
 	f.linear_velocity = Vector2(float(row.get("vx", 0.0)), float(row.get("vy", 0.0)))
 	f.angular_velocity = float(row.get("spin", 0.0))
 	return f
+
+## A blank piece for `row`: a ScrapBlock for a block's row (loaded by path, so Freight
+## never names its own subclass's class_name), plain Freight otherwise.
+static func _blank_for(row: Dictionary) -> Freight:
+	if row.has("scrap_value"):
+		return load("res://entities/freight/ScrapBlock.gd").blank_from_row(row)
+	return Freight.new()
 
 ## Every piece not aboard a derelict (those are saved with their derelict), for saving.
 static func snapshot_all(tree: SceneTree) -> Array:
@@ -540,6 +547,11 @@ static func restore_all(world: Node, rows: Array, progress: Progress = null) -> 
 		if id != "" and not Sections.exists(id):
 			continue
 		if id != "" and progress and progress.holds(Progress.SEATED_SECTIONS, id):
+			continue
+		# Nor a Component the game no longer has (an old save's Cargo Bay, from when the
+		# hauler on Veld still held one)
+		var part := str(row.get("component", ""))
+		if part != "" and not Components.exists(part):
 			continue
 		var f := from_row(world, row)
 		if bool(row.get("clamped", false)) and clamped == null:

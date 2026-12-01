@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## Tests for the dock's spending (issue #137): after the Deposit, SR-7 spends Stores on
+## Tests for the dock's spending (issue #137): docked at a running port, SR-7 spends Stores on
 ## the ship with no menu: the tank is topped up past the free half, as far as the Stores
 ## allow. There is no hull to patch (#205): Stores go to fuel only.
 ##
@@ -28,11 +28,11 @@ func _landed(ship: Ship) -> LandedState:
 	return state
 
 
-## Docks and plays the Deposit out at once, then runs the dock's work for `seconds`, in
-## small steps, the way physics_process does.
+## Docks as a running port does, then runs the dock's work for `seconds`, in small steps,
+## the way physics_process does.
 func _dock(state: LandedState, gs: GameState, seconds: float) -> void:
 	state._start_refuel(gs)
-	state._on_deposit_finished(0, gs)
+	state._start_service(gs)
 	var step := 1.0 / 60.0
 	var t := 0.0
 	while t < seconds:
@@ -126,12 +126,3 @@ func test_leaving_the_dock_stops_the_spending() -> void:
 	state._service(1.0)
 	assert_float(ship.drive.fuel).is_equal(fuel)
 	assert_int(gs.stores).is_equal(stores)
-
-
-## A Deposit finished by taking off (exit clears the dock first) starts no spending.
-func test_a_deposit_finished_on_takeoff_spends_nothing() -> void:
-	var ship := _ship(0.0)
-	var gs := _gs(500)
-	var state := _landed(ship)
-	state._on_deposit_finished(0, gs)
-	assert_bool(state._topping_up).is_false()

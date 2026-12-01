@@ -1,11 +1,10 @@
-# The Log: the Hold tab's systems and cargo, then the Records tab.
+# The Log: the Ship tab's systems and what is clamped, then the Records tab.
 # Run: tools/play.sh playtests/log.play
 
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
-eval get_tree().root.get_node("RobotRadio").mark_seen("first_cargo_full")
 # A new game opens adrift outside SR-7. This scenario is not about
 # the opening: skip it, and start docked at a running station.
 eval pt.skip_opening()
@@ -18,23 +17,20 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 1.0
 wait 0.5
 
-# Empty hold
+# Nothing clamped
 press i
 wait_until pt.visible_ui().has("LogUI") 2
 wait 0.6
-screenshot log_hold_empty
+screenshot log_ship_empty
 press i
 wait_until not pt.visible_ui().has("LogUI") 2
 
-# Stocked hold
-eval inv.add_item("shard", 12)
-eval inv.add_item("gem", 5)
-eval inv.add_item("crystal", 2)
+# Some Stores banked
 eval gs.set("stores", 1240)
 press i
 wait_until pt.visible_ui().has("LogUI") 2
 wait 0.6
-screenshot log_hold_stocked
+screenshot log_stocked
 assert pt.screen_text().has("LogUI") "Log text visible"
 assert pt.node("log_ui").active_tab_title() == "LOG" "the Log opens on the ship's log"
 assert str(pt.screen_text()["LogUI"]).contains(Names.STATION + " STATUS") "a new game's first line is up"

@@ -7,6 +7,13 @@ extends GdUnitTestSuite
 ## and nothing is taken.
 
 const SAVE_FILE := "user://cradle_test_save.cfg"
+## No Component is in the game now (Components.DATA is empty), so the Cradle is worked with
+## a stand-in: Freight with a `component` id, shaped like the old Cargo Bay.
+const PART := "test_part"
+const PART_OUTLINE := [
+	Vector2(-58, -30), Vector2(50, -30), Vector2(58, -22), Vector2(58, 22),
+	Vector2(50, 30), Vector2(-58, 30),
+]
 
 var _world: Node2D
 var _gs: GameState
@@ -35,7 +42,12 @@ func after_test() -> void:
 
 func _bay(xf: Transform2D) -> Freight:
 	var f := Freight.new()
-	Components.apply(f, Components.CARGO_BAY)
+	f.component = PART
+	f.label = "TEST PART"
+	f.mass = 4.0
+	f.outline = PackedVector2Array(PART_OUTLINE)
+	f.lug_position = Vector2(-58, 0)
+	f.lug_facing = Vector2.LEFT
 	_world.add_child(f)
 	f.global_transform = xf
 	return f
@@ -69,7 +81,7 @@ func test_sr7s_one_cradle_is_the_dorsal_claw() -> void:
 	assert_str(_state()).is_equal("ClawStowed")
 
 func test_a_load_at_the_drop_point_is_clear_of_the_hull() -> void:
-	var outline := PackedVector2Array(Components.DATA[Components.CARGO_BAY]["outline"])
+	var outline := PackedVector2Array(PART_OUTLINE)
 	var hull := (_station.get_node("CollisionShape2D") as CollisionPolygon2D).polygon
 	var at := Transform2D(PI, _claw.drop_point)
 	for p in outline:
@@ -126,7 +138,7 @@ func test_a_dead_core_takes_nothing() -> void:
 func test_let_go_of_it_is_the_cradles_at_once_and_goes_below() -> void:
 	var bay := _bay(_at_drop(Vector2(30, -20), 0.4))
 	_claw.seat(bay)
-	assert_array(_gs.cradled).contains_exactly([Components.CARGO_BAY])
+	assert_array(_gs.cradled).contains_exactly([PART])
 	assert_bool(bay.is_in_group("freight")).is_false()  # the station's now: not saved, marked or swept
 	assert_bool(bay.is_in_group("sonar_listeners")).is_false()
 	assert_object(NavSystem.get_target()).is_null()
@@ -144,14 +156,14 @@ func test_the_bay_is_always_open() -> void:
 	var second := _bay(_at_drop())
 	assert_object(Cradle.accepting(get_tree(), second)).is_same(_claw)
 	_claw.seat(second)
-	assert_array(_gs.cradled).contains_exactly([Components.CARGO_BAY, Components.CARGO_BAY])
+	assert_array(_gs.cradled).contains_exactly([PART, PART])
 
 func test_a_load_leaves_the_bay_ready() -> void:
 	_claw.seat(_bay(_at_drop()))
 	_claw.refresh()
 	assert_bool(_claw.is_full()).is_false()
 	assert_str(_state()).is_equal("ClawStowed")
-	assert_array(_gs.cradled).contains_exactly([Components.CARGO_BAY])
+	assert_array(_gs.cradled).contains_exactly([PART])
 
 # --- the glide slope lamps ---
 
@@ -180,11 +192,11 @@ func test_with_nothing_coming_the_bay_is_dark() -> void:
 
 func test_what_is_waiting_is_saved_and_leaves_no_loose_copy() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("wreck", "freight", [{"component": Components.CARGO_BAY}, {"section": Sections.FUEL_TANK}])
+	cfg.set_value("wreck", "freight", [{"component": PART}, {"section": Sections.FUEL_TANK}])
 	cfg.save(SAVE_FILE)
-	Save.save_cradled(PackedStringArray([Components.CARGO_BAY]), SAVE_FILE)
-	assert_array(Save.load_cradled(SAVE_FILE)).contains_exactly([Components.CARGO_BAY])
+	Save.save_cradled(PackedStringArray([PART]), SAVE_FILE)
 	cfg.load(SAVE_FILE)
+	assert_array(cfg.get_value("sections", "cradled")).contains_exactly([PART])
 	# The loose copy is gone from the saved Freight, so a reload can't bring it back twice
 	assert_array(cfg.get_value("wreck", "freight")).contains_exactly([{"section": Sections.FUEL_TANK}])
 
@@ -194,14 +206,31 @@ func test_a_save_from_before_the_cradle_has_it_empty() -> void:
 	cfg.save(SAVE_FILE)
 	assert_array(Save.load_cradled(SAVE_FILE)).is_empty()
 
-func test_a_save_from_the_one_component_cradle_still_loads() -> void:
+func test_an_old_saves_cargo_bay_waiting_in_the_cradle_is_left_out() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("sections", "cradled", Components.CARGO_BAY)
+	cfg.set_value("sections", "cradled", PackedStringArray(["cargo_bay"]))
 	cfg.save(SAVE_FILE)
-	assert_array(Save.load_cradled(SAVE_FILE)).contains_exactly([Components.CARGO_BAY])
+	assert_array(Save.load_cradled(SAVE_FILE)).is_empty()
+	# From when the Cradle held a single Component (a String)
+	cfg.set_value("sections", "cradled", "cargo_bay")
+	cfg.save(SAVE_FILE)
+	assert_array(Save.load_cradled(SAVE_FILE)).is_empty()
 	cfg.set_value("sections", "cradled", "")
 	cfg.save(SAVE_FILE)
 	assert_array(Save.load_cradled(SAVE_FILE)).is_empty()
+
+func test_an_old_saves_fitted_cargo_bay_is_not_on_the_ship() -> void:
+	_gs.progress.mark(Progress.FITTED_COMPONENTS, "cargo_bay")
+	assert_array(_gs.fitted()).is_empty()
+
+func test_an_old_saves_loose_cargo_bay_is_not_put_back() -> void:
+	Freight.restore_all(_world, [
+		{"component": "cargo_bay", "x": 10.0, "y": 0.0, "buried": true, "lodged": true},
+		{"section": Sections.FUEL_TANK, "x": 400.0, "y": 0.0},
+	])
+	var back := get_tree().get_nodes_in_group("freight")
+	assert_int(back.size()).is_equal(1)
+	assert_str((back[0] as Freight).section).is_equal(Sections.FUEL_TANK)
 
 # --- tracking ---
 

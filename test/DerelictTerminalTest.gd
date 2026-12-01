@@ -69,7 +69,7 @@ func test_unit7_names_the_hauler_and_where_she_went() -> void:
 		said += line.display_text(conv.vars) + " "
 	assert_str(said).contains(DerelictTerminal.HAULER_NAME)
 	assert_str(said).contains(DerelictTerminal.HAULER_PLANET)
-	assert_str(said).contains("Cargo Bay")
+	assert_str(said).not_contains("Cargo Bay")
 	assert_str(said).not_contains("{")
 
 

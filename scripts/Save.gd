@@ -2,8 +2,8 @@ extends Node
 class_name Save
 
 ## Static save/load helpers using ConfigFile (user://save.cfg).
-## Serializes GameState (Stores, death count), Ship stats (fuel, cargo),
-## InventoryManager contents, the day (Calendar) and the Aux cell (Cell), dug-out ore seams (days until they
+## Serializes GameState (Stores, death count), Ship stats (fuel),
+## the day (Calendar) and the Aux cell (Cell), dug-out ore seams (days until they
 ## refill), the Progress ledger (every Record, see Progress.FileStore for where each kind
 ## goes), which radio tips were seen, what waits in SR-7's Cradle, the ship's log, and every piece of
 ## Freight, where it is (a load clamped to the ship puts the ship back in flight with it on
@@ -51,7 +51,6 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 	if ship:
 		cfg.set_value("stats", "fuel", ship.drive.fuel)
 		cfg.set_value("stats", "max_fuel", ship.drive.max_fuel)
-		cfg.set_value("stats", "max_cargo_weight", ship.max_cargo_weight)
 		# Save spawn position and rotation (for docked state)
 		cfg.set_value("stats", "spawn_position_x", ship.global_position.x)
 		cfg.set_value("stats", "spawn_position_y", ship.global_position.y)
@@ -77,13 +76,7 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 		else:
 			cfg.set_value("stats", "docked_at", "")
 	
-	# Save inventory from InventoryManager
-	var inventory = InventoryManager.get_inventory_dict()
-	for k in inventory.keys():
-		cfg.set_value("cargo", k, inventory[k])
-	
-	# Gems left floating at wrecks, and abandoned ships
-	cfg.set_value("wreck", "gems", Gem.wreck_rows())
+	# Abandoned ships, and every piece of Freight
 	if ship and ship.is_inside_tree():
 		cfg.set_value("wreck", "derelicts", DerelictShip.snapshot_all(ship.get_tree()))
 		cfg.set_value("wreck", "freight", Freight.snapshot_all(ship.get_tree()))
@@ -225,16 +218,39 @@ static func save_cradled(ids: PackedStringArray, path: String = "") -> void:
 	cfg.set_value("wreck", "freight", rows.filter(func(row): return not (row is Dictionary and row.get("component", "") in ids)))
 	cfg.save(file)
 
+## Writes a scrap block's delivery (ScrapIntake) into an existing save the moment it goes
+## in, in flight: the Stores, and the saved Freight as it now stands, without the block,
+## so a reload never pays it twice or brings it back loose. With no save yet this does
+## nothing; the next full save() writes it.
+static func save_delivery(stores: int, tree: SceneTree, path: String = "") -> void:
+	var file := path if path != "" else Playtest.save_path()
+	var cfg := ConfigFile.new()
+	if cfg.load(file) != OK:
+		return
+	cfg.set_value("stats", "stores", stores)
+	cfg.set_value("wreck", "freight", Freight.snapshot_all(tree))
+	# `stores` already holds an old save's hold (load_into paid it out): drop the hold so
+	# the next load can't pay it again
+	if cfg.has_section("cargo"):
+		cfg.erase_section("cargo")
+	if cfg.has_section_key("wreck", "gems"):
+		cfg.erase_section_key("wreck", "gems")
+	cfg.save(file)
+
 ## The Components waiting in SR-7's Cradle, oldest first. A save from before the Cradle has
-## none; one from when it held a single Component (a String) has that one.
+## none; one from when it held a single Component (a String) has that one. One the game no
+## longer has (an old save's Cargo Bay) is left out.
 static func load_cradled(path: String = "") -> PackedStringArray:
 	var cfg := ConfigFile.new()
 	if cfg.load(path if path != "" else Playtest.save_path()) != OK:
 		return PackedStringArray()
 	var v: Variant = cfg.get_value(SECTION_SECTION, SECTION_CRADLE_KEY, PackedStringArray())
-	if v is String:
-		return PackedStringArray([v]) if v != "" else PackedStringArray()
-	return PackedStringArray(v)
+	var ids := PackedStringArray([v]) if v is String else PackedStringArray(v)
+	var known := PackedStringArray()
+	for id in ids:
+		if Components.exists(id):
+			known.append(id)
+	return known
 
 ## Helper function to get a unique key for a planet
 ## Uses planet name, and for moons includes parent name
@@ -282,16 +298,9 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 	gs.cell.restore(float(cell_left), float(cfg.get_value(CELL_SECTION, CELL_RESERVE_KEY, Cell.RESERVE)))
 	RobotRadio.guide_awake = gs.progress.flagged(Progress.CORE_STARTED)
 	
-	# Load inventory into InventoryManager
-	var inventory_dict: Dictionary = {}
-	if cfg.has_section("cargo"):
-		var cargo_section = cfg.get_section_keys("cargo")
-		if cargo_section:
-			for k in cargo_section:
-				# Items from the retired tier system (scrap, salvage, ...) are dropped.
-				if GemData.is_gem(k):
-					inventory_dict[k] = int(cfg.get_value("cargo", k, 0))
-	InventoryManager.set_inventory_dict(inventory_dict)
+	# A save from when the ship had a hold: there is nowhere to put its gems now, so what
+	# they were worth is paid into the Stores (the next save drops the section).
+	gs.stores += old_hold_value(cfg)
 
 	# Load the fuel. An old save's bought upgrades are ignored: the ship's limits are
 	# fixed, so a fuller tank is clamped back down to them. An old save's hull_strength /
@@ -301,14 +310,20 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 		# radio would take a low tank for a fresh warning. The HUD reads it every frame.
 		ship.drive.restore(float(cfg.get_value("stats", "fuel", ship.drive.max_fuel)))
 		ship.refit(gs)
-		ship.update_mass_from_cargo()  # Update mass based on loaded cargo
 
-## Respawn saved wreck gems into `world`.
-static func restore_wreck_gems(world: Node, path: String = "") -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(_file(path)) != OK:
-		return
-	Gem.restore_wreck(world, cfg.get_value("wreck", "gems", []))
+## What an old save's hold ("cargo") and the gems it left floating at wrecks are worth in
+## Stores. A save made since the hold came out has neither: 0.
+static func old_hold_value(cfg: ConfigFile) -> int:
+	var items: Dictionary = {}
+	if cfg.has_section("cargo"):
+		for k in cfg.get_section_keys("cargo"):
+			# Items from the retired tier system (scrap, salvage, ...) are worth nothing.
+			if GemData.is_gem(k):
+				items[k] = int(items.get(k, 0)) + int(cfg.get_value("cargo", k, 0))
+	for row in cfg.get_value("wreck", "gems", []):
+		if row is Array and not row.is_empty() and GemData.is_gem(str(row[0])):
+			items[str(row[0])] = int(items.get(str(row[0]), 0)) + 1
+	return GemData.hold_value(items)
 
 ## Respawn saved abandoned ships into `world`, drawn with `hull`'s polygons.
 static func restore_derelicts(world: Node, hull: Node2D, path: String = "") -> void:

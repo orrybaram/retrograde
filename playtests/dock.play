@@ -1,7 +1,6 @@
-# Docking at a port: gems fly out of the hold into the port while the HUD Stores count
-# rolls up, and SR-7 tops the tank up to its free half (~2.5s from empty) for nothing.
-# Dialogue opens after the Deposit; then Stores go to the tank past half, with no menu,
-# until they run out (issue #137). There is no hull to patch (#205), and a spent cell
+# Docking at a port: SR-7 tops the tank up to its free half (~2.5s from empty) for
+# nothing, then Stores go to the tank past half, with no menu, until they run out
+# (issue #137). (Stores come in as scrap blocks at the port, ScrapIntake: freight_scrap.) There is no hull to patch (#205), and a spent cell
 # isn't bought back: Stores go to fuel only.
 # Run: tools/play.sh playtests/dock.play   (frames land in .playtest/dock_*.png)
 
@@ -10,7 +9,6 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 # The controls and scrap tutorials pause the game; this scenario isn't about them
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
-eval get_tree().root.get_node("RobotRadio").mark_seen("first_cargo_full")
 # A new game opens adrift outside SR-7. This scenario is not about
 # the opening: skip it, and start docked at a running station.
 eval pt.skip_opening()
@@ -23,36 +21,26 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
 wait_until pt.state_name() == "FlyingState" 3
 
-# Full-ish hold, empty tank, a spent cell, then redock
-eval inv.add_item("shard", 30)
-eval inv.add_item("gem", 12)
-eval inv.add_item("crystal", 4)
-eval inv.add_item("artifact", 2)
+# 456 ST banked, empty tank, a spent cell, then redock
+eval gs.set("stores", 456)
 eval ship.drive.set("fuel", 0.0)
 eval gs.cell.set_left(300.0)
-assert gs.stores == 0 "no Stores yet"
-# The hold emptying and the Stores rolling up both change how many digits the cargo row
-# carries; the meters must not stretch with it
+# The Stores counting down changes how many digits the dashboard carries; the meters must
+# not stretch with it
 eval pt.remember("cell_gauge_w", pt.node("hud").get_node("DashboardAnchor/HBox/LeftColumn/MinimapDial/CellGauge").size.x)
 eval ship.dock_at(pt.node("space_ports"))
 wait 0.9
-burst dock_1_deposit 6 0.05
-wait_until gs.stores > 0 2
-assert inv.get_total_value() > 0 "hold still draining while Stores count up"
 assert ship.drive.fuel > 0.0 "tank refilling"
-assert gs.stores <= 456 "nothing is spent until the Deposit is in"
-assert not pt.visible_ui().has("SpacePortDialogue") "dialogue waits for the Deposit"
-wait 0.8
-screenshot dock_2_deposit
-wait_until is_equal_approx(ship.drive.fuel, ship.drive.max_fuel * 0.5) 2
-wait_until inv.get_total_value() == 0 3
+assert gs.stores == 456 "nothing is spent while the free half fills"
+screenshot dock_2_free_half
+wait_until is_equal_approx(ship.drive.fuel, ship.drive.max_fuel * 0.5) 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
 # 456 ST in: the tank fills past half, with no menu
 wait_until ship.drive.fuel > ship.drive.max_fuel * 0.5 1
 screenshot dock_4_topup
 wait_until ship.drive.fuel == ship.drive.max_fuel 5
 # 75 fuel at 2 ST, and nothing on the cell
-assert gs.stores == 456 - 150 "only the tank is bought out of the Deposit"
+assert gs.stores == 456 - 150 "only the tank is bought"
 assert gs.cell.left <= 300.0 "a spent cell isn't bought back at the dock"
 assert pt.node("hud").get_node("DashboardAnchor/HBox/LeftColumn/MinimapDial/CellGauge").size.x == pt.recall("cell_gauge_w") "cell meter keeps its width through the spend"
 screenshot dock_5_serviced

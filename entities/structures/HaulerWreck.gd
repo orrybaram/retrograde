@@ -2,20 +2,12 @@ extends Node2D
 class_name HaulerWreck
 
 ## The crashed hauler on Veld: a long freighter broken in two across
-## the planet's ground, and between the halves, standing Lug-up out of the dirt where it
-## was torn from the spine, its hold - the Cargo Bay, the first Component. The wreck is
-## only looks; the Cargo Bay is Freight like any other, buried (Freight.bury_in) so it
-## takes the Burn to tear free (Components.CARGO_BAY).
+## the planet's ground. Only looks, and a story: the big derelict's NAV LOG points here, and
+## UNIT-7 names it once the ship flies close. There is nothing aboard to take.
 ##
 ## A child of its planet, placed on the ground at `ground_angle_degrees` from the planet's
 ## centre; its own -Y points up out of the ground. It draws under the planet's disc, so
 ## whatever of it is below the ground line is simply not seen.
-
-## How much of the Cargo Bay stands out of the ground (px, along its length): the Lug end
-## and a good part of the box, enough to read as something that was never ground.
-const BAY_EXPOSED := 70.0
-## How far off straight up it leans (radians).
-const BAY_LEAN := 0.12
 
 ## Unidentified until flown to (Identifiable): once SR-7's cold start has
 ## UNIT-7 awake to look, the ship coming within Identifiable.RANGE gets it named, flatly.
@@ -29,7 +21,6 @@ const MSG_IDENTIFIED := preload("res://entities/Robot/radio/messages/hauler_iden
 
 ## Where on the planet it lies: degrees round from the planet's +X.
 @export var ground_angle_degrees := 205.0
-@export var component := Components.CARGO_BAY
 ## The derelict computer whose log points here (Progress.READ_COMPUTERS).
 @export var computer_key := BigDerelict.FIRST
 
@@ -67,7 +58,6 @@ func _ready() -> void:
 		var dir := Vector2.from_angle(deg_to_rad(ground_angle_degrees))
 		position = dir * Mount.ground_radius(planet)
 		rotation = dir.angle() + PI * 0.5
-	EventBus.planets_restored.connect(ensure_cargo_bay)
 	EventBus.planets_restored.connect(_restore_heard)
 	EventBus.progress_marked.connect(_on_progress_marked)
 	queue_redraw()
@@ -136,54 +126,6 @@ func _process(_delta: float) -> void:
 
 func _game_state() -> GameState:
 	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null
-
-## Straight up out of the ground here, in the planet's frame.
-func up() -> Vector2:
-	return Vector2.UP.rotated(rotation)
-
-## The Cargo Bay is never lost: while no piece of it is anywhere in the world (a new game,
-## or a save from before it), it is put back buried in the wreck. A piece put back from a
-## save still buried is buried again, as hard as ever. Once it is in SR-7's Cradle it is
-## home, and no copy is left out here - nor once it is fitted. Runs on every new game and load.
-func ensure_cargo_bay() -> void:
-	if planet == null:
-		return
-	var piece := find_piece()
-	var gs := _game_state()
-	if gs and (component in gs.cradled or gs.progress.holds(Progress.FITTED_COMPONENTS, component)):
-		if piece:  # already home: a stale copy must not linger
-			piece.remove_from_group("freight")
-			piece.queue_free()
-		return
-	if piece == null:
-		var world := get_tree().get_first_node_in_group("ship")
-		world = world.get_parent() if world else planet.get_parent()
-		var offset := bay_offset()
-		piece = Freight.new()
-		Components.apply(piece, component)
-		world.add_child(piece)
-		piece.global_position = planet.to_global(offset)
-		# Standing out of the ground, Lug end up
-		piece.global_rotation = planet.global_rotation + offset.angle() + PI + BAY_LEAN
-		piece.lodge_in(planet, offset)
-		piece.bury_in(planet, Components.pull_threshold(component))
-	elif piece.lodged:
-		piece.lodge_in(planet, piece.lodged_offset)
-		if piece.is_buried():
-			piece.bury_in(planet, Components.pull_threshold(component))
-
-## Where a new game's Cargo Bay stands, in the planet's frame: in the gap between the
-## hull's halves, sunk to BAY_EXPOSED.
-func bay_offset() -> Vector2:
-	var half_length := Freight.bounds(PackedVector2Array(Components.DATA[component]["outline"])).size.x * 0.5
-	return position + up() * (BAY_EXPOSED - half_length)
-
-func find_piece() -> Freight:
-	for node in get_tree().get_nodes_in_group("freight"):
-		var f := node as Freight
-		if f and f.component == component and not f.is_queued_for_deletion():
-			return f
-	return null
 
 func _draw() -> void:
 	# A dark scar in the ground where it came down, under everything

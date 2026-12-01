@@ -5,7 +5,6 @@
 [ext_resource type="Theme" uid="uid://vgcpttx0od0i" path="res://assets/themes/terminal.tres" id="3_jd13s"]
 [ext_resource type="PackedScene" uid="uid://0qhwlfdltlfp" path="res://ui/minimap/Minimap.tscn" id="4_minimap"]
 [ext_resource type="Script" path="res://ui/CellGauge.gd" id="5_cell"]
-[ext_resource type="Texture2D" uid="uid://csjqvgr2iq0n3" path="res://assets/icons/trolley-icon.png" id="6_pfnlp"]
 
 [node name="HUD" type="Control" unique_id=441189887]
 layout_mode = 3
@@ -96,35 +95,6 @@ clip_text = true
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_constants/separation = 8
-
-[node name="CargoRow" type="HBoxContainer" parent="DashboardAnchor/HBox/RightColumn" unique_id=1185582045]
-layout_mode = 2
-size_flags_horizontal = 0
-theme_override_constants/separation = 6
-
-[node name="TrolleyIcon" type="TextureRect" parent="DashboardAnchor/HBox/RightColumn/CargoRow" unique_id=987357832]
-custom_minimum_size = Vector2(18, 18)
-layout_mode = 2
-size_flags_vertical = 4
-texture = ExtResource("6_pfnlp")
-stretch_mode = 5
-expand_mode = 1
-
-[node name="CurrentCargoLabel" type="Label" parent="DashboardAnchor/HBox/RightColumn/CargoRow" unique_id=1658296246]
-layout_mode = 2
-size_flags_vertical = 4
-theme = ExtResource("3_jd13s")
-theme_override_colors/font_color = Color(0.91, 0.757, 0.439, 1)
-theme_override_font_sizes/font_size = 28
-text = "0"
-
-[node name="MaxCargoLabel" type="Label" parent="DashboardAnchor/HBox/RightColumn/CargoRow" unique_id=1592758723]
-layout_mode = 2
-size_flags_vertical = 8
-theme = ExtResource("3_jd13s")
-theme_override_colors/font_color = Color(0.42, 0.353, 0.204, 1)
-theme_override_font_sizes/font_size = 14
-text = "/160"
 
 [node name="StoresLabel" type="Label" parent="DashboardAnchor/HBox/RightColumn" unique_id=1377215094]
 layout_mode = 2

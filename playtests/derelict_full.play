@@ -10,10 +10,9 @@ press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
-eval get_tree().root.get_node("RobotRadio").mark_seen("first_no_hold")
-# Act 1 done: every Section home, the core running; the Cargo Bay still buried on Veld
+# Act 1 done: every Section home, the core running
 eval pt.seat_sr7()
-eval pt.skip_opening(false)
+eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
 # A load past the cold start: the dish has been answered, UNIT-7 is awake
 eval pt.save_now()

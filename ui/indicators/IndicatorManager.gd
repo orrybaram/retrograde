@@ -13,7 +13,6 @@ const PROMPT_FONT_SIZE := 8
 const PROMPT_SHIP_OFFSET := 26.0  # below the ship's center, in screen px
 const PROMPT_ALPHA := 0.7
 const PROMPT_OUTLINE := 4  # dark halo so the hint reads over the landing bay stripes
-const HOLD_FULL := "HOLD FULL"
 
 var ship: Ship = null
 var camera: Camera2D = null
@@ -54,14 +53,11 @@ func _process(_delta: float) -> void:
 func _interior() -> Node:
 	return get_tree().get_first_node_in_group("interiors")
 
-## What the prompt says right now: the action, or HOLD FULL in place of a harvest prompt;
-## aboard, the interior's.
+## What the prompt says right now: the action; aboard, the interior's.
 func prompt_text() -> String:
 	var inside := _interior()
 	if inside:
 		return str(inside.get("prompt"))
-	if _prompt_text == EventBus.harvest_prompt() and is_instance_valid(ship) and ship.is_cargo_full():
-		return HOLD_FULL
 	return _prompt_text
 
 func _place_prompt() -> void:
@@ -75,7 +71,7 @@ func _place_prompt() -> void:
 	if _prompt.text != text:
 		_prompt.text = text
 		_prompt.reset_size()
-	_prompt.add_theme_color_override("font_color", Colors.DANGER if text == HOLD_FULL else Colors.PRIMARY)
+	_prompt.add_theme_color_override("font_color", Colors.PRIMARY)
 	# Soft breathing so it reads as a hint, not a banner
 	_prompt.modulate.a = PROMPT_ALPHA * (0.75 + 0.25 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 0.6))
 	var viewport_size := get_viewport_rect().size

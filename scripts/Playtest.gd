@@ -44,8 +44,8 @@ extends Node
 ##   quit                          end the session
 ##
 ## Expressions are Godot `Expression`s with these names bound:
-##   ship, main, gs (GameState), inv (InventoryManager), bus (EventBus),
-##   pt (this node: pt.state_name(), pt.item_count(), pt.gem_count(), pt.spawn_gem(id, offset, [rel_vel]), pt.popup_counts(), pt.last_drops, pt.visible_ui(),
+##   ship, main, gs (GameState), bus (EventBus),
+##   pt (this node: pt.state_name(), pt.blocks() (every ScrapBlock), pt.spawn_block(value, offset), pt.popup_stores(), pt.last_drops, pt.visible_ui(),
 ##       pt.screen_text(), pt.controls_ui(), pt.nearest(group), pt.node(group), pt.planet(name),
 ##       pt.park_near_planet(name, dist, [angle_deg]), pt.redock(),
 ##       pt.survey(planet) (surface its dormant seams), pt.ore(planet), pt.hover_over_ore(planet, height, [tilt_deg], [descent]), pt.altitude(planet), pt.rel_speed(planet), pt.seam(),
@@ -53,6 +53,7 @@ extends Node
 ##       pt.freight() (every piece), pt.test_freight() (every piece that is not a Section), pt.freight_near(pos, [radius]),
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
+##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SR-7's intake), pt.intake(),
 ##       pt.caption(text) (on-screen caption for recorded videos),
 ##       pt.snapshot_bodies() (every planet, moon, station, port, Gate, resource node and encounter
 ##       contact's position), pt.bodies_moved_since(snap) ({count, kinds, moved, missing, sample}),
@@ -131,8 +132,7 @@ func _ready() -> void:
 	EventBus.harvest_hit.connect(func(_s, grade: HarvestTiming.Grade, gems: Array[String], final: bool):
 		last_drops = gems
 		_emit({"event": "harvest_hit", "grade": HarvestTiming.Grade.keys()[grade], "gems": gems, "final": final}))
-	EventBus.gem_collected.connect(func(id: String, _pos): _emit({"event": "gem_collected", "gem": id}))
-	EventBus.hold_deposited.connect(func(st: int): _emit({"event": "hold_deposited", "stores": st}))
+	EventBus.scrap_delivered.connect(func(st: int): _emit({"event": "scrap_delivered", "stores": st}))
 
 	var pace_fps := float(_arg_value("--playtest-fps", "0"))
 	if pace_fps > 0.0:
@@ -606,7 +606,7 @@ func _game_seconds(sec: float) -> void:
 
 ## `Names` reads the station's and the Guide's names as code does (Names.STATION), so a
 ## playtest never spells them out.
-const _EXPR_NAMES := ["ship", "main", "gs", "inv", "bus", "pt", "Names"]
+const _EXPR_NAMES := ["ship", "main", "gs", "bus", "pt", "Names"]
 const _NAMES := {"STATION": Names.STATION, "GUIDE": Names.GUIDE}
 
 func _eval(src: String, reply: Dictionary) -> Variant:
@@ -619,7 +619,7 @@ func _eval(src: String, reply: Dictionary) -> Variant:
 		tree.get_first_node_in_group("ship"),
 		tree.get_first_node_in_group("main"),
 		tree.get_first_node_in_group("game_state"),
-		InventoryManager, EventBus, self, _NAMES,
+		EventBus, self, _NAMES,
 	], self, false)
 	if expr.has_execute_failed():
 		reply["error"] = "eval error: %s" % expr.get_error_text()
@@ -671,9 +671,7 @@ func snapshot() -> Dictionary:
 				"level": gs.cell.level(), "ceiling": snappedf(gs.cell.aux_ceiling(), 0.001),
 				"depleted": gs.cell.is_depleted()} if gs else null,
 		"day": Calendar.day,
-		"inventory": InventoryManager.get_all_items(),
-		"hold_value": InventoryManager.get_total_value(),
-		"loose_gems": Gem.active.size(),
+		"scrap_blocks": blocks().size(),
 		"void": {
 			"inside": VoidZone.is_inside(),
 			"depth": snappedf(VoidZone.depth, 0.001),
@@ -690,8 +688,7 @@ func snapshot() -> Dictionary:
 			"rotation_deg": snappedf(rad_to_deg(ship.global_rotation), 0.1),
 			"fuel": snappedf(ship.drive.fuel, 0.1),
 			"max_fuel": ship.drive.max_fuel,
-			"cargo_weight": ship.get_cargo_weight(),
-			"max_cargo_weight": ship.max_cargo_weight,
+			"carrying": ship.freight.label if ship.is_carrying() else "",
 			"sonar": ship.sonar != null and ship.sonar.charging,
 		}
 		s["nearest"] = {
@@ -716,13 +713,19 @@ func snapshot() -> Dictionary:
 func node(group: String) -> Node:
 	return get_tree().get_first_node_in_group(group)
 
-## Loose gems floating in space.
-func gem_count() -> int:
-	return Gem.active.size()
+## Every ScrapBlock in the world, loose or clamped.
+func blocks() -> Array[ScrapBlock]:
+	var out: Array[ScrapBlock] = []
+	for node in get_tree().get_nodes_in_group("freight"):
+		if node is ScrapBlock and not node.is_queued_for_deletion():
+			out.append(node)
+	return out
 
-## Gems left at wrecks (never expire).
-func wreck_gem_count() -> int:
-	return Gem.wreck_rows().size()
+## A ScrapBlock worth `value` Stores, `offset` px from the ship, moving with it.
+func spawn_block(value: int, offset: Vector2, trophy := false) -> ScrapBlock:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	return ScrapBlock.spawn_block(ship.get_parent(), value, trophy, 0, ship.global_position + offset,
+		ship.global_rotation, ship.linear_velocity)
 
 ## The live ship explosion, or null.
 func explosion() -> ShipExplosion:
@@ -731,14 +734,6 @@ func explosion() -> ShipExplosion:
 		if child is ShipExplosion:
 			return child
 	return null
-
-## Teleport the ship onto the first wreck gem, at rest.
-func warp_to_wreck() -> void:
-	var rows := Gem.wreck_rows()
-	var ship := get_tree().get_first_node_in_group("ship") as Ship
-	if rows.is_empty() or not ship:
-		return
-	warp_to(Vector2(rows[0][1], rows[0][2]) + Vector2(30, 0))
 
 ## Teleport the ship to `pos`, at rest.
 ## Harvestable nodes of a given ScrapNode.kind ("Scrap", "Container", "Derelict").
@@ -958,10 +953,8 @@ func rel_speed(planet_name: String) -> float:
 ## Skip Act 1 for a scenario that is not about it: SR-7's core already running - so its
 ## port open and the station lit - and the ship docked there, instantly,
 ## the way new games started before they opened adrift. The Sections
-## stay wherever a new game leaves them. The Cargo Bay is fitted from the Cradle, as a
-## player who had brought it home would have, so the ship has its hold; `fit_cargo_bay`
-## false leaves it buried on Veld and the ship with no hold.
-func skip_opening(fit_cargo_bay := true) -> void:
+## stay wherever a new game leaves them.
+func skip_opening() -> void:
 	get_tree().call_group("boot_log", "forget")
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	gs.progress.flag(Progress.CORE_STARTED)
@@ -972,16 +965,7 @@ func skip_opening(fit_cargo_bay := true) -> void:
 			if child is WakeDrift:
 				child.queue_free()
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
-	# A new game starts with a dry tank and no hold; scenarios past the opening start with
-	# a full tank and the Cargo Bay fitted, and no copy of it left on Veld
-	if fit_cargo_bay:
-		# Skipped past, so already said: a scenario that woke UNIT-7 first doesn't hear it
-		RobotRadio.mark_seen(RobotRadio.MSG_CARGO_BAY_FITTED.id)
-		gs.cradled = PackedStringArray([Components.CARGO_BAY])
-		cradle().fit()
-		var wreck := hauler()
-		if wreck:
-			wreck.ensure_cargo_bay()
+	# A new game starts with a dry tank; scenarios past the opening start with a full one
 	ship.drive.fuel = ship.drive.max_fuel
 	var port := node("space_ports") as Node2D
 	warp_to(port.get_dock_position())
@@ -1044,7 +1028,6 @@ func abandoned_ship() -> DerelictShip:
 			return node
 	return null
 
-## Drop a loose gem `offset` px from the ship, moving at the ship's velocity plus `rel_velocity`.
 ## A test piece of Freight with its Lug `gap` px ahead of the nose, lined up and moving
 ## with the ship: one press of `action` from clamped.
 ## Hand every ring node (scrap and debris) within `radius` px of `keep` back to the pool,
@@ -1148,7 +1131,7 @@ func section(id: String) -> Freight:
 func mount(id: String) -> Mount:
 	return Mount.for_section(get_tree(), id)
 
-## Component `id`'s Freight, wherever it is (Components.CARGO_BAY is "cargo_bay").
+## Component `id`'s Freight, wherever it is.
 func component(id: String) -> Freight:
 	for f in freight():
 		if f.component == id:
@@ -1159,7 +1142,7 @@ func component(id: String) -> Freight:
 func component_count(id: String) -> int:
 	return freight().filter(func(f): return f.component == id).size()
 
-## The crashed hauler on Veld the Cargo Bay is buried in.
+## The crashed hauler on Veld.
 func hauler() -> HaulerWreck:
 	return HaulerWreck.find(get_tree())
 
@@ -1291,7 +1274,7 @@ func goal() -> String:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs == null:
 		return ""
-	return Objectives.current(gs.progress, gs.cradled, gs.stores,
+	return Objectives.current(gs.progress, gs.stores,
 			Objectives.next_gate(get_tree().get_nodes_in_group("gates")))["text"]
 
 ## How many answers (SonarEcho) are on `f` right now, and how many of those are broken.
@@ -1325,6 +1308,25 @@ func stage_at_cradle(id: String, offset := Vector2.ZERO, turn_deg := 0.0) -> voi
 	var drop := c.drop_pose()
 	var at := Transform2D(drop.get_rotation() + deg_to_rad(turn_deg), drop.origin + c.global_transform.basis_xform(offset))
 	_stage_load(f, at, c.get_parent() as RigidBody2D)
+
+## SR-7's scrap intake, where a ScrapBlock is let go of for Stores.
+func intake() -> ScrapIntake:
+	return ScrapIntake.find(get_tree())
+
+## Put the ship, carrying a fresh ScrapBlock worth `value`, where the block's centre sits
+## `gap` px straight out from the pad's face (the intake's point), the ship behind it
+## pointing in, moving with the station. Returns the block.
+func stage_at_intake(value: int, gap := 30.0) -> ScrapBlock:
+	var port := intake().get_parent() as Node2D
+	var out := (intake().intake_point() - port.global_position).normalized()
+	var block := spawn_block(value, Vector2(200, 0))
+	_stage_load(block, Transform2D((-out).angle(), intake().intake_point() + out * gap), _station_body(port))
+	return block
+
+func _station_body(node: Node) -> RigidBody2D:
+	while node and not node is RigidBody2D:
+		node = node.get_parent()
+	return node as RigidBody2D
 
 ## Carrying `f` (clamped first if it isn't), put the ship where `f` sits at `at`, moving
 ## with `station`.
@@ -1419,24 +1421,12 @@ func spawn_freight(pos: Vector2, rot := 0.0, velocity := Vector2.ZERO) -> Freigh
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	return Freight.spawn(ship.get_parent(), pos, rot, velocity)
 
-func spawn_gem(id: String, offset: Vector2, rel_velocity := Vector2.ZERO) -> Gem:
-	var ship := get_tree().get_first_node_in_group("ship") as Ship
-	return Gem.spawn(ship.get_parent(), id, ship.global_position + offset, ship.linear_velocity + rel_velocity, Vector2.ZERO)
-
-## Pickup popups shown so far, summed per gem id: {"gem": 3, ...}. Compare with inv.get_all_items().
-func popup_counts() -> Dictionary:
-	var counts := {}
-	for line in get_tree().get_first_node_in_group("resource_manager").shown:
-		if GemData.is_gem(line["style"]):
-			assert(line["color"] == GemData.color_of(line["style"]))
-			counts[line["style"]] = counts.get(line["style"], 0) + line["amount"]
-	return counts
-
-## Total number of gems in the hold across all stacks.
-func item_count() -> int:
+## Stores popups shown so far (a scrap block going in at the port), summed.
+func popup_stores() -> int:
 	var total := 0
-	for q in InventoryManager.get_all_items().values():
-		total += int(q)
+	for line in get_tree().get_first_node_in_group("resource_manager").shown:
+		if line["style"] == "ST":
+			total += int(line["amount"])
 	return total
 
 func state_name() -> String:

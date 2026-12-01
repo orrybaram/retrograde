@@ -150,7 +150,6 @@ func resume(path := "") -> Launch:
 			Save.load_into(_gs, _ship, path)
 			_clear_world()
 			var world := _ship.get_parent()
-			Save.restore_wreck_gems(world, path)
 			Save.restore_derelicts(world, _ship.ship_polygon, path)
 			held.clamped = Save.restore_freight(world, _gs.progress, path)
 		var field := EncounterField.get_instance(_tree)
@@ -183,17 +182,14 @@ func resume(path := "") -> Launch:
 ## The ship was lost (destroyed, or taken by the Void) and the next clone comes up at
 ## home, on the next day: the bodies are placed for it and the rings refill as any day
 ## does (Calendar.end_day), before the ship is placed at its dock's new position. Nothing
-## else is rebuilt: wreck gems stay where the ship went. The clone keeps its fitted spec
-## and Stores; the hold is gone, and it starts a full cell.
+## else is rebuilt. The clone keeps its fitted spec and Stores, and starts a full cell.
 func relaunch() -> Launch:
 	var launch := Launch.new()
 	launch.boots = StationPower.is_powered(_gs)
 	launch.reset = func() -> void:
 		if _ship:
 			_ship.relaunch(_gs)
-		Gem.clear_all(true)
 		if _gs:
-			_gs.clear_cargo()
 			_gs.cell.refill()  # the new clone comes up on a full cell
 	launch.restore_world = func() -> void:
 		Calendar.end_day()
@@ -204,7 +200,7 @@ func relaunch() -> Launch:
 
 
 ## The cell's reserve ran out (Cell.depleted) and SR-7 tows the ship home: the same clone,
-## so unlike a relaunch it keeps the hold, the fitted spec, its tank and any Freight on the
+## so unlike a relaunch it keeps the fitted spec, its tank and any Freight on the
 ## nose. The day ends as any does (Calendar.end_day) and the cell comes up at
 ## Cell.BAD_SLEEP, the night on the reserve; the tow costs Economy.TOW_COST Stores (never
 ## below 0), and the log says so. Home is the dock, as for a relaunch - except with a load
@@ -218,7 +214,6 @@ func tow() -> Launch:
 		if _ship:
 			held.freight = _ship.let_go()
 			_ship.tow_reset()
-		Gem.clear_all(true)
 	launch.restore_world = func() -> void:
 		Calendar.end_day()
 		if _gs:
@@ -242,9 +237,8 @@ func tow() -> Launch:
 	return launch
 
 
-## Everything a new game or a load replaces: wreck gems, abandoned ships, and every piece of
+## Everything a new game or a load replaces: abandoned ships, and every piece of
 ## Freight, the one on the ship's nose included.
 func _clear_world() -> void:
-	Gem.clear_all()
 	DerelictShip.clear_all(_tree)
 	Freight.clear_all(_tree)

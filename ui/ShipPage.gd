@@ -15,8 +15,6 @@ var rows: VBoxContainer
 var schematic: ShipSchematic
 
 var _fuel_value: RichTextLabel
-var _hold_row: Control
-var _hold_value: RichTextLabel
 var _handling: Control
 var _handling_now := HANDLING_SEGMENTS
 var _handling_then := HANDLING_SEGMENTS
@@ -28,8 +26,6 @@ func _init() -> void:
 	add_child(schematic)
 	add_child(_header("S T A T U S"))
 	_fuel_value = _stat_row("FUEL")
-	_hold_value = _stat_row("HOLD")
-	_hold_row = _hold_value.get_parent()
 	var handling_row := _row("HANDLING")
 	_handling = Control.new()
 	_handling.custom_minimum_size = Vector2(0, 12)
@@ -52,11 +48,6 @@ func show_ship(ship: Ship, now: PackedStringArray, then: PackedStringArray, ghos
 	if not is_instance_valid(ship):
 		return
 	_fuel_value.text = "%d" % roundi(ship.drive.max_fuel)
-	var hold_now := Components.hold(Array(now))
-	var hold_then := Components.hold(Array(then))
-	# HOLD shows only once there is one, like the HUD's readout
-	_hold_row.visible = hold_now > 0.0 or hold_then > 0.0
-	_hold_value.text = _change(hold_now, hold_then)
 	_handling_now = _segments(ship.handling(now))
 	_handling_then = _segments(ship.handling(then))
 	_handling.queue_redraw()
@@ -64,15 +55,6 @@ func show_ship(ship: Ship, now: PackedStringArray, then: PackedStringArray, ghos
 ## `then`'s segments of handling: never none, and eight for a bare hull.
 static func _segments(handling: float) -> int:
 	return clampi(roundi(handling * HANDLING_SEGMENTS), 1, HANDLING_SEGMENTS)
-
-## "50", or "- -> 50" in green when a preview raises it, in rust when it lowers it.
-func _change(now: float, then: float) -> String:
-	var shown := func(v: float) -> String: return "%d" % roundi(v) if v > 0.0 else "-"
-	if is_equal_approx(now, then):
-		return shown.call(now)
-	var to := Colors.SUCCESS if then > now else Colors.DANGER
-	return "[color=#%s]%s ->[/color] [color=#%s]%s[/color]" % [
-		Colors.hex(Colors.TEXT_MUTED), shown.call(now), Colors.hex(to), shown.call(then)]
 
 ## Eight segments: kept ones mustard, ones a preview would lose rust, ones it would gain
 ## sage, the rest dim.

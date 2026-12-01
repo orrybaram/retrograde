@@ -13,11 +13,6 @@ var _gs: GameState
 func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	add_child(_gs)
-	InventoryManager.clear_inventory()
-
-
-func after_test() -> void:
-	InventoryManager.clear_inventory()
 
 
 func _planet(radius := 400.0) -> Planet:
@@ -108,7 +103,6 @@ func test_landed_pose_is_held_within_reach_of_the_seam() -> void:
 func _landed_ship(planet: Planet, ore: OreDeposit) -> Ship:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	add_child(ship)
-	ship.max_cargo_weight = 50.0  # the ship starts with no hold; give it one
 	ship.global_position = ore.global_position + ore.normal() * 20.0
 	ship.set_meta("pending_ore", ore)
 	ship.state_machine.change_state("PlanetLandedState")
@@ -133,7 +127,6 @@ func test_liftoff_costs_nothing_and_releases_the_ship_under_its_own_power() -> v
 	var planet := _planet(400.0)
 	var ore := _ore(planet, 0.0)
 	var ship := _landed_ship(planet, ore)
-	InventoryManager.add_item("crystal", 20)
 	var state := ship.state_machine.current_state as PlanetLandedState
 	var fuel := ship.drive.fuel
 	state.lift_off()
@@ -165,20 +158,3 @@ func test_an_empty_tank_still_releases_the_ship_it_just_cannot_climb() -> void:
 	await await_millis(100)
 	assert_str(ship.state_machine.get_current_state_name()).is_equal("FlyingState")
 	assert_float((ship.linear_velocity - planet.linear_velocity).length()).is_less(1.0)
-
-
-func test_a_seam_refilling_under_a_landed_ship_can_be_worked_again() -> void:
-	var planet := _planet(400.0)
-	var ore := _ore(planet, 0.0)
-	ore.spend()
-	var ship := _landed_ship(planet, ore)
-	var state := ship.state_machine.current_state as PlanetLandedState
-	assert_object(state.ore).is_same(ore)
-	assert_str(state.prompt_text()).is_equal("SEAM SPENT")
-	ore.tick_harvest(1.0, true)
-	assert_bool(ore.is_harvesting()).is_false()
-	_gs.tick_ore_regrowth(OreDeposit.RICH_REGROW_DAYS)
-	await await_millis(100)
-	assert_bool(ore.is_spent()).is_false()
-	assert_int(ore.hits_left).is_equal(ore.max_hits())
-	assert_str(state.prompt_text()).is_equal(EventBus.action_prompt("HARVEST"))

@@ -21,10 +21,7 @@ const SPEAKER_NAME := Names.GUIDE
 
 const MSG_WAKE := preload("res://entities/Robot/radio/messages/first_wake.tres")
 const MSG_LOW_FUEL := preload("res://entities/Robot/radio/messages/first_low_fuel.tres")
-const MSG_CARGO_FULL := preload("res://entities/Robot/radio/messages/first_cargo_full.tres")
 const MSG_SCRAP := preload("res://entities/Robot/radio/messages/first_scrap.tres")
-const MSG_NO_HOLD := preload("res://entities/Robot/radio/messages/first_no_hold.tres")
-const MSG_CARGO_BAY_FITTED := preload("res://entities/Robot/radio/messages/cargo_bay_fitted.tres")
 const MSG_FIRST_TRANSIT := preload("res://entities/Robot/radio/messages/first_transit.tres")
 const MSG_SHIP_DESTROYED := preload("res://entities/Robot/radio/messages/ship_destroyed.tres")
 const MSG_VOID_CONSUMED := preload("res://entities/Robot/radio/messages/void_consumed.tres")
@@ -53,8 +50,6 @@ var _pausing := false  # this radio paused the tree
 func _ready() -> void:
 	EventBus.radio_message_requested.connect(request)
 	EventBus.harvest_available_changed.connect(_on_harvest_available_changed)
-	EventBus.scrap_swept.connect(_on_scrap_swept)
-	EventBus.component_fitted.connect(check_fitted)
 	EventBus.ship_respawned.connect(_bind_ship)
 	EventBus.cell_level_changed.connect(check_cell)
 
@@ -215,7 +210,6 @@ func _bind_ship() -> void:
 		return
 	_ship = ship
 	ship.drive.changed.connect(func() -> void: check_fuel(ship.drive.fuel, ship.drive.max_fuel))
-	ship.cargo_changed.connect(check_cargo)
 
 func check_fuel(fuel: float, max_fuel: float) -> void:
 	# A docked ship is filling up, not running dry: a relaunched clone comes up on a low
@@ -236,37 +230,11 @@ func check_cell(level: int) -> void:
 		Cell.Level.RESERVE:
 			request(MSG_SHIFT_EMPTY)
 
-func check_cargo(weight: float, max_weight: float) -> void:
-	if guide_awake and max_weight > 0.0 and weight >= max_weight:
-		request(MSG_CARGO_FULL)
-
 func _on_harvest_available_changed(can_harvest: bool) -> void:
-	check_scrap(can_harvest, cargo_bay_fitted())
+	check_scrap(can_harvest)
 
-## The cutting tutorial waits for the first scrap the ship can actually cut, which is only
-## ever after the Cargo Bay is fitted.
-func check_scrap(can_harvest: bool, fitted: bool) -> void:
-	if guide_awake and can_harvest and fitted:
+## The cutting tutorial: the first scrap the ship is close enough to cut. It teaches the
+## whole loop, from the beam to the tow home.
+func check_scrap(can_harvest: bool) -> void:
+	if guide_awake and can_harvest:
 		request(MSG_SCRAP)
-
-func _on_scrap_swept() -> void:
-	check_swept_scrap(cargo_bay_fitted())
-
-## A Sweep found scrap and the ship has nowhere to put it: UNIT-7 names the need, never
-## the place. It sincerely does not know where a hold is.
-func check_swept_scrap(fitted: bool) -> void:
-	if guide_awake and not fitted:
-		request(MSG_NO_HOLD)
-
-## UNIT-7 fits what the player brought home to SR-7's Cradle, and says so.
-func check_fitted(id: String) -> void:
-	if guide_awake and id == Components.CARGO_BAY:
-		request(MSG_CARGO_BAY_FITTED)
-
-## The Cargo Bay is on the ship: there is a hold, and scrap can be cut. Not once fitted
-## but now - it can be stowed again.
-func cargo_bay_fitted() -> bool:
-	if not is_inside_tree():
-		return false
-	var gs := get_tree().get_first_node_in_group("game_state") as GameState
-	return gs != null and Components.CARGO_BAY in gs.fitted()

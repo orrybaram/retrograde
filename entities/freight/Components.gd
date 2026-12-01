@@ -12,57 +12,10 @@ class_name Components
 ## out in the ship's own space (nose +x). A part that reaches aft of the hull's tail carries
 ## the engines back with it (Ship.aft_overhang).
 
-const CARGO_BAY := "cargo_bay"
-
-const DATA := {
-	# The first Component: a hauler's hold, buried Lug-up in the wreck on Veld (HaulerWreck).
-	# A squat box, heavier than anything of SR-7's - the ship crawls with it - but the Aux
-	# still lifts it off Veld. It holds in the ground harder than the Aux can pull: only the
-	# Burn tears it free, and the tear-out (`pull_time` s of Burn, playtests/cargo_bay.play)
-	# costs about a fifth of a full tank, so the half SR-7 gives covers it.
-	# It is dead to the Sweep until SR-7's cold start, and after that it answers from far
-	# past a ring's reach, faint at the edge of `answer_range` and firming up closer
-	# (Freight.answer_clarity).
-	CARGO_BAY: {
-		"label": "CARGO BAY",
-		"mass": 4.0,
-		"art": "bay",
-		"outline": [
-			Vector2(-58, -30), Vector2(50, -30), Vector2(58, -22), Vector2(58, 22),
-			Vector2(50, 30), Vector2(-58, 30),
-		],
-		"lug_position": Vector2(-58, 0),
-		"lug_facing": Vector2.LEFT,
-		"pull_threshold": 1.6,
-		"pull_time": 4.25,
-		"answer_range": 5000.0,
-		"needs_power": true,
-		# Fitted, it is the ship's hold: 50 units of gems (Ship.refit).
-		"hold": 50.0,
-		# A hull section bolted on behind the hull, a little wider so it reads from above,
-		# hung off the spine by one coupling across a gap. The engines move to its tail.
-		# UNIT-7 cuts the hold out of the hauler's frame.
-		"place": "spine",
-		"fitted": {
-			"outline": [
-				Vector2(-21.9, -8.4), Vector2(-20.8, -9.5), Vector2(-12.8, -9.5), Vector2(-11.4, -8),
-				Vector2(-11.4, 8), Vector2(-12.8, 9.5), Vector2(-20.8, 9.5), Vector2(-21.9, 8.4),
-			],
-			# Added to the ship's own mass (3.0): turning keeps about 91% - it sits far aft,
-			# so a little weight is a long lever - and SHIP's handling bar loses one segment
-			# of eight (Ship.handling).
-			"mass": 0.15,
-			# One rib across it, drawn lighter.
-			"bands": [Rect2(-17.1, -9.5, 1.4, 19)],
-			# Solid-coloured pieces off the outline: the coupling across the gap to the hull,
-			# and the engine block on its tail. Drawn, not solid.
-			"fixtures": [
-				Rect2(-12, -4, 3, 8),
-				Rect2(-23.8, -2, 1.9, 4), Rect2(-23.8, -9, 1.9, 2.5), Rect2(-23.8, 6.5, 1.9, 2.5),
-			],
-		},
-	},
-}
+## None yet: the Cargo Bay was the only one, and it went when towing replaced the hold
+## (#257). The framework stays for the next - SR-7's Cradle, the dock's FIT and STOW rows,
+## the hull's fitted parts. A save naming an id not here loads as if it never had it.
+const DATA := {}
 
 static func exists(id: String) -> bool:
 	return DATA.has(id)
@@ -82,13 +35,6 @@ static func apply(f: Freight, id: String) -> void:
 	f.pull_time = d.get("pull_time", Freight.PULL_TIME)
 	f.answer_range = d.get("answer_range", 0.0)
 	f.answers_needs_power = d.get("needs_power", false)
-
-## The hold the Components `ids` give the ship once they are fitted.
-static func hold(ids: Array) -> float:
-	var total := 0.0
-	for id in ids:
-		total += float(DATA.get(id, {}).get("hold", 0.0))
-	return total
 
 ## Where Component `id` goes on the hull; each place takes one Component at a time.
 static func place(id: String) -> String:
@@ -124,7 +70,7 @@ static func fitted_tail(id: String) -> float:
 static func _fitted(id: String) -> Dictionary:
 	return DATA.get(id, {}).get("fitted", {})
 
-## `id`'s name as the station's menus show it ("CARGO BAY").
+## `id`'s name as the station's menus show it.
 static func label(id: String) -> String:
 	return str(DATA.get(id, {}).get("label", id.to_upper()))
 

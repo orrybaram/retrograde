@@ -54,9 +54,3 @@ func _create_explosion() -> void:
 	var explosion := ShipExplosion.new()
 	world.add_child(explosion)
 	explosion.start(ship.ship_polygon, ship.linear_velocity, ship.camera, ship.camera_base_offset)
-	# Part of the hold spills out and stays at the wreck
-	var drops := GemData.wreck_drops(InventoryManager.get_all_items())
-	if not drops.is_empty():
-		var rng := RandomNumberGenerator.new()
-		rng.randomize()
-		Gem.wreck_burst(world, ship.global_position, drops, rng)

@@ -7,7 +7,6 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
-eval get_tree().root.get_node("RobotRadio").mark_seen("first_cargo_full")
 # A new game opens adrift outside SR-7. This scenario is not about
 # the opening: skip it, and start docked at a running station.
 eval pt.skip_opening()
@@ -94,7 +93,7 @@ up action
 frames 3
 assert ship.sonar.ring_count() == 0 "and letting go after it sends none"
 assert not ship.is_carrying() "the piece is loose"
-assert abs(ship.mass - 3.15) < 0.01 "the ship is its own weight again (with its Cargo Bay)"
+assert abs(ship.mass - 3.0) < 0.01 "the ship is its own weight again"
 
 # Let go on the move, it carries on exactly as the ship was going
 # (the first piece is coasting just off the nose: move it out of the way)

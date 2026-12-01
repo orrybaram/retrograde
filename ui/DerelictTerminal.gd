@@ -20,7 +20,7 @@ class_name DerelictTerminal
 signal terminal_closed
 
 ## The names in the logs. Placeholders, all here: the carrier, what it was, the hauler that
-## took its Cargo Bay, and where she was headed. UNIT-7's line reads them through `vars`.
+## took its containers, and where she was headed. UNIT-7's line reads them through `vars`.
 const SHIP_NAME := "TALLOW"
 const SHIP_CLASS := "BULK CARRIER"
 const HAULER_NAME := "CALLOW"
@@ -75,7 +75,7 @@ static func boot_lines() -> Array[String]:
 static func crew_log_lines() -> Array[String]:
 	return [
 		"01  THE GATE WENT DARK BEHIND US AND OUR TOW WENT WITH IT. NO WAY ON.",
-		"02  HAULER %s CAME ALONGSIDE. TOOK THE CONTAINERS AND OUR CARGO BAY MODULE. SAYS SHE'LL MAKE %s." % [HAULER_NAME, HAULER_PLANET],
+		"02  HAULER %s CAME ALONGSIDE. TOOK THE CONTAINERS. SAYS SHE'LL MAKE %s." % [HAULER_NAME, HAULER_PLANET],
 		"03  NO WORD FROM %s SINCE. POWERING DOWN TO KEEP THE LOGS." % HAULER_NAME,
 	]
 

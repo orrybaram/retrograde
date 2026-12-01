@@ -3,8 +3,10 @@ class_name ScrapNode
 
 ## Harvestable scrap. Extends OrbitalNode with hits, trophy status, kind, and amount.
 ## Four-state machine: ScrapIdleState → ScrapInRangeState → ScrapHarvestingState → ScrapDepletedState.
-## Each hit is a hold-and-release timing check (see HarvestTiming) that knocks gems loose;
-## the last hit breaks the scrap into a bigger burst. HP mirrors hits left for visuals.
+## Each hit is a hold-and-release timing check (see HarvestTiming). A hit no longer knocks
+## gems loose: what it would have knocked loose is added to `block_value`, and the last hit
+## fells the scrap into one ScrapBlock worth that much, for the ship to tow home. HP mirrors
+## hits left for visuals.
 ## Returns to pool via ResourceNodePool after the depletion animation completes.
 ##
 ## Scrap passes for debris until a Sweep finds it: dark, no sparkles, a plain debris echo on
@@ -60,6 +62,10 @@ var _shape_instance: Node2D = null
 var timing: HarvestTiming = null  # created lazily when a harvest starts; null = untouched
 var _readout: Readout = null
 var hits_left: int = NORMAL_HITS
+## Stores the cuts so far have earned: the value of the block the last cut fells.
+var block_value := 0
+## Which of _shape_scenes() this piece was built from; its block takes the matching outline.
+var shape_index := 0
 ## Found by a Sweep ring this spawn. Until then it looks and acts like debris.
 var revealed := false
 var _reveal_tween: Tween = null
@@ -145,7 +151,8 @@ func _load_shape() -> void:
 			break
 
 	var scenes := _shape_scenes()
-	var packed: PackedScene = scenes[RNG.rng.randi() % scenes.size()]
+	shape_index = RNG.rng.randi() % scenes.size()
+	var packed: PackedScene = scenes[shape_index]
 	_shape_instance = packed.instantiate() as Node2D
 	if not _shape_instance:
 		return
@@ -393,6 +400,7 @@ func on_spawn() -> void:
 
 	timing = null
 	hits_left = NORMAL_HITS
+	block_value = 0
 	if _hides_until_pinged():
 		_go_dark()
 
@@ -439,6 +447,7 @@ func on_despawn() -> void:
 	max_amount = 0
 	timing = null
 	hits_left = NORMAL_HITS
+	block_value = 0
 	health_component.max_hp = base_hp
 	health_component.reset()
 
@@ -463,6 +472,18 @@ func _rolls_trophy() -> bool:
 ## Gem ids knocked loose by a hit (called after hits_left is decremented).
 func drops_for_hit(grade: HarvestTiming.Grade, final: bool) -> Array[String]:
 	return GemData.drops_for_hit(grade, final, is_trophy, RNG.rng)
+
+## Fell what is left of this scrap into `world` as one ScrapBlock worth `block_value`, in its
+## place and moving as it moved. It is put clear of `ship` (and of this piece's own body,
+## about to go back to the pool) for a moment, so it doesn't spring off what it overlaps.
+func fell(world: Node, ship: Ship = null) -> ScrapBlock:
+	var block := ScrapBlock.spawn_block(world, block_value, is_trophy, shape_index,
+		global_position, global_rotation, get_orbital_velocity())
+	if ship and is_instance_valid(ship):
+		block.part_from(ship, 1.0)
+	if body:
+		block.part_from(body, 1.0)
+	return block
 
 func _pop_and_deplete() -> void:
 	var visual = _find_visual_node()

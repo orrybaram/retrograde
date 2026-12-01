@@ -63,7 +63,6 @@ screenshot transit_2_destinations
 # Take it: black-out, then the ship is in Crom's berth having spent nothing
 eval pt.remember("fuel", ship.drive.fuel)
 eval pt.remember("cell", gs.cell.left)
-eval pt.remember("hold", inv.get_total_value())
 press enter
 wait 0.5
 screenshot transit_3_black
@@ -72,7 +71,6 @@ assert pt.state_name() == "GateDockedState" "the ship comes out of the dark alre
 assert ship.global_position.distance_to(pt.gate("Crom").get_dock_position()) < 60 "in Crom's berth"
 assert ship.drive.fuel == pt.recall("fuel") "transit burns no fuel"
 assert gs.cell.left == pt.recall("cell") "transit costs no cell"
-assert inv.get_total_value() == pt.recall("hold") "transit takes nothing out of the hold"
 assert gs.stores == 400 "transit costs no Stores"
 assert gs.titan_influence() == 2 "both Modules are still online"
 

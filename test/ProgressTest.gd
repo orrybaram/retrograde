@@ -187,7 +187,7 @@ func _legacy_save() -> void:
 	cfg.set_value("finds", "identified_wrecks", PackedStringArray(["hauler_Veld"]))
 	cfg.set_value("automatons", "met", PackedStringArray([Names.GUIDE]))
 	cfg.set_value("sections", "seated", PackedStringArray([Sections.FUEL_TANK, Sections.SOLAR_ARRAY_2]))
-	cfg.set_value("sections", "fitted", PackedStringArray([Components.CARGO_BAY]))
+	cfg.set_value("sections", "fitted", PackedStringArray(["cargo_bay"]))
 	cfg.set_value("sections", "core_started", true)
 	# Not the ledger's: the Cradle and ore regrowth keep their own places
 	cfg.set_value("sections", "cradled", PackedStringArray())
@@ -206,7 +206,7 @@ func test_a_save_from_before_the_ledger_loads_with_every_record() -> void:
 	assert_array(Array(ledger.list(Progress.MET_AUTOMATONS))).is_equal([Names.GUIDE])
 	assert_array(Array(ledger.list(Progress.SEATED_SECTIONS))).is_equal(
 		[Sections.FUEL_TANK, Sections.SOLAR_ARRAY_2])
-	assert_array(Array(ledger.list(Progress.FITTED_COMPONENTS))).is_equal([Components.CARGO_BAY])
+	assert_array(Array(ledger.list(Progress.FITTED_COMPONENTS))).is_equal(["cargo_bay"])
 	assert_bool(ledger.flagged(Progress.CORE_STARTED)).is_true()
 
 

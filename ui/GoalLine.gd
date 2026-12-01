@@ -161,7 +161,7 @@ func _work_out() -> Dictionary:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs == null:
 		return Objectives.NONE
-	return Objectives.current(gs.progress, gs.cradled, gs.stores,
+	return Objectives.current(gs.progress, gs.stores,
 			Objectives.next_gate(get_tree().get_nodes_in_group("gates")))
 
 

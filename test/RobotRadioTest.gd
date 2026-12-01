@@ -32,10 +32,7 @@ func test_a_sleeping_guide_gives_no_tips() -> void:
 	var radio := _radio()
 	radio.guide_awake = false
 	radio.check_fuel(1.0, 100.0)
-	radio.check_cargo(50.0, 50.0)
-	radio.check_scrap(true, true)
-	radio.check_swept_scrap(false)
-	radio.check_fitted(Components.CARGO_BAY)
+	radio.check_scrap(true)
 	assert_bool(radio.is_active()).is_false()
 	# Nor anything asked of it directly: the Void, a Gate, a lost ship
 	assert_int(radio.request(_conv(&"call", Priority.URGENT))).is_equal(Result.REJECTED)
@@ -377,14 +374,6 @@ func test_low_fuel_fires_below_threshold_and_interrupts_tips() -> void:
 	assert_int(radio.queue.pending_count()).is_equal(1)
 
 
-func test_cargo_full_fires_when_hold_fills() -> void:
-	var radio := _radio()
-	radio.check_cargo(80.0, 160.0)
-	assert_bool(radio.is_active()).is_false()
-	radio.check_cargo(160.0, 160.0)
-	assert_object(radio.queue.current).is_same(RADIO_SCRIPT.MSG_CARGO_FULL)
-
-
 ## There is no hull (#205): SR-7 has no low-hull or hull-critical calls left to make.
 func test_the_radio_has_no_hull_calls() -> void:
 	var radio := _radio()
@@ -394,16 +383,27 @@ func test_the_radio_has_no_hull_calls() -> void:
 
 func test_scrap_hint_fires_when_harvest_becomes_available() -> void:
 	var radio := _radio()
-	radio.check_scrap(false, true)
+	radio.check_scrap(false)
 	assert_bool(radio.is_active()).is_false()
-	radio.check_scrap(true, true)
+	radio.check_scrap(true)
 	assert_object(radio.queue.current).is_same(RADIO_SCRIPT.MSG_SCRAP)
+
+
+## The cutting tutorial teaches the whole towing loop, in three lines: beam, block, home.
+func test_the_scrap_tutorial_teaches_the_tow_home() -> void:
+	var lines: Array = RADIO_SCRIPT.MSG_SCRAP.lines
+	assert_int(lines.size()).is_equal(3)
+	var said := ""
+	for line: RadioLine in lines:
+		said += line.text + " "
+	for word in ["hold", "sweet zone", "block", "lug", "port", "Stores"]:
+		assert_str(said).override_failure_message(word).contains(word)
 
 
 # --- Data ------------------------------------------------------------------------
 
 const TIPS := [RADIO_SCRIPT.MSG_WAKE, RADIO_SCRIPT.MSG_LOW_FUEL,
-	RADIO_SCRIPT.MSG_CARGO_FULL, RADIO_SCRIPT.MSG_SCRAP, RADIO_SCRIPT.MSG_NO_HOLD]
+	RADIO_SCRIPT.MSG_SCRAP]
 ## What the guide says once a lost ship's next clone is up (Main.GAME_OVER_MESSAGES).
 const GAME_OVER_CALLS := [RADIO_SCRIPT.MSG_SHIP_DESTROYED, RADIO_SCRIPT.MSG_VOID_CONSUMED]
 
@@ -438,7 +438,6 @@ func test_tutorials_and_game_over_pause() -> void:
 	assert_bool(RADIO_SCRIPT.MSG_WAKE.pause_game).is_true()
 	assert_bool(RADIO_SCRIPT.MSG_SCRAP.pause_game).is_true()
 	assert_bool(RADIO_SCRIPT.MSG_LOW_FUEL.pause_game).is_true()
-	assert_bool(RADIO_SCRIPT.MSG_CARGO_FULL.pause_game).is_true()
 	assert_bool(RADIO_SCRIPT.MSG_SHIP_DESTROYED.pause_game).is_true()
 	assert_bool(RADIO_SCRIPT.MSG_VOID_CONSUMED.pause_game).is_true()
 

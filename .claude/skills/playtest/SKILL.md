@@ -72,9 +72,9 @@ successful live exploration into one. A scenario stops at the first failing non-
 | `reload` | reload from the save (as CONTINUE does) and wait for the load to finish |
 | `eval <expr>` / `state` / `screen` / `screenshot <name>` / `log <text>` / `quit` | observe |
 
-Expressions are Godot `Expression`s with `ship`, `main`, `gs` (GameState), `inv` (InventoryManager), `bus`
+Expressions are Godot `Expression`s with `ship`, `main`, `gs` (GameState), `bus`
 (EventBus), `pt` (driver: `pt.state_name()`, `pt.visible_ui()`, `pt.screen_text()`, `pt.nearest(group)`,
-`pt.node(group)`, `pt.count_kind(kind)`, `pt.nearest_kind(kind)`, `pt.remember(key, value)` / `pt.recall(key)`, `pt.time_scale()` (Engine.time_scale; `Engine` isn't reachable), `pt.save_now()`, `pt.item_count()` (gems in hold), `pt.gem_count()` (loose gems), `pt.spawn_gem(id, offset, [rel_vel])`, `pt.last_drops`, `pt.staged`), and `self` = driver so `get_tree()` works.
+`pt.node(group)`, `pt.count_kind(kind)`, `pt.nearest_kind(kind)`, `pt.remember(key, value)` / `pt.recall(key)`, `pt.time_scale()` (Engine.time_scale; `Engine` isn't reachable), `pt.save_now()`, `pt.blocks()` (every ScrapBlock), `pt.spawn_block(value, offset)`, `pt.stage_at_intake(value, [gap])` (carrying a new block, placed by SR-7's scrap intake), `pt.popup_stores()` ("+N ST" popups summed), `pt.last_drops`, `pt.staged`), and `self` = driver so `get_tree()` works.
 `main.current_game_state`: 0 MENU, 1 PLAYING, 2 GAME_OVER.
 
 ## Game flow cheatsheet
@@ -85,28 +85,26 @@ Expressions are Godot `Expression`s with `ship`, `main`, `gs` (GameState), `inv`
 
 ## Harvest iteration
 `tools/play.sh playtests/harvest.play` skips all flying: boot → depart → `stage_harvest`, then timed hits
-(three PERFECT hits breaking a node, early release + re-hold on a trophy, OVERLOAD) and a dock Deposit.
+(three PERFECT hits felling a node into a ScrapBlock, early release + re-hold on a trophy, OVERLOAD) and a block let
+go at SR-7's port for Stores (`ScrapIntake`; the prompt reads RELEASE in range).
 Scrap takes 3 hits (trophy 5); each hit is a release and re-arms a fresh zone, and `pt.staged.hits_left` counts down.
 The ship stays in `HarvestingState` (zoomed, velocity-locked) between hits; it returns to `FlyingState` ~0.8s after
 the break or once it leaves harvest range (flight input releases the lock but keeps focus).
 Release timing is driven with `wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start()`
 (also `zone_start`, `zone_end`). Frames land in `.playtest/harvest_*.png`; the transcript logs
-`harvest_hit {grade, gems, final}`, `gem_collected {gem}` and `hold_deposited {stores}` events.
+`harvest_hit {grade, gems, final}` and `scrap_delivered {stores}` events. There is no hold and no loose gem (#256).
 
-`playtests/magnet.play` drops gems around the flying ship and checks the magnet pulls them in (range, fly-by, full hold).
-
-`playtests/dock.play` redocks with a stocked hold and empty tank: gems arc into the port while HUD Stores roll up, the dialogue waits for the Deposit, SR-7 tops the tank up to its free half, then spends the Stores on the tank past half - fuel only, a spent cell isn't bought back (and runs them dry when they are short), and with no Stores leaves a tank above half alone (`.playtest/dock_*.png`).
+`playtests/dock.play` redocks with Stores banked and an empty tank: SR-7 tops the tank up to its free half, then spends the Stores on the tank past half - fuel only, a spent cell isn't bought back (and runs them dry when they are short), and with no Stores leaves a tank above half alone (`.playtest/dock_*.png`).
 
 `playtests/hit.play` is a hit with no hull (#205): `ship.take_damage(20)` costs 120 s of cell, shakes, glitches the HUD (`HudGlitch`) and tears the screen (`hull_alarm` group, `_hit`), all shaking off; a low cell alone does none of that; `take_damage(100)` destroys the ship (`.playtest/hit_*.png`). The 0.1 s cooldown runs on the engine clock: clear it with `ship.set("_last_hit_time", -1000000.0)` before a scripted hit. `ship.get("_last_hit_time")` changing is how a scenario tells a hit landed (`-INF` = none since the last reset).
 
-`playtests/wreck.play` blows the ship up with a stocked hold: 70% of it stays at the wreck through respawn, the loose-gem lifetime and a save reload, then gets collected (`pt.wreck_gem_count()`, `pt.warp_to_wreck()`).
 
 
 `playtests/freight_reload.play`, `freight_void.play` and `freight_track.play` cover Freight never being lost: pieces survive reloads in place (saved carrying, the ship reloads in flight with the load clamped), a load stays clamped through the Void's edge and turns up 1 km inside it when the dark takes the ship, while loose Freight stops just inside it (or where it is, let go of past it), letting go marks a piece on the Chart and tracks it (re-clamping tracks HOME). Helpers: `pt.freight()`, `pt.freight_near(pos, [radius])`, `pt.chart_marks()`. Headless runs tick physics slower than frames: use `wait 0.1`, not `frames`, after an input that has to land, and between two `hold action`s. A ring or deep-space node out of range only looks for the ship every 60 frames (`OrbitalNode.DISTANT_UPDATE_INTERVAL`): warp ~1500 px from a derelict, `wait 3.5`, then warp in and `stage_harvest` at once (waiting right beside it lets the harvest cone's enter event fire early, and staging then flakes).
 
 `playtests/restore_sr7.play` is Act 1's repair: a new game docks at the head of SR-7's refuel boom, the FUEL TANK, SOLAR ARRAY and DORSAL ARM hang dead on one line in Rook's debris, each is fetched and seated in its Mount, and the hanging right wing is pushed home by thrusting into it (`ArrayNudge`); all of it survives reloads. Helpers: `pt.mount(id)`, `pt.section(id)`, `pt.stage_at_mount(id, offset, turn_deg)`, `pt.nudge()`, `pt.stage_nudge()`. Point the nose at a Lug with `(-f.lug_facing_global()).angle()` - Lugs face different ways.
 
-`playtests/cradle.play` delivers the Cargo Bay to SR-7's Cradle, the drop bay worked by the DORSAL ARM's claw: clamping it tracks `CRADLE` (the drop point), the glide slope lamps read `HIGH`/`LEVEL`/`LOW` (`pt.cradle().slope_reading()`), flown in turned the arm reaches and closes on it, let go it is recorded at once (`gs.cradled`, a list) and taken below, the bay opens again, and a reload keeps it with no copy back on Veld. Helpers: `pt.cradle()` (a `DorsalClaw`), `pt.stage_at_cradle(id, offset, turn_deg)` (offset from the drop point in the station's frame, +x right; digs a buried piece out first). The claw only works with the DORSAL ARM seated and the core running: `pt.seat_sr7()` then `pt.skip_opening(false)`.
+SR-7's Cradle is the drop bay worked by the DORSAL ARM's claw; no Component is in the game now (the Cargo Bay went with #257), so nothing is delivered there. Helpers stay for the next one: `pt.cradle()` (a `DorsalClaw`), `pt.stage_at_cradle(id, offset, turn_deg)`. The claw only works with the DORSAL ARM seated and the core running: `pt.seat_sr7()` then `pt.skip_opening()`.
 
 `playtests/ship_log.play` covers the ship's log (`gs.ship_log.entries`, each `{at, source, name, value, status}`): a new game's SR-7 CRITICAL and SECTIONS MISSING 3 written silently (no cue; the diagnostic's PASS is silent too), no part finds or seatings logged until the fuel tank seats (FUEL TANK SEATED, SECTIONS MISSING 2), the bottom-right cue (`pt.node("log_cue")`: `is_showing()`, `is_pending()`, `text()`), a Sweep at an empty Mount making it call its Section (`pt.mount(id).is_calling()`) until the answer lands as `LOCATED` (`gs.progress.holds("found_sections", id)`) and the minimap marks it, and the Log opening on its LOG tab (the Log's tabs are MAP, LOG, SHIP, RECORDS, `LogUI.MAP_TAB` and friends; `_tabs[3]` is Records; I opens on LOG). Reads (`readout.play`) show nothing on screen; they only file Records.
 
@@ -136,7 +134,7 @@ still taking a waypoint on it, a purple link between two powered Gates, and both
 
 `playtests/minimap.play` screenshots the minimap markers (ship arrow, station silhouette + beacon, shaded planets, scrap chunks, a far derelict off the scope, not pinned to the rim).
 
-`playtests/alerts.play` forces low fuel / a full hold and screenshots the vapor trail, engine sputter, full-hold HUD and gems left floating (`.playtest/alert_*.png`).
+`playtests/alerts.play` forces low fuel and screenshots the vapor trail and engine sputter (`.playtest/alert_*.png`).
 
 `playtests/radio.play` departs the dock and checks the guide robot's transmission: typing, ENTER skip, TAB (`press radio_next`) advance/close, low-fuel auto-dismiss, the paused scrap tutorial, the explosion (the ship relaunches on its own, then the guide's call plays with nothing to confirm), and hiding behind menus (`.playtest/radio_*.png`). The controls (on undock) and scrap tutorials pause the game, so other scenarios first run `eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")` / `("first_scrap")`. `press space` (or `enter`/`radio_next`) finishes a line, then moves on. A lost ship relaunches on its own (no GameOverMenu, no radio confirm). UNIT-7 is off until the end of Act 1 and `pt.skip_opening()` leaves it off, so a scenario that needs its calls runs `eval get_tree().root.get_node("RobotRadio").set("guide_awake", true)`. The panel is `pt.node("radio_panel")`; the queue is `get_tree().root.get_node("RobotRadio")`. Expressions can't use `&"..."` literals — compare StringNames to plain strings.
 
@@ -144,29 +142,28 @@ Planet helpers: `pt.planet(name)`, `pt.park_near_planet(name, dist, [angle_deg])
 
 `playtests/ores.play` checks holding in Rook's orbit surveys nothing, then surveys it by hand (`pt.survey("Rook")`) and checks its ore seam: buried before, surfaced with a ping, on the minimap, tracked as `ORE`, riding the orbit (`.playtest/ores_*.png`). Seams: `pt.ore("Rook")`, `pt.planet("Rook").get_ore_deposits()`.
 
-`playtests/landing.play` lands on Rook's ground next to its seam (`PlanetLandedState`, not `LandedState`, which is docking): buried seams refuse, a fast drop bounces and hurts, sideways doesn't land, `land Rook` touches down, the landed ship holds still (nothing orbits in flight) with no fuel burn, thrust releases it to climb away on its own engines (no fee, no impulse) (`.playtest/landing_*.png`). Helpers: `pt.ore(planet)`, `pt.hover_over_ore(planet, height, [tilt_deg], [descent])`, `pt.altitude(planet)`, `pt.rel_speed(planet)`. Teleporting straight off the ground can re-use its contact for a frame: park away and wait a few frames first.
+`playtests/landing.play` lands on Rook's ground next to its seam (`PlanetLandedState`, not `LandedState`, which is docking): buried seams refuse, a fast drop bounces and hurts, sideways doesn't land, `land Rook` touches down, the landed ship holds still (nothing orbits in flight) with no fuel burn, thrust releases it to climb away on its own engines (no fee, no impulse); the landed prompt is empty, as nothing is mined (`.playtest/landing_*.png`). Helpers: `pt.ore(planet)`, `pt.hover_over_ore(planet, height, [tilt_deg], [descent])`, `pt.altitude(planet)`, `pt.rel_speed(planet)`. Teleporting straight off the ground can re-use its contact for a frame: park away and wait a few frames first.
 
-`playtests/seam.play` lands by Rook's rich seam and harvests it: five PERFECT hits to break it open with the gems reaching the hold, lifting off mid-seam to keep the haul, and an OVERLOAD that only cracks shards (`.playtest/seam_*.png`). A seam hit is driven exactly like a scrap hit: `down action`, `wait_until pt.seam().timing.progress >= pt.seam().timing.perfect_start()`, `up action`. `pt.seam()` is the seam the landed ship is parked on, with `.timing`, `.hits_left`, `.max_hits()`, `.is_harvesting()`; the transcript logs `harvest_hit` for seams and scrap alike.
+Ore seams are not mined (#256): landing over one offers nothing, and `action` on the ground does nothing.
 
 `playtests/rest.play` rests at SR-7's port and in Veld's Gate: the dark comes down, `DAY NNN` types out (`get_tree().get_first_node_in_group("day_beat")`: `is_showing()`, `text()`), the day goes up by one, the dock has moved on its orbit and the ship is still in its berth at the same offset; the day survives a reload, and `Calendar.set_day` (the dev panel's DAY rows) carries a docked ship too. Wait for the rest to finish with `wait_until not main.get_node("FadeLayer/FadeRect").visible`.
 
 `playtests/shift.play` checks the pilot's shift (`gs.cell`, a Cell: `left`, `reserve`, `level()` 0 OK / 1 LOW / 2 RESERVE, `is_exhausted()`, `set_left(s)`, `empty()`): it holds docked and drains in flight, the cell gauge (`pt.node("hud").cell_gauge`, left arc of the dial; `level`, `ratio`, `reserve_ratio`, `flash`) goes orange below 30% with a log line and UNIT-7's call, and at empty `ship.effective_thrust()` halves, `ship.sonar.flicker` is on and REST blinks (`pt.node("hud").cell_gauge.shows_rest()`); a REST at the port fills it and the day goes up (`pt.node("hud").day_label.text`). Docking opens the port menu by itself, so after `pt.redock()` wait for it rather than pressing `action`, and let UNIT-7's call finish first: a line on air takes ENTER (`.playtest/shift_*.png`).
 
-`playtests/tow.play` runs the reserve out in flight (`gs.cell.empty()`, then `gs.cell.spend(gs.cell.reserve)`): Main fades out (`main_state` GAME_OVER for the tow) and SR-7 tows the ship home (`Session.tow`): docked at its port on the next day, the cell at 900 s (75%), 60 Stores taken (never below 0), the hold kept (the dock's Deposit then takes it in, so check it before that starts), no wreck, a `SR-7 TOW` log line and UNIT-7's `towed` call (`.playtest/tow_*.png`). A load on the nose is kept too: the ship then comes up hove-to beside SR-7, carrying it.
+`playtests/tow.play` runs the reserve out in flight (`gs.cell.empty()`, then `gs.cell.spend(gs.cell.reserve)`): Main fades out (`main_state` GAME_OVER for the tow) and SR-7 tows the ship home (`Session.tow`): docked at its port on the next day, the cell at 900 s (75%), 60 Stores taken (never below 0), no wreck, a `SR-7 TOW` log line and UNIT-7's `towed` call (`.playtest/tow_*.png`). A load on the nose is kept too: the ship then comes up hove-to beside SR-7, carrying it.
 
 `playtests/ring_bump.play` flies through Rook's ring: ring pieces are light bodies (`PieceBody`, `node.body`), so a 250 px/s pass knocks one tumbling off with no hit on the ship, an 800 px/s hit costs a little cell and never kills, and a new day puts the piece back in its slot, still (`.playtest/ring_bump_*.png`). Helpers: `pt.ring_nodes(planet)`, `pt.ring_snapshot(planet)` / `pt.ring_moved(planet, snap, px)`, `pt.ring_node_at(planet, dist, angle_deg)`, `pt.piece_centre(node)`, `pt.stage_ram(point, dist, speed, from_dir)`.
 
 `playtests/frozen.play` proves nothing moves in flight: parked in deep space beside an encounter, every planet, moon, station, port, Gate, resource node and encounter contact holds still (within 0.01 px) and stays there through 60 s of flight and a few seconds paused, while ending the day does move them. Helpers: `pt.snapshot_bodies()` (`kind:id -> position`) and `pt.bodies_moved_since(snap)` (`{count, kinds, moved, missing, sample}`).
 
-`playtests/regrow.play` empties Rook's seam (dim hexes, `SEAM SPENT` prompt, the key does nothing), checks the days left survive a redock + reload, then starts the days (`eval get_node("/root/Calendar").end_day()`; `gs.tick_ore_regrowth(days)` skips ahead without a day) and works it again (`.playtest/regrow_*.png`). `pt.ore("Rook").is_spent()`, `.regrow_left()`.
 
 ## Recording a video
 ```bash
 godot --path . --write-movie .playtest/video/showcase.avi --fixed-fps 30 \
-  -- --playtest=res://playtests/showcase.play --playtest-out="$PWD/.playtest/video" --playtest-fps=30
+  -- --playtest=res://playtests/gates_showcase.play --playtest-out="$PWD/.playtest/video" --playtest-fps=30
 ffmpeg -i .playtest/video/showcase.avi -c:v libx264 -crf 22 -pix_fmt yuv420p out.mp4
 ```
-`playtests/showcase.play` is a captioned tour of the scanner / ore / landing / harvest loop (no asserts).
+`playtests/gates_showcase.play` is a captioned tour (no asserts).
 `--playtest-fps=<n>` holds each frame back to real time: Movie Maker renders faster than real time,
 and the docking animations, damage cooldowns, blinks and the deep-space encounter rings still run on
 the wall clock, so without it they drift from the physics. Orbits don't: bodies move only when the day turns.

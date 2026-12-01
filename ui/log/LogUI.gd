@@ -32,7 +32,6 @@ const SHIP_TAB := 2
 const RECORDS_TAB := 3
 
 var gs: GameState = null
-var inventory_manager: InventoryManager = null
 
 var _frame: TerminalWindow
 var _tabs: Array[LogTab] = []
@@ -46,7 +45,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
 	gs = get_tree().get_first_node_in_group("game_state") as GameState
-	inventory_manager = get_node_or_null("/root/InventoryManager") as InventoryManager
 
 	# Key names in the hint follow the device in hand.
 	Controls.device_changed.connect(_on_device_changed)
@@ -55,8 +53,6 @@ func _ready() -> void:
 	# Live updates while open
 	if gs:
 		gs.stores_changed.connect(_refresh)
-	if inventory_manager:
-		inventory_manager.inventory_changed.connect(_refresh)
 	# A survey landing while the Log is up fills that Body's Record where the player can
 	# see it, without closing and reopening.
 	EventBus.planet_scanned.connect(_refresh)

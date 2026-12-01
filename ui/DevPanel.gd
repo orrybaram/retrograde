@@ -364,38 +364,6 @@ func _ship_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_value_row(
-		"HOLD",
-		"RIGHT or ENTER packs the hold with gems; LEFT dumps it.",
-		func() -> String: return "%d / %d" % [roundi(InventoryManager.get_total_weight()), roundi(ship.max_cargo_weight)],
-		func(direction: int) -> void:
-			if direction < 0:
-				InventoryManager.clear_inventory()
-			else:
-				_fill_hold(ship)
-			ship.update_mass_from_cargo()
-	))
-
-	rows.append(_toggle_row(
-		"CARGO BAY",
-		"Fits the Cargo Bay to the hull, or stows it back in %s's Cradle." % Names.STATION,
-		func() -> bool: return gs != null and Components.CARGO_BAY in gs.fitted(),
-		func(on: bool) -> void:
-			var cradle := Cradle.find(get_tree())
-			if gs == null or cradle == null:
-				return
-			if on:
-				if not Components.CARGO_BAY in gs.cradled and not Components.CARGO_BAY in gs.fitted():
-					var waiting := gs.cradled
-					waiting.append(Components.CARGO_BAY)
-					gs.cradled = waiting
-				cradle.fit(Components.CARGO_BAY)
-				# One of a kind: the copy still loose in the world goes
-				get_tree().call_group("hauler_wrecks", "ensure_cargo_bay")
-			else:
-				cradle.stow(Components.CARGO_BAY)
-	))
-
-	rows.append(_value_row(
 		"STORES",
 		"Arrows move the balance by %d; ENTER adds %d." % [STORES_STEP, STORES_JUMP],
 		func() -> String: return str(gs.stores) if gs else "-",
@@ -454,16 +422,6 @@ func _ship_rows() -> Array[Dictionary]:
 			close()
 	))
 	return rows
-
-
-## Pack the hold to capacity with plain gems (one hold unit each).
-func _fill_hold(ship: Ship) -> void:
-	var room := ship.max_cargo_weight - InventoryManager.get_total_weight()
-	var id := GemData.item_id(GemData.Tier.GEM)
-	var each := InventoryManager.get_item_weight(id)
-	if each <= 0.0 or room < each:
-		return
-	InventoryManager.add_item(id, floori(room / each))
 
 
 # --- PROGRESS ----------------------------------------------------------------
@@ -1043,7 +1001,7 @@ func _save_rows() -> Array[Dictionary]:
 	))
 	rows.append(_action_row(
 		"RESET ALL STATE",
-		"Stores, hold and every flag back to a fresh run.",
+		"Stores and every flag back to a fresh run.",
 		func() -> void:
 			if gs:
 				gs.reset_all_state()

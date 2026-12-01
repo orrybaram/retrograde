@@ -13,10 +13,6 @@ func before_test() -> void:
 	add_child(_gs)
 
 
-func after_test() -> void:
-	InventoryManager.clear_inventory()
-
-
 func _log_in_tree() -> LogUI:
 	_log = auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
 	add_child(_log)
