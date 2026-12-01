@@ -229,6 +229,12 @@ static func save_delivery(stores: int, tree: SceneTree, path: String = "") -> vo
 		return
 	cfg.set_value("stats", "stores", stores)
 	cfg.set_value("wreck", "freight", Freight.snapshot_all(tree))
+	# `stores` already holds an old save's hold (load_into paid it out): drop the hold so
+	# the next load can't pay it again
+	if cfg.has_section("cargo"):
+		cfg.erase_section("cargo")
+	if cfg.has_section_key("wreck", "gems"):
+		cfg.erase_section_key("wreck", "gems")
 	cfg.save(file)
 
 ## The Components waiting in SR-7's Cradle, oldest first. A save from before the Cradle has

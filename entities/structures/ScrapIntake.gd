@@ -97,6 +97,14 @@ func _swallowed(block: Node2D, value: int) -> void:
 		block.queue_free()
 	EventBus.scrap_delivered.emit(value)
 
+## Stores are already paid for a block on its way in: if the station goes before the slide
+## ends, the block goes with it rather than staying frozen and half drawn in.
+func _exit_tree() -> void:
+	for block in _taking:
+		if is_instance_valid(block):
+			block.queue_free()
+	_taking.clear()
+
 ## Blocks still on their way in.
 func is_taking() -> bool:
 	return not _taking.is_empty()

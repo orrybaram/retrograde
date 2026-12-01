@@ -148,3 +148,19 @@ func test_an_old_saves_hold_is_paid_into_the_stores() -> void:
 	Save.load_into(_gs, _ship)
 	var expected := 5 + 3 * GemData.value_of("gem") + GemData.value_of("crystal")
 	assert_int(_gs.stores).is_equal(expected)
+
+func test_a_delivery_after_an_old_save_drops_the_hold_so_it_pays_once() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("stats", "stores", 5)
+	cfg.set_value("cargo", "gem", 3)
+	cfg.set_value("wreck", "gems", [["crystal", 0.0, 0.0]])
+	cfg.save(SAVE_FILE)
+	Save.load_into(_gs, _ship)
+	var paid := _gs.stores
+	Save.save_delivery(paid + 7, get_tree(), SAVE_FILE)
+	var after := ConfigFile.new()
+	after.load(SAVE_FILE)
+	assert_bool(after.has_section("cargo")).is_false()
+	assert_bool(after.has_section_key("wreck", "gems")).is_false()
+	Save.load_into(_gs, _ship)
+	assert_int(_gs.stores).is_equal(paid + 7)
