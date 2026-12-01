@@ -1,0 +1,76 @@
+# The radio's voices in the prologue (#260): UNIT-7 sleeps, the crew talk in the chatter
+# log (bottom right), and the SHIP teaches the cut-and-tow in the strip at the top centre.
+# Run: PLAYTEST_PORT=7862 tools/play.sh playtests/crew_voices.play   (frames in .playtest/voices_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait 1
+assert gs.progress.in_prologue() "the prologue"
+assert not get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 asleep"
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- The crew channel, while UNIT-7 sleeps ---
+eval get_tree().root.get_node("RobotRadio").crew("FOREMAN", "Morning, scrappers. New hand, you fly Dalla's wing today. Do what she does.")
+eval get_tree().root.get_node("RobotRadio").crew("DALLA", "Stay off my tail and watch my beam. Field's past the second marker.")
+eval get_tree().root.get_node("RobotRadio").crew("BEX", "Dalla's teaching now? Ollo, you owe me a ration bar.")
+wait 0.8
+assert pt.node("crew_log").visible "the log is up"
+assert not pt.node("radio_panel").visible "UNIT-7's panel stays dark"
+screenshot voices_01_typing
+wait_until get_tree().root.get_node("RobotRadio").crew_channel.history.size() == 3 and not pt.node("crew_log").is_typing() 20
+assert pt.node("crew_log").row_texts().size() == 3 "three rows"
+assert str(pt.screen_text()).contains("DALLA") "the playtest screen dump reads the log"
+screenshot voices_02_log
+hold thrust 0.4
+assert ship.linear_velocity.length() > 20 "the log never takes flight input"
+
+# --- The signal weakens: rows garble, then nothing gets through ---
+eval get_tree().root.get_node("RobotRadio").set("crew_signal", 0.35)
+eval get_tree().root.get_node("RobotRadio").crew("OLLO", "Bex, I paid you yesterday. Check your bunk.")
+wait 2
+screenshot voices_03_garbled
+eval get_tree().root.get_node("RobotRadio").set("crew_signal", 0.0)
+wait 0.3
+assert pt.node("crew_log").row_texts()[-1].contains("NO CARRIER") "no carrier"
+screenshot voices_04_no_carrier
+eval get_tree().root.get_node("RobotRadio").set("crew_signal", 1.0)
+wait_until not pt.node("crew_log").visible 20
+screenshot voices_05_faded
+
+# --- The SHIP's scrap lesson ---
+stage_harvest 40 plain
+wait 0.3
+assert get_tree().root.get_node("RobotRadio").prompt_text().begins_with("SCRAP IN RANGE") "SHIP: scrap in range"
+assert not pt.node("radio_panel").visible "not UNIT-7"
+screenshot voices_06_ship_scrap
+down action
+wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
+up action
+wait_until pt.staged.hits_left == 2 2
+down action
+wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
+up action
+wait_until pt.staged.hits_left == 1 2
+down action
+wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
+up action
+wait_until pt.staged._state_machine.get_current_state_name() == "ScrapDepletedState" 2
+wait_until pt.state_name() == "FlyingState" 3
+assert get_tree().root.get_node("RobotRadio").prompt_text().begins_with("BLOCK FREE") "SHIP: block free"
+screenshot voices_07_ship_block
+eval pt.stage_at_intake(120)
+frames 3
+assert get_tree().root.get_node("RobotRadio").prompt_text().begins_with("TOW IT") "SHIP: tow it"
+screenshot voices_08_ship_tow
+hold action 1.0
+wait 1.5
+assert get_tree().root.get_node("RobotRadio").prompt_text() == "" "delivered: the strip clears"
+assert get_tree().root.get_node("RobotRadio").has_seen("ship_scrap_lesson") "learned for good"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

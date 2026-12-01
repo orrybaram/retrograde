@@ -19,6 +19,8 @@ const RIGHT_MARGIN := BootLog.LEFT_MARGIN
 const GAP := 10.0
 
 var radio: Control = null
+## The crew's chatter log, in the same corner as UNIT-7's panel.
+var crew_log: Control = null
 ## The dashboard whose bottom edge it shares (HUD sets it).
 var dashboard: Control = null
 var _label: RichTextLabel
@@ -122,6 +124,8 @@ func _place() -> void:
 	var bottom := get_parent_area_size().y + (dashboard.offset_bottom if dashboard else 0.0)
 	if radio and radio.visible:
 		bottom = radio.position.y - GAP
+	elif crew_log and crew_log.visible:
+		bottom = crew_log.position.y - GAP
 	_label.size = box
 	size = box
 	position = Vector2(get_parent_area_size().x - RIGHT_MARGIN - box.x, bottom - box.y)
