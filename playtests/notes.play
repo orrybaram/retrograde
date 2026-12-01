@@ -10,7 +10,7 @@
 # this scenario hands the player its Record directly rather than meeting it on the radio.
 press enter
 wait_until main.current_game_state == 1 15
-eval gs.progress.mark("met_automatons", "UNIT-7")
+eval gs.progress.mark("met_automatons", Names.GUIDE)
 
 # The rest of the tutorial transmissions pause the game; this scenario isn't about them
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
@@ -29,7 +29,7 @@ press tab
 frames 2
 wait 0.4
 assert pt.node("log_ui").active_tab_title() == "RECORDS" "TAB moves to Records"
-assert str(pt.screen_text()["LogUI"]).contains("UNIT-7") "the Guide holds a Record"
+assert str(pt.screen_text()["LogUI"]).contains(Names.GUIDE) "the Guide holds a Record"
 assert str(pt.screen_text()["LogUI"]).contains("WALKED ME THROUGH THE") "and a Note with it"
 # A locked Note leaves no placeholder and no count behind it
 assert not str(pt.screen_text()["LogUI"]).contains("IT CHEERED") "the 1-Module Note is absent"
@@ -43,7 +43,7 @@ wait_until not pt.visible_ui().has("LogUI") 2
 # --- Out of the berth, so the dev panel will open ----------------------------
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4

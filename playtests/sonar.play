@@ -23,7 +23,7 @@ up action
 frames 3
 assert ship.sonar.ring_count() == 0 "no ring from the dock"
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 

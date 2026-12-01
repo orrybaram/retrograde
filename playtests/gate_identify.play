@@ -14,7 +14,7 @@ eval get_tree().root.get_node("RobotRadio").set("guide_awake", true)
 wait_until pt.state_name() == "LandedState" 5
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4

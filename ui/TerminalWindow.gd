@@ -212,8 +212,9 @@ static func label(text: String, font_size: int, color: Color) -> Label:
 
 
 ## One selectable menu row, as the dock's terminals draw it: `> LABEL ......... right`,
-## the selected one lit with a bar down its left edge.
-static func menu_row(text: String, right: String, selected: bool, height := 26.0, right_width := 130.0) -> Control:
+## the selected one lit with a bar down its left edge. A row that can't be taken
+## (`enabled` false) is drawn dim, and is never the selected one.
+static func menu_row(text: String, right: String, selected: bool, height := 26.0, right_width := 130.0, enabled := true) -> Control:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.y = height
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -232,7 +233,7 @@ static func menu_row(text: String, right: String, selected: bool, height := 26.0
 	var caret := label(">" if selected else " ", TEXT_SIZE, Colors.PRIMARY)
 	caret.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(caret)
-	var name_label := label(text, TEXT_SIZE, Colors.PRIMARY)
+	var name_label := label(text, TEXT_SIZE, Colors.PRIMARY if enabled else Colors.PRIMARY_DIM)
 	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(name_label)
 	row.add_child(spacer())
@@ -260,6 +261,19 @@ static func spacer() -> Control:
 	var c := Control.new()
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+## A blank of `height` px between rows with a faint rule across its middle: what sets
+## DEPART apart from the rows above.
+static func gap(height: float) -> Control:
+	var c := VBoxContainer.new()
+	c.custom_minimum_size = Vector2(0, height)
+	c.alignment = BoxContainer.ALIGNMENT_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var line := rule()
+	line.color = Colors.PRIMARY_SUBTLE
+	c.add_child(line)
 	return c
 
 

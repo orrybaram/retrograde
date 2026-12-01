@@ -1296,7 +1296,7 @@ start_on_planet = true
 [node name="Readout" type="Node2D" parent="FuelTankMount"]
 script = ExtResource("6_readout")
 key = "mount_fuel_tank"
-category = "SR-7"
+category = "{station}"
 reach = 160.0
 heading = "MOUNT"
 title = "FUEL TANK"
@@ -1304,7 +1304,7 @@ title = "FUEL TANK"
 [node name="Readout" type="Node2D" parent="SolarArrayMount"]
 script = ExtResource("6_readout")
 key = "mount_solar_array"
-category = "SR-7"
+category = "{station}"
 reach = 160.0
 heading = "MOUNT"
 title = "SOLAR ARRAY"
@@ -1312,7 +1312,7 @@ title = "SOLAR ARRAY"
 [node name="Readout" type="Node2D" parent="DorsalArmMount"]
 script = ExtResource("6_readout")
 key = "mount_dorsal_arm"
-category = "SR-7"
+category = "{station}"
 reach = 160.0
 heading = "MOUNT"
 title = "DORSAL ARM"

@@ -16,7 +16,7 @@ wait 0.5
 # --- Out flying, a hold full of something, on the reserve -----------------------------
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.6
@@ -57,7 +57,7 @@ assert not gs.cell.is_depleted() "and is no longer run out"
 assert gs.death_count == pt.recall("deaths") "no clone was lost"
 assert pt.wreck_gem_count() == 0 "no wreck"
 assert pt.nearest("space_ports")["distance"] < 200.0 "docked at home"
-assert gs.ship_log.entries.back()["name"] == "SR-7 TOW" "the log says so"
+assert gs.ship_log.entries.back()["name"] == Names.STATION + " TOW" "the log says so"
 assert get_tree().root.get_node("RobotRadio").queue.current != null "UNIT-7 says so"
 assert get_tree().root.get_node("RobotRadio").queue.current.id == "towed" "with the tow line"
 screenshot tow_2_towed
@@ -71,7 +71,7 @@ assert gs.stores > 40 "the kept hold paid out at SR-7"
 wait_until not get_tree().root.get_node("RobotRadio").queue.is_active() 20
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.6

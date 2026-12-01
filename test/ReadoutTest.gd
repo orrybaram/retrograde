@@ -113,7 +113,7 @@ func test_every_mount_on_sr7_carries_one() -> void:
 		var r := Readout.on(m)
 		assert_object(r).override_failure_message("%s's Mount has a readout" % id).is_not_null()
 		assert_str(r.title).is_equal(Sections.DATA[id]["label"])
-		assert_str(r.category).is_equal("SR-7")
+		assert_str(r.category).is_equal(Names.STATION)
 	var fuel := Readout.on(Mount.for_section(get_tree(), Sections.FUEL_TANK))
 	var rows := fuel.rows_now()
 	assert_str(rows[0].value).is_equal("EMPTY")

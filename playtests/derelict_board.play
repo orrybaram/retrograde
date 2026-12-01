@@ -15,7 +15,7 @@ eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
 hold action 0.1
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4

@@ -13,7 +13,7 @@ eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
@@ -72,9 +72,9 @@ assert pt.state_name() == "GateDockedState" "still in the berth"
 press action
 wait_until pt.visible_ui().has("GateTerminal") 2
 
-# TRANSIT then DEPART once the Module is online; a Gate gives no fuel
-assert pt.node("gate_terminal")._menu_items.size() == 3 "a powered Gate offers transit, the door and rest"
-press down
+# TRANSIT, REST, then DEPART last once the Module is online; a Gate gives no fuel
+assert pt.node("gate_terminal")._menu_items.size() == 3 "a powered Gate offers transit, rest and the door"
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.6

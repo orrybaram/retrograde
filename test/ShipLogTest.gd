@@ -38,7 +38,7 @@ func test_new_until_seen() -> void:
 func test_round_trips_through_a_save_all_seen() -> void:
 	var log := ShipLog.new()
 	log.add(12.5, ShipLog.SONAR, "SOLAR ARRAY", "LOCATED", ShipLog.INFO)
-	log.add(13.0, ShipLog.SYS, "SR-7 STATUS", "CRITICAL", ShipLog.ERR)
+	log.add(13.0, ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR)
 	var back := ShipLog.from_array(log.to_array())
 	assert_array(back.entries).is_equal(log.entries)
 	assert_bool(back.is_new(1)).is_false()
@@ -69,7 +69,7 @@ func test_a_new_game_opens_critical_with_three_missing_silently() -> void:
 	_gs.open_ship_log()
 	EventBus.ship_log_written.disconnect(on_write)
 	assert_int(written.size()).is_equal(2)
-	assert_str(ShipLogTab.line_text(written[0][0])).starts_with("SR-7 STATUS ").ends_with(" CRITICAL")
+	assert_str(ShipLogTab.line_text(written[0][0])).starts_with(Names.STATION + " STATUS ").ends_with(" CRITICAL")
 	assert_str(written[0][0]["status"]).is_equal(ShipLog.ERR)
 	assert_str(written[1][0]["value"]).is_equal("3")
 	assert_str(written[1][0]["status"]).is_equal(ShipLog.WARN)
@@ -124,7 +124,7 @@ func test_seating_logs_it_and_the_count() -> void:
 
 
 func test_the_tab_lists_newest_first_and_marks_new() -> void:
-	_gs.write_log(ShipLog.SYS, "SR-7 STATUS", "CRITICAL", ShipLog.ERR)
+	_gs.write_log(ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR)
 	_gs.write_log(ShipLog.SONAR, "FUEL TANK", "CONTACT")
 	var tab := auto_free(ShipLogTab.new()) as ShipLogTab
 	add_child(tab)

@@ -145,9 +145,9 @@ func test_naming_gates_covers_the_core_too() -> void:
 func test_sr7_core_is_never_put_back_cold() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_panel_in_tree()
-	_run("PROGRESS", "SR-7 CORE", -1)
+	_run("PROGRESS", Names.STATION + " CORE", -1)
 	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_true()
-	assert_str(_read("PROGRESS", "SR-7 CORE")).is_equal("ON")
+	assert_str(_read("PROGRESS", Names.STATION + " CORE")).is_equal("ON")
 
 
 func test_refill_ore_seams_clears_every_regrow_timer() -> void:

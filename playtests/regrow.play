@@ -13,7 +13,7 @@ eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.5
@@ -81,7 +81,7 @@ assert not pt.ore("Rook").is_spent() "seam refilled"
 assert pt.ore("Rook").minimap_target.is_minimap_visible() "back on the map"
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.5

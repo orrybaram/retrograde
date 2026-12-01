@@ -133,13 +133,13 @@ func test_one_powered_gate_on_its_own_has_nowhere_to_go() -> void:
 func test_a_dormant_gates_hub_offers_neither_transit_nor_fuel() -> void:
 	var terminal := _terminal()
 	terminal.open(_gate("Veld", 253125.0))
-	assert_array(_labels(terminal._menu_items)).contains_exactly(["POWER GATE", "DEPART", "REST"])
+	assert_array(_labels(terminal._menu_items)).contains_exactly(["POWER GATE", "REST", "DEPART"])
 
 
 func test_a_powered_gates_hub_offers_transit_but_no_fuel() -> void:
 	var terminal := _terminal()
 	terminal.open(_power(_gate("Veld", 253125.0)))
-	assert_array(_labels(terminal._menu_items)).contains_exactly(["TRANSIT", "DEPART", "REST"])
+	assert_array(_labels(terminal._menu_items)).contains_exactly(["TRANSIT", "REST", "DEPART"])
 
 
 # --- The trip itself ---------------------------------------------------------

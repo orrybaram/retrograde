@@ -1,6 +1,7 @@
 # Act 1 has somewhere to sleep: a new game's SR-7 is dead and in pieces, but its dock is
-# out from day 1 (DockArm). Docking there is met by nobody - the ship's own BERTH menu,
-# DEPART and REST, nothing of the port's - and REST ends the day and fills the cell.
+# out from day 1 (DockArm). Docking there is met by the core's console - a readout of what
+# is missing, REBOOT CORE grayed out, REST, and DEPART last - and REST ends the day and
+# fills the cell. Nothing calls it a berth.
 # Run: PLAYTEST_PORT=7795 tools/play.sh --headless playtests/early_rest.play
 
 press enter
@@ -18,30 +19,37 @@ assert gs.cell.is_exhausted() "the pilot is exhausted"
 # Dock at the dead port
 eval pt.warp_to(pt.arm().get_port().get_dock_position())
 eval ship.dock_at(pt.arm().get_port())
-wait_until pt.visible_ui().has("SpacePortDialogue") 5
+wait_until pt.visible_ui().has("CoreTerminal") 5
 assert pt.state_name() == "LandedState" "docked at the head of the boom"
 assert not pt.arm().get_port().is_open() "nobody runs the port"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("B E R T H") "the ship's berth menu"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("REST") "with REST"
-assert not str(pt.screen_text().get("SpacePortDialogue", [])).contains("SHIP") "and nothing of the port's"
-screenshot early_rest_1_berth
+assert not pt.visible_ui().has("SpacePortDialogue") "the core's console answers, not the port"
+assert str(pt.screen_text().get("CoreTerminal", [])).contains("MISSING") "the readout lists what is missing"
+assert str(pt.screen_text().get("CoreTerminal", [])).contains("REBOOT CORE") "REBOOT CORE is there"
+assert not pt.node("core_terminal")._menu_items[0]["enabled"] "but grayed out"
+assert pt.node("core_terminal")._menu_items.back()["label"] == "DEPART" "DEPART last"
+assert pt.node("core_terminal").selected_label() == "REST" "the cursor starts past the grayed row"
+assert not str(pt.screen_text()).to_upper().contains("BERTH") "nothing calls it a berth"
+screenshot early_rest_1_console
 
 # ESC leaves it; the action key brings it back
 press esc
 wait 0.2
-assert not pt.visible_ui().has("SpacePortDialogue") "ESC closes it"
-assert pt._action_message.contains("BERTH") "the prompt says BERTH"
+assert not pt.visible_ui().has("CoreTerminal") "ESC closes it"
+assert pt._action_message.contains("TERMINAL") "the prompt says TERMINAL"
 press action
 wait 0.2
-assert pt.visible_ui().has("SpacePortDialogue") "the action key reopens it"
+assert pt.visible_ui().has("CoreTerminal") "the action key reopens it"
 
-# REST: last row
+# UP passes over the grayed REBOOT CORE and wraps to DEPART; DOWN brings it back to REST
 press up
+assert pt.node("core_terminal").selected_label() == "DEPART" "UP skips REBOOT CORE"
+press down
+assert pt.node("core_terminal").selected_label() == "REST" "back on REST"
 press enter
 wait 0.3
 wait_until not main.get_node("FadeLayer/FadeRect").visible 10
 assert gs.get_node("/root/Calendar").day == pt.recall("day") + 1 "the day goes up by one"
 assert not gs.cell.is_exhausted() "the cell is full again"
-assert pt.state_name() == "LandedState" "still in the berth"
+assert pt.state_name() == "LandedState" "still docked"
 screenshot early_rest_2_woke
 quit

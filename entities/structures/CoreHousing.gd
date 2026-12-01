@@ -82,6 +82,17 @@ func _on_section_seated(_id: String) -> void:
 static func is_whole(gs: GameState) -> bool:
 	return gs != null and gs.station_whole()
 
+## The pieces of SR-7 still out, as the ship's log names them: what the dock's console
+## reports as missing, and what keeps the core from listening.
+static func missing_pieces(gs: GameState) -> PackedStringArray:
+	var out := PackedStringArray()
+	if gs == null:
+		return out
+	for id in GameState.station_pieces():
+		if not gs.progress.holds(Progress.SEATED_SECTIONS, id):
+			out.append(Sections.label(id))
+	return out
+
 ## Match the game's state: a load or a new game snaps it, seated or not.
 func refresh() -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
