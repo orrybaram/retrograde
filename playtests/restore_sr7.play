@@ -6,6 +6,8 @@
 # still dark, its core on standby and its dock's arm out.
 # Run: PLAYTEST_PORT=7793 tools/play.sh --headless playtests/restore_sr7.play
 
+# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+eval main.set("new_game_stage", 3)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")

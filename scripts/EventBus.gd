@@ -90,6 +90,10 @@ signal progress_marked(kind: String, key: String)
 ## A new fact went into a Progress ledger (Progress.mark): `kind` is one of Progress.KINDS.
 ## Only a fact marked for the first time; a load restores the ledger without it.
 
+signal prologue_stage_changed(stage: int)
+## The story moved to Progress.Stage `stage` (Progress.set_stage): a new game, a dev warp,
+## and later a rest or the storm. A load restores the stage without it.
+
 signal cell_level_changed(level: int)
 ## The Aux cell stepped to Cell.Level `level` in flight (LOW, RESERVE) or back on a refill
 ## (GameState). The radio warns on the way down. A load says nothing.

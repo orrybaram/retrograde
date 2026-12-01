@@ -69,6 +69,7 @@ func after_test() -> void:
 			(c[0] as Signal).disconnect(c[1])
 	_connections.clear()
 	get_tree().paused = false
+	RobotRadio.guide_awake = false
 	Freight.clear_all(get_tree())
 	DerelictShip.clear_all(get_tree())
 	Calendar.restore(Calendar.FIRST_DAY)
@@ -383,13 +384,15 @@ func _station() -> Node2D:
 	return station
 
 func test_a_new_game_announces_the_planets_then_places_the_ship_then_saves() -> void:
-	_station()
+	_home_port(_station())
 	var session := _session()
 	await session.run(session.new_game())
 	assert_array(_events).contains_exactly(
 		["cover", "planets_restored", "uncover", "live", "ship_respawned", "save"])
 
-func test_a_new_game_saves_a_fresh_game_adrift_beside_the_station() -> void:
+## The post-storm opening, as every new game opened before the prologue: the station
+## wrecked, the ship adrift beside it.
+func test_a_post_storm_new_game_saves_a_fresh_game_adrift_beside_the_station() -> void:
 	var station := _station()
 	_gs.stores = 40
 	_gs.death_count = 5
@@ -400,7 +403,7 @@ func test_a_new_game_saves_a_fresh_game_adrift_beside_the_station() -> void:
 	_rough_up()
 
 	var session := _session()
-	await session.run(session.new_game())
+	await session.run(session.new_game(Progress.Stage.POST_STORM))
 
 	# The ship: whole, adrift where a new game wakes, with the slow tumble, and flying
 	_assert_whole()
@@ -423,6 +426,107 @@ func test_a_new_game_saves_a_fresh_game_adrift_beside_the_station() -> void:
 		assert_array(Array(_gs.progress.list(kind))).is_empty()
 	assert_bool(cfg.get_value("sections", "core_started", false)).is_false()
 	assert_array(Array(cfg.get_value("gates", "identified", PackedStringArray()))).is_empty()
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.POST_STORM)
+	assert_str(cfg.get_value("progress", Progress.STAGE)[0]).is_equal("POST_STORM")
+	assert_bool(RobotRadio.guide_awake).is_false()
+
+# --- the prologue (#259) ---
+
+## SR-7's own port: a berth under the station, in the group the spawner looks for.
+func _home_port(station: Node2D) -> Node2D:
+	var port := _berth(station.global_position + Vector2(0, 200))
+	port.reparent(station)
+	port.add_to_group("space_ports")
+	return port
+
+## A new game opens on the prologue's first day: SR-7 whole and its core running (no cold
+## start, so UNIT-7 stays asleep), the ship docked at the station's port, nothing loose.
+func test_a_new_game_opens_on_day_one_of_the_prologue_docked_at_a_whole_sr7() -> void:
+	var station := _station()
+	var port := _home_port(station)
+	_berth(Vector2(9000, 0))  # another dock it must not pick
+	_gs.progress.mark(Progress.IDENTIFIED_GATES, "Veld")
+	RobotRadio.guide_awake = true
+	var woken := [0]
+	var on_line := func(_l, _c) -> void: woken[0] += 1
+	RobotRadio.line_started.connect(on_line)
+	_connections.append([RobotRadio.line_started, on_line])
+	var session := _session()
+	await session.run(session.new_game())
+
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_1)
+	assert_bool(_gs.progress.in_prologue()).is_true()
+	assert_bool(_gs.station_whole()).is_true()
+	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_true()
+	assert_bool(_gs.progress.holds(Progress.IDENTIFIED_GATES, "Veld")).is_false()
+	assert_bool(RobotRadio.guide_awake).is_false()
+	assert_int(woken[0]).is_equal(0)
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
+	assert_float(_ship.global_position.distance_to(port.global_position)).is_less(1.0)
+	assert_bool(get_tree().get_nodes_in_group("freight").is_empty()).is_true()
+	assert_bool(_gs.ship_log.entries.is_empty()).is_true()  # nothing critical to log
+	# The save holds it, and a continue keeps the robot asleep in a running SR-7
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
+	assert_str(cfg.get_value("progress", Progress.STAGE)[0]).is_equal("DAY_1")
+	assert_bool(cfg.get_value("sections", "core_started")).is_true()
+	_gs.progress = Progress.new(Progress.FileStore.new(SAVE_PATH))  # the continue reads the file
+	await session.run(session.resume(SAVE_PATH))
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_1)
+	assert_bool(_gs.station_whole()).is_true()
+	assert_bool(RobotRadio.guide_awake).is_false()
+
+## The dev panel's later days start the prologue on that day of the calendar.
+func test_a_new_game_at_a_later_prologue_day_is_on_that_day() -> void:
+	_home_port(_station())
+	var session := _session()
+	await session.run(session.new_game(Progress.Stage.DAY_3))
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
+	assert_int(Calendar.day).is_equal(3)
+	assert_bool(_gs.station_whole()).is_true()
+
+## A save from before the prologue has no stage: it continues POST_STORM, the game as it
+## was, with UNIT-7 awake if its core runs.
+func test_a_save_without_a_stage_resumes_post_storm() -> void:
+	_berth()
+	_gs.progress = Progress.new(Progress.FileStore.new(SAVE_PATH))  # as Main points it
+	_gs.progress.flag(Progress.CORE_STARTED)
+	_save_and_forget()
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
+	cfg.erase_section_key("progress", Progress.STAGE)
+	cfg.save(SAVE_PATH)
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.POST_STORM)
+	assert_bool(_gs.progress.in_prologue()).is_false()
+	assert_bool(RobotRadio.guide_awake).is_true()
+
+## A saved stage comes back as it was.
+func test_a_saved_stage_round_trips() -> void:
+	_berth()
+	_gs.progress = Progress.new(Progress.FileStore.new(SAVE_PATH))  # as Main points it
+	for stage in [Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.POST_STORM]:
+		_gs.progress.set_stage(stage)
+		_save_and_forget()
+		assert_int(_gs.progress.stage()).is_equal(Progress.Stage.POST_STORM)  # forgotten
+		var session := _session()
+		await session.run(session.resume(SAVE_PATH))
+		assert_int(_gs.progress.stage()).is_equal(stage)
+
+## The wreck takes the whole, running SR-7 back to the post-storm opening's: every piece
+## off, nothing found, the core dead.
+func test_wrecking_the_station_undoes_the_intact_one() -> void:
+	_gs.make_station_intact()
+	_gs.progress.mark(Progress.FOUND_SECTIONS, Sections.FUEL_TANK)
+	_gs.progress.mark(Progress.IDENTIFIED_GATES, "Veld")
+	_gs.wreck_station()
+	for id in GameState.station_pieces():
+		assert_bool(_gs.progress.holds(Progress.SEATED_SECTIONS, id)).is_false()
+	assert_int(_gs.progress.count(Progress.FOUND_SECTIONS)).is_equal(0)
+	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_false()
+	assert_int(_gs.sections_missing()).is_equal(GameState.MISSING_SECTIONS.size())
+	assert_bool(_gs.progress.holds(Progress.IDENTIFIED_GATES, "Veld")).is_true()  # the rest stays
 
 # --- resume ---
 
@@ -603,6 +707,9 @@ func test_a_new_game_starts_on_day_one() -> void:
 	var session := _session()
 	await session.run(session.new_game())
 	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
+	Calendar.restore(30)
+	await session.run(session.new_game(Progress.Stage.POST_STORM))
+	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
 
 func test_a_resume_with_freight_clamped_comes_back_in_flight_carrying_it() -> void:
 	_berth()  # a dock it must not go home to
@@ -631,7 +738,7 @@ func test_a_resume_with_freight_clamped_comes_back_in_flight_carrying_it() -> vo
 	assert_bool(rows[0]["clamped"]).is_true()
 	assert_str(rows[0]["label"]).is_equal("TEST LOAD")
 
-func test_a_resume_boots_only_on_a_powered_station_and_a_new_game_never_does() -> void:
+func test_a_resume_boots_only_on_a_powered_station_and_only_the_prologue_new_game_does() -> void:
 	_berth()
 	_station()
 	var screen := RecordingScreen.new(_events)
@@ -643,8 +750,12 @@ func test_a_resume_boots_only_on_a_powered_station_and_a_new_game_never_does() -
 	_save_and_forget()
 	await session.run(session.resume(SAVE_PATH))
 	assert_bool(screen.boots_asked).is_true()
-	await session.run(session.new_game())
+	await session.run(session.new_game(Progress.Stage.POST_STORM))
 	assert_bool(screen.boots_asked).is_false()
+	# The prologue's SR-7 is running: its new game boots
+	_home_port(_station())
+	await session.run(session.new_game())
+	assert_bool(screen.boots_asked).is_true()
 
 # --- the Ship's reset ---
 

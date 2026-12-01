@@ -150,6 +150,25 @@ func mark_station_whole() -> void:
 	for id in station_pieces():
 		progress.mark(Progress.SEATED_SECTIONS, id)
 
+## SR-7 as the prologue has it: every piece home and the core running, written straight
+## into the ledger. Nothing cold-starts it, so nothing wakes UNIT-7 (CoreHousing.cold_start
+## is what does). The station's nodes show it on the next refresh (planets_restored, or
+## SpaceStation.refresh_all).
+func make_station_intact() -> void:
+	mark_station_whole()
+	progress.flag(Progress.CORE_STARTED)
+
+## SR-7 as the storm leaves it, and as the game opened before the prologue: the three
+## Sections cut away (each Mount leaves its piece floating outside, Mount.ensure_section),
+## the right wing hanging off true and the core dead. The ledger's one way backwards with
+## the dev panel's: it takes back the seatings, the finds and the cold start. The station's
+## nodes show it on the next refresh (planets_restored, or SpaceStation.refresh_all).
+func wreck_station() -> void:
+	for id in station_pieces():
+		progress.unmark(Progress.SEATED_SECTIONS, id)
+		progress.unmark(Progress.FOUND_SECTIONS, id)
+	progress.unmark(Progress.CORE_STARTED, Progress.CORE_STARTED)
+
 ## The core does not listen until the station is whole (CoreHousing.listens), so a save
 ## that kept the cold start and lost the seated list - one written before a new game owned
 ## its save file from its first frame - comes back whole and lit, never lit with its

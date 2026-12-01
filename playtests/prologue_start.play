@@ -1,0 +1,25 @@
+# A new game opens on the prologue's first day (#259): SR-7 whole and lit - every Mount
+# seated, the wing true, the core running - the ship docked at its port, UNIT-7 asleep, and
+# nothing of the station floating loose. It survives a reload.
+# Run: PLAYTEST_PORT=7861 tools/play.sh --headless playtests/prologue_start.play
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait 1
+assert gs.progress.stage() == 0 "day one of the prologue"
+assert gs.station_whole() "every piece of SR-7 home"
+assert pt.mount("fuel_tank").seated and pt.mount("solar_array").seated and pt.mount("dorsal_arm").seated "all three Mounts seated"
+assert pt.nudge().seated "the wing true"
+assert pt.core().started "the core running"
+assert pt.node("station_power").powered "the station lit"
+assert pt.section("fuel_tank") == null and pt.section("solar_array") == null and pt.section("dorsal_arm") == null "no Section adrift"
+assert pt.state_name() == "LandedState" "docked"
+assert not get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 asleep"
+assert not pt.derelict().is_breach_armed() "nothing has heard the derelict"
+assert pt.engine_errors().is_empty() "no engine errors"
+reload
+wait 1
+assert gs.progress.stage() == 0 "still day one after a reload"
+assert pt.core().started and pt.nudge().seated "still whole and running"
+assert not get_tree().root.get_node("RobotRadio").guide_awake "still asleep"
+quit

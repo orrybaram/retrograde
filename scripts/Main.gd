@@ -41,6 +41,10 @@ var last_game_over_reason: String = ""
 ## darken every scenario's opening frames and push back its first key press.
 ## playtests/intro.play sets this to cover the sequence itself.
 var force_wake_sequence := false
+## The story's stage (Progress.Stage) New Game opens on: the prologue's first day. A
+## scenario about the post-storm opening (SR-7 wrecked, the ship adrift) sets POST_STORM
+## (3) before it presses Enter.
+var new_game_stage := Progress.Stage.DAY_1
 ## The manual diagnostic (BootLog) locks the controls, so scenarios run without it unless
 ## they ask: playtests/boot_log.play sets this.
 var force_boot_log := false
@@ -178,7 +182,7 @@ func _on_start_game() -> void:
 		if start_menu:
 			start_menu.visible = false
 		await intro_screen.play()
-	await start_game()
+	await start_game(new_game_stage)
 
 func _on_load_game() -> void:
 	await load_game()
@@ -311,18 +315,21 @@ func clear_screen_effects() -> void:
 	VoidZone.clear_now()
 	get_tree().call_group("screen_effects", "clear_now")
 
-## A new game, through the Session pipeline (Session.new_game). Main only wraps it: the
-## menu goes, and the ship's manual diagnostic (BootLog) locks the controls from the first
-## frame, through the wake, and hands them back once the clone is up.
-func start_game() -> void:
+## A new game, through the Session pipeline (Session.new_game), opening the story at
+## `stage` (the prologue's first day; the dev panel's warps pick another). Main only wraps
+## it: the menu goes, and the ship's manual diagnostic (BootLog) locks the controls from the
+## first frame, through the wake, and hands them back once the clone is up. `diagnose`
+## false skips the diagnostic (a dev warp).
+func start_game(stage := Progress.Stage.DAY_1, diagnose := true) -> void:
 	clear_screen_effects()
-	var diagnostic := force_boot_log or not Playtest.active
+	var diagnostic := diagnose and (force_boot_log or not Playtest.active)
+	get_tree().call_group("boot_log", "forget")
 	if diagnostic:
 		get_tree().call_group("boot_log", "prepare")
 	if start_menu:
 		start_menu.visible = false
 	var session := _session()
-	await session.run(session.new_game())
+	await session.run(session.new_game(stage))
 	# The ship checks its own controls, once, on a new game
 	if diagnostic:
 		get_tree().call_group("boot_log", "begin")

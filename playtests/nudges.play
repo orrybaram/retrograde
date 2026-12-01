@@ -4,6 +4,8 @@
 # lamps and points the tracker at the dock, and docking there clears it (DockArm, #225).
 # Run: PLAYTEST_PORT=7861 tools/play.sh --headless playtests/nudges.play
 
+# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+eval main.set("new_game_stage", 3)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")

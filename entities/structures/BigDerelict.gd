@@ -179,16 +179,19 @@ func on_dish_ping() -> void:
 	arm_breach()
 
 ## A load or a new game: the dish has already pinged if the core is running (a load skips
-## the wake, so no ping will come to set it). The breach is open exactly while it is heard.
+## the wake, so no ping will come to set it). Not in the prologue: SR-7 runs then, but
+## nothing has heard the derelict yet. The breach is open exactly while it is heard.
 func _restore_heard() -> void:
 	var gs := _game_state()
-	heard = gs != null and gs.progress.flagged(Progress.CORE_STARTED)
+	heard = gs != null and gs.progress.flagged(Progress.CORE_STARTED) and not gs.progress.in_prologue()
 	arm_breach(heard)
 
 ## The core started (however it did: the cold start, the dev panel, a scenario skipping
 ## the opening): the breach is open from then on, whether or not the ping got here yet.
+## The prologue's running core (GameState.make_station_intact) opens nothing.
 func _on_progress_marked(kind: String, _key: String) -> void:
-	if kind == Progress.CORE_STARTED:
+	var gs := _game_state()
+	if kind == Progress.CORE_STARTED and not (gs and gs.progress.in_prologue()):
 		arm_breach()
 
 # --- Boarding (the seam for the interior) --------------------------------------

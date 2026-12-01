@@ -75,9 +75,19 @@ const KINDS: Array[String] = [
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED,
 ]
 
+## Where the story stands. A new game opens on the prologue (DAY_1, a whole SR-7 and a
+## crew); the storm at the end of DAY_3 leaves the game POST_STORM, the restore loop. Not a
+## fact like the KINDS: it moves on (set_stage), and is kept in the Store under STAGE as
+## the stage's name. A ledger with none kept - a save from before the prologue, or a bare
+## ledger (tests, labs) - is POST_STORM, the game as it was before the prologue.
+enum Stage { DAY_1, DAY_2, DAY_3, POST_STORM }
+## The Store key the stage is kept under ([progress] prologue_stage in the save file).
+const STAGE := "prologue_stage"
+
 var _store: Store
 ## kind -> {key: true}, each in the order it was marked.
 var _facts := {}
+var _stage := Stage.POST_STORM
 
 
 ## An empty ledger, as a new game starts, writing through to `store` (memory if none).
@@ -87,7 +97,8 @@ func _init(store: Store = null) -> void:
 		_facts[kind] = {}
 
 
-## A new game's ledger: empty, writing to the same Store as this one.
+## A new game's ledger: empty, writing to the same Store as this one. Its stage is
+## POST_STORM until the new game sets it (Session.new_game).
 func fresh() -> Progress:
 	return Progress.new(_store)
 
@@ -99,7 +110,38 @@ func resumed() -> Progress:
 	for kind in KINDS:
 		for key in held.get(kind, PackedStringArray()):
 			ledger._facts[kind][key] = true
+	ledger._stage = stage_named(held.get(STAGE, PackedStringArray()))
 	return ledger
+
+
+## Where the story stands (Stage).
+func stage() -> Stage:
+	return _stage
+
+
+## Whether the story is still in its prologue: any stage before POST_STORM.
+func in_prologue() -> bool:
+	return _stage != Stage.POST_STORM
+
+
+## Moves the story to `to` and writes it through to the Store. A new game, the dev panel's
+## warps and (later) a rest or the storm set it. Announced (EventBus.prologue_stage_changed)
+## when it changes.
+func set_stage(to: Stage) -> void:
+	var changed := to != _stage
+	_stage = to
+	_store.write(STAGE, PackedStringArray([Stage.keys()[to]]))
+	if changed:
+		EventBus.prologue_stage_changed.emit(to)
+
+
+## The Stage a Store's `keys` name: POST_STORM when they name none (a save from before the
+## prologue).
+static func stage_named(keys: PackedStringArray) -> Stage:
+	if keys.is_empty():
+		return Stage.POST_STORM
+	var at := Stage.keys().find(keys[0])
+	return Stage.POST_STORM if at < 0 else at as Stage
 
 
 ## Marks `key` as holding for `kind` and writes the kind through to the Store. Returns
@@ -141,7 +183,8 @@ func flagged(kind: String) -> bool:
 
 
 ## Takes one fact back (`key` of `kind`) and writes the kind through. Returns whether it was
-## held. Like clear, only for the dev panel (resetting the derelict): play never calls it.
+## held. Only for the dev panel (resetting the derelict) and the storm wrecking SR-7
+## (GameState.wreck_station): nothing else in play calls it.
 func unmark(kind: String, key: String) -> bool:
 	var facts: Dictionary = _facts[kind]
 	if not facts.has(key):
@@ -234,6 +277,7 @@ class FileStore extends Store:
 		var held := {}
 		for kind in KINDS:
 			held[kind] = take(cfg, kind)
+		held[STAGE] = take(cfg, STAGE)
 		return held
 
 	func write(kind: String, keys: PackedStringArray) -> void:

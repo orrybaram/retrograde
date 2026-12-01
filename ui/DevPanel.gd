@@ -778,6 +778,11 @@ func _surface_pull_percent(planet: Planet) -> float:
 
 func _warp_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
+	for stage in STORY_WARPS:
+		rows.append(_action_row(
+			STORY_WARPS[stage][0], STORY_WARPS[stage][1],
+			func() -> void: _warp_to_stage(stage)
+		))
 	if _ship() == null:
 		return rows
 
@@ -830,6 +835,22 @@ func _warp_rows() -> Array[Dictionary]:
 		func() -> void: _warp(_warp_to_void)
 	))
 	return rows
+
+
+## The story's warps (Progress.Stage -> [label, note]): each starts a new game there.
+const STORY_WARPS := {
+	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SR-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % Names.GUIDE],
+	Progress.Stage.DAY_2: ["STORY: DAY 2", "A new game on the prologue's second day (calendar day 2): SR-7 whole and lit, the ship docked. Everything earned is lost."],
+	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SR-7 whole and lit, the ship docked. Everything earned is lost."],
+	Progress.Stage.POST_STORM: ["STORY: POST-STORM", "A new game after the storm, the restore loop: SR-7 wrecked and dark, the ship adrift beside it. Everything earned is lost."],
+}
+
+## A new game at `stage`, through Main (Main.start_game), without the manual diagnostic.
+func _warp_to_stage(stage: Progress.Stage) -> void:
+	close()
+	var main := get_tree().get_first_node_in_group("main")
+	if main and main.has_method("start_game"):
+		main.start_game(stage, false)
 
 
 ## Close first: the tree has to be running for the physics server to take the new

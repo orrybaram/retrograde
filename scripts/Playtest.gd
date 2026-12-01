@@ -950,13 +950,19 @@ func rel_speed(planet_name: String) -> float:
 	return (ship.linear_velocity - planet(planet_name).linear_velocity).length()
 
 ## Warp back to the home port and dock (as if the player had flown in).
-## Skip Act 1 for a scenario that is not about it: SR-7's core already running - so its
-## port open and the station lit - and the ship docked there, instantly,
-## the way new games started before they opened adrift. The Sections
-## stay wherever a new game leaves them.
+## Skip Act 1 for a scenario that is not about it: the story past the prologue (POST_STORM),
+## SR-7's core already running - so its port open and the station lit - and the ship docked
+## there, instantly, the way new games started before they opened adrift. The Sections
+## are out where the post-storm opening leaves them, the wing hanging (GameState.wreck_station),
+## whichever stage the new game opened on.
 func skip_opening() -> void:
 	get_tree().call_group("boot_log", "forget")
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if gs.progress.in_prologue():
+		gs.progress.set_stage(Progress.Stage.POST_STORM)
+		gs.wreck_station()
+		SpaceStation.refresh_all(get_tree())
+		gs.open_ship_log()
 	gs.progress.flag(Progress.CORE_STARTED)
 	for group in ["dock_arms", "core_housing", "station_power"]:
 		get_tree().call_group(group, "refresh")
