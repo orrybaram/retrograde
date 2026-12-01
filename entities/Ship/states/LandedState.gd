@@ -91,8 +91,8 @@ func enter() -> void:
 	_autosave()
 
 	# Automatically open SpacePort dialogue if docked to a SpacePort (but not on spawn),
-	# once the Deposit has played out. A closed port is met by nobody, but it is still a
-	# berth: the ship's own menu comes up, DEPART and REST.
+	# once the Deposit has played out. A closed port is met by nobody but the core's own
+	# console, which says what is wrong with the station.
 	if not instant and port_open:
 		if is_instance_valid(_deposit):
 			await _deposit.finished
@@ -100,15 +100,15 @@ func enter() -> void:
 			_open_spaceport_dialogue()
 	elif instant and port_open:
 		_show_dock_message()
-	elif _awaiting_reboot():
-		# SR-7 whole and its core cold: the dock's console is the only thing awake,
-		# and it is what docking was for.
+	elif _core_cold():
+		# SR-7's core cold, whole or still in pieces: the dock's console is the only thing
+		# awake. It lists what is missing, and once nothing is, it is what docking was for.
 		if instant:
 			_show_terminal_message()
 		else:
 			_open_core_terminal()
 	elif at_port:
-		# SR-7 dead, pieces still out: somewhere to sleep, and nothing else
+		# A dead port with no core behind it: somewhere to sleep, and nothing else
 		if instant:
 			_show_dock_message()
 		else:
@@ -158,7 +158,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _is_current() or not is_ship_valid() or Rest.is_resting() or _cinematic_playing():
 		return
 	if event.is_action_pressed(&"action") and not event.is_echo():
-		if _awaiting_reboot():
+		if _core_cold():
 			_toggle_core_terminal()
 		else:
 			_toggle_dialogue()
@@ -279,13 +279,13 @@ func _port_is_open() -> bool:
 	var port := locked_dockable as SpacePort
 	return port != null and port.is_open()
 
-## Docked at a port at all, open or not: every port is a berth (DEPART, REST).
+## Docked at a port at all, open or not: every port offers REST and DEPART.
 func _at_port() -> bool:
 	return locked_dockable != null and is_instance_valid(locked_dockable) \
 		and locked_dockable.is_in_group("space_ports")
 
 func _open_spaceport_dialogue() -> void:
-	# A closed port's dialogue is only the berth's rows (SpacePortDialogue)
+	# A closed port's dialogue is only REST and DEPART (SpacePortDialogue)
 	if not _at_port():
 		return
 
@@ -455,12 +455,13 @@ func _port_core() -> CoreHousing:
 		node = node.get_parent()
 	return null
 
-## Docked at a port nobody runs yet, on a station whose core is whole and waiting.
-func _awaiting_reboot() -> bool:
-	if _port_is_open() or not locked_dockable or not locked_dockable.is_in_group("space_ports"):
+## Docked at a port nobody runs yet, on a station whose core has not started: whole and
+## waiting, or still in pieces. Either way the dock's console is what answers.
+func _core_cold() -> bool:
+	if _port_is_open() or not _at_port():
 		return false
 	var core := _port_core()
-	return core != null and core.listens()
+	return core != null and not core.started and not core.is_starting()
 
 func _find_terminal() -> CoreTerminal:
 	if not _terminal or not is_instance_valid(_terminal):
@@ -478,7 +479,8 @@ func _open_core_terminal() -> void:
 	if not terminal.rest_requested.is_connected(_on_rest_requested):
 		terminal.rest_requested.connect(_on_rest_requested)
 	EventBus.action_message_changed.emit("")
-	terminal.open()
+	var gs := ship.get_tree().get_first_node_in_group("game_state") as GameState
+	terminal.open(CoreHousing.missing_pieces(gs))
 
 func _close_core_terminal() -> void:
 	var terminal := _terminal
@@ -506,7 +508,7 @@ func _show_terminal_message() -> void:
 	EventBus.action_message_changed.emit(EventBus.action_prompt("TERMINAL"))
 
 func _on_terminal_closed() -> void:
-	if _awaiting_reboot():
+	if _core_cold():
 		_show_terminal_message()
 
 ## The console asked for it: the core reboots, and the controls are taken away while the
@@ -559,9 +561,9 @@ func _end_cinematic() -> void:
 func _cinematic_playing() -> bool:
 	return _cinematic != null and is_instance_valid(_cinematic) and _cinematic.is_playing()
 
-## The prompt for the dock's menu: ENTER PORT at a port someone runs, BERTH at a dead one.
+## The prompt for the dock's menu: ENTER PORT at a port someone runs, DOCK at a dead one.
 func _show_dock_message() -> void:
-	EventBus.action_message_changed.emit(EventBus.action_prompt("ENTER PORT" if _port_is_open() else "BERTH"))
+	EventBus.action_message_changed.emit(EventBus.action_prompt("ENTER PORT" if _port_is_open() else "DOCK"))
 
 func _on_dialogue_closed() -> void:
 	_show_dock_message()
@@ -581,7 +583,7 @@ func _on_rest_requested() -> void:
 	await Rest.run(ship)
 	if not _is_current() or not is_ship_valid() or not is_instance_valid(locked_dockable):
 		return
-	if _awaiting_reboot():
+	if _core_cold():
 		_show_terminal_message()
 	elif _at_port():
 		_show_dock_message()

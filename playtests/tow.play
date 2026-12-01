@@ -16,7 +16,7 @@ wait 0.5
 # --- Out flying, a hold full of something, on the reserve -----------------------------
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.6
@@ -71,7 +71,7 @@ assert gs.stores > 40 "the kept hold paid out at SR-7"
 wait_until not get_tree().root.get_node("RobotRadio").queue.is_active() 20
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.6

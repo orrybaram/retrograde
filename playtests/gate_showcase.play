@@ -17,7 +17,7 @@ wait 1.6
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
 wait 0.6
-press down
+press up
 wait 0.4
 press enter
 wait_until pt.visible_ui().is_empty() 2
@@ -50,8 +50,8 @@ wait 1.2
 
 eval pt.caption("Module online  //  1 of 5  //  it never goes back off")
 wait 3.0
-# TRANSIT sits above DEPART once the Module is online
-press down
+# TRANSIT sits at the top once the Module is online; DEPART is last
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 

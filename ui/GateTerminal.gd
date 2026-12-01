@@ -5,7 +5,8 @@ class_name GateTerminal
 ## No robot, no shopfront: the Titan's hardware talking to itself, and one row asking
 ## for the Stores to bring this planet's Module online.
 ##
-## REST, the last row, ends the day with the ship asleep in the berth (Rest).
+## REST ends the day with the ship asleep in the berth (Rest); DEPART is always the last
+## row, set apart.
 ##
 ## UP/DOWN select, ENTER confirms, ESC leaves. Powering runs a short boot log the
 ## launch key skips, and then the hub comes back showing the Module online. Once it is,
@@ -25,6 +26,8 @@ signal transit_requested(destination: Gate)
 signal rest_requested
 
 const WINDOW_SIZE := Vector2(560, 300)
+## The gap above DEPART.
+const DEPART_GAP := 12.0
 const TEXT_SIZE := TerminalWindow.TEXT_SIZE
 const SMALL_SIZE := TerminalWindow.SMALL_SIZE
 const ROW_HEIGHT := 26.0
@@ -193,9 +196,9 @@ func _refresh_hub() -> void:
 			"right": "%d ST" % (gate.power_cost if gate else 0),
 			"right_color": Colors.PRIMARY if affordable else Colors.DANGER,
 		})
-	_menu_items.append({"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK"})
-	# Last, so the cursor's first step down is still the door
 	_menu_items.append({"enabled": true, "action": _on_rest_pressed, "label": "REST", "right": "END DAY"})
+	# Always last, and set apart: the way out
+	_menu_items.append({"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK", "separator_before": true})
 	_selected_index = clampi(_selected_index, 0, _menu_items.size() - 1)
 	_refresh_rows()
 
@@ -287,6 +290,8 @@ func _refresh_rows() -> void:
 	_clear(_rows)
 	_right_labels.clear()
 	for i in _menu_items.size():
+		if _menu_items[i].get("separator_before", false):
+			_rows.add_child(TerminalWindow.gap(DEPART_GAP))
 		_rows.add_child(_make_row(_menu_items[i], i == _selected_index))
 
 # --- Input -------------------------------------------------------------------

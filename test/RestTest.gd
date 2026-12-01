@@ -208,14 +208,14 @@ func test_rest_at_a_port_ends_the_day_once_and_keeps_the_ship_in_its_berth() -> 
 	assert_array(_days).contains_exactly([Calendar.FIRST_DAY + 1])
 
 
-## A new game's SR-7 is dead and in pieces, and its dock is still a berth: the first days of
-## the game have somewhere to end.
+## A new game's SR-7 is dead and in pieces, and its dock still has REST on the core's
+## console: the first days of the game have somewhere to end.
 func test_rest_at_a_dead_sr7_ends_the_day() -> void:
 	var port := _port(_station(true))
 	assert_bool(port.is_open()).is_false()
 	var ship := await _docked_at(port)
 	var state := ship.state_machine.current_state as LandedState
-	assert_bool(state._awaiting_reboot()).override_failure_message("no console: the core is not whole").is_false()
+	assert_bool(state._core_cold()).override_failure_message("the core's console answers a dead SR-7").is_true()
 	await _assert_rides(ship, port.get_dock_position, "LandedState", func() -> void: await state._on_rest_requested())
 	assert_array(_days).contains_exactly([Calendar.FIRST_DAY + 1])
 
@@ -270,44 +270,89 @@ func _take_row(items: Array, label: String) -> void:
 	fail("no %s row" % label)
 
 
-func test_the_gate_terminal_offers_rest_last() -> void:
+## DEPART is always the last row, set apart, with REST just above it.
+func _assert_rest_then_depart(items: Array) -> void:
+	var labels := _labels(items)
+	assert_str(labels.back()).is_equal("DEPART")
+	assert_str(labels[labels.size() - 2]).is_equal("REST")
+	assert_bool(items.back().get("separator_before", false)).is_true()
+
+
+func test_the_gate_terminal_offers_rest_then_depart() -> void:
 	var terminal := auto_free(GateTerminal.new()) as GateTerminal
 	add_child(terminal)
 	terminal.open(_gate())
-	assert_str(_labels(terminal._menu_items).back()).is_equal("REST")
+	_assert_rest_then_depart(terminal._menu_items)
 	var asked := [0]
 	terminal.rest_requested.connect(func() -> void: asked[0] += 1)
 	_take_row(terminal._menu_items, "REST")
 	assert_int(asked[0]).is_equal(1)
 
 
-func test_the_port_dialogue_offers_rest_last() -> void:
+func test_the_port_dialogue_offers_rest_then_depart() -> void:
 	var dialogue := auto_free(load("res://ui/SpacePortDialogue.tscn").instantiate()) as SpacePortDialogue
 	add_child(dialogue)
 	dialogue.open_dialogue(_port(_station()))
-	assert_str(_labels(dialogue._menu_items).back()).is_equal("REST")
+	_assert_rest_then_depart(dialogue._menu_items)
 	var asked := [0]
 	dialogue.rest_requested.connect(func() -> void: asked[0] += 1)
 	_take_row(dialogue._menu_items, "REST")
 	assert_int(asked[0]).is_equal(1)
 
 
-## Nobody runs a dead port: the dialogue is the ship's berth, DEPART and REST and nothing
-## of the port's.
-func test_a_dead_port_offers_only_depart_and_rest() -> void:
+## Nobody runs a dead port: REST and DEPART and nothing of the port's, and nothing on
+## screen calls it a berth.
+func test_a_dead_port_offers_only_rest_and_depart() -> void:
 	var dialogue := auto_free(load("res://ui/SpacePortDialogue.tscn").instantiate()) as SpacePortDialogue
 	add_child(dialogue)
 	dialogue.open_dialogue(_port(_station(true)))
-	assert_array(_labels(dialogue._menu_items)).contains_exactly(["DEPART", "REST"])
-	assert_str(dialogue._frame.title()).is_equal(SpacePortDialogue.TITLE_BERTH)
+	assert_array(_labels(dialogue._menu_items)).contains_exactly(["REST", "DEPART"])
+	assert_str(dialogue._frame.title().to_upper().replace(" ", "")).not_contains("BERTH")
 
 
-func test_the_core_console_offers_rest_last() -> void:
+func test_the_core_console_offers_rest_then_depart() -> void:
 	var terminal := auto_free(CoreTerminal.new()) as CoreTerminal
 	add_child(terminal)
 	terminal.open()
-	assert_str(_labels(terminal._menu_items).back()).is_equal("REST")
+	_assert_rest_then_depart(terminal._menu_items)
 	var asked := [0]
 	terminal.rest_requested.connect(func() -> void: asked[0] += 1)
 	_take_row(terminal._menu_items, "REST")
 	assert_int(asked[0]).is_equal(1)
+
+
+## SR-7 still in pieces: REBOOT CORE is on the console but grayed out, the cursor starts
+## past it and never lands on it, and the readout names what is missing.
+func test_the_core_console_grays_out_reboot_with_pieces_missing() -> void:
+	var terminal := auto_free(CoreTerminal.new()) as CoreTerminal
+	add_child(terminal)
+	terminal.open(PackedStringArray(["FUEL TANK", "RIGHT WING"]))
+	var reboot: Dictionary = terminal._menu_items[0]
+	assert_str(reboot["label"]).is_equal("REBOOT CORE")
+	assert_bool(reboot["enabled"]).is_false()
+	assert_str(terminal.selected_label()).is_equal("REST")
+	for i in 4:
+		terminal._move_selection(-1)
+		assert_str(terminal.selected_label()).is_not_equal("REBOOT CORE")
+	var asked := [0]
+	terminal.reboot_requested.connect(func() -> void: asked[0] += 1)
+	terminal._selected_index = 0
+	terminal._activate_selection()
+	assert_int(asked[0]).is_equal(0)
+	var text := "\n".join(CoreTerminal.readout(PackedStringArray(["FUEL TANK", "RIGHT WING"])).map(
+		func(line: Dictionary) -> String: return line["text"]))
+	assert_str(text).contains("FUEL TANK ......... MISSING")
+	assert_str(text).contains("RIGHT WING ........ MISSING")
+	assert_str(text).contains("HULL SECTIONS ..... OPEN")
+
+
+## Whole, the readout is the standby report and REBOOT CORE is the first row, selected.
+func test_the_core_console_offers_reboot_when_whole() -> void:
+	var terminal := auto_free(CoreTerminal.new()) as CoreTerminal
+	add_child(terminal)
+	terminal.open()
+	assert_str(terminal.selected_label()).is_equal("REBOOT CORE")
+	assert_bool(terminal._menu_items[0]["enabled"]).is_true()
+	var lines := CoreTerminal.readout(PackedStringArray()).map(
+		func(line: Dictionary) -> String: return line["text"])
+	assert_array(lines).contains_exactly(CoreTerminal.STATUS_LINES)

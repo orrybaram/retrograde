@@ -19,7 +19,7 @@ wait_until pt.state_name() == "LandedState" 5
 assert pt.node("hud").current_cargo_label.visible "past the opening there is a hold, and the HUD reads it"
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.5

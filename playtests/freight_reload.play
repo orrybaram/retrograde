@@ -50,7 +50,7 @@ assert pt.test_freight().size() == 2 "repeated reloads never duplicate or lose a
 # --- Saved carrying: back in flight with the load clamped ---
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4

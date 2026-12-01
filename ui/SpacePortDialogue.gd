@@ -4,11 +4,12 @@ class_name SpacePortDialogue
 ## Space Port hub menu: the dock's terminal, the same centered window as SR-7's cold-core
 ## console (CoreTerminal), listing what the dock offers. There is no store. At SR-7, whose
 ## Cradle is where Components wait, the hub offers SHIP (with a count of what is waiting,
-## and none when nothing is) above DEPART, and REST below it ends the day (Rest). SHIP
-## grows the window into ShipPage, where Components are fitted and taken off; BACK returns
-## to the hub. Elsewhere the rows are DEPART and REST, and so they are at a port nobody
-## runs (SR-7 before its core starts, SpacePort.is_open): the ship's own berth menu,
-## titled BERTH, with nobody on the other end.
+## and none when nothing is), then REST, which ends the day (Rest), then DEPART: always
+## the last row, set apart. SHIP grows the window into ShipPage, where Components are
+## fitted and taken off; BACK returns to the hub. Elsewhere the rows are REST and DEPART.
+## A port nobody runs (SR-7 before its core starts, SpacePort.is_open) is met by the
+## core's console instead (CoreTerminal, LandedState); this dialogue only ever shows it
+## REST and DEPART.
 
 var ship: Ship = null
 var spaceport: SpacePort = null
@@ -19,9 +20,9 @@ var _menu_items: Array[Dictionary] = []
 ## "hub" or "ship": which page is up.
 var _page := "hub"
 
-## The window's title at a port someone runs, and at a dead one.
 const TITLE := "/ S P A C E   P O R T /"
-const TITLE_BERTH := "/ B E R T H /"
+## The gap above DEPART.
+const DEPART_GAP := CoreTerminal.DEPART_GAP
 
 ## The hub's window matches the cold-core console's (CoreTerminal); SHIP grows it to fit
 ## the hull's drawing and STATUS above its rows.
@@ -130,7 +131,6 @@ func _activate_selection() -> void:
 
 func open_dialogue(target_spaceport: SpacePort) -> void:
 	spaceport = target_spaceport
-	_frame.set_title(TITLE if _is_open() else TITLE_BERTH)
 	_show_page("hub")
 	visible = true
 	_frame.animate_in()
@@ -194,16 +194,17 @@ func _hub_rows() -> void:
 		})
 	_menu_items.append({
 		"enabled": true,
-		"action": close_dialogue,
-		"label": "DEPART",
-		"right": "UNDOCK",
-	})
-	# Last, so the cursor's first step down is still the door
-	_menu_items.append({
-		"enabled": true,
 		"action": rest_requested.emit,
 		"label": "REST",
 		"right": "END DAY",
+	})
+	# Always last, and set apart: the way out
+	_menu_items.append({
+		"enabled": true,
+		"action": close_dialogue,
+		"label": "DEPART",
+		"right": "UNDOCK",
+		"separator_before": true,
 	})
 
 ## FIT for each Component waiting, STOW for each one on the hull, BACK.
@@ -287,14 +288,8 @@ func _update_menu_display() -> void:
 	for i in range(_menu_items.size()):
 		var item: Dictionary = _menu_items[i]
 		if item.get("separator_before", false):
-			container.add_child(_make_separator())
+			container.add_child(TerminalWindow.gap(DEPART_GAP))
 		container.add_child(TerminalWindow.menu_row(
 			item["label"], item.get("right", ""), i == _selected_index and item["enabled"],
 			ROW_HEIGHT, RIGHT_WIDTH))
 	_preview_selection()
-
-func _make_separator() -> Control:
-	var sep = Control.new()
-	sep.custom_minimum_size = Vector2(0, 8)
-	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return sep

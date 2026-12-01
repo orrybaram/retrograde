@@ -28,7 +28,7 @@ assert gs.cell.left == pt.recall("left") "docked, the shift holds"
 # --- In flight, it drains -------------------------------------------------------------
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
@@ -77,10 +77,10 @@ eval pt.remember("day", get_node("/root/Calendar").day)
 eval pt.remember("left", gs.cell.left)
 wait 1.0
 assert gs.cell.left == pt.recall("left") "docked, an empty shift stays empty"
-# Docking opens the port's menu by itself; REST is its last row
+# Docking opens the port's menu by itself; REST is one down from SHIP
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
-assert pt.node("spaceport_dialogue")._menu_items.back()["label"] == "REST" "REST is on the menu"
-press up
+assert pt.node("spaceport_dialogue")._menu_items[1]["label"] == "REST" "REST is on the menu"
+press down
 press enter
 wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8

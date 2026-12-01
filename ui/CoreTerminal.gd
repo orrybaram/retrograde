@@ -6,6 +6,10 @@ class_name CoreTerminal
 ## station's own maintenance console, on the core's standby battery, reporting what it can
 ## see and offering the one thing it can do.
 ##
+## Until every piece of SR-7 is home the readout lists what is missing and REBOOT CORE is
+## there but grayed out: the cursor passes over it. REST sits below it, and DEPART is
+## always the last row, set apart.
+##
 ## UP/DOWN select, ENTER confirms, ESC leaves. REBOOT CORE types a short log the launch key
 ## skips, then closes and asks for the reboot (`reboot_requested`); LandedState hands that
 ## to the core (CoreHousing.reboot) and the wake plays out on the station itself.
@@ -19,6 +23,10 @@ signal reboot_requested
 signal rest_requested
 
 const WINDOW_SIZE := Vector2(560, 300)
+## Each readout line past STATUS_LINES' four grows the window by this much.
+const LINE_HEIGHT := 18.0
+## The gap above DEPART.
+const DEPART_GAP := 12.0
 const TEXT_SIZE := TerminalWindow.TEXT_SIZE
 const SMALL_SIZE := TerminalWindow.SMALL_SIZE
 const ROW_HEIGHT := 26.0
@@ -29,14 +37,17 @@ const LOG_CHARS_PER_SEC := 27.0
 const LOG_LINE_GAP := 0.32
 const LOG_HOLD := 0.6
 
-## What the console can see before anything is asked of it. Every line is true of a
-## station that has just had its last piece put back.
+## What the console can see before anything is asked of it, on a station that has just
+## had its last piece put back. One still out puts HULL SECTIONS at OPEN and a MISSING line
+## under it for each piece (`readout`).
 const STATUS_LINES: Array[String] = [
 	"AUX BATTERY ....... STANDBY",
 	"HULL SECTIONS ..... SEATED",
 	"DOCK ARM .......... LOCKED OUT",
 	"CORE .............. COLD",
 ]
+## The width the readout's names are dotted out to.
+const NAME_WIDTH := 19
 
 ## What the core says to itself as it comes back: the placard's two operations, done for
 ## the player. The last line is the one the whole of Act 1 was for.
@@ -47,6 +58,8 @@ const REBOOT_LINES: Array[String] = [
 ]
 
 var _menu_items: Array[Dictionary] = []
+## The pieces of SR-7 still out when the console was opened (CoreHousing.missing_pieces).
+var _missing := PackedStringArray()
 var _selected_index := 0
 var _running := false
 var _skip := false
@@ -80,8 +93,6 @@ func _build_ui() -> void:
 
 	_readout = VBoxContainer.new()
 	_readout.add_theme_constant_override("separation", 2)
-	for line in STATUS_LINES:
-		_readout.add_child(TerminalWindow.label(line, SMALL_SIZE, Colors.PRIMARY_DIM))
 	col.add_child(_readout)
 
 	_rows = VBoxContainer.new()
@@ -95,29 +106,77 @@ func _build_ui() -> void:
 
 	col.add_child(TerminalWindow.filler())
 
-## One selectable row: `> LABEL            right`.
+## One selectable row: `> LABEL            right`, dim when it can't be taken.
 func _make_row(item: Dictionary, selected: bool) -> Control:
-	return TerminalWindow.menu_row(item["label"], item["right"], selected, ROW_HEIGHT, RIGHT_WIDTH)
+	var enabled: bool = item["enabled"]
+	return TerminalWindow.menu_row(item["label"], item["right"], selected and enabled,
+		ROW_HEIGHT, RIGHT_WIDTH, enabled)
+
+## The readout for a station with `missing` pieces still out: each line's text and whether
+## it is a fault. Whole, it is STATUS_LINES and nothing is.
+static func readout(missing: PackedStringArray) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for line in STATUS_LINES:
+		out.append({"text": line, "fault": false})
+	if missing.is_empty():
+		return out
+	out[1] = {"text": status_line("HULL SECTIONS", "OPEN"), "fault": true}
+	var at := 2
+	for piece in missing:
+		out.insert(at, {"text": status_line(piece, "MISSING"), "fault": true})
+		at += 1
+	return out
+
+## `NAME ........ VALUE`, the name dotted out to NAME_WIDTH.
+static func status_line(what: String, value: String) -> String:
+	var dots := maxi(3, NAME_WIDTH - what.length() - 1)
+	return "%s %s %s" % [what, ".".repeat(dots), value]
 
 # --- Open / close ------------------------------------------------------------
 
-func open() -> void:
+## Open on a station with `missing` pieces still out (CoreHousing.missing_pieces): the
+## readout lists them and REBOOT CORE can't be taken until there are none.
+func open(missing := PackedStringArray()) -> void:
 	_running = false
 	_skip = false
+	_missing = missing
 	_clear(_log)
 	_log.visible = false
+	_fill_readout()
 	_show_menu(true)
+	var whole := missing.is_empty()
 	_menu_items = [
-		{"action": _on_reboot_pressed, "label": "REBOOT CORE", "right": ""},
-		{"action": close, "label": "DEPART", "right": "UNDOCK"},
-		# Last, so the cursor's first step down is still the door
-		{"action": rest_requested.emit, "label": "REST", "right": "END DAY"},
+		{"enabled": whole, "action": _on_reboot_pressed, "label": "REBOOT CORE",
+			"right": "" if whole else "HULL OPEN"},
+		{"enabled": true, "action": rest_requested.emit, "label": "REST", "right": "END DAY"},
+		# Always last, and set apart: the way out
+		{"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK", "separator_before": true},
 	]
-	_selected_index = 0
+	_selected_index = _first_enabled()
 	_refresh_rows()
+	var lines := _readout.get_child_count()
+	_frame.resize(WINDOW_SIZE + Vector2(0, DEPART_GAP + LINE_HEIGHT * maxi(0, lines - STATUS_LINES.size())))
 	_frame.set_hint(Controls.menu_hint("CONFIRM", "LEAVE"))
 	visible = true
 	_frame.animate_in()
+
+func _fill_readout() -> void:
+	_clear(_readout)
+	for line in readout(_missing):
+		_readout.add_child(TerminalWindow.label(line["text"], SMALL_SIZE,
+			Colors.DANGER if line["fault"] else Colors.PRIMARY_DIM))
+
+func _first_enabled() -> int:
+	for i in _menu_items.size():
+		if _menu_items[i]["enabled"]:
+			return i
+	return 0
+
+## The label of the row under the cursor ("" with none).
+func selected_label() -> String:
+	if _selected_index < 0 or _selected_index >= _menu_items.size():
+		return ""
+	return _menu_items[_selected_index]["label"]
 
 ## True while the reboot log is typing itself out; the terminal takes no other input.
 func is_running() -> bool:
@@ -138,6 +197,8 @@ func _show_menu(shown: bool) -> void:
 func _refresh_rows() -> void:
 	_clear(_rows)
 	for i in _menu_items.size():
+		if _menu_items[i].get("separator_before", false):
+			_rows.add_child(TerminalWindow.gap(DEPART_GAP))
 		_rows.add_child(_make_row(_menu_items[i], i == _selected_index))
 
 # --- Input -------------------------------------------------------------------
@@ -169,18 +230,25 @@ func _input(event: InputEvent) -> void:
 			close()
 			get_viewport().set_input_as_handled()
 
+## Step the cursor, passing over rows that can't be taken.
 func _move_selection(direction: int) -> void:
 	var n := _menu_items.size()
 	if n == 0:
 		return
-	_selected_index = (_selected_index + direction + n) % n
+	var i := _selected_index
+	for _step in n:
+		i = (i + direction + n) % n
+		if _menu_items[i]["enabled"]:
+			_selected_index = i
+			break
 	_refresh_rows()
 
 func _activate_selection() -> void:
 	if _selected_index < 0 or _selected_index >= _menu_items.size():
 		return
-	var action: Callable = _menu_items[_selected_index]["action"]
-	if action.is_valid():
+	var item := _menu_items[_selected_index]
+	var action: Callable = item["action"]
+	if item["enabled"] and action.is_valid():
 		action.call()
 
 # --- Reboot ------------------------------------------------------------------

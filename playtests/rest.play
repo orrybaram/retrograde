@@ -18,10 +18,11 @@ eval pt.remember("port_at", pt.node("space_ports").get_dock_position())
 eval pt.remember("port_offset", ship.global_position - pt.node("space_ports").get_dock_position())
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-assert pt.node("spaceport_dialogue")._menu_items.back()["label"] == "REST" "REST is the dock menu's last row"
+assert pt.node("spaceport_dialogue")._menu_items.back()["label"] == "DEPART" "DEPART is the dock menu's last row"
+assert pt.node("spaceport_dialogue")._menu_items[-2]["label"] == "REST" "REST just above it"
 screenshot rest_1_port_menu
-# REST is last: one step up from the top wraps round to it
-press up
+# REST is one step down from SHIP
+press down
 press enter
 wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
 wait 0.6
@@ -46,7 +47,7 @@ wait_until pt.state_name() == "LandedState" 5
 # --- REST in Veld's Gate ---------------------------------------------------------------
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press down
+press up
 press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
@@ -64,9 +65,10 @@ wait 0.6
 eval pt.remember("day", get_node("/root/Calendar").day)
 eval pt.remember("gate_at", pt.gate("Veld").get_dock_position())
 eval pt.remember("gate_offset", ship.global_position - pt.gate("Veld").get_dock_position())
-assert pt.node("gate_terminal")._menu_items.back()["label"] == "REST" "REST is the Gate terminal's last row"
+assert pt.node("gate_terminal")._menu_items.back()["label"] == "DEPART" "DEPART is the Gate terminal's last row"
+assert pt.node("gate_terminal")._menu_items[-2]["label"] == "REST" "REST just above it"
 screenshot rest_4_gate_terminal
-press up
+press down
 press enter
 wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
 wait 0.6
