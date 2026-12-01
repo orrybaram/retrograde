@@ -953,10 +953,8 @@ func rel_speed(planet_name: String) -> float:
 ## Skip Act 1 for a scenario that is not about it: SR-7's core already running - so its
 ## port open and the station lit - and the ship docked there, instantly,
 ## the way new games started before they opened adrift. The Sections
-## stay wherever a new game leaves them. The Cargo Bay is fitted from the Cradle, as a
-## player who had brought it home would have, so the ship has its hold; `fit_cargo_bay`
-## false leaves it buried on Veld and the ship with no hold.
-func skip_opening(fit_cargo_bay := true) -> void:
+## stay wherever a new game leaves them.
+func skip_opening() -> void:
 	get_tree().call_group("boot_log", "forget")
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	gs.progress.flag(Progress.CORE_STARTED)
@@ -967,16 +965,7 @@ func skip_opening(fit_cargo_bay := true) -> void:
 			if child is WakeDrift:
 				child.queue_free()
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
-	# A new game starts with a dry tank and no hold; scenarios past the opening start with
-	# a full tank and the Cargo Bay fitted, and no copy of it left on Veld
-	if fit_cargo_bay:
-		# Skipped past, so already said: a scenario that woke UNIT-7 first doesn't hear it
-		RobotRadio.mark_seen(RobotRadio.MSG_CARGO_BAY_FITTED.id)
-		gs.cradled = PackedStringArray([Components.CARGO_BAY])
-		cradle().fit()
-		var wreck := hauler()
-		if wreck:
-			wreck.ensure_cargo_bay()
+	# A new game starts with a dry tank; scenarios past the opening start with a full one
 	ship.drive.fuel = ship.drive.max_fuel
 	var port := node("space_ports") as Node2D
 	warp_to(port.get_dock_position())
@@ -1142,7 +1131,7 @@ func section(id: String) -> Freight:
 func mount(id: String) -> Mount:
 	return Mount.for_section(get_tree(), id)
 
-## Component `id`'s Freight, wherever it is (Components.CARGO_BAY is "cargo_bay").
+## Component `id`'s Freight, wherever it is.
 func component(id: String) -> Freight:
 	for f in freight():
 		if f.component == id:
@@ -1153,7 +1142,7 @@ func component(id: String) -> Freight:
 func component_count(id: String) -> int:
 	return freight().filter(func(f): return f.component == id).size()
 
-## The crashed hauler on Veld the Cargo Bay is buried in.
+## The crashed hauler on Veld.
 func hauler() -> HaulerWreck:
 	return HaulerWreck.find(get_tree())
 
@@ -1285,7 +1274,7 @@ func goal() -> String:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs == null:
 		return ""
-	return Objectives.current(gs.progress, gs.cradled, gs.stores,
+	return Objectives.current(gs.progress, gs.stores,
 			Objectives.next_gate(get_tree().get_nodes_in_group("gates")))["text"]
 
 ## How many answers (SonarEcho) are on `f` right now, and how many of those are broken.

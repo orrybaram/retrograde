@@ -113,12 +113,6 @@ const FUEL_HALF = ORANGE                                      # (25-50%)
 const FUEL_THREE_QUARTERS = Color(0.859, 0.608, 0.333, 1.0)   # (50-75%)
 const FUEL_FULL = MUSTARD                                     # (75-100%)
 
-# Cargo bar colors (fill level thresholds)
-const CARGO_EMPTY = SAGE          # (0-50%)
-const CARGO_HALF = MUSTARD        # (50-75%)
-const CARGO_THREE_QUARTERS = ORANGE  # (75-90%)
-const CARGO_FULL = RUST_RED       # (90-100%)
-
 
 ## Hex string for BBCode, e.g. "[color=#%s]" % Colors.hex(Colors.PRIMARY)
 static func hex(c: Color) -> String:

@@ -11,7 +11,6 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
-eval get_tree().root.get_node("RobotRadio").mark_seen("first_cargo_full")
 
 # --- New game: adrift beside the station, no dock, three cut gaps, a hanging wing ---
 eval pt.remember("station", pt.mount("fuel_tank").get_parent())

@@ -166,11 +166,12 @@ func titan_influence() -> int:
 ## The Components on the ship now: every one ever fitted, less any taken off again. The
 ## ledger only gains (FITTED_COMPONENTS is "has been fitted"), so taking one off puts it
 ## back in `cradled` instead of unmarking it; each Component is one of a kind, so one
-## waiting in the Cradle is not on the ship. The save format is unchanged.
+## waiting in the Cradle is not on the ship. The save format is unchanged. One the game no
+## longer has (an old save's Cargo Bay) is not on the ship either.
 func fitted() -> PackedStringArray:
 	var on := PackedStringArray()
 	for id in progress.list(Progress.FITTED_COMPONENTS):
-		if not id in cradled:
+		if Components.exists(id) and not id in cradled:
 			on.append(id)
 	return on
 

@@ -238,15 +238,19 @@ static func save_delivery(stores: int, tree: SceneTree, path: String = "") -> vo
 	cfg.save(file)
 
 ## The Components waiting in SR-7's Cradle, oldest first. A save from before the Cradle has
-## none; one from when it held a single Component (a String) has that one.
+## none; one from when it held a single Component (a String) has that one. One the game no
+## longer has (an old save's Cargo Bay) is left out.
 static func load_cradled(path: String = "") -> PackedStringArray:
 	var cfg := ConfigFile.new()
 	if cfg.load(path if path != "" else Playtest.save_path()) != OK:
 		return PackedStringArray()
 	var v: Variant = cfg.get_value(SECTION_SECTION, SECTION_CRADLE_KEY, PackedStringArray())
-	if v is String:
-		return PackedStringArray([v]) if v != "" else PackedStringArray()
-	return PackedStringArray(v)
+	var ids := PackedStringArray([v]) if v is String else PackedStringArray(v)
+	var known := PackedStringArray()
+	for id in ids:
+		if Components.exists(id):
+			known.append(id)
+	return known
 
 ## Helper function to get a unique key for a planet
 ## Uses planet name, and for moons includes parent name

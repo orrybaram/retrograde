@@ -10,7 +10,6 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 # Tutorial transmissions pause the game; this scenario isn't about them
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
-eval get_tree().root.get_node("RobotRadio").mark_seen("first_cargo_full")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 # A new game opens adrift outside SR-7. This scenario is not about
 # the opening: skip it, and start docked at a running station.
@@ -32,8 +31,6 @@ assert pt.visible_ui().has("DevPanel") "the panel is on screen"
 screenshot 01_ship
 
 # --- SHIP: Stores, the no-damage flag ---------------------------------------
-# past CARGO BAY (a toggle: left alone here)
-press down
 press down
 press enter
 assert gs.stores >= 25000 "ENTER on STORES adds the jump"

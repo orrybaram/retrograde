@@ -15,7 +15,7 @@ expression = &"worried"
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
-text = "But if she's still in one piece down there, their Cargo Bay might still be aboard."
+text = "If you're ever down by {planet}, s-s-somebody should look in on her. Just to be sure."
 expression = &"neutral"
 
 [resource]

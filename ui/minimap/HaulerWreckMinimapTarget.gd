@@ -4,8 +4,7 @@ class_name HaulerWreckMinimapTarget
 ## MinimapTarget for the hauler down on Veld (HaulerWreck): nothing on the scope until the big
 ## derelict's computer has been read and its NAV LOG names the wreck (HaulerWreck.heard), then
 ## a ping on the scope in range, and a `? ? ?` search area on the chart from further off. Off
-## the scope once the ship has flown close enough to name it; on the chart until its Cargo
-## Bay has been pulled free.
+## the scope once the ship has flown close enough to name it; on the chart from then on.
 
 var wreck: HaulerWreck
 
@@ -34,12 +33,9 @@ func search_key() -> String:
 func chart_label() -> String:
 	return HaulerWreck.NAME if _alive() and wreck.is_identified() else super()
 
-## Located, it stays on the chart until its Cargo Bay has been torn out of the ground.
+## Located, it stays on the chart: nothing is ever taken from it.
 func in_play() -> bool:
-	if not _alive() or not wreck.heard:
-		return false
-	var bay := wreck.find_piece()
-	return bay != null and bay.is_buried()
+	return _alive() and wreck.heard
 
 
 func _alive() -> bool:

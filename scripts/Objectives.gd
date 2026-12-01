@@ -13,11 +13,9 @@ class_name Objectives
 ##   FIND WHAT ANSWERS THE DISH  PAST ROOK - the big derelict is boarded
 ##   READ THE DERELICT'S COMPUTER      - its computer is read (Progress.READ_COMPUTERS)
 ##   FIND THE HAULER  VELD             - the hauler is identified
-##     (the three rungs above are skipped once the hauler is identified or the Cargo Bay is
-##     home, however it got there: flying near the hauler names it, read or not, and an old
-##     save from before the derelict must not be sent back to it)
-##   BRING THE CARGO BAY HOME  ...     - it is in the Cradle, or fitted
-##   FIT THE CARGO BAY  ...            - it is fitted
+##     (the three rungs above are skipped once the hauler is identified, however it got
+##     there: flying near the hauler names it, read or not. An old save that brought the
+##     Cargo Bay home before there was a derelict skips them too: it must not be sent back)
 ##   POWER <PLANET>'S GATE  n/cost ST  - the cheapest unpowered Gate is powered, five times
 ##   ALL FIVE MODULES ONLINE           - the Core's endgame is still to be built
 
@@ -31,20 +29,19 @@ const FIND_DISH_WHERE := "PAST ROOK"
 const READ_COMPUTER := "READ THE DERELICT'S COMPUTER"
 const FIND_HAULER := "FIND THE HAULER"
 const FIND_HAULER_WHERE := "VELD"
-const BRING_CARGO_BAY := "BRING THE CARGO BAY HOME"
-const BRING_CARGO_BAY_WHERE := Names.STATION + "'S CRADLE"
-const FIT_CARGO_BAY := "FIT THE CARGO BAY"
-const FIT_CARGO_BAY_WHERE := "DOCK AT " + Names.STATION + " - SHIP"
 const POWER_A_GATE := "POWER A GATE"
 const POWER_NAMED_GATE := "POWER %s'S GATE"
 const MODULES_ONLINE := "ALL FIVE MODULES ONLINE"
 const MODULES_ONLINE_DETAIL := "THE CORE IS WAITING"
+## The Component an old save may still name (Components no longer has it, #257): one that
+## brought it home was past the hauler rungs.
+const OLD_SAVE_BAY := "cargo_bay"
 
 
 ## The goal right now, as {"text", "detail"}. `next_gate` is the cheapest Gate not yet
 ## powered, as {"name": its planet's name once identified, else "", "cost": Stores}, or
 ## empty when every one is.
-static func current(progress: Progress, cradled: PackedStringArray, stores: int,
+static func current(progress: Progress, stores: int,
 		next_gate: Dictionary) -> Dictionary:
 	var seated := 0
 	for id in Sections.DATA:
@@ -56,18 +53,13 @@ static func current(progress: Progress, cradled: PackedStringArray, stores: int,
 		return _goal(PUSH_WING)
 	if not progress.flagged(Progress.CORE_STARTED):
 		return _goal(WAKE_CORE)
-	var bay_home := Components.CARGO_BAY in cradled \
-			or progress.holds(Progress.FITTED_COMPONENTS, Components.CARGO_BAY)
-	if not bay_home and progress.count(Progress.IDENTIFIED_WRECKS) == 0:
+	var old_bay_home := progress.holds(Progress.FITTED_COMPONENTS, OLD_SAVE_BAY)
+	if not old_bay_home and progress.count(Progress.IDENTIFIED_WRECKS) == 0:
 		if not progress.holds(Progress.BOARDED_DERELICTS, BigDerelict.FIRST):
 			return _goal(FIND_DISH, FIND_DISH_WHERE)
 		if not progress.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST):
 			return _goal(READ_COMPUTER)
 		return _goal(FIND_HAULER, FIND_HAULER_WHERE)
-	if not bay_home:
-		return _goal(BRING_CARGO_BAY, BRING_CARGO_BAY_WHERE)
-	if Components.CARGO_BAY in cradled:
-		return _goal(FIT_CARGO_BAY, FIT_CARGO_BAY_WHERE)
 	if not next_gate.is_empty():
 		var cost: int = next_gate.get("cost", 0)
 		var gate_name: String = next_gate.get("name", "")

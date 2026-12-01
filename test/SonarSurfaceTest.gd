@@ -259,10 +259,23 @@ func test_the_dish_ring_leaves_its_own_station() -> void:
 
 # --- far answers ---
 
-func _cargo_bay(at: Vector2) -> Freight:
+## A squat piece, Lug on its -x end, that answers from far past a ring's reach once the
+## core is running (Freight.answer_range), the way the old Cargo Bay did.
+func _far_answerer() -> Freight:
+	var f := Freight.new()
+	f.outline = PackedVector2Array([
+		Vector2(-58, -30), Vector2(50, -30), Vector2(58, -22), Vector2(58, 22),
+		Vector2(50, 30), Vector2(-58, 30)])
+	f.lug_position = Vector2(-58, 0)
+	f.lug_facing = Vector2.LEFT
+	f.mass = 4.0
+	f.answer_range = 5000.0
+	f.answers_needs_power = true
+	return f
+
+func _far_piece(at: Vector2) -> Freight:
 	_gs.progress.flag(Progress.CORE_STARTED)
-	var f: Freight = auto_free(Freight.new())
-	Components.apply(f, Components.CARGO_BAY)
+	var f: Freight = auto_free(_far_answerer())
 	add_child(f)
 	f.global_position = at
 	return f
@@ -271,7 +284,7 @@ func _echoes(f: Freight) -> int:
 	return f._visual.get_children().filter(func(c): return c is SonarEcho).size()
 
 func test_a_far_answer_comes_back_in_the_open() -> void:
-	var bay := _cargo_bay(Vector2(2000, 0))
+	var bay := _far_piece(Vector2(2000, 0))
 	await get_tree().process_frame
 	var strength := 3.0
 	var pulse := _pulse(Vector2.ZERO)
@@ -280,7 +293,7 @@ func test_a_far_answer_comes_back_in_the_open() -> void:
 	assert_int(_echoes(bay)).is_equal(1)
 
 func test_a_planet_in_the_way_silences_a_far_answer() -> void:
-	var bay := _cargo_bay(Vector2(2000, 0))
+	var bay := _far_piece(Vector2(2000, 0))
 	_planet(Vector2(500, 0), 150.0)
 	await get_tree().process_frame
 	var strength := 3.0
@@ -290,7 +303,7 @@ func test_a_planet_in_the_way_silences_a_far_answer() -> void:
 	assert_int(_echoes(bay)).is_equal(0)
 
 func test_a_far_answer_is_lost_in_thick_rock() -> void:
-	var bay := _cargo_bay(Vector2(2000, 0))
+	var bay := _far_piece(Vector2(2000, 0))
 	_rock(Vector2(600, 0), 400.0)
 	await get_tree().process_frame
 	var strength := 3.0
@@ -304,11 +317,14 @@ func test_a_far_answer_is_lost_in_thick_rock() -> void:
 func test_a_buried_lug_sticks_out_of_the_ground_and_answers() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	var veld := _planet(Vector2.ZERO, 2400.0)
-	var wreck: HaulerWreck = auto_free(HaulerWreck.new())
-	veld.add_child(wreck)
-	wreck.ensure_cargo_bay()
-	var f := wreck.find_piece()
-	auto_free(f)
+	# Standing Lug-up out of the ground, 70 px of it showing
+	var offset := Vector2.RIGHT * (Mount.ground_radius(veld) + 70.0 - 58.0)
+	var f: Freight = auto_free(_far_answerer())
+	add_child(f)
+	f.global_position = veld.to_global(offset)
+	f.global_rotation = veld.global_rotation + offset.angle() + PI
+	f.lodge_in(veld, offset)
+	f.bury_in(veld, 1.6)
 	await get_tree().process_frame
 	assert_bool(f.is_buried()).is_true()
 	var ground := veld.get_node("SonarSurface") as SonarSurface

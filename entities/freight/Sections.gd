@@ -104,13 +104,6 @@ static func detail(art: String, outline: PackedVector2Array) -> Array[Line2D]:
 			out.append(_line(Vector2(-108, -23), Vector2(75, 26), Colors.HULL_DARK, 2.5))
 			for x: float in [37.0, 113.0]:
 				out.append(_line(Vector2(x, 18), Vector2(x, -18), Color(Colors.HULL_LIGHT, 0.7), 2.0))
-		"bay":
-			# The Cargo Bay (Components): a hauler's hold - heavy ribs, and the seam of its
-			# doors down the middle
-			for f: float in [0.15, 0.38, 0.62, 0.85]:
-				var x := box.position.x + box.size.x * f
-				out.append(_line(Vector2(x, box.position.y + 2), Vector2(x, box.end.y - 2), Colors.HULL_DARK, 3.0))
-			out.append(_line(Vector2(box.position.x + 6, 0), Vector2(box.end.x - 10, 0), Color(Colors.HULL_LIGHT, 0.45), 1.0))
 		"scrap":
 			# A felled scrap block (ScrapBlock): the cleave lines the cuts left across it
 			out.append(_line(box.position + box.size * Vector2(0.3, 0.15), box.position + box.size * Vector2(0.45, 0.85), Colors.HULL_MID, 1.5))
