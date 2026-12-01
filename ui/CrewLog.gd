@@ -10,6 +10,10 @@ extends Control
 ## Rows garble by RobotRadio.crew_signal (CrewChannel.garble), re-rolled every
 ## GARBLE_PERIOD while the signal is low, on the log's own RNG.
 ##
+## A choice can sit under the rows (show_choice: the Foreman's berth gift, BerthGift): one
+## row of `<  NAME  >` in mustard, with a hint below it. The log stays up while it shows,
+## however quiet the channel goes. The log draws it; whoever asked takes the keys.
+##
 ## Takes no input, so flight is never blocked. Sits bottom-right where UNIT-7's RadioPanel
 ## does: while UNIT-7 is on air its panel wins, and the log hides and holds its place (the
 ## typing and read time wait) until the robot is done. Steps aside for a menu as RadioPanel
@@ -28,6 +32,8 @@ const FADE_TIME := 0.4
 ## Older rows are drawn at this alpha.
 const OLD_ALPHA := 0.45
 const GARBLE_PERIOD := 0.12
+## Height the choice row and its hint take from the rows while they show.
+const CHOICE_HEIGHT := 2 * ROW_SIZE + 3 * ROW_GAP
 
 var _rows: VBoxContainer
 ## Each shown row: {entry (CrewChannel history entry), who: Label, msg: Label}.
@@ -40,6 +46,9 @@ var _last_signal := 1.0  # the signal the rows were last garbled at
 var _fade: Tween
 ## The log's own generator. Never RNG.rng — that one rolls gameplay.
 var _rng := RandomNumberGenerator.new()
+var _choice_box: VBoxContainer
+var _choice_label: Label
+var _choice_hint: Label
 
 func _ready() -> void:
 	name = "CrewLog"
@@ -65,6 +74,45 @@ func row_texts() -> PackedStringArray:
 	for r in _row_nodes:
 		out.append("%s  %s" % [(r["who"] as Label).text, (r["msg"] as Label).text])
 	return out
+
+## Puts a choice under the rows, `option` shown as `<  OPTION  >`, with `hint` beneath it,
+## and keeps the log up (with its history) until hide_choice. Calling it again changes the
+## option shown.
+func show_choice(option: String, hint: String) -> void:
+	_choice_label.text = choice_text(option)
+	_choice_hint.text = hint
+	if _choice_box.visible:
+		return
+	_choice_box.visible = true
+	_rebuild_rows()
+	if _typing and _newest_msg():
+		_newest_msg().visible_characters = int(_shown)
+	_fade_to(1.0)
+
+
+## Takes the choice down; the log goes back to fading once the channel is quiet.
+func hide_choice() -> void:
+	if not _choice_box.visible:
+		return
+	_choice_box.visible = false
+	if not RobotRadio.crew_channel.is_active():
+		_fade_to(0.0)
+
+
+func is_choosing() -> bool:
+	return _choice_box.visible
+
+
+## The choice row as shown: "<  STRING LIGHTS  >".
+static func choice_text(option: String) -> String:
+	return "<  %s  >" % option
+
+
+## The choice row and its hint as shown, or "" when there is none.
+func choice_texts() -> PackedStringArray:
+	if not _choice_box.visible:
+		return PackedStringArray()
+	return PackedStringArray([_choice_label.text, _choice_hint.text])
 
 # --- Layout ------------------------------------------------------------------
 
@@ -108,12 +156,38 @@ func _build() -> void:
 	margin.add_theme_constant_override("margin_bottom", 14)
 	add_child(margin)
 
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", ROW_GAP)
+	margin.add_child(col)
+
 	# Rows stack from the bottom up, newest last
 	_rows = VBoxContainer.new()
 	_rows.alignment = BoxContainer.ALIGNMENT_END
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_rows.add_theme_constant_override("separation", ROW_GAP)
-	margin.add_child(_rows)
+	col.add_child(_rows)
+
+	# The choice under them (show_choice): `<  NAME  >` in the message column, a hint below
+	_choice_box = VBoxContainer.new()
+	_choice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_choice_box.add_theme_constant_override("separation", ROW_GAP)
+	_choice_box.visible = false
+	var choice_row := HBoxContainer.new()
+	choice_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	choice_row.add_theme_constant_override("separation", 10)
+	var gap := Control.new()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.custom_minimum_size.x = CALLSIGN_WIDTH
+	choice_row.add_child(gap)
+	_choice_label = _label("", ROW_SIZE, Colors.PRIMARY)
+	choice_row.add_child(_choice_label)
+	_choice_box.add_child(choice_row)
+	_choice_hint = _label("", SMALL_SIZE, Colors.PRIMARY_DIM)
+	_choice_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_choice_box.add_child(_choice_hint)
+	col.add_child(_choice_box)
 
 func _label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -157,7 +231,7 @@ func _rebuild_rows() -> void:
 ## (a character is ROW_SIZE wide), so the wrap is counted rather than waited on from layout;
 ## word wrap breaks early, hence the slack.
 func _rows_that_fit(history: Array[Dictionary]) -> int:
-	var room := PANEL_SIZE.y - 32.0
+	var room: float = PANEL_SIZE.y - 32.0 - (CHOICE_HEIGHT if _choice_box.visible else 0.0)
 	var per_line := int((PANEL_SIZE.x - 32.0 - CALLSIGN_WIDTH - 10.0) / ROW_SIZE) - 4
 	var used := 0.0
 	var n := 0
@@ -185,7 +259,8 @@ func _on_line(_line: RadioLine, _vars: Dictionary) -> void:
 func _on_quiet() -> void:
 	_typing = false
 	_hold_left = 0.0
-	_fade_to(0.0)
+	if not is_choosing():
+		_fade_to(0.0)
 
 ## Every row's text as it comes through the channel now.
 func _rescramble() -> void:
@@ -207,11 +282,13 @@ func _fade_to(alpha: float) -> void:
 	_fade.tween_property(self, "modulate:a", alpha, FADE_TIME)
 	if alpha <= 0.0:
 		_fade.tween_callback(func() -> void:
-			if not RobotRadio.crew_channel.is_active():
+			if not RobotRadio.crew_channel.is_active() and not is_choosing():
 				visible = false)
 
 func _process(delta: float) -> void:
 	if not RobotRadio.crew_channel.is_active():
+		if is_choosing():
+			visible = not _is_held()
 		return
 	var held := _is_held()
 	visible = not held

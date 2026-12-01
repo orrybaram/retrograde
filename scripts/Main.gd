@@ -85,6 +85,10 @@ func _ready() -> void:
 	var chatter := CrewChatter.new()
 	chatter.name = "CrewChatter"
 	add_child(chatter)
+	# The Foreman's day-2 gift for the pilot's berth, at roll call
+	var gift := BerthGift.new()
+	gift.name = "BerthGift"
+	add_child(gift)
 	# Connect menu signals
 	if start_menu:
 		start_menu.start_game.connect(_on_start_game)
@@ -312,6 +316,8 @@ func _on_quit_to_menu() -> void:
 	current_game_state = MainGameState.MENU
 	clear_screen_effects()
 	RobotRadio.silence()
+	# A berth gift being picked lets roll call go: nothing waits on it from the menu
+	get_tree().call_group(BerthGift.GROUP, "cancel")
 	if start_menu:
 		start_menu.show_menu()
 	get_tree().paused = true

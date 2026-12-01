@@ -95,6 +95,9 @@ wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() !=
 wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_04_day2_tally
 wait_until gs.progress.flagged("topped_tally") 15
+# The Foreman's berth gift holds roll call until the pilot takes one (#263, gift.play)
+wait_until get_tree().get_first_node_in_group("berth_gift").phase == 2 30
+press space
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.contains("tomorrow") 30
 wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_05_day2_forecast

@@ -124,3 +124,13 @@ const FORECAST := {
 }
 ## Any other number of days ({days}).
 const FORECAST_FAR := ["FOREMAN", "Sweep's got a meteor shower due in {days} days. Sleep."]
+
+## The Foreman's day-2 berth gift (BerthGift), when the pilot tops the tally: his offer, and
+## then the choice row in the chatter log under it.
+const GIFT_OFFER := ["FOREMAN", "Fair's fair, new hand. Something for your berth. Pick."]
+## What the crew say once the pilot takes an item, by BerthDecoration kind.
+const GIFT_REACTION := {
+	"lights": [["DALLA", "The lights? Gaudy. Good. We'll see you from the field."]],
+	"pennant": [["FOREMAN", "The pennant. Tally's tally. Fly it, new hand."]],
+	"fern": [["BEX", "The fern! Something green out here. Don't kill it."]],
+}

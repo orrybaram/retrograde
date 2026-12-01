@@ -70,13 +70,19 @@ const CHART_OPENED := "chart_opened"
 ## The pilot topped the prologue's day-2 tally at roll call (RollCall): the Foreman's berth
 ## gift is theirs. A single-key kind.
 const TOPPED_TALLY := "topped_tally"
+## What the Foreman gifted the pilot's berth for topping the day-2 tally (BerthGift): one
+## key, the BerthDecoration kind ("lights", "pennant" or "fern"). Empty on a save that never
+## topped it, or from before the prologue. Read it with BerthDecoration.chosen.
+const BERTH_GIFT := "berth_gift"
 
-## Every kind the ledger keeps, in the order a Store reads and writes them.
+## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
+## the end.
 const KINDS: Array[String] = [
 	VISITED_BODIES, IDENTIFIED_GATES, IDENTIFIED_WRECKS, MET_AUTOMATONS, POWERED_GATES,
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
+	BERTH_GIFT,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SR-7 and a
