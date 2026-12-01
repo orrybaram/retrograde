@@ -1418,7 +1418,7 @@ polygon = PackedVector2Array(352, 88, 362, 88, 362, 112, 352, 112)
 [node name="BoomBody" type="StaticBody2D" parent="DockArm/Slide"]
 
 [node name="Collision" type="CollisionPolygon2D" parent="DockArm/Slide/BoomBody"]
-polygon = PackedVector2Array(126, 91, 341, 91, 341, 109, 126, 109)
+polygon = PackedVector2Array(126, 91, 344, 91, 344, 70, 376, 70, 376, 130, 344, 130, 344, 109, 126, 109)
 
 [node name="SpacePort" parent="DockArm/Slide" unique_id=1193258047 instance=ExtResource("5")]
 position = Vector2(382, 100)
