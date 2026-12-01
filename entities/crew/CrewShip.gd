@@ -272,8 +272,9 @@ func _arrive() -> void:
 		_untrack()
 		if route.escort_arrive_line != "":
 			RobotRadio.crew(route.callsign, route.escort_arrive_line)
-		var piece := _neighbour as ScrapNode
-		if piece and is_instance_valid(piece) and not piece.harvest_spent():
+		# The pilot may have felled it on the way out: never cast a freed object.
+		var piece: ScrapNode = _neighbour as ScrapNode if is_instance_valid(_neighbour) else null
+		if piece and not piece.harvest_spent():
 			if not piece.revealed:
 				piece.reveal(true)
 			NavSystem.track(NodeTrackingTarget.new(piece, NEIGHBOUR_LABEL, 80.0))

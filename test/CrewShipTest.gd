@@ -216,6 +216,28 @@ func test_an_escort_already_done_does_not_wait_again() -> void:
 	assert_bool(s.escorting).is_false()
 
 
+func test_an_escort_whose_neighbour_piece_was_felled_still_finishes() -> void:
+	var r := _route(Vector2(600, 0), PackedVector2Array())
+	r.callsign = "TESTER"
+	r.escort = true
+	var s := _ship(r)
+	var pilot := _DockedPilot.new()
+	pilot.docked = false
+	add_child(pilot)
+	auto_free(pilot)
+	s.pilot = pilot
+	var tail := func() -> void:
+		pilot.global_position = s.global_position - Vector2(100, 0)
+	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND, 10.0, tail)).is_true()
+	# The pilot fells the piece Dalla meant to hand them before she gets there
+	var piece := Node2D.new()
+	add_child(piece)
+	s._neighbour = piece
+	piece.free()
+	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING, 60.0, tail)).is_true()
+	assert_bool(RobotRadio.has_seen(r.escort_key())).is_true()
+
+
 # --- CrewFleet ---------------------------------------------------------------------------
 
 func _fleet(gs: GameState) -> CrewFleet:
