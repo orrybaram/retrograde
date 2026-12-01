@@ -97,7 +97,7 @@ func test_it_is_not_freight() -> void:
 	assert_bool(Sections.exists(Sections.SOLAR_ARRAY_2)).is_false()
 
 ## Where it seats (#228): a ring reaching the wing while it hangs shows its seated pose the
-## way an empty Mount shows its gap - the found trace round the outline, then a faint fill;
+## way an empty Mount shows its gap - a faint amber fill of its seated shape, no outline;
 ## seated, nothing shows.
 func test_it_listens_for_rings_at_the_middle_of_the_wing() -> void:
 	assert_bool(_wing.is_in_group("sonar_listeners")).is_true()
@@ -113,16 +113,13 @@ func test_a_ring_shows_where_it_seats_and_the_ghost_fades() -> void:
 	# Drawn at the wing's seated pose, not where it hangs
 	assert_float(ghost.rotation).is_equal_approx(_wing.home_transform().get_rotation(), 0.0001)
 	assert_vector(ghost.position).is_equal_approx(_wing.home_transform().origin, Vector2(0.01, 0.01))
-	assert_int(ghost.sample_count()).is_greater(4)
-	assert_int(_wing.ghost_glow.fill_polygons.size()).is_equal(1)
-	await await_millis(int((SonarGlow.FOUND_DELAY + SonarGlow.FOUND_LIFE) * 1000.0) + 200)
+	await await_millis(int((SonarGlow.FOUND_DELAY + ArrayNudge.GHOST_FADE) * 1000.0) + 200)
 	assert_bool(_wing.is_ghost_showing()).is_false()
 
-## The same look as an empty Mount: a reactive SonarSurface with a SonarGlow, not a line of its own.
-func test_the_ghost_is_lit_like_a_mount() -> void:
-	assert_object(_wing.ghost).is_instanceof(SonarSurface)
-	assert_bool(_wing.ghost.get_sonar_material().reactive).is_true()
-	assert_bool(_wing.ghost.blocks()).is_false()
+## The placeholder an empty Mount's gap shows: only a fill, nothing a ring lights as an outline.
+func test_the_ghost_is_a_fill_not_an_outline() -> void:
+	assert_object(_wing.ghost).is_not_instanceof(SonarSurface)
+	assert_object(_wing.ghost.get_node_or_null("SonarGlow")).is_null()
 
 func test_seated_a_ring_shows_no_ghost() -> void:
 	var gs := auto_free(GameState.new()) as GameState
