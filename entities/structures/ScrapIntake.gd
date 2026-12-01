@@ -16,6 +16,9 @@ class_name ScrapIntake
 ## Close enough to go in: the block's centre this far from the pad's face (intake_point),
 ## world px, at any angle. About the pad's width again, so a block nosed up to it is in.
 const INTAKE_RANGE := 70.0
+## The tracker goes quiet this close to the ship (px): a block in INTAKE_RANGE rides its
+## length ahead of the ship, and the label would sit on the RELEASE prompt.
+const TRACK_ARRIVAL := INTAKE_RANGE + 80.0
 ## How long the port takes to draw a released block in.
 const INTAKE_TIME := 0.45
 ## What the block shrinks to as it goes in.
@@ -112,5 +115,5 @@ func is_taking() -> bool:
 ## Where a clamped ScrapBlock is headed (ScrapBlock.destination): the tracker points here.
 func tracking_target() -> NodeTrackingTarget:
 	if _tracking == null:
-		_tracking = NodeTrackingTarget.new(self, TRACK_LABEL, 60.0)
+		_tracking = NodeTrackingTarget.new(self, TRACK_LABEL, TRACK_ARRIVAL)
 	return _tracking
