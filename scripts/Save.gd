@@ -8,7 +8,7 @@ class_name Save
 ## goes), which radio tips were seen, what waits in SR-7's Cradle, the ship's log, and every piece of
 ## Freight, where it is (a load clamped to the ship puts the ship back in flight with it on
 ## the nose, see Session.resume), and the story's stage (Progress.STAGE; a save without
-## one predates the prologue and loads POST_STORM).
+## one predates the prologue and loads POST_STORM) with the prologue's tally (Progress.TALLY).
 
 const RADIO_SECTION := "radio"
 const RADIO_SEEN_KEY := "seen"
@@ -93,6 +93,8 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 		Progress.FileStore.put(cfg, kind, gs.progress.list(kind))
 	# Where the story stands: a save without it predates the prologue, and loads POST_STORM
 	Progress.FileStore.put(cfg, Progress.STAGE, PackedStringArray([Progress.Stage.keys()[gs.progress.stage()]]))
+	# What the pilot delivered on each prologue day, for roll call's tally
+	Progress.FileStore.put(cfg, Progress.TALLY, gs.progress.tally_keys())
 	cfg.set_value(SECTION_SECTION, SECTION_CRADLE_KEY, gs.cradled)
 	cfg.set_value(SHIP_LOG_SECTION, SHIP_LOG_ENTRIES_KEY, gs.ship_log.to_array())
 	cfg.set_value(SHIP_LOG_SECTION, SHIP_LOG_TIME_KEY, gs.mission_time)

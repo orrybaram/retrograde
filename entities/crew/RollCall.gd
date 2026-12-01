@@ -1,0 +1,225 @@
+extends RefCounted
+class_name RollCall
+
+## Roll call at rest in the prologue's first two days, on the crew channel. The pilot asks to
+## REST at SR-7; before the dark comes down (Rest.run) the Foreman calls the crew home
+## (CrewFleet.recall_all), and the chatter log plays:
+##
+##   the Foreman's call -> (the crew fly in, up to RECALL_WAIT) -> each crew member checks in
+##   -> the pilot (CrewLines.PILOT) -> the Foreman's own check-in and the tally -> his verdict
+##   -> EventBus.tally_read(stage, topped), and any hold (the day-2 berth gift) -> the forecast
+##
+## The rest waits for it to finish, so the pilot sees it all in the berth. DAY_3 has none (its
+## night is the storm) and nor does anything after.
+##
+## The tally reads the Stores the pilot delivered that day (Progress.delivered) against
+## scripted crew numbers derived from it (standings), so it reads as a race: on DAY_1 the
+## pilot comes in last; on DAY_2 a pilot who delivered at least one block tops it, narrowly,
+## and one who delivered nothing does not. Topping DAY_2 marks Progress.TOPPED_TALLY.
+##
+## The forecast is the Almanac's METEOR_SHOWER (Almanac.days_until_shower).
+##
+## Lines are data (CrewLines). Nothing here rolls a random number.
+
+## Longest the roll call waits for the crew to fly home before the check-ins start (s).
+const RECALL_WAIT := 10.0
+## Slack on top of the lines' own time before a wait for the channel gives up (s): a channel
+## nothing plays out (no chatter log) must never hold the rest forever.
+const QUIET_SLACK := 6.0
+
+## The crew's day-1 numbers when the pilot brings in little: [callsign, floor, scale, add].
+## Each reads max(floor, ceil(pilot * scale) + add), so everyone stays ahead of the pilot.
+const DAY_1_CREW := [
+	["DALLA", 64, 1.5, 6],
+	["FOREMAN", 57, 1.35, 4],
+	["BEX", 49, 1.2, 3],
+	["OLLO", 42, 1.08, 2],
+]
+## Day 2 when the pilot delivered: each crew member trails the pilot by
+## max(min_gap, ceil(pilot * share)) - [callsign, min_gap, share]. Dalla runs them closest.
+const DAY_2_CHASE := [
+	["DALLA", 1, 0.04],
+	["BEX", 2, 0.12],
+	["FOREMAN", 3, 0.2],
+	["OLLO", 4, 0.3],
+]
+## Day 2 when the pilot delivered nothing: the crew's own numbers.
+const DAY_2_CREW := [["DALLA", 58], ["BEX", 52], ["FOREMAN", 47], ["OLLO", 44]]
+
+## Reasons something is holding the roll call before its forecast (hold / release).
+static var _holds := {}
+
+
+## Whether a rest on prologue `stage` (Progress.Stage) plays a roll call: DAY_1 and DAY_2.
+static func plays_on(stage: int) -> bool:
+	return stage == Progress.Stage.DAY_1 or stage == Progress.Stage.DAY_2
+
+
+## Holds the roll call after the tally (EventBus.tally_read) until release(`reason`): the
+## day-2 berth gift holds it while the pilot picks. Every hold is let go when a roll call
+## starts.
+static func hold(reason: StringName) -> void:
+	_holds[reason] = true
+
+
+static func release(reason: StringName) -> void:
+	_holds.erase(reason)
+
+
+static func is_held() -> bool:
+	return not _holds.is_empty()
+
+
+## The tally on `stage` when the pilot delivered `pilot` Stores in `blocks` blocks: every
+## name (crew callsigns and CrewLines.PILOT) with its Stores, highest first. Ties keep the
+## crew ahead of the pilot.
+static func standings(stage: int, pilot: int, blocks: int) -> Array:
+	var rows := []
+	if stage == Progress.Stage.DAY_2 and blocks > 0:
+		for c in DAY_2_CHASE:
+			rows.append([c[0], maxi(0, pilot - maxi(c[1], ceili(pilot * c[2])))])
+	elif stage == Progress.Stage.DAY_2:
+		for c in DAY_2_CREW:
+			rows.append([c[0], c[1]])
+	else:
+		for c in DAY_1_CREW:
+			rows.append([c[0], maxi(c[1], ceili(pilot * c[2]) + c[3])])
+	rows.append([CrewLines.PILOT, pilot])
+	# Stable: insertion sort, highest first, the pilot after anyone they only tie
+	var out := []
+	for row in rows:
+		var at := out.size()
+		while at > 0 and out[at - 1][1] < row[1]:
+			at -= 1
+		out.insert(at, row)
+	return out
+
+
+## Whether the pilot leads `standings`.
+static func topped(rows: Array) -> bool:
+	return not rows.is_empty() and rows[0][0] == CrewLines.PILOT
+
+
+## The Foreman reading `standings` out: "Dalla 64. Me 57. ... New hand 12."
+static func tally_text(rows: Array) -> String:
+	var parts := PackedStringArray()
+	for row in rows:
+		parts.append("%s %d" % [CrewLines.TALLY_NAMES.get(row[0], str(row[0]).capitalize()), row[1]])
+	return ". ".join(parts) + "."
+
+
+## Which verdict (CrewLines.VERDICT) follows the tally.
+static func verdict(stage: int, blocks: int, is_top: bool) -> String:
+	if stage == Progress.Stage.DAY_2:
+		return "day2_top" if is_top else "day2_none"
+	return "day1_last" if blocks > 0 else "day1_none"
+
+
+## The forecast for a shower `days` away (Almanac.days_until_shower); none when it is not due.
+static func forecast(days: int) -> Array:
+	if days <= 0:
+		return []
+	if CrewLines.FORECAST.has(days):
+		return [CrewLines.FORECAST[days]]
+	return [[CrewLines.FORECAST_FAR[0], CrewLines.FORECAST_FAR[1].format({"days": days})]]
+
+
+## Roll call's lines on `stage` for what `progress` holds, with the shower `shower_days` off,
+## in parts: {open, check_ins, tally, verdict, forecast} (each [[callsign, text], ...]) and
+## `topped`. Empty when `stage` has no roll call.
+static func script(stage: int, progress: Progress, shower_days: int) -> Dictionary:
+	if not plays_on(stage):
+		return {}
+	var pilot := progress.delivered(stage)
+	var blocks := progress.blocks_delivered(stage)
+	var rows := standings(stage, pilot, blocks)
+	var is_top := topped(rows)
+	var check_ins := []
+	var lines: Dictionary = CrewLines.CHECK_IN[stage]
+	for who in CrewLines.CHECK_IN_ORDER:
+		check_ins.append([who, lines[who]])
+	check_ins.append([CrewLines.PILOT, lines[CrewLines.PILOT]])
+	return {
+		"open": [CrewLines.ROLL_CALL_OPEN[stage]],
+		"check_ins": check_ins,
+		"tally": [["FOREMAN", CrewLines.TALLY_INTRO], ["FOREMAN", tally_text(rows)]],
+		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top)].duplicate(),
+		"forecast": forecast(shower_days),
+		"topped": is_top,
+		"standings": rows,
+	}
+
+
+## Every line of `script` in the order it plays.
+static func sequence(parts: Dictionary) -> Array:
+	var out := []
+	for key in ["open", "check_ins", "tally", "verdict", "forecast"]:
+		out.append_array(parts.get(key, []))
+	return out
+
+
+## Plays roll call for the stage the story is on, if it has one, and returns once the
+## forecast has been read. `alive` (optional, -> bool) false stops it where it is: the rest
+## was cut off (a new game, a load).
+static func run(tree: SceneTree, alive := Callable()) -> void:
+	var gs := tree.get_first_node_in_group("game_state") as GameState
+	if gs == null or not plays_on(gs.progress.stage()):
+		return
+	_holds.clear()
+	var stage := gs.progress.stage()
+	var parts := script(stage, gs.progress, Almanac.days_until_shower())
+	var fleet := CrewFleet.find(tree)
+	_say(parts["open"])
+	if fleet:
+		fleet.recall_all()
+	await _wait(tree, alive, func() -> bool: return fleet == null or not is_instance_valid(fleet) or fleet.are_all_home(), RECALL_WAIT)
+	if not await _quiet(tree, alive):
+		return
+	_say(parts["check_ins"] + parts["tally"] + parts["verdict"])
+	if parts["topped"] and stage == Progress.Stage.DAY_2:
+		gs.progress.flag(Progress.TOPPED_TALLY)
+	if not await _quiet(tree, alive):
+		return
+	EventBus.tally_read.emit(stage, parts["topped"])
+	if not await _wait(tree, alive, func() -> bool: return not is_held(), INF):
+		return
+	_say(parts["forecast"])
+	await _quiet(tree, alive)
+
+
+static func _say(lines: Array) -> void:
+	for line in lines:
+		RobotRadio.crew(line[0], line[1])
+
+
+## Waits for the crew channel to go quiet (its lines' read time plus QUIET_SLACK at most).
+## False when `alive` says to stop.
+static func _quiet(tree: SceneTree, alive: Callable) -> bool:
+	var channel := RobotRadio.crew_channel
+	var budget := QUIET_SLACK
+	if channel.is_active():
+		budget += _air_time(channel.current_line(), channel.current_vars())
+		for p in channel.pending():
+			budget += _air_time(p["line"], p["vars"])
+	return await _wait(tree, alive, func() -> bool: return not channel.is_active(), budget)
+
+
+## How long a line takes in the chatter log: typed out, then read.
+static func _air_time(line: RadioLine, vars: Dictionary) -> float:
+	return line.display_text(vars).length() / CrewLog.CHARS_PER_SECOND + line.read_time(vars)
+
+
+## Waits until `done` (-> bool) or `limit` seconds of unpaused time have passed. False when
+## `alive` said to stop first.
+static func _wait(tree: SceneTree, alive: Callable, done: Callable, limit: float) -> bool:
+	var waited := 0.0
+	var last := Time.get_ticks_msec()
+	while not done.call() and waited < limit:
+		if alive.is_valid() and not alive.call():
+			return false
+		await tree.process_frame
+		var now := Time.get_ticks_msec()
+		if not tree.paused:
+			waited += (now - last) / 1000.0 * Engine.time_scale
+		last = now
+	return not alive.is_valid() or alive.call()

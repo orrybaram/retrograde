@@ -5,6 +5,7 @@ class_name Rest
 ## REST on the port's dialogue, SR-7's core console and a Gate's terminal; the docked
 ## state runs it. The pilot sleeps where the ship sits:
 ##
+##   (prologue days 1 and 2: roll call on the crew channel, RollCall) ->
 ##   fade to black -> Calendar.end_day() (bodies placed, the ship carried with its dock,
 ##     then day_started) -> save -> `DAY NNN` typed in the dark -> wake from black
 ##
@@ -42,6 +43,11 @@ static func run(ship: Ship, screen: Object = null, save := Callable()) -> void:
 		return
 	_resting = true
 	var tree := ship.get_tree()
+	# Roll call plays in the berth, before the dark, so the chatter log can be read
+	await RollCall.run(tree, func() -> bool: return _resting)
+	if not _resting or not is_instance_valid(ship) or not ship.is_inside_tree():
+		_resting = false
+		return  # a new game or a load cut it off
 	var main: Object = screen if screen else tree.get_first_node_in_group("main")
 	if main and main.has_method("_fade_to_black"):
 		await main._fade_to_black(FADE_OUT)

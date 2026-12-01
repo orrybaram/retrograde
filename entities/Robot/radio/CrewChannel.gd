@@ -61,6 +61,10 @@ func is_active() -> bool:
 func pending_count() -> int:
 	return _pending.size()
 
+## The lines waiting, next first ({line, vars}). A copy.
+func pending() -> Array[Dictionary]:
+	return _pending.duplicate()
+
 ## Quiet, and the log's history gone with it.
 func clear() -> void:
 	current = {}
@@ -114,4 +118,6 @@ static func callsign_color(callsign: String) -> Color:
 			return Colors.BLUE
 		"OLLO":
 			return Colors.ORANGE
+		"NEW HAND":  # the pilot, at roll call (CrewLines.PILOT)
+			return Colors.CREAM
 	return Colors.TEXT_SECONDARY

@@ -48,6 +48,10 @@ var new_game_stage := Progress.Stage.DAY_1
 ## The manual diagnostic (BootLog) locks the controls, so scenarios run without it unless
 ## they ask: playtests/boot_log.play sets this.
 var force_boot_log := false
+## The crew's morning lines and delivery reactions (CrewChatter) would join every prologue
+## scenario's crew channel, so scenarios run without them unless they ask:
+## playtests/roll_call.play sets this.
+var force_crew_chatter := false
 ## A first sighting's reveal (DiscoveryReveal) pulls the camera out, so scenarios run
 ## without it unless they ask: playtests/discovery_reveal.play sets this.
 var force_discovery_reveal := false
@@ -77,6 +81,10 @@ func _ready() -> void:
 	reveal.name = "DiscoveryReveal"
 	add_child(reveal)
 	sightings.body_sighted.connect(reveal.on_body_sighted)
+	# The crew's talk through the prologue's days
+	var chatter := CrewChatter.new()
+	chatter.name = "CrewChatter"
+	add_child(chatter)
 	# Connect menu signals
 	if start_menu:
 		start_menu.start_game.connect(_on_start_game)
@@ -319,10 +327,13 @@ func clear_screen_effects() -> void:
 ## `stage` (the prologue's first day; the dev panel's warps pick another). Main only wraps
 ## it: the menu goes, and the ship's manual diagnostic (BootLog) locks the controls from the
 ## first frame, through the wake, and hands them back once the clone is up. `diagnose`
-## false skips the diagnostic (a dev warp).
+## false skips the diagnostic (a dev warp). The prologue never runs it: its INSTALL check
+## needs a Section seated, and the prologue's SR-7 is whole, so it could never pass (and
+## would hold the boost locked and type over the crew's first morning).
 func start_game(stage := Progress.Stage.DAY_1, diagnose := true) -> void:
 	clear_screen_effects()
-	var diagnostic := diagnose and (force_boot_log or not Playtest.active)
+	var diagnostic := diagnose and stage == Progress.Stage.POST_STORM \
+		and (force_boot_log or not Playtest.active)
 	get_tree().call_group("boot_log", "forget")
 	if diagnostic:
 		get_tree().call_group("boot_log", "prepare")

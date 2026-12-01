@@ -67,12 +67,16 @@ const VOID_CHARTED := "void_charted"
 ## (a found Section), a cue says which key opens it (ChartCue). A single-key kind.
 const CHART_OPENED := "chart_opened"
 
+## The pilot topped the prologue's day-2 tally at roll call (RollCall): the Foreman's berth
+## gift is theirs. A single-key kind.
+const TOPPED_TALLY := "topped_tally"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them.
 const KINDS: Array[String] = [
 	VISITED_BODIES, IDENTIFIED_GATES, IDENTIFIED_WRECKS, MET_AUTOMATONS, POWERED_GATES,
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
-	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED,
+	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SR-7 and a
@@ -83,11 +87,17 @@ const KINDS: Array[String] = [
 enum Stage { DAY_1, DAY_2, DAY_3, POST_STORM }
 ## The Store key the stage is kept under ([progress] prologue_stage in the save file).
 const STAGE := "prologue_stage"
+## What the pilot delivered at SR-7's port on each prologue day, for roll call's tally
+## (RollCall). Not a fact either: it counts up (record_delivery). Kept in the Store under
+## TALLY as one "STAGE:stores:blocks" entry per day delivered on ([progress] prologue_tally).
+const TALLY := "prologue_tally"
 
 var _store: Store
 ## kind -> {key: true}, each in the order it was marked.
 var _facts := {}
 var _stage := Stage.POST_STORM
+## Stage name -> [stores, blocks] delivered on that prologue day.
+var _tally := {}
 
 
 ## An empty ledger, as a new game starts, writing through to `store` (memory if none).
@@ -111,6 +121,7 @@ func resumed() -> Progress:
 		for key in held.get(kind, PackedStringArray()):
 			ledger._facts[kind][key] = true
 	ledger._stage = stage_named(held.get(STAGE, PackedStringArray()))
+	ledger._tally = tally_named(held.get(TALLY, PackedStringArray()))
 	return ledger
 
 
@@ -133,6 +144,76 @@ func set_stage(to: Stage) -> void:
 	_store.write(STAGE, PackedStringArray([Stage.keys()[to]]))
 	if changed:
 		EventBus.prologue_stage_changed.emit(to)
+
+
+## The prologue stage a day of the calendar falls on: a new game opens DAY_1 on day 1 (and a
+## warp to DAY_n on day n, Session.new_game), so day 2 is DAY_2 and day 3 and anything after
+## it is DAY_3 (the storm, not a day, ends DAY_3).
+static func stage_for_day(day: int) -> Stage:
+	return clampi(day - 1, Stage.DAY_1, Stage.DAY_3) as Stage
+
+
+## A day started in the prologue (GameState, on EventBus.day_started: a rest, a tow or a
+## relaunch): the story moves on to the stage that day falls on (stage_for_day). Only
+## forward, and never past DAY_3: day 3 ends in the storm, which moves it on itself.
+## Returns whether it moved.
+func advance_to_day(day: int) -> bool:
+	if not in_prologue():
+		return false
+	var to := stage_for_day(day)
+	if to <= _stage:
+		return false
+	set_stage(to)
+	return true
+
+
+## A ScrapBlock worth `value` went in at SR-7's port (EventBus.scrap_delivered): in the
+## prologue it counts toward today's tally, written through. After it, nothing is counted.
+func record_delivery(value: int) -> void:
+	if not in_prologue():
+		return
+	var key: String = Stage.keys()[_stage]
+	var row: Array = _tally.get(key, [0, 0])
+	_tally[key] = [int(row[0]) + maxi(value, 0), int(row[1]) + 1]
+	_store.write(TALLY, tally_keys())
+
+
+## Stores the pilot delivered on prologue day `on` (Stage).
+func delivered(on: Stage) -> int:
+	return int(_tally.get(Stage.keys()[on], [0, 0])[0])
+
+
+## Blocks the pilot delivered on prologue day `on` (Stage).
+func blocks_delivered(on: Stage) -> int:
+	return int(_tally.get(Stage.keys()[on], [0, 0])[1])
+
+
+## Stores the pilot delivered over the whole prologue.
+func delivered_total() -> int:
+	var total := 0
+	for row in _tally.values():
+		total += int(row[0])
+	return total
+
+
+## The tally as the Store keeps it: "DAY_1:stores:blocks", one per day, in Stage order.
+func tally_keys() -> PackedStringArray:
+	var out := PackedStringArray()
+	for key in Stage.keys():
+		if _tally.has(key):
+			out.append("%s:%d:%d" % [key, _tally[key][0], _tally[key][1]])
+	return out
+
+
+## The tally a Store's `keys` hold (tally_keys); entries it can't read are skipped.
+static func tally_named(keys: PackedStringArray) -> Dictionary:
+	var out := {}
+	for entry in keys:
+		var parts := entry.split(":")
+		if parts.size() != 3 or not parts[0] in Stage.keys():
+			continue
+		out[parts[0]] = [parts[1].to_int(), parts[2].to_int()]
+	return out
 
 
 ## The Stage a Store's `keys` name: POST_STORM when they name none (a save from before the
@@ -278,6 +359,7 @@ class FileStore extends Store:
 		for kind in KINDS:
 			held[kind] = take(cfg, kind)
 		held[STAGE] = take(cfg, STAGE)
+		held[TALLY] = take(cfg, TALLY)
 		return held
 
 	func write(kind: String, keys: PackedStringArray) -> void:

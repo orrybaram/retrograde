@@ -13,6 +13,10 @@ extends Node
 ## - OPPOSITION: halfway round the cycle Roke, Sonder, Crom and Veld are back on the line
 ##   (60 days is whole laps for them) and TERRA-0, seven and a half laps on, stands exactly
 ##   across the Sun from them. Day 61, 181, 301, ...
+## - METEOR_SHOWER: the shower that ends the prologue, due on day 3 (SHOWER_DAY, the DAY_3
+##   stage) and only while the story is still in its prologue: not made of the planets, and
+##   it never comes round again. Roll call reads it as the forecast (RollCall); the storm
+##   ticket brings the shower itself.
 ##
 ## A new game starts on day 1 by restoring the count (Calendar.restore), and a load does the
 ## same, so neither starts a day: `sky_event_began` is only emitted for an event a day turns
@@ -21,7 +25,7 @@ extends Node
 ##
 ## Names no class, like Calendar: it finds the planets through the "planets" group.
 
-enum Event { GRAND_ALIGNMENT, OPPOSITION }
+enum Event { GRAND_ALIGNMENT, OPPOSITION, METEOR_SHOWER }
 
 ## The bodies in the line, by Planet.save_key() (the Sun is a Planet, so it leads each key).
 const LINE_BODIES: Array[String] = [
@@ -30,6 +34,12 @@ const LINE_BODIES: Array[String] = [
 ## only absorbs the rounding in the scene's angles, and is far too tight for any other day.
 const LINE_TOLERANCE := 0.05
 const PLANET_GROUP := &"planets"
+## The day the prologue's meteor shower is due: the DAY_3 stage's day (Progress.stage_for_day).
+const SHOWER_DAY := 3
+
+## Test seam: when set, answers whether the story is in its prologue instead of the
+## GameState's ledger (found by group: this autoload names no class).
+var prologue_probe := Callable()
 
 
 func _ready() -> void:
@@ -54,7 +64,10 @@ func line_bodies() -> Array:
 
 ## True when `event` happens on `on_day` (today by default).
 func happens_on(event: Event, on_day: int = -1) -> bool:
-	return _happens(event, line_bodies(), Calendar.day if on_day < 0 else on_day)
+	var d := Calendar.day if on_day < 0 else on_day
+	if event == Event.METEOR_SHOWER:
+		return _shower_on(d)
+	return _happens(event, line_bodies(), d)
 
 
 ## Every event on `on_day` (today by default), in Event order.
@@ -63,7 +76,8 @@ func events_on(on_day: int = -1) -> Array[Event]:
 	var d := Calendar.day if on_day < 0 else on_day
 	var out: Array[Event] = []
 	for event: Event in Event.values():
-		if _happens(event, bodies, d):
+		var hit := _shower_on(d) if event == Event.METEOR_SHOWER else _happens(event, bodies, d)
+		if hit:
 			out.append(event)
 	return out
 
@@ -71,10 +85,12 @@ func events_on(on_day: int = -1) -> Array[Event]:
 ## The first day, `from_day` or later (today by default), that `event` happens on. -1
 ## without the planets.
 func next_day(event: Event, from_day: int = -1) -> int:
+	var start := Calendar.day if from_day < 0 else from_day
+	if event == Event.METEOR_SHOWER:
+		return SHOWER_DAY if in_prologue() and start <= SHOWER_DAY else -1
 	var bodies := line_bodies()
 	if bodies.is_empty():
 		return -1
-	var start := Calendar.day if from_day < 0 else from_day
 	for d in range(start, start + Calendar.cycle_of(bodies)):
 		if _happens(event, bodies, d):
 			return d
@@ -91,6 +107,26 @@ func cycle_length() -> int:
 ## The name the dev panel and logs use for `event`.
 static func event_name(event: Event) -> String:
 	return Event.keys()[event]
+
+
+## Days from today until the prologue's shower (0 on the day), or -1 when none is due.
+func days_until_shower() -> int:
+	var next := next_day(Event.METEOR_SHOWER)
+	return next - Calendar.day if next > 0 else -1
+
+
+## Whether the story is still in its prologue (the GameState's ledger), when the shower is due.
+func in_prologue() -> bool:
+	if prologue_probe.is_valid():
+		return prologue_probe.call()
+	if not is_inside_tree():
+		return false
+	var gs := get_tree().get_first_node_in_group("game_state")
+	return gs != null and gs.progress.in_prologue()
+
+
+func _shower_on(on_day: int) -> bool:
+	return on_day == SHOWER_DAY and in_prologue()
 
 
 func _happens(event: Event, bodies: Array, on_day: int) -> bool:

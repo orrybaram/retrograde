@@ -92,7 +92,13 @@ signal progress_marked(kind: String, key: String)
 
 signal prologue_stage_changed(stage: int)
 ## The story moved to Progress.Stage `stage` (Progress.set_stage): a new game, a dev warp,
-## and later a rest or the storm. A load restores the stage without it.
+## a day starting in the prologue (Progress.advance_to_day), and later the storm. A load
+## restores the stage without it.
+
+signal tally_read(stage: int, topped: bool)
+## The Foreman has read roll call's tally for prologue Stage `stage` (RollCall): `topped`
+## when the pilot led it. Roll call waits, before the forecast, for anything that holds it
+## from here (RollCall.hold / RollCall.release): the day-2 berth gift.
 
 signal cell_level_changed(level: int)
 ## The Aux cell stepped to Cell.Level `level` in flight (LOW, RESERVE) or back on a refill
