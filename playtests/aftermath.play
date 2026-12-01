@@ -97,3 +97,4 @@ assert get_tree().root.get_node("RobotRadio").current_line().text.contains("brea
 screenshot after_05_cold_start
 state
 assert pt.goal() == "READ THE DERELICT'S COMPUTER" "back for the computer"
+assert pt.engine_errors().is_empty() "no engine errors"

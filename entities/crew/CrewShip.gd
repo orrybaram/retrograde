@@ -106,6 +106,8 @@ var _target_node: Node2D = null
 var _target_point := Vector2.ZERO
 var _hover_point := Vector2.ZERO
 var _neighbour: Node2D = null
+## The pair an escort holds for itself before it sets out (see reserved_pair).
+var _reserved: Array = []
 var _escort_pending := false
 var _since_lag_line := INF
 var _clock := 0.0
@@ -274,6 +276,9 @@ func _arrive() -> void:
 			RobotRadio.crew(route.callsign, route.escort_arrive_line)
 		# The pilot may have felled it on the way out: never cast a freed object.
 		var piece: ScrapNode = _neighbour as ScrapNode if is_instance_valid(_neighbour) else null
+		if piece == null or piece.harvest_spent():
+			piece = _fallback_neighbour()
+			_neighbour = piece
 		if piece and not piece.harvest_spent():
 			if not piece.revealed:
 				piece.reveal(true)
@@ -412,23 +417,73 @@ func _pick_target() -> void:
 	_neighbour = null
 	if route.snap_radius <= 0.0 or not is_inside_tree():
 		return
-	var taken := _claimed()
 	if escorting:
-		var pair := escort_pair(get_tree(), field, route.snap_radius, taken)
+		var pair := reserved_pair()
+		_reserved = []
 		if not pair.is_empty():
 			_target_node = pair[0]
 			_neighbour = pair[1]
 			return
-	_target_node = nearest_scrap(get_tree(), field, route.snap_radius, taken)
+	_target_node = nearest_scrap(get_tree(), field, route.snap_radius, _claimed())
 
 
-## Scrap other crew ships are working or heading for.
+## The scrap this ship keeps from the rest of the crew: what it works, the piece it lit for
+## the pilot, and, for an escort that has not set out yet, the pair it will lead them to.
+func claims() -> Array:
+	var out := []
+	if target_scrap():
+		out.append(target_scrap())
+	if neighbour_scrap():
+		out.append(neighbour_scrap())
+	out.append_array(reserved_pair())
+	return out
+
+
+## [the escort's piece, the pilot's piece] an escort holds from the moment it is waiting for
+## the pilot until it picks at the field, so another crew ship flying out first can't take
+## either and leave it nothing to hand over. Picked against the pieces the others already
+## work, and picked again only if one of the two stops being workable. Empty for a ship that
+## isn't escorting (or has picked), or when no two pieces make a pair.
+func reserved_pair() -> Array:
+	if not (_escort_pending or escorting) or _target_node != null:
+		return []
+	if route == null or route.snap_radius <= 0.0 or not is_inside_tree():
+		return []
+	if _reserved.size() == 2 and workable(_reserved[0]) and workable(_reserved[1]):
+		return _reserved
+	var taken := []
+	for s in get_tree().get_nodes_in_group(&"crew_ships"):
+		if s != self and s is CrewShip:
+			var other := s as CrewShip
+			for n in [other.target_scrap(), other.neighbour_scrap()]:
+				if n:
+					taken.append(n)
+	_reserved = escort_pair(get_tree(), frame * route.field, route.snap_radius, taken)
+	return _reserved
+
+
+## Scrap other crew ships keep (their claims()).
 func _claimed() -> Array:
 	var out := []
 	for s in get_tree().get_nodes_in_group(&"crew_ships"):
-		if s != self and s is CrewShip and (s as CrewShip).target_scrap():
-			out.append((s as CrewShip).target_scrap())
+		if s != self and s is CrewShip:
+			out.append_array((s as CrewShip).claims())
 	return out
+
+
+## The pilot's piece when the escort arrives with none to hand over (there was no pair, or
+## the pilot felled it): the nearest uncut piece to the escort's own, one no other crew ship
+## keeps if there is one. Null for a bare-point route or an empty field.
+func _fallback_neighbour() -> ScrapNode:
+	if route == null or route.snap_radius <= 0.0 or not is_inside_tree():
+		return null
+	var mine := [target_scrap()] if target_scrap() else []
+	var near := target_position()
+	var reach := maxf(ESCORT_NEIGHBOUR_REACH, route.snap_radius)
+	var piece := nearest_scrap(get_tree(), near, reach, mine + _claimed())
+	if piece == null:
+		piece = nearest_scrap(get_tree(), near, reach, mine)
+	return piece
 
 
 ## Whether `node` is scrap a crew beam can be on: plain scrap (not a container or a

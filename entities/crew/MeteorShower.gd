@@ -194,10 +194,15 @@ func _draw_meteor(m: Dictionary) -> void:
 		draw_line(from, to, Color(tail, a * k * (0.55 if m["rock"] else 0.95)), maxf(width, 1.0))
 	if m["rock"]:
 		var s: float = m["size"]
+		# Built round the origin and drawn through a transform: a few-pixel polygon at world
+		# coordinates in the hundreds of thousands loses its precision and fails to
+		# triangulate. The radii keep it convex (0.85 > cos 36deg).
 		var pts := PackedVector2Array()
 		for j in 5:
-			pts.append(pos + Vector2.from_angle(m["turn"] + j * TAU / 5.0) * s * (0.75 + 0.25 * (j % 2)))
+			pts.append(Vector2.from_angle(m["turn"] + j * TAU / 5.0) * s * (0.85 + 0.15 * (j % 2)))
+		draw_set_transform(pos)
 		draw_colored_polygon(pts, Color(Colors.TEXT_SECONDARY, a))
+		draw_set_transform(Vector2.ZERO)
 		draw_circle(pos - dir * s, s * 0.5, Color(tail, a * 0.6))
 	else:
 		var head: Color = m["head"]

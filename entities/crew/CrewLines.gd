@@ -46,9 +46,11 @@ const MORNING := {
 }
 
 ## A SHIP prompt after a day's morning, by Stage: day 3 points the way to the odd return.
+## It stays up (no timeout) under MORNING_SHIP_ID until the pilot gets there (OddReturn).
 const MORNING_SHIP := {
 	Progress.Stage.DAY_3: "ODD RETURN MARKED. PAST ROOK.",
 }
+const MORNING_SHIP_ID := &"morning_ship"
 
 ## Day 3, the flight out to the odd return: the shower comes early, and the crew go from
 ## enjoying it to uneasy. Each is [how far out (0 at SR-7, 1 at the derelict), callsign,

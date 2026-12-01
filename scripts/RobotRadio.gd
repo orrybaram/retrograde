@@ -209,7 +209,9 @@ func crew_advance() -> void:
 func _play_crew() -> void:
 	while crew_channel.is_active() and crew_channel.current_line().kind == RadioLine.Kind.SHIP:
 		var line := crew_channel.current_line()
-		ship_prompt(line.display_text(crew_channel.current_vars()), &"", SHIP_LINE_TIMEOUT)
+		# One with an id stays until its owner clears it; the rest time out
+		var timeout := 0.0 if line.prompt_id != &"" else SHIP_LINE_TIMEOUT
+		ship_prompt(line.display_text(crew_channel.current_vars()), line.prompt_id, timeout)
 		crew_channel.advance()
 	if crew_channel.is_active():
 		crew_line_started.emit(crew_channel.current_line(), crew_channel.current_vars())

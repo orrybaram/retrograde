@@ -137,6 +137,49 @@ func test_the_foreman_sends_the_pilot_on_day_3() -> void:
 	assert_str(said).contains("FOREMAN: New hand, Sweep's got an odd return past Rook")
 	assert_bool(CrewLines.MORNING_SHIP.has(Progress.Stage.DAY_3)).is_true()
 
+## Day 3's morning SHIP prompt, as CrewChatter raises it.
+func _morning_ship() -> void:
+	var text: String = CrewLines.MORNING_SHIP[Progress.Stage.DAY_3]
+	var lines: Array[RadioLine] = [RadioLine.ship_line(text, CrewLines.MORNING_SHIP_ID)]
+	RobotRadio.request(RadioConversation.make(&"morning_ship", lines, RadioConversation.Priority.CHATTER))
+
+
+func test_the_odd_return_prompt_stays_up_until_the_pilot_gets_there() -> void:
+	var text: String = CrewLines.MORNING_SHIP[Progress.Stage.DAY_3]
+	_morning_ship()
+	_drain()
+	assert_str(RobotRadio.prompt_text()).is_equal(text)
+	# Well past an untagged SHIP line's timeout, still flying out: it stays
+	RobotRadio.tick_prompt(RobotRadio.SHIP_LINE_TIMEOUT * 3.0)
+	var derelict := Vector2(20000, 0)
+	assert_bool(OddReturn.prompt_tick(false, Vector2(15000, 0), derelict)).is_false()
+	assert_str(RobotRadio.prompt_text()).is_equal(text)
+	# Nearly there: it comes down
+	assert_bool(OddReturn.prompt_tick(false, derelict - Vector2(OddReturn.PROMPT_DONE_DISTANCE - 50.0, 0), derelict)).is_true()
+	assert_str(RobotRadio.prompt_text()).is_equal("")
+	# Or once aboard, wherever the hull is
+	_morning_ship()
+	_drain()
+	assert_bool(OddReturn.prompt_tick(true, Vector2.INF, Vector2.INF)).is_true()
+	assert_str(RobotRadio.prompt_text()).is_equal("")
+
+
+func test_the_odd_return_prompt_leaves_other_prompts_alone() -> void:
+	RobotRadio.ship_prompt("DOCK.", &"something_else")
+	OddReturn.prompt_tick(true, Vector2.ZERO, Vector2.ZERO)
+	assert_str(RobotRadio.prompt_text()).is_equal("DOCK.")
+	RobotRadio.clear_prompt()
+
+
+func test_an_untagged_ship_line_still_times_out() -> void:
+	var lines: Array[RadioLine] = [RadioLine.ship_line("LOOK SHARP.")]
+	RobotRadio.request(RadioConversation.make(&"plain_ship", lines, RadioConversation.Priority.CHATTER))
+	_drain()
+	assert_str(RobotRadio.prompt_text()).is_equal("LOOK SHARP.")
+	RobotRadio.tick_prompt(RobotRadio.SHIP_LINE_TIMEOUT + 0.1)
+	assert_str(RobotRadio.prompt_text()).is_equal("")
+
+
 # --- The flight out ---------------------------------------------------------------
 
 func test_the_shower_builds_on_the_way_out() -> void:

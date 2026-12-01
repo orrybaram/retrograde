@@ -69,7 +69,7 @@ func play_morning() -> void:
 		RobotRadio.crew(line[0], line[1])
 	# The SHIP's prompt, if the day has one, after the crew in the channel's order
 	if CrewLines.MORNING_SHIP.has(stage):
-		var lines: Array[RadioLine] = [RadioLine.ship_line(CrewLines.MORNING_SHIP[stage])]
+		var lines: Array[RadioLine] = [RadioLine.ship_line(CrewLines.MORNING_SHIP[stage], CrewLines.MORNING_SHIP_ID)]
 		RobotRadio.request(RadioConversation.make(&"morning_ship", lines, RadioConversation.Priority.CHATTER))
 
 

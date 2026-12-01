@@ -35,6 +35,10 @@ const READ_SECONDS_PER_CHAR := 0.06
 ## Non-empty makes this a confirm line: it shows `> <confirm>` and waits for the
 ## player to accept (RobotRadio.confirm). It can't be skipped or time out.
 @export var confirm: String = ""
+## A SHIP line's prompt id. Empty: the prompt times out (RobotRadio.SHIP_LINE_TIMEOUT).
+## Set: it stays up until the code that asked for it clears it
+## (RobotRadio.clear_prompt(prompt_id)), or a newer prompt replaces it.
+@export var prompt_id: StringName = &""
 
 static func make(line_text: String, face: StringName = &"neutral", glitchy: bool = false, confirm_label: String = "") -> RadioLine:
 	var line := RadioLine.new()
@@ -53,10 +57,11 @@ static func crew_line(who: String, line_text: String) -> RadioLine:
 	return line
 
 ## One line of the ship computer's, for the prompt strip.
-static func ship_line(line_text: String) -> RadioLine:
+static func ship_line(line_text: String, id: StringName = &"") -> RadioLine:
 	var line := RadioLine.new()
 	line.kind = Kind.SHIP
 	line.text = line_text
+	line.prompt_id = id
 	return line
 
 func is_confirm() -> bool:

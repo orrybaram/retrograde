@@ -238,6 +238,91 @@ func test_an_escort_whose_neighbour_piece_was_felled_still_finishes() -> void:
 	assert_bool(RobotRadio.has_seen(r.escort_key())).is_true()
 
 
+func _scrap_at(at: Vector2) -> ScrapNode:
+	var piece := load("res://entities/resources/Scrap1.tscn").instantiate() as ScrapNode
+	add_child(piece)
+	auto_free(piece)
+	piece.global_position = at
+	return piece
+
+
+## A crew ship working `field` (snapping to scrap there), stepped by hand.
+func _worker(callsign: String, field: Vector2) -> CrewShip:
+	var r := _route(field, PackedVector2Array())
+	r.callsign = callsign
+	r.snap_radius = 1000.0
+	return _ship(r)
+
+
+## An escort to `field` (snapping to scrap there) with an undocked pilot on its tail; returns
+## [ship, pilot]. Not yet stepped, so it is still waiting at its berth.
+func _escort(field: Vector2) -> Array:
+	var r := _route(field, PackedVector2Array())
+	r.callsign = "TESTER"
+	r.escort = true
+	r.snap_radius = 1000.0
+	var s := _ship(r)
+	var pilot := _DockedPilot.new()
+	add_child(pilot)
+	auto_free(pilot)
+	s.pilot = pilot
+	return [s, pilot]
+
+
+## Steps the escort out to the field with the pilot on its tail; whether it got there.
+func _lead_to_the_field(s: CrewShip, pilot: _DockedPilot) -> bool:
+	pilot.docked = false
+	var tail := func() -> void:
+		pilot.global_position = s.global_position - Vector2(100, 0)
+	return _run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING, 90.0, tail)
+
+
+func test_an_escort_keeps_its_pair_from_crew_flying_out_first() -> void:
+	# A piece already worked before the escort starts, and the pieces round her field
+	var worked := _scrap_at(Vector2(2000, 0))
+	var mine := _scrap_at(Vector2(2250, 0))
+	var next := _scrap_at(Vector2(2500, 0))
+	var spare := _scrap_at(Vector2(2750, 0))
+	await get_tree().process_frame
+	var early := _worker("BEX", Vector2(2000, 0))
+	early.assign_target(worked)
+	var e := _escort(Vector2(2000, 0))
+	var s: CrewShip = e[0]
+	# The pilot sits docked a while; another ship sets out for the same field meanwhile
+	_run(s, func() -> bool: return false, 10.0)
+	assert_int(s.phase).is_equal(CrewShip.Phase.DOCKED)
+	var late := _worker("OLLO", Vector2(2000, 0))
+	late._pick_target()
+	assert_object(late.target_scrap()).is_same(spare)
+	# She still has a pair to lead the pilot to, and hands one over lit and tracked
+	assert_bool(_lead_to_the_field(s, e[1])).is_true()
+	assert_object(s.target_scrap()).is_same(mine)
+	assert_object(s.neighbour_scrap()).is_same(next)
+	assert_bool(next.revealed).is_true()
+	var target := NavSystem.get_target() as NodeTrackingTarget
+	assert_object(target).is_not_null()
+	assert_object(target.node).is_same(next)
+
+
+func test_an_escort_with_no_pair_left_still_hands_the_pilot_a_piece() -> void:
+	# Every piece but one is already worked by another ship: no pair to lead to
+	var worked := _scrap_at(Vector2(2000, 0))
+	var other := _scrap_at(Vector2(2300, 0))
+	await get_tree().process_frame
+	var early := _worker("BEX", Vector2(2000, 0))
+	early.assign_target(worked)
+	var e := _escort(Vector2(2000, 0))
+	var s: CrewShip = e[0]
+	assert_bool(_lead_to_the_field(s, e[1])).is_true()
+	assert_object(s.target_scrap()).is_same(other)
+	# "Take the one next to it" stays true: the nearest other piece, lit and tracked
+	assert_object(s.neighbour_scrap()).is_same(worked)
+	assert_bool(worked.revealed).is_true()
+	var target := NavSystem.get_target() as NodeTrackingTarget
+	assert_object(target).is_not_null()
+	assert_object(target.node).is_same(worked)
+
+
 # --- CrewFleet ---------------------------------------------------------------------------
 
 func _fleet(gs: GameState) -> CrewFleet:
