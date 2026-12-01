@@ -18,7 +18,9 @@ const GLYPHS: Array[String] = ["", "<seat>", "<cycle>", "<purge>", "<index>", "<
 
 @export var id: StringName = &""
 ## The placard's heading, e.g. "SR-7 / CORE, COLD START".
-@export var title := ""
+@export var title := "":
+	set(v):
+		title = Names.fill(v)
 ## The words, in order: x the Operation's Slot, y the Argument's.
 @export var steps: Array[Vector2i] = []
 

@@ -80,7 +80,7 @@ func _ready() -> void:
 # --- Layout ------------------------------------------------------------------
 
 func _build_ui() -> void:
-	_frame = TerminalWindow.new(WINDOW_SIZE, TerminalWindow.spaced_title("SR-7 CORE"), "")
+	_frame = TerminalWindow.new(WINDOW_SIZE, TerminalWindow.spaced_title(Names.STATION), "")
 	add_child(_frame)
 
 	var col := VBoxContainer.new()

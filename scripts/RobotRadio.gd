@@ -17,7 +17,7 @@ signal confirmed(id: StringName)
 
 ## The Guide's designation; the same one its Record is filed under in the Log
 ## (Automatons.GUIDE).
-const SPEAKER_NAME := "UNIT-7"
+const SPEAKER_NAME := Names.GUIDE
 
 const MSG_WAKE := preload("res://entities/Robot/radio/messages/first_wake.tres")
 const MSG_LOW_FUEL := preload("res://entities/Robot/radio/messages/first_low_fuel.tres")

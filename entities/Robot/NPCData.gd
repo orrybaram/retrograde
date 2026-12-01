@@ -4,20 +4,28 @@ class_name NPCData
 ## One Automaton: how it looks, the station it is stationed at, and the
 ## Record the player keeps about it in the Log.
 
-@export var npc_name: String = ""
+@export var npc_name: String = "":
+	set(v):
+		npc_name = Names.fill(v)
 ## The designation on its own, e.g. "UNIT-7". This is what its Record is filed under
 ## in the Log; npc_name carries the title as well ("UNIT-7 - The Guide").
-@export var designation: String = ""
+@export var designation: String = "":
+	set(v):
+		designation = Names.fill(v)
 ## The station this Automaton is found at, e.g. "SR-7". An Automaton never travels, so
 ## its Record says where the player met it.
-@export var station: String = ""
+@export var station: String = "":
+	set(v):
+		station = Names.fill(v)
 @export_multiline var ascii_art: String = ""
 
 ## The Notes on this Automaton's Record, in the player's own voice. Note i appears once
 ## Titan Influence reaches note_influence[i], which is how a Record sours as the Titan
 ## wakes. The first Note is keyed to 0 so a Record is never empty on first meeting; a
 ## Note the player has not reached is absent, never teased.
-@export var record_notes: Array[String] = []
+@export var record_notes: Array[String] = []:
+	set(v):
+		record_notes = Names.fill_all(v)
 ## Titan Influence (0-5) each Note in record_notes waits for, index for index.
 @export var note_influence: Array[int] = []
 

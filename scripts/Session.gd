@@ -226,7 +226,7 @@ func tow() -> Launch:
 			_gs.cell.refill(Cell.BAD_SLEEP)
 			var cost := mini(Economy.TOW_COST, _gs.stores)
 			_gs.stores -= cost
-			_gs.write_log(ShipLog.SYS, "SR-7 TOW", "HOME -%d ST" % cost, ShipLog.WARN)
+			_gs.write_log(ShipLog.SYS, Names.STATION + " TOW", "HOME -%d ST" % cost, ShipLog.WARN)
 	launch.place_ship = func() -> void:
 		if not _spawner:
 			return

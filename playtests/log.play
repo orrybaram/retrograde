@@ -37,12 +37,12 @@ wait 0.6
 screenshot log_hold_stocked
 assert pt.screen_text().has("LogUI") "Log text visible"
 assert pt.node("log_ui").active_tab_title() == "LOG" "the Log opens on the ship's log"
-assert str(pt.screen_text()["LogUI"]).contains("SR-7 STATUS") "a new game's first line is up"
+assert str(pt.screen_text()["LogUI"]).contains(Names.STATION + " STATUS") "a new game's first line is up"
 press tab
 frames 2
 assert pt.node("log_ui").active_tab_title() == "SHIP" "TAB moves to the Ship tab"
 assert not str(pt.screen_text()["LogUI"]).contains("U P G R A D E S") "nothing is bought, so there are no upgrade tiers"
-assert not str(pt.screen_text()["LogUI"]).contains("UNIT-7") "the Log is read alone"
+assert not str(pt.screen_text()["LogUI"]).contains(Names.GUIDE) "the Log is read alone"
 
 # TAB to Records and back
 press tab

@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1")
-npc_name = "UNIT-7 - The Guide"
-designation = "UNIT-7"
-station = "SR-7"
+npc_name = "{guide} - The Guide"
+designation = "{guide}"
+station = "{station}"
 ascii_art = "    .===.
    |o   o|
    | _=_ |
@@ -15,7 +15,7 @@ ascii_art = "    .===.
  [_|--|--|_]
    |__|__|
    d|  |b"
-record_notes = Array[String](["UNIT-7 AT SR-7. WALKED ME THROUGH THE
+record_notes = Array[String](["{guide} AT {station}. WALKED ME THROUGH THE
 BEAM TWICE. GOOD VOICE TO HAVE OUT HERE.", "FIRST GATE LIT. IT CHEERED, THEN IT
 THANKED ME. LIKE THE GATE WAS ITS.", "ASKED WHAT THE MODULES DO. BEEP CAME OUT
 WRONG. SCREEN SAID \"IT REMEMBE-\", WIPED

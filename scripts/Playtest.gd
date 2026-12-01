@@ -604,7 +604,10 @@ func _game_seconds(sec: float) -> void:
 
 # --- Expressions -------------------------------------------------------------
 
-const _EXPR_NAMES := ["ship", "main", "gs", "inv", "bus", "pt"]
+## `Names` reads the station's and the Guide's names as code does (Names.STATION), so a
+## playtest never spells them out.
+const _EXPR_NAMES := ["ship", "main", "gs", "inv", "bus", "pt", "Names"]
+const _NAMES := {"STATION": Names.STATION, "GUIDE": Names.GUIDE}
 
 func _eval(src: String, reply: Dictionary) -> Variant:
 	var expr := Expression.new()
@@ -616,7 +619,7 @@ func _eval(src: String, reply: Dictionary) -> Variant:
 		tree.get_first_node_in_group("ship"),
 		tree.get_first_node_in_group("main"),
 		tree.get_first_node_in_group("game_state"),
-		InventoryManager, EventBus, self,
+		InventoryManager, EventBus, self, _NAMES,
 	], self, false)
 	if expr.has_execute_failed():
 		reply["error"] = "eval error: %s" % expr.get_error_text()

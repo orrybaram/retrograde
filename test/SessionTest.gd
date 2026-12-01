@@ -275,7 +275,7 @@ func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_st
 	assert_float(_ship.global_position.distance_to(berth.global_position)).is_less(1.0)
 	_assert_reset()
 	var last: Dictionary = _gs.ship_log.entries.back()
-	assert_str(last["name"]).is_equal("SR-7 TOW")
+	assert_str(last["name"]).is_equal(Names.STATION + " TOW")
 	assert_str(last["value"]).is_equal("HOME -%d ST" % Economy.TOW_COST)
 	# And the save after the respawn holds it
 	var cfg := ConfigFile.new()

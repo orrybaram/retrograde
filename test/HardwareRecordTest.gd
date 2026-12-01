@@ -84,9 +84,9 @@ func test_the_cursor_runs_on_into_hardware() -> void:
 
 
 func test_hardware_is_filed_under_its_place_in_first_read_order() -> void:
-	var tank := _readout("a", "FUEL TANK", "SR-7")
+	var tank := _readout("a", "FUEL TANK", Names.STATION)
 	var gauge := _readout("c", "GAUGE")
-	var array := _readout("b", "SOLAR ARRAY", "SR-7")
+	var array := _readout("b", "SOLAR ARRAY", Names.STATION)
 	tank.read()
 	gauge.read()
 	array.read()
@@ -97,17 +97,17 @@ func test_hardware_is_filed_under_its_place_in_first_read_order() -> void:
 
 
 func test_a_place_is_named_once_over_its_things() -> void:
-	_readout("a", "FUEL TANK", "SR-7").read()
-	_readout("b", "SOLAR ARRAY", "SR-7").read()
+	_readout("a", "FUEL TANK", Names.STATION).read()
+	_readout("b", "SOLAR ARRAY", Names.STATION).read()
 	var text := _text_of(_records_tab())
-	assert_int(text.count("SR-7")).is_equal(1)
-	assert_int(text.find("SR-7")).is_less(text.find("FUEL TANK"))
+	assert_int(text.count(Names.STATION)).is_equal(1)
+	assert_int(text.find(Names.STATION)).is_less(text.find("FUEL TANK"))
 
 
 func test_the_cursor_follows_the_filed_order() -> void:
-	var tank := _readout("a", "FUEL TANK", "SR-7")
+	var tank := _readout("a", "FUEL TANK", Names.STATION)
 	var gauge := _readout("c", "GAUGE")
-	var array := _readout("b", "SOLAR ARRAY", "SR-7")
+	var array := _readout("b", "SOLAR ARRAY", Names.STATION)
 	tank.read()
 	gauge.read()
 	array.read()
@@ -115,7 +115,7 @@ func test_the_cursor_follows_the_filed_order() -> void:
 	tab.handle_action(&"menu_down")
 	assert_bool(_text_of(tab._detail).has("SOLAR ARRAY")) \
 		.override_failure_message("the row under FUEL TANK is SOLAR ARRAY, not the one read next").is_true()
-	assert_bool(_text_of(tab._detail).has("SR-7 / MOUNT")).is_true()
+	assert_bool(_text_of(tab._detail).has(Names.STATION + " / MOUNT")).is_true()
 
 
 func test_a_kind_many_things_share_is_one_record_that_outlives_them() -> void:

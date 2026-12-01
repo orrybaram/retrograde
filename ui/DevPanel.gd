@@ -377,7 +377,7 @@ func _ship_rows() -> Array[Dictionary]:
 
 	rows.append(_toggle_row(
 		"CARGO BAY",
-		"Fits the Cargo Bay to the hull, or stows it back in SR-7's Cradle.",
+		"Fits the Cargo Bay to the hull, or stows it back in %s's Cradle." % Names.STATION,
 		func() -> bool: return gs != null and Components.CARGO_BAY in gs.fitted(),
 		func(on: bool) -> void:
 			var cradle := Cradle.find(get_tree())
@@ -483,14 +483,14 @@ func _progress_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_action_row(
-		"SR-7 WHOLE",
+		Names.STATION + " WHOLE",
 		"Seats every Section and pushes the wing true: the station whole and dark, the core listening.",
 		func() -> void: Playtest.seat_sr7()
 	))
 
 	rows.append(_value_row(
-		"SR-7 CORE",
-		"RIGHT or ENTER cold-starts it: the station powered and UNIT-7 awake, for good (RESET ALL STATE).",
+		Names.STATION + " CORE",
+		"RIGHT or ENTER cold-starts it: the station powered and %s awake, for good (RESET ALL STATE)." % Names.GUIDE,
 		func() -> String: return "ON" if gs.progress.flagged(Progress.CORE_STARTED) else "OFF",
 		func(direction: int) -> void:
 			if direction < 0:

@@ -57,7 +57,7 @@ assert not gs.cell.is_depleted() "and is no longer run out"
 assert gs.death_count == pt.recall("deaths") "no clone was lost"
 assert pt.wreck_gem_count() == 0 "no wreck"
 assert pt.nearest("space_ports")["distance"] < 200.0 "docked at home"
-assert gs.ship_log.entries.back()["name"] == "SR-7 TOW" "the log says so"
+assert gs.ship_log.entries.back()["name"] == Names.STATION + " TOW" "the log says so"
 assert get_tree().root.get_node("RobotRadio").queue.current != null "UNIT-7 says so"
 assert get_tree().root.get_node("RobotRadio").queue.current.id == "towed" "with the tow line"
 screenshot tow_2_towed

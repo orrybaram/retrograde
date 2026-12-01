@@ -14,7 +14,7 @@ eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 
 # --- A new game opens the log, silently ---
 assert gs.ship_log.entries.size() == 2 "two lines on a new game"
-assert gs.ship_log.entries[0]["name"] == "SR-7 STATUS" and gs.ship_log.entries[0]["value"] == "CRITICAL" "the station is critical"
+assert gs.ship_log.entries[0]["name"] == Names.STATION + " STATUS" and gs.ship_log.entries[0]["value"] == "CRITICAL" "the station is critical"
 assert gs.ship_log.entries[0]["status"] == "err" "and that is an error"
 assert gs.ship_log.entries[1]["name"] == "SECTIONS MISSING" and gs.ship_log.entries[1]["value"] == "3" "three Sections missing"
 assert not pt.node("log_cue").is_pending() and not pt.node("log_cue").is_showing() "no cue for them"
