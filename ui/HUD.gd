@@ -2,7 +2,7 @@ extends Control
 
 ## In-game HUD: boost gauge and the Aux cell (CellGauge) around the minimap, the day in
 ## the top-left corner, speed (inside the minimap),
-## cargo weight with Stores under it, the robot's radio panel and the cue that the ship's
+## Stores, the robot's radio panel and the cue that the ship's
 ## log has a new line (LogCue). Subscribes to ship signals. (Action prompts live in
 ## IndicatorManager.)
 ## The ship's manual diagnostic (BootLog) takes the dashboard's corner while a new game owes
@@ -22,9 +22,6 @@ const POWER_FLARE_GAIN := 1.6
 @onready var dashboard: MarginContainer = $"DashboardAnchor"
 @onready var boost_gauge: BoostGauge = $"DashboardAnchor/HBox/LeftColumn/MinimapDial/BoostGauge"
 @onready var cell_gauge: CellGauge = %CellGauge
-@onready var current_cargo_label: Label = $"DashboardAnchor/HBox/RightColumn/CargoRow/CurrentCargoLabel"
-@onready var max_cargo_label: Label = $"DashboardAnchor/HBox/RightColumn/CargoRow/MaxCargoLabel"
-@onready var cargo_icon: TextureRect = $"DashboardAnchor/HBox/RightColumn/CargoRow/TrolleyIcon"
 @onready var stores_label: Label = $"DashboardAnchor/HBox/RightColumn/StoresLabel"
 @onready var velocity_label: Label = $"DashboardAnchor/HBox/LeftColumn/MinimapDial/VelocityLabel"
 @onready var save_indicator_label: Label = $"SaveIndicatorLabel"
@@ -32,7 +29,6 @@ const POWER_FLARE_GAIN := 1.6
 ## the readouts top to bottom.
 @onready var dashboard_pieces: Array[Control] = [
 	$"DashboardAnchor/HBox/LeftColumn/MinimapDial",
-	$"DashboardAnchor/HBox/RightColumn/CargoRow",
 	$"DashboardAnchor/HBox/RightColumn/StoresLabel",
 ]
 ## The day (`DAY 007`) in the screen's top-left corner, built in _ready.
@@ -63,9 +59,10 @@ var _power_rng := RandomNumberGenerator.new()
 
 var gs: Node = null
 var ship: Ship = null
-var _last_cargo_weight: float = 0.0
-var _cargo_punch_tween: Tween = null
-var _shown_stores := 0.0  # rolls toward gs.stores so the Deposit counts up
+var _shown_stores := 0.0  # rolls toward gs.stores so a delivery counts up
+## Seconds left of counting the shown Stores up after a scrap block went in at the port.
+var _rolling := 0.0
+const ROLL_TIME := 1.2
 var _stores_punch_tween: Tween = null
 
 func _ready() -> void:
@@ -112,12 +109,9 @@ func _ready() -> void:
 	if gs:
 		_shown_stores = gs.stores
 	_update_labels()
-	_last_cargo_weight = InventoryManager.get_total_weight()
-	InventoryManager.inventory_changed.connect(_on_inventory_changed)
 	if ship:
 		ship.drive.changed.connect(_update_labels)
-	if ship and ship.has_signal("cargo_changed"):
-		ship.cargo_changed.connect(_on_cargo_changed)
+	EventBus.scrap_delivered.connect(func(_value: int) -> void: _rolling = ROLL_TIME)
 
 ## `DAY NNN` in the top-left corner, in the HUD's lettering.
 func _build_day_label() -> void:
@@ -133,16 +127,6 @@ func _build_day_label() -> void:
 	add_child(day_label)
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 
-func _on_inventory_changed(item_id: String = "", new_quantity: int = 0) -> void:
-	_update_labels(item_id, new_quantity)
-	var new_weight = InventoryManager.get_total_weight()
-	if new_weight > _last_cargo_weight:
-		_punch_cargo_label()
-	_last_cargo_weight = new_weight
-
-func _on_cargo_changed(_current_weight: float, _max_weight: float) -> void:
-	_update_labels()
-
 func show_saving_indicator() -> void:
 	if save_indicator_label:
 		save_indicator_label.visible = true
@@ -151,26 +135,9 @@ func hide_saving_indicator() -> void:
 	if save_indicator_label:
 		save_indicator_label.visible = false
 
-func _punch_cargo_label() -> void:
-	if not current_cargo_label:
-		return
-
-	if _cargo_punch_tween and _cargo_punch_tween.is_valid():
-		_cargo_punch_tween.kill()
-
-	current_cargo_label.pivot_offset = current_cargo_label.size / 2.0
-	_cargo_punch_tween = create_tween()
-	# Scale punch
-	_cargo_punch_tween.tween_property(current_cargo_label, "scale", Vector2(1.3, 1.3), 0.1).set_ease(Tween.EASE_OUT)
-	_cargo_punch_tween.tween_property(current_cargo_label, "scale", Vector2(1.0, 1.0), 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
-	# Flash bright amber
-	current_cargo_label.modulate = Colors.PRIMARY * 1.5
-	current_cargo_label.modulate.a = 1.0
-	_cargo_punch_tween.parallel().tween_property(current_cargo_label, "modulate", Color.WHITE, 0.3)
-
 func _fit_dashboard() -> void:
-	# The panel breathes with the cargo and Stores digit counts; the meters live on the
-	# minimap's rim, so a Deposit can't stretch them.
+	# The panel breathes with the Stores digit count; the meters live on the minimap's
+	# rim, so a delivery can't stretch them.
 	if not dashboard:
 		return
 	var min_size = dashboard.get_combined_minimum_size()
@@ -279,13 +246,14 @@ func dashboard_settled() -> bool:
 			return false
 	return true
 
-## During a Deposit, tick the shown Stores count up toward `gs.stores`; otherwise
-## (loads, a Gate powering up) snap to it.
+## Just after a scrap block went in at the port, tick the shown Stores count up toward
+## `gs.stores`; otherwise (loads, a Gate powering up) snap to it.
 func _roll_stores(dt: float) -> void:
 	if gs == null:
 		return
 	var target := float(gs.stores)
-	if HoldDeposit.running == 0 or target < _shown_stores:
+	_rolling = maxf(_rolling - dt, 0.0)
+	if _rolling <= 0.0 or target < _shown_stores:
 		_shown_stores = target
 		return
 	var step := maxf(absf(target - _shown_stores) * 10.0, 40.0) * dt
@@ -302,7 +270,7 @@ func _punch_stores_label() -> void:
 	_stores_punch_tween.tween_property(stores_label, "scale", Vector2(1.15, 1.15), 0.05)
 	_stores_punch_tween.tween_property(stores_label, "scale", Vector2.ONE, 0.1)
 
-func _update_labels(_item_id: String = "", _new_quantity: int = 0) -> void:
+func _update_labels() -> void:
 	if gs == null: return
 	var cell: Cell = gs.cell
 	cell_gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps)
@@ -311,19 +279,7 @@ func _update_labels(_item_id: String = "", _new_quantity: int = 0) -> void:
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 	day_label.visible = dashboard.visible
-	var cargo_weight = InventoryManager.get_total_weight()
-	var max_cargo = int(ship.max_cargo_weight) if ship and is_instance_valid(ship) and "max_cargo_weight" in ship else 50
-	# No hold, no readout: the ship has nothing to fill, not an empty hold
-	var has_hold: bool = max_cargo > 0
-	for node: CanvasItem in [cargo_icon, current_cargo_label, max_cargo_label]:
-		node.visible = has_hold
-	current_cargo_label.text = "%d" % int(cargo_weight)
-	var cargo_full: bool = cargo_weight >= max_cargo
-	max_cargo_label.text = "/%d FULL" % max_cargo if cargo_full else "/%d" % max_cargo
 	stores_label.text = "%d ST" % int(_shown_stores)
-	var cargo_color := Colors.DANGER if cargo_full else Colors.PRIMARY
-	current_cargo_label.add_theme_color_override("font_color", cargo_color)
-	max_cargo_label.add_theme_color_override("font_color", Colors.DANGER if cargo_full else Colors.PRIMARY_DIM)
 
 	if ship and is_instance_valid(ship):
 		if ship.is_locked_to_planet() or ship.is_landed_on_planet():

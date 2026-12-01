@@ -197,21 +197,18 @@ func test_free_floating_things_do_not_move_when_the_day_ends() -> void:
 	var planet := _body(sun, "Veld", 10000.0, 8, 0.5)
 	var world := auto_free(Node2D.new()) as Node2D
 	add_child(world)
-	var gem := Gem.spawn(world, "shard", Vector2(30000, 4000), Vector2.ZERO, Vector2.ZERO)
 	var freight := Freight.spawn(world, Vector2(-30000, 2000), 0.4)
 	var derelict := DerelictShip.spawn(world, null, ["shard"], Vector2(5000, -30000), Vector2.ZERO, 0.0, 0.0, 5)
 	await get_tree().process_frame
-	var at := [gem.global_position, freight.global_position, derelict.global_position]
+	var at := [freight.global_position, derelict.global_position]
 	var planet_at := planet.global_position
 
 	Calendar.end_day()
 	await get_tree().process_frame
 
 	assert_vector(planet.global_position).is_not_equal(planet_at)
-	assert_vector(gem.global_position).is_equal_approx(at[0], Vector2(0.5, 0.5))
-	assert_vector(freight.global_position).is_equal_approx(at[1], Vector2(0.5, 0.5))
-	assert_vector(derelict.global_position).is_equal_approx(at[2], Vector2(0.5, 0.5))
-	gem.queue_free()
+	assert_vector(freight.global_position).is_equal_approx(at[0], Vector2(0.5, 0.5))
+	assert_vector(derelict.global_position).is_equal_approx(at[1], Vector2(0.5, 0.5))
 	Freight.clear_all(get_tree())
 	derelict.queue_free()
 

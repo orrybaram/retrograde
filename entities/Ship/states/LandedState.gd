@@ -14,11 +14,10 @@ var _dialogue = null  # SpacePortDialogue
 var _terminal: CoreTerminal = null
 ## SR-7 coming alive, watched: holds the controls and the camera while it plays.
 var _cinematic: WakeCinematic = null
-var _deposit: HoldDeposit = null
 var _refueling := false
 ## Where this dock's fill stops: SR-7's free half (Drive.free_floor).
 var _refuel_target := 0.0
-## After the Deposit, SR-7 spends Stores on the ship with no menu (issue #137): the tank
+## Docked at a running SR-7, it spends Stores on the ship with no menu (issue #137): the tank
 ## is topped up past the free half, as far as the Stores allow. (There is no hull to
 ## patch: a hit costs the Aux cell, Ship.take_damage.)
 var _topping_up := false
@@ -75,27 +74,24 @@ func enter() -> void:
 	
 	var gs = ship.get_tree().get_first_node_in_group("game_state") as GameState
 
-	# Space ports: top the tank up to SR-7's free half, fly the hold into the port as
-	# Stores. The rings refill when a day starts, not on docking (OrbitalRingSpawner).
+	# Space ports: top the tank up to SR-7's free half; a running one then spends Stores on
+	# the ship. The rings refill when a day starts, not on docking (OrbitalRingSpawner).
 	var at_port := locked_dockable.is_in_group("space_ports")
-	# A port nobody runs takes no delivery: the hold keeps what it carries until someone
-	# is awake to receive it (SpacePort.is_open).
+	# A port nobody runs spends nothing (SpacePort.is_open).
 	var port_open := at_port and _port_is_open()
 	if at_port:
 		_start_refuel(gs)
 		if port_open:
-			_begin_deposit(gs)
+			_start_service(gs)
 
 	# Auto-save on landing (wait a frame to ensure position is set)
 	await ship.get_tree().process_frame
 	_autosave()
 
-	# Automatically open SpacePort dialogue if docked to a SpacePort (but not on spawn),
-	# once the Deposit has played out. A closed port is met by nobody but the core's own
-	# console, which says what is wrong with the station.
+	# Automatically open SpacePort dialogue if docked to a SpacePort (but not on spawn).
+	# A closed port is met by nobody but the core's own console, which says what is wrong
+	# with the station.
 	if not instant and port_open:
-		if is_instance_valid(_deposit):
-			await _deposit.finished
 		if locked_dockable and is_instance_valid(locked_dockable):
 			_open_spaceport_dialogue()
 	elif instant and port_open:
@@ -116,8 +112,6 @@ func enter() -> void:
 
 func exit() -> void:
 	super.exit()
-	var deposit := _deposit
-	_deposit = null
 	_refueling = false
 	_refuel_target = 0.0
 	_topping_up = false
@@ -145,11 +139,6 @@ func exit() -> void:
 	# Zoom camera out when undocking
 	if ship and ship.camera:
 		ship.camera.zoom_camera_out()
-
-	# Taking off mid Deposit deposits the rest immediately (after locked_dockable is
-	# cleared, so the enter() coroutine waiting on it doesn't reopen the dialogue)
-	if is_instance_valid(deposit):
-		deposit.finish()
 
 ## `action` opens the dock's menu, or the core's console. Only a press no open menu took
 ## (every menu marks its keys handled), so SPACE or A on a menu row is that row's, and
@@ -356,21 +345,6 @@ func _refuel(delta: float) -> void:
 		_refueling = false
 		_autosave()
 
-## Fly the hold into the port; once it is in, spend Stores on the ship. An empty hold
-## goes straight to the spending.
-func _begin_deposit(gs: GameState) -> void:
-	_deposit = HoldDeposit.begin(locked_dockable, ship, gs)
-	if _deposit:
-		_deposit.finished.connect(_on_deposit_finished.bind(gs))
-	else:
-		_start_service(gs)
-
-func _on_deposit_finished(_total: int, gs: GameState) -> void:
-	_autosave()
-	# Taking off mid Deposit finishes it from exit(): the ship has left, nothing to spend on
-	if locked_dockable:
-		_start_service(gs)
-
 ## One frame of the dock's work: the free half fills first; Stores go to the tank past
 ## half once the free fill has stopped.
 func _service(delta: float) -> void:
@@ -536,7 +510,7 @@ func _on_reboot_requested() -> void:
 	# The first thing a running SR-7 does for the ship on its dock is the free half
 	_start_refuel(gs)
 	if _port_is_open():
-		_begin_deposit(gs)
+		_start_service(gs)
 		_show_dock_message()
 
 func _start_cinematic(power: StationPower) -> void:

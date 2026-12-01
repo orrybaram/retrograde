@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 
-## A new game starts with no hold at all: a dry tank, no hold
-## readouts, and nothing - scrap, derelict, container or seam - offers to harvest.
+## There is no hold (#256): a new game starts with a dry tank, and scrap, derelicts and
+## containers offer a cut all the same, since the cut fells a block to tow home. A planet's
+## seam is somewhere to set down, never something to mine.
 
 var _gs: GameState
 
@@ -9,11 +10,6 @@ var _gs: GameState
 func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	add_child(_gs)
-	InventoryManager.clear_inventory()
-
-
-func after_test() -> void:
-	InventoryManager.clear_inventory()
 
 
 func _ship() -> Ship:
@@ -24,14 +20,10 @@ func _ship() -> Ship:
 	return ship
 
 
-func test_a_new_ship_has_no_hold_and_an_empty_tank() -> void:
+func test_a_new_ship_has_an_empty_tank() -> void:
 	var ship := _ship()
 	ship.reset_to_initial_state()
 	assert_float(ship.drive.fuel).is_equal(0.0)
-	assert_float(ship.max_cargo_weight).is_equal(0.0)
-	assert_bool(ship.has_hold()).is_false()
-	# Nothing to fill is not full
-	assert_bool(ship.is_cargo_full()).is_false()
 
 
 ## Puts `ship` in range of `node`, revealed, and runs one in-range tick. Returns whether it
@@ -54,38 +46,31 @@ func _scrap_node(scene: String) -> ScrapNode:
 	return node
 
 
-func test_scrap_with_no_hold_is_revealed_but_offers_no_harvest() -> void:
+func test_scrap_offers_a_cut_with_nothing_fitted() -> void:
 	var ship := _ship()
-	var scrap := await _scrap_node("Scrap1")
-	assert_bool(_offers_harvest(scrap, ship)).is_false()
-	assert_bool(scrap.revealed).is_true()
-	assert_bool(EventBus.is_harvest_available()).is_false()
-
-
-func test_a_container_with_no_hold_offers_no_harvest() -> void:
-	var ship := _ship()
-	var box := await _scrap_node("Container")
-	assert_bool(_offers_harvest(box, ship)).is_false()
-
-
-func test_a_derelict_with_no_hold_offers_no_harvest() -> void:
-	var ship := _ship()
-	var wreck := DerelictShip.spawn(self, ship.ship_polygon, [] as Array[String], Vector2(200, 0),
-		Vector2.ZERO, 0.0, 0.0, DerelictShip.HITS)
-	auto_free(wreck)
-	await get_tree().process_frame
-	assert_bool(_offers_harvest(wreck, ship)).is_false()
-
-
-func test_scrap_harvests_once_there_is_a_hold() -> void:
-	var ship := _ship()
-	ship.max_cargo_weight = 50.0
 	var scrap := await _scrap_node("Scrap1")
 	assert_bool(_offers_harvest(scrap, ship)).is_true()
 	scrap._state_machine.change_state("ScrapIdleState")
 
 
-func test_a_seam_with_no_hold_offers_no_harvest() -> void:
+func test_a_container_offers_a_cut_with_nothing_fitted() -> void:
+	var ship := _ship()
+	var box := await _scrap_node("Container")
+	assert_bool(_offers_harvest(box, ship)).is_true()
+	box._state_machine.change_state("ScrapIdleState")
+
+
+func test_a_derelict_offers_a_cut_with_nothing_fitted() -> void:
+	var ship := _ship()
+	var wreck := DerelictShip.spawn(self, ship.ship_polygon, [] as Array[String], Vector2(200, 0),
+		Vector2.ZERO, 0.0, 0.0, DerelictShip.HITS)
+	auto_free(wreck)
+	await get_tree().process_frame
+	assert_bool(_offers_harvest(wreck, ship)).is_true()
+	wreck._state_machine.change_state("ScrapIdleState")
+
+
+func test_landing_on_a_seam_offers_no_mining() -> void:
 	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	planet.radius = 400.0
 	planet.enable_orbiting = false
@@ -97,21 +82,11 @@ func test_a_seam_with_no_hold_offers_no_harvest() -> void:
 	ship.global_position = ore.global_position + ore.normal() * 20.0
 	ship.set_meta("pending_ore", ore)
 	ship.state_machine.change_state("PlanetLandedState")
-	var state := ship.state_machine.current_state as PlanetLandedState
-	assert_str(state.prompt_text()).is_equal("")
-	ship.max_cargo_weight = 50.0
-	assert_str(state.prompt_text()).is_equal(EventBus.action_prompt("HARVEST"))
-
-
-func test_the_log_has_no_hold_row_without_a_hold() -> void:
-	var ship := _ship()
-	_gs.add_to_group("game_state")
-	var tab := auto_free(ShipTab.new()) as ShipTab
-	add_child(tab)
-	tab.refresh()
-	assert_bool(tab._hold_row.visible).is_false()
-	ship.max_cargo_weight = 50.0
-	tab.refresh()
-	assert_bool(tab._hold_row.visible).is_true()
-	# The refresh queues its old rows for freeing
-	await get_tree().process_frame
+	assert_str(ship.state_machine.get_current_state_name()).is_equal("PlanetLandedState")
+	# `action` held on the ground works nothing
+	Input.action_press("action")
+	for i in 5:
+		ship.state_machine.current_state.physics_process(1.0 / 60.0)
+	Input.action_release("action")
+	assert_bool(ore.is_harvesting()).is_false()
+	assert_object(ore.timing).is_null()

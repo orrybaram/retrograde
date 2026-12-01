@@ -16,11 +16,6 @@ func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	add_child(_gs)
 	_hits.clear()
-	InventoryManager.clear_inventory()
-
-func after_test() -> void:
-	InventoryManager.clear_inventory()
-	Gem.clear_all()
 
 func _seeded(seed_value := 7) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
@@ -215,31 +210,3 @@ func test_a_spent_seam_ignores_the_key() -> void:
 	assert_object(ore.timing).is_null()
 	assert_bool(ore.is_harvesting()).is_false()
 	assert_array(_hits).is_empty()
-
-func test_gems_knocked_loose_fly_into_the_hold() -> void:
-	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
-	add_child(planet)
-	for grown in planet.get_ore_deposits():
-		grown.free()
-	var ore := OreDeposit.new()
-	ore.ore_index = 9
-	ore.rng = _seeded()
-	planet.add_child(ore)
-	_gs.mark_planet_scanned(planet.save_key())
-	ore.refresh()
-
-	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
-	add_child(ship)
-	ship.max_cargo_weight = 50.0  # the ship starts with no hold; give it one
-	ship.global_position = ore.global_position + ore.normal() * PlanetLandedState.LANDED_HEIGHT
-	ship.set_meta("pending_ore", ore)
-	ship.state_machine.change_state("PlanetLandedState")
-
-	_hit_perfect(ore)
-	var knocked := Gem.active.size()
-	assert_int(knocked).is_greater(0)
-	await await_millis(2500)
-	var held := 0
-	for q in InventoryManager.get_all_items().values():
-		held += int(q)
-	assert_int(held).is_equal(knocked)

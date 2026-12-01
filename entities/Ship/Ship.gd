@@ -2,11 +2,11 @@ extends RigidBody2D
 class_name Ship
 
 ## Player ship entity. Owns the Drive (fuel and the boost), what a hit costs (take_damage:
-## the Aux cell pays for it, or a FATAL_DAMAGE crash ends the clone), cargo weight, and
-## input intent flags. Behavior is delegated to states via StateMachine:
+## the Aux cell pays for it, or a FATAL_DAMAGE crash ends the clone), its mass (with whatever
+## Freight is clamped to the nose), and input intent flags. Behavior is delegated to states via StateMachine:
 ## FlyingState → LandedState (docked) / PlanetLandedState (on a landing site) /
 ## HarvestingState / DestroyedState.
-## Signals: cargo_changed (fuel's are on `drive`).
+## Fuel's signals are on `drive`.
 
 @export var thrust_power: float = 262.5
 @export var turn_speed: float = 5
@@ -21,12 +21,7 @@ class_name Ship
 @export var crash_damage_multiplier: float = 0.5  # Damage per unit of collision velocity
 @export var damage_threshold: float = 50.0  # Minimum impact speed to take damage
 
-@export var max_cargo_weight: float = 0.0  # Hold space (gems take 1-3 units each); the ship starts with none
-
-# Base stats (stored at initialization). The ship's limits are fixed: nothing is bought.
-var base_max_cargo_weight: float = 0.0
 @export var base_mass: float = 1.0  # Base mass of the ship (set in _ready from initial mass)
-@export var cargo_mass_multiplier: float = 0.01  # How much cargo weight affects physics mass
 
 ## One hit this big ends the clone, whatever the cell holds: the line never moves with it.
 const FATAL_DAMAGE := 100.0
@@ -57,8 +52,6 @@ var aft_overhang := 0.0
 ## Where the exhausts sit on the bare hull.
 const THRUSTER_AT := Vector2(-14, 0)
 const BOOST_AT := Vector2(-10, 0)
-
-signal cargo_changed(current_weight: float, max_weight: float)
 
 var want_turn_left := false
 var want_turn_right := false
@@ -159,8 +152,6 @@ func _ready() -> void:
 	# Try to get GameState, with fallback
 	gs = get_tree().get_first_node_in_group("game_state")
 	
-	# Store base stats from @export values (these are the unmodified base values)
-	base_max_cargo_weight = max_cargo_weight
 	_set_overhang()
 
 	# Initialize fuel
@@ -177,21 +168,13 @@ func _ready() -> void:
 	resonance.name = "Resonance"
 	add_child(resonance)
 
-	var magnet := GemMagnet.new()
-	magnet.name = "GemMagnet"
-	add_child(magnet)
-
 	# Visiting a Body works from the first minute.
 	var planet_log := PlanetLog.new()
 	planet_log.name = "PlanetLog"
 	add_child(planet_log)
 
-	# Store initial mass as base_mass for cargo calculations
 	base_mass = mass
-	
-	# Connect to InventoryManager for cargo weight changes
-	InventoryManager.cargo_weight_changed.connect(_on_cargo_weight_changed)
-	update_mass_from_cargo()
+	update_mass()
 	
 	# Store initial camera offset for shake calculations
 	if camera:
@@ -430,11 +413,9 @@ func reset_boost_particles() -> void:
 	boost_particles.emitting = false
 	boost_particles.position = BOOST_AT - Vector2(aft_overhang, 0)  # Reset position
 
-## Update the ship's physics mass based on current cargo weight, plus any Freight on the nose
-func update_mass_from_cargo() -> void:
-	var cargo_weight = InventoryManager.get_total_weight()
-	_apply_mass(base_mass + (cargo_weight * cargo_mass_multiplier))
-	cargo_changed.emit(cargo_weight, max_cargo_weight)
+## Set the ship's physics mass: its own, plus its fitted parts and any Freight on the nose.
+func update_mass() -> void:
+	_apply_mass(base_mass)
 
 ## Set the body's mass, centre of mass and inertia from the ship's own mass, its fitted
 ## Components and whatever is clamped to it. Bare and unladen this is exactly the ship as it
@@ -544,7 +525,7 @@ func hand_over(holder: Node2D) -> Freight:
 ## or a new game replaces every piece, Freight.clear_all), and fly on unladen.
 func discard_freight() -> void:
 	_detach_freight()
-	update_mass_from_cargo()
+	update_mass()
 	if state_machine and state_machine.current_state is CarryingState:
 		state_machine.change_state("FlyingState")
 
@@ -621,7 +602,7 @@ func _clamp_freight(f: Freight, quiet := false) -> void:
 	_freight_collider.polygon = f.outline
 	_freight_collider.transform = pose
 	add_child(_freight_collider)
-	update_mass_from_cargo()
+	update_mass()
 	linear_velocity = shared
 	NavSystem.track(f.destination())
 	if not quiet:
@@ -637,7 +618,7 @@ func _release_freight() -> Freight:
 		# go of, but the hull still wears its outline and mass
 		if freight != null or _freight_collider != null:
 			_detach_freight()
-			update_mass_from_cargo()
+			update_mass()
 		return null
 	var f := freight
 	var carried := global_transform * f.transform
@@ -649,7 +630,7 @@ func _release_freight() -> Freight:
 	var forward := (to_global(NOSE) - global_position).normalized()
 	f.linear_velocity = hull_velocity + forward * RELEASE_DRIFT
 	f.angular_velocity = 0.0
-	update_mass_from_cargo()
+	update_mass()
 	linear_velocity = hull_velocity
 	# It was touching the nose: let the two drift apart before they can collide again.
 	f.part_from(self)
@@ -672,7 +653,7 @@ func _surrender_freight_to_void() -> Freight:
 	f.process_mode = Node.PROCESS_MODE_INHERIT
 	f.linear_velocity = Vector2.ZERO
 	f.angular_velocity = 0.0
-	update_mass_from_cargo()
+	update_mass()
 	NavSystem.track(f.tracking_target())
 	return f
 
@@ -684,7 +665,7 @@ func _hand_freight_to(holder: Node2D) -> Freight:
 	var f := freight
 	_detach_freight()
 	f.reparent(holder, true)
-	update_mass_from_cargo()
+	update_mass()
 	return f
 
 func _detach_freight() -> void:
@@ -741,31 +722,12 @@ func _hull_outline() -> PackedVector2Array:
 	var hull := get_node_or_null("CollisionPolygon2D") as CollisionPolygon2D
 	return hull.transform * hull.polygon if hull else PackedVector2Array([Vector2(-12, -9), Vector2(10, 9)])
 
-## Callback when cargo weight changes in InventoryManager
-func _on_cargo_weight_changed(_total_weight: float) -> void:
-	update_mass_from_cargo()
-
-## Get current cargo weight
-func get_cargo_weight() -> float:
-	return InventoryManager.get_total_weight()
-
-## Check if cargo is at capacity. A ship with no hold isn't full; it has nothing to fill.
-func is_cargo_full() -> bool:
-	return has_hold() and InventoryManager.get_total_weight() >= max_cargo_weight
-
-## A new game starts with no hold at all: until one is fitted,
-## nothing harvests and the hold readouts stay hidden.
-func has_hold() -> bool:
-	return max_cargo_weight > 0.0
-
-## Size the ship to what `gs` has fitted: the hold is the Cargo Bay's, or none at all.
-## Runs on fitting and on every load.
+## Build the ship to what `gs` has fitted. Runs on fitting and on every load.
 func refit(state: GameState) -> void:
 	_fitted = state.fitted() if state else PackedStringArray()
-	max_cargo_weight = base_max_cargo_weight + Components.hold(Array(_fitted))
 	FittedParts.build(self, _fitted)
 	_set_overhang()
-	update_mass_from_cargo()
+	update_mass()
 
 ## The Components on the hull, as of the last refit.
 func fitted() -> PackedStringArray:
@@ -790,7 +752,6 @@ func _set_overhang() -> void:
 ## new game wakes with no FUEL TANK seated, so fuel is something the
 ## player has to go and get.
 func reset_to_initial_state() -> void:
-	max_cargo_weight = base_max_cargo_weight
 	_fitted = PackedStringArray()
 	FittedParts.clear(self)
 	_set_overhang()
@@ -799,7 +760,6 @@ func reset_to_initial_state() -> void:
 	_reset_flight()
 	if ship_polygon:
 		ship_polygon.visible = true
-	cargo_changed.emit(0.0, max_cargo_weight)
 
 ## A relaunch after a loss (destroyed, or taken by the Void): the next clone comes up in
 ## this hull. Fitted upgrades persist (the cloning bay prints the ship's spec),
@@ -856,5 +816,5 @@ func _reset_flight() -> void:
 	set_process(true)
 	set_physics_process(true)
 
-	update_mass_from_cargo()
+	update_mass()
 	drive.changed.emit()

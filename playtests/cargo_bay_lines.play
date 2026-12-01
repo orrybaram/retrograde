@@ -15,7 +15,7 @@ eval get_tree().root.get_node("RobotRadio").set("guide_awake", true)
 wait 0.5
 hold thrust 1.5
 assert pt.state_name() == "FlyingState" "undocked"
-assert not ship.has_hold() "no hold"
+assert not gs.fitted().has("cargo_bay") "no Cargo Bay fitted"
 
 # --- The need: a Sweep finds scrap, and there is nothing to put it in ---
 eval pt.warp_to(pt.nearest_kind("Scrap").global_position + Vector2(150, 0))
@@ -71,7 +71,7 @@ wait 0.1
 assert pt.node("spaceport_dialogue").selected_label() == "FIT CARGO BAY" "FIT CARGO BAY offered"
 press enter
 wait 0.1
-assert ship.max_cargo_weight == 50.0 "the hold is 50"
+assert gs.fitted().has("cargo_bay") "the Cargo Bay is fitted"
 assert get_tree().root.get_node("RobotRadio").queue.current.id == "cargo_bay_fitted" "UNIT-7 says so"
 press esc 2
 wait_until not pt.visible_ui().has("SpacePortDialogue") 2

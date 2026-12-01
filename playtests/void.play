@@ -81,7 +81,6 @@ eval pt.warp_to(Vector2(359000, 0))
 eval ship.set("linear_velocity", Vector2(400, 0))
 wait_until pt.state_name() == "ConsumedState" 40
 assert get_node("/root/VoidZone").shroud == 1.0 "taken, not exploded, and the dark holds"
-assert pt.wreck_gem_count() == 0 "nothing is left behind out there"
 assert pt.derelict_count() == 0 "no hull to salvage either"
 wait 1
 screenshot void_5_consumed

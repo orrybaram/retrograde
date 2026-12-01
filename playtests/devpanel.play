@@ -31,13 +31,7 @@ assert get_tree().paused "the dev panel pauses the game"
 assert pt.visible_ui().has("DevPanel") "the panel is on screen"
 screenshot 01_ship
 
-# --- SHIP: hold, Stores, the no-damage flag ----------------------------------
-press down
-press right
-assert inv.get_total_weight() > 0 "RIGHT on HOLD packs it with gems"
-press left
-assert inv.get_total_weight() == 0 "LEFT on HOLD dumps it"
-
+# --- SHIP: Stores, the no-damage flag ---------------------------------------
 # past CARGO BAY (a toggle: left alone here)
 press down
 press down

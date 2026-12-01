@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://entities/structures/FuelGauge.gd" id="14_gauge"]
 [ext_resource type="Script" path="res://entities/structures/HullDamage.gd" id="15_damage"]
 [ext_resource type="Script" path="res://entities/Ship/SonarSurface.gd" id="17_sonar"]
+[ext_resource type="Script" path="res://entities/structures/ScrapIntake.gd" id="18_intake"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_1"]
 
@@ -1426,6 +1427,9 @@ rotation = 1.5707964
 scale = Vector2(0.6, 0.6)
 needs_core = true
 dock_offset = Vector2(0, -10)
+
+[node name="ScrapIntake" type="Node2D" parent="DockArm/Slide/SpacePort"]
+script = ExtResource("18_intake")
 
 [node name="DorsalClaw" type="Node2D" parent="."]
 script = ExtResource("16_claw")

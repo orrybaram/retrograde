@@ -1,14 +1,15 @@
 extends RefCounted
 class_name GemData
 
-## Gem tiers: the currency knocked loose from ore seams and wrecks. Bigger gems are worth
-## more and take more hold space. Each harvest hit drops a handful (a chip); the final hit
-## a bigger burst. The hold is deposited into Stores on docking. Scrap still rolls its
-## gems here, but they go into the value of the block it is felled into (ScrapBlock).
+## Gem tiers: what a cut is worth. There is no hold and no loose gem any more: each cut on
+## scrap (or a wreck, whose loot is its gems) still rolls a handful here (a chip; the final
+## cut a bigger burst), and what they are worth goes into the value of the block the scrap
+## is felled into (ScrapBlock), paid out as Stores at SR-7's port (ScrapIntake). The ore
+## seam rolls are kept for when seams are mined again (PlanetLandedState no longer mines).
 
 enum Tier { SHARD, GEM, CRYSTAL, ARTIFACT }
 
-## value: Stores when deposited. space: hold units. size: drawn half-width in px.
+## value: Stores. space: the hold units it once took. size: drawn half-width in px.
 const TIERS := {
 	Tier.SHARD:    {"item_id": "shard",    "display_name": "Shard",    "value": 2,   "space": 1, "size": 3.2},
 	Tier.GEM:      {"item_id": "gem",      "display_name": "Gem",      "value": 8,   "space": 1, "size": 4.4},
@@ -27,7 +28,6 @@ const BREAK_MAX := 8
 const PERFECT_CHIP_BONUS := 1
 const PERFECT_BREAK_BONUS := 2
 const TROPHY_BREAK_BONUS := 3
-const WRECK_SHARE := 0.7  # of the hold left floating where the ship blew up
 
 ## An ore seam is harvested exactly like scrap, but scrap is the trickle you live on and
 ## a seam is the payday: its rolls skew to the top tiers and every hit breaks off more.
@@ -161,15 +161,6 @@ static func best_of(ids: Array) -> String:
 			best = id
 	return best
 
-## Item ids left at a wreck: WRECK_SHARE of each gem tier in the hold, rounded.
-static func wreck_drops(items: Dictionary) -> Array[String]:
-	var ids: Array[String] = []
-	for id in items:
-		if is_gem(id):
-			for i in roundi(int(items[id]) * WRECK_SHARE):
-				ids.append(id)
-	return ids
-
 ## Stores a list of item ids is worth (what a cut on scrap adds to its block, ScrapBlock).
 static func ids_value(ids: Array) -> int:
 	var total := 0
@@ -177,7 +168,8 @@ static func ids_value(ids: Array) -> int:
 		total += value_of(str(id))
 	return total
 
-## Stores a set of {item_id: quantity} is worth. Non-gem ids count for nothing.
+## Stores a set of {item_id: quantity} is worth (an old save's hold, Save.old_hold_value).
+## Non-gem ids count for nothing.
 static func hold_value(items: Dictionary) -> int:
 	var total := 0
 	for id in items:

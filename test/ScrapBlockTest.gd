@@ -22,13 +22,10 @@ func before_test() -> void:
 	# These tests cut by hand; the cone would disown the scrap
 	_ship.get_node("HarvestCone").free()
 	_ship.global_position = Vector2(-400, 0)
-	InventoryManager.clear_inventory()
 
 
 func after_test() -> void:
 	Freight.clear_all(get_tree())
-	InventoryManager.clear_inventory()
-	Gem.clear_all()
 	RNG.rng.state = _rng_state
 	Engine.time_scale = 1.0
 	HarvestJuice._hitstop_restore = -1.0
@@ -78,8 +75,6 @@ func test_the_last_cut_fells_a_block_and_the_hold_gets_nothing() -> void:
 	assert_object(block.get_parent()).override_failure_message("in the ship's world, like any Freight").is_same(_world)
 	assert_vector(block.global_position).is_equal_approx(Vector2(120, 40), Vector2.ONE * 0.01)
 	assert_vector(block.linear_velocity).is_equal_approx(node.get_orbital_velocity(), Vector2.ONE * 0.01)
-	assert_dict(InventoryManager.get_inventory_dict()).is_empty()
-	assert_array(Gem.active).override_failure_message("no gems knocked loose to pick up").is_empty()
 
 
 func test_all_perfect_cuts_make_a_richer_block_than_edge_cuts() -> void:

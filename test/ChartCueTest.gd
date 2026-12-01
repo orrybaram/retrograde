@@ -12,10 +12,6 @@ func before_test() -> void:
 	add_child(_gs)
 
 
-func after_test() -> void:
-	InventoryManager.clear_inventory()
-
-
 func test_a_new_game_has_nothing_on_the_chart_to_point_at() -> void:
 	assert_bool(ChartCue.due(Progress.new())).is_false()
 

@@ -72,8 +72,6 @@ func after_test() -> void:
 	Freight.clear_all(get_tree())
 	DerelictShip.clear_all(get_tree())
 	Calendar.restore(Calendar.FIRST_DAY)
-	Gem.clear_all()
-	InventoryManager.clear_inventory()
 	NavSystem.track_home()
 	DirAccess.remove_absolute(SAVE_PATH)
 
@@ -212,7 +210,6 @@ func test_the_save_holds_the_relaunched_clone_and_the_ledger() -> void:
 	var mark := func() -> void: _gs.progress.mark(Progress.IDENTIFIED_GATES, "Rook")
 	EventBus.ship_respawned.connect(mark)
 	_connections.append([EventBus.ship_respawned, mark])
-	InventoryManager.add_item("gem", 2)
 	_destroy()
 
 	var session := _session()
@@ -251,12 +248,11 @@ func _run_dry() -> void:
 	assert_bool(_gs.cell.is_depleted()).is_true()
 
 ## The reserve ran out: SR-7 tows the same clone home, docked, on the next day with the cell
-## at Cell.BAD_SLEEP, for Economy.TOW_COST Stores. The hold stays; nothing explodes.
+## at Cell.BAD_SLEEP, for Economy.TOW_COST Stores. Nothing explodes.
 func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_stores() -> void:
 	var berth := _berth()
 	Calendar.restore(6)
 	_gs.stores = 100
-	InventoryManager.add_item("gem", 3)
 	_ship.drive.fuel = 37.0
 	_rough_up()
 	_run_dry()
@@ -269,7 +265,6 @@ func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_st
 	assert_bool(_gs.cell.is_depleted()).is_false()
 	assert_bool(_gs.cell.on_reserve()).is_false()
 	assert_int(_gs.stores).is_equal(100 - Economy.TOW_COST)
-	assert_int(InventoryManager.get_inventory_dict().get("gem", 0)).is_equal(3)
 	assert_float(_ship.drive.fuel).is_equal(37.0)  # the same clone: its tank, not a new one
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
 	assert_float(_ship.global_position.distance_to(berth.global_position)).is_less(1.0)
@@ -281,7 +276,6 @@ func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_st
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
 	assert_int(cfg.get_value("stats", "stores")).is_equal(100 - Economy.TOW_COST)
-	assert_int(cfg.get_value("cargo", "gem")).is_equal(3)
 	assert_int(Save.load_day(SAVE_PATH)).is_equal(7)
 
 ## A tow never takes the Stores below nothing: it takes what there is.
@@ -295,7 +289,7 @@ func test_a_tow_takes_only_the_stores_there_are() -> void:
 	assert_str(_gs.ship_log.entries.back()["value"]).is_equal("HOME -25 ST")
 
 ## A load on the nose is kept, clamped: no dock takes one, so the ship comes up hove-to by
-## SR-7 still carrying it. No wreck, no explosion, no gem left behind.
+## SR-7 still carrying it. No wreck, no explosion.
 func test_a_tow_keeps_the_freight_on_the_nose_and_leaves_no_wreck() -> void:
 	_berth()
 	var station := _station()
@@ -303,7 +297,6 @@ func test_a_tow_keeps_the_freight_on_the_nose_and_leaves_no_wreck() -> void:
 	load_.label = "TOW LOAD"
 	_ship.global_position = Vector2(-5000, 800)
 	assert_bool(_ship.carry(load_, true)).is_true()
-	InventoryManager.add_item("gem", 2)
 	_run_dry()
 	var session := _session()
 	await session.run(session.tow())
@@ -314,8 +307,6 @@ func test_a_tow_keeps_the_freight_on_the_nose_and_leaves_no_wreck() -> void:
 	assert_float(_ship.global_position.distance_to(station.to_global(ShipSpawner.ADRIFT_OFFSET))).is_less(5.0)
 	assert_float(_ship.drift_spin).is_equal(0.0)
 	assert_bool(_ship.is_gone()).is_false()
-	assert_array(Gem.wreck_rows()).is_empty()
-	assert_int(InventoryManager.get_inventory_dict().get("gem", 0)).is_equal(2)
 
 ## A hit on the reserve can run it out too (Ship.take_damage spends the cell): that is a
 ## tow, not a death.
@@ -338,17 +329,15 @@ func test_only_a_ship_out_flying_can_be_towed() -> void:
 	_ship.take_damage(Ship.FATAL_DAMAGE)
 	assert_bool(_ship.can_be_towed()).is_false()
 
-## A death is still a death: the fatal line relaunches on a full cell, the hold gone.
-func test_a_death_on_a_depleted_cell_still_relaunches_full_and_empty_handed() -> void:
+## A death is still a death: the fatal line relaunches on a full cell.
+func test_a_death_on_a_depleted_cell_still_relaunches_full() -> void:
 	_berth()
-	InventoryManager.add_item("gem", 2)
 	_run_dry()
 	_destroy()
 	var session := _session()
 	await session.run(session.relaunch())
 	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH, 1.0)  # a frame or two of flight
 	assert_bool(_gs.cell.is_depleted()).is_false()
-	assert_int(InventoryManager.get_inventory_dict().get("gem", 0)).is_equal(0)
 
 ## A save whose reserve had run out loads depleted (Cell.restore) and quiet, wherever it
 ## was; Main tows it once the ship is out flying (never in a berth), as any tow.
@@ -406,7 +395,6 @@ func test_a_new_game_saves_a_fresh_game_adrift_beside_the_station() -> void:
 	_gs.death_count = 5
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_gs.progress.mark(Progress.IDENTIFIED_GATES, "Veld")
-	InventoryManager.add_item("gem", 3)
 	_ship.drive.fuel = _ship.drive.max_fuel
 	Freight.spawn(_world, Vector2(900, 900))
 	_rough_up()
@@ -445,7 +433,6 @@ func _save_and_forget() -> void:
 	_gs.stores = 0
 	_gs.death_count = 0
 	_gs.progress = _gs.progress.fresh()
-	InventoryManager.clear_inventory()
 	_ship.drive.fuel = 0.0
 	_events.clear()
 
@@ -463,7 +450,6 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	_gs.death_count = 4
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_gs.progress.mark(Progress.IDENTIFIED_GATES, "Veld")
-	InventoryManager.add_item("gem", 2)
 	_ship.drive.fuel = _ship.drive.max_fuel * 0.5
 	_save_and_forget()
 
@@ -474,7 +460,6 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	assert_int(_gs.death_count).is_equal(4)
 	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_true()
 	assert_bool(_gs.progress.holds(Progress.IDENTIFIED_GATES, "Veld")).is_true()
-	assert_int(InventoryManager.get_inventory_dict().get("gem", 0)).is_equal(2)
 	assert_float(_ship.drive.fuel).is_equal(_ship.drive.max_fuel * 0.5)
 	# Home: nothing clamped, so it comes back docked
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
@@ -485,7 +470,6 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	assert_int(cfg.get_value("stats", "stores")).is_equal(17)
 	assert_int(cfg.get_value("stats", "death_count")).is_equal(4)
 	assert_float(cfg.get_value("stats", "fuel")).is_equal(_ship.drive.max_fuel * 0.5)
-	assert_int(cfg.get_value("cargo", "gem")).is_equal(2)
 	assert_array(Array(cfg.get_value("gates", "identified"))).contains_exactly(["Veld"])
 
 func test_a_resume_brings_the_day_back() -> void:

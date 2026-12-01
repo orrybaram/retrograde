@@ -1,0 +1,150 @@
+extends GdUnitTestSuite
+
+## SR-7's scrap intake (#256): a ScrapBlock let go of within ScrapIntake.INTAKE_RANGE of the
+## dock's pad, once the station runs, goes in. Its value is added to the Stores (and the
+## save) at once, the block is drawn in and freed, and EventBus.scrap_delivered fires. Out
+## of range, at a dead station, or anything that is not a block, and nothing goes in.
+
+const SAVE_FILE := "user://scrap_intake_test_save.cfg"
+
+var _world: Node2D
+var _gs: GameState
+var _station: SpaceStation
+var _intake: ScrapIntake
+var _ship: Ship
+var _delivered: Array[int] = []
+var _was_active: bool
+var _was_file: String
+
+
+func before_test() -> void:
+	_world = auto_free(Node2D.new()) as Node2D
+	add_child(_world)
+	_gs = auto_free(GameState.new()) as GameState
+	_gs.mark_station_whole()
+	_gs.progress.flag(Progress.CORE_STARTED)
+	add_child(_gs)
+	_station = load("res://entities/structures/SpaceStation.tscn").instantiate() as SpaceStation
+	_world.add_child(_station)
+	_ship = load("res://entities/Ship/Ship.tscn").instantiate() as Ship
+	_world.add_child(_ship)
+	_ship.get_node("HarvestCone").free()
+	# Point Save at a scratch file rather than the player's own save.
+	_was_active = Playtest.active
+	_was_file = Playtest._save_file
+	Playtest.active = true
+	Playtest._save_file = SAVE_FILE
+	_delivered.clear()
+	EventBus.scrap_delivered.connect(_on_delivered)
+	await get_tree().process_frame
+	_intake = ScrapIntake.find(get_tree())
+
+
+func after_test() -> void:
+	EventBus.scrap_delivered.disconnect(_on_delivered)
+	Freight.clear_all(get_tree())
+	NavSystem.track_home()
+	Playtest.active = _was_active
+	Playtest._save_file = _was_file
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+	_ship.free()
+	_station.free()
+
+
+func _on_delivered(value: int) -> void:
+	_delivered.append(value)
+
+
+## The ship carrying a block worth `value`, placed so the block's centre is `off` px from
+## the pad's face (world frame).
+func _carry_block_at(value: int, off: Vector2) -> ScrapBlock:
+	var block := ScrapBlock.make(value, false)
+	_world.add_child(block)
+	assert_bool(_ship.carry(block, true)).is_true()
+	var target := _intake.intake_point() + off
+	_ship.global_position += target - block.global_position
+	return block
+
+
+## Let go as CarryingState does once the hold is done.
+func _release() -> Freight:
+	var home := CarryingState.home_for(get_tree(), _ship.freight)
+	var f := _ship.let_go()
+	if home:
+		home.call("seat", f)
+	return f
+
+
+func test_sr7_has_one_intake_on_its_dock() -> void:
+	assert_object(_intake).is_not_null()
+	assert_int(get_tree().get_nodes_in_group("scrap_intakes").size()).is_equal(1)
+	var port := _station.get_node("DockArm/Slide/SpacePort") as SpacePort
+	assert_object(_intake.get_parent()).is_same(port)
+	assert_vector(_intake.intake_point()).is_equal_approx(port.get_dock_position(), Vector2.ONE * 0.01)
+
+
+func test_in_range_the_prompt_reads_release_before_the_hold() -> void:
+	var block := _carry_block_at(40, Vector2(ScrapIntake.INTAKE_RANGE - 10.0, 0))
+	assert_object(CarryingState.home_for(get_tree(), block)).is_same(_intake)
+	assert_str(CarryingState.action_label(0.0, true)).is_equal("RELEASE")
+
+
+func test_a_block_let_go_at_the_port_pays_its_value_and_is_freed() -> void:
+	_gs.stores = 15
+	Save.save(_gs, _ship)
+	var block := _carry_block_at(40, Vector2(0, 20))
+	_release()
+	assert_int(_gs.stores).override_failure_message("paid at once").is_equal(55)
+	assert_bool(block.is_in_group("freight")).override_failure_message("no longer loose Freight").is_false()
+	assert_bool(_ship.is_carrying()).is_false()
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load(SAVE_FILE)).is_equal(OK)
+	assert_int(cfg.get_value("stats", "stores")).override_failure_message("in the save at once").is_equal(55)
+	assert_array(cfg.get_value("wreck", "freight")).override_failure_message("never back loose").is_empty()
+	await await_millis(int(ScrapIntake.INTAKE_TIME * 1000.0) + 150)
+	assert_bool(is_instance_valid(block)).override_failure_message("drawn in and freed").is_false()
+	assert_array(_delivered).contains_exactly([40])
+	assert_int(_gs.stores).is_equal(55)
+
+
+func test_a_block_let_go_out_of_range_stays_loose_and_pays_nothing() -> void:
+	_gs.stores = 15
+	var block := _carry_block_at(40, Vector2(ScrapIntake.INTAKE_RANGE + 30.0, 0))
+	assert_object(CarryingState.home_for(get_tree(), block)).is_null()
+	_release()
+	await await_millis(int(ScrapIntake.INTAKE_TIME * 1000.0) + 150)
+	assert_bool(is_instance_valid(block)).is_true()
+	assert_bool(block.is_in_group("freight")).is_true()
+	assert_int(_gs.stores).is_equal(15)
+	assert_array(_delivered).is_empty()
+
+
+func test_a_dead_station_takes_no_delivery() -> void:
+	_gs.progress = _gs.progress.fresh()
+	var block := _carry_block_at(40, Vector2.ZERO)
+	assert_bool(_intake.fits(block)).is_false()
+	assert_object(CarryingState.home_for(get_tree(), block)).is_null()
+
+
+func test_only_scrap_blocks_go_in() -> void:
+	var f := Freight.spawn(_world, _intake.intake_point())
+	assert_bool(_intake.fits(f)).is_false()
+	assert_object(ScrapIntake.accepting(get_tree(), f)).is_null()
+
+
+func test_a_clamped_block_points_the_tracker_at_the_intake() -> void:
+	var block := _carry_block_at(10, Vector2(800, 0))
+	assert_object(block.destination()).is_same(_intake.tracking_target())
+	assert_object(NavSystem.get_target()).is_same(_intake.tracking_target())
+
+
+func test_an_old_saves_hold_is_paid_into_the_stores() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("stats", "stores", 5)
+	cfg.set_value("cargo", "gem", 3)
+	cfg.set_value("cargo", "scrap", 9)  # the retired tier system: worth nothing
+	cfg.set_value("wreck", "gems", [["crystal", 0.0, 0.0]])
+	cfg.save(SAVE_FILE)
+	Save.load_into(_gs, _ship)
+	var expected := 5 + 3 * GemData.value_of("gem") + GemData.value_of("crystal")
+	assert_int(_gs.stores).is_equal(expected)

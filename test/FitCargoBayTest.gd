@@ -19,7 +19,6 @@ func before_test() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_station = auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
 	add_child(_station)
-	InventoryManager.clear_inventory()
 	# Point Save at a scratch file rather than the player's own save.
 	_was_active = Playtest.active
 	_was_file = Playtest._save_file
@@ -31,7 +30,6 @@ func after_test() -> void:
 	Playtest.active = _was_active
 	Playtest._save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
-	InventoryManager.clear_inventory()
 
 func _ship() -> Ship:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
@@ -92,19 +90,14 @@ func test_only_sr7s_dock_offers_it() -> void:
 	assert_array(_labels(_dialogue(elsewhere))).contains_exactly(["REST", "DEPART"])
 	assert_array(_labels(_dialogue(null))).contains_exactly(["REST", "DEPART"])
 
-func test_fitting_from_ship_gives_the_ship_its_hold() -> void:
-	var ship := _ship()
-	assert_bool(ship.has_hold()).is_false()
+func test_fitting_from_ship_fits_it_to_the_ship() -> void:
+	_ship()
 	_gs.cradled = PackedStringArray([Components.CARGO_BAY])
 	_cradle().refresh()
 	var dialogue := _dialogue(_port())
 	_open_ship(dialogue)
-	var hold := [-1.0]
-	ship.cargo_changed.connect(func(_w: float, m: float) -> void: hold[0] = m)
 	dialogue._activate_selection()
-	assert_float(ship.max_cargo_weight).is_equal(50.0)
-	assert_bool(ship.has_hold()).is_true()
-	assert_float(hold[0]).override_failure_message("the readout hears of it").is_equal(50.0)
+	assert_array(_gs.fitted()).contains_exactly([Components.CARGO_BAY])
 	assert_bool(_gs.progress.holds(Progress.FITTED_COMPONENTS, Components.CARGO_BAY)).is_true()
 	assert_array(_gs.cradled).is_empty()
 	assert_bool(_cradle().is_full()).override_failure_message("the Cradle is empty again").is_false()
@@ -114,7 +107,7 @@ func test_fitting_from_ship_gives_the_ship_its_hold() -> void:
 	assert_str(dialogue._page).is_equal("ship")
 
 func test_stowing_from_ship_puts_it_back_in_the_cradle() -> void:
-	var ship := _ship()
+	_ship()
 	_gs.cradled = PackedStringArray([Components.CARGO_BAY])
 	_cradle().fit()
 	var dialogue := _dialogue(_port())
@@ -123,7 +116,6 @@ func test_stowing_from_ship_puts_it_back_in_the_cradle() -> void:
 	dialogue._activate_selection()
 	assert_array(_gs.cradled).contains_exactly([Components.CARGO_BAY])
 	assert_array(_gs.fitted()).is_empty()
-	assert_float(ship.max_cargo_weight).is_equal(0.0)
 	assert_array(_labels(dialogue)).contains_exactly(["FIT CARGO BAY", "BACK"])
 
 func test_closing_from_ship_leaves_the_hub_for_next_time() -> void:
@@ -143,7 +135,7 @@ func test_fitting_is_written_to_the_save_at_once() -> void:
 	assert_array(Array(held.list(Progress.FITTED_COMPONENTS))).contains_exactly([Components.CARGO_BAY])
 	assert_array(Save.load_cradled(SAVE_FILE)).is_empty()
 
-func test_a_load_keeps_the_hold() -> void:
+func test_a_load_keeps_it_fitted() -> void:
 	_gs.progress.mark(Progress.FITTED_COMPONENTS, Components.CARGO_BAY)
 	Save.save(_gs, null)
 	var gs := auto_free(GameState.new()) as GameState
@@ -151,16 +143,16 @@ func test_a_load_keeps_the_hold() -> void:
 	var ship := _ship()
 	Save.load_into(gs, ship)
 	assert_bool(gs.progress.holds(Progress.FITTED_COMPONENTS, Components.CARGO_BAY)).is_true()
-	assert_float(ship.max_cargo_weight).is_equal(50.0)
+	assert_array(ship.fitted()).contains_exactly([Components.CARGO_BAY])
 
-func test_a_save_from_before_fitting_has_no_hold() -> void:
+func test_a_save_from_before_fitting_has_nothing_fitted() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "max_cargo_weight", 50.0)
 	cfg.save(SAVE_FILE)
 	var ship := _ship()
 	Save.load_into(_gs, ship)
 	assert_int(_gs.progress.count(Progress.FITTED_COMPONENTS)).is_equal(0)
-	assert_float(ship.max_cargo_weight).is_equal(0.0)
+	assert_array(ship.fitted()).is_empty()
 
 func test_a_new_game_has_nothing_fitted() -> void:
 	var ship := _ship()
@@ -169,7 +161,7 @@ func test_a_new_game_has_nothing_fitted() -> void:
 	_gs.reset_all_state()
 	ship.reset_to_initial_state()
 	assert_int(_gs.progress.count(Progress.FITTED_COMPONENTS)).is_equal(0)
-	assert_float(ship.max_cargo_weight).is_equal(0.0)
+	assert_array(ship.fitted()).is_empty()
 
 func test_once_fitted_the_wreck_leaves_no_copy() -> void:
 	var veld := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet

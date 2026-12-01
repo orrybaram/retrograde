@@ -31,7 +31,6 @@ func before_test() -> void:
 
 func after_test() -> void:
 	Freight.clear_all(get_tree())
-	InventoryManager.clear_inventory()
 	NavSystem.track_home()
 
 func _piece(pos := Vector2(500, 0)) -> Freight:

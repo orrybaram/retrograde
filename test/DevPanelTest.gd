@@ -16,7 +16,6 @@ func before_test() -> void:
 
 func after_test() -> void:
 	RobotRadio.silence()
-	InventoryManager.clear_inventory()
 
 
 ## The panel, built after whatever world the test wants it to read.
@@ -169,25 +168,6 @@ func test_death_count_steps_and_floors_at_zero() -> void:
 
 
 # --- Ship --------------------------------------------------------------------
-
-func test_hold_row_fills_to_capacity_and_dumps() -> void:
-	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
-	ship.add_to_group("ship")
-	add_child(ship)
-	ship.max_cargo_weight = 20.0
-	_panel_in_tree()
-
-	_run("SHIP", "HOLD", 1)
-	assert_float(InventoryManager.get_total_weight()).is_equal(20.0)
-	assert_str(_read("SHIP", "HOLD")).is_equal("20 / 20")
-
-	# A second fill has no room left to use, and must not overfill.
-	_run("SHIP", "HOLD", 1)
-	assert_float(InventoryManager.get_total_weight()).is_equal(20.0)
-
-	_run("SHIP", "HOLD", -1)
-	assert_float(InventoryManager.get_total_weight()).is_equal(0.0)
-
 
 func test_no_damage_flag_stops_hits_landing() -> void:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship

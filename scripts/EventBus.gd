@@ -23,7 +23,7 @@ signal harvest_began(scrap: ScrapNode)
 ## never announces a beginning - its first hit is the first the bus hears of it.
 ## (Keep the ScrapNode type. EventBus is the second autoload and its
 ## `radio_message_requested` pulls RadioConversation -> RadioLine -> RobotRadio, which
-## is autoload #8 and preloads the .tres conversations that RadioConversation itself
+## is a later autoload and preloads the .tres conversations that RadioConversation itself
 ## scripts. Naming a gameplay class first resolves that graph before the cycle is
 ## reached; with every signal here typed as plain Node, the radio fails to load at boot.)
 
@@ -48,17 +48,15 @@ signal readout_read(readout: Node, rows: Array)
 ## The ship came close enough to read a Readout, showing `rows` (ReadoutRow). Nothing shows
 ## on screen: the read files its Record in the Log.
 
-signal gem_collected(item_id: String, world_position: Vector2)
-## Emitted when the ship picks up a loose gem (after it is added to the hold).
-
-signal hold_deposited(stores: int)
-## Emitted when docking at a port converts the hold into Stores.
-
 signal planet_scanned(planet: Planet)
 ## Emitted when the Planetary Scanner finishes mapping a planet (once per planet).
 
 signal radio_message_requested(conversation: RadioConversation)
 ## Ask the guide robot to radio the player. RobotRadio queues it by priority.
+
+signal scrap_delivered(value: int)
+## A ScrapBlock let go of at SR-7's port went in (ScrapIntake): `value` Stores, already
+## added to GameState.stores. Fires as the block disappears into the port.
 
 signal section_seated(id: String)
 

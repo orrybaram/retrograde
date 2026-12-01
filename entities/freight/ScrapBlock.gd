@@ -70,6 +70,14 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 	return make(int(row.get("scrap_value", 0)), bool(row.get("scrap_trophy", false)),
 		int(row.get("scrap_shape", 0)))
 
+## Where a clamped block is headed: SR-7's scrap intake (ScrapIntake), by group so this
+## class never names it (the intake names this one).
+func destination() -> TrackingTarget:
+	var intake := get_tree().get_first_node_in_group("scrap_intakes") if is_inside_tree() else null
+	if intake:
+		return intake.call("tracking_target")
+	return super.destination()
+
 func to_row() -> Dictionary:
 	var row := super.to_row()
 	row["scrap_value"] = value

@@ -12,11 +12,7 @@ func before_test() -> void:
 	add_child(_gs)
 	_station = auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
 	add_child(_station)
-	InventoryManager.clear_inventory()
 	await get_tree().process_frame
-
-func after_test() -> void:
-	InventoryManager.clear_inventory()
 
 func _ship() -> Ship:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
@@ -81,7 +77,6 @@ func test_stowing_puts_the_bay_back_in_the_cradle() -> void:
 		.override_failure_message("the ledger never goes backwards").is_true()
 	assert_object(_art(ship)).is_null()
 	assert_float(ship.mass).is_equal(3.0)
-	assert_float(ship.max_cargo_weight).override_failure_message("the only hold can come off").is_equal(0.0)
 
 func test_stowing_what_is_not_fitted_does_nothing() -> void:
 	_ship()
@@ -94,7 +89,7 @@ func test_it_fits_again_after_stowing() -> void:
 	Cradle.find(get_tree()).stow(Components.CARGO_BAY)
 	Cradle.find(get_tree()).fit(Components.CARGO_BAY)
 	assert_array(_gs.fitted()).contains_exactly([Components.CARGO_BAY])
-	assert_float(ship.max_cargo_weight).is_equal(50.0)
+	assert_object(_art(ship)).is_not_null()
 
 func test_nothing_else_shares_its_place_yet() -> void:
 	_ship()

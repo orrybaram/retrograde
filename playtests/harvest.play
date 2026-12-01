@@ -1,8 +1,9 @@
-# Isolated harvest loop: boot -> depart -> park next to scrap -> timed hits -> a felled ScrapBlock.
+# Isolated harvest loop: boot -> depart -> park next to scrap -> timed hits -> a felled ScrapBlock
+# -> a block let go at SR-7's port for Stores.
 # Skips all flying so harvest feel can be iterated on quickly.
 # Run: tools/play.sh playtests/harvest.play             (burst frames land in .playtest/harvest_*.png)
 #      tools/play.sh --headless playtests/harvest.play  (logic only)
-# .playtest/transcript.jsonl logs harvest_hit {grade, gems, final} / gem_collected / hold_deposited events.
+# .playtest/transcript.jsonl logs harvest_hit {grade, gems, final} / scrap_delivered events.
 # Timing: hold `action` to sweep pt.staged.timing.progress; release inside the zone. Each release is a hit;
 # scrap takes 3 hits (5 for trophies) and every hit gets a fresh zone.
 
@@ -16,7 +17,6 @@ eval get_tree().root.get_node("RobotRadio").mark_seen("first_cargo_full")
 # the opening: skip it, and start docked at a running station.
 eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
-assert pt.node("hud").current_cargo_label.visible "past the opening there is a hold, and the HUD reads it"
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
 press up
@@ -52,7 +52,6 @@ burst harvest_a_break 8 0.08
 assert pt.state_name() == "HarvestingState" "zoom lingers briefly after the break"
 wait_until pt.state_name() == "FlyingState" 2
 assert pt.test_freight().size() == 1 and pt.test_freight()[0].value > 0 "the break fells one scrap block, worth what the cuts earned"
-assert pt.item_count() == 0 "the cuts put nothing in the hold"
 screenshot harvest_a_block
 wait 2
 screenshot harvest_a_after
@@ -93,17 +92,15 @@ assert pt.state_name() == "HarvestingState" "a short burst of thrust keeps focus
 hold reverse_thrust 1.5
 wait_until pt.state_name() == "FlyingState" 5
 
-# --- E: pickup popups add up to what's in the hold (nothing: cuts fell blocks now) ---
-wait 3
-eval pt.popup_counts()
-eval inv.get_all_items()
-assert pt.popup_counts() == inv.get_all_items() "popup numbers match collected gems"
-
-# --- F: docking at a port deposits the hold ---
-eval inv.add_item("gem", 1)
-assert gs.stores == 0 and inv.get_total_value() > 0 "fresh game: no Stores, gems in hold"
-eval ship.dock_at(pt.node("space_ports"))
-frames 2
-wait_until inv.get_total_value() == 0 and gs.stores > 0 5
-assert gs.stores > 0 "dock flies the hold into the port as Stores"
+# --- E: a block let go at SR-7's port goes in for Stores ---
+assert gs.stores == 0 "fresh game: no Stores"
+eval pt.stage_at_intake(120)
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "in range the prompt offers the release"
+hold action 1.0
+wait_until gs.stores == 120 2
+assert pt.state_name() == "FlyingState" "let go"
+burst harvest_e_intake 6 0.08
+wait_until pt.popup_stores() == 120 2
+assert pt.blocks().size() == 1 "the block from A is still out there; the delivered one is gone"
 state

@@ -7,7 +7,6 @@ const LATE := HarvestTiming.Grade.LATE
 
 
 func after_test() -> void:
-	InventoryManager.clear_inventory()
 	DerelictShip.clear_all(get_tree())
 
 

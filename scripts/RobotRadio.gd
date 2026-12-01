@@ -215,7 +215,6 @@ func _bind_ship() -> void:
 		return
 	_ship = ship
 	ship.drive.changed.connect(func() -> void: check_fuel(ship.drive.fuel, ship.drive.max_fuel))
-	ship.cargo_changed.connect(check_cargo)
 
 func check_fuel(fuel: float, max_fuel: float) -> void:
 	# A docked ship is filling up, not running dry: a relaunched clone comes up on a low
@@ -236,6 +235,7 @@ func check_cell(level: int) -> void:
 		Cell.Level.RESERVE:
 			request(MSG_SHIFT_EMPTY)
 
+## Nothing calls this since the hold came out (#256): the line waits on #257.
 func check_cargo(weight: float, max_weight: float) -> void:
 	if guide_awake and max_weight > 0.0 and weight >= max_weight:
 		request(MSG_CARGO_FULL)

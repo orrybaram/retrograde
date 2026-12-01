@@ -71,8 +71,8 @@ assert gs.cradled == PackedStringArray(["cargo_bay"]) "still in the Cradle after
 assert not pt.cradle().is_full() "the bay is ready"
 assert pt.component_count("cargo_bay") == 0 "no Cargo Bay back on Veld"
 
-# --- Docked at SR-7, SHIP > FIT CARGO BAY: the ship has its hold, on the hull ---
-assert ship.max_cargo_weight == 0.0 "no hold before it is fitted"
+# --- Docked at SR-7, SHIP > FIT CARGO BAY: the bay goes on the hull ---
+assert not gs.fitted().has("cargo_bay") "nothing fitted before"
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 10
 wait_until pt.visible_ui().has("SpacePortDialogue") 10
@@ -84,7 +84,6 @@ assert pt.node("spaceport_dialogue").selected_label() == "FIT CARGO BAY" "FIT CA
 screenshot cradle_4b_fit_previewed
 press enter
 wait 0.1
-assert ship.max_cargo_weight == 50.0 "the hold is 50"
 assert gs.progress.holds("fitted_components", "cargo_bay") and gs.cradled.is_empty() "fitted, out of the Cradle"
 assert ship.get_node_or_null("Fitted_cargo_bay") != null "the bay is on the hull"
 assert str(pt.screen_text()).contains("STOW CARGO BAY") "and can come off again"
@@ -101,7 +100,6 @@ wait 0.1
 press esc
 wait 0.2
 assert not pt.visible_ui().has("SpacePortDialogue") "departed the menu"
-assert str(pt.screen_text()).contains("/50") "the cargo readout shows"
 screenshot cradle_5_fitted
 
 # --- Undocking backwards with the bay on: it clears the port pad ---
@@ -114,7 +112,6 @@ eval pt.save_now()
 reload
 wait 0.5
 assert gs.progress.holds("fitted_components", "cargo_bay") "still fitted after a reload"
-assert ship.max_cargo_weight == 50.0 "and the hold is 50"
 assert ship.get_node_or_null("Fitted_cargo_bay") != null "and the bay is on the hull"
 assert gs.cradled.is_empty() "the Cradle stays empty"
 assert pt.component_count("cargo_bay") == 0 "no Cargo Bay back on Veld"

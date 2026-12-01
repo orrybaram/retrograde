@@ -190,13 +190,8 @@ func tick_ore_regrowth(days := 1) -> void:
 		else:
 			spent_ore[ore_id] = left
 
-## Compatibility wrapper for clearing cargo.
-## Now delegates to InventoryManager.clear_inventory()
-func clear_cargo() -> void:
-	InventoryManager.clear_inventory()
-
 ## Reset all game state to initial values for a new game.
-## This clears Stores, inventory, and all other persistent state.
+## This clears Stores and all other persistent state.
 func reset_all_state() -> void:
 	stores = 0
 	scanned_planets.clear()
@@ -207,7 +202,6 @@ func reset_all_state() -> void:
 	ship_log = ShipLog.new()
 	mission_time = 0.0
 	cell.restore(Cell.LENGTH)
-	InventoryManager.clear_inventory()
 
 	# Emit signals for any listeners
 	stores_changed.emit()

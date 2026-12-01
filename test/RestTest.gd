@@ -50,7 +50,6 @@ func after_test() -> void:
 	Playtest.active = _was_active
 	Playtest._save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
-	InventoryManager.clear_inventory()
 
 
 func _on_day_started(day: int) -> void:
@@ -178,7 +177,6 @@ func test_a_ship_landed_on_a_planet_rides_it_through_a_day() -> void:
 	_gs.mark_planet_scanned(moon.save_key())
 	ore.refresh()
 	var ship := _new_ship()
-	ship.max_cargo_weight = 50.0
 	ship.global_position = ore.global_position + ore.normal() * 20.0
 	ship.set_meta("pending_ore", ore)
 	ship.state_machine.change_state("PlanetLandedState")
