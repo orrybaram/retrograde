@@ -3,8 +3,9 @@ class_name ScrapHarvestingState
 
 ## Active extraction: beam fires while `action` is held and HarvestTiming sweeps.
 ## Releasing grades the attempt: EARLY returns to ScrapInRangeState with progress kept;
-## anything else is a hit that knocks gems loose. The last hit breaks the scrap and
-## moves to ScrapDepletedState; earlier hits arm a fresh timing and return to InRange.
+## anything else is a hit, which adds what its gems are worth to the scrap's block value
+## (none go to the hold). The last hit fells the scrap into a ScrapBlock and moves to
+## ScrapDepletedState; earlier hits arm a fresh timing and return to InRange.
 ## Ship's HarvestingState stays focused on this scrap between hits and manages its own exit.
 
 func enter() -> void:
@@ -56,12 +57,14 @@ func _hit(grade: HarvestTiming.Grade) -> void:
 	var final := scrap_node.hits_left <= 0
 	var drops := scrap_node.drops_for_hit(grade, final)
 
-	var world: Node = ship.get_parent() if ship and is_instance_valid(ship) else scrap_node.get_tree().current_scene
-	Gem.burst(world, scrap_node.global_position, scrap_node.get_orbital_velocity(), drops, final, RNG.rng)
+	scrap_node.block_value += GemData.ids_value(drops)
+
 	EventBus.harvest_hit.emit(scrap_node, grade, drops, final)
 	HarvestJuice.play(ship, scrap_node, grade, GemData.best_of(drops), final)
 
 	if final:
+		var world: Node = ship.get_parent() if ship and is_instance_valid(ship) else scrap_node.get_tree().current_scene
+		scrap_node.fell(world, ship)
 		scrap_node.amount = 0
 		scrap_node._state_machine.change_state("ScrapDepletedState")
 		return

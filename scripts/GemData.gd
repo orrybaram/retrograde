@@ -1,9 +1,10 @@
 extends RefCounted
 class_name GemData
 
-## Gem tiers: the currency knocked loose from scrap. Bigger gems are worth more and
-## take more hold space. Each harvest hit drops a handful (a chip); the final hit
-## breaks the scrap into a bigger burst. The hold is deposited into Stores on docking.
+## Gem tiers: the currency knocked loose from ore seams and wrecks. Bigger gems are worth
+## more and take more hold space. Each harvest hit drops a handful (a chip); the final hit
+## a bigger burst. The hold is deposited into Stores on docking. Scrap still rolls its
+## gems here, but they go into the value of the block it is felled into (ScrapBlock).
 
 enum Tier { SHARD, GEM, CRYSTAL, ARTIFACT }
 
@@ -168,6 +169,13 @@ static func wreck_drops(items: Dictionary) -> Array[String]:
 			for i in roundi(int(items[id]) * WRECK_SHARE):
 				ids.append(id)
 	return ids
+
+## Stores a list of item ids is worth (what a cut on scrap adds to its block, ScrapBlock).
+static func ids_value(ids: Array) -> int:
+	var total := 0
+	for id in ids:
+		total += value_of(str(id))
+	return total
 
 ## Stores a set of {item_id: quantity} is worth. Non-gem ids count for nothing.
 static func hold_value(items: Dictionary) -> int:

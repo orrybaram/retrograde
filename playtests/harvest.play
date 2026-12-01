@@ -1,4 +1,4 @@
-# Isolated harvest loop: boot -> depart -> park next to scrap -> timed hits -> gems.
+# Isolated harvest loop: boot -> depart -> park next to scrap -> timed hits -> a felled ScrapBlock.
 # Skips all flying so harvest feel can be iterated on quickly.
 # Run: tools/play.sh playtests/harvest.play             (burst frames land in .playtest/harvest_*.png)
 #      tools/play.sh --headless playtests/harvest.play  (logic only)
@@ -51,8 +51,9 @@ assert pt.last_drops.size() >= 7 "final perfect break drops a big burst"
 burst harvest_a_break 8 0.08
 assert pt.state_name() == "HarvestingState" "zoom lingers briefly after the break"
 wait_until pt.state_name() == "FlyingState" 2
-wait_until pt.item_count() > 0 5
-screenshot harvest_a_magnet
+assert pt.test_freight().size() == 1 and pt.test_freight()[0].value > 0 "the break fells one scrap block, worth what the cuts earned"
+assert pt.item_count() == 0 "the cuts put nothing in the hold"
+screenshot harvest_a_block
 wait 2
 screenshot harvest_a_after
 
@@ -92,7 +93,7 @@ assert pt.state_name() == "HarvestingState" "a short burst of thrust keeps focus
 hold reverse_thrust 1.5
 wait_until pt.state_name() == "FlyingState" 5
 
-# --- E: pickup popups add up to what's in the hold ---
+# --- E: pickup popups add up to what's in the hold (nothing: cuts fell blocks now) ---
 wait 3
 eval pt.popup_counts()
 eval inv.get_all_items()

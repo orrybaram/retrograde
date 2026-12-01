@@ -501,7 +501,7 @@ func to_row() -> Dictionary:
 	}
 
 static func from_row(world: Node, row: Dictionary) -> Freight:
-	var f := Freight.new()
+	var f := _blank_for(row)
 	Sections.apply(f, str(row.get("section", "")))
 	Components.apply(f, str(row.get("component", "")))
 	f.label = str(row.get("label", f.label))
@@ -515,6 +515,13 @@ static func from_row(world: Node, row: Dictionary) -> Freight:
 	f.linear_velocity = Vector2(float(row.get("vx", 0.0)), float(row.get("vy", 0.0)))
 	f.angular_velocity = float(row.get("spin", 0.0))
 	return f
+
+## A blank piece for `row`: a ScrapBlock for a block's row (loaded by path, so Freight
+## never names its own subclass's class_name), plain Freight otherwise.
+static func _blank_for(row: Dictionary) -> Freight:
+	if row.has("scrap_value"):
+		return load("res://entities/freight/ScrapBlock.gd").blank_from_row(row)
+	return Freight.new()
 
 ## Every piece not aboard a derelict (those are saved with their derelict), for saving.
 static func snapshot_all(tree: SceneTree) -> Array:

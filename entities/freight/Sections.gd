@@ -111,6 +111,10 @@ static func detail(art: String, outline: PackedVector2Array) -> Array[Line2D]:
 				var x := box.position.x + box.size.x * f
 				out.append(_line(Vector2(x, box.position.y + 2), Vector2(x, box.end.y - 2), Colors.HULL_DARK, 3.0))
 			out.append(_line(Vector2(box.position.x + 6, 0), Vector2(box.end.x - 10, 0), Color(Colors.HULL_LIGHT, 0.45), 1.0))
+		"scrap":
+			# A felled scrap block (ScrapBlock): the cleave lines the cuts left across it
+			out.append(_line(box.position + box.size * Vector2(0.3, 0.15), box.position + box.size * Vector2(0.45, 0.85), Colors.HULL_MID, 1.5))
+			out.append(_line(box.position + box.size * Vector2(0.62, 0.1), box.position + box.size * Vector2(0.8, 0.7), Colors.HULL_MID, 1.0))
 	return out
 
 static func _line(a: Vector2, b: Vector2, color: Color, width: float) -> Line2D:
@@ -120,6 +124,10 @@ static func _line(a: Vector2, b: Vector2, color: Color, width: float) -> Line2D:
 	l.default_color = color
 	return l
 
-## The body colour a Section is drawn in: a solar wing is its dark cells, the rest hull.
+## The body colour a Section is drawn in: a solar wing is its dark cells, a scrap block
+## the pale salvage it was cut from, the rest hull.
 static func body_color(art: String) -> Color:
-	return Colors.NEBULA if art == "array" else Colors.HULL_MID
+	match art:
+		"array": return Colors.NEBULA
+		"scrap": return Colors.CREAM_SOFT
+	return Colors.HULL_MID
