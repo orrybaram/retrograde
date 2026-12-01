@@ -19,7 +19,8 @@ class_name Interior
 ##   `1`..`9` a door (Door) across the deck, one run of cells per digit: solid until its
 ##       lock opens it
 ##   `a`..`f` the lock (GrateLock) of door `1`..`6`, in the wall behind a grate: a ring that
-##       still reaches it opens its door
+##       still reaches it opens its door. Down a shaft more than one grate deep, each grate
+##       cell has a light (ShaftLight) a ring lights as it gets that far
 ##   anything else: open deck, kept in `markers` for the pieces built on it
 ##       (_build_pieces). `C` is the console's cell.
 ##
@@ -35,8 +36,13 @@ class_name Interior
 ## confirm key opens the DerelictTerminal (%DerelictTerminal, group `derelict_terminal`) on
 ## computer_key(). While it is open the ship takes no input (FlyingState.ui_blocks_input).
 ##
-## The Sweep rings in here just as it does outside. The minimap's beam finds the walls the
-## way it finds debris (sweep_points): each comes back as an echo and fades.
+## It is all but black inside: the deck, walls and doors are drawn through the lamp shader
+## (InteriorLamp.gdshader) at AMBIENT, with a faint GLOW_RADIUS glow round the ship, over a
+## black backdrop. Rings, the console's screen and the lock and shaft lights are drawn over
+## that at full strength, so the Sweep looks just as it does outside.
+##
+## The minimap's beam traces the walls' faces onto the deck (sweep_edges): each edge lights as
+## the beam crosses it and fades, so the scope draws the corridors as a line outline.
 
 ## The ship flew back into the breach: the host takes it out.
 signal left_through_breach
@@ -67,6 +73,11 @@ const FRAME := 12000.0
 ## an edge (SonarRing), so without it the open void past the outer walls would fill a ring
 ## back in out there.
 static var OUTSIDE := SonarMaterial.make(INF, 1.0, false)
+## The dark (InteriorLamp.gdshader): how bright the interior is with nothing lighting it, and
+## the faint glow round the ship (px, and how bright at its heart).
+const AMBIENT := 0.08
+const GLOW_RADIUS := 60.0
+const GLOW_STRENGTH := 0.45
 
 @export var layout: PackedStringArray = PackedStringArray()
 ## The derelict this is the inside of (BigDerelict.key).
@@ -90,15 +101,19 @@ var _exit_armed := false
 var _left := false
 var _art: Node2D = null
 var _wall_art: Node2D = null
-## What the minimap's beam finds (sweep_points), built on first ask and again when a door
+## What the minimap's beam finds (sweep_edges), built on first ask and again when a door
 ## opens.
-var _sweep_points := PackedVector2Array()
+var _sweep_edges := PackedVector2Array()
 var _sweep_dirty := true
 ## The breach's look: a few stars through the tear, on their own RNG (never RNG.rng).
 var _stars := PackedVector2Array()
 var _terminal: DerelictTerminal = null
 var _console_t := 0.0
 var _console_fx: Node2D = null
+## The dark the art and the doors are drawn through (InteriorLamp.gdshader).
+var _lamp: ShaderMaterial = null
+## Lock number -> its ShaftLights, nearest the deck first.
+var shaft_lights := {}
 
 func _init() -> void:
 	# A realm before anything under it enters the tree (SonarSurface.realm)
@@ -130,6 +145,7 @@ func _process(dt: float) -> void:
 	_console_t += dt
 	if _console_fx:
 		_console_fx.queue_redraw()
+	_lamp.set_shader_parameter("lamp_pos", ship.global_position if _has_ship() else Vector2(-1.0e6, -1.0e6))
 
 ## The confirm key at the console opens its terminal. Only a press nothing over the game
 ## took (a radio line on air, a menu).
@@ -401,6 +417,7 @@ func _build_door(n: int, rect: Rect2) -> Door:
 	add_child(d)
 	d.opened.connect(func() -> void: _sweep_dirty = true)
 	d.collision = add_wall_piece(d, rect, "Leaf")
+	d.material = _lamp
 	doors[n] = d
 	return d
 
@@ -416,6 +433,39 @@ func _build_lock(n: int, cell: Vector2i, d: Door) -> void:
 	l.glow = l.find_child("SonarGlow", true, false) as SonarGlow
 	l.heard.connect(_on_lock_heard.bind(n))
 	locks[n] = l
+	_build_shaft_lights(n, cell, l)
+
+## A light on every grate cell of the shaft in front of lock `n` (at `cell`), when it is more
+## than one grate deep.
+func _build_shaft_lights(n: int, cell: Vector2i, l: GrateLock) -> void:
+	var shaft := shaft_of(cell)
+	if shaft.size() < 2:
+		return
+	var lights: Array[ShaftLight] = []
+	for k in shaft.size():
+		var s := ShaftLight.new()
+		s.name = "ShaftLight%d_%d" % [n, k]
+		s.position = cell_center(shaft[shaft.size() - 1 - k])
+		s.lock = l
+		add_child(s)
+		lights.append(s)
+	shaft_lights[n] = lights
+
+## The grate cells joined to the lock at `cell`, from the lock outward.
+func shaft_of(cell: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var seen := {cell: true}
+	var queue: Array[Vector2i] = [cell]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var near := c + side
+			if seen.has(near) or cell_char(near) != GRATE:
+				continue
+			seen[near] = true
+			out.append(near)
+			queue.append(near)
+	return out
 
 ## The smallest rect (this node's space) round `cells`.
 func _cells_rect(cells: Array[Vector2i]) -> Rect2:
@@ -447,20 +497,30 @@ func _game_state() -> GameState:
 
 # --- The minimap (aboard) -----------------------------------------------------
 
-## What the minimap's beam finds aboard, global px: the centre of every solid cell facing
-## the deck - wall, grate, lock, shut door. Each comes back as an echo and fades, the way
-## debris does outside (Minimap).
-func sweep_points() -> PackedVector2Array:
+## What the minimap's beam traces aboard: every cell edge between something solid (wall,
+## grate, lock, shut door) and the open deck, global px, two points an edge (start, end, start,
+## end...). Each lights as the beam crosses its middle and fades (Minimap), so together they
+## draw the corridors' outline.
+func sweep_edges() -> PackedVector2Array:
 	if _sweep_dirty:
 		_sweep_dirty = false
-		_sweep_points = PackedVector2Array()
+		_sweep_edges = PackedVector2Array()
 		var dims := size_cells()
 		for y in dims.y:
 			for x in dims.x:
 				var cell := Vector2i(x, y)
-				if _is_solid(cell) and _touches_open(cell):
-					_sweep_points.append(global_position + cell_center(cell))
-	return _sweep_points
+				if not _is_solid(cell):
+					continue
+				var mid := cell_center(cell)
+				for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var near := cell + side
+					if not is_open(near) or _is_solid(near):
+						continue
+					var face := mid + Vector2(side) * TILE * 0.5
+					var along := Vector2(side).orthogonal() * TILE * 0.5
+					_sweep_edges.append(global_position + face - along)
+					_sweep_edges.append(global_position + face + along)
+	return _sweep_edges
 
 func _is_solid(cell: Vector2i) -> bool:
 	var c := cell_char(cell)
@@ -477,6 +537,19 @@ func _build_art() -> void:
 	_wall_art.name = "WallArt"
 	_wall_art.z_index = -1
 	_wall_art.draw.connect(_draw_walls)
+	var backdrop := Node2D.new()
+	backdrop.name = "Backdrop"
+	backdrop.z_index = -2
+	backdrop.draw.connect(func() -> void:
+		backdrop.draw_rect(Rect2(Vector2.ZERO, Vector2(size_cells()) * TILE).grow(FRAME), Color.BLACK))
+	add_child(backdrop)
+	_lamp = ShaderMaterial.new()
+	_lamp.shader = preload("res://entities/interior/InteriorLamp.gdshader")
+	_lamp.set_shader_parameter("ambient", AMBIENT)
+	_lamp.set_shader_parameter("lamp_radius", GLOW_RADIUS)
+	_lamp.set_shader_parameter("lamp_strength", GLOW_STRENGTH)
+	_art.material = _lamp
+	_wall_art.material = _lamp
 	add_child(_art)
 	add_child(_wall_art)
 	var rng := RandomNumberGenerator.new()

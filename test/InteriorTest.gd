@@ -126,20 +126,28 @@ func test_walls_block_rings_but_give_nothing_back() -> void:
 
 # --- Looks and the minimap ----------------------------------------------------------------
 
-## No dark inside: the art is drawn as it is, so a ring looks the same in here as outside.
-func test_the_art_is_drawn_plain() -> void:
+## Dark inside: the deck, walls and doors go through the lamp, over a black backdrop.
+func test_the_art_is_drawn_in_the_dark() -> void:
 	var i := _make()
-	assert_object(i.find_child("Art", false, false).material).is_null()
-	assert_object(i.find_child("WallArt", false, false).material).is_null()
-	assert_object(i.find_child("Backdrop", false, false)).is_null()
+	var lamp := i.find_child("Art", false, false).material as ShaderMaterial
+	assert_object(lamp).is_not_null()
+	assert_float(lamp.get_shader_parameter("ambient")).is_equal(Interior.AMBIENT)
+	assert_object(i.find_child("WallArt", false, false).material).is_same(lamp)
+	assert_object(i.find_child("Backdrop", false, false)).is_not_null()
 
 
-## What the minimap's beam finds aboard: the walls facing the deck, not the deck, not the
-## solid hull deep past them.
-func test_the_minimap_finds_the_walls_that_face_the_deck() -> void:
+## What the minimap's beam traces aboard: the faces of the walls onto the deck, a cell edge
+## each, and nothing between two solid cells.
+func test_the_minimap_traces_the_walls_that_face_the_deck() -> void:
 	var i := _make()
-	var points := i.sweep_points()
-	assert_bool(points.has(i.global_position + i.cell_center(Vector2i(3, 0)))).override_failure_message("the wall over the corridor").is_true()
-	assert_bool(points.has(i.global_position + i.cell_center(Vector2i(5, 2)))).override_failure_message("the wall under it").is_true()
-	assert_bool(points.has(i.global_position + i.cell_center(Vector2i(5, 1)))).override_failure_message("not the deck").is_false()
-	assert_bool(points.has(i.global_position + i.cell_center(Vector2i(8, 3)))).override_failure_message("not hull the deck never meets").is_false()
+	var edges := i.sweep_edges()
+	assert_int(edges.size() % 2).is_equal(0)
+	var mids := []
+	for k in range(0, edges.size(), 2):
+		assert_float(edges[k].distance_to(edges[k + 1])).is_equal_approx(Interior.TILE, 0.01)
+		mids.append(edges[k].lerp(edges[k + 1], 0.5) - i.global_position)
+	var t := Interior.TILE
+	assert_bool(mids.has(Vector2(3.5, 1.0) * t)).override_failure_message("the wall over the corridor").is_true()
+	assert_bool(mids.has(Vector2(5.5, 2.0) * t)).override_failure_message("the wall under it").is_true()
+	assert_bool(mids.has(Vector2(8.0, 1.5) * t)).override_failure_message("the far wall's face").is_true()
+	assert_bool(mids.has(Vector2(8.5, 3.0) * t)).override_failure_message("not between two walls").is_false()
