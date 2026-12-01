@@ -1,0 +1,77 @@
+# Day 3 of the prologue (#264): the Foreman sends the pilot to Sweep's odd return - the big
+# derelict past Rook, heard, pinned, tracked and its breach open with no cold start. Inside,
+# the crew channel fades with depth while the shower turns deadly over it (a clear line at
+# the breach, garbled ones deep in), and waking the robot at the console is the storm
+# hitting: STORM_HIT, UNIT-7 on the radio with its face, the crew channel silent for good.
+# Run: tools/play.sh --out "$PWD/.playtest/day3" playtests/day3.play   (frames day3_*.png)
+
+eval main.set("new_game_stage", 2)
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == 2 "day three"
+assert not get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 asleep"
+assert pt.derelict().heard and pt.derelict().is_breach_armed() "the odd return: heard and open, no cold start"
+assert pt.derelict()._minimap_target.is_minimap_visible() "and pinned"
+
+# --- The morning: the Foreman sends the pilot, the SHIP points the way ---
+wait_until get_tree().root.get_node("RobotRadio").prompt_text().contains("ODD RETURN") 90
+assert pt.node("crew_log").row_texts().size() > 0 "the morning on the crew channel"
+screenshot day3_01_morning
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+wait 0.5
+assert pt.snapshot().get("tracking", {}).get("label", "") == "ODD RETURN" "the tracker on the derelict"
+state
+
+# --- Inside: a clear line at the breach ---
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 30
+eval pt.board_derelict()
+wait_until pt.in_interior() 3
+wait_until get_tree().root.get_node("RobotRadio").crew_channel.is_active() 8
+wait 2.5
+assert get_tree().root.get_node("RobotRadio").crew_signal > 0.9 "clear at the breach"
+screenshot day3_02_clear_line
+state
+
+# --- Deep in: the storm, garbled ---
+eval pt.ship_to(Vector2i(30, 6), 0.0)
+wait_until pt.node("odd_return").storm_said >= 6 90
+wait 2.5
+assert get_tree().root.get_node("RobotRadio").crew_signal < 0.4 "weak deep in"
+screenshot day3_03_garbled_line
+state
+
+# --- The console: wake the unit ---
+eval pt.ship_to(pt.console_cell() + Vector2i(-1, 0), 0.0)
+wait 0.5
+wait_until pt.interior().can_open_terminal() 5
+press enter
+wait_until pt.derelict_terminal().phase() == 2 15
+assert pt.derelict_terminal().shown_text().contains("DORMANT") "the unit, dormant"
+screenshot day3_04_terminal
+press enter
+wait_until gs.progress.flagged("storm_hit") 20
+wait 2.5
+assert get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 awake"
+assert pt.node("radio_panel").visible "the robot's panel, face and all"
+assert not get_tree().root.get_node("RobotRadio").crew_channel.is_active() "the crew channel is silent"
+assert get_tree().root.get_node("RobotRadio").crew_channel.history.is_empty() "its log empty"
+assert pt.crew_ships().is_empty() "the crew are gone"
+assert gs.progress.stage() == 2 "still day three, aboard"
+screenshot day3_05_wake
+state
+eval get_tree().root.get_node("RobotRadio").crew("DALLA", "Anyone?")
+assert not get_tree().root.get_node("RobotRadio").crew_channel.is_active() "a crew line after the wake plays nothing"
+# The robot's own words, a few lines on
+press space
+wait 0.6
+press space
+wait 2.5
+assert get_tree().root.get_node("RobotRadio").current_line().text.contains("real") "Oh, hello. You're real."
+screenshot day3_06_wake_hello

@@ -79,6 +79,10 @@ var crew_channel := CrewChannel.new()
 var crew_signal := 1.0:
 	set(value):
 		crew_signal = clampf(value, 0.0, 1.0)
+## The crew channel is cut for good: the storm hit (Progress.STORM_HIT, cut_crew). Crew
+## lines are dropped from then on (crew(), and a conversation's crew lines); SHIP lines
+## still play. A load sets it from the ledger; a new game clears it (reset).
+var crew_off := false
 ## Test seam: when set, answers whether the story is in its prologue instead of the
 ## GameState's ledger.
 var prologue_probe := Callable()
@@ -90,7 +94,9 @@ var save_path := ""
 ## is on the comms. Until the core's cold start at the end of Act 1 reboots it, every
 ## call - tips, alarms, the Void, a lost ship - is dropped (request() refuses them), and
 ## MSG_WAKE is the first thing it says. The radio is the comms system to reuse.
-## The core's cold start sets it (wake_guide); a load sets it from the ledger (CORE_STARTED).
+## The core's cold start sets it (wake_guide); so does waking it in the derelict on the
+## prologue's DAY_3 (OddReturn); a load sets it from the ledger (CORE_STARTED after the
+## prologue, or STORM_HIT).
 var guide_awake := false
 
 var _seen: Dictionary = {}  # StringName -> true
@@ -158,7 +164,7 @@ func _request_voices(conv: RadioConversation) -> RadioQueue.Result:
 	for line in conv.lines:
 		if line.is_robot():
 			robot_lines.append(line)
-		else:
+		elif not (crew_off and line.kind == RadioLine.Kind.CREW):
 			voice_lines.append(line)
 	# A full channel takes none of it: nothing plays, so nothing is marked seen either
 	if not crew_channel.has_room(voice_lines.size()):
@@ -183,6 +189,8 @@ func _request_voices(conv: RadioConversation) -> RadioQueue.Result:
 ## Queues one crew line: `callsign` (FOREMAN, DALLA, ...) says `text`. Plays while UNIT-7
 ## sleeps. `{key:<action>}` and `{name}` (from `vars`) fill as in any RadioLine.
 func crew(callsign: String, text: String, vars: Dictionary = {}) -> void:
+	if crew_off:
+		return
 	if crew_channel.push(RadioLine.crew_line(callsign, text), vars) == CrewChannel.Push.STARTED:
 		_play_crew()
 
@@ -330,10 +338,23 @@ func _mark_guide_met() -> void:
 		gs.progress.mark(Progress.MET_AUTOMATONS, Automatons.GUIDE.record_key())
 
 ## SR-7's core has caught and the power is up (CoreHousing): UNIT-7 comes on the comms
-## for the first time, and from here its tips and alarms are live.
-func wake_guide() -> void:
+## for the first time, and from here its tips and alarms are live. `conv` is what it says
+## waking: first_wake at SR-7's core, or its own wake in the derelict (OddReturn).
+func wake_guide(conv: RadioConversation = MSG_WAKE) -> void:
 	guide_awake = true
-	request(MSG_WAKE)
+	request(conv)
+
+## The storm cut the crew channel (OddReturn.storm_hits): nothing gets through (crew_signal
+## 0), the log and its history go quiet, and no crew line plays again (crew_off). SHIP
+## prompts are left as they are.
+func cut_crew() -> void:
+	crew_off = true
+	crew_signal = 0.0
+	var crew_was := crew_channel.is_active()
+	# SHIP lines queued behind crew lines go too: they belonged to the crew's conversation
+	crew_channel.clear()
+	if crew_was:
+		crew_ended.emit()
 
 # --- Show-once flags -----------------------------------------------------------
 
@@ -362,6 +383,8 @@ func load_seen(ids: PackedStringArray) -> void:
 ## New game: every tip plays again.
 func reset() -> void:
 	_seen.clear()
+	crew_off = false
+	crew_signal = 1.0
 	_write_seen()
 	silence()
 

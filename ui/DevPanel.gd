@@ -841,7 +841,7 @@ func _warp_rows() -> Array[Dictionary]:
 const STORY_WARPS := {
 	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SR-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % Names.GUIDE],
 	Progress.Stage.DAY_2: ["STORY: DAY 2", "A new game on the prologue's second day (calendar day 2): SR-7 whole and lit, the ship docked. Everything earned is lost."],
-	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SR-7 whole and lit, the ship docked. Everything earned is lost."],
+	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SR-7 whole and lit, the ship docked, the odd return (the derelict past Rook) pinned, tracked and open. Everything earned is lost."],
 	Progress.Stage.POST_STORM: ["STORY: POST-STORM", "A new game after the storm, the restore loop: SR-7 wrecked and dark, the ship adrift beside it. Everything earned is lost."],
 }
 

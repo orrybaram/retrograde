@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="RadioConversation" format=3]
+
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioConversation.gd" id="1_conv"]
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioLine.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+text = "..."
+expression = &"sleep"
+glitch = true
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+text = "...!"
+expression = &"surprise"
+glitch = true
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+text = "Oh. Oh, hello. You're real."
+expression = &"surprise"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+text = "Sorry! Sorry. I was... how long was I under? Never mind. Somebody came!"
+expression = &"happy"
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+text = "Wait. Wait, wait. Something's wrong out there. The sky's all... l-l-loud."
+expression = &"worried"
+glitch = true
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2_line")
+text = "Your channel. There were voices on your channel, and now there's nobody on it."
+expression = &"worried"
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2_line")
+text = "Take me with you? Please. Let's go and look. Quickly."
+expression = &"talking"
+
+[resource]
+script = ExtResource("1_conv")
+id = &"derelict_wake"
+priority = 3
+once = true
+pause_game = true
+lines = Array[ExtResource("2_line")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7")])

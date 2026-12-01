@@ -277,6 +277,20 @@ func console_position() -> Vector2:
 	var cells := cells_of(CONSOLE)
 	return cell_center(cells[0]) if not cells.is_empty() else Vector2(size_cells()) * TILE
 
+## How deep in the ship is, 0 to 1: 0 at the start (or further from the console than it),
+## rising as it nears the console, and 1 on the console's spot. Measured as the crow flies
+## from the console, against the start's distance from it. The prologue's crew channel fades
+## with it (OddReturn).
+func depth() -> float:
+	return depth_at(ship_position())
+
+## How deep `local` (this node's space) is: see depth().
+func depth_at(local: Vector2) -> float:
+	var span := _spawn.distance_to(console_position())
+	if span <= 0.0:
+		return 0.0
+	return clampf(1.0 - local.distance_to(console_position()) / span, 0.0, 1.0)
+
 ## Whether the breach lets the ship out yet (it has been far enough from the start).
 func is_exit_armed() -> bool:
 	return _exit_armed

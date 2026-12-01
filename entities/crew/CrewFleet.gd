@@ -7,7 +7,7 @@ class_name CrewFleet
 ## The crew fly only while the story is in its prologue, on DAY_1..DAY_3. The fleet is built
 ## afresh whenever the game puts the ship in the world (EventBus.ship_respawned: a new game, a
 ## load, a warp, a relaunch or tow), a day starts (SR-7 has moved on its orbit) or the stage
-## changes; POST_STORM (the storm) clears it. Each ship is placed from SR-7 as it stands then:
+## changes; the storm (Progress.STORM_HIT, OddReturn) and POST_STORM clear it. Each ship is placed from SR-7 as it stands then:
 ## berths in the station's space, fields in the route frame toward the body it orbits.
 ##
 ## For the day's script: ships(), ship(callsign), recall_all() (everyone home and docked,
@@ -63,7 +63,8 @@ func sync() -> void:
 		return
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	var stage := gs.progress.stage() if gs else Progress.Stage.POST_STORM
-	if flies_on(stage):
+	# The storm took the crew: nobody flies after it, even before the stage moves on
+	if flies_on(stage) and not gs.progress.flagged(Progress.STORM_HIT):
 		build(stage)
 	else:
 		clear()

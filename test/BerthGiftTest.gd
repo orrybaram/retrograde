@@ -284,8 +284,10 @@ func test_an_old_save_has_no_decoration() -> void:
 
 
 func test_the_new_kind_goes_on_the_end_of_the_ledger() -> void:
-	assert_str(Progress.KINDS[-1]).is_equal(Progress.BERTH_GIFT)
-	assert_int(Progress.KINDS.find(Progress.TOPPED_TALLY)).is_equal(Progress.KINDS.size() - 2)
+	# After TOPPED_TALLY, with only later tickets' kinds (STORM_HIT, #264) after it
+	var at := Progress.KINDS.find(Progress.BERTH_GIFT)
+	assert_int(Progress.KINDS.find(Progress.TOPPED_TALLY)).is_equal(at - 1)
+	assert_int(Progress.KINDS.find(Progress.STORM_HIT)).is_equal(at + 1)
 
 
 # --- The decoration ----------------------------------------------------------------------

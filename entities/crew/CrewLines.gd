@@ -11,7 +11,9 @@ class_name CrewLines
 ##
 ## Day 1's morning sends the pilot after Dalla; her escort lines (CrewDays: "On me, new
 ## hand.") take it from there once the pilot undocks, so the morning only gets them ready.
-## Day 3's morning only hints at Sweep's odd return: a later ticket sends the pilot there.
+## Day 3's morning sends the pilot to Sweep's odd return (the big derelict past Rook,
+## OddReturn): the shower builds over the channel on the way out (SHOWER_BUILDUP), turns
+## deadly while the pilot is inside (STORM), and the channel dies when the robot wakes.
 
 ## The pilot's callsign on the crew channel: what the crew call them.
 const PILOT := "NEW HAND"
@@ -36,11 +38,41 @@ const MORNING := {
 	],
 	Progress.Stage.DAY_3: [
 		["FOREMAN", "Morning. Shower's coming through late. We'll all be in long before it."],
-		["FOREMAN", "Sweep picked up an odd return out past the ring overnight. Probably nothing."],
+		["FOREMAN", "New hand, Sweep's got an odd return past Rook. Go have a look, back before the shower."],
+		["DALLA", "Top of the board gets the curiosity run. Course they do."],
 		["BEX", "Probably nothing. Famous last words."],
-		["OLLO", "Cut close to home today, all of you."],
+		["OLLO", "Cut close to home today, the rest of you."],
 	],
 }
+
+## A SHIP prompt after a day's morning, by Stage: day 3 points the way to the odd return.
+const MORNING_SHIP := {
+	Progress.Stage.DAY_3: "ODD RETURN MARKED. PAST ROOK.",
+}
+
+## Day 3, the flight out to the odd return: the shower comes early, and the crew go from
+## enjoying it to uneasy. Each is [how far out (0 at SR-7, 1 at the derelict), callsign,
+## text], said once the pilot is that far along (OddReturn).
+const SHOWER_BUILDUP := [
+	[0.2, "OLLO", "Hey. Shower's started already. Look at it go, out past the ring."],
+	[0.45, "BEX", "Pretty. Bit early, though. Foreman, wasn't that meant to be tonight?"],
+	[0.7, "FOREMAN", "It's early. Everyone keep it close. New hand, quick look and straight home."],
+]
+
+## Day 3, inside the derelict: the shower turns deadly over a channel that weakens the
+## deeper the pilot goes (RobotRadio.crew_signal). Each is [how deep (Interior.depth: 0 at
+## the breach, 1 at the console), callsign, text], said in turn once the pilot is that
+## deep, one at a time (OddReturn). The robot's wake cuts whatever is left.
+const STORM := [
+	[0.0, "OLLO", "Ha! Did you see that one? Lit up the whole ring."],
+	[0.1, "BEX", "They're not burning up. Why aren't they burning up?"],
+	[0.22, "FOREMAN", "Everyone in. Now. Dock and seal, don't finish the cut."],
+	[0.36, "OLLO", "Something hit the ring. Something big just hit the ring."],
+	[0.5, "FOREMAN", "Port's holed! Bex, get in, get in!"],
+	[0.64, "DALLA", "New hand? New hand, where are you. Answer me."],
+	[0.78, "DALLA", "Stay out there. You hear me? Whatever you do, stay out there."],
+	[0.88, "FOREMAN", "All hands, brace, brace, brace."],
+]
 
 ## The first block the pilot delivers on each day.
 const FIRST_DELIVERY := {

@@ -681,6 +681,23 @@ func snapshot() -> Dictionary:
 			"distance_left": snappedf(VoidZone.distance_left(), 1.0) if VoidZone.is_inside() else -1.0,
 		},
 	}
+	if gs:
+		var d := big_derelict()
+		var inside := interior()
+		s["story"] = {
+			"stage": Progress.Stage.keys()[gs.progress.stage()],
+			"storm_hit": gs.progress.flagged(Progress.STORM_HIT),
+			"guide_awake": RobotRadio.guide_awake,
+			"crew_off": RobotRadio.crew_off,
+			"crew_signal": snappedf(RobotRadio.crew_signal, 0.001),
+			"crew_ships": crew_ships().size(),
+			"derelict": {
+				"heard": d.heard, "breach_armed": d.is_breach_armed(), "boarded": d.is_boarded(),
+				"computer_read": d.is_computer_read(),
+				"pinned": d._minimap_target != null and d._minimap_target.is_minimap_visible(),
+			} if d else null,
+			"interior_depth": snappedf(inside.depth(), 0.001) if inside else -1.0,
+		}
 	if ship:
 		s["ship"] = {
 			"state": state_name(),

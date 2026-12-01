@@ -11,6 +11,13 @@ class_name DerelictTerminal
 ## minimap marker (HaulerWreck), the goal moves on (Objectives), and UNIT-7 says so on the
 ## radio (MSG_NAV_LOG, show-once). Read again, it marks and says nothing.
 ##
+## On the prologue's DAY_3, before the storm (OddReturn.wake_pending), the robot is here,
+## dormant: the boot log names it (WAKE_BOOT_LINE) and the menu is only WAKE UNIT and
+## DISCONNECT, the last of the aux power going to the unit. WAKE UNIT types its page, closes
+## the terminal, and the robot waking is the storm hitting (OddReturn.storm_hits). The logs
+## stay unread until the pilot opens the computer again: after the wake its menu is the
+## usual one, and reading the NAV LOG then marks it as any read does.
+##
 ## UP/DOWN select, ENTER confirms, ESC leaves (or goes back from a log to the menu). A log
 ## typing itself out is skipped by ENTER, ESC or the action key. While it is open the ship
 ## takes no input (FlyingState.ui_blocks_input) and the radio waits (RadioPanel).
@@ -26,6 +33,12 @@ const SHIP_CLASS := "BULK CARRIER"
 const HAULER_NAME := "CALLOW"
 const HAULER_PLANET := "VELD"
 const DAYS_SINCE_LOG := "2,113"
+
+## The boot log's extra line while the robot is dormant here (DAY_3, before the storm).
+const WAKE_BOOT_LINE := "UNIT IN CRADLE ... DORMANT"
+const WAKE_LABEL := "WAKE UNIT"
+## Seconds the WAKE UNIT page holds on its last line before the terminal closes.
+const WAKE_HOLD := 0.8
 
 const MSG_NAV_LOG := preload("res://entities/Robot/radio/messages/derelict_nav_log.tres")
 
@@ -77,6 +90,14 @@ static func crew_log_lines() -> Array[String]:
 		"01  THE GATE WENT DARK BEHIND US AND OUR TOW WENT WITH IT. NO WAY ON.",
 		"02  HAULER %s CAME ALONGSIDE. TOOK THE CONTAINERS. SAYS SHE'LL MAKE %s." % [HAULER_NAME, HAULER_PLANET],
 		"03  NO WORD FROM %s SINCE. POWERING DOWN TO KEEP THE LOGS." % HAULER_NAME,
+	]
+
+## The WAKE UNIT page, typed before the robot wakes.
+static func wake_lines() -> Array[String]:
+	return [
+		"ROUTING AUX POWER TO UNIT ...",
+		"UNIT ............. WARM",
+		"UNIT ............. AWAKE",
 	]
 
 static func nav_log_lines() -> Array[String]:
@@ -170,8 +191,8 @@ func open(key: String) -> void:
 	_status.text = TerminalWindow.spaced("COMPUTER")
 	visible = true
 	_frame.animate_in()
-	if is_read():
-		var lines := boot_lines()
+	if is_read() and not wake_pending():
+		var lines := _boot_lines()
 		for i in lines.size():
 			_boot.add_child(_line_label(lines[i], Colors.CREAM if i == 2 else Colors.PRIMARY, TEXT_SIZE))
 		_show_menu()
@@ -179,11 +200,11 @@ func open(key: String) -> void:
 	_phase = Phase.BOOT
 	_running = true
 	_frame.set_hint(EventBus.inline_key_prompt("action", "SKIP"))
-	var lines := boot_lines()
+	var lines := _boot_lines()
 	for i in lines.size():
 		if not visible or gen != _gen:
 			return
-		await _type_line(_boot, lines[i], Colors.CREAM if i == 2 else Colors.PRIMARY, TEXT_SIZE)
+		await _type_line(_boot, lines[i], Colors.CREAM if i == 2 or lines[i] == WAKE_BOOT_LINE else Colors.PRIMARY, TEXT_SIZE)
 		if not _skip and visible:
 			await get_tree().create_timer(LOG_LINE_GAP).timeout
 	if gen != _gen:
@@ -212,6 +233,19 @@ func is_running() -> bool:
 func phase() -> Phase:
 	return _phase
 
+## The boot log as it types now: with the dormant unit while it waits to be woken.
+func _boot_lines() -> Array[String]:
+	var lines := boot_lines()
+	if wake_pending():
+		lines.append(WAKE_BOOT_LINE)
+	return lines
+
+## Whether the robot here is still to be woken (OddReturn.wake_pending): the prologue's
+## DAY_3, before the storm.
+func wake_pending() -> bool:
+	var gs := _game_state()
+	return gs != null and OddReturn.wake_pending(gs.progress)
+
 ## Whether this computer's NAV LOG has been read (Progress.READ_COMPUTERS).
 func is_read() -> bool:
 	var gs := _game_state()
@@ -236,11 +270,17 @@ func _show_menu() -> void:
 	_clear(_page)
 	_boot.visible = true
 	_rows.visible = true
-	_menu_items = [
-		{"action": _show_crew_log, "label": "CREW LOG", "right": "%d ENTRIES" % crew_log_lines().size()},
-		{"action": _show_nav_log, "label": "NAV LOG", "right": "SENT" if is_read() else "1 ENTRY"},
-		{"action": close, "label": "DISCONNECT", "right": ""},
-	]
+	if wake_pending():
+		_menu_items = [
+			{"action": _wake_unit, "label": WAKE_LABEL, "right": "AUX 4%"},
+			{"action": close, "label": "DISCONNECT", "right": ""},
+		]
+	else:
+		_menu_items = [
+			{"action": _show_crew_log, "label": "CREW LOG", "right": "%d ENTRIES" % crew_log_lines().size()},
+			{"action": _show_nav_log, "label": "NAV LOG", "right": "SENT" if is_read() else "1 ENTRY"},
+			{"action": close, "label": "DISCONNECT", "right": ""},
+		]
 	_selected_index = clampi(_selected_index, 0, _menu_items.size() - 1)
 	_refresh_rows()
 	_frame.set_hint(Controls.menu_hint("READ", "DISCONNECT"))
@@ -254,6 +294,26 @@ func _refresh_rows() -> void:
 
 func _show_crew_log() -> void:
 	await _show_page("CREW LOG", crew_log_lines(), -1)
+
+## WAKE UNIT: the page types out, the terminal closes, and the robot wakes as the storm
+## hits (OddReturn.storm_hits).
+func _wake_unit() -> void:
+	if not await _show_page(WAKE_LABEL, wake_lines(), wake_lines().size() - 1):
+		return
+	# A beat on AWAKE before the robot's face takes over
+	var gen := _gen
+	await get_tree().create_timer(WAKE_HOLD).timeout
+	if visible and gen == _gen:
+		wake_unit()
+
+## The robot here wakes, now: the terminal closes and the storm hits (OddReturn). Returns
+## whether it did (only while wake_pending).
+func wake_unit() -> bool:
+	if not wake_pending():
+		return false
+	close()
+	get_tree().call_group(OddReturn.GROUP, "storm_hits")
+	return not wake_pending()
 
 func _show_nav_log() -> void:
 	var lines := nav_log_lines()

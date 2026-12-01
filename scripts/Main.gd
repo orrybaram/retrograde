@@ -85,6 +85,10 @@ func _ready() -> void:
 	var chatter := CrewChatter.new()
 	chatter.name = "CrewChatter"
 	add_child(chatter)
+	# Day 3: Sweep's odd return, the storm over the channel, and the robot's wake
+	var odd_return := OddReturn.new()
+	odd_return.name = "OddReturn"
+	add_child(odd_return)
 	# The Foreman's day-2 gift for the pilot's berth, at roll call
 	var gift := BerthGift.new()
 	gift.name = "BerthGift"

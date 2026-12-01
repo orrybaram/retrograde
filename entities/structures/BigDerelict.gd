@@ -17,7 +17,8 @@ class_name BigDerelict
 ##
 ## Boarding: the `Breach` Area2D (breach_area()) sits in the gap, inert until
 ## `arm_breach()`, which happens once the core has started (the dish has pinged it, or a
-## load of a game past that); then a ship flying into it emits `breach_entered`, and the
+## load of a game past that), or on the prologue's DAY_3, when it is Sweep's odd return the
+## Foreman sends the pilot to (heard_on, OddReturn); then a ship flying into it emits `breach_entered`, and the
 ## InteriorHost loads `interior_scene` and flies the ship in (BoardedState); it comes back
 ## out at breach_park(). The host marks Progress.BOARDED_DERELICTS with `key` (mark_boarded()),
 ## and the derelict's computer, once read, marks Progress.READ_COMPUTERS with
@@ -96,6 +97,7 @@ func _ready() -> void:
 		_setup_orbital_motion(parent_planet)
 	EventBus.planets_restored.connect(_restore_heard)
 	EventBus.progress_marked.connect(_on_progress_marked)
+	EventBus.prologue_stage_changed.connect(func(_s: int) -> void: _restore_heard())
 	queue_redraw()
 	_register_with_minimap.call_deferred()
 
@@ -178,13 +180,23 @@ func on_dish_ping() -> void:
 	heard = true
 	arm_breach()
 
-## A load or a new game: the dish has already pinged if the core is running (a load skips
-## the wake, so no ping will come to set it). Not in the prologue: SR-7 runs then, but
-## nothing has heard the derelict yet. The breach is open exactly while it is heard.
+## A load, a new game or the story's stage moving on: the dish has already pinged if the
+## core is running (a load skips the wake, so no ping will come to set it). Not in the
+## prologue's first days: SR-7 runs then, but nothing has heard the derelict yet. On DAY_3
+## it is Sweep's odd return: heard, pinned and open with no cold start (heard_on). The
+## breach is open exactly while it is heard.
 func _restore_heard() -> void:
 	var gs := _game_state()
-	heard = gs != null and gs.progress.flagged(Progress.CORE_STARTED) and not gs.progress.in_prologue()
+	heard = gs != null and heard_on(gs.progress)
 	arm_breach(heard)
+
+## Whether a game at `progress` has heard the derelict: SR-7's core running after the
+## prologue (the dish answered), or the prologue's DAY_3 (Sweep's odd return), before the
+## storm and after it.
+static func heard_on(progress: Progress) -> bool:
+	if progress.stage() == Progress.Stage.DAY_3:
+		return true
+	return progress.flagged(Progress.CORE_STARTED) and not progress.in_prologue()
 
 ## The core started (however it did: the cold start, the dev panel, a scenario skipping
 ## the opening): the breach is open from then on, whether or not the ping got here yet.

@@ -95,6 +95,12 @@ signal prologue_stage_changed(stage: int)
 ## a day starting in the prologue (Progress.advance_to_day), and later the storm. A load
 ## restores the stage without it.
 
+signal storm_hit
+## The storm hit SR-7 the moment the pilot woke the robot at the derelict's console on
+## DAY_3 (OddReturn.storm_hits): Progress.STORM_HIT is marked, UNIT-7 is awake and the crew
+## channel is cut for good. The pilot is still inside the derelict (InteriorHost), parked at
+## the console; the aftermath waits for them to leave it (InteriorHost.left).
+
 signal tally_read(stage: int, topped: bool)
 ## The Foreman has read roll call's tally for prologue Stage `stage` (RollCall): `topped`
 ## when the pilot led it. Roll call waits, before the forecast, for anything that holds it

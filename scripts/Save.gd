@@ -302,8 +302,12 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 	cell_left = cfg.get_value(CELL_SECTION, CELL_LEFT_KEY, cell_left)
 	gs.cell.restore(float(cell_left), float(cfg.get_value(CELL_SECTION, CELL_RESERVE_KEY, Cell.RESERVE)))
 	# The prologue's SR-7 runs with UNIT-7 still asleep: only after the storm does a
-	# running core mean it is awake
-	RobotRadio.guide_awake = gs.progress.flagged(Progress.CORE_STARTED) and not gs.progress.in_prologue()
+	# running core mean it is awake. Woken in the derelict (the storm hit), it is awake
+	# whatever the core, and the crew channel stays cut.
+	var storm_hit := gs.progress.flagged(Progress.STORM_HIT)
+	RobotRadio.guide_awake = storm_hit or (gs.progress.flagged(Progress.CORE_STARTED) and not gs.progress.in_prologue())
+	RobotRadio.crew_off = storm_hit
+	RobotRadio.crew_signal = 0.0 if storm_hit else 1.0
 	
 	# A save from when the ship had a hold: there is nowhere to put its gems now, so what
 	# they were worth is paid into the Stores (the next save drops the section).

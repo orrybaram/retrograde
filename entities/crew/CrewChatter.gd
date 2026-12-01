@@ -6,6 +6,7 @@ class_name CrewChatter
 ##   dev warp: EventBus.prologue_stage_changed), held until the pilot is up and flying the
 ##   day (no rest under way, the game running, the wake faded in, no diagnostic on screen)
 ##   and then a beat more (MORNING_BEAT);
+##   Day 3's morning ends on a SHIP prompt pointing the way (CrewLines.MORNING_SHIP);
 ## - a crew reaction to the pilot's deliveries (EventBus.scrap_delivered): always to the
 ##   day's first block, then one of the day's lines in turn, at most one per REACTION_GAP.
 ## Roll call at rest is RollCall's. Nothing after the prologue.
@@ -66,6 +67,10 @@ func play_morning() -> void:
 		return
 	for line in CrewLines.MORNING.get(stage, []):
 		RobotRadio.crew(line[0], line[1])
+	# The SHIP's prompt, if the day has one, after the crew in the channel's order
+	if CrewLines.MORNING_SHIP.has(stage):
+		var lines: Array[RadioLine] = [RadioLine.ship_line(CrewLines.MORNING_SHIP[stage])]
+		RobotRadio.request(RadioConversation.make(&"morning_ship", lines, RadioConversation.Priority.CHATTER))
 
 
 ## The story moved on: a prologue day's morning is owed; after the prologue, nothing is.
