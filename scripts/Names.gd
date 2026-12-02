@@ -12,11 +12,13 @@ const STATION := "SR-7"
 ## The Guide's designation. Its Record is filed under it in the Log (NPCData.record_key),
 ## so the met-Automatons ledger in a save is keyed by it too.
 const GUIDE := "UNIT-7"
+## What the player sees instead: the robot has no name. GUIDE is only the key it is saved under.
+const GUIDE_SHOWN := "???"
 
 ## The placeholders `fill` replaces, and what with.
 const VARS := {
 	"station": STATION,
-	"guide": GUIDE,
+	"guide": "THE ROBOT",
 }
 
 ## `text` with every `{station}` and `{guide}` filled in. Any other `{...}` is left alone.

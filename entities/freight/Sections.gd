@@ -90,6 +90,11 @@ static func detail(art: String, outline: PackedVector2Array) -> Array[Line2D]:
 				var x := box.position.x + box.size.x * f
 				out.append(_line(Vector2(x, box.position.y + 3), Vector2(x, box.end.y - 3), Colors.HULL_DARK, 2.0))
 			out.append(_line(Vector2(box.position.x + 10, -6), Vector2(box.end.x - 10, -6), Color(Colors.HULL_LIGHT, 0.35), 2.0))
+		"artifact":
+			# Cut by nobody who flies out here: a lit spine and two rings
+			out.append(_line(Vector2(-40, 0), Vector2(42, 0), Colors.PURPLE, 2.0))
+			for x: float in [-18.0, 18.0]:
+				out.append(_line(Vector2(x, -9), Vector2(x, 9), Color(Colors.PURPLE, 0.6), 1.5))
 		"array":
 			# The cell grid and its spine
 			var cols := 10

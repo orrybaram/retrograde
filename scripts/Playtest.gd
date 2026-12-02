@@ -31,7 +31,7 @@ extends Node
 ##                                 scenario can't assume a given spot holds a container or a wreck.
 ##   stage_harvest [dist] [trophy|plain] [kind:<Kind>]
 ##                                 put the flying ship <dist>px (default 40; harvest radius 60) behind the nearest scrap,
-##                                 `plain` forces an ordinary 3-hit node, `kind:Container` picks that sort only.
+##                                 `plain` forces an ordinary 3-hit node, `kind:Container` picks that sort only; debris (cuttable junk) only with `kind:Debris`.
 ##                                 nose on it, velocity matched — ready to hold `action`.
 ##                                 `trophy` forces the node to be a trophy. Sets pt.staged
 ##                                 (its HarvestTiming is pt.staged.timing once a harvest starts).
@@ -52,9 +52,12 @@ extends Node
 ##       pt.stage_freight([gap]) (test Freight on the nose, ready to clamp), pt.spawn_freight(pos, [rot], [vel]),
 ##       pt.freight() (every piece), pt.test_freight() (every piece that is not a Section), pt.freight_near(pos, [radius]),
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
+##       pt.berth_debris() (the gift adrift after the storm), pt.aftermath_state(gs) (state JSON story.aftermath),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SR-7's intake), pt.intake(),
 ##       pt.caption(text) (on-screen caption for recorded videos),
+##       pt.crew(callsign) (a prologue CrewShip), pt.crew_ships(), pt.tail_crew(callsign, [dist]) (warp
+##       behind a crew ship, nose on it; true, so `wait_until` can follow with it),
 ##       pt.snapshot_bodies() (every planet, moon, station, port, Gate, resource node and encounter
 ##       contact's position), pt.bodies_moved_since(snap) ({count, kinds, moved, missing, sample}),
 ##       pt.engine_errors() (every engine or script ERROR since the driver started, as text: a
@@ -544,6 +547,9 @@ func _stage_harvest(dist: float, trophy: bool, plain: bool, want_kind: String, r
 		if n is ScrapNode and n.get_parent() != ResourceNodePool and not n._is_depleted and n.amount > 0:
 			if want_kind != "" and (n as ScrapNode).kind != want_kind:
 				continue
+			# Debris is cuttable junk now: only staged when asked for (kind:Debris)
+			if want_kind == "" and n is DebrisNode:
+				continue
 			var d := ship.global_position.distance_squared_to(n.global_position)
 			if d < best:
 				best = d
@@ -679,6 +685,24 @@ func snapshot() -> Dictionary:
 			"distance_left": snappedf(VoidZone.distance_left(), 1.0) if VoidZone.is_inside() else -1.0,
 		},
 	}
+	if gs:
+		var d := big_derelict()
+		var inside := interior()
+		s["story"] = {
+			"stage": Progress.Stage.keys()[gs.progress.stage()],
+			"storm_hit": gs.progress.flagged(Progress.STORM_HIT),
+			"guide_awake": RobotRadio.guide_awake,
+			"crew_off": RobotRadio.crew_off,
+			"crew_signal": snappedf(RobotRadio.crew_signal, 0.001),
+			"crew_ships": crew_ships().size(),
+			"derelict": {
+				"heard": d.heard, "breach_armed": d.is_breach_armed(), "boarded": d.is_boarded(),
+				"computer_read": d.is_computer_read(),
+				"pinned": d._minimap_target != null and d._minimap_target.is_minimap_visible(),
+			} if d else null,
+			"interior_depth": snappedf(inside.depth(), 0.001) if inside else -1.0,
+			"aftermath": aftermath_state(gs),
+		}
 	if ship:
 		s["ship"] = {
 			"state": state_name(),
@@ -710,6 +734,47 @@ func snapshot() -> Dictionary:
 	return s
 
 ## First node in a group, e.g. pt.node("pause_menu").visible
+## The storm's aftermath as the state JSON shows it (StormAftermath): SR-7's ledger and
+## Mounts, the shower passing, the gift's debris, the empty roll call.
+func aftermath_state(gs: GameState) -> Dictionary:
+	var mounts := {}
+	for node in get_tree().get_nodes_in_group("mounts"):
+		var m := node as Mount
+		if m:
+			mounts[m.section] = {"seated": m.seated, "piece_out": m._find_section() != null}
+	var nudge := get_tree().get_first_node_in_group("nudges")
+	var shower := get_tree().get_first_node_in_group(MeteorShower.GROUP) as MeteorShower
+	var aftermath := StormAftermath.find(get_tree())
+	return {
+		"runs": aftermath.runs if aftermath else 0,
+		"seated_sections": gs.progress.list(Progress.SEATED_SECTIONS),
+		"found_sections": gs.progress.list(Progress.FOUND_SECTIONS),
+		"core_started": gs.progress.flagged(Progress.CORE_STARTED),
+		"empty_roll_call": gs.progress.flagged(Progress.EMPTY_ROLL_CALL),
+		"mounts": mounts,
+		"wing_off_true": snappedf(nudge.off_true(), 0.001) if nudge and nudge.has_method("off_true") else null,
+		"core_lit": pt_core_started(),
+		"station_powered": get_tree().get_first_node_in_group("station_power").powered if get_tree().get_first_node_in_group("station_power") else null,
+		"meteors": shower.meteors.size() if shower else 0,
+		"shower_age": snappedf(shower.age, 0.1) if shower else -1.0,
+		"berth_debris": get_tree().get_nodes_in_group(BerthDecoration.DEBRIS_GROUP).filter(
+			func(n: Node) -> bool: return n is BerthDecoration).size(),
+		"berth_showing": (get_tree().get_first_node_in_group(BerthDecoration.GROUP) as BerthDecoration).is_showing()
+			if get_tree().get_first_node_in_group(BerthDecoration.GROUP) else false,
+		"goal": Objectives.current(gs.progress, gs.stores, {}).get("text", ""),
+	}
+
+## The berth gift's debris piece the storm left (StormAftermath), or null.
+func berth_debris() -> BerthDecoration:
+	for n in get_tree().get_nodes_in_group(BerthDecoration.DEBRIS_GROUP):
+		if n is BerthDecoration:
+			return n
+	return null
+
+func pt_core_started() -> Variant:
+	var core := get_tree().get_first_node_in_group("core_housing") as CoreHousing
+	return core.started if core else null
+
 func node(group: String) -> Node:
 	return get_tree().get_first_node_in_group(group)
 
@@ -827,6 +892,28 @@ func warp_to(pos: Vector2) -> void:
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(ship.rotation, pos))
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
 	ship.global_position = pos
+
+## The prologue's crew ship flown by `callsign` (DALLA, FOREMAN, BEX, OLLO), or null.
+func crew(callsign: String) -> CrewShip:
+	var fleet := CrewFleet.find(get_tree())
+	return fleet.ship(callsign) if fleet else null
+
+## Every crew ship out now (CrewFleet.ships).
+func crew_ships() -> Array[CrewShip]:
+	var fleet := CrewFleet.find(get_tree())
+	return fleet.ships() if fleet else ([] as Array[CrewShip])
+
+## Warp the ship `dist` px behind `callsign`'s crew ship (off its tail), at rest, nose on it:
+## a pilot keeping station on an escort. True, so a `wait_until` can call it every poll.
+func tail_crew(callsign: String, dist := 160.0) -> bool:
+	var c := crew(callsign)
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if c == null or ship == null:
+		return true
+	var at := c.global_position - Vector2.from_angle(c.rotation) * dist
+	ship.rotation = (c.global_position - at).angle()
+	warp_to(at)
+	return true
 
 ## A planet (or moon) by node name, e.g. pt.planet("Rook").
 func planet(planet_name: String) -> Planet:
@@ -950,13 +1037,19 @@ func rel_speed(planet_name: String) -> float:
 	return (ship.linear_velocity - planet(planet_name).linear_velocity).length()
 
 ## Warp back to the home port and dock (as if the player had flown in).
-## Skip Act 1 for a scenario that is not about it: SR-7's core already running - so its
-## port open and the station lit - and the ship docked there, instantly,
-## the way new games started before they opened adrift. The Sections
-## stay wherever a new game leaves them.
+## Skip Act 1 for a scenario that is not about it: the story past the prologue (POST_STORM),
+## SR-7's core already running - so its port open and the station lit - and the ship docked
+## there, instantly, the way new games started before they opened adrift. The Sections
+## are out where the post-storm opening leaves them, the wing hanging (GameState.wreck_station),
+## whichever stage the new game opened on.
 func skip_opening() -> void:
 	get_tree().call_group("boot_log", "forget")
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if gs.progress.in_prologue():
+		gs.progress.set_stage(Progress.Stage.POST_STORM)
+		gs.wreck_station()
+		SpaceStation.refresh_all(get_tree())
+		gs.open_ship_log()
 	gs.progress.flag(Progress.CORE_STARTED)
 	for group in ["dock_arms", "core_housing", "station_power"]:
 		get_tree().call_group(group, "refresh")
@@ -1314,13 +1407,12 @@ func intake() -> ScrapIntake:
 	return ScrapIntake.find(get_tree())
 
 ## Put the ship, carrying a fresh ScrapBlock worth `value`, where the block's centre sits
-## `gap` px straight out from the pad's face (the intake's point), the ship behind it
-## pointing in, moving with the station. Returns the block.
+## `gap` px straight up off the cargo bay's catch point (the intake's point), the ship above
+## it pointing down into the bay, moving with the station. Returns the block.
 func stage_at_intake(value: int, gap := 30.0) -> ScrapBlock:
-	var port := intake().get_parent() as Node2D
-	var out := (intake().intake_point() - port.global_position).normalized()
+	var out := (intake().intake_point() - intake().hatch_point()).normalized()
 	var block := spawn_block(value, Vector2(200, 0))
-	_stage_load(block, Transform2D((-out).angle(), intake().intake_point() + out * gap), _station_body(port))
+	_stage_load(block, Transform2D((-out).angle(), intake().intake_point() + out * gap), _station_body(intake()))
 	return block
 
 func _station_body(node: Node) -> RigidBody2D:

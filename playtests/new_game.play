@@ -3,6 +3,8 @@
 # without the reset a second NEW GAME finds the planets wherever they had got to.
 # Run: PLAYTEST_PORT=7813 tools/play.sh --headless playtests/new_game.play
 
+# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+eval main.set("new_game_stage", 3)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval pt.remember("rook", pt.planet("Rook").global_position)
@@ -11,7 +13,7 @@ timescale 4
 wait 20
 timescale 1
 assert pt.planet("Rook").global_position.distance_to(pt.recall("rook")) > 150.0 "the system has moved on"
-eval main.call_deferred("start_game")
+eval main.call_deferred("start_game", 3)
 wait 0.5
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert pt.planet("Rook").global_position.distance_to(pt.recall("rook")) < 60.0 "a new game puts Rook back where it starts"

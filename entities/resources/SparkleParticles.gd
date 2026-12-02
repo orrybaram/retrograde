@@ -107,11 +107,22 @@ func pop(burst_color: Color = Colors.PRIMARY, intensity: float = 1.0) -> void:
 func _spawn_arc_particle() -> void:
 	if not _arc_root or not _harvest_target or not is_instance_valid(_harvest_target):
 		return
+	# _harvest_target is read off the node each frame rather than captured: the ship can
+	# be freed (or the harvest end) mid-arc, and a captured node would be a freed capture.
+	spawn_arc(_arc_root, func(): return _harvest_target, _harvest_color)
 
-	var ship = _harvest_target
+## One harvest fragment: a little diamond of `color` flown from `root`'s origin along a bent
+## arc to wherever `target` (a Callable giving the Node2D, or null once it is gone) is each
+## frame, shrinking and fading as it lands. The look of every cut, the pilot's (the piece's
+## own SparkleParticles) and a crew ship's (CrewShip) alike. Rolls on the global randf, never
+## RNG.rng. The fragment frees itself.
+static func spawn_arc(root: Node2D, target: Callable, color: Color) -> void:
+	var ship = target.call()
+	if not is_instance_valid(ship):
+		return
 	var p0 = Vector2.ZERO
 
-	var to_ship_local = to_local(ship.global_position)
+	var to_ship_local = root.to_local(ship.global_position)
 	var perp = Vector2(-to_ship_local.y, to_ship_local.x).normalized()
 	var arc_strength = randf_range(35.0, 90.0) * (1.0 if randf() > 0.5 else -1.0)
 	var p1 = to_ship_local * randf_range(0.15, 0.4) + perp * arc_strength
@@ -122,20 +133,18 @@ func _spawn_arc_particle() -> void:
 		Vector2(0, -size), Vector2(size * 0.6, 0),
 		Vector2(0, size), Vector2(-size * 0.6, 0)
 	])
-	fragment.color = _harvest_color
+	fragment.color = color
 	fragment.position = p0
-	_arc_root.add_child(fragment)
+	root.add_child(fragment)
 
 	# The fragment owns its own tween, so freeing the fragment - or the whole arc root
 	# when the harvest ends, or the scene at teardown - kills the animation with it.
 	# A tween made here would outlive the fragment and keep calling back holding it.
 	var duration = randf_range(0.5, 1.0)
 	var tween = fragment.create_tween()
-	# _harvest_target is read off the node each frame rather than captured: the ship can
-	# be freed (or the harvest end) mid-arc, and a captured node would be a freed capture.
 	var update_fn = func(t: float):
-		var target := _harvest_target
-		var p2 = to_local(target.global_position) if is_instance_valid(target) else p1
+		var to = target.call()
+		var p2 = root.to_local(to.global_position) if is_instance_valid(to) else p1
 		var pos = (1.0 - t) * (1.0 - t) * p0 + 2.0 * (1.0 - t) * t * p1 + t * t * p2
 		fragment.position = pos
 		var s = lerp(1.0, 0.1, t * t)

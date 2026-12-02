@@ -1,0 +1,98 @@
+extends RefCounted
+class_name CrewDays
+
+## Who flies where on each day of the prologue: one CrewRoute per crew ship. CrewFleet
+## builds the day's roster from `routes(stage)`. Author a day here; the route frame and the
+## berths are explained in CrewRoute.
+##
+## Berths are SR-7-local spots hung under the station, noses pointing out (down): Dalla
+## and Bex under the dock arm's boom beside the pilot's berth at its head, the Foreman and
+## Ollo under the lower beam. Fields are in Rook's ring on the side facing SR-7 (about x
+## 2400..3600 in the route frame).
+
+## Each regular's berth: [position, nose facing], SR-7 local.
+const BERTHS := {
+	"DALLA": [Vector2(300.0, 123.0), PI / 2.0],
+	"BEX": [Vector2(236.0, 123.0), PI / 2.0],
+	"FOREMAN": [Vector2(-95.0, 236.0), PI / 2.0],
+	"OLLO": [Vector2(-160.0, 236.0), PI / 2.0],
+}
+
+## Dalla leading the pilot out: setting off (day 1, day 2) and holding for a pilot who has
+## fallen behind. Her lessons over the scrap are CrewLines.LESSON.
+const DALLA_ON_ME := "On me, greenhorn. Stay close."
+## Day 1, coming up on Rook for the first time.
+const DALLA_ROOK: Array[String] = [
+	"There she is. Welcome to Rook, greenhorn. Beautiful, isn't she?",
+	"Desolate. Barren. Cold enough to crack a hull. Not one thing down there ever wanted us here.",
+	"Best view on the whole haul, though. All that junk in the ring, just hanging there catching light.",
+	"Eleven years I've been coming out. Still slow down for it. Don't tell the Foreman.",
+	"Alright. That's your sightseeing. Let's get to work.",
+]
+const DALLA_TROPHY_DAY := "On me, sprout. Today I show you how to find the good stuff."
+const DALLA_ARTIFACT := "On me. This one's buried in Rook, so mind the ground."
+const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
+
+
+## The roster for prologue `stage` (Progress.Stage); empty outside DAY_1..DAY_3.
+static func routes(stage: int) -> Array[CrewRoute]:
+	match stage:
+		Progress.Stage.DAY_1:
+			return [
+				_dalla_escort(CrewLesson.CUT, DALLA_ON_ME),
+				_route("FOREMAN", Vector2(3350.0, 250.0), [Vector2(1400.0, 500.0)], 6.0, 18.0),
+				_route("BEX", Vector2(3050.0, 1000.0), [Vector2(1200.0, 900.0)], 14.0, 12.0),
+				_route("OLLO", Vector2(2800.0, -1150.0), [Vector2(1300.0, -700.0)], 2.0, 15.0),
+			]
+		Progress.Stage.DAY_2:
+			return [
+				_dalla_day_2(),
+				_route("FOREMAN", Vector2(3200.0, 700.0), [Vector2(1400.0, 600.0)], 10.0, 18.0),
+				_route("BEX", Vector2(2700.0, -1300.0), [Vector2(1200.0, -800.0)], 1.0, 12.0),
+				_route("OLLO", Vector2(3100.0, 1300.0), [Vector2(1500.0, 1100.0)], 16.0, 14.0),
+			]
+		Progress.Stage.DAY_3:
+			return [
+				_route("DALLA", Vector2(3150.0, 900.0), [Vector2(1500.0, 700.0)], 3.0, 16.0),
+				_route("FOREMAN", Vector2(3000.0, -200.0), [Vector2(1400.0, 0.0)], 12.0, 18.0),
+				_route("BEX", Vector2(3300.0, 300.0), [Vector2(1300.0, 450.0)], 7.0, 12.0),
+				_route("OLLO", Vector2(2750.0, -1200.0), [Vector2(1200.0, -800.0)], 1.0, 15.0),
+			]
+	return []
+
+
+## Dalla leading the pilot out to a lesson: waits for them to undock, then out at an easy
+## pace to the ring straight out from SR-7. Day 1 teaches the whole cut (CrewLesson.CUT),
+## day 2 pinging for a trophy (CrewLesson.TROPHY) and boosting an artifact out of the ground
+## (CrewLesson.ARTIFACT).
+static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
+	var r := _route("DALLA", Vector2(2950.0, -250.0), [Vector2(1300.0, -100.0)], 1.5, 30.0)
+	r.speed = 150.0
+	r.escort = true
+	r.lesson = lesson
+	r.escort_start_line = start_line
+	r.escort_lag_line = DALLA_KEEP_UP
+	r.snap_radius = 2000.0
+	if lesson == CrewLesson.CUT:
+		r.sight_lines = DALLA_ROOK
+		r.sight_key = &"crew_dalla_rook"
+	if lesson == CrewLesson.TROPHY:
+		r.hover_distance = 150.0
+	return r
+
+
+## Day 2: the trophy, and once the pilot has brought one in, the artifact buried in Rook.
+static func _dalla_day_2() -> CrewRoute:
+	var r := _dalla_escort(CrewLesson.TROPHY, DALLA_TROPHY_DAY)
+	r.next = _dalla_escort(CrewLesson.ARTIFACT, DALLA_ARTIFACT)
+	r.next.hover_distance = 190.0
+	return r
+
+
+static func _route(who: String, field: Vector2, via: Array, delay: float, cut: float) -> CrewRoute:
+	var berth: Array = BERTHS[who]
+	var r := CrewRoute.make(who, berth[0], berth[1], field)
+	r.via = PackedVector2Array(via)
+	r.start_delay = delay
+	r.cut_time = cut
+	return r

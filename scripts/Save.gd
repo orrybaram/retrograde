@@ -7,7 +7,8 @@ class_name Save
 ## refill), the Progress ledger (every Record, see Progress.FileStore for where each kind
 ## goes), which radio tips were seen, what waits in SR-7's Cradle, the ship's log, and every piece of
 ## Freight, where it is (a load clamped to the ship puts the ship back in flight with it on
-## the nose, see Session.resume).
+## the nose, see Session.resume), and the story's stage (Progress.STAGE; a save without
+## one predates the prologue and loads POST_STORM) with the prologue's tally (Progress.TALLY).
 
 const RADIO_SECTION := "radio"
 const RADIO_SEEN_KEY := "seen"
@@ -90,6 +91,10 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 	cfg.set_value(ORE_SECTION, ORE_REGROW_KEY, gs.spent_ore.duplicate())
 	for kind in Progress.KINDS:
 		Progress.FileStore.put(cfg, kind, gs.progress.list(kind))
+	# Where the story stands: a save without it predates the prologue, and loads POST_STORM
+	Progress.FileStore.put(cfg, Progress.STAGE, PackedStringArray([Progress.Stage.keys()[gs.progress.stage()]]))
+	# What the pilot delivered on each prologue day, for roll call's tally
+	Progress.FileStore.put(cfg, Progress.TALLY, gs.progress.tally_keys())
 	cfg.set_value(SECTION_SECTION, SECTION_CRADLE_KEY, gs.cradled)
 	cfg.set_value(SHIP_LOG_SECTION, SHIP_LOG_ENTRIES_KEY, gs.ship_log.to_array())
 	cfg.set_value(SHIP_LOG_SECTION, SHIP_LOG_TIME_KEY, gs.mission_time)
@@ -296,7 +301,13 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 	var cell_left: Variant = cfg.get_value(SHIFT_SECTION, SHIFT_LEFT_KEY, Cell.LENGTH)
 	cell_left = cfg.get_value(CELL_SECTION, CELL_LEFT_KEY, cell_left)
 	gs.cell.restore(float(cell_left), float(cfg.get_value(CELL_SECTION, CELL_RESERVE_KEY, Cell.RESERVE)))
-	RobotRadio.guide_awake = gs.progress.flagged(Progress.CORE_STARTED)
+	# The prologue's SR-7 runs with UNIT-7 still asleep: only after the storm does a
+	# running core mean it is awake. Woken in the derelict (the storm hit), it is awake
+	# whatever the core, and the crew channel stays cut.
+	var storm_hit := gs.progress.flagged(Progress.STORM_HIT)
+	RobotRadio.guide_awake = storm_hit or (gs.progress.flagged(Progress.CORE_STARTED) and not gs.progress.in_prologue())
+	RobotRadio.crew_off = storm_hit
+	RobotRadio.crew_signal = 0.0 if storm_hit else 1.0
 	
 	# A save from when the ship had a hold: there is nowhere to put its gems now, so what
 	# they were worth is paid into the Stores (the next save drops the section).

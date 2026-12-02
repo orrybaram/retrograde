@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="RadioConversation" format=3]
+
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioConversation.gd" id="1_conv"]
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioLine.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+text = "...Nobody."
+expression = &"worried"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+text = "I'll keep listening on their channel tonight. You sleep. I'm right here."
+expression = &"talking"
+
+[resource]
+script = ExtResource("1_conv")
+id = &"empty_roll_call"
+priority = 2
+once = true
+pause_game = false
+lines = Array[ExtResource("2_line")]([SubResource("line_1"), SubResource("line_2")])

@@ -16,8 +16,17 @@ wait 0.5
 eval pt.remember("day", get_node("/root/Calendar").day)
 eval pt.remember("port_at", pt.node("space_ports").get_dock_position())
 eval pt.remember("port_offset", ship.global_position - pt.node("space_ports").get_dock_position())
+# A full battery: REST is grayed out
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
+assert not pt.node("spaceport_dialogue")._menu_items[-2]["enabled"] "no resting on a full battery"
+screenshot rest_0_full
+press escape
+wait_until pt.visible_ui().is_empty() 2
+eval gs.cell.spend(60.0)
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+assert pt.node("spaceport_dialogue")._menu_items[-2]["enabled"] "some spent: it is offered"
 assert pt.node("spaceport_dialogue")._menu_items.back()["label"] == "DEPART" "DEPART is the dock menu's last row"
 assert pt.node("spaceport_dialogue")._menu_items[-2]["label"] == "REST" "REST just above it"
 screenshot rest_1_port_menu

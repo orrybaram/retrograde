@@ -1,0 +1,40 @@
+# Debris is cuttable junk: three timed hits on a ring's dead plate, no Sweep first, fell a
+# block worth a few shards' Stores, far under a piece of scrap's.
+# Run: tools/play.sh --headless playtests/debris_cut.play   (frames in .playtest/debris_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+stage_harvest 40 kind:Debris
+assert pt.staged.kind == "Debris" "staged on a piece of debris"
+assert pt.staged.hits_left == 3 "debris takes 3 hits"
+screenshot debris_before
+down action
+wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
+up action
+wait_until pt.staged.hits_left == 2 2
+wait 0.3
+down action
+wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
+up action
+wait_until pt.staged.hits_left == 1 2
+wait 0.3
+down action
+wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
+up action
+wait_until pt.staged._state_machine.get_current_state_name() == "ScrapDepletedState" 2
+wait_until pt.state_name() == "FlyingState" 3
+screenshot debris_block
+assert pt.test_freight().size() == 1 "the cut fells one block"
+assert pt.test_freight()[0].value > 0 and pt.test_freight()[0].value <= 12 "worth a few shards"

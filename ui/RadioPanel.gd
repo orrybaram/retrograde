@@ -16,6 +16,10 @@ const ROBOT_FONT_SIZE := 16
 const TEXT_SIZE := 12
 const SMALL_SIZE := 10
 const CHARS_PER_SECOND := 40.0
+## A stand-in for the robot's language: every letter drawn as a made-up glyph
+## (tools/make_alien_font.py).
+## Loaded as the panel is built: a preload would fail the first import of a fresh checkout.
+const ALIEN_FONT := "res://assets/fonts/alien_placeholder.fnt"
 const FADE_TIME := 0.15
 ## SPACE is also the harvest key, so a transmission that opens while it is held ignores
 ## it until the key has been let go and this long has passed. Without it the press already
@@ -29,6 +33,7 @@ const GARBLE_PERIOD := 0.1
 const NON_BLOCKING := [&"HUD", &"IndicatorManager"]
 
 var robot: RobotView
+var _alien_font: Font
 
 var _line: RadioLine = null
 var _conv: RadioConversation = null
@@ -78,6 +83,7 @@ func choice_text() -> String:
 # --- Layout ------------------------------------------------------------------
 
 func _build() -> void:
+	_alien_font = load(ALIEN_FONT) as Font
 	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -187,7 +193,13 @@ func _show_line(line: RadioLine, conv: RadioConversation) -> void:
 	var opening := _line == null
 	_line = line
 	_conv = conv
-	_speaker.text = "%s >" % line.speaker_name().to_upper()
+	# The robot has no name, and speaks its own script
+	var robot_speaks := line.speaker_name() == RobotRadio.SPEAKER_NAME
+	_speaker.text = "" if robot_speaks else "%s >" % line.speaker_name().to_upper()
+	if robot_speaks:
+		_message.add_theme_font_override("normal_font", _alien_font)
+	else:
+		_message.remove_theme_font_override("normal_font")
 	var pending := RobotRadio.queue.pending_count()
 	_counter.text = "%d/%d" % [RobotRadio.queue.line_index + 1, conv.lines.size()]
 	if pending > 0:

@@ -73,6 +73,8 @@ const TEXT_MUTED = HULL_LIGHT
 const SUCCESS = SAGE
 const DANGER = RUST_RED
 const NAV = BLUE
+## Friendly ships (SR-7's crew) on the scope.
+const FRIENDLY = SAGE
 ## The Aux cell's gauge (CellGauge): lit blocks, and the empty ones and the resting bolt.
 const CELL = BLUE
 const CELL_DIM = BLUE_DARK

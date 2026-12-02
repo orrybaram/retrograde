@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-npc_name = "{guide} - The Guide"
-designation = "{guide}"
+npc_name = "The Robot"
+designation = "UNIT-7"
 station = "{station}"
 ascii_art = "    .===.
    |o   o|

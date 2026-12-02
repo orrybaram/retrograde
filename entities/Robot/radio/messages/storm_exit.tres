@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="RadioConversation" format=3]
+
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioConversation.gd" id="1_conv"]
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioLine.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+text = "We're out! Look at the sky. It's all coming d-d-down."
+expression = &"surprise"
+glitch = true
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+text = "Your station's on the scope. SR-7? Oh. Oh no."
+expression = &"worried"
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+text = "It's in pieces. Three sections torn off and drifting, a wing hanging, no lights."
+expression = &"worried"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+text = "We can put it back. Clamp each section like a block, tow it to its mount, and let go."
+expression = &"talking"
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+text = "Home first. It's on your tracker."
+expression = &"neutral"
+
+[resource]
+script = ExtResource("1_conv")
+id = &"storm_exit"
+priority = 3
+once = true
+pause_game = false
+lines = Array[ExtResource("2_line")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5")])

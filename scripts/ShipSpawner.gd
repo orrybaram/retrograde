@@ -102,6 +102,21 @@ func spawn_adrift(station: Node2D, with_drift := true) -> void:
 		drift.position = ADRIFT_OFFSET
 		station.add_child(drift)
 
+## Docked at `station`'s own port (the first space port it holds), or the default dock if
+## it has none: where the prologue's new game comes up.
+func spawn_docked_at(station: Node2D) -> void:
+	var dock: Node2D = null
+	for node in get_tree().get_nodes_in_group("space_ports"):
+		if station.is_ancestor_of(node) and Dockable.is_dockable(node):
+			dock = node as Node2D
+			break
+	if not dock:
+		dock = await find_default_dock()
+	if not dock:
+		push_warning("ShipSpawner: No dock at the station")
+		return
+	await spawn_at_dock(dock)
+
 ## Home: the saved dock, or the default if that one is gone.
 ## `path` is the save whose dock is home (the game save when empty).
 func spawn_home(_gs: GameState, path: String = "") -> void:

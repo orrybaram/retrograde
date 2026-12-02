@@ -102,7 +102,7 @@ size_flags_horizontal = 0
 theme = ExtResource("3_jd13s")
 theme_override_colors/font_color = Color(0.91, 0.757, 0.439, 1)
 theme_override_font_sizes/font_size = 14
-text = "0 ST"
+text = "0 CR"
 
 [node name="SaveIndicatorLabel" type="Label" parent="." unique_id=234891140]
 visible = false

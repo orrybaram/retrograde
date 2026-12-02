@@ -1,0 +1,62 @@
+# SR-7's store (DockStore): credits are kept on docking while it is open, the STORE page buys
+# things, the berth shows them all, and they survive a reload.
+# Run: tools/play.sh playtests/store.play   (frames land in .playtest/store_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert pt.state_name() == "LandedState" "day one, docked"
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+eval gs.set("stores", 250)
+eval gs.cell.spend(200.0)
+eval ship.drive.set("fuel", ship.drive.max_fuel * 0.5)
+wait 2.2
+eval pt.redock()
+wait_until pt.visible_ui().has("SpacePortDialogue") 5
+wait 3.0
+assert gs.stores == 250 "docking spends nothing while the store is open"
+screenshot store_01_hub
+press down
+assert pt.node("spaceport_dialogue").selected_label() == "STORE" "STORE under SHIP"
+press action
+wait 0.4
+screenshot store_02_lights
+press action
+wait 0.4
+assert gs.stores == 205 "lights bought"
+screenshot store_03_bought
+press action
+wait 0.2
+assert gs.stores == 205 "never twice"
+press down 2
+press action
+wait 0.2
+press down
+wait 0.2
+screenshot store_04_sign
+press action
+wait 0.2
+assert gs.stores == 45 "fern and sign too"
+press up 2
+wait 0.2
+assert pt.node("spaceport_dialogue").selected_label() == "CREW PENNANT" "on the pennant"
+eval gs.set("stores", 20)
+press action
+wait 0.2
+assert gs.stores == 20 "too few buys nothing"
+screenshot store_05_too_few
+press escape
+wait 0.3
+assert pt.node("spaceport_dialogue").selected_label() == "SHIP" "back on the dock's menu"
+press escape
+wait_until pt.visible_ui().is_empty() 2
+wait 0.5
+screenshot store_06_berth
+assert pt.node("berth_decorations").kinds.size() == 3 "all three up"
+eval gs.set("stores", 45)
+eval pt.node("berth_decorations").refresh()
+wait 1.0
+reload
+wait 1.0
+assert gs.stores == 45 "the last purchase was saved"
+assert pt.node("berth_decorations").kinds.size() == 3 "still up"

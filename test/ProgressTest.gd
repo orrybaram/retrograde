@@ -275,3 +275,43 @@ func test_no_save_file_is_made_by_a_mark() -> void:
 	ledger.flag(Progress.CORE_STARTED)
 	ledger.mark(Progress.SEATED_SECTIONS, Sections.FUEL_TANK)
 	assert_bool(FileAccess.file_exists(SAVE_FILE)).is_false()
+
+
+# --- The story's stage (#259) ------------------------------------------------
+
+## A ledger nothing has set a stage on is past the prologue: the game as it was before it.
+func test_a_ledger_with_no_stage_is_post_storm() -> void:
+	var ledger := Progress.new()
+	assert_int(ledger.stage()).is_equal(Progress.Stage.POST_STORM)
+	assert_bool(ledger.in_prologue()).is_false()
+	assert_int(Progress.new(Progress.MemoryStore.new()).resumed().stage()).is_equal(Progress.Stage.POST_STORM)
+
+
+## The stage writes through, a continue keeps it, and a change is announced once.
+func test_the_stage_round_trips_through_the_store_and_is_announced() -> void:
+	var heard: Array = []
+	var on_stage := func(stage: int) -> void: heard.append(stage)
+	EventBus.prologue_stage_changed.connect(on_stage)
+	var store := Progress.MemoryStore.new()
+	var ledger := Progress.new(store)
+	ledger.set_stage(Progress.Stage.DAY_2)
+	ledger.set_stage(Progress.Stage.DAY_2)
+	EventBus.prologue_stage_changed.disconnect(on_stage)
+	assert_array(heard).contains_exactly([Progress.Stage.DAY_2])
+	var resumed := Progress.new(store).resumed()
+	assert_int(resumed.stage()).is_equal(Progress.Stage.DAY_2)
+	assert_bool(resumed.in_prologue()).is_true()
+
+
+## In the save file under [progress]; a save without it (any from before the prologue) or
+## naming a stage the game no longer has is POST_STORM.
+func test_the_stage_in_the_save_file() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("stats", "stores", 1)
+	cfg.save(SAVE_FILE)
+	assert_int(Progress.new(Progress.FileStore.new(SAVE_FILE)).resumed().stage()).is_equal(Progress.Stage.POST_STORM)
+	Progress.new(Progress.FileStore.new(SAVE_FILE)).set_stage(Progress.Stage.DAY_3)
+	cfg.load(SAVE_FILE)
+	assert_array(Array(cfg.get_value("progress", Progress.STAGE))).is_equal(["DAY_3"])
+	assert_int(Progress.new(Progress.FileStore.new(SAVE_FILE)).resumed().stage()).is_equal(Progress.Stage.DAY_3)
+	assert_int(Progress.stage_named(PackedStringArray(["DAY_9"]))).is_equal(Progress.Stage.POST_STORM)

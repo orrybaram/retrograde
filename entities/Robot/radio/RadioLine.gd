@@ -4,6 +4,12 @@ extends Resource
 ## One line of radio chatter. `{key:<action>}` in `text` becomes that action's key
 ## name (e.g. "{key:thrust}" -> "UP") so hints follow the input map, and `{name}`
 ## is filled from the conversation's `vars`.
+##
+## Who says it (`kind`) decides where it plays (RobotRadio.request): UNIT-7's lines in
+## RadioPanel with the face, a crew member's (`callsign`) in the crew chatter log
+## (CrewLog). Crew lines play while UNIT-7 sleeps.
+
+enum Kind { ROBOT, CREW }
 
 const MIN_READ_TIME := 3.0
 const MAX_READ_TIME := 9.0
@@ -11,6 +17,11 @@ const READ_SECONDS_PER_CHAR := 0.06
 
 ## Empty means the guide robot (RobotRadio.SPEAKER_NAME).
 @export var speaker: String = ""
+## Whose voice: the robot (the default, every line written before the crew), or a
+## crew member on the crew channel.
+@export var kind: Kind = Kind.ROBOT
+## A crew line's speaker, as the log's callsign column shows it (FOREMAN, DALLA, BEX, OLLO).
+@export var callsign: String = ""
 @export_multiline var text: String = ""
 ## A face name from RobotFaces.FACES.
 @export var expression: StringName = &"neutral"
@@ -32,10 +43,24 @@ static func make(line_text: String, face: StringName = &"neutral", glitchy: bool
 	line.confirm = confirm_label
 	return line
 
+## One crew member's line on the crew channel.
+static func crew_line(who: String, line_text: String) -> RadioLine:
+	var line := RadioLine.new()
+	line.kind = Kind.CREW
+	line.callsign = who.to_upper()
+	line.text = line_text
+	return line
+
 func is_confirm() -> bool:
 	return confirm != ""
 
+func is_robot() -> bool:
+	return kind == Kind.ROBOT
+
 func speaker_name() -> String:
+	match kind:
+		Kind.CREW:
+			return callsign if callsign != "" else "CREW"
 	return speaker if speaker != "" else RobotRadio.SPEAKER_NAME
 
 func display_text(vars: Dictionary = {}) -> String:
@@ -53,6 +78,10 @@ static func scramble(source: String) -> String:
 
 func confirm_text(vars: Dictionary = {}) -> String:
 	return _fill(confirm, vars)
+
+## `template` with its `{key:<action>}` and `{name}` placeholders filled, as a line's text is.
+static func fill(template: String, vars: Dictionary = {}) -> String:
+	return _fill(template, vars)
 
 static func _fill(template: String, vars: Dictionary) -> String:
 	var regex := RegEx.create_from_string("\\{key:([a-z_]+)\\}")

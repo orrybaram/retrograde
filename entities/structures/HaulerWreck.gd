@@ -100,10 +100,12 @@ func is_identified() -> bool:
 	return gs != null and gs.progress.holds(Progress.IDENTIFIED_WRECKS, save_key())
 
 ## Names the wreck (MSG_IDENTIFIED). Nobody can make it out before the cold start: UNIT-7
-## is dark until then. Returns true when this call is what identified it.
+## is dark until then, and asleep
+## through the prologue. Returns true when this call is what identified it.
 func identify() -> bool:
 	var gs := _game_state()
 	if gs == null or not gs.progress.flagged(Progress.CORE_STARTED) \
+			or gs.progress.in_prologue() \
 			or not gs.progress.mark(Progress.IDENTIFIED_WRECKS, save_key()):
 		return false
 	EventBus.radio_message_requested.emit(MSG_IDENTIFIED)

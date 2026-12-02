@@ -51,6 +51,11 @@ class Screen extends RefCounted:
 	func wake_up() -> void:
 		pass
 
+## A launch is under way (run): from its start until the clone is live. The ship leaving a
+## derelict meanwhile (InteriorHost.leave) is the launch clearing the way, not the pilot
+## flying out (StormAftermath waits for the respawn instead).
+static var _launching := false
+
 var _tree: SceneTree
 var _ship: Ship
 var _spawner: ShipSpawner
@@ -72,6 +77,7 @@ func _init(tree: SceneTree, ship: Ship, spawner: ShipSpawner, gs: GameState, scr
 ## Bring a clone up as `launch` describes. A ship inside a derelict is brought out first
 ## (InteriorHost.leave), so every launch starts from the world, thawed.
 func run(launch: Launch) -> void:
+	_launching = true
 	_tree.call_group("interior_host", "leave")
 	await launch.reset.call()
 	var polygon := _ship.ship_polygon if _ship else null
@@ -89,6 +95,7 @@ func run(launch: Launch) -> void:
 	if polygon:
 		polygon.visible = true
 	_tree.paused = false
+	_launching = false
 	live.emit()
 	EventBus.ship_respawned.emit()
 	if _gs and _ship:
@@ -97,38 +104,51 @@ func run(launch: Launch) -> void:
 		await _screen.wake_up()
 
 
-## A new game: the world as the scene starts it, nothing earned, and the ship adrift outside
-## SR-7 with its dock's arm still in. SR-7 is dark, so nothing boots:
-## the dark covers the spawn. The planets are announced before the ship is placed, as on a
-## resume; EncounterField waits for the respawn to load the cells around the ship.
-func new_game() -> Launch:
+## A new game: the world as the scene starts it, nothing earned, and the story at `stage`
+## (Progress.Stage). A new game opens on the prologue, DAY_1: SR-7 whole and running
+## (GameState.make_station_intact), its core started with no cold start, so UNIT-7 stays
+## asleep; the ship docked at the station's port, and the boot terminal covers the spawn.
+## DAY_2 and DAY_3 (the dev panel's warps) are the same on that day of the calendar.
+## POST_STORM is the game as it opened before the prologue (the station wrecked, see
+## GameState.wreck_station): the ship adrift outside SR-7 with its dock's arm still in, SR-7
+## dark, so nothing boots and the dark covers the spawn. Either way the planets are
+## announced before the ship is placed, as on a resume; EncounterField waits for the respawn
+## to load the cells around the ship.
+func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 	var launch := Launch.new()
-	launch.boots = false  # a fresh ledger has never started the core
+	var prologue := stage != Progress.Stage.POST_STORM
+	launch.boots = prologue  # only the prologue's SR-7 is running
 	launch.reset = func() -> void:
 		_clear_world()
 		if _gs:
 			_gs.reset_all_state()
+			_gs.progress.set_stage(stage)
+			if prologue:
+				_gs.make_station_intact()
 		RobotRadio.reset()
-		RobotRadio.guide_awake = false  # UNIT-7 is off until the core's cold start
+		RobotRadio.guide_awake = false  # UNIT-7 sleeps through the prologue and the wreck's dark
 		var field := EncounterField.get_instance(_tree)
 		if field:
 			field.reset()
-		Calendar.reset()  # day one, every body where the scene starts it
+		# Every body where the scene starts it, on the prologue's own day
+		Calendar.restore(Calendar.FIRST_DAY + (stage if prologue else 0))
 		Rest.clear()
 		if _ship:
 			_ship.reset_to_initial_state()
 	launch.restore_world = func() -> void:
 		EventBus.planets_restored.emit()
-		if _gs:
+		if _gs and not prologue:
 			_gs.open_ship_log()
 	launch.place_ship = func() -> void:
 		if not _spawner:
 			return
 		var station := await _spawner.find_home_station()
-		if station:
-			await _spawner.spawn_adrift(station)
-		else:
+		if not station:
 			push_warning("Session: no home station for a new game")
+		elif prologue:
+			await _spawner.spawn_docked_at(station)
+		else:
+			await _spawner.spawn_adrift(station)
 	return launch
 
 
@@ -221,7 +241,7 @@ func tow() -> Launch:
 			_gs.cell.refill(Cell.BAD_SLEEP)
 			var cost := mini(Economy.TOW_COST, _gs.stores)
 			_gs.stores -= cost
-			_gs.write_log(ShipLog.SYS, Names.STATION + " TOW", "HOME -%d ST" % cost, ShipLog.WARN)
+			_gs.write_log(ShipLog.SYS, Names.STATION + " TOW", "HOME -%d CR" % cost, ShipLog.WARN)
 	launch.place_ship = func() -> void:
 		if not _spawner:
 			return
@@ -237,8 +257,15 @@ func tow() -> Launch:
 	return launch
 
 
-## Everything a new game or a load replaces: abandoned ships, and every piece of
-## Freight, the one on the ship's nose included.
+## Whether a launch is bringing a clone up right now (run).
+static func is_launching() -> bool:
+	return _launching
+
+
+## Everything a new game or a load replaces: abandoned ships, every piece of Freight (the
+## one on the ship's nose included), and the berth gift's debris from the storm.
 func _clear_world() -> void:
 	DerelictShip.clear_all(_tree)
 	Freight.clear_all(_tree)
+	for piece in _tree.get_nodes_in_group(BerthDecoration.DEBRIS_GROUP):
+		piece.queue_free()

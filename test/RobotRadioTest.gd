@@ -396,7 +396,7 @@ func test_the_scrap_tutorial_teaches_the_tow_home() -> void:
 	var said := ""
 	for line: RadioLine in lines:
 		said += line.text + " "
-	for word in ["hold", "sweet zone", "block", "lug", "port", "Stores"]:
+	for word in ["hold", "sweet zone", "block", "lug", "cargo bay", "credits"]:
 		assert_str(said).override_failure_message(word).contains(word)
 
 

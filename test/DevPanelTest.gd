@@ -220,13 +220,13 @@ func test_stores_row_steps_and_floors_at_zero() -> void:
 	add_child(ship)
 	_panel_in_tree()
 
-	_run("SHIP", "STORES", 0)
+	_run("SHIP", "CREDITS", 0)
 	assert_int(_gs.stores).is_equal(DevPanel.STORES_JUMP)
-	_run("SHIP", "STORES", -1)
+	_run("SHIP", "CREDITS", -1)
 	assert_int(_gs.stores).is_equal(DevPanel.STORES_JUMP - DevPanel.STORES_STEP)
 
 	_gs.stores = 10
-	_run("SHIP", "STORES", -1)
+	_run("SHIP", "CREDITS", -1)
 	assert_int(_gs.stores).is_equal(0)
 
 
@@ -237,7 +237,9 @@ func test_stores_row_steps_and_floors_at_zero() -> void:
 func test_sections_are_empty_without_a_ship() -> void:
 	_panel_in_tree()
 	assert_array(_panel._ship_rows()).is_empty()
-	assert_array(_panel._warp_rows()).is_empty()
+	# Only the story warps, which start a new game rather than move the ship
+	assert_array(_panel._warp_rows().map(func(r: Dictionary) -> String: return r["label"])) \
+		.contains_exactly(["STORY: DAY 1", "STORY: DAY 2", "STORY: DAY 3", "STORY: POST-STORM"])
 
 
 ## It only opens during play, so it can't pause over the start menu.
@@ -270,17 +272,17 @@ func test_the_day_rows_jump_a_sky_cycle_and_find_each_sky_event() -> void:
 	await get_tree().process_frame
 	Calendar.restore(5)
 	_panel_in_tree()
-	assert_str(_read("DAYS", "DAY +120")).is_equal("SKY 5 / 120")
-	_run("DAYS", "DAY +120", 1)
-	assert_int(Calendar.day).is_equal(125)
-	_run("DAYS", "DAY +120", -1)
+	assert_str(_read("DAYS", "DAY +1440")).is_equal("SKY 5 / 1440")
+	_run("DAYS", "DAY +1440", 1)
+	assert_int(Calendar.day).is_equal(1445)
+	_run("DAYS", "DAY +1440", -1)
 	assert_int(Calendar.day).is_equal(5)
-	assert_str(_read("DAYS", "OPPOSITION")).is_equal("DAY 61")
+	assert_str(_read("DAYS", "OPPOSITION")).is_equal("DAY 721")
 	_run("DAYS", "OPPOSITION", 0)
-	assert_int(Calendar.day).is_equal(61)
+	assert_int(Calendar.day).is_equal(721)
 	assert_str(_read("DAYS", "OPPOSITION")).is_equal("TODAY")
 	_run("DAYS", "GRAND ALIGNMENT", 1)
-	assert_int(Calendar.day).is_equal(121)
+	assert_int(Calendar.day).is_equal(1441)
 	system.free()
 	Calendar.restore(Calendar.FIRST_DAY)
 
@@ -301,3 +303,53 @@ func test_chart_all_and_unchart() -> void:
 	_run("PROGRESS", "UNCHART", 0)
 	assert_array(Array(_gs.progress.list(Progress.SIGHTED_BODIES))).is_empty()
 	assert_bool(_gs.progress.flagged(Progress.VOID_CHARTED)).is_false()
+
+
+# --- Story warps (#259) ------------------------------------------------------
+
+## Main as far as the warps need it: a new game through the real Session at the stage
+## asked for, with no ship to place.
+const MAIN_SOURCE := """extends Node
+var gs: GameState
+var asked: Array = []
+func start_game(stage := Progress.Stage.DAY_1, diagnose := true) -> void:
+	asked.append([stage, diagnose])
+	var session := Session.new(get_tree(), null, null, gs)
+	await session.run(session.new_game(stage))
+"""
+
+func _main() -> Node:
+	var script := GDScript.new()
+	script.source_code = MAIN_SOURCE
+	script.reload()
+	var main := auto_free(Node.new()) as Node
+	main.set_script(script)
+	main.set("gs", _gs)
+	main.add_to_group("main")
+	add_child(main)
+	return main
+
+
+## Each story warp starts a new game at its stage, without the manual diagnostic: the
+## prologue's days on a whole, running SR-7, post-storm on the wreck.
+func test_the_story_warps_start_a_new_game_at_their_stage() -> void:
+	var main := _main()
+	_panel_in_tree()
+	var warps := {
+		"STORY: DAY 1": Progress.Stage.DAY_1,
+		"STORY: DAY 2": Progress.Stage.DAY_2,
+		"STORY: DAY 3": Progress.Stage.DAY_3,
+		"STORY: POST-STORM": Progress.Stage.POST_STORM,
+	}
+	for label in warps:
+		_run("WARP", label, 0)
+		await await_idle_frame()
+		await await_idle_frame()
+		var stage: Progress.Stage = warps[label]
+		assert_array(main.get("asked").back()).is_equal([stage, false])
+		assert_int(_gs.progress.stage()).override_failure_message(label).is_equal(stage)
+		var prologue := stage != Progress.Stage.POST_STORM
+		assert_bool(_gs.station_whole()).override_failure_message(label).is_equal(prologue)
+		assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).override_failure_message(label).is_equal(prologue)
+		assert_bool(RobotRadio.guide_awake).is_false()
+	Calendar.restore(Calendar.FIRST_DAY)

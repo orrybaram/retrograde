@@ -208,7 +208,7 @@ func _sweep() -> void:
 			"target": target, "world": world, "jitter": jitter, "time": t,
 			"radius": echo_radius(target), "ping": target.is_ping(), "body": target.is_body(),
 			"charted": charted, "strength": target.echo_strength(), "discovered": _undiscovered.erase(id),
-			"outline": target.echo_outline(),
+			"outline": target.echo_outline(), "color": target.echo_color(),
 		})
 	_sweep_interior(center, beam, t, ship_rotation)
 	var keep := SWEEP_PERIOD * 1.05 + AFTERGLOW
@@ -410,8 +410,9 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 	var d := maxf(rel.length(), 0.001)
 	var th := rel.angle()
 	var half := minf(0.9, r * ECHO_SMEAR / d)
-	draw_arc(center, d, th - half, th + half, 6, Color(Colors.PRIMARY, 0.22 * a), r * 2.6)
-	draw_arc(center, d, th - half * 0.7, th + half * 0.7, 6, Color(Colors.PRIMARY, 0.95 * a), r * 1.3)
+	var tint: Color = e.get("color", Colors.PRIMARY)
+	draw_arc(center, d, th - half, th + half, 6, Color(tint, 0.22 * a), r * 2.6)
+	draw_arc(center, d, th - half * 0.7, th + half * 0.7, 6, Color(tint, 0.95 * a), r * 1.3)
 	if age < HIT_FLASH_TIME:
 		draw_circle(pos, r * 0.9, Color(Colors.CREAM, HIT_FLASH * float(e["strength"]) * (1.0 - age / HIT_FLASH_TIME)))
 

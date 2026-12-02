@@ -4,8 +4,11 @@ class_name OrbitalMotion
 ## Composable node that puts its parent on an orbit around another body, one day at a time.
 ## Add as a child to any Node2D/RigidBody2D to make it orbit around another body.
 ##
-## Nothing moves in flight. A body's angle is a pure function of the day (Calendar.day):
-## `initial_angle + TAU * day / period_days`, the other way round for a retrograde orbit.
+## Nothing moves in flight. A body's angle is a pure function of the day (Calendar.day).
+## Day 1 has it at `initial_angle + TAU / period_days` (the layout every new game opens on),
+## and each day after turns it on by only 1/DAY_SLOWDOWN of a period's step, so a lap takes
+## `period_days * DAY_SLOWDOWN` days (effective_period). The other way round for a
+## retrograde orbit.
 ## The body is placed once when the orbit starts and again whenever the Calendar turns the
 ## day (Calendar.place_bodies calls `place_for_day` on every orbit in Calendar.ORBIT_GROUP),
 ## so any day's layout, past or future, can be read off exactly with `position_on`.
@@ -26,7 +29,7 @@ enum PositionMode {
 @export var period_days: int = 0
 ## Laps the other way: the angle falls by TAU / period_days a day instead of rising.
 @export var retrograde: bool = false
-@export var initial_angle: float = 0.0  ## Angle on day 0, in radians
+@export var initial_angle: float = 0.0  ## Radians; day 1 sits TAU / period_days on from it
 @export var eccentricity: float = 0.0  ## 0.0 for circular, >0.0 for elliptical (0.0-0.99)
 @export var enable_orbiting: bool = true  ## Off, the orbit never places its parent
 @export var position_mode: PositionMode = PositionMode.LOCAL  ## How to set position
@@ -42,6 +45,11 @@ var initialized: bool = false  ## Public for spawner access
 ## locked orbit rides inside or outside the one it follows, never beside it.
 var angle_source: OrbitalMotion = null
 
+## How much slower than `period_days` alone the sky turns from one day to the next. A body
+## that once jumped a third of the way round its planet overnight (SR-7 round Rook) now
+## creeps on by a few degrees, so a day's layout reads as the last one's.
+const DAY_SLOWDOWN := 12
+
 
 ## Get the parent node we're controlling
 func get_orbital_parent() -> Node2D:
@@ -50,18 +58,23 @@ func get_orbital_parent() -> Node2D:
 func is_phase_locked() -> bool:
 	return angle_source != null and is_instance_valid(angle_source)
 
-## The period actually being run: a locked orbit runs its source's.
+## The period actually being run, in days: a locked orbit runs its source's.
 func effective_period() -> int:
-	return angle_source.effective_period() if is_phase_locked() else period_days
+	if is_phase_locked():
+		return angle_source.effective_period()
+	return period_days * DAY_SLOWDOWN if period_days > 0 else 0
 
-## The angle on `day`. Only the day within the lap counts, so a body is exactly back at its
-## day-0 angle every `period_days` days, however far the count has run.
+## The angle on `day`. Only the day within the lap counts, so a body is exactly back where
+## it was every effective_period() days, however far the count has run.
 func angle_on(day: int) -> float:
 	if is_phase_locked():
 		return angle_source.angle_on(day)
 	if period_days <= 0:
 		return fposmod(initial_angle, TAU)
-	var lap := float(posmod(day, period_days)) / float(period_days)
+	# Day 1 sits a whole period-step on from `initial_angle` (as it always has); every day
+	# after adds a DAY_SLOWDOWN-th of one
+	var period := effective_period()
+	var lap := float(posmod(day - Calendar.FIRST_DAY + DAY_SLOWDOWN, period)) / float(period)
 	var turned := TAU * lap * (-1.0 if retrograde else 1.0)
 	return fposmod(initial_angle + turned, TAU)
 

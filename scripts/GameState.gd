@@ -7,6 +7,10 @@ class_name GameState
 ## Emits stores_changed. There are no upgrades to track: the ship's limits are fixed until
 ## a found Component is fitted.
 
+## The prologue's cell drain (cell_drain_rate): a full cell lasts Cell.LENGTH / this in
+## flight, about seven minutes, and the reserve under two.
+const PROLOGUE_CELL_DRAIN := 3.0
+
 signal stores_changed
 
 var stores: int = 0 :
@@ -55,6 +59,7 @@ func _ready() -> void:
 	add_to_group("game_state")
 	EventBus.section_seated.connect(_log_seated)
 	EventBus.day_started.connect(_on_day_started)
+	EventBus.scrap_delivered.connect(progress_delivery)
 	cell.level_changed.connect(_on_cell_level)
 
 func _process(delta: float) -> void:
@@ -63,10 +68,16 @@ func _process(delta: float) -> void:
 ## A day has started: seams count one day nearer their refill, and the cell refills - full,
 ## or only Cell.BAD_SLEEP if it was run onto its reserve. A lost clone's relaunch fills it
 ## before the day ends, so it comes up full. A load restores the day without starting one
-## (Calendar.restore), so it regrows nothing.
+## (Calendar.restore), so it regrows nothing. A day alone never moves the prologue on (Rest,
+## Progress.advance_after_rest).
 func _on_day_started(_day: int) -> void:
 	tick_ore_regrowth()
 	cell.refill(cell.rest_ratio())
+
+## A block went in at SR-7's cargo bay: in the prologue it counts toward the day's tally
+## (Progress.record_delivery), read out at roll call (RollCall).
+func progress_delivery(value: int) -> void:
+	progress.record_delivery(value)
 
 ## The cell ran low or onto its reserve: the log says so (with the HUD's cue) and the bus
 ## tells the radio (EventBus.cell_level_changed). A refill says nothing.
@@ -86,9 +97,11 @@ func write_log(source: String, name: String, value: String, status := ShipLog.IN
 
 ## A new game's first lines, written silently: the station is critical and its Sections are
 ## missing. They are there when the player first opens the Log, with nothing on the HUD.
-func open_ship_log() -> void:
-	write_log(ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR, false)
-	_log_missing(false)
+## The storm's aftermath (StormAftermath) writes the same lines with `cue`: news, as the
+## pilot comes out of the derelict to it.
+func open_ship_log(cue := false) -> void:
+	write_log(ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR, cue)
+	_log_missing(cue)
 
 ## Whether the log tells of the station's parts yet - finds and seatings: only once the fuel
 ## tank is seated, which writes FUEL TANK SEATED and SECTIONS MISSING 2.
@@ -149,6 +162,32 @@ func station_whole() -> bool:
 func mark_station_whole() -> void:
 	for id in station_pieces():
 		progress.mark(Progress.SEATED_SECTIONS, id)
+
+## How fast free flight runs the Aux cell down, as a multiple of real time. The
+## prologue's shifts are short (PROLOGUE_CELL_DRAIN): a few runs out to the ring and the day
+## is done, so the three days lead to the storm without an hour of scrapping first.
+func cell_drain_rate() -> float:
+	return PROLOGUE_CELL_DRAIN if progress.in_prologue() else 1.0
+
+
+## SR-7 as the prologue has it: every piece home and the core running, written straight
+## into the ledger. Nothing cold-starts it, so nothing wakes UNIT-7 (CoreHousing.cold_start
+## is what does). The station's nodes show it on the next refresh (planets_restored, or
+## SpaceStation.refresh_all).
+func make_station_intact() -> void:
+	mark_station_whole()
+	progress.flag(Progress.CORE_STARTED)
+
+## SR-7 as the storm leaves it, and as the game opened before the prologue: the three
+## Sections cut away (each Mount leaves its piece floating outside, Mount.ensure_section),
+## the right wing hanging off true and the core dead. The ledger's one way backwards with
+## the dev panel's: it takes back the seatings, the finds and the cold start. The station's
+## nodes show it on the next refresh (planets_restored, or SpaceStation.refresh_all).
+func wreck_station() -> void:
+	for id in station_pieces():
+		progress.unmark(Progress.SEATED_SECTIONS, id)
+		progress.unmark(Progress.FOUND_SECTIONS, id)
+	progress.unmark(Progress.CORE_STARTED, Progress.CORE_STARTED)
 
 ## The core does not listen until the station is whole (CoreHousing.listens), so a save
 ## that kept the cold start and lost the seated list - one written before a new game owned

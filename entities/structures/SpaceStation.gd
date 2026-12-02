@@ -31,6 +31,14 @@ var orbital_angle: float:
 func station_group() -> StringName:
 	return &"space_stations"
 
+## Every part of SR-7 shows what the ledger now says of it: each Mount seated or cut away
+## (its piece floating outside), the wing true or hanging, the core lit or dead, the lights,
+## dish and dock lamps. A new game or a load does this through planets_restored; a change
+## mid-game (the dev panel's warps, and later the storm) calls this instead.
+static func refresh_all(tree: SceneTree) -> void:
+	for group in ["mounts", "nudges", "core_housing", "station_power", "dock_arms", "berth_decorations"]:
+		tree.call_group(group, "refresh")
+
 func _ready() -> void:
 	add_to_group(station_group())
 	

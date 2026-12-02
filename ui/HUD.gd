@@ -77,21 +77,26 @@ func _ready() -> void:
 	add_child(ResonanceMeter.new())
 	add_child(PlacardPanel.new())
 	var radio := RadioPanel.new()
+	# The crew's chatter log shares UNIT-7's corner (it hides while the robot is on air)
+	var crew_log := CrewLog.new()
 	var tracking := TrackingIndicator.new()
 	_tracking = tracking
 	boot_log = BootLog.new()
 	boot_log.dashboard = dashboard
-	tracking.blockers = [dashboard, radio, boot_log]
+	tracking.blockers = [dashboard, radio, crew_log, boot_log]
 	add_child(tracking)
+	add_child(crew_log)
 	add_child(radio)
 	add_child(boot_log)
 	var cue := LogCue.new()
 	cue.radio = radio
+	cue.crew_log = crew_log
 	cue.dashboard = dashboard
 	tracking.blockers.append(cue)
 	add_child(cue)
 	var chart_cue := ChartCue.new()
 	chart_cue.radio = radio
+	chart_cue.crew_log = crew_log
 	chart_cue.log_cue = cue
 	chart_cue.dashboard = dashboard
 	tracking.blockers.append(chart_cue)
@@ -279,7 +284,7 @@ func _update_labels() -> void:
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 	day_label.visible = dashboard.visible
-	stores_label.text = "%d ST" % int(_shown_stores)
+	stores_label.text = "%d CR" % int(_shown_stores)
 
 	if ship and is_instance_valid(ship):
 		if ship.is_locked_to_planet() or ship.is_landed_on_planet():

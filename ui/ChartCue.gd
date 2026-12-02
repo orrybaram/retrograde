@@ -13,6 +13,8 @@ const TEXT := "> ON THE CHART"
 const TYPE_RATE := LogCue.TYPE_RATE
 
 var radio: Control = null
+## The crew's chatter log, in the same corner as UNIT-7's panel.
+var crew_log: Control = null
 var log_cue: Control = null
 ## The dashboard whose bottom edge the corner shares (HUD sets it), as LogCue's.
 var dashboard: Control = null
@@ -100,6 +102,8 @@ func _place() -> void:
 	var bottom := get_parent_area_size().y + (dashboard.offset_bottom if dashboard else 0.0)
 	if radio and radio.visible:
 		bottom = radio.position.y - LogCue.GAP
+	elif crew_log and crew_log.visible:
+		bottom = crew_log.position.y - LogCue.GAP
 	if log_cue and log_cue.visible:
 		bottom = log_cue.position.y - LogCue.GAP
 	_label.size = box

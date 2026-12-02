@@ -193,6 +193,10 @@ func _sync_readout() -> void:
 		_readout.key = "scrap_trophy" if is_trophy else "scrap"
 		_readout.title = "TROPHY" if is_trophy else ""
 
+## Whether the minimap shows this as a plain debris smudge: until a Sweep finds it.
+func echoes_as_debris() -> bool:
+	return not (revealed or _is_depleted)
+
 ## Readable (Readout.discoverable) once a Sweep has found it, until it is cut apart.
 func is_found() -> bool:
 	return revealed and not _is_depleted and is_in_group("resource_nodes")
@@ -404,8 +408,8 @@ func on_spawn() -> void:
 	if _hides_until_pinged():
 		_go_dark()
 
-	# Trophy roll for pooled nodes
-	is_trophy = RNG.rng.randi() % 10 == 0
+	# Trophy roll for pooled nodes (junk never rolls one)
+	is_trophy = _rolls_trophy() and RNG.rng.randi() % 10 == 0
 
 	# Reset state machine for new spawn cycle
 	if _state_machine:
@@ -483,6 +487,29 @@ func fell(world: Node, ship: Ship = null) -> ScrapBlock:
 		block.part_from(ship, 1.0)
 	if body:
 		block.part_from(body, 1.0)
+	return block
+
+## One of a crew ship's hits (CrewLesson): the piece flashes and wears down as the pilot's
+## hits wear it. Returns whether that was the last. Drops and pays nothing.
+func crew_hit() -> bool:
+	hits_left = maxi(hits_left - 1, 0)
+	sync_harvest_visual()
+	if _shape_instance:
+		_shape_instance.modulate = Color(REVEAL_FLASH, REVEAL_FLASH, REVEAL_FLASH)
+		create_tween().tween_property(_shape_instance, "modulate", Color.WHITE, 0.35)
+	return hits_left <= 0
+
+## Made a trophy, and dark: what Dalla hides for the pilot to ping (CrewLesson.TROPHY).
+func hide_as_trophy() -> void:
+	is_trophy = true
+	_go_dark()
+
+## A crew ship's cut has felled this piece (CrewLesson): its block into `world`,
+## and the piece spent, as the pilot's last cut leaves it.
+func fell_by_crew(world: Node) -> ScrapBlock:
+	var block := fell(world)
+	amount = 0
+	_state_machine.change_state("ScrapDepletedState")
 	return block
 
 func _pop_and_deplete() -> void:

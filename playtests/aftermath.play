@@ -1,0 +1,100 @@
+# The storm's aftermath (#265): day 3, the gift on the berth, the robot woken at the
+# derelict's console. Flying out, a shower's tail streaks past, SR-7 is the wreck from the
+# post-storm opening (Sections floating, the wing hanging, the core dead) with the gift adrift
+# by the berth, the stage is POST_STORM and UNIT-7 sends the pilot home. The first rest plays
+# an empty roll call; the cold start after it restores SR-7 without waking the robot again.
+# Run: tools/play.sh --out "$PWD/.playtest/aftermath" playtests/aftermath.play
+
+eval main.set("new_game_stage", 2)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval gs.progress.mark("berth_gift", "lights")
+wait 0.3
+assert pt.node("berth_decorations").is_showing() "the string lights on the berth"
+
+# --- The wake, at the console ---
+wait 1.0
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+wait 2.5
+eval pt.board_derelict()
+wait_until pt.in_interior() 3
+eval pt.ship_to(pt.console_cell() + Vector2i(-1, 0), 0.0)
+wait 0.5
+wait_until pt.interior().can_open_terminal() 5
+press enter
+wait_until pt.derelict_terminal().phase() == 2 15
+press enter
+wait_until gs.progress.flagged("storm_hit") 20
+assert get_tree().root.get_node("RobotRadio").has_seen("first_wake") "first_wake marked seen at the storm"
+eval get_tree().root.get_node("RobotRadio").silence()
+wait 0.3
+assert gs.progress.stage() == 2 "still day three, aboard"
+
+# --- Out: the shower passing, SR-7 a wreck ---
+eval pt.interior_host().fly_out()
+wait_until not pt.in_interior() 5
+wait 1.2
+assert gs.progress.stage() == 3 "POST_STORM"
+assert pt.aftermath_state(gs).runs == 1 "the aftermath ran once"
+assert pt.aftermath_state(gs).meteors > 0 "meteors passing"
+assert pt.aftermath_state(gs).seated_sections.is_empty() "every piece off SR-7"
+assert not pt.aftermath_state(gs).core_started "the core dead"
+assert pt.berth_debris() != null "the gift adrift"
+assert not pt.node("berth_decorations").is_showing() "the berth bare"
+assert pt.derelict().heard and pt.derelict().is_breach_armed() "the derelict stays open"
+assert pt.goal() == "RETURN SR-7'S SECTIONS" "the goal: SR-7's sections"
+assert get_tree().root.get_node("RobotRadio").current_line().text.contains("We're out") "the robot sees the sky"
+screenshot after_01_exit_meteors
+state
+wait 2.0
+screenshot after_01b_exit_meteors
+
+# --- Home: the wreck with the gift drifting by the berth ---
+eval pt.warp_to(pt.berth_debris().global_position + Vector2(-40, 150))
+wait 1.0
+screenshot after_02_wreck_debris
+state
+wait 45
+assert pt.aftermath_state(gs).meteors == 0 "the shower has passed"
+
+# --- The first night: the empty roll call ---
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait 1.0
+wait_until pt.visible_ui().size() > 0 5
+assert str(pt.screen_text().get("CoreTerminal", [])).contains("REST") "the dead core's console: REST first"
+press enter
+wait_until get_tree().root.get_node("RobotRadio").crew_channel.history.size() >= 4 and pt.node("crew_log").row_texts().size() == 2 30
+wait 1.0
+screenshot after_04_empty_roll_call
+state
+wait_until str(pt.node("crew_log").row_texts()).contains("NO CARRIER") 30
+wait 1.5
+screenshot after_04b_empty_roll_call
+wait_until gs.progress.flagged("empty_roll_call") 5
+wait_until get_tree().root.get_node("Calendar").day == 4 60
+wait_until not main.get_node("FadeLayer/FadeRect").visible 20
+assert get_tree().root.get_node("RobotRadio").crew_signal == 0.0 "the channel dead again"
+state
+
+# --- The cold start after the storm: SR-7 back, the robot not woken again ---
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.seat_sr7(true)
+wait 0.3
+eval pt.park_by_core(Vector2(420, 260))
+wait 2.0
+eval pt.redock()
+wait_until pt.visible_ui().has("CoreTerminal") 5
+press enter
+wait_until pt.core().is_starting() 8
+wait_until pt.core().started 10
+wait_until get_tree().root.get_node("RobotRadio").is_active() 15
+wait 2.5
+assert get_tree().root.get_node("RobotRadio").queue.current.id == "core_restored" "the robot says the station is back"
+assert get_tree().root.get_node("RobotRadio").current_line().text.contains("breathing") "not first_wake"
+screenshot after_05_cold_start
+state
+assert pt.goal() == "READ THE DERELICT'S COMPUTER" "back for the computer"
+assert pt.engine_errors().is_empty() "no engine errors"

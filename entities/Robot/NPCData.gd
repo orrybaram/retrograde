@@ -38,6 +38,11 @@ func record_key() -> String:
 	return npc_name.split(" - ")[0].strip_edges()
 
 
+## What the player sees it called: the robot has no name.
+func shown_name() -> String:
+	return Names.GUIDE_SHOWN if record_key() == Names.GUIDE else record_key()
+
+
 ## The Notes visible at `influence` Titan Influence, in authored order. A Note with no
 ## threshold of its own is visible from the first meeting.
 func notes_at(influence: int) -> Array[String]:

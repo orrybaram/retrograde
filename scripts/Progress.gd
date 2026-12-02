@@ -67,17 +67,57 @@ const VOID_CHARTED := "void_charted"
 ## (a found Section), a cue says which key opens it (ChartCue). A single-key kind.
 const CHART_OPENED := "chart_opened"
 
-## Every kind the ledger keeps, in the order a Store reads and writes them.
+## The pilot topped the prologue's day-2 tally at roll call (RollCall). A single-key kind.
+const TOPPED_TALLY := "topped_tally"
+## What the pilot has bought for their berth (DockStore): keys are BerthDecoration kinds. The
+## name is from when the Foreman gave one away; saves keep it.
+const BERTH_GIFT := "berth_gift"
+## The storm hit SR-7 (OddReturn.storm_hits): the pilot woke the robot at the derelict's
+## console on DAY_3, UNIT-7 is awake from then on, and the crew channel is silent for good.
+## The stage stays DAY_3 until the pilot leaves the derelict (the aftermath sets
+## POST_STORM, StormAftermath). A single-key kind.
+const STORM_HIT := "storm_hit"
+## The first rest after the storm played its empty roll call (RollCall.run_empty): the
+## pilot checked in and nobody answered. Once a save. A single-key kind.
+const EMPTY_ROLL_CALL := "empty_roll_call"
+
+## A trophy block went in at SR-7's cargo bay on the prologue's DAY_2: that stage's job done
+## (outcome_met). A single-key kind.
+const TROPHY_DELIVERED := "trophy_delivered"
+
+## The buried artifact went in at the cargo bay (BuriedArtifact), the other half of DAY_2's
+## job. A single-key kind.
+const ARTIFACT_DELIVERED := "artifact_delivered"
+
+## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
+## the end.
 const KINDS: Array[String] = [
 	VISITED_BODIES, IDENTIFIED_GATES, IDENTIFIED_WRECKS, MET_AUTOMATONS, POWERED_GATES,
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
-	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED,
+	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
+	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, TROPHY_DELIVERED, ARTIFACT_DELIVERED,
 ]
+
+## Where the story stands. A new game opens on the prologue (DAY_1, a whole SR-7 and a
+## crew); the storm at the end of DAY_3 leaves the game POST_STORM, the restore loop. Not a
+## fact like the KINDS: it moves on (set_stage), and is kept in the Store under STAGE as
+## the stage's name. A ledger with none kept - a save from before the prologue, or a bare
+## ledger (tests, labs) - is POST_STORM, the game as it was before the prologue.
+enum Stage { DAY_1, DAY_2, DAY_3, POST_STORM }
+## The Store key the stage is kept under ([progress] prologue_stage in the save file).
+const STAGE := "prologue_stage"
+## What the pilot delivered at SR-7's cargo bay on each prologue day, for roll call's tally
+## (RollCall). Not a fact either: it counts up (record_delivery). Kept in the Store under
+## TALLY as one "STAGE:stores:blocks" entry per day delivered on ([progress] prologue_tally).
+const TALLY := "prologue_tally"
 
 var _store: Store
 ## kind -> {key: true}, each in the order it was marked.
 var _facts := {}
+var _stage := Stage.POST_STORM
+## Stage name -> [stores, blocks] delivered on that prologue day.
+var _tally := {}
 
 
 ## An empty ledger, as a new game starts, writing through to `store` (memory if none).
@@ -87,7 +127,8 @@ func _init(store: Store = null) -> void:
 		_facts[kind] = {}
 
 
-## A new game's ledger: empty, writing to the same Store as this one.
+## A new game's ledger: empty, writing to the same Store as this one. Its stage is
+## POST_STORM until the new game sets it (Session.new_game).
 func fresh() -> Progress:
 	return Progress.new(_store)
 
@@ -99,7 +140,119 @@ func resumed() -> Progress:
 	for kind in KINDS:
 		for key in held.get(kind, PackedStringArray()):
 			ledger._facts[kind][key] = true
+	ledger._stage = stage_named(held.get(STAGE, PackedStringArray()))
+	ledger._tally = tally_named(held.get(TALLY, PackedStringArray()))
 	return ledger
+
+
+## Where the story stands (Stage).
+func stage() -> Stage:
+	return _stage
+
+
+## Whether the story is still in its prologue: any stage before POST_STORM.
+func in_prologue() -> bool:
+	return _stage != Stage.POST_STORM
+
+
+## Moves the story to `to` and writes it through to the Store. A new game, the dev panel's
+## warps, a rest (advance_after_rest) and the storm set it. Announced (EventBus.prologue_stage_changed)
+## when it changes.
+func set_stage(to: Stage) -> void:
+	var changed := to != _stage
+	_stage = to
+	_store.write(STAGE, PackedStringArray([Stage.keys()[to]]))
+	if changed:
+		EventBus.prologue_stage_changed.emit(to)
+
+
+## Whether the pilot has done what the stage they are on asks, so the story can move on:
+## DAY_1 a block delivered, DAY_2 a trophy and the buried artifact
+## delivered. DAY_3's job is the storm, which moves
+## the story on itself. Days going by never do: the pilot can rest, die or be towed on any.
+func outcome_met() -> bool:
+	match _stage:
+		Stage.DAY_1:
+			return blocks_delivered(Stage.DAY_1) > 0
+		Stage.DAY_2:
+			return flagged(TROPHY_DELIVERED) and flagged(ARTIFACT_DELIVERED)
+	return false
+
+
+## The pilot rested (Rest): with the stage's job done (outcome_met) the story moves on to
+## the next. Returns whether it moved. A death or a tow never calls this.
+func advance_after_rest() -> bool:
+	if not outcome_met():
+		return false
+	set_stage((_stage + 1) as Stage)
+	return true
+
+
+## A block is going in at SR-7's cargo bay (ScrapIntake.seat): a trophy, then the
+## artifact, on DAY_2 is that stage's job done.
+func record_block(trophy: bool, artifact := false) -> void:
+	if artifact:
+		flag(ARTIFACT_DELIVERED)
+	if trophy and _stage == Stage.DAY_2:
+		flag(TROPHY_DELIVERED)
+
+
+## A ScrapBlock worth `value` went in at SR-7's cargo bay (EventBus.scrap_delivered): in the
+## prologue it counts toward today's tally, written through. After it, nothing is counted.
+func record_delivery(value: int) -> void:
+	if not in_prologue():
+		return
+	var key: String = Stage.keys()[_stage]
+	var row: Array = _tally.get(key, [0, 0])
+	_tally[key] = [int(row[0]) + maxi(value, 0), int(row[1]) + 1]
+	_store.write(TALLY, tally_keys())
+
+
+## Stores the pilot delivered on prologue day `on` (Stage).
+func delivered(on: Stage) -> int:
+	return int(_tally.get(Stage.keys()[on], [0, 0])[0])
+
+
+## Blocks the pilot delivered on prologue day `on` (Stage).
+func blocks_delivered(on: Stage) -> int:
+	return int(_tally.get(Stage.keys()[on], [0, 0])[1])
+
+
+## Stores the pilot delivered over the whole prologue.
+func delivered_total() -> int:
+	var total := 0
+	for row in _tally.values():
+		total += int(row[0])
+	return total
+
+
+## The tally as the Store keeps it: "DAY_1:stores:blocks", one per day, in Stage order.
+func tally_keys() -> PackedStringArray:
+	var out := PackedStringArray()
+	for key in Stage.keys():
+		if _tally.has(key):
+			out.append("%s:%d:%d" % [key, _tally[key][0], _tally[key][1]])
+	return out
+
+
+## The tally a Store's `keys` hold (tally_keys); entries it can't read are skipped.
+static func tally_named(keys: PackedStringArray) -> Dictionary:
+	var out := {}
+	for entry in keys:
+		var parts := entry.split(":")
+		if parts.size() != 3 or not parts[0] in Stage.keys():
+			continue
+		out[parts[0]] = [parts[1].to_int(), parts[2].to_int()]
+	return out
+
+
+## The Stage a Store's `keys` name: POST_STORM when they name none (a save from before the
+## prologue).
+static func stage_named(keys: PackedStringArray) -> Stage:
+	if keys.is_empty():
+		return Stage.POST_STORM
+	var at := Stage.keys().find(keys[0])
+	return Stage.POST_STORM if at < 0 else at as Stage
 
 
 ## Marks `key` as holding for `kind` and writes the kind through to the Store. Returns
@@ -141,7 +294,8 @@ func flagged(kind: String) -> bool:
 
 
 ## Takes one fact back (`key` of `kind`) and writes the kind through. Returns whether it was
-## held. Like clear, only for the dev panel (resetting the derelict): play never calls it.
+## held. Only for the dev panel (resetting the derelict) and the storm wrecking SR-7
+## (GameState.wreck_station): nothing else in play calls it.
 func unmark(kind: String, key: String) -> bool:
 	var facts: Dictionary = _facts[kind]
 	if not facts.has(key):
@@ -234,6 +388,8 @@ class FileStore extends Store:
 		var held := {}
 		for kind in KINDS:
 			held[kind] = take(cfg, kind)
+		held[STAGE] = take(cfg, STAGE)
+		held[TALLY] = take(cfg, TALLY)
 		return held
 
 	func write(kind: String, keys: PackedStringArray) -> void:

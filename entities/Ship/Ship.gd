@@ -183,6 +183,9 @@ func _ready() -> void:
 	# Duplicate particle materials so we can modify them at runtime
 	if thruster_particles and thruster_particles.process_material:
 		thruster_particles.process_material = thruster_particles.process_material.duplicate()
+	# Shared with the crew's ships (fx/*.tres): turning steers its direction, so keep our own
+	if side_thruster_particles and side_thruster_particles.process_material:
+		side_thruster_particles.process_material = side_thruster_particles.process_material.duplicate()
 	if boost_particles and boost_particles.process_material:
 		boost_particles.process_material = boost_particles.process_material.duplicate()
 		# Store original boost particle properties
@@ -221,7 +224,7 @@ func _physics_process(dt: float) -> void:
 	if not _in_flight():
 		drive.rest()
 	if gs and _drains_cell():
-		gs.cell.drain(dt)
+		gs.cell.drain(dt * gs.cell_drain_rate())
 	if sonar:
 		sonar.flicker = is_exhausted()
 		_drive_sonar()

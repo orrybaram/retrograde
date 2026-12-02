@@ -123,7 +123,7 @@ func test_a_named_hauler_works_toward_the_named_gate() -> void:
 	_hauler_named(p)
 	var g := _goal(p, 320)
 	assert_str(g["text"]).is_equal("POWER VELD'S GATE")
-	assert_str(g["detail"]).is_equal("320/600 ST")
+	assert_str(g["detail"]).is_equal("320/600 CR")
 
 
 func test_an_unidentified_gate_is_just_a_gate() -> void:
@@ -135,7 +135,7 @@ func test_an_unidentified_gate_is_just_a_gate() -> void:
 func test_stores_past_the_cost_read_as_enough() -> void:
 	var p := Progress.new()
 	_hauler_named(p)
-	assert_str(_goal(p, 900)["detail"]).is_equal("600/600 ST")
+	assert_str(_goal(p, 900)["detail"]).is_equal("600/600 CR")
 
 
 func test_every_module_online_says_the_core_is_waiting() -> void:
@@ -150,3 +150,12 @@ func test_no_gates_left_short_of_five_is_no_goal() -> void:
 	var p := Progress.new()
 	_hauler_named(p)
 	assert_str(_goal(p, 0, {})["text"]).is_empty()
+
+
+func test_the_prologue_shows_no_goal_on_a_whole_running_station() -> void:
+	var p := Progress.new()
+	_core_started(p)
+	p.set_stage(Progress.Stage.DAY_1)
+	assert_str(_goal(p)["text"]).is_equal("")
+	p.set_stage(Progress.Stage.POST_STORM)
+	assert_str(_goal(p)["text"]).is_equal(Objectives.FIND_DISH)

@@ -55,7 +55,7 @@ signal radio_message_requested(conversation: RadioConversation)
 ## Ask the guide robot to radio the player. RobotRadio queues it by priority.
 
 signal scrap_delivered(value: int)
-## A ScrapBlock let go of at SR-7's port went in (ScrapIntake): `value` Stores, already
+## A ScrapBlock let go of at SR-7's cargo bay went in (ScrapIntake): `value` Stores, already
 ## added to GameState.stores. Fires as the block disappears into the port.
 
 signal section_seated(id: String)
@@ -89,6 +89,22 @@ signal sky_event_began(event: int, day: int)
 signal progress_marked(kind: String, key: String)
 ## A new fact went into a Progress ledger (Progress.mark): `kind` is one of Progress.KINDS.
 ## Only a fact marked for the first time; a load restores the ledger without it.
+
+signal prologue_stage_changed(stage: int)
+## The story moved to Progress.Stage `stage` (Progress.set_stage): a new game, a dev warp,
+## a rest with the stage's job done (Progress.advance_after_rest), and later the storm. A load
+## restores the stage without it.
+
+signal storm_hit
+## The storm hit SR-7 the moment the pilot woke the robot at the derelict's console on
+## DAY_3 (OddReturn.storm_hits): Progress.STORM_HIT is marked, UNIT-7 is awake and the crew
+## channel is cut for good. The pilot is still inside the derelict (InteriorHost), parked at
+## the console; the aftermath waits for them to leave it (InteriorHost.left).
+
+signal tally_read(stage: int, topped: bool)
+## The Foreman has read roll call's tally for prologue Stage `stage` (RollCall): `topped`
+## when the pilot led it. Roll call waits, before the forecast, for anything that holds it
+## from here (RollCall.hold / RollCall.release): the day-2 berth gift.
 
 signal cell_level_changed(level: int)
 ## The Aux cell stepped to Cell.Level `level` in flight (LOW, RESERVE) or back on a refill

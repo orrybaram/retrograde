@@ -236,4 +236,4 @@ func test_a_modules_terminal_is_untouched() -> void:
 	var row: Dictionary = terminal._menu_items[0]
 	assert_bool(row["enabled"]).is_true()
 	assert_str(row["label"]).is_equal("POWER GATE")
-	assert_str(row["right"]).is_equal("600 ST")
+	assert_str(row["right"]).is_equal("600 CR")

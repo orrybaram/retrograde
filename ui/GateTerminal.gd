@@ -193,7 +193,7 @@ func _refresh_hub() -> void:
 			"enabled": affordable,
 			"action": _on_power_pressed,
 			"label": "POWER GATE",
-			"right": "%d ST" % (gate.power_cost if gate else 0),
+			"right": "%d CR" % (gate.power_cost if gate else 0),
 			"right_color": Colors.PRIMARY if affordable else Colors.DANGER,
 		})
 	_menu_items.append({"enabled": true, "action": _on_rest_pressed, "label": "REST", "right": "END DAY"})

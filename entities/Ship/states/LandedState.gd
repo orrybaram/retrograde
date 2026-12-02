@@ -25,6 +25,9 @@ var _gs: GameState = null
 ## Stores spent but not yet taken off the count: a fuel point costs a fraction
 ## of a Store per frame, and only whole Stores come off.
 var _owed := 0.0
+## Woken on the berth in the prologue (spawned there): the shift starts by undocking, so
+## the port offers nothing - no prompt, and `action` opens no menu - until the ship leaves.
+var _quiet_berth := false
 
 ## Seconds for a port to fill an empty tank; the free half takes half of that.
 const REFUEL_TIME := 5.0
@@ -50,6 +53,7 @@ func enter() -> void:
 		return
 
 	locked_dockable = port
+	_quiet_berth = instant and _in_prologue()
 	locked_offset_from_target = Vector2.ZERO  # Will be calculated on first frame
 	NavSystem.docked_at(port)  # the dock the tracker pointed at is reached
 	ship.drift_spin = 0.0  # docked is under control, whatever it was doing before
@@ -113,6 +117,7 @@ func enter() -> void:
 func exit() -> void:
 	super.exit()
 	_refueling = false
+	_quiet_berth = false
 	_refuel_target = 0.0
 	_topping_up = false
 	_settle()
@@ -125,6 +130,8 @@ func exit() -> void:
 			_dialogue.dialogue_closed.disconnect(_on_dialogue_closed)
 		if _dialogue.rest_requested.is_connected(_on_rest_requested):
 			_dialogue.rest_requested.disconnect(_on_rest_requested)
+		if _dialogue.has_signal("purchased") and _dialogue.purchased.is_connected(_autosave):
+			_dialogue.purchased.disconnect(_autosave)
 		_dialogue.close_dialogue()
 	_dialogue = null
 	locked_dockable = null
@@ -147,6 +154,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _is_current() or not is_ship_valid() or Rest.is_resting() or _cinematic_playing():
 		return
 	if event.is_action_pressed(&"action") and not event.is_echo():
+		if _quiet_berth:
+			return
 		if _core_cold():
 			_toggle_core_terminal()
 		else:
@@ -301,6 +310,8 @@ func _open_spaceport_dialogue() -> void:
 			_dialogue.dialogue_closed.connect(_on_dialogue_closed)
 		if _dialogue.has_signal("rest_requested") and not _dialogue.rest_requested.is_connected(_on_rest_requested):
 			_dialogue.rest_requested.connect(_on_rest_requested)
+		if _dialogue.has_signal("purchased") and not _dialogue.purchased.is_connected(_autosave):
+			_dialogue.purchased.connect(_autosave)
 		_dialogue.open_dialogue(spaceport)
 
 func _toggle_dialogue() -> void:
@@ -319,6 +330,8 @@ func _toggle_dialogue() -> void:
 			_dialogue.dialogue_closed.connect(_on_dialogue_closed)
 		if _dialogue.has_signal("rest_requested") and not _dialogue.rest_requested.is_connected(_on_rest_requested):
 			_dialogue.rest_requested.connect(_on_rest_requested)
+		if _dialogue.has_signal("purchased") and not _dialogue.purchased.is_connected(_autosave):
+			_dialogue.purchased.connect(_autosave)
 		if _dialogue.visible:
 			_dialogue.close_dialogue()
 		else:
@@ -356,6 +369,9 @@ func _service(delta: float) -> void:
 ## Start spending Stores on the tank. With no Stores, or a full tank, nothing happens.
 func _start_service(gs: GameState) -> void:
 	if not is_ship_valid() or gs == null or gs.stores <= 0:
+		return
+	# While the store is open the credits are for it: SR-7 gives its free half and no more
+	if DockStore.is_open(gs):
 		return
 	_gs = gs
 	_owed = 0.0
@@ -537,6 +553,9 @@ func _cinematic_playing() -> bool:
 
 ## The prompt for the dock's menu: ENTER PORT at a port someone runs, DOCK at a dead one.
 func _show_dock_message() -> void:
+	if _quiet_berth:
+		EventBus.action_message_changed.emit("")
+		return
 	EventBus.action_message_changed.emit(EventBus.action_prompt("ENTER PORT" if _port_is_open() else "DOCK"))
 
 func _on_dialogue_closed() -> void:
@@ -561,3 +580,10 @@ func _on_rest_requested() -> void:
 		_show_terminal_message()
 	elif _at_port():
 		_show_dock_message()
+
+## Whether the story is still in its prologue (Progress.in_prologue).
+func _in_prologue() -> bool:
+	if not is_ship_valid():
+		return false
+	var gs := ship.get_tree().get_first_node_in_group("game_state") as GameState
+	return gs != null and gs.progress.in_prologue()

@@ -1,8 +1,8 @@
 extends Node
 class_name Economy
 
-## Global economy constants. Gem values live in GemData. There is no store and nothing
-## to buy.
+## Global economy constants. Gem values live in GemData. What SR-7's
+## store sells is in DockStore.
 
 ## Service costs. A full hold of ordinary gems (about 300 ST, see
 ## EconomyTest) buys about a full tank from empty: 150 fuel at 2 ST.

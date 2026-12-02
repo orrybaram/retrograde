@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
 ## SR-7's scrap intake (#256): a ScrapBlock let go of within ScrapIntake.INTAKE_RANGE of the
-## dock's pad, once the station runs, goes in. Its value is added to the Stores (and the
+## cargo bay's catch point, or pushed in loose, once the station runs, goes in. Its value is added to the Stores (and the
 ## save) at once, the block is drawn in and freed, and EventBus.scrap_delivered fires. Out
 ## of range, at a dead station, or anything that is not a block, and nothing goes in.
 
@@ -56,7 +56,7 @@ func _on_delivered(value: int) -> void:
 
 
 ## The ship carrying a block worth `value`, placed so the block's centre is `off` px from
-## the pad's face (world frame).
+## the bay's catch point (world frame).
 func _carry_block_at(value: int, off: Vector2) -> ScrapBlock:
 	var block := ScrapBlock.make(value, false)
 	_world.add_child(block)
@@ -75,12 +75,32 @@ func _release() -> Freight:
 	return f
 
 
-func test_sr7_has_one_intake_on_its_dock() -> void:
+func test_sr7_has_one_intake_at_its_cargo_bay() -> void:
 	assert_object(_intake).is_not_null()
 	assert_int(get_tree().get_nodes_in_group("scrap_intakes").size()).is_equal(1)
+	assert_object(_intake.get_parent()).is_same(_station)
+	# On the bay's hatch, between the claw's turntable and the right mast, caught above it
+	var claw := _station.get_node("DorsalClaw")
+	var hatch := _station.to_local(_intake.hatch_point())
+	assert_float(hatch.x).is_between(claw.bay_left, claw.bay_right)
+	assert_float(hatch.y).is_equal_approx(claw.deck_y, 1.0)
+	assert_float(_station.to_local(_intake.intake_point()).y).is_less(claw.deck_y)
+	# Nowhere near the berth
 	var port := _station.get_node("DockArm/Slide/SpacePort") as SpacePort
-	assert_object(_intake.get_parent()).is_same(port)
-	assert_vector(_intake.intake_point()).is_equal_approx(port.get_dock_position(), Vector2.ONE * 0.01)
+	assert_float(_intake.intake_point().distance_to(port.get_dock_position())).is_greater(300.0)
+
+
+func test_a_loose_block_pushed_into_the_bay_goes_in() -> void:
+	_gs.stores = 0
+	var block := _carry_block_at(25, Vector2(ScrapIntake.INTAKE_RANGE + 40.0, 0))
+	_release()
+	assert_bool(block.is_in_group("freight")).override_failure_message("out of range: still loose").is_true()
+	# Shoved (or drifting) into the bay, nobody holding it
+	block.global_position = _intake.intake_point() + Vector2(20, 0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_int(_gs.stores).is_equal(25)
+	assert_bool(block.is_in_group("freight")).is_false()
 
 
 func test_in_range_the_prompt_reads_release_before_the_hold() -> void:
@@ -164,3 +184,47 @@ func test_a_delivery_after_an_old_save_drops_the_hold_so_it_pays_once() -> void:
 	assert_bool(after.has_section_key("wreck", "gems")).is_false()
 	Save.load_into(_gs, _ship)
 	assert_int(_gs.stores).is_equal(paid + 7)
+
+
+func test_a_crew_block_goes_down_the_beam_and_pays_nothing() -> void:
+	_gs.stores = 15
+	var block := ScrapBlock.make(30, false)
+	_world.add_child(block)
+	block.global_position = _intake.intake_point()
+	_intake.take_crew(block)
+	assert_bool(_intake.is_taking()).is_true()
+	await await_millis(int(ScrapIntake.INTAKE_TIME * 1000.0) + 150)
+	assert_bool(is_instance_valid(block)).override_failure_message("drawn in and freed").is_false()
+	assert_int(_gs.stores).is_equal(15)
+	assert_array(_delivered).override_failure_message("nobody hears of it").is_empty()
+
+
+func test_the_hatch_opens_only_with_a_block_near() -> void:
+	assert_bool(_intake.wants_open()).is_false()
+	var block := _carry_block_at(10, Vector2(0, -(ScrapIntake.OPEN_RANGE - 60.0)))
+	assert_bool(_intake.wants_open()).is_true()
+	block.global_position = _intake.intake_point() + Vector2(0, -(ScrapIntake.OPEN_RANGE + 400.0))
+	assert_bool(_intake.wants_open()).is_false()
+	# Shut while the station is dead, block or no block
+	block.global_position = _intake.intake_point()
+	_gs.progress = _gs.progress.fresh()
+	assert_bool(_intake.wants_open()).is_false()
+
+
+func test_a_trophy_on_day_two_is_that_days_job_done() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_1)
+	_gs.progress.record_block(true)
+	assert_bool(_gs.progress.flagged(Progress.TROPHY_DELIVERED)).is_false()
+	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	var plain := ScrapBlock.make(10, false)
+	_world.add_child(plain)
+	_intake.seat(plain)
+	assert_bool(_gs.progress.outcome_met()).is_false()
+	var trophy := ScrapBlock.make(30, true)
+	_world.add_child(trophy)
+	_intake.seat(trophy)
+	assert_bool(_gs.progress.outcome_met()).is_false()
+	var artifact := ScrapBlock.make_artifact()
+	_world.add_child(artifact)
+	_intake.seat(artifact)
+	assert_bool(_gs.progress.outcome_met()).is_true()

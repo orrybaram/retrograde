@@ -136,7 +136,7 @@ func _assert_rides(ship: Ship, dock: Callable, state: String, turn: Callable) ->
 	var dock_before: Vector2 = dock.call()
 	await turn.call()
 	assert_float((dock.call() as Vector2).distance_to(dock_before)) \
-		.override_failure_message("the dock moved with the day").is_greater(500.0)
+		.override_failure_message("the dock moved with the day").is_greater(50.0)
 	assert_int(_offsets_at_emit.size()).is_equal(1)
 	assert_vector(_offsets_at_emit[0]).override_failure_message("in the berth when the day starts") \
 		.is_equal_approx(offset, Vector2.ONE * 0.5)

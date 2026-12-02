@@ -1,0 +1,380 @@
+extends GdUnitTestSuite
+
+## Day 3 of the prologue (#264): Sweep's unknown signal is the big derelict, heard, pinned and
+## open on DAY_3 with no cold start; inside it the crew channel fades with depth while the
+## storm plays over it, a line at a time; waking the robot at the console is the storm
+## hitting: Progress.STORM_HIT, UNIT-7 awake, the crew channel cut for good, the crew gone.
+## The post-storm derelict flow is as it was.
+
+const SAVE_FILE := "user://odd_return_test_save.cfg"
+const LAYOUT := [
+	"##########",
+	"#B.S....C#",
+	"##########",
+]
+
+var _gs: GameState
+var _odd: OddReturn
+var _hits := [0]
+var _crew_heard: Array = []
+
+
+func before_test() -> void:
+	RobotRadio.reset()
+	RobotRadio.guide_awake = false
+	_gs = auto_free(GameState.new()) as GameState
+	_gs.set_process(false)
+	add_child(_gs)
+	_odd = auto_free(OddReturn.new()) as OddReturn
+	_odd.set_process(false)
+	add_child(_odd)
+	_hits[0] = 0
+	_crew_heard.clear()
+	EventBus.storm_hit.connect(_on_storm_hit)
+	RobotRadio.crew_line_started.connect(_on_crew_line)
+
+
+func after_test() -> void:
+	EventBus.storm_hit.disconnect(_on_storm_hit)
+	RobotRadio.crew_line_started.disconnect(_on_crew_line)
+	RobotRadio.reset()
+	RobotRadio.guide_awake = false
+	get_tree().paused = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+
+
+func _on_storm_hit() -> void:
+	_hits[0] += 1
+
+
+func _on_crew_line(line: RadioLine, _vars: Dictionary) -> void:
+	_crew_heard.append([line.callsign, line.text])
+
+
+func _derelict() -> BigDerelict:
+	var veld := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
+	veld.name = "Veld"
+	veld.radius = 2400.0
+	veld.enable_orbiting = false
+	add_child(veld)
+	var d: BigDerelict = auto_free(load("res://entities/structures/BigDerelict.tscn").instantiate())
+	d.orbital_distance = 29000.0
+	veld.add_child(d)
+	return d
+
+
+func _interior() -> Interior:
+	var i := Interior.new()
+	i.layout = PackedStringArray(LAYOUT)
+	i.derelict_key = "test"
+	add_child(auto_free(i))
+	return i
+
+
+## Every crew line on air, moved on at once.
+func _drain() -> void:
+	while RobotRadio.crew_channel.is_active():
+		RobotRadio.crew_advance()
+
+
+func _until(done: Callable, frames := 900) -> void:
+	for i in frames:
+		if done.call():
+			return
+		await get_tree().process_frame
+
+# --- The unknown signal ---------------------------------------------------------------
+
+func test_day_3_arms_and_pins_the_derelict_without_a_cold_start() -> void:
+	var d := _derelict()
+	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	_gs.make_station_intact()  # the prologue's running SR-7: no cold start
+	assert_bool(d.heard).override_failure_message("day 2: nothing has heard it").is_false()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	await await_idle_frame()
+	assert_bool(d.heard).is_true()
+	assert_bool(d.is_breach_armed()).is_true()
+	assert_bool(BigDerelictMinimapTarget.new(d).is_minimap_visible()).override_failure_message("pinned").is_true()
+	assert_bool(RobotRadio.guide_awake).override_failure_message("the robot still sleeps").is_false()
+
+
+func test_a_load_on_day_3_has_it_armed() -> void:
+	var d := _derelict()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	d.heard = false
+	d.arm_breach(false)
+	await await_idle_frame()
+	EventBus.planets_restored.emit()
+	await await_idle_frame()
+	assert_bool(d.heard).is_true()
+	assert_bool(d.is_breach_armed()).is_true()
+
+
+func test_days_1_and_2_leave_it_unheard() -> void:
+	_gs.make_station_intact()
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2]:
+		_gs.progress.set_stage(stage)
+		assert_bool(BigDerelict.heard_on(_gs.progress)).is_false()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	assert_bool(BigDerelict.heard_on(_gs.progress)).is_true()
+
+
+func test_the_tracker_goes_on_the_derelict() -> void:
+	var d := _derelict()
+	NavSystem.clear()
+	assert_bool(_odd.track_odd_return()).is_true()
+	var t := NavSystem.get_target() as NodeTrackingTarget
+	assert_object(t).is_not_null()
+	assert_object(t.node).is_same(d)
+	assert_str(t.get_label()).is_equal(OddReturn.TRACK_LABEL)
+	NavSystem.clear()
+
+
+func test_the_foreman_sends_the_pilot_on_day_3() -> void:
+	var said := ""
+	for line in CrewLines.MORNING[Progress.Stage.DAY_3]:
+		said += "%s: %s\n" % line
+	assert_str(said).contains("FOREMAN: Kid, Sweep's got an unknown signal past Rook")
+
+# --- The flight out ---------------------------------------------------------------
+
+func test_the_shower_builds_on_the_way_out() -> void:
+	var home := Vector2.ZERO
+	var to := Vector2(1000, 0)
+	assert_float(OddReturn.way_out(home, home, to)).is_equal(0.0)
+	assert_float(OddReturn.way_out(Vector2(500, 0), home, to)).is_equal_approx(0.5, 0.001)
+	assert_float(OddReturn.way_out(to, home, to)).is_equal(1.0)
+	assert_int(OddReturn.due(CrewLines.SHOWER_BUILDUP, 0.0)).is_equal(0)
+	assert_int(OddReturn.due(CrewLines.SHOWER_BUILDUP, 1.0)).is_equal(CrewLines.SHOWER_BUILDUP.size())
+	assert_int(CrewLines.SHOWER_BUILDUP.size()).is_greater_equal(2)
+
+# --- Inside ---------------------------------------------------------------------------
+
+func test_the_signal_falls_with_depth() -> void:
+	var i := _interior()
+	assert_float(i.depth_at(i.spawn_position())).is_equal(0.0)
+	assert_float(i.depth_at(i.console_position())).is_equal(1.0)
+	var mid := i.spawn_position().lerp(i.console_position(), 0.5)
+	assert_float(i.depth_at(mid)).is_equal_approx(0.5, 0.001)
+	var last := 2.0
+	for step in 11:
+		var s := OddReturn.signal_at(step / 10.0)
+		assert_float(s).is_less(last)
+		last = s
+	assert_float(OddReturn.signal_at(0.0)).is_equal(1.0)
+	assert_float(OddReturn.signal_at(1.0)).override_failure_message("NO CARRIER at the console").is_less(CrewChannel.NO_CARRIER_BELOW)
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_odd.inside_tick(0.5)
+	assert_float(RobotRadio.crew_signal).is_equal_approx(OddReturn.signal_at(0.5), 0.0001)
+	_odd.inside_tick(0.95)
+	assert_float(RobotRadio.crew_signal).is_less(0.1)
+
+
+func test_storm_lines_play_in_turn_as_the_pilot_goes_deeper() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_odd.inside_tick(0.0)
+	assert_int(_crew_heard.size()).override_failure_message("the first line at the breach").is_equal(1)
+	_odd.inside_tick(0.0)
+	assert_int(_crew_heard.size()).override_failure_message("one at a time").is_equal(1)
+	_drain()
+	_odd.inside_tick(0.0)
+	assert_int(_crew_heard.size()).override_failure_message("nothing more due at the breach").is_equal(1)
+	# Deeper: the next comes once the last is done and the gap has passed
+	_odd.inside_tick(0.3)
+	assert_int(_crew_heard.size()).override_failure_message("the gap").is_equal(1)
+	_odd._since_storm_line = OddReturn.STORM_GAP
+	_odd.inside_tick(0.3)
+	assert_int(_crew_heard.size()).is_equal(2)
+	# All the way in: every line comes, one after another
+	for n in 40:
+		_drain()
+		_odd._since_storm_line = OddReturn.STORM_GAP
+		_odd.inside_tick(0.9)
+	assert_int(_crew_heard.size()).is_equal(CrewLines.STORM.size())
+	var callsigns := _crew_heard.map(func(l: Array) -> String: return l[0])
+	assert_array(callsigns).contains(["FOREMAN", "DALLA"])
+
+
+func test_storm_lines_garble_deep_in() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var text: String = CrewLines.STORM[5][2]
+	assert_str(CrewChannel.garble(text, OddReturn.signal_at(0.05), rng)).is_equal(text)
+	var deep := CrewChannel.garble(text, OddReturn.signal_at(0.7), rng)
+	assert_str(deep).is_not_equal(text)
+	assert_int(deep.length()).is_equal(text.length())
+	assert_str(CrewChannel.garble(text, OddReturn.signal_at(1.0), rng)).is_equal(CrewChannel.NO_CARRIER)
+
+# --- The wake ---------------------------------------------------------------------------
+
+func test_the_wake_is_the_storm_hitting() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	RobotRadio.crew("DALLA", "New hand? New hand, where are you.")
+	assert_bool(RobotRadio.crew_channel.is_active()).is_true()
+	assert_bool(_odd.storm_hits()).is_true()
+	assert_bool(_gs.progress.flagged(Progress.STORM_HIT)).is_true()
+	assert_int(_hits[0]).is_equal(1)
+	assert_bool(RobotRadio.guide_awake).is_true()
+	assert_bool(RobotRadio.is_active()).override_failure_message("the robot's wake lines").is_true()
+	assert_str(String(RobotRadio.queue.current.id)).is_equal("derelict_wake")
+	assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("the channel cut").is_false()
+	assert_array(RobotRadio.crew_channel.history).is_empty()
+	assert_float(RobotRadio.crew_signal).is_equal(0.0)
+	assert_int(_gs.progress.stage()).override_failure_message("still DAY_3 until the pilot leaves").is_equal(Progress.Stage.DAY_3)
+	# Once only
+	assert_bool(_odd.storm_hits()).is_false()
+	assert_int(_hits[0]).is_equal(1)
+
+
+func test_after_the_wake_the_crew_stay_silent() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	var chatter: CrewChatter = auto_free(CrewChatter.new())
+	chatter.set_process(false)
+	add_child(chatter)
+	var station: Node2D = auto_free(Node2D.new())
+	station.add_to_group("space_stations")
+	add_child(station)
+	var fleet: CrewFleet = auto_free(CrewFleet.new())
+	fleet.station = station
+	add_child(fleet)
+	fleet.build(Progress.Stage.DAY_3, [])
+	assert_int(fleet.stage()).is_equal(Progress.Stage.DAY_3)
+	_odd.storm_hits()
+	_crew_heard.clear()
+	assert_int(fleet.stage()).override_failure_message("the fleet is gone").is_equal(-1)
+	fleet.sync()
+	assert_int(fleet.stage()).override_failure_message("and is not rebuilt on DAY_3").is_equal(-1)
+	RobotRadio.crew("DALLA", "Anyone?")
+	chatter.morning_owed = Progress.Stage.DAY_3
+	chatter.play_morning()
+	RobotRadio.request(RadioConversation.make(&"late", [RadioLine.crew_line("BEX", "Hello?")] as Array[RadioLine]))
+	await RollCall.run(get_tree())
+	_odd.inside_tick(0.9)
+	assert_array(_crew_heard).is_empty()
+	assert_array(RobotRadio.crew_channel.history).is_empty()
+	assert_bool(RobotRadio.crew_off).is_true()
+
+
+func test_not_before_day_3() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	assert_bool(_odd.storm_hits()).is_false()
+	_gs.progress.set_stage(Progress.Stage.POST_STORM)
+	assert_bool(_odd.storm_hits()).is_false()
+	assert_bool(_gs.progress.flagged(Progress.STORM_HIT)).is_false()
+	assert_int(_hits[0]).is_equal(0)
+
+
+func test_the_console_wakes_the_unit_on_day_3() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	var t: DerelictTerminal = auto_free(DerelictTerminal.new())
+	add_child(t)
+	t.open(BigDerelict.FIRST)
+	await _until(func() -> bool: return t.phase() == DerelictTerminal.Phase.MENU)
+	assert_str(t.shown_text()).contains(DerelictTerminal.WAKE_BOOT_LINE)
+	var labels := t._menu_items.map(func(m: Dictionary) -> String: return m["label"])
+	assert_array(labels).contains_exactly([DerelictTerminal.WAKE_LABEL, "DISCONNECT"])
+	t.choose(DerelictTerminal.WAKE_LABEL)
+	await _until(func() -> bool: return _gs.progress.flagged(Progress.STORM_HIT))
+	assert_bool(_gs.progress.flagged(Progress.STORM_HIT)).is_true()
+	assert_bool(t.is_open()).is_false()
+	assert_bool(_gs.progress.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST)).override_failure_message("the logs wait").is_false()
+	# Opened again, the usual menu
+	get_tree().paused = false
+	RobotRadio.silence()
+	t.open(BigDerelict.FIRST)
+	await _until(func() -> bool: return t.phase() == DerelictTerminal.Phase.MENU)
+	labels = t._menu_items.map(func(m: Dictionary) -> String: return m["label"])
+	assert_array(labels).contains_exactly(["CREW LOG", "NAV LOG", "DISCONNECT"])
+	t.close()
+
+# --- After it, and old saves ---------------------------------------------------------
+
+func test_a_load_after_the_wake_keeps_the_robot_awake_and_the_crew_silent() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("stats", "stores", 0)
+	cfg.save(SAVE_FILE)
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.make_station_intact()
+	_gs.progress.flag(Progress.STORM_HIT)
+	RobotRadio.guide_awake = false
+	Save.load_into(_gs, null, SAVE_FILE)
+	assert_bool(RobotRadio.guide_awake).is_true()
+	assert_bool(RobotRadio.crew_off).is_true()
+	assert_float(RobotRadio.crew_signal).is_equal(0.0)
+
+
+func test_an_old_save_loads_as_before() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("stats", "stores", 0)
+	cfg.save(SAVE_FILE)
+	_gs.progress.flag(Progress.CORE_STARTED)  # POST_STORM, no stage: an old save
+	Save.load_into(_gs, null, SAVE_FILE)
+	assert_bool(RobotRadio.guide_awake).is_true()
+	assert_bool(RobotRadio.crew_off).is_false()
+	# A day-3 save before the wake: the robot sleeps
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	Save.load_into(_gs, null, SAVE_FILE)
+	assert_bool(RobotRadio.guide_awake).is_false()
+
+
+func test_the_post_storm_derelict_flow_is_unchanged_for_old_saves() -> void:
+	var d := _derelict()
+	_gs.mark_station_whole()
+	_gs.progress.flag(Progress.CORE_STARTED)
+	EventBus.planets_restored.emit()
+	assert_bool(d.heard).is_true()
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.FIND_DISH)
+	_gs.progress.mark(Progress.BOARDED_DERELICTS, d.key)
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.READ_COMPUTER)
+	var t: DerelictTerminal = auto_free(DerelictTerminal.new())
+	add_child(t)
+	assert_bool(t.wake_pending()).is_false()
+	t.computer_key = BigDerelict.FIRST
+	t.read_nav_log()
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.FIND_HAULER)
+
+
+## The day-3 wake boards the derelict but leaves its NAV LOG unread: after the storm, once
+## the core runs again, the ladder skips FIND_DISH and sends the pilot back for the computer.
+func test_after_the_day_3_wake_the_ladder_goes_back_for_the_computer() -> void:
+	var d := _derelict()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.make_station_intact()
+	d.mark_boarded()
+	_odd.storm_hits()
+	_gs.wreck_station()
+	_gs.progress.set_stage(Progress.Stage.POST_STORM)
+	# The pilot has been inside: the dead core after the storm doesn't shut them out (#265)
+	assert_bool(d.heard).override_failure_message("still heard after the storm").is_true()
+	assert_bool(BigDerelict.heard_on(_gs.progress)).is_true()
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.RETURN_SECTIONS)
+	_gs.mark_station_whole()
+	_gs.progress.flag(Progress.CORE_STARTED)
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.READ_COMPUTER)
+
+
+func test_the_crew_see_a_shower_building_on_the_way_out() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	var ship := auto_free(Node2D.new()) as Node2D
+	add_child(ship)
+	var first: float = CrewLines.SHOWER_BUILDUP[0][0]
+	# Not yet out far enough for the first line: a clear sky
+	_odd._build_shower(ship, first * 0.5)
+	assert_object(_odd.shower).is_null()
+	# The first line's distance: meteors, sparse
+	_odd._build_shower(ship, first)
+	assert_object(_odd.shower).is_not_null()
+	assert_bool(_odd.shower.building).is_true()
+	var low := _odd.shower.level
+	# Further out: thicker, and it keeps coming
+	_odd._build_shower(ship, 0.9)
+	assert_float(_odd.shower.level).is_greater(low)
+	for i in 300:
+		_odd.shower.step(0.05)
+	assert_int(_odd.shower.spawned).is_greater(0)
+	assert_bool(_odd.shower.is_done()).is_false()
+	# The storm brings its own: this one goes
+	var building := _odd.shower
+	_odd.storm_hits()
+	assert_object(_odd.shower).is_null()
+	assert_bool(building.is_queued_for_deletion()).is_true()

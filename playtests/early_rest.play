@@ -4,6 +4,8 @@
 # fills the cell. Nothing calls it a berth.
 # Run: PLAYTEST_PORT=7795 tools/play.sh --headless playtests/early_rest.play
 
+# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+eval main.set("new_game_stage", 3)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert pt.state_name() == "FlyingState" "a new game wakes adrift"
