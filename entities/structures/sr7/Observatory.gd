@@ -1,9 +1,9 @@
 extends Node2D
 class_name Observatory
 
-## The glass globe forward of the crew modules: a room you can see into, with people in it.
-## The storm smashes it (StormDamage): the glass is gone but for a jagged rim at the foot, the
-## frame shows through, and nobody is inside.
+## The glass globe forward of the crew modules: a room you can see into.
+## The storm smashes it (StormDamage): the glass is gone but for a jagged rim at the foot, and
+## the frame shows through.
 
 ## The globe's middle and radius (the Glass polygon's).
 const CENTRE := Vector2(55, 0)
@@ -24,7 +24,6 @@ func _ready() -> void:
 func refresh() -> void:
 	smashed = StormDamage.shows(get_tree())
 	($Glass as CanvasItem).visible = not smashed
-	($Interior/People as CanvasItem).visible = not smashed
 	queue_redraw()
 
 func _draw() -> void:

@@ -127,32 +127,6 @@ closed = true
 width = 0.8
 default_color = Color(0.58, 0.545, 0.451, 1)
 
-[node name="People" type="Node2D" parent="Interior"]
-
-[node name="D0" type="Polygon2D" parent="Interior/People"]
-color = Color(0.949, 0.91, 0.824, 1)
-polygon = PackedVector2Array(42.6, 11.2, 45.4, 11.2, 45.4, 16, 42.6, 16)
-
-[node name="D1" type="Polygon2D" parent="Interior/People"]
-color = Color(0.949, 0.91, 0.824, 1)
-polygon = PackedVector2Array(45.6, 9.6, 45.13, 10.73, 44, 11.2, 42.87, 10.73, 42.4, 9.6, 42.87, 8.47, 44, 8, 45.13, 8.47)
-
-[node name="D2" type="Polygon2D" parent="Interior/People"]
-color = Color(0.949, 0.91, 0.824, 1)
-polygon = PackedVector2Array(70.6, 11.2, 73.4, 11.2, 73.4, 16, 70.6, 16)
-
-[node name="D3" type="Polygon2D" parent="Interior/People"]
-color = Color(0.949, 0.91, 0.824, 1)
-polygon = PackedVector2Array(73.6, 9.6, 73.13, 10.73, 72, 11.2, 70.87, 10.73, 70.4, 9.6, 70.87, 8.47, 72, 8, 73.13, 8.47)
-
-[node name="D4" type="Polygon2D" parent="Interior/People"]
-color = Color(0.949, 0.91, 0.824, 1)
-polygon = PackedVector2Array(74.6, -24.8, 77.4, -24.8, 77.4, -20, 74.6, -20)
-
-[node name="D5" type="Polygon2D" parent="Interior/People"]
-color = Color(0.949, 0.91, 0.824, 1)
-polygon = PackedVector2Array(77.6, -26.4, 77.13, -25.27, 76, -24.8, 74.87, -25.27, 74.4, -26.4, 74.87, -27.53, 76, -28, 77.13, -27.53)
-
 [node name="Glass" type="Polygon2D" parent="."]
 color = Color(0.173, 0.29, 0.333, 0.35)
 polygon = PackedVector2Array(103, 0, 102.41, 7.51, 100.65, 14.83, 97.77, 21.79, 93.83, 28.21, 88.94, 33.94, 83.21, 38.83, 76.79, 42.77, 69.83, 45.65, 62.51, 47.41, 55, 48, 47.49, 47.41, 40.17, 45.65, 33.21, 42.77, 26.79, 38.83, 21.06, 33.94, 16.17, 28.21, 12.23, 21.79, 9.35, 14.83, 7.59, 7.51, 7, 0, 7.59, -7.51, 9.35, -14.83, 12.23, -21.79, 16.17, -28.21, 21.06, -33.94, 26.79, -38.83, 33.21, -42.77, 40.17, -45.65, 47.49, -47.41, 55, -48, 62.51, -47.41, 69.83, -45.65, 76.79, -42.77, 83.21, -38.83, 88.94, -33.94, 93.83, -28.21, 97.77, -21.79, 100.65, -14.83, 102.41, -7.51)
