@@ -13,11 +13,7 @@ assert gs.progress.stage() == 1 "day two"
 assert not pt.node("berth_decorations").is_showing() "a bare berth before the gift"
 
 # --- A real block in on day 2 ---
-press action
-wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press up
-press enter
-wait_until pt.visible_ui().is_empty() 2
+# The first berth of a day woken on offers no menu: thrust undocks (LandedState._quiet_berth)
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 eval pt.stage_at_intake(22)

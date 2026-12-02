@@ -78,7 +78,7 @@ const STORM := [
 
 ## The first block the pilot delivers on each day.
 const FIRST_DELIVERY := {
-	Progress.Stage.DAY_1: ["FOREMAN", "Port's got your first block, new hand. Good. Now do it again."],
+	Progress.Stage.DAY_1: ["FOREMAN", "Bay's got your first block, new hand. Good. Now do it again."],
 	Progress.Stage.DAY_2: ["BEX", "New hand's on the board. Watch your back, Dalla."],
 	Progress.Stage.DAY_3: ["FOREMAN", "Block in. Keep them coming, but keep them close."],
 }

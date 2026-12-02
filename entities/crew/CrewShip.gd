@@ -71,6 +71,9 @@ const TURN_DONE := 0.04
 ## The hover's bob while cutting: amplitude (px) and rate (rad/s).
 const BOB := 2.5
 const BOB_RATE := 1.7
+## How far past its route's snap_radius a ship looks for scrap when the field has none
+## workable, as multiples of it, nearest first.
+const SNAP_WIDEN: Array[float] = [1.0, 2.0, 4.0]
 ## Seconds between fragments off the cut (the pilot's run 0.12 to 0.35 as the piece wears).
 const ARC_GAP := Vector2(0.14, 0.3)
 ## Seconds between the pings it sends while out (rolled each time), and how strong a ring.
@@ -323,6 +326,9 @@ func _arrive() -> void:
 	_arc_in = 0.0
 	# A ping over the field before the cut, as the pilot would
 	ping()
+	if not escorting and route.snap_radius > 0.0 and target_scrap() == null:
+		_head_home()  # nothing out here to cut after all: a look round, and back
+		return
 	_set_phase(Phase.CUTTING)
 	reached_field.emit()
 	if escorting:
@@ -480,7 +486,13 @@ func _pick_target() -> void:
 			_target_node = pair[0]
 			_neighbour = pair[1]
 			return
-	_target_node = nearest_scrap(get_tree(), field, route.snap_radius, _claimed())
+	# Nothing workable at the field (cut out, or every piece claimed): look further, so the
+	# beam is never on empty space
+	var claimed := _claimed()
+	for reach in SNAP_WIDEN:
+		_target_node = nearest_scrap(get_tree(), field, route.snap_radius * reach, claimed)
+		if _target_node:
+			return
 
 
 ## The scrap this ship keeps from the rest of the crew: what it works, the piece it lit for

@@ -18,11 +18,7 @@ assert pt.derelict()._minimap_target.is_minimap_visible() "and pinned"
 wait_until get_tree().root.get_node("RobotRadio").prompt_text().contains("ODD RETURN") 90
 assert pt.node("crew_log").row_texts().size() > 0 "the morning on the crew channel"
 screenshot day3_01_morning
-press action
-wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press up
-press enter
-wait_until pt.visible_ui().is_empty() 2
+# The first berth of a day woken on offers no menu: thrust undocks (LandedState._quiet_berth)
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 wait 0.5

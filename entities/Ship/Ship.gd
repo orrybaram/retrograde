@@ -224,7 +224,7 @@ func _physics_process(dt: float) -> void:
 	if not _in_flight():
 		drive.rest()
 	if gs and _drains_cell():
-		gs.cell.drain(dt)
+		gs.cell.drain(dt * gs.cell_drain_rate())
 	if sonar:
 		sonar.flicker = is_exhausted()
 		_drive_sonar()

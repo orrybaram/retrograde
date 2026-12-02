@@ -4,7 +4,7 @@ class_name GemData
 ## Gem tiers: what a cut is worth. There is no hold and no loose gem any more: each cut on
 ## scrap (or a wreck, whose loot is its gems) still rolls a handful here (a chip; the final
 ## cut a bigger burst), and what they are worth goes into the value of the block the scrap
-## is felled into (ScrapBlock), paid out as Stores at SR-7's port (ScrapIntake). The ore
+## is felled into (ScrapBlock), paid out as Stores at SR-7's cargo bay (ScrapIntake). The ore
 ## seam rolls are kept for when seams are mined again (PlanetLandedState no longer mines).
 
 enum Tier { SHARD, GEM, CRYSTAL, ARTIFACT }

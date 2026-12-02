@@ -1,21 +1,25 @@
 extends Node2D
 class_name ScrapIntake
 
-## SR-7's scrap intake, at its dock (a child of the port on the DockArm's Slide). A
-## ScrapBlock let go of within INTAKE_RANGE of the port, once the station is running
-## (SpacePort.is_open: before its core starts nobody is there to take delivery), goes in:
-## its `value` is added to GameState.stores at once, and the block is drawn onto the pad's
-## face over INTAKE_TIME, shrinking as it goes, and swallowed with a clunk. (It stays in
-## the world while it goes, never under the port: the DockArm masks everything on it.)
-## EventBus.scrap_delivered fires as it disappears (the "+N ST" over the ship and the
-## HUD's Stores count rolling up hang off that). This is the third place CarryingState
-## lets go into, after a Section's Mount and the Cradle: the same contract - `accepting`,
-## `fits`, `seat`, `tracking_target` - and the prompt reads RELEASE in range before the
-## hold starts. Only SR-7's port takes scrap; a Gate's has no intake.
+## SR-7's scrap intake: the cargo bay's hatch in the container strip (the drop bay the DORSAL
+## ARM works, DorsalClaw), open to space above the deck. The node sits on the hatch, in the
+## station's own space. A ScrapBlock whose centre is within INTAKE_RANGE of the catch point
+## above the hatch (intake_point), once the station is running (its SpacePort.is_open:
+## before its core starts nobody is there to take delivery), goes in - let go of there, or
+## loose and pushed or drifting in (_physics_process). Its `value` is added to
+## GameState.stores at once, and the block is drawn down into the hatch over INTAKE_TIME,
+## shrinking as it goes, and swallowed with a clunk. EventBus.scrap_delivered fires as it
+## disappears (the "+N ST" over the ship and the HUD's Stores count rolling up hang off
+## that). This is the third place CarryingState lets go into, after a Section's Mount and
+## the Cradle: the same contract - `accepting`, `fits`, `seat`, `tracking_target` - and the
+## prompt reads RELEASE in range before the hold starts. Only SR-7 takes scrap.
 
-## Close enough to go in: the block's centre this far from the pad's face (intake_point),
-## world px, at any angle. About the pad's width again, so a block nosed up to it is in.
-const INTAKE_RANGE := 70.0
+## Close enough to go in: the block's centre this far from the catch point (intake_point),
+## world px, at any angle. The bay's width between the turntable and the right mast.
+const INTAKE_RANGE := 100.0
+## The catch point, from the hatch, in the station's frame: up off the deck, so a block
+## nosed down onto the bay is well inside.
+const CATCH_OFFSET := Vector2(0.0, -80.0)
 ## The tracker goes quiet this close to the ship (px): a block in INTAKE_RANGE rides its
 ## length ahead of the ship, and the label would sit on the RELEASE prompt.
 const TRACK_ARRIVAL := INTAKE_RANGE + 80.0
@@ -24,7 +28,7 @@ const INTAKE_TIME := 0.45
 ## What the block shrinks to as it goes in.
 const INTAKE_SCALE := 0.15
 ## What the tracker calls the port while a block is clamped.
-const TRACK_LABEL := "SCRAP INTAKE"
+const TRACK_LABEL := "CARGO BAY"
 
 var _tracking: NodeTrackingTarget
 ## Blocks on their way in.
@@ -44,21 +48,43 @@ static func accepting(tree: SceneTree, f: Freight) -> ScrapIntake:
 	var intake := find(tree)
 	return intake if intake and intake.fits(f) else null
 
-## Whether `f` is a scrap block within INTAKE_RANGE of a port that is open.
+## Whether `f` is a scrap block within INTAKE_RANGE of the catch point, at a station that
+## is running.
 func fits(f: Freight) -> bool:
 	if not f is ScrapBlock or not is_open():
 		return false
 	return f.global_position.distance_to(intake_point()) <= INTAKE_RANGE
 
-## Where blocks go in, world space: the face of the pad a docked ship sits on.
+## Where blocks are caught, world space: above the hatch (CATCH_OFFSET).
 func intake_point() -> Vector2:
-	var port := get_parent() as SpacePort
-	return port.get_dock_position() if port else global_position
+	return to_global(CATCH_OFFSET)
 
-## Whether anyone is there to take delivery: the port this hangs off is open.
+## Where a block goes down, world space: the hatch itself.
+func hatch_point() -> Vector2:
+	return global_position
+
+## Whether anyone is there to take delivery: SR-7's port is open.
 func is_open() -> bool:
-	var port := get_parent() as SpacePort
+	var port := _port()
 	return port == null or port.is_open()
+
+## The port of the station this sits on, or null.
+func _port() -> SpacePort:
+	var station := get_parent()
+	if station == null:
+		return null
+	for node in get_tree().get_nodes_in_group("space_ports"):
+		if node is SpacePort and station.is_ancestor_of(node):
+			return node
+	return null
+
+## A loose block pushed or drifting into the bay goes in as if let go of there. One still
+## on the nose waits for the release (CarryingState).
+func _physics_process(_dt: float) -> void:
+	for node in get_tree().get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.is_loose() and not block in _taking and fits(block):
+			seat(block)
 
 ## Take `f`, which has just been let go of within `fits`: the Stores are the player's now
 ## (and in the save), and the block is drawn in and freed.
@@ -86,7 +112,7 @@ func seat(f: Freight) -> void:
 		if not is_instance_valid(block):
 			return
 		var e := t * t * t
-		block.global_position = from.lerp(intake_point(), e)
+		block.global_position = from.lerp(hatch_point(), e)
 		block.scale = size.lerp(size * INTAKE_SCALE, e)
 		block.modulate = Color.WHITE.lerp(Color(Colors.PRIMARY, 0.5), e)
 	var tween := create_tween()
@@ -95,7 +121,7 @@ func seat(f: Freight) -> void:
 
 func _swallowed(block: Node2D, value: int) -> void:
 	_taking.erase(block)
-	Mount.clunk(self, to_local(intake_point()))
+	Mount.clunk(self, Vector2.ZERO)
 	if is_instance_valid(block):
 		block.queue_free()
 	EventBus.scrap_delivered.emit(value)

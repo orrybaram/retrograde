@@ -7,6 +7,10 @@ class_name GameState
 ## Emits stores_changed. There are no upgrades to track: the ship's limits are fixed until
 ## a found Component is fitted.
 
+## The prologue's cell drain (cell_drain_rate): a full cell lasts Cell.LENGTH / this in
+## flight, about seven minutes, and the reserve under two.
+const PROLOGUE_CELL_DRAIN := 3.0
+
 signal stores_changed
 
 var stores: int = 0 :
@@ -71,7 +75,7 @@ func _on_day_started(day: int) -> void:
 	cell.refill(cell.rest_ratio())
 	progress.advance_to_day(day)
 
-## A block went in at SR-7's port: in the prologue it counts toward the day's tally
+## A block went in at SR-7's cargo bay: in the prologue it counts toward the day's tally
 ## (Progress.record_delivery), read out at roll call (RollCall).
 func progress_delivery(value: int) -> void:
 	progress.record_delivery(value)
@@ -159,6 +163,13 @@ func station_whole() -> bool:
 func mark_station_whole() -> void:
 	for id in station_pieces():
 		progress.mark(Progress.SEATED_SECTIONS, id)
+
+## How fast free flight runs the Aux cell down, as a multiple of real time. The
+## prologue's shifts are short (PROLOGUE_CELL_DRAIN): a few runs out to the ring and the day
+## is done, so the three days lead to the storm without an hour of scrapping first.
+func cell_drain_rate() -> float:
+	return PROLOGUE_CELL_DRAIN if progress.in_prologue() else 1.0
+
 
 ## SR-7 as the prologue has it: every piece home and the core running, written straight
 ## into the ledger. Nothing cold-starts it, so nothing wakes UNIT-7 (CoreHousing.cold_start

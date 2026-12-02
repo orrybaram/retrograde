@@ -10,11 +10,7 @@ assert not get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 asleep"
 # Dalla's escort lines (crew_ships.play) would join the log: she has led the pilot out already
 eval get_tree().root.get_node("RobotRadio").mark_seen("crew_escort_dalla")
 eval pt.crew("DALLA").set("_escort_pending", false)
-press action
-wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press up
-press enter
-wait_until pt.visible_ui().is_empty() 2
+# The first berth of a day woken on offers no menu: thrust undocks (LandedState._quiet_berth)
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 

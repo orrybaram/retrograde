@@ -1,5 +1,5 @@
 # Isolated harvest loop: boot -> depart -> park next to scrap -> timed hits -> a felled ScrapBlock
-# -> a block let go at SR-7's port for Stores.
+# -> a block let go at SR-7's cargo bay for Stores.
 # Skips all flying so harvest feel can be iterated on quickly.
 # Run: tools/play.sh playtests/harvest.play             (burst frames land in .playtest/harvest_*.png)
 #      tools/play.sh --headless playtests/harvest.play  (logic only)
@@ -91,7 +91,7 @@ assert pt.state_name() == "HarvestingState" "a short burst of thrust keeps focus
 hold reverse_thrust 1.5
 wait_until pt.state_name() == "FlyingState" 5
 
-# --- E: a block let go at SR-7's port goes in for Stores ---
+# --- E: a block let go at SR-7's cargo bay goes in for Stores ---
 assert gs.stores == 0 "fresh game: no Stores"
 eval pt.stage_at_intake(120)
 frames 3

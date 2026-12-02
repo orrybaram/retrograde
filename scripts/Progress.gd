@@ -101,7 +101,7 @@ const KINDS: Array[String] = [
 enum Stage { DAY_1, DAY_2, DAY_3, POST_STORM }
 ## The Store key the stage is kept under ([progress] prologue_stage in the save file).
 const STAGE := "prologue_stage"
-## What the pilot delivered at SR-7's port on each prologue day, for roll call's tally
+## What the pilot delivered at SR-7's cargo bay on each prologue day, for roll call's tally
 ## (RollCall). Not a fact either: it counts up (record_delivery). Kept in the Store under
 ## TALLY as one "STAGE:stores:blocks" entry per day delivered on ([progress] prologue_tally).
 const TALLY := "prologue_tally"
@@ -181,7 +181,7 @@ func advance_to_day(day: int) -> bool:
 	return true
 
 
-## A ScrapBlock worth `value` went in at SR-7's port (EventBus.scrap_delivered): in the
+## A ScrapBlock worth `value` went in at SR-7's cargo bay (EventBus.scrap_delivered): in the
 ## prologue it counts toward today's tally, written through. After it, nothing is counted.
 func record_delivery(value: int) -> void:
 	if not in_prologue():

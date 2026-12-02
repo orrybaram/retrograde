@@ -490,3 +490,23 @@ func test_crew_echo_green_on_the_scope() -> void:
 	var s := _ship(_route())
 	assert_that(CrewShipMinimapTarget.new(s).echo_color()).is_equal(Colors.FRIENDLY)
 	assert_that(DebrisMinimapTarget.new(null).echo_color()).is_equal(Colors.PRIMARY)
+
+
+func test_a_ship_whose_field_is_empty_cuts_a_piece_further_out() -> void:
+	# Nothing within its snap radius of the field, one piece within twice it
+	var far := _scrap_at(Vector2(4000, 0))
+	await get_tree().process_frame
+	var s := _worker("BEX", Vector2(2000, 0))
+	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING, 90.0)).is_true()
+	assert_object(s.target_scrap()).is_same(far)
+	far.queue_free()
+
+
+func test_a_ship_with_no_scrap_anywhere_near_never_cuts_empty_space() -> void:
+	var s := _worker("BEX", Vector2(2000, 0))
+	var cut := [false]
+	var watch := func() -> void:
+		if s.phase == CrewShip.Phase.CUTTING:
+			cut[0] = true
+	assert_bool(_run(s, func() -> bool: return s.runs_done >= 1, 120.0, watch)).is_true()
+	assert_bool(cut[0]).override_failure_message("cut a bare point").is_false()

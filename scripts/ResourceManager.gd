@@ -2,7 +2,7 @@ extends Node
 class_name ResourceManager
 
 ## Floating "+N ST" text over the ship: the Stores a scrap block was worth as it went in at
-## SR-7's port (EventBus.scrap_delivered). Lines still on screen push new ones upward so
+## SR-7's cargo bay (EventBus.scrap_delivered). Lines still on screen push new ones upward so
 ## they never overlap.
 
 var _gain_indicator_scene: PackedScene = preload("res://entities/resources/ResourceGainIndicator.tscn")

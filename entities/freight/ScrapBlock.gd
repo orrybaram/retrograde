@@ -2,7 +2,7 @@ extends Freight
 class_name ScrapBlock
 
 ## What the timed cuts fell a piece of scrap into: one block of salvage, too big for any
-## hold, clamped and towed home like any Freight and let go at SR-7's port. Its `value`
+## hold, clamped and towed home like any Freight and let go at SR-7's cargo bay. Its `value`
 ## (Stores) is what the cuts earned. Each cut still rolls the gems it would once have
 ## knocked loose (ScrapNode.drops_for_hit) and adds what they are worth (GemData), so the
 ## economy holds and clean cuts make a richer block. A trophy fells a bigger, heavier one.

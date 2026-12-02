@@ -1407,13 +1407,12 @@ func intake() -> ScrapIntake:
 	return ScrapIntake.find(get_tree())
 
 ## Put the ship, carrying a fresh ScrapBlock worth `value`, where the block's centre sits
-## `gap` px straight out from the pad's face (the intake's point), the ship behind it
-## pointing in, moving with the station. Returns the block.
+## `gap` px straight up off the cargo bay's catch point (the intake's point), the ship above
+## it pointing down into the bay, moving with the station. Returns the block.
 func stage_at_intake(value: int, gap := 30.0) -> ScrapBlock:
-	var port := intake().get_parent() as Node2D
-	var out := (intake().intake_point() - port.global_position).normalized()
+	var out := (intake().intake_point() - intake().hatch_point()).normalized()
 	var block := spawn_block(value, Vector2(200, 0))
-	_stage_load(block, Transform2D((-out).angle(), intake().intake_point() + out * gap), _station_body(port))
+	_stage_load(block, Transform2D((-out).angle(), intake().intake_point() + out * gap), _station_body(intake()))
 	return block
 
 func _station_body(node: Node) -> RigidBody2D:

@@ -60,7 +60,7 @@ const SHIP_LINE_TIMEOUT := 10.0
 ## until the pilot does what it asks: in range -> felled -> clamped -> delivered.
 const SHIP_SCRAP := "SCRAP IN RANGE. HOLD {key:action} TO LOCK BEAM. RELEASE IN THE BAND."
 const SHIP_BLOCK := "BLOCK FREE. HOLD {key:action} AT ITS LUG TO CLAMP."
-const SHIP_TOW := "TOW IT TO SR-7'S PORT AND RELEASE."
+const SHIP_TOW := "TOW IT TO SR-7'S CARGO BAY AND RELEASE."
 ## The same lesson's show-once key: done once the first block goes in.
 const SHIP_SCRAP_LESSON := &"ship_scrap_lesson"
 ## The prologue's other day-1 warnings UNIT-7 would give: fuel and the Aux cell.
@@ -544,7 +544,7 @@ func _lesson_text() -> String:
 			return SHIP_TOW
 	return ""
 
-## A block went in at SR-7's port: the lesson is learned, for good.
+## A block went in at SR-7's cargo bay: the lesson is learned, for good.
 func check_scrap_delivered() -> void:
 	if _lesson == Lesson.IDLE or _lesson == Lesson.DONE:
 		return

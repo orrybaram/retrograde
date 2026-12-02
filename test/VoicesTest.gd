@@ -211,7 +211,7 @@ func test_the_prologue_teaches_scrap_through_ship_prompts() -> void:
 	assert_str(radio.prompt_text()).contains("BLOCK FREE")
 	# Clamped: tow it. Let go short of the port: clamp it again
 	radio.check_lesson(true, true, 0.1)
-	assert_str(radio.prompt_text()).contains("SR-7'S PORT")
+	assert_str(radio.prompt_text()).contains("SR-7'S CARGO BAY")
 	radio.check_lesson(false, true, RADIO_SCRIPT.LESSON_GRACE)
 	assert_str(radio.prompt_text()).contains("BLOCK FREE")
 	radio.check_lesson(true, true, 0.1)
@@ -234,7 +234,7 @@ func test_the_lesson_prompt_comes_back_after_a_warning() -> void:
 	radio.tick_prompt(RADIO_SCRIPT.SHIP_WARNING_TIME + 0.1)
 	assert_str(radio.prompt_text()).is_equal("")
 	radio.check_lesson(true, true, 0.1)
-	assert_str(radio.prompt_text()).contains("SR-7'S PORT")
+	assert_str(radio.prompt_text()).contains("SR-7'S CARGO BAY")
 	# The same at the clamp step, after a cell warning
 	radio.check_lesson(false, true, RADIO_SCRIPT.LESSON_GRACE)
 	radio.check_cell(Cell.Level.LOW)

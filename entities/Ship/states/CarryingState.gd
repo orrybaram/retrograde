@@ -6,7 +6,7 @@ class_name CarryingState
 ## that `action` means one thing here: hold it to let go, anywhere - a deliberate hold, so
 ## a tap never drops the load. Let go within tolerance of its Mount, a Section is pulled
 ## home (Mount.seat), a Component into SR-7's Cradle (Cradle.seat), a ScrapBlock into SR-7's
-## port for Stores (ScrapIntake.seat), and the prompt reads RELEASE there before the hold
+## cargo bay for Stores (ScrapIntake.seat), and the prompt reads RELEASE there before the hold
 ## starts. A carrying ship cannot Sweep, dock, harvest or touch down.
 ## The ship is here exactly while it holds Freight: the only way in is Ship.carry, which
 ## stages the piece for enter() to clamp, and leaving lets go of whatever is still on the
@@ -74,7 +74,7 @@ func _update_action() -> void:
 	EventBus.action_message_changed.emit(action_label(_release_held / RELEASE_HOLD, home != null))
 
 ## Where `f` would be pulled home if let go of right now - a Section's Mount, a
-## Component's Cradle, a ScrapBlock's intake at SR-7's port - or null.
+## Component's Cradle, a ScrapBlock's intake in SR-7's cargo bay - or null.
 static func home_for(tree: SceneTree, f: Freight) -> Node2D:
 	var mount := Mount.accepting(tree, f)
 	if mount:

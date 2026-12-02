@@ -23,11 +23,7 @@ screenshot rollcall_00_morning
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 20
 
 # --- A block delivered on day 1 ---
-press action
-wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press up
-press enter
-wait_until pt.visible_ui().is_empty() 2
+# The first berth of a day woken on offers no menu: thrust undocks (LandedState._quiet_berth)
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 eval pt.stage_at_intake(14)

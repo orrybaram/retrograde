@@ -86,7 +86,7 @@ Expressions are Godot `Expression`s with `ship`, `main`, `gs` (GameState), `bus`
 ## Harvest iteration
 `tools/play.sh playtests/harvest.play` skips all flying: boot → depart → `stage_harvest`, then timed hits
 (three PERFECT hits felling a node into a ScrapBlock, early release + re-hold on a trophy, OVERLOAD) and a block let
-go at SR-7's port for Stores (`ScrapIntake`; the prompt reads RELEASE in range).
+go at SR-7's cargo bay for Stores (`ScrapIntake`, the hatch between the claw's turntable and the right mast; a loose block pushed in goes in too; the prompt reads RELEASE in range).
 Scrap takes 3 hits (trophy 5); each hit is a release and re-arms a fresh zone, and `pt.staged.hits_left` counts down.
 The ship stays in `HarvestingState` (zoomed, velocity-locked) between hits; it returns to `FlyingState` ~0.8s after
 the break or once it leaves harvest range (flight input releases the lock but keeps focus).

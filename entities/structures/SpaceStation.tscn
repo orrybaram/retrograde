@@ -1429,7 +1429,8 @@ scale = Vector2(0.6, 0.6)
 needs_core = true
 dock_offset = Vector2(0, -10)
 
-[node name="ScrapIntake" type="Node2D" parent="DockArm/Slide/SpacePort"]
+[node name="ScrapIntake" type="Node2D" parent="."]
+position = Vector2(105, -422)
 script = ExtResource("18_intake")
 
 [node name="BerthDecoration" type="Node2D" parent="."]
