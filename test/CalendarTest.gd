@@ -285,6 +285,16 @@ func test_sr7_starts_day_one_to_the_left_of_rook() -> void:
 	assert_float(absf(off.y)).is_less(1.0)
 
 
+## SR-7 keeps its place by Rook whatever the day.
+func test_sr7_stays_by_rook_every_day() -> void:
+	var first := await _layout_on(1)
+	var off: Vector2 = first["Sun/Veld/Rook/SpaceStation"] - first["Sun/Veld/Rook"]
+	for day in [2, 3, 7, 40]:
+		var layout := await _layout_on(day)
+		var now: Vector2 = layout["Sun/Veld/Rook/SpaceStation"] - layout["Sun/Veld/Rook"]
+		assert_vector(now).is_equal_approx(off, Vector2.ONE)
+
+
 ## Every orbiting body in a freshly loaded HomeSystem, by path, on `day`.
 func _layout_on(day: int) -> Dictionary:
 	Calendar.restore(day)

@@ -66,6 +66,10 @@ const SEARCH_WAYPOINT_LABEL := "???"
 ## How close the ship has to come to a located thing for its waypoint to count as reached.
 const LOCATED_ARRIVAL := 200.0
 
+## How long SR-7's outline is on the chart, px.
+const HOME_OUTLINE_PX := 34.0
+var _home_chart: SpaceStationMinimapTarget
+
 ## The order the pieces of a Charted region arrive in, outwards from the planet.
 enum Reveal { PLANET, ORBIT, MOON, STATION, GATE }
 ## How long a whole region takes to arrive: the last piece's head start plus its own ramp.
@@ -943,20 +947,47 @@ func _draw_stations(c: Control, rect: Rect2) -> void:
 		if reveal <= 0.0:
 			continue
 
-		# Hollow diamond, so stations never read as a planet
 		var r := 4.5
-		var diamond := PackedVector2Array([
-			pos + Vector2(0.0, -r), pos + Vector2(r, 0.0),
-			pos + Vector2(0.0, r), pos + Vector2(-r, 0.0),
-			pos + Vector2(0.0, -r)
-		])
-		c.draw_polygon(diamond.slice(0, 4), PackedColorArray([Color(Colors.SPACE_BG, 0.9 * reveal)]))
-		c.draw_polyline(diamond, Color(space_station_color, space_station_color.a * reveal), 1.2, true)
-		c.draw_line(pos + Vector2(-r - 3.0, 0.0), pos + Vector2(r + 3.0, 0.0), Color(space_station_color, 0.4 * reveal), 1.0)
+		if station == _home_station():
+			_draw_home_outline(c, station, pos)
+			r = HOME_OUTLINE_PX * 0.25
+		else:
+			# Hollow diamond, so stations never read as a planet
+			var diamond := PackedVector2Array([
+				pos + Vector2(0.0, -r), pos + Vector2(r, 0.0),
+				pos + Vector2(0.0, r), pos + Vector2(-r, 0.0),
+				pos + Vector2(0.0, -r)
+			])
+			c.draw_polygon(diamond.slice(0, 4), PackedColorArray([Color(Colors.SPACE_BG, 0.9 * reveal)]))
+			c.draw_polyline(diamond, Color(space_station_color, space_station_color.a * reveal), 1.2, true)
+			c.draw_line(pos + Vector2(-r - 3.0, 0.0), pos + Vector2(r + 3.0, 0.0), Color(space_station_color, 0.4 * reveal), 1.0)
 
 		# Only label it once it has pulled clear of its planet's own label
 		if station.orbital_distance * scale_factor > 16.0:
 			_draw_body_label(c, pos, r + 2.0, "STATION", Color(space_station_color, 0.6 * reveal))
+
+## SR-7 as its own outline at one size whatever the zoom (HOME_OUTLINE_PX long), centred on
+## `pos`, with a red dot on each part it is missing (SpaceStationMinimapTarget).
+func _draw_home_outline(c: Control, station: SpaceStation, pos: Vector2) -> void:
+	if _home_chart == null or _home_chart.station != station:
+		_home_chart = SpaceStationMinimapTarget.new(station)
+	var contours := _home_chart.chart_outline()
+	var box := Rect2()
+	for i in contours.size():
+		for p in contours[i]:
+			box = box.expand(p) if box.has_area() or box.position != Vector2.ZERO else Rect2(p, Vector2.ZERO)
+	if box.size.x <= 0.0:
+		return
+	var px := HOME_OUTLINE_PX / maxf(box.size.x, box.size.y)
+	var mid := box.get_center()
+	for contour in contours:
+		var points := PackedVector2Array()
+		for p in contour:
+			points.append(pos + (p - mid) * px)
+		points.append(points[0])
+		c.draw_polyline(points, space_station_color, 1.0, true)
+	for p in _home_chart.broken_points():
+		c.draw_rect(Rect2(pos + (p - mid) * px - Vector2.ONE, Vector2.ONE * 2.0), Colors.DANGER)
 
 ## Powered Gates, and the Titan's links between every pair of them. The network is the
 ## thing the player is putting back together, so it is drawn as it grows.
