@@ -489,6 +489,14 @@ func fell(world: Node, ship: Ship = null) -> ScrapBlock:
 		block.part_from(body, 1.0)
 	return block
 
+## A crew ship's cut has felled this piece (CrewShip's towing run): its block into `world`,
+## and the piece spent, as the pilot's last cut leaves it.
+func fell_by_crew(world: Node) -> ScrapBlock:
+	var block := fell(world)
+	amount = 0
+	_state_machine.change_state("ScrapDepletedState")
+	return block
+
 func _pop_and_deplete() -> void:
 	var visual = _find_visual_node()
 	if visual:

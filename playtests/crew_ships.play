@@ -50,7 +50,8 @@ eval pt.warp_to(pt.crew("DALLA").global_position + (pt.crew("DALLA").neighbour_s
 eval ship.set("rotation", (pt.crew("DALLA").global_position - ship.global_position).angle())
 wait 2.5
 screenshot crew_03_dalla_cutting
-wait_until pt.crew("DALLA").phase == 4 40
+wait_until pt.crew("DALLA").phase == 8 40
+assert pt.crew("DALLA").towed_block() != null "her cut fells the piece into a block on her nose"
 assert pt.crew("DALLA").neighbour_scrap() != null "her beam left the pilot's piece alone"
 
 # --- The rest of the crew on their own loops: pull the camera back over SR-7 ---

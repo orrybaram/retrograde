@@ -100,6 +100,6 @@ hold action 1.0
 wait_until gs.stores == 120 2
 assert pt.state_name() == "FlyingState" "let go"
 burst harvest_e_intake 6 0.08
-wait_until pt.popup_stores() == 120 2
+wait_until pt.popup_stores() == 120 5
 assert pt.blocks().size() == 1 "the block from A is still out there; the delivered one is gone"
 state

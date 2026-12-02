@@ -19,7 +19,7 @@ wait_until pt.state_name() == "FlyingState" 3
 eval pt.stage_at_intake(22)
 frames 3
 hold action 1.0
-wait 1.5
+wait 3.2
 assert gs.progress.delivered(1) == 22 "the block counts toward day 2"
 assert gs.stores >= 22 "Stores credited"
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 15

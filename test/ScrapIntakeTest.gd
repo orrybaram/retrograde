@@ -184,3 +184,63 @@ func test_a_delivery_after_an_old_save_drops_the_hold_so_it_pays_once() -> void:
 	assert_bool(after.has_section_key("wreck", "gems")).is_false()
 	Save.load_into(_gs, _ship)
 	assert_int(_gs.stores).is_equal(paid + 7)
+
+
+func test_a_crew_block_goes_down_the_beam_and_pays_nothing() -> void:
+	_gs.stores = 15
+	var block := ScrapBlock.make(30, false)
+	_world.add_child(block)
+	block.global_position = _intake.intake_point()
+	_intake.take_crew(block)
+	assert_bool(_intake.is_taking()).is_true()
+	await await_millis(int(ScrapIntake.INTAKE_TIME * 1000.0) + 150)
+	assert_bool(is_instance_valid(block)).override_failure_message("drawn in and freed").is_false()
+	assert_int(_gs.stores).is_equal(15)
+	assert_array(_delivered).override_failure_message("nobody hears of it").is_empty()
+
+
+func test_the_hatch_opens_only_with_a_block_near() -> void:
+	assert_bool(_intake.wants_open()).is_false()
+	var block := _carry_block_at(10, Vector2(0, -(ScrapIntake.OPEN_RANGE - 60.0)))
+	assert_bool(_intake.wants_open()).is_true()
+	block.global_position = _intake.intake_point() + Vector2(0, -(ScrapIntake.OPEN_RANGE + 400.0))
+	assert_bool(_intake.wants_open()).is_false()
+	# Shut while the station is dead, block or no block
+	block.global_position = _intake.intake_point()
+	_gs.progress = _gs.progress.fresh()
+	assert_bool(_intake.wants_open()).is_false()
+
+
+func test_a_towing_crew_ship_fells_its_piece_and_brings_the_block_to_the_bay() -> void:
+	var station := _station
+	var piece := load("res://entities/resources/Scrap1.tscn").instantiate() as ScrapNode
+	_world.add_child(piece)
+	piece.global_position = station.to_global(Vector2(1600, -300))
+	await get_tree().process_frame
+	var r := CrewRoute.make("DALLA", Vector2(300, 123), PI / 2.0, Vector2(1600, -300))
+	r.via = PackedVector2Array()
+	r.snap_radius = 400.0
+	r.cut_time = 1.0
+	r.dock_time = 3.0
+	r.start_delay = 0.0
+	r.runs = 1
+	r.tows = true
+	var crew := CrewShip.make(r, station.to_global(r.berth), station.global_rotation + r.berth_facing, station.global_transform)
+	_world.add_child(crew)
+	crew.set_process(false)
+	var seen_tow := [false]
+	var t := 0.0
+	while t < 120.0 and crew.runs_done < 1:
+		crew.advance(1.0 / 30.0)
+		if crew.towed_block():
+			seen_tow[0] = true
+			# On the nose and out of the pilot's reach
+			assert_bool(crew.towed_block().is_in_group("freight")).is_false()
+		t += 1.0 / 30.0
+		if crew.phase == CrewShip.Phase.INBOUND and seen_tow[0]:
+			break
+	assert_bool(seen_tow[0]).override_failure_message("felled into a block and towed").is_true()
+	assert_bool(piece.harvest_spent()).override_failure_message("the piece is spent").is_true()
+	assert_bool(_intake.is_taking()).override_failure_message("the beam has it").is_true()
+	assert_int(_gs.stores).is_equal(0)
+	crew.free()

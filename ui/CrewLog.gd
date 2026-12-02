@@ -290,9 +290,14 @@ func _process(delta: float) -> void:
 	if _hold_left <= 0.0:
 		RobotRadio.crew_advance()
 
-## UNIT-7 is on air (its panel wins the corner) or a menu is up: hide and wait.
+## UNIT-7 is on air (its panel wins the corner), a menu is up, or the ship's manual
+## diagnostic is running (one thing at a time): hide and wait.
 func _is_held() -> bool:
-	return RobotRadio.is_active() or _is_blocked()
+	return RobotRadio.is_active() or _is_blocked() or _diagnosing()
+
+func _diagnosing() -> bool:
+	var log := get_tree().get_first_node_in_group(&"boot_log")
+	return log != null and log.call("is_running")
 
 ## A menu (dock, store, map, pause, game over) is up: step aside, as RadioPanel does.
 func _is_blocked() -> bool:

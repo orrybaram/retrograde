@@ -10,7 +10,14 @@ class_name ScrapIntake
 ## GameState.stores at once, and the block is drawn down into the hatch over INTAKE_TIME,
 ## shrinking as it goes, and swallowed with a clunk. EventBus.scrap_delivered fires as it
 ## disappears (the "+N ST" over the ship and the HUD's Stores count rolling up hang off
-## that). This is the third place CarryingState lets go into, after a Section's Mount and
+## that).
+##
+## The hatch is shut until a block comes near (OPEN_RANGE of the catch point: on the
+## pilot's nose, loose, or towed by a crew ship, group CREW_TOW): then its two leaves slide
+## apart and a tractor beam stands up out of it, its bands running down into the bay. A
+## block taken rides the beam down slowly (INTAKE_TIME), turning level, and fades as it
+## passes the deck. A crew ship's block (take_crew) goes the same way but pays the pilot
+## nothing. This is the third place CarryingState lets go into, after a Section's Mount and
 ## the Cradle: the same contract - `accepting`, `fits`, `seat`, `tracking_target` - and the
 ## prompt reads RELEASE in range before the hold starts. Only SR-7 takes scrap.
 
@@ -23,19 +30,35 @@ const CATCH_OFFSET := Vector2(0.0, -80.0)
 ## The tracker goes quiet this close to the ship (px): a block in INTAKE_RANGE rides its
 ## length ahead of the ship, and the label would sit on the RELEASE prompt.
 const TRACK_ARRIVAL := INTAKE_RANGE + 80.0
-## How long the port takes to draw a released block in.
-const INTAKE_TIME := 0.45
-## What the block shrinks to as it goes in.
-const INTAKE_SCALE := 0.15
+## How long the beam takes to draw a released block down into the bay: a slow pull, not a
+## snap.
+const INTAKE_TIME := 2.4
+## What the block shrinks to as it goes below the deck.
+const INTAKE_SCALE := 0.6
+## A block this close to the catch point opens the hatch (px).
+const OPEN_RANGE := 420.0
+## Seconds for the hatch leaves to slide fully open, or shut.
+const HATCH_TIME := 0.7
+## Half the hatch's width (the bay, DorsalClaw.bay_left..bay_right) and its leaves' depth.
+const HATCH_HALF := 61.0
+const LEAF_DEPTH := 8.0
+## How tall the beam stands above the hatch.
+const BEAM_HEIGHT := 190.0
+## The group a crew ship's towed block is in while it is on the crew ship's nose.
+const CREW_TOW := &"crew_tow"
 ## What the tracker calls the port while a block is clamped.
 const TRACK_LABEL := "CARGO BAY"
 
 var _tracking: NodeTrackingTarget
 ## Blocks on their way in.
 var _taking: Array[Node2D] = []
+## How far open the hatch is (0 shut, 1 open).
+var hatch := 0.0
+var _clock := 0.0
 
 func _ready() -> void:
 	add_to_group("scrap_intakes")
+	z_index = 2  # over the claw's pad and the deck
 
 ## SR-7's intake in `tree`, or null.
 static func find(tree: SceneTree) -> ScrapIntake:
@@ -86,45 +109,86 @@ func _physics_process(_dt: float) -> void:
 		if block and block.is_loose() and not block in _taking and fits(block):
 			seat(block)
 
+func _process(delta: float) -> void:
+	_clock += delta
+	var want := 1.0 if wants_open() else 0.0
+	var was := hatch
+	hatch = move_toward(hatch, want, delta / HATCH_TIME)
+	if hatch != was or hatch > 0.0:
+		queue_redraw()
+
+## Whether the hatch should stand open: the station running and a block on its way in, or
+## one near (a clamped or loose ScrapBlock, or a crew ship's tow).
+func wants_open() -> bool:
+	if not _taking.is_empty():
+		return true
+	if not is_open():
+		return false
+	var at := intake_point()
+	for group in [&"freight", CREW_TOW]:
+		for node in get_tree().get_nodes_in_group(group):
+			if node is ScrapBlock and (node as Node2D).global_position.distance_to(at) <= OPEN_RANGE:
+				return true
+	return false
+
+func is_hatch_open() -> bool:
+	return hatch >= 1.0
+
 ## Take `f`, which has just been let go of within `fits`: the Stores are the player's now
-## (and in the save), and the block is drawn in and freed.
+## (and in the save), and the block rides the beam down and is freed.
 func seat(f: Freight) -> void:
 	var block := f as ScrapBlock
 	if block == null or block in _taking:
 		return
-	var value := block.value
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
-		gs.stores += value
+		gs.stores += block.value
+	_take(block, true)
+	if gs:
+		Save.save_delivery(gs.stores, get_tree())
+	NavSystem.clear()
+
+## Take a crew ship's block (CrewShip's tow): down the beam like any other, but the
+## pilot is paid nothing and nothing hears of it.
+func take_crew(block: ScrapBlock) -> void:
+	if block == null or block in _taking:
+		return
+	_take(block, false)
+
+func _take(block: ScrapBlock, paid: bool) -> void:
+	var value := block.value
 	# From here it is the station's: no saves, marks or Sweep answers, no physics
 	block.handled = false
 	block.remove_from_group("freight")
 	block.remove_from_group("sonar_listeners")
+	block.remove_from_group(CREW_TOW)
 	block.process_mode = Node.PROCESS_MODE_DISABLED
-	if gs:
-		Save.save_delivery(gs.stores, get_tree())
-	NavSystem.clear()
 	_taking.append(block)
 	var from := block.global_position
+	var turn := block.global_rotation
+	var level := global_rotation
 	var size := block.scale
-	# Chases the pad, which rides the station's orbit
+	# The beam's pull: easing off the catch, steady down the shaft, settling into the hatch
 	var draw_in := func(t: float) -> void:
 		if not is_instance_valid(block):
 			return
-		var e := t * t * t
+		var e := t * t * (3.0 - 2.0 * t)
 		block.global_position = from.lerp(hatch_point(), e)
-		block.scale = size.lerp(size * INTAKE_SCALE, e)
-		block.modulate = Color.WHITE.lerp(Color(Colors.PRIMARY, 0.5), e)
+		block.global_rotation = lerp_angle(turn, level, minf(t * 1.6, 1.0))
+		var below := clampf((t - 0.75) / 0.25, 0.0, 1.0)
+		block.scale = size.lerp(size * INTAKE_SCALE, below)
+		block.modulate = Color(1, 1, 1, 1.0 - below).lerp(Color(Colors.PRIMARY, 1.0 - below), t * 0.5)
 	var tween := create_tween()
 	tween.tween_method(draw_in, 0.0, 1.0, INTAKE_TIME)
-	tween.tween_callback(_swallowed.bind(block, value))
+	tween.tween_callback(_swallowed.bind(block, value, paid))
 
-func _swallowed(block: Node2D, value: int) -> void:
+func _swallowed(block: Node2D, value: int, paid := true) -> void:
 	_taking.erase(block)
 	Mount.clunk(self, Vector2.ZERO)
 	if is_instance_valid(block):
 		block.queue_free()
-	EventBus.scrap_delivered.emit(value)
+	if paid:
+		EventBus.scrap_delivered.emit(value)
 
 ## Stores are already paid for a block on its way in: if the station goes before the slide
 ## ends, the block goes with it rather than staying frozen and half drawn in.
@@ -143,3 +207,48 @@ func tracking_target() -> NodeTrackingTarget:
 	if _tracking == null:
 		_tracking = NodeTrackingTarget.new(self, TRACK_LABEL, TRACK_ARRIVAL)
 	return _tracking
+
+# --- Drawing -------------------------------------------------------------------------------
+
+## The hatch leaves, sliding apart from the middle as `hatch` opens, and the beam standing
+## up out of the gap, its bands running down into the bay. In the station's frame, from the
+## hatch's middle at the deck line.
+func _draw() -> void:
+	var open := hatch * hatch * (3.0 - 2.0 * hatch)
+	if open > 0.0:
+		_draw_beam(open)
+	var leaf := HATCH_HALF * (1.0 - open)
+	if leaf <= 0.5:
+		return
+	for side in [-1.0, 1.0]:
+		var outer: float = side * HATCH_HALF
+		var inner: float = outer - side * leaf
+		var r := Rect2(minf(outer, inner), 0.0, absf(outer - inner), LEAF_DEPTH)
+		draw_rect(r, Colors.HULL_MID)
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), Colors.HULL_LIGHT)
+		# Hazard ticks on the leading edge
+		var edge: float = inner - side * minf(10.0, leaf)
+		var ticks := Rect2(minf(edge, inner), 2.0, absf(inner - edge), LEAF_DEPTH - 2.0)
+		draw_rect(ticks, Colors.PRIMARY * Color(1, 1, 1, 0.55))
+		for i in 3:
+			var x := ticks.position.x + ticks.size.x * (i + 0.5) / 3.0
+			draw_line(Vector2(x - 1.5, 2.0), Vector2(x + 1.5, LEAF_DEPTH), Colors.HULL_DARK, 1.0)
+
+func _draw_beam(open: float) -> void:
+	var glow := Colors.PRIMARY
+	var pulling := 1.0 if not _taking.is_empty() else 0.6
+	var half := HATCH_HALF * open
+	var base := glow * Color(1, 1, 1, 0.16 * open * pulling)
+	var gone := glow * Color(1, 1, 1, 0.0)
+	draw_polygon(PackedVector2Array([
+		Vector2(-half, 0.0), Vector2(half, 0.0),
+		Vector2(half + 14.0, -BEAM_HEIGHT), Vector2(-half - 14.0, -BEAM_HEIGHT),
+	]), PackedColorArray([base, base, gone, gone]))
+	# Bands of light running down the shaft: the pull
+	var bands := 5
+	for i in bands:
+		var f := fposmod(float(i) / bands + _clock * 0.45, 1.0)
+		var y := -BEAM_HEIGHT * (1.0 - f)
+		var w := lerpf(half, half + 14.0, 1.0 - f)
+		var a := 0.22 * open * pulling * (1.0 - f) * f * 4.0
+		draw_line(Vector2(-w, y), Vector2(w, y), glow * Color(1, 1, 1, a), 2.0)

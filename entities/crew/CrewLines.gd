@@ -6,11 +6,14 @@ class_name CrewLines
 ## and RollCall put them on the crew channel (RobotRadio.crew). Lines are keyed by prologue
 ## Stage (Progress.Stage). Author a day's talk here.
 ##
-## The voice: blue-collar, terse, warm, a little ribbing. The crew call the pilot "new hand";
-## the pilot's own line at roll call goes under PILOT.
+## The voice: blue-collar, terse, warm, a little ribbing - long-haul cab talk. Nobody calls
+## the pilot by a name; each regular has their own handles for the new one. The Foreman:
+## rookie, kid. Dalla: greenhorn, sprout. Bex: fresh paint, greenhorn. Ollo: tenderfoot.
+## (Never "noob" and the like.) "New hand" is the pilot's label (PILOT): the callsign, the
+## tally, and their own line at roll call.
 ##
-## Day 1's morning sends the pilot after Dalla; her escort lines (CrewDays: "On me, new
-## hand.") take it from there once the pilot undocks, so the morning only gets them ready.
+## Day 1's morning sends the pilot after Dalla; her escort lines (CrewDays: "On me,
+## greenhorn.") take it from there once the pilot undocks, so the morning only gets them ready.
 ## Day 3's morning sends the pilot to Sweep's odd return (the big derelict past Rook,
 ## OddReturn): the shower builds over the channel on the way out (SHOWER_BUILDUP), turns
 ## deadly while the pilot is inside (STORM), and the channel dies when the robot wakes.
@@ -25,7 +28,7 @@ const CHECK_IN_ORDER: Array[String] = ["DALLA", "BEX", "OLLO"]
 const MORNING := {
 	Progress.Stage.DAY_1: [
 		["FOREMAN", "Morning, crew. Shift's open."],
-		["FOREMAN", "New hand, you're flying with Dalla today. Go where she goes, cut what she tells you."],
+		["FOREMAN", "Rookie, you're flying with Dalla today. Go where she goes, cut what she tells you."],
 		["DALLA", "I'm in berth three. Undock when you're ready. I'll wait."],
 		["BEX", "Be nice to them, Dalla."],
 	],
@@ -34,11 +37,11 @@ const MORNING := {
 		["FOREMAN", "Whoever leads it tonight gets something for their berth. My treat."],
 		["OLLO", "Last time it was a sock."],
 		["DALLA", "It was a good sock."],
-		["BEX", "No hand-holding today, new hand. Show us what Dalla taught you."],
+		["BEX", "No hand-holding today, fresh paint. Show us what Dalla taught you."],
 	],
 	Progress.Stage.DAY_3: [
 		["FOREMAN", "Morning. Shower's coming through late. We'll all be in long before it."],
-		["FOREMAN", "New hand, Sweep's got an odd return past Rook. Go have a look, back before the shower."],
+		["FOREMAN", "Kid, Sweep's got an odd return past Rook. Go have a look, back before the shower."],
 		["DALLA", "Top of the board gets the curiosity run. Course they do."],
 		["BEX", "Probably nothing. Famous last words."],
 		["OLLO", "Cut close to home today, the rest of you."],
@@ -58,7 +61,7 @@ const MORNING_SHIP_ID := &"morning_ship"
 const SHOWER_BUILDUP := [
 	[0.2, "OLLO", "Hey. Shower's started already. Look at it go, out past the ring."],
 	[0.45, "BEX", "Pretty. Bit early, though. Foreman, wasn't that meant to be tonight?"],
-	[0.7, "FOREMAN", "It's early. Everyone keep it close. New hand, quick look and straight home."],
+	[0.7, "FOREMAN", "It's early. Everyone keep it close. Rookie, quick look and straight home."],
 ]
 
 ## Day 3, inside the derelict: the shower turns deadly over a channel that weakens the
@@ -71,29 +74,29 @@ const STORM := [
 	[0.22, "FOREMAN", "Everyone in. Now. Dock and seal, don't finish the cut."],
 	[0.36, "OLLO", "Something hit the ring. Something big just hit the ring."],
 	[0.5, "FOREMAN", "Port's holed! Bex, get in, get in!"],
-	[0.64, "DALLA", "New hand? New hand, where are you. Answer me."],
+	[0.64, "DALLA", "Kid? Kid, where are you. Answer me."],
 	[0.78, "DALLA", "Stay out there. You hear me? Whatever you do, stay out there."],
 	[0.88, "FOREMAN", "All hands, brace, brace, brace."],
 ]
 
 ## The first block the pilot delivers on each day.
 const FIRST_DELIVERY := {
-	Progress.Stage.DAY_1: ["FOREMAN", "Bay's got your first block, new hand. Good. Now do it again."],
-	Progress.Stage.DAY_2: ["BEX", "New hand's on the board. Watch your back, Dalla."],
+	Progress.Stage.DAY_1: ["FOREMAN", "Bay's got your first block, rookie. Good. Now do it again."],
+	Progress.Stage.DAY_2: ["BEX", "Fresh paint's on the board. Watch your back, Dalla."],
 	Progress.Stage.DAY_3: ["FOREMAN", "Block in. Keep them coming, but keep them close."],
 }
 
 ## Any later delivery, taken in turn (CrewChatter rate-limits them).
 const DELIVERY := {
 	Progress.Stage.DAY_1: [
-		["BEX", "Heard the intake clunk. That you, new hand?"],
+		["BEX", "Heard the bay clunk. That you, fresh paint?"],
 		["DALLA", "Clean tow. Keep the nose steady and you'll live."],
 		["OLLO", "Another one? Dalla, you're training a menace."],
 	],
 	Progress.Stage.DAY_2: [
 		["DALLA", "Don't get cocky. Shift's long."],
-		["OLLO", "Rate you're going, I'll be cutting your lunch."],
-		["FOREMAN", "Steady, new hand. A dropped block counts for nothing."],
+		["OLLO", "Rate you're going, tenderfoot, I'll be cutting your lunch."],
+		["FOREMAN", "Steady, greenhorn. A dropped block counts for nothing."],
 		["BEX", "Ollo, they're beating you. Just so you know."],
 	],
 	Progress.Stage.DAY_3: [
@@ -112,7 +115,7 @@ const IDLE := {
 		[["OLLO", "Anyone else's coffee taste like coolant today?"],
 			["BEX", "Ollo, that's because you keep the flask by the coolant."]],
 		[["FOREMAN", "Mind your angles on the big slabs. They roll."]],
-		[["DALLA", "New hand, ping before you cut. Saves you hacking at dead plate all day."]],
+		[["DALLA", "Sprout, ping before you cut. Saves you hacking at dead plate all day."]],
 		[["BEX", "Ring's thick this week. Somebody's been dumping again."]],
 		[["OLLO", "Found a boot. Just the one. Don't want to think about it."]],
 		[["FOREMAN", "Dead plate pays, but not much. Lit scrap's where the shift is."]],
@@ -125,10 +128,10 @@ const IDLE := {
 			["DALLA", "I'm not saying anything. I'm cutting."]],
 		[["OLLO", "If I win the sock I'm wearing it on my head."]],
 		[["FOREMAN", "Less talk, more tow. Board's wide open."]],
-		[["BEX", "New hand, you sweep like you're angry at it. I like it."]],
+		[["BEX", "Greenhorn, you sweep like you're angry at it. I like it."]],
 		[["OLLO", "Cutter's running hot again. Foreman, I'm putting in a ticket."],
 			["FOREMAN", "Ollo, you've put in that ticket every day since I've known you."]],
-		[["DALLA", "Clean cuts, new hand. Don't rush the last hit."]],
+		[["DALLA", "Clean cuts, sprout. Don't rush the last hit."]],
 		[["BEX", "Anyone seen my good wrench? The one with the tape."],
 			["OLLO", "Dalla's got it. Dalla's always got it."]],
 	],
@@ -144,12 +147,12 @@ const IDLE := {
 ## taken in turn.
 const PINGED := {
 	"FOREMAN": [
-		"That's my hull you just pinged, new hand. I know I'm here.",
+		"That's my hull you just pinged, rookie. I know I'm here.",
 		"Ping the ring, not the Foreman.",
 		"Got your ping. Still here. Still the boss.",
 	],
 	"DALLA": [
-		"I see you, new hand. Point that at the scrap.",
+		"I see you, greenhorn. Point that at the scrap.",
 		"Ping me again and I start charging rent.",
 		"Yes, I'm still here. Cut something.",
 	],
@@ -161,7 +164,7 @@ const PINGED := {
 	"OLLO": [
 		"Whoa. Felt that one in my teeth.",
 		"Ollo, present. You doing roll call now?",
-		"Careful, I might ping back.",
+		"Easy, tenderfoot. I might ping back.",
 	],
 }
 
@@ -195,21 +198,21 @@ const TALLY_NAMES := {"FOREMAN": "Me", "DALLA": "Dalla", "BEX": "Bex", "OLLO": "
 
 ## After the tally, by how the pilot did (RollCall.verdict).
 const VERDICT := {
-	"day1_none": [["FOREMAN", "Nothing in from you yet, new hand. First day. Tomorrow you tow."]],
+	"day1_none": [["FOREMAN", "Nothing in from you yet, rookie. First day. Tomorrow you tow."]],
 	"day1_last": [
 		["FOREMAN", "Bottom of the board, but you brought it home. That's a first day done."],
 		["DALLA", "They kept up. Mostly."],
 	],
 	"day2_top": [
-		["FOREMAN", "New hand tops the board. Dalla, you hearing this?"],
+		["FOREMAN", "The rookie tops the board. Dalla, you hearing this?"],
 		["DALLA", "I heard. Enjoy it while it lasts."],
 	],
 	"day2_none": [
-		["FOREMAN", "Nothing from you today, new hand. Dalla takes it again."],
+		["FOREMAN", "Nothing from you today, kid. Dalla takes it again."],
 		["DALLA", "Again."],
 	],
 	"day2_short": [
-		["FOREMAN", "Close, new hand. Not close enough. Dalla takes it."],
+		["FOREMAN", "Close, rookie. Not close enough. Dalla takes it."],
 	],
 }
 
@@ -223,10 +226,10 @@ const FORECAST_FAR := ["FOREMAN", "Sweep's got a meteor shower due in {days} day
 
 ## The Foreman's day-2 berth gift (BerthGift), when the pilot tops the tally: his offer, and
 ## then the choice row in the chatter log under it.
-const GIFT_OFFER := ["FOREMAN", "Fair's fair, new hand. Something for your berth. Pick."]
+const GIFT_OFFER := ["FOREMAN", "Fair's fair, kid. Something for your berth. Pick."]
 ## What the crew say once the pilot takes an item, by BerthDecoration kind.
 const GIFT_REACTION := {
 	"lights": [["DALLA", "The lights? Gaudy. Good. We'll see you from the field."]],
-	"pennant": [["FOREMAN", "The pennant. Tally's tally. Fly it, new hand."]],
+	"pennant": [["FOREMAN", "The pennant. Tally's tally. Fly it, rookie."]],
 	"fern": [["BEX", "The fern! Something green out here. Don't kill it."]],
 }

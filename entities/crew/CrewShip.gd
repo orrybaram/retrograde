@@ -42,7 +42,7 @@ signal escort_done
 ## send_away() reached its point; the ship frees itself right after.
 signal gone_away
 
-enum Phase { DOCKED, LEAVING, OUTBOUND, CUTTING, INBOUND, TURNING, BERTHING, AWAY }
+enum Phase { DOCKED, LEAVING, OUTBOUND, CUTTING, INBOUND, TURNING, BERTHING, AWAY, TOWING, UNLOADING }
 
 ## The escort holds when the pilot is this far off (px)...
 const ESCORT_LAG := 650.0
@@ -71,6 +71,15 @@ const TURN_DONE := 0.04
 ## The hover's bob while cutting: amplitude (px) and rate (rad/s).
 const BOB := 2.5
 const BOB_RATE := 1.7
+## A towing run (CrewRoute.tows), in SR-7's own frame: where the tow comes in over the
+## station, where it hovers above the cargo bay (nose down, its block on the bay's catch
+## point), and the way round the dock arm to its exit after.
+const BAY_APPROACH := Vector2(460.0, -820.0)
+const BAY_LEAVE: Array[Vector2] = [Vector2(460.0, -700.0), Vector2(720.0, -150.0), Vector2(640.0, 300.0)]
+## Towing cruise, as a share of the route's speed: a load on the nose.
+const TOW_PACE := 0.7
+## Seconds the ship holds over the bay after letting go, while the beam takes the block.
+const UNLOAD_HOLD := 1.0
 ## How far past its route's snap_radius a ship looks for scrap when the field has none
 ## workable, as multiples of it, nearest first.
 const SNAP_WIDEN: Array[float] = [1.0, 2.0, 4.0]
@@ -126,6 +135,11 @@ var _neighbour: Node2D = null
 ## The pair an escort holds for itself before it sets out (see reserved_pair).
 var _reserved: Array = []
 var _escort_pending := false
+## The block on the nose, on a towing run (out of the freight group: the pilot can't clamp
+## it, and it isn't saved).
+var _tow: ScrapBlock = null
+var _unload_left := 0.0
+var _let_go := false
 var _since_lag_line := INF
 var _clock := 0.0
 var _color := Colors.CREAM_SOFT
@@ -210,6 +224,7 @@ func _build_fx() -> void:
 
 
 func _exit_tree() -> void:
+	_drop_tow()
 	_untrack()
 	var minimap := Minimap.get_instance(get_tree()) if is_inside_tree() else null
 	if minimap and _minimap_target:
@@ -266,6 +281,14 @@ func advance(delta: float) -> void:
 			if _fly(delta, route.speed * 1.3, true):
 				gone_away.emit()
 				queue_free()
+		Phase.TOWING:
+			if _fly(delta, route.speed * TOW_PACE, true):
+				_unload_left = UNLOAD_HOLD
+				_let_go = false
+				_set_phase(Phase.UNLOADING)
+		Phase.UNLOADING:
+			_unloading(delta)
+	_carry_tow()
 	_tick_fx(delta)
 	queue_redraw()
 
@@ -357,8 +380,113 @@ func _cutting(delta: float) -> void:
 	_velocity = Vector2.ZERO
 	rotation = lerp_angle(rotation, (target - global_position).angle(), 1.0 - exp(-TURN_RATE * delta))
 	_cut_left -= delta
-	if _cut_left <= 0.0 or not _target_alive() or recalled:
+	if _cut_left <= 0.0 and route.tows and not recalled and _target_alive() and target_scrap() is ScrapNode:
+		_fell_and_tow()
+	elif _cut_left <= 0.0 or not _target_alive() or recalled:
 		_head_home()
+
+
+## The cut is done on a towing run: the piece falls into a block, which goes on the nose,
+## and the ship heads for SR-7's cargo bay with it.
+func _fell_and_tow() -> void:
+	var piece := target_scrap() as ScrapNode
+	var intake := _intake()
+	if intake == null:
+		_head_home()
+		return
+	var world := get_parent()
+	var ship := get_tree().get_first_node_in_group(&"ship") as Node
+	if ship and ship.get_parent():
+		world = ship.get_parent()
+	_tow = piece.fell_by_crew(world)
+	_target_node = null
+	_tow.remove_from_group(&"freight")
+	_tow.remove_from_group(&"sonar_listeners")
+	_tow.add_to_group(ScrapIntake.CREW_TOW)
+	_tow.freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+	_tow.freeze = true
+	_tow.collision_layer = 0
+	_tow.collision_mask = 0
+	_carry_tow()
+	if route.tow_line != "":
+		RobotRadio.crew(route.callsign, route.tow_line)
+	var station := intake.get_parent() as Node2D
+	var points: Array = [global_position]
+	for i in range(route.via.size() - 1, -1, -1):
+		points.append(frame * route.via[i])
+	points.append(station.to_global(BAY_APPROACH))
+	points.append(_bay_hover(intake))
+	_leg(points, Vector2.from_angle(rotation))
+	_set_phase(Phase.TOWING)
+
+
+## Where the ship hovers to let go into the bay: nose straight down the beam, its block's
+## centre on the catch point.
+func _bay_hover(intake: ScrapIntake) -> Vector2:
+	var ahead := 0.0
+	if _tow and is_instance_valid(_tow):
+		ahead = Freight.clamped_pose(_tow.lug_position, _tow.lug_facing, NOSE).origin.length()
+	return intake.intake_point() - _bay_down(intake) * ahead
+
+
+func _bay_down(intake: ScrapIntake) -> Vector2:
+	return (intake.hatch_point() - intake.intake_point()).normalized()
+
+
+## Over the bay: the nose comes round to point down the beam, the block goes, the ship holds
+## while the beam takes it, then goes home round the dock arm.
+func _unloading(delta: float) -> void:
+	var intake := _intake()
+	_velocity = Vector2.ZERO
+	if intake == null:
+		_drop_tow()
+		_head_home()
+		return
+	var down := _bay_down(intake).angle()
+	rotation = lerp_angle(rotation, down, 1.0 - exp(-TURN_RATE * delta))
+	if not _let_go:
+		if absf(angle_difference(rotation, down)) > 0.06:
+			return
+		_let_go = true
+		if _tow and is_instance_valid(_tow):
+			intake.take_crew(_tow)
+		_tow = null
+	_unload_left -= delta
+	if _unload_left > 0.0:
+		return
+	var station := intake.get_parent() as Node2D
+	var points: Array = [global_position]
+	for p in BAY_LEAVE:
+		points.append(station.to_global(p))
+	points.append(exit_position)
+	_leg(points, Vector2.from_angle(rotation))
+	_set_phase(Phase.INBOUND)
+
+
+## The towed block rides the nose, clamped at its Lug as the pilot's would be.
+func _carry_tow() -> void:
+	if _tow == null:
+		return
+	if not is_instance_valid(_tow):
+		_tow = null
+		return
+	_tow.global_transform = global_transform * Freight.clamped_pose(_tow.lug_position, _tow.lug_facing, NOSE)
+
+
+## The tow is given up (the station gone, the ship cleared): the block goes with it.
+func _drop_tow() -> void:
+	if _tow and is_instance_valid(_tow):
+		_tow.queue_free()
+	_tow = null
+
+
+## The block on the nose, or null.
+func towed_block() -> ScrapBlock:
+	return _tow if _tow and is_instance_valid(_tow) else null
+
+
+func _intake() -> ScrapIntake:
+	return ScrapIntake.find(get_tree()) if is_inside_tree() else null
 
 
 func _head_home() -> void:
@@ -605,9 +733,22 @@ static func escort_pair(tree: SceneTree, point: Vector2, radius: float, exclude:
 
 # --- Escort -------------------------------------------------------------------------------
 
+## Whether the ship's manual diagnostic (BootLog, group "boot_log") is still owed: the crew
+## keep off the channel and Dalla keeps her berth until it passes. Read through the group,
+## so nothing here names BootLog.
+static func diagnostic_owed(tree: SceneTree) -> bool:
+	var log := tree.get_first_node_in_group(&"boot_log")
+	return log != null and log.call("is_owed")
+
+## Off the berth, through the ship's manual diagnostic (BootLog), and the crew channel
+## quiet: the escort is the next thing that happens, never on top of either.
 func _pilot_undocked() -> bool:
 	if pilot == null or not is_instance_valid(pilot) or not pilot.is_inside_tree():
 		return false
+	if diagnostic_owed(get_tree()):
+		return false
+	if RobotRadio.crew_channel.is_active():
+		return false  # the morning's talk finishes before she says hers
 	if pilot.has_method("docked_port"):
 		return pilot.call("docked_port") == null
 	return true
@@ -722,7 +863,7 @@ func _tick_fx(delta: float) -> void:
 func _tick_engine(delta: float) -> void:
 	if _thruster == null:
 		return
-	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY] and _speed > 4.0
+	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING] and _speed > 4.0
 	_thruster.emitting = moving
 	if moving:
 		var back := Vector2.RIGHT if phase == Phase.BERTHING and _velocity.dot(Vector2.from_angle(rotation)) < 0.0 else Vector2.LEFT
@@ -773,6 +914,8 @@ func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
 func on_swept() -> void:
 	if route == null or not is_inside_tree() or not CrewLines.PINGED.has(route.callsign):
 		return
+	if diagnostic_owed(get_tree()):
+		return  # the diagnostic's own Sweep check: nobody answers it
 	var chatter := get_tree().get_first_node_in_group(&"crew_chatter")
 	if chatter == null or not chatter.call("enabled"):
 		return

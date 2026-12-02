@@ -134,7 +134,7 @@ func test_the_foreman_sends_the_pilot_on_day_3() -> void:
 	var said := ""
 	for line in CrewLines.MORNING[Progress.Stage.DAY_3]:
 		said += "%s: %s\n" % line
-	assert_str(said).contains("FOREMAN: New hand, Sweep's got an odd return past Rook")
+	assert_str(said).contains("FOREMAN: Kid, Sweep's got an odd return past Rook")
 	assert_bool(CrewLines.MORNING_SHIP.has(Progress.Stage.DAY_3)).is_true()
 
 ## Day 3's morning SHIP prompt, as CrewChatter raises it.
@@ -395,3 +395,30 @@ func test_after_the_day_3_wake_the_ladder_goes_back_for_the_computer() -> void:
 	_gs.mark_station_whole()
 	_gs.progress.flag(Progress.CORE_STARTED)
 	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.READ_COMPUTER)
+
+
+func test_the_crew_see_a_shower_building_on_the_way_out() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	var ship := auto_free(Node2D.new()) as Node2D
+	add_child(ship)
+	var first: float = CrewLines.SHOWER_BUILDUP[0][0]
+	# Not yet out far enough for the first line: a clear sky
+	_odd._build_shower(ship, first * 0.5)
+	assert_object(_odd.shower).is_null()
+	# The first line's distance: meteors, sparse
+	_odd._build_shower(ship, first)
+	assert_object(_odd.shower).is_not_null()
+	assert_bool(_odd.shower.building).is_true()
+	var low := _odd.shower.level
+	# Further out: thicker, and it keeps coming
+	_odd._build_shower(ship, 0.9)
+	assert_float(_odd.shower.level).is_greater(low)
+	for i in 300:
+		_odd.shower.step(0.05)
+	assert_int(_odd.shower.spawned).is_greater(0)
+	assert_bool(_odd.shower.is_done()).is_false()
+	# The storm brings its own: this one goes
+	var building := _odd.shower
+	_odd.storm_hits()
+	assert_object(_odd.shower).is_null()
+	assert_bool(building.is_queued_for_deletion()).is_true()

@@ -20,9 +20,10 @@ const BERTHS := {
 
 ## Dalla's day-1 lines: setting off with the pilot, over the scrap, and holding for a pilot
 ## who has fallen behind.
-const DALLA_ON_ME := "On me, new hand. Stay close."
+const DALLA_ON_ME := "On me, greenhorn. Stay close."
 const DALLA_HERE := "This one. Watch me cut, then take the one next to it."
-const DALLA_KEEP_UP := "Keep up, new hand. I'm not towing you."
+const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
+const DALLA_TOWING := "That's a block. Clamp it, tow it to the bay. Yours is the one I lit."
 
 
 ## The roster for prologue `stage` (Progress.Stage); empty outside DAY_1..DAY_3.
@@ -62,6 +63,8 @@ static func _dalla_escort() -> CrewRoute:
 	r.escort_arrive_line = DALLA_HERE
 	r.escort_lag_line = DALLA_KEEP_UP
 	r.snap_radius = 2000.0
+	r.tows = true
+	r.tow_line = DALLA_TOWING
 	return r
 
 

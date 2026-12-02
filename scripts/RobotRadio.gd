@@ -70,7 +70,9 @@ const SHIP_CELL_LOW := "AUX CELL LOW. DOCK AND REST."
 const SHIP_CELL_RESERVE := "AUX CELL ON RESERVE. DOCK AND REST NOW."
 const SHIP_WARNING_TIME := 8.0
 ## Seconds the lesson waits before reading a missing or let-go block as lost or dropped.
-const LESSON_GRACE := 1.0
+## Longer than the cargo bay's beam takes to draw a block down (ScrapIntake.INTAKE_TIME,
+## 2.4 s; not named here, the radio keeps out of gameplay classes' load order).
+const LESSON_GRACE := 3.0
 
 enum Lesson { IDLE, SCRAP, BLOCK, TOW, DONE }
 
@@ -503,7 +505,7 @@ func check_scrap_felled() -> void:
 		ship_prompt(SHIP_BLOCK, SHIP_SCRAP_LESSON)
 
 ## Keeps the lesson in step with the world (polled each frame while it runs):
-## - a scrap block on the nose: tow it home; let go short of the port for LESSON_GRACE:
+## - a scrap block on the nose: tow it home; let go short of the bay for LESSON_GRACE:
 ##   clamp it again. The grace covers the port drawing a released block in, as the clamp
 ##   lets go before scrap_delivered fires (ScrapIntake.INTAKE_TIME).
 ## - no block anywhere for LESSON_GRACE once one was felled (lost, wrecked, left behind):

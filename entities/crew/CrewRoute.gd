@@ -40,6 +40,12 @@ class_name CrewRoute
 @export var speed := 190.0
 ## Seconds the cut runs at the field each run.
 @export var cut_time := 14.0
+## The cut fells the piece for real: it becomes a ScrapBlock, clamped on the crew ship's
+## nose and towed to SR-7's cargo bay (CrewShip's TOWING), as the pilot does it. Off, the
+## cut only looks at the piece.
+@export var tows := false
+## Said as the piece falls, on a towing run (empty: nothing).
+@export var tow_line := ""
 ## Seconds docked between runs.
 @export var dock_time := 10.0
 ## Seconds docked before the first run (staggers the crew's departures).

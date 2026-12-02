@@ -17,8 +17,10 @@ class_name BootLog
 ##
 ## In the prologue (prepare(true)) it is the short run, BootChecklist.PROLOGUE_ORDER:
 ## PROPULSION, then SONAR as soon as PROPULSION clears. It waits on the berth and starts
-## typing a beat after the ship undocks, locks nothing (the pilot flew off the berth to get
-## here), and sits above the dashboard, which stays lit.
+## typing a beat after the ship undocks, and locks nothing (the pilot flew off the berth to
+## get here). The dashboard is dark from the first frame, as in the full run, and powers up
+## at PASS. One thing at a time: while it runs the crew channel holds (CrewLog) and Dalla
+## keeps her berth (CrewShip.diagnostic_owed).
 ##
 ## Everything it knows it reads, never asks for: the ship's stick flags for the flight
 ## rows, the Sweep and the seating off the EventBus, the magnet and the release holds off
@@ -207,7 +209,7 @@ func is_running() -> bool:
 ## Whether the log has the dashboard's corner: from a new game's first frame until it fades
 ## for good, through a relaunch mid-diagnostic.
 func holds_corner() -> bool:
-	return not prologue and (_owed or checklist != null)
+	return _owed or checklist != null
 
 
 ## The piece of SR-7 the pilot should fly to once PROPULSION clears: the loose, unburied
@@ -295,9 +297,6 @@ func _apply_size() -> void:
 func _place() -> void:
 	var box := _label.get_combined_minimum_size()
 	var bottom := get_parent_area_size().y + (dashboard.offset_bottom if dashboard else 0.0)
-	if prologue and dashboard:
-		# The dashboard stays up in the prologue: the log stands on top of it
-		bottom -= dashboard.size.y * dashboard.scale.y
 	position = Vector2(LEFT_MARGIN, bottom - box.y)
 
 
