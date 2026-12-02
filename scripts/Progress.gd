@@ -83,6 +83,10 @@ const STORM_HIT := "storm_hit"
 ## pilot checked in and nobody answered. Once a save. A single-key kind.
 const EMPTY_ROLL_CALL := "empty_roll_call"
 
+## A trophy block went in at SR-7's cargo bay on the prologue's DAY_2: that stage's job done
+## (outcome_met). A single-key kind.
+const TROPHY_DELIVERED := "trophy_delivered"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -90,7 +94,7 @@ const KINDS: Array[String] = [
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
-	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL,
+	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, TROPHY_DELIVERED,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SR-7 and a
@@ -150,7 +154,7 @@ func in_prologue() -> bool:
 
 
 ## Moves the story to `to` and writes it through to the Store. A new game, the dev panel's
-## warps and (later) a rest or the storm set it. Announced (EventBus.prologue_stage_changed)
+## warps, a rest (advance_after_rest) and the storm set it. Announced (EventBus.prologue_stage_changed)
 ## when it changes.
 func set_stage(to: Stage) -> void:
 	var changed := to != _stage
@@ -160,25 +164,32 @@ func set_stage(to: Stage) -> void:
 		EventBus.prologue_stage_changed.emit(to)
 
 
-## The prologue stage a day of the calendar falls on: a new game opens DAY_1 on day 1 (and a
-## warp to DAY_n on day n, Session.new_game), so day 2 is DAY_2 and day 3 and anything after
-## it is DAY_3 (the storm, not a day, ends DAY_3).
-static func stage_for_day(day: int) -> Stage:
-	return clampi(day - 1, Stage.DAY_1, Stage.DAY_3) as Stage
+## Whether the pilot has done what the stage they are on asks, so the story can move on:
+## DAY_1 a block delivered, DAY_2 a trophy delivered. DAY_3's job is the storm, which moves
+## the story on itself. Days going by never do: the pilot can rest, die or be towed on any.
+func outcome_met() -> bool:
+	match _stage:
+		Stage.DAY_1:
+			return blocks_delivered(Stage.DAY_1) > 0
+		Stage.DAY_2:
+			return flagged(TROPHY_DELIVERED)
+	return false
 
 
-## A day started in the prologue (GameState, on EventBus.day_started: a rest, a tow or a
-## relaunch): the story moves on to the stage that day falls on (stage_for_day). Only
-## forward, and never past DAY_3: day 3 ends in the storm, which moves it on itself.
-## Returns whether it moved.
-func advance_to_day(day: int) -> bool:
-	if not in_prologue():
+## The pilot rested (Rest): with the stage's job done (outcome_met) the story moves on to
+## the next. Returns whether it moved. A death or a tow never calls this.
+func advance_after_rest() -> bool:
+	if not outcome_met():
 		return false
-	var to := stage_for_day(day)
-	if to <= _stage:
-		return false
-	set_stage(to)
+	set_stage((_stage + 1) as Stage)
 	return true
+
+
+## A block is going in at SR-7's cargo bay (ScrapIntake.seat): a trophy on DAY_2 is that
+## stage's job done.
+func record_block(trophy: bool) -> void:
+	if trophy and _stage == Stage.DAY_2:
+		flag(TROPHY_DELIVERED)
 
 
 ## A ScrapBlock worth `value` went in at SR-7's cargo bay (EventBus.scrap_delivered): in the

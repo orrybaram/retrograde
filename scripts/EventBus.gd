@@ -92,7 +92,7 @@ signal progress_marked(kind: String, key: String)
 
 signal prologue_stage_changed(stage: int)
 ## The story moved to Progress.Stage `stage` (Progress.set_stage): a new game, a dev warp,
-## a day starting in the prologue (Progress.advance_to_day), and later the storm. A load
+## a rest with the stage's job done (Progress.advance_after_rest), and later the storm. A load
 ## restores the stage without it.
 
 signal storm_hit

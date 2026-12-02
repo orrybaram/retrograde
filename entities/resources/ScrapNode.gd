@@ -489,7 +489,22 @@ func fell(world: Node, ship: Ship = null) -> ScrapBlock:
 		block.part_from(body, 1.0)
 	return block
 
-## A crew ship's cut has felled this piece (CrewShip's towing run): its block into `world`,
+## One of a crew ship's hits (CrewLesson): the piece flashes and wears down as the pilot's
+## hits wear it. Returns whether that was the last. Drops and pays nothing.
+func crew_hit() -> bool:
+	hits_left = maxi(hits_left - 1, 0)
+	sync_harvest_visual()
+	if _shape_instance:
+		_shape_instance.modulate = Color(REVEAL_FLASH, REVEAL_FLASH, REVEAL_FLASH)
+		create_tween().tween_property(_shape_instance, "modulate", Color.WHITE, 0.35)
+	return hits_left <= 0
+
+## Made a trophy, and dark: what Dalla hides for the pilot to ping (CrewLesson.TROPHY).
+func hide_as_trophy() -> void:
+	is_trophy = true
+	_go_dark()
+
+## A crew ship's cut has felled this piece (CrewLesson): its block into `world`,
 ## and the piece spent, as the pilot's last cut leaves it.
 func fell_by_crew(world: Node) -> ScrapBlock:
 	var block := fell(world)

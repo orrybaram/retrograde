@@ -40,12 +40,6 @@ class_name CrewRoute
 @export var speed := 190.0
 ## Seconds the cut runs at the field each run.
 @export var cut_time := 14.0
-## The cut fells the piece for real: it becomes a ScrapBlock, clamped on the crew ship's
-## nose and towed to SR-7's cargo bay (CrewShip's TOWING), as the pilot does it. Off, the
-## cut only looks at the piece.
-@export var tows := false
-## Said as the piece falls, on a towing run (empty: nothing).
-@export var tow_line := ""
 ## Seconds docked between runs.
 @export var dock_time := 10.0
 ## Seconds docked before the first run (staggers the crew's departures).
@@ -62,18 +56,17 @@ class_name CrewRoute
 @export var escort_start_line := ""
 ## Said once it is over the scrap.
 @export var escort_arrive_line := ""
-## Over the scrap, before escort_arrive_line: asks the pilot to ping and waits until they do
-## (empty: no lesson). `ping_done_line` is said once they have.
-@export var ping_line := ""
-@export var ping_done_line := ""
+## What it teaches over the scrap (CrewLesson.CUT or TROPHY; empty: nothing, it cuts).
+@export var lesson: StringName = &""
 ## Said when it pulls up to wait for a pilot who has fallen behind (at most once a lag).
 @export var escort_lag_line := ""
 
 
-## The show-once flag (RobotRadio.has_seen) an escort sets when it has led the pilot out: a
-## reload or a later day doesn't lead them again.
+## The show-once flag (RobotRadio.has_seen) an escort sets when it is done: a lesson once the
+## pilot has delivered what it teaches, any other once it has led the pilot out.
 func escort_key() -> StringName:
-	return StringName("crew_escort_%s" % callsign.to_lower())
+	var key := "crew_escort_%s" % callsign.to_lower()
+	return StringName(key if lesson == &"" or lesson == &"cut" else "%s_%s" % [key, lesson])
 
 
 ## A route for `who` from `berth_at` (SR-7 space) to `field_at` (route frame).

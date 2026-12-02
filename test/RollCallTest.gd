@@ -120,6 +120,7 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 
 func test_day_two_with_a_delivery_tops_the_tally_and_forecasts_the_shower_tomorrow() -> void:
 	_on_day(Progress.Stage.DAY_2)
+	_gs.progress.record_block(true)
 	_gs.progress.record_delivery(30)
 	_gs.progress.record_delivery(11)
 	await _roll_call()
@@ -147,6 +148,7 @@ func test_day_two_without_a_delivery_does_not_top_it() -> void:
 func test_a_hold_after_the_tally_keeps_the_forecast_back_until_released() -> void:
 	_on_day(Progress.Stage.DAY_2)
 	_gs.progress.record_delivery(20)
+	_gs.progress.record_block(true)
 	_hold_on_read = true
 	var state := {"done": false}
 	var runner := func() -> void:
@@ -187,7 +189,7 @@ func test_no_roll_call_on_day_three_or_after_the_storm() -> void:
 
 func test_on_day_one_the_pilot_comes_in_last_however_much_they_bring() -> void:
 	for pilot in [0, 4, 14, 45, 120, 600]:
-		var rows := RollCall.standings(Progress.Stage.DAY_1, pilot, 1 if pilot > 0 else 0)
+		var rows := RollCall.standings(Progress.Stage.DAY_1, pilot, pilot > 0)
 		assert_int(rows.size()).is_equal(5)
 		assert_str(rows[-1][0]).override_failure_message("pilot %d" % pilot).is_equal(CrewLines.PILOT)
 		assert_bool(RollCall.topped(rows)).is_false()
@@ -195,14 +197,14 @@ func test_on_day_one_the_pilot_comes_in_last_however_much_they_bring() -> void:
 
 func test_on_day_two_one_block_tops_it_narrowly_and_none_does_not() -> void:
 	for pilot in [2, 9, 30, 80, 400]:
-		var rows := RollCall.standings(Progress.Stage.DAY_2, pilot, 1)
+		var rows := RollCall.standings(Progress.Stage.DAY_2, pilot, true)
 		assert_str(rows[0][0]).override_failure_message("pilot %d" % pilot).is_equal(CrewLines.PILOT)
 		assert_bool(RollCall.topped(rows)).is_true()
 		var lead: int = pilot - rows[1][1]
 		assert_int(lead).is_greater(0)
 		assert_int(lead).is_less_equal(maxi(1, ceili(pilot * 0.05)))
 		assert_str(rows[1][0]).is_equal("DALLA")
-	var none := RollCall.standings(Progress.Stage.DAY_2, 0, 0)
+	var none := RollCall.standings(Progress.Stage.DAY_2, 0, false)
 	assert_str(none[-1][0]).is_equal(CrewLines.PILOT)
 	assert_bool(RollCall.topped(none)).is_false()
 
@@ -249,14 +251,48 @@ func test_the_tally_survives_a_save_and_a_load() -> void:
 
 # --- The days ------------------------------------------------------------------------
 
-func test_a_day_ending_in_the_prologue_moves_the_story_on_but_never_past_day_three() -> void:
+func test_days_going_by_never_move_the_prologue_on() -> void:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3]:
+		_on_day(stage)
+		for i in 4:
+			Calendar.end_day()
+		assert_int(_gs.progress.stage()).is_equal(stage)
+
+
+func test_a_rest_moves_the_story_on_only_once_the_job_is_done() -> void:
 	_on_day(Progress.Stage.DAY_1)
-	Calendar.end_day()
+	assert_bool(_gs.progress.advance_after_rest()).is_false()
+	_gs.progress.record_delivery(6)
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_1)
+	assert_bool(_gs.progress.advance_after_rest()).is_true()
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_2)
-	Calendar.end_day()
+	_gs.progress.record_delivery(9)  # a block, but no trophy
+	_gs.progress.record_block(false)
+	assert_bool(_gs.progress.advance_after_rest()).is_false()
+	_gs.progress.record_block(true)
+	assert_bool(_gs.progress.advance_after_rest()).is_true()
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
-	Calendar.end_day()  # day 3 ends in the storm, not a rest
-	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
+	assert_bool(_gs.progress.advance_after_rest()).is_false()  # the storm moves it on
+
+
+func test_a_job_done_days_late_still_counts() -> void:
+	_on_day(Progress.Stage.DAY_1)
+	for i in 5:
+		Calendar.end_day()
+	_gs.progress.record_delivery(6)
+	assert_bool(_gs.progress.advance_after_rest()).is_true()
+	assert_int(Almanac.days_until_shower()).is_equal(1)
+
+
+func test_a_rest_with_the_job_undone_stays_put_and_reads_no_forecast() -> void:
+	_on_day(Progress.Stage.DAY_2)
+	_gs.progress.record_delivery(60)
+	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	add_child(ship)
+	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_2)
+	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
+	assert_str(_heard[-1][1]).contains("no trophy")
 
 
 func test_after_the_storm_a_day_leaves_the_stage_alone() -> void:
@@ -313,6 +349,8 @@ func test_resting_into_day_three_announces_the_shower() -> void:
 	var on_began := func(event: int, day: int) -> void: began.append([event, day])
 	EventBus.sky_event_began.connect(on_began)
 	_on_day(Progress.Stage.DAY_2)
+	_gs.progress.record_block(true)
+	_gs.progress.advance_after_rest()
 	Calendar.end_day()
 	EventBus.sky_event_began.disconnect(on_began)
 	assert_array(began).contains([[Almanac.Event.METEOR_SHOWER, 3]])

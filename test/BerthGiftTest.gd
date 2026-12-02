@@ -160,6 +160,7 @@ func test_the_pick_ignores_presses_until_the_choice_is_up_and_after_it_is_taken(
 func test_roll_call_waits_for_the_pick_then_reads_the_forecast() -> void:
 	_resting()
 	_gs.progress.record_delivery(20)
+	_gs.progress.record_block(true)
 	var state := {"done": false}
 	var runner := func() -> void:
 		await RollCall.run(get_tree(), func() -> bool: return Rest.is_resting())

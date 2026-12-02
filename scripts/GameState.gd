@@ -68,12 +68,11 @@ func _process(delta: float) -> void:
 ## A day has started: seams count one day nearer their refill, and the cell refills - full,
 ## or only Cell.BAD_SLEEP if it was run onto its reserve. A lost clone's relaunch fills it
 ## before the day ends, so it comes up full. A load restores the day without starting one
-## (Calendar.restore), so it regrows nothing. In the prologue the story moves on to the
-## day's stage (Progress.advance_to_day): a rest at the end of DAY_1 wakes on DAY_2.
-func _on_day_started(day: int) -> void:
+## (Calendar.restore), so it regrows nothing. A day alone never moves the prologue on (Rest,
+## Progress.advance_after_rest).
+func _on_day_started(_day: int) -> void:
 	tick_ore_regrowth()
 	cell.refill(cell.rest_ratio())
-	progress.advance_to_day(day)
 
 ## A block went in at SR-7's cargo bay: in the prologue it counts toward the day's tally
 ## (Progress.record_delivery), read out at roll call (RollCall).

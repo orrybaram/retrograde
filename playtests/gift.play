@@ -16,6 +16,9 @@ assert not pt.node("berth_decorations").is_showing() "a bare berth before the gi
 # The first berth of a day woken on offers no menu: thrust undocks (LandedState._quiet_berth)
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
+eval get_tree().root.get_node("RobotRadio").mark_seen("crew_escort_dalla_trophy")
+eval pt.crew("DALLA").set("_escort_pending", false)
+eval gs.progress.flag("trophy_delivered")
 eval pt.stage_at_intake(22)
 frames 3
 hold action 1.0

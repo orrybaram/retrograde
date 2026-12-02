@@ -211,36 +211,16 @@ func test_the_hatch_opens_only_with_a_block_near() -> void:
 	assert_bool(_intake.wants_open()).is_false()
 
 
-func test_a_towing_crew_ship_fells_its_piece_and_brings_the_block_to_the_bay() -> void:
-	var station := _station
-	var piece := load("res://entities/resources/Scrap1.tscn").instantiate() as ScrapNode
-	_world.add_child(piece)
-	piece.global_position = station.to_global(Vector2(1600, -300))
-	await get_tree().process_frame
-	var r := CrewRoute.make("DALLA", Vector2(300, 123), PI / 2.0, Vector2(1600, -300))
-	r.via = PackedVector2Array()
-	r.snap_radius = 400.0
-	r.cut_time = 1.0
-	r.dock_time = 3.0
-	r.start_delay = 0.0
-	r.runs = 1
-	r.tows = true
-	var crew := CrewShip.make(r, station.to_global(r.berth), station.global_rotation + r.berth_facing, station.global_transform)
-	_world.add_child(crew)
-	crew.set_process(false)
-	var seen_tow := [false]
-	var t := 0.0
-	while t < 120.0 and crew.runs_done < 1:
-		crew.advance(1.0 / 30.0)
-		if crew.towed_block():
-			seen_tow[0] = true
-			# On the nose and out of the pilot's reach
-			assert_bool(crew.towed_block().is_in_group("freight")).is_false()
-		t += 1.0 / 30.0
-		if crew.phase == CrewShip.Phase.INBOUND and seen_tow[0]:
-			break
-	assert_bool(seen_tow[0]).override_failure_message("felled into a block and towed").is_true()
-	assert_bool(piece.harvest_spent()).override_failure_message("the piece is spent").is_true()
-	assert_bool(_intake.is_taking()).override_failure_message("the beam has it").is_true()
-	assert_int(_gs.stores).is_equal(0)
-	crew.free()
+func test_a_trophy_on_day_two_is_that_days_job_done() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_1)
+	_gs.progress.record_block(true)
+	assert_bool(_gs.progress.flagged(Progress.TROPHY_DELIVERED)).is_false()
+	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	var plain := ScrapBlock.make(10, false)
+	_world.add_child(plain)
+	_intake.seat(plain)
+	assert_bool(_gs.progress.outcome_met()).is_false()
+	var trophy := ScrapBlock.make(30, true)
+	_world.add_child(trophy)
+	_intake.seat(trophy)
+	assert_bool(_gs.progress.outcome_met()).is_true()

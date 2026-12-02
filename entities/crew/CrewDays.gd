@@ -18,14 +18,11 @@ const BERTHS := {
 	"OLLO": [Vector2(-160.0, 236.0), PI / 2.0],
 }
 
-## Dalla's day-1 lines: setting off with the pilot, teaching them to ping,
-## over the scrap, and holding for a pilot who has fallen behind.
+## Dalla leading the pilot out: setting off (day 1, day 2) and holding for a pilot who has
+## fallen behind. Her lessons over the scrap are CrewLines.LESSON.
 const DALLA_ON_ME := "On me, greenhorn. Stay close."
-const DALLA_PING := "Hold up, greenhorn. Ping first. A ping shows you what's worth cutting. Tap {key:action}."
-const DALLA_PINGED := "There you go. Lit scrap's the good stuff."
-const DALLA_HERE := "This one's mine, next one's yours. Get close, hold {key:action}, let go in the band."
+const DALLA_TROPHY_DAY := "On me, sprout. Today I show you how to find the good stuff."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
-const DALLA_TOWING := "That's a block. Hold {key:action} at the lug to clamp yours, then tow it to the bay."
 
 
 ## The roster for prologue `stage` (Progress.Stage); empty outside DAY_1..DAY_3.
@@ -33,14 +30,14 @@ static func routes(stage: int) -> Array[CrewRoute]:
 	match stage:
 		Progress.Stage.DAY_1:
 			return [
-				_dalla_escort(),
+				_dalla_escort(CrewLesson.CUT, DALLA_ON_ME),
 				_route("FOREMAN", Vector2(3350.0, 250.0), [Vector2(1400.0, 500.0)], 6.0, 18.0),
 				_route("BEX", Vector2(3050.0, 1000.0), [Vector2(1200.0, 900.0)], 14.0, 12.0),
 				_route("OLLO", Vector2(2800.0, -1150.0), [Vector2(1300.0, -700.0)], 2.0, 15.0),
 			]
 		Progress.Stage.DAY_2:
 			return [
-				_route("DALLA", Vector2(3000.0, -350.0), [Vector2(1500.0, -150.0)], 4.0, 16.0),
+				_dalla_escort(CrewLesson.TROPHY, DALLA_TROPHY_DAY),
 				_route("FOREMAN", Vector2(3200.0, 700.0), [Vector2(1400.0, 600.0)], 10.0, 18.0),
 				_route("BEX", Vector2(2700.0, -1300.0), [Vector2(1200.0, -800.0)], 1.0, 12.0),
 				_route("OLLO", Vector2(3100.0, 1300.0), [Vector2(1500.0, 1100.0)], 16.0, 14.0),
@@ -55,20 +52,19 @@ static func routes(stage: int) -> Array[CrewRoute]:
 	return []
 
 
-## Dalla on day 1: waits for the pilot to undock, leads them out at an easy pace to the ring
-## straight out from SR-7, and cuts there.
-static func _dalla_escort() -> CrewRoute:
+## Dalla leading the pilot out to a lesson: waits for them to undock, then out at an easy
+## pace to the ring straight out from SR-7. Day 1 teaches the whole cut (CrewLesson.CUT),
+## day 2 pinging for a trophy (CrewLesson.TROPHY).
+static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
 	var r := _route("DALLA", Vector2(2950.0, -250.0), [Vector2(1300.0, -100.0)], 1.5, 30.0)
 	r.speed = 150.0
 	r.escort = true
-	r.escort_start_line = DALLA_ON_ME
-	r.escort_arrive_line = DALLA_HERE
+	r.lesson = lesson
+	r.escort_start_line = start_line
 	r.escort_lag_line = DALLA_KEEP_UP
-	r.ping_line = DALLA_PING
-	r.ping_done_line = DALLA_PINGED
 	r.snap_radius = 2000.0
-	r.tows = true
-	r.tow_line = DALLA_TOWING
+	if lesson == CrewLesson.TROPHY:
+		r.hover_distance = 150.0
 	return r
 
 

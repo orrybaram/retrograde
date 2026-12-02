@@ -6,7 +6,8 @@ class_name Rest
 ## state runs it. The pilot sleeps where the ship sits:
 ##
 ##   (prologue days 1 and 2: roll call on the crew channel, RollCall) ->
-##   fade to black -> Calendar.end_day() (bodies placed, the ship carried with its dock,
+##   fade to black -> the prologue moves on if its job is done (Progress.advance_after_rest) ->
+##     Calendar.end_day() (bodies placed, the ship carried with its dock,
 ##     then day_started) -> save -> `DAY NNN` typed in the dark -> wake from black
 ##
 ## The ship never leaves its berth: Calendar carries it with whatever it is docked to
@@ -53,6 +54,10 @@ static func run(ship: Ship, screen: Object = null, save := Callable()) -> void:
 		await main._fade_to_black(FADE_OUT)
 	if main:
 		await tree.create_timer(DARK_HOLD, true, false, true).timeout
+	# Before the day turns, so the new day starts on the new stage
+	var gs := tree.get_first_node_in_group("game_state") as GameState
+	if gs:
+		gs.progress.advance_after_rest()
 	Calendar.end_day()
 	_persist(ship, save)
 	if main and main.has_method("play_day_beat"):

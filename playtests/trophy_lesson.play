@@ -1,0 +1,41 @@
+# Day 2 of the prologue: Dalla leads the pilot out to a hidden trophy and waits for a ping to
+# light it, then for the cut. The story moves on only once a trophy is delivered and the
+# pilot rests: days going by do nothing.
+# Run: PLAYTEST_PORT=7894 tools/play.sh playtests/trophy_lesson.play   (frames in .playtest/trophy_*.png)
+
+eval main.set("new_game_stage", 1)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == 1 "day two"
+# Days go by with the job undone
+eval gs.get_node("/root/Calendar").end_day()
+eval gs.get_node("/root/Calendar").end_day()
+wait 1
+assert gs.progress.stage() == 1 "still the second stage, whatever the calendar says"
+wait_until pt.crew("DALLA") != null 5
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+wait_until pt.crew("DALLA").phase == 2 25
+wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").phase == 10 150
+assert pt.crew("DALLA").target_scrap().is_trophy "a trophy"
+assert not pt.crew("DALLA").target_scrap().revealed "hidden dark"
+wait 5
+screenshot trophy_01_ping
+assert pt.crew("DALLA").lesson.step == 7 "waiting for a ping"
+eval pt.warp_to(pt.crew("DALLA").target_scrap().global_position + Vector2(0, 180))
+wait 0.3
+press action
+wait_until pt.crew("DALLA").lesson.step == 8 6
+assert pt.crew("DALLA").target_scrap().revealed "the ping lit it"
+wait 1
+screenshot trophy_02_lit
+assert get_tree().root.get_node("NavSystem").get_target().get_label() == "TROPHY" "and it is tracked"
+eval pt.crew("DALLA").lesson.set("_broke", true)
+wait 0.5
+assert not pt.crew("DALLA").lesson.is_running() "the cut ends the lesson"
+assert not gs.progress.outcome_met() "but the job is bringing it home"
+eval gs.progress.record_block(true)
+assert gs.progress.outcome_met() "a trophy in"
+assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla_trophy") "learned for good"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

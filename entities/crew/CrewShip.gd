@@ -8,7 +8,8 @@ class_name CrewShip
 ## A ghost, not a ship: a plain Node2D moved along a curve, with no body, no area and no
 ## collision, so the pilot flies straight through it; no ship physics, no fuel, no cell. Its
 ## cut only looks at a ScrapNode (the piece's position, and whether it is still there): it
-## never changes the piece, takes part in no harvest rule and drops nothing.
+## never changes the piece, takes part in no harvest rule and drops nothing. A lesson is the
+## exception: it breaks its own piece for real and tows the block home, paying nothing.
 ##
 ## It looks like the pilot's own ship at work: the same thruster and side-thruster particles
 ## (entities/Ship/fx), the same fragments arcing off the piece into the hull while it cuts
@@ -22,10 +23,13 @@ class_name CrewShip
 ##
 ## An escort route (CrewRoute.escort) leads the pilot out on its first run: it waits docked
 ## until the pilot undocks, says its line, is tracked on the HUD, holds whenever the pilot
-## falls ESCORT_LAG behind and goes on once they are within ESCORT_RESUME, and over the
-## scrap teaches them to ping (TEACHING: waits for their Sweep, CrewRoute.ping_line), says its arrival line, lights the piece next to its own (ScrapNode.reveal) for the
-## pilot to cut and hands the tracker over to it. Done once a save (RobotRadio's show-once
-## flag, CrewRoute.escort_key).
+## falls ESCORT_LAG behind and goes on once they are within ESCORT_RESUME. Over the scrap it
+## gives its lesson (CrewRoute.lesson, CrewLesson), showing each step and waiting for the
+## pilot to do the same; with no lesson it says its arrival line, lights the piece next to
+## its own for the pilot and hands the tracker over to it. Done once a save (RobotRadio's
+## show-once flag, CrewRoute.escort_key): a lesson only once the pilot has delivered what it
+## teaches. Nobody else is on the channel from setting off until the lesson is over
+## (lesson_running).
 ##
 ## Commands for the day's script: recall() (home and stay docked: roll call), release()
 ## (back to the loop), send_away(point) (fly off and be gone).
@@ -42,7 +46,7 @@ signal escort_done
 ## send_away() reached its point; the ship frees itself right after.
 signal gone_away
 
-enum Phase { DOCKED, LEAVING, OUTBOUND, CUTTING, INBOUND, TURNING, BERTHING, AWAY, TOWING, UNLOADING, TEACHING }
+enum Phase { DOCKED, LEAVING, OUTBOUND, CUTTING, INBOUND, TURNING, BERTHING, AWAY, TOWING, UNLOADING, TEACHING, STANDING_OFF }
 
 ## The escort holds when the pilot is this far off (px)...
 const ESCORT_LAG := 650.0
@@ -57,10 +61,15 @@ const ESCORT_TRACK_RADIUS := 140.0
 const ESCORT_NEIGHBOUR_REACH := 2200.0
 ## What the tracker calls the pilot's piece once the escort has lit it.
 const NEIGHBOUR_LABEL := "SCRAP"
-## The ping lesson (CrewRoute.ping_line): a ping counts this near her (px), and after this
-## long without one (s) she goes on anyway.
-const PING_LESSON_RANGE := ESCORT_LAG
-const PING_LESSON_TIMEOUT := 45.0
+const TROPHY_LABEL := "TROPHY"
+## The channel stays hers this long after a lesson's last words (s).
+const LESSON_TAIL := 10.0
+## How far off a piece she works once a lesson is over (CrewRoute.hover_distance).
+const CUT_HOVER := 46.0
+## The pilot's piece is this far from hers (px), moved there unless the pilot is within
+## LESSON_UNSEEN of where it was or will be.
+const LESSON_GAP := 260.0
+const LESSON_UNSEEN := 1300.0
 ## The beat between the pilot undocking and the escort moving off (s).
 const ESCORT_BEAT := 1.2
 
@@ -75,7 +84,9 @@ const TURN_DONE := 0.04
 ## The hover's bob while cutting: amplitude (px) and rate (rad/s).
 const BOB := 2.5
 const BOB_RATE := 1.7
-## A towing run (CrewRoute.tows), in SR-7's own frame: where the tow comes in over the
+## How fast the hover closes on its point (1/s).
+const HOVER_PULL := 2.5
+## Towing home from a lesson, in SR-7's own frame: where the tow comes in over the
 ## station, where it hovers above the cargo bay (nose down, its block on the bay's catch
 ## point), and the way round the dock arm to its exit after.
 const BAY_APPROACH := Vector2(460.0, -820.0)
@@ -143,8 +154,16 @@ var _escort_pending := false
 ## it, and it isn't saved).
 var _tow: ScrapBlock = null
 var _unload_left := 0.0
-var _lesson_left := 0.0
+## What it is teaching, or null.
+var lesson: CrewLesson = null
+var _hit_in := 0.0
+## Where the broken block lies, and how far (0-1) it has come onto the nose.
+var _tow_from := Transform2D.IDENTITY
+var _clamped := 1.0
+## Its last words of the lesson still want a quiet channel (s).
+var _lesson_tail := 0.0
 var _let_go := false
+var _unloaded := false
 var _since_lag_line := INF
 var _clock := 0.0
 var _color := Colors.CREAM_SOFT
@@ -196,7 +215,8 @@ func _ready() -> void:
 	_ping_in = _fx.randf_range(PING_GAP.x, PING_GAP.y)
 	_build_fx()
 	add_to_group(&"sonar_listeners")
-	EventBus.sonar_pulsed.connect(_on_sonar_pulsed)
+	EventBus.scrap_delivered.connect(_on_delivered)
+	EventBus.progress_marked.connect(_on_marked)
 	_register_minimap.call_deferred()
 
 
@@ -230,6 +250,8 @@ func _build_fx() -> void:
 
 
 func _exit_tree() -> void:
+	if lesson:
+		lesson.stop()
 	_drop_tow()
 	_untrack()
 	var minimap := Minimap.get_instance(get_tree()) if is_inside_tree() else null
@@ -257,6 +279,9 @@ func advance(delta: float) -> void:
 		return
 	_clock += delta
 	_since_lag_line += delta
+	_lesson_tail = maxf(_lesson_tail - delta, 0.0)
+	if lesson and lesson.is_running():
+		lesson.tick(delta)
 	match phase:
 		Phase.DOCKED:
 			_docked(delta)
@@ -288,14 +313,23 @@ func advance(delta: float) -> void:
 				gone_away.emit()
 				queue_free()
 		Phase.TOWING:
-			if _fly(delta, route.speed * TOW_PACE, true):
+			if _fly(delta, _tow_cruise(delta), true):
 				_unload_left = UNLOAD_HOLD
 				_let_go = false
+				if lesson and lesson.is_running():
+					lesson.go(CrewLesson.Step.DROP)
 				_set_phase(Phase.UNLOADING)
 		Phase.UNLOADING:
 			_unloading(delta)
 		Phase.TEACHING:
 			_teaching(delta)
+		Phase.STANDING_OFF:
+			if _fly(delta, route.speed * 0.6, true):
+				if lesson and lesson.is_running():
+					lesson.go(CrewLesson.Step.DROP_WAIT)
+					_set_phase(Phase.TEACHING)
+				else:
+					_leave_bay()
 	_carry_tow()
 	_tick_fx(delta)
 	queue_redraw()
@@ -347,6 +381,8 @@ func _set_out() -> void:
 	var target := target_position()
 	var toward := (target - from).normalized() if from.distance_to(target) > 1.0 else Vector2.RIGHT
 	_hover_point = target - toward * route.hover_distance
+	if escorting and route.lesson == CrewLesson.CUT:
+		_draw_up_neighbour(target + toward.orthogonal() * LESSON_GAP)
 	points.append(_hover_point)
 	_leg(points, Vector2.from_angle(berth_rotation))
 	_set_phase(Phase.OUTBOUND)
@@ -355,43 +391,9 @@ func _set_out() -> void:
 func _arrive() -> void:
 	# A ping over the field before the cut, as the pilot would
 	ping()
-	if escorting and route.ping_line != "":
-		lagging = false
-		_lesson_left = PING_LESSON_TIMEOUT
-		RobotRadio.crew(route.callsign, route.ping_line)
-		_set_phase(Phase.TEACHING)
+	if escorting and route.lesson != &"":
+		_start_lesson()
 		return
-	_start_cutting()
-
-
-## Waiting over the scrap for the pilot's ping.
-func _teaching(delta: float) -> void:
-	_hover(delta)
-	_lesson_left -= delta
-	if _lesson_left <= 0.0:
-		ping()  # no ping came: hers does for both
-		_end_lesson()
-
-
-func _end_lesson() -> void:
-	# Nobody answers the lesson's own ping
-	_last_reply_msec = Time.get_ticks_msec()
-	_start_cutting()
-
-
-## The pilot's Sweep (EventBus.sonar_pulsed, which SR-7's dish sends too).
-func _on_sonar_pulsed(origin: Vector2) -> void:
-	if phase != Phase.TEACHING or pilot == null or not is_instance_valid(pilot):
-		return
-	if origin.distance_to(pilot.global_position) > 60.0 \
-			or origin.distance_to(global_position) > PING_LESSON_RANGE:
-		return
-	if route.ping_done_line != "":
-		RobotRadio.crew(route.callsign, route.ping_done_line)
-	_end_lesson()
-
-
-func _start_cutting() -> void:
 	_cut_left = route.cut_time
 	_arc_in = 0.0
 	if not escorting and route.snap_radius > 0.0 and target_scrap() == null:
@@ -405,25 +407,246 @@ func _start_cutting() -> void:
 		_untrack()
 		if route.escort_arrive_line != "":
 			RobotRadio.crew(route.callsign, route.escort_arrive_line)
-		# The pilot may have felled it on the way out: never cast a freed object.
-		var piece: ScrapNode = _neighbour as ScrapNode if is_instance_valid(_neighbour) else null
-		if piece == null or piece.harvest_spent():
-			piece = _fallback_neighbour()
-			_neighbour = piece
-		if piece and not piece.harvest_spent():
-			if not piece.revealed:
-				piece.reveal(true)
-			NavSystem.track(NodeTrackingTarget.new(piece, NEIGHBOUR_LABEL, 80.0))
+		_light_neighbour()
 		RobotRadio.mark_seen(route.escort_key())
 		escort_done.emit()
+
+
+## The pilot's piece lit and tracked, if there is one to light.
+func _light_neighbour() -> void:
+	# The pilot may have felled it on the way out: never cast a freed object.
+	var piece: ScrapNode = _neighbour as ScrapNode if is_instance_valid(_neighbour) else null
+	if piece == null or piece.harvest_spent():
+		piece = _fallback_neighbour()
+		_neighbour = piece
+	if piece and not piece.harvest_spent():
+		if not piece.revealed:
+			piece.reveal(true)
+		NavSystem.track(NodeTrackingTarget.new(piece, NEIGHBOUR_LABEL, 80.0))
+
+
+## The pilot's piece brought to `spot`, beside hers, so the lesson happens in one place. Only
+## while the pilot is too far off to see either end of the move.
+func _draw_up_neighbour(spot: Vector2) -> void:
+	var piece := neighbour_scrap() as ScrapNode
+	if piece == null or pilot == null or not is_instance_valid(pilot):
+		return
+	for at: Vector2 in [piece.global_position, spot]:
+		if pilot.global_position.distance_to(at) < LESSON_UNSEEN:
+			return
+	piece.global_position = spot
+
+
+# --- Lesson -----------------------------------------------------------------------------
+
+## Whether a crew ship in `tree` is leading the pilot out to a lesson or giving it: nobody
+## else talks.
+static func lesson_running(tree: SceneTree) -> bool:
+	for s in tree.get_nodes_in_group(&"crew_ships"):
+		if s is CrewShip and (s as CrewShip).in_lesson():
+			return true
+	return false
+
+
+func in_lesson() -> bool:
+	if route == null or route.lesson == &"":
+		return false
+	return escorting or _lesson_tail > 0.0 or (lesson != null and lesson.is_running())
+
+
+func _start_lesson() -> void:
+	escorting = false
+	lagging = false
+	_hit_in = CrewLesson.HIT_GAP * 2.0  # her line first
+	_arc_in = 0.0
+	lesson = CrewLesson.new(self, route.lesson)
+	_set_phase(Phase.TEACHING)
+	reached_field.emit()
+	if route.lesson == CrewLesson.TROPHY:
+		_hide_trophy()
+	else:
+		var mine := target_scrap() as ScrapNode
+		if mine and not mine.revealed:
+			mine.reveal(true)
+	lesson.start()
+
+
+## The piece she has led the pilot to, made a trophy and dark again for them to ping.
+func _hide_trophy() -> void:
+	if not (target_scrap() is ScrapNode and workable(target_scrap())):
+		_target_node = nearest_scrap(get_tree(), global_position, ESCORT_NEIGHBOUR_REACH, _claimed())
+	var piece := target_scrap() as ScrapNode
+	if piece:
+		piece.hide_as_trophy()
+
+
+func _teaching(delta: float) -> void:
+	_hover(delta)
+	if lesson == null or not lesson.is_running():
+		_head_home()
+		return
+	match lesson.step:
+		CrewLesson.Step.BREAK:
+			_show_break(delta)
+		CrewLesson.Step.BREAK_WAIT:
+			if lesson.has_broken() or lesson.pilot_carries():
+				lesson.go(CrewLesson.Step.CLAMP)
+			elif _piece_gone():
+				_light_neighbour()
+		CrewLesson.Step.CLAMP:
+			_clamped = clampf((lesson.time - 1.5) / CrewLesson.CLAMP_TIME, 0.0, 1.0)
+			if _clamped >= 1.0:
+				lesson.go(CrewLesson.Step.CLAMP_WAIT)
+		CrewLesson.Step.CLAMP_WAIT:
+			if lesson.pilot_carries():
+				lesson.retrying = false
+				_lead_home()
+			else:
+				_check_lost(delta)
+		CrewLesson.Step.DROP_WAIT:
+			_check_lost(delta)
+		CrewLesson.Step.PING_WAIT:
+			_await_ping()
+		CrewLesson.Step.TROPHY_WAIT:
+			if lesson.has_broken():
+				_finish_lesson("TROPHY_DONE")
+			elif not workable(target_scrap()) and not _pilot_cutting():
+				_hide_trophy()
+				if target_scrap():
+					_hover_by_target()
+				lesson.go(CrewLesson.Step.PING_WAIT)
+
+
+## Her hits, one at a time, until the piece folds into a block.
+func _show_break(delta: float) -> void:
+	var piece := target_scrap() as ScrapNode
+	if piece == null or not _target_alive():
+		_begin_turn()  # nothing to show on (the pilot is on it already): straight to their turn
+		return
+	_hit_in -= delta
+	if _hit_in > 0.0:
+		return
+	_hit_in = CrewLesson.HIT_GAP
+	if not piece.crew_hit():
+		return
+	_fell(piece)
+	_begin_turn()
+
+
+func _begin_turn() -> void:
+	_untrack()
+	_light_neighbour()
+	lesson.go(CrewLesson.Step.BREAK_WAIT)
+
+
+## The pilot's ping has lit the trophy: say what it is, and track it.
+func _await_ping() -> void:
+	var piece := target_scrap() as ScrapNode
+	if piece == null or not workable(piece):
+		_hide_trophy()
+		if target_scrap():
+			_hover_by_target()
+		return
+	if piece.revealed:
+		_untrack()
+		NavSystem.track(NodeTrackingTarget.new(piece, TROPHY_LABEL, 80.0))
+		lesson.go(CrewLesson.Step.TROPHY_WAIT)
+
+
+## Hovering off the piece she has just picked.
+func _hover_by_target() -> void:
+	var away := (global_position - target_position()).normalized()
+	_hover_point = target_position() + (away if away != Vector2.ZERO else Vector2.LEFT) * route.hover_distance
+
+
+## The pilot's piece is gone, or there never was one. (Being cut is not gone.)
+func _piece_gone() -> bool:
+	var piece := neighbour_scrap() as ScrapNode
+	return piece == null or not piece.is_in_group("resource_nodes") or piece.harvest_spent()
+
+
+func _pilot_cutting() -> bool:
+	var piece := target_scrap() as ScrapNode
+	return piece != null and piece.is_harvesting()
+
+
+## The pilot's block gone for good (wrecked, lost): another piece lit for them, and she waits
+## where she is until they carry one again.
+func _check_lost(delta: float) -> void:
+	if lesson.retrying:
+		if lesson.pilot_carries():
+			lesson.resume()
+		elif lesson.has_broken():
+			if lesson.lost_block(delta):  # the second one, too
+				lesson.retry()
+				_relight()
+		elif _piece_gone():
+			_relight()
+		return
+	if lesson.lost_block(delta):
+		lesson.retry()
+		_relight()
+
+
+func _relight() -> void:
+	_neighbour = null
+	var from := pilot.global_position if pilot and is_instance_valid(pilot) else global_position
+	_neighbour = nearest_scrap(get_tree(), from, 6000.0, _claimed(), true)
+	_light_neighbour()
+
+
+## The towing pace: held while the pilot is behind, or has no block.
+func _tow_cruise(delta: float) -> float:
+	if lesson and lesson.is_running() and lesson.step == CrewLesson.Step.TOW:
+		_check_lost(delta)
+		if lesson.retrying or not lesson.pilot_carries():
+			return 0.0
+		return minf(_outbound_cruise(), route.speed * TOW_PACE)
+	return route.speed * TOW_PACE
+
+
+func _finish_lesson(done: String) -> void:
+	if lesson == null or not lesson.is_running():
+		return
+	lesson.stop()
+	route.hover_distance = CUT_HOVER  # back to cutting on her later runs
+	lagging = false
+	_untrack()
+	_lesson_tail = LESSON_TAIL
+	_last_reply_msec = Time.get_ticks_msec()
+	RobotRadio.crew(route.callsign, CrewLines.LESSON[done])
+	escort_done.emit()
+	if phase == Phase.TEACHING:
+		if _tow:
+			_lead_home()
+		elif _unloaded:
+			_leave_bay()
+		else:
+			_head_home()
+
+
+## A block of the pilot's went in: the cut is learned, however far the lesson had got.
+func _on_delivered(_value: int) -> void:
+	if route == null or route.lesson != CrewLesson.CUT:
+		return
+	RobotRadio.mark_seen(route.escort_key())
+	if escorting or _escort_pending:
+		escorting = false
+		_escort_pending = false
+		_untrack()
+	_finish_lesson("CUT_DONE")
+
+
+## The pilot's trophy went in: that lesson is learned.
+func _on_marked(kind: String, _key: String) -> void:
+	if kind == Progress.TROPHY_DELIVERED and route and route.lesson == CrewLesson.TROPHY:
+		RobotRadio.mark_seen(route.escort_key())
 
 
 func _cutting(delta: float) -> void:
 	_hover(delta)
 	_cut_left -= delta
-	if _cut_left <= 0.0 and route.tows and not recalled and _target_alive() and target_scrap() is ScrapNode:
-		_fell_and_tow()
-	elif _cut_left <= 0.0 or not _target_alive() or recalled:
+	if _cut_left <= 0.0 or not _target_alive() or recalled:
 		_head_home()
 
 
@@ -431,23 +654,20 @@ func _cutting(delta: float) -> void:
 func _hover(delta: float) -> void:
 	var target := target_position()
 	var bob := Vector2(0.0, sin(_clock * BOB_RATE) * BOB).rotated(rotation)
-	global_position = _hover_point + bob
+	# Already there but when the point has moved (a new piece): then it drifts over
+	global_position = global_position.lerp(_hover_point + bob, 1.0 - exp(-HOVER_PULL * delta))
 	_velocity = Vector2.ZERO
 	rotation = lerp_angle(rotation, (target - global_position).angle(), 1.0 - exp(-TURN_RATE * delta))
 
 
-## The cut is done on a towing run: the piece falls into a block, which goes on the nose,
-## and the ship heads for SR-7's cargo bay with it.
-func _fell_and_tow() -> void:
-	var piece := target_scrap() as ScrapNode
-	var intake := _intake()
-	if intake == null:
-		_head_home()
-		return
+## `piece` folds into a block, which lies where it fell until she clamps it. Out of the
+## freight group: the pilot can't take it, and it isn't saved.
+func _fell(piece: ScrapNode) -> void:
 	var world := get_parent()
 	var ship := get_tree().get_first_node_in_group(&"ship") as Node
 	if ship and ship.get_parent():
 		world = ship.get_parent()
+	_target_point = piece.global_position
 	_tow = piece.fell_by_crew(world)
 	_target_node = null
 	_tow.remove_from_group(&"freight")
@@ -457,9 +677,20 @@ func _fell_and_tow() -> void:
 	_tow.freeze = true
 	_tow.collision_layer = 0
 	_tow.collision_mask = 0
-	_carry_tow()
-	if route.tow_line != "":
-		RobotRadio.crew(route.callsign, route.tow_line)
+	_tow_from = _tow.global_transform
+	_clamped = 0.0
+
+
+## Off to SR-7's cargo bay, the pilot following with theirs.
+func _lead_home() -> void:
+	var intake := _intake()
+	if intake == null:
+		_head_home()
+		return
+	_clamped = 1.0
+	if lesson and lesson.is_running():
+		lesson.go(CrewLesson.Step.TOW)
+		_since_lag_line = 0.0
 	var station := intake.get_parent() as Node2D
 	var points: Array = [global_position]
 	for i in range(route.via.size() - 1, -1, -1):
@@ -504,6 +735,23 @@ func _unloading(delta: float) -> void:
 	_unload_left -= delta
 	if _unload_left > 0.0:
 		return
+	_unloaded = true
+	if lesson and lesson.is_running():
+		# Off to the side, to leave the hatch to the pilot
+		_hover_point = (intake.get_parent() as Node2D).to_global(BAY_APPROACH)
+		_target_point = intake.intake_point()
+		_leg([global_position, _hover_point], Vector2.from_angle(rotation))
+		_set_phase(Phase.STANDING_OFF)
+		return
+	_leave_bay()
+
+
+## Home round the dock arm.
+func _leave_bay() -> void:
+	var intake := _intake()
+	if intake == null:
+		_head_home()
+		return
 	var station := intake.get_parent() as Node2D
 	var points: Array = [global_position]
 	for p in BAY_LEAVE:
@@ -520,7 +768,8 @@ func _carry_tow() -> void:
 	if not is_instance_valid(_tow):
 		_tow = null
 		return
-	_tow.global_transform = global_transform * Freight.clamped_pose(_tow.lug_position, _tow.lug_facing, NOSE)
+	var held := global_transform * Freight.clamped_pose(_tow.lug_position, _tow.lug_facing, NOSE)
+	_tow.global_transform = _tow_from.interpolate_with(held, smoothstep(0.0, 1.0, _clamped))
 
 
 ## The tow is given up (the station gone, the ship cleared): the block goes with it.
@@ -556,6 +805,7 @@ func _dock() -> void:
 	runs_done += 1
 	_wait = route.dock_time
 	_target_node = null
+	_unloaded = false
 	_set_phase(Phase.DOCKED)
 	docked_home.emit()
 
@@ -573,13 +823,19 @@ func _set_phase(to: Phase) -> void:
 ## leaving turns round, one docked stays. `docked_home` fires as each gets in.
 func recall() -> void:
 	recalled = true
+	if lesson:
+		lesson.stop()
 	_escort_pending = false
 	if escorting:
 		escorting = false
 		_untrack()
 	match phase:
-		Phase.OUTBOUND, Phase.CUTTING, Phase.TEACHING:
-			_head_home()
+		Phase.OUTBOUND, Phase.CUTTING, Phase.TEACHING, Phase.TOWING, Phase.UNLOADING, Phase.STANDING_OFF:
+			_drop_tow()
+			if _unloaded or phase == Phase.UNLOADING:
+				_leave_bay()
+			else:
+				_head_home()
 
 
 ## Back to the loop after a recall: the next run goes after `dock_time`.
@@ -591,6 +847,9 @@ func release() -> void:
 ## Fly to `world_point` (via the exit if docked) and be gone: `gone_away`, then freed.
 func send_away(world_point: Vector2) -> void:
 	recalled = false
+	if lesson:
+		lesson.stop()
+	_drop_tow()
 	_escort_pending = false
 	escorting = false
 	_untrack()
@@ -668,7 +927,7 @@ func _pick_target() -> void:
 	# beam is never on empty space
 	var claimed := _claimed()
 	for reach in SNAP_WIDEN:
-		_target_node = nearest_scrap(get_tree(), field, route.snap_radius * reach, claimed)
+		_target_node = nearest_scrap(get_tree(), field, route.snap_radius * reach, claimed, escorting)
 		if _target_node:
 			return
 
@@ -726,9 +985,9 @@ func _fallback_neighbour() -> ScrapNode:
 	var mine := [target_scrap()] if target_scrap() else []
 	var near := target_position()
 	var reach := maxf(ESCORT_NEIGHBOUR_REACH, route.snap_radius)
-	var piece := nearest_scrap(get_tree(), near, reach, mine + _claimed())
+	var piece := nearest_scrap(get_tree(), near, reach, mine + _claimed(), true)
 	if piece == null:
-		piece = nearest_scrap(get_tree(), near, reach, mine)
+		piece = nearest_scrap(get_tree(), near, reach, mine, true)
 	return piece
 
 
@@ -743,12 +1002,13 @@ static func workable(node: Node) -> bool:
 	return scrap.get_script() == ScrapNode
 
 
-## The workable scrap nearest `point` within `radius`, skipping `exclude`; null if none.
-static func nearest_scrap(tree: SceneTree, point: Vector2, radius: float, exclude: Array = []) -> ScrapNode:
+## The workable scrap nearest `point` within `radius`, skipping `exclude` (and, if
+## `plain`, trophies); null if none.
+static func nearest_scrap(tree: SceneTree, point: Vector2, radius: float, exclude: Array = [], plain := false) -> ScrapNode:
 	var best: ScrapNode = null
 	var best_d := radius * radius
 	for n in tree.get_nodes_in_group("resource_nodes"):
-		if n in exclude or not workable(n):
+		if n in exclude or not workable(n) or (plain and (n as ScrapNode).is_trophy):
 			continue
 		var d := (n as Node2D).global_position.distance_squared_to(point)
 		if d <= best_d:
@@ -759,11 +1019,12 @@ static func nearest_scrap(tree: SceneTree, point: Vector2, radius: float, exclud
 
 ## [the escort's piece, the pilot's piece next to it] near `point`: the pair that is closest
 ## to the point and to each other (the pilot's within ESCORT_NEIGHBOUR_REACH). Empty if no
-## two pieces make a pair; then the escort cuts the nearest piece alone.
+## two plain pieces (no trophies) make a pair; then the escort cuts the nearest piece alone.
 static func escort_pair(tree: SceneTree, point: Vector2, radius: float, exclude: Array = []) -> Array:
 	var pieces: Array[ScrapNode] = []
 	for n in tree.get_nodes_in_group("resource_nodes"):
-		if not n in exclude and workable(n) and (n as Node2D).global_position.distance_to(point) <= radius:
+		if not n in exclude and workable(n) and not (n as ScrapNode).is_trophy \
+				and (n as Node2D).global_position.distance_to(point) <= radius:
 			pieces.append(n as ScrapNode)
 	var best := []
 	var best_cost := INF
@@ -797,6 +1058,9 @@ func _pilot_undocked() -> bool:
 		return false
 	if diagnostic_owed(get_tree()):
 		return false
+	var chatter := get_tree().get_first_node_in_group(&"crew_chatter")
+	if chatter and int(chatter.get("morning_owed")) >= 0:
+		return false  # the morning is still to be said
 	if RobotRadio.crew_channel.is_active():
 		return false  # the morning's talk finishes before she says hers
 	if pilot.has_method("docked_port"):
@@ -818,7 +1082,7 @@ func _untrack() -> void:
 
 ## The escort's pace: the route's speed, or a hold while the pilot is too far behind.
 func _outbound_cruise() -> float:
-	if not escorting:
+	if not escorting and not (lesson and lesson.is_running()):
 		return route.speed
 	var gap := INF
 	if pilot and is_instance_valid(pilot):
@@ -890,7 +1154,8 @@ func fx_rng() -> RandomNumberGenerator:
 # --- Look ---------------------------------------------------------------------------------
 
 func is_cutting() -> bool:
-	return phase == Phase.CUTTING
+	return phase == Phase.CUTTING or (phase == Phase.TEACHING and lesson != null \
+		and lesson.step == CrewLesson.Step.BREAK)
 
 
 func _tick_fx(delta: float) -> void:
@@ -913,7 +1178,7 @@ func _tick_fx(delta: float) -> void:
 func _tick_engine(delta: float) -> void:
 	if _thruster == null:
 		return
-	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING] and _speed > 4.0
+	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING, Phase.STANDING_OFF] and _speed > 4.0
 	_thruster.emitting = moving
 	if moving:
 		var back := Vector2.RIGHT if phase == Phase.BERTHING and _velocity.dot(Vector2.from_angle(rotation)) < 0.0 else Vector2.LEFT
@@ -964,8 +1229,8 @@ func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
 func on_swept() -> void:
 	if route == null or not is_inside_tree() or not CrewLines.PINGED.has(route.callsign):
 		return
-	if phase == Phase.TEACHING:
-		return  # her lesson's own lines answer it
+	if lesson_running(get_tree()):
+		return  # nobody talks over a lesson
 	if diagnostic_owed(get_tree()):
 		return  # one thing at a time: nobody talks over the diagnostic
 	var chatter := get_tree().get_first_node_in_group(&"crew_chatter")

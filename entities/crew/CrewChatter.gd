@@ -5,7 +5,8 @@ class_name CrewChatter
 ## - each day's morning, once the story moves to a new prologue day (a new game, a rest, a
 ##   dev warp: EventBus.prologue_stage_changed), held until the pilot is up and flying the
 ##   day (no rest under way, the game running, the wake faded in, no diagnostic on screen)
-##   and then a beat more (MORNING_BEAT);
+##   and then a beat more (MORNING_BEAT); a new day still on the same stage gets its
+##   MORNING_AGAIN;
 ## - a crew reaction to the pilot's deliveries (EventBus.scrap_delivered): always to the
 ##   day's first block, then one of the day's lines in turn, at most one per REACTION_GAP.
 ## - idle talk while the crew are out on shift: one of the day's CrewLines.IDLE exchanges every
@@ -13,6 +14,7 @@ class_name CrewChatter
 ##   up, the crew channel is quiet and the fleet is flying, in a shuffled order that doesn't
 ##   repeat until the day's pool runs out. Day 3's stops once the shower starts building
 ##   (OddReturn's first line), and none plays once the storm has hit.
+## Idle talk and reactions keep off the channel while a lesson runs (CrewShip.lesson_running).
 ## Roll call at rest is RollCall's. Nothing after the prologue.
 ##
 ## The playtest driver runs scenarios without it unless they ask (Main.force_crew_chatter),
@@ -30,6 +32,8 @@ const IDLE_FIRST := Vector2(25.0, 45.0)
 
 ## The prologue Stage whose morning is still owed, or -1.
 var morning_owed := -1
+## The morning owed is its stage's second or later (MORNING_AGAIN).
+var _again := false
 var _up_for := 0.0
 var _since_reaction := INF
 ## Stage -> how many of its DELIVERY lines have been said.
@@ -51,6 +55,7 @@ func _ready() -> void:
 	_idle_rng.randomize()
 	idle_in = _idle_rng.randf_range(IDLE_FIRST.x, IDLE_FIRST.y)
 	EventBus.prologue_stage_changed.connect(_on_stage_changed)
+	EventBus.day_started.connect(_on_day_started)
 	EventBus.scrap_delivered.connect(func(_value: int) -> void: _on_delivered.call_deferred())
 
 
@@ -82,16 +87,30 @@ func play_morning() -> void:
 	_up_for = 0.0
 	if stage != _stage() or not enabled():
 		return
-	for line in CrewLines.MORNING.get(stage, []):
+	var lines: Dictionary = CrewLines.MORNING_AGAIN if _again else CrewLines.MORNING
+	for line in lines.get(stage, []):
 		RobotRadio.crew(line[0], line[1])
 
 
 ## The story moved on: a prologue day's morning is owed; after the prologue, nothing is.
 func _on_stage_changed(stage: int) -> void:
+	_again = false
 	morning_owed = stage if CrewLines.MORNING.has(stage) else -1
 	_up_for = 0.0
 	_since_reaction = INF
 	idle_in = _idle_rng.randf_range(IDLE_FIRST.x, IDLE_FIRST.y)
+
+
+## A new day the story didn't move on for: the pilot hears what is still to do. (A rest that
+## moves it on has changed the stage before the day starts, so its morning is already owed.)
+func _on_day_started(_day: int) -> void:
+	var gs := _gs()
+	if morning_owed >= 0 or gs == null or gs.progress.flagged(Progress.STORM_HIT):
+		return
+	if CrewLines.MORNING_AGAIN.has(_stage()) and not gs.progress.outcome_met():
+		_again = true
+		morning_owed = _stage()
+		_up_for = 0.0
 
 
 ## Count down to the next idle line while one could play, and play it when it is due.
@@ -108,6 +127,8 @@ func _tick_idle(delta: float) -> void:
 func idle_open() -> bool:
 	var stage := _stage()
 	if not CrewLines.IDLE.has(stage) or not enabled() or not _pilot_up():
+		return false
+	if CrewShip.lesson_running(get_tree()):
 		return false
 	var gs := _gs()
 	if gs == null or gs.progress.flagged(Progress.STORM_HIT):
@@ -147,6 +168,8 @@ func play_idle() -> void:
 func _on_delivered() -> void:
 	var stage := _stage()
 	if not CrewLines.DELIVERY.has(stage) or Rest.is_resting() or not enabled():
+		return
+	if CrewShip.lesson_running(get_tree()):
 		return
 	var gs := _gs()
 	if gs and gs.progress.blocks_delivered(stage) <= 1 and CrewLines.FIRST_DELIVERY.has(stage):

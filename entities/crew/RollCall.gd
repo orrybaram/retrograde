@@ -15,10 +15,11 @@ class_name RollCall
 ##
 ## The tally reads the Stores the pilot delivered that day (Progress.delivered) against
 ## scripted crew numbers derived from it (standings), so it reads as a race: on DAY_1 the
-## pilot comes in last; on DAY_2 a pilot who delivered at least one block tops it, narrowly,
-## and one who delivered nothing does not. Topping DAY_2 marks Progress.TOPPED_TALLY.
+## pilot comes in last; on DAY_2 a pilot who delivered a trophy (Progress.outcome_met) tops it,
+## narrowly, and one who didn't does not. Topping DAY_2 marks Progress.TOPPED_TALLY.
 ##
-## The forecast is the Almanac's METEOR_SHOWER (Almanac.days_until_shower).
+## The forecast is the Almanac's METEOR_SHOWER (Almanac.days_until_shower), read only when
+## the day's job is done and the story is about to move on.
 ##
 ## Lines are data (CrewLines). Nothing here rolls a random number.
 
@@ -44,7 +45,8 @@ const DAY_2_CHASE := [
 	["FOREMAN", 3, 0.2],
 	["OLLO", 4, 0.3],
 ]
-## Day 2 when the pilot delivered nothing: the crew's own numbers.
+## Day 2 without a trophy: the crew's own numbers, at least this far ahead of the pilot.
+const DAY_2_LEAD := 3
 const DAY_2_CREW := [["DALLA", 58], ["BEX", 52], ["FOREMAN", 47], ["OLLO", 44]]
 
 ## The empty roll call after the storm (run_empty): [callsign, text] in the order the slots
@@ -88,17 +90,17 @@ static func is_held() -> bool:
 	return not _holds.is_empty()
 
 
-## The tally on `stage` when the pilot delivered `pilot` Stores in `blocks` blocks: every
+## The tally on `stage` when the pilot delivered `pilot` Stores, `done` with the stage's job or not: every
 ## name (crew callsigns and CrewLines.PILOT) with its Stores, highest first. Ties keep the
 ## crew ahead of the pilot.
-static func standings(stage: int, pilot: int, blocks: int) -> Array:
+static func standings(stage: int, pilot: int, done: bool) -> Array:
 	var rows := []
-	if stage == Progress.Stage.DAY_2 and blocks > 0:
+	if stage == Progress.Stage.DAY_2 and done:
 		for c in DAY_2_CHASE:
 			rows.append([c[0], maxi(0, pilot - maxi(c[1], ceili(pilot * c[2])))])
 	elif stage == Progress.Stage.DAY_2:
 		for c in DAY_2_CREW:
-			rows.append([c[0], c[1]])
+			rows.append([c[0], maxi(c[1], pilot + DAY_2_LEAD)])
 	else:
 		for c in DAY_1_CREW:
 			rows.append([c[0], maxi(c[1], ceili(pilot * c[2]) + c[3])])
@@ -129,7 +131,9 @@ static func tally_text(rows: Array) -> String:
 ## Which verdict (CrewLines.VERDICT) follows the tally.
 static func verdict(stage: int, blocks: int, is_top: bool) -> String:
 	if stage == Progress.Stage.DAY_2:
-		return "day2_top" if is_top else "day2_none"
+		if is_top:
+			return "day2_top"
+		return "day2_short" if blocks > 0 else "day2_none"
 	return "day1_last" if blocks > 0 else "day1_none"
 
 
@@ -150,7 +154,8 @@ static func script(stage: int, progress: Progress, shower_days: int) -> Dictiona
 		return {}
 	var pilot := progress.delivered(stage)
 	var blocks := progress.blocks_delivered(stage)
-	var rows := standings(stage, pilot, blocks)
+	var done := progress.stage() == stage and progress.outcome_met()
+	var rows := standings(stage, pilot, done)
 	var is_top := topped(rows)
 	var check_ins := []
 	var lines: Dictionary = CrewLines.CHECK_IN[stage]
@@ -162,7 +167,7 @@ static func script(stage: int, progress: Progress, shower_days: int) -> Dictiona
 		"check_ins": check_ins,
 		"tally": [["FOREMAN", CrewLines.TALLY_INTRO], ["FOREMAN", tally_text(rows)]],
 		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top)].duplicate(),
-		"forecast": forecast(shower_days),
+		"forecast": forecast(shower_days) if done else [],
 		"topped": is_top,
 		"standings": rows,
 	}

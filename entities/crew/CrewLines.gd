@@ -24,6 +24,23 @@ const PILOT := "NEW HAND"
 ## The crew who check in at roll call, in the order they answer.
 const CHECK_IN_ORDER: Array[String] = ["DALLA", "BEX", "OLLO"]
 
+## What Dalla says at each step of her lessons (CrewLesson.Step), and when the pilot loses
+## their block (LOST) or is through (CUT_DONE, TROPHY_DONE).
+const LESSON := {
+	"BREAK": "Two good pieces here. Watch me first. Hit it, hit it again, till it folds.",
+	"BREAK_WAIT": "Your turn. Get close, hold {key:action}, let go in the band. Three hits, it folds.",
+	"CLAMP": "There's your block. Now watch. Nose to the lug, and clamp.",
+	"CLAMP_WAIT": "Now you. Nose to the lug, hold {key:action} till she bites.",
+	"TOW": "That's a tow. Follow me home, sprout. Easy on the turns.",
+	"DROP": "Cargo bay. Over the hatch, then let it go.",
+	"DROP_WAIT": "Mine's in. Now yours. Get it over the hatch, hold {key:action} to let go.",
+	"PING_WAIT": "There's a trophy round here, hiding dark. Come in close and tap {key:action} to ping.",
+	"TROPHY_WAIT": "See it pulse? That's a trophy. Five hits, big block. All yours, greenhorn.",
+	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
+	"CUT_DONE": "And that's the whole job, greenhorn. Break it, clamp it, bring it home.",
+	"TROPHY_DONE": "That's how you spot them. Now bring it home like I showed you.",
+}
+
 ## When each prologue day starts (CrewChatter), once the pilot is up.
 const MORNING := {
 	Progress.Stage.DAY_1: [
@@ -37,7 +54,8 @@ const MORNING := {
 		["FOREMAN", "Whoever leads it tonight gets something for their berth. My treat."],
 		["OLLO", "Last time it was a sock."],
 		["DALLA", "It was a good sock."],
-		["BEX", "No hand-holding today, fresh paint. Show us what Dalla taught you."],
+		["FOREMAN", "Rookie, out with Dalla again. She'll show you how to find a trophy."],
+		["BEX", "Bring one in and you might even beat her, fresh paint."],
 	],
 	Progress.Stage.DAY_3: [
 		["FOREMAN", "Morning. Shower's coming through late. We'll all be in long before it."],
@@ -46,6 +64,14 @@ const MORNING := {
 		["BEX", "Probably nothing. Famous last words."],
 		["OLLO", "Cut close to home today, the rest of you."],
 	],
+}
+
+## A new day with the story still on the same stage (the pilot rested, died or was towed
+## before its job was done): what is still to do.
+const MORNING_AGAIN := {
+	Progress.Stage.DAY_1: [["FOREMAN", "Fresh start, rookie. Still owe the bay your first block. Dalla'll take you out."]],
+	Progress.Stage.DAY_2: [["FOREMAN", "Still no trophy from you, rookie. Stick with Dalla till you land one."]],
+	Progress.Stage.DAY_3: [["FOREMAN", "That odd return's still sitting out past Rook, kid. Go have a look."]],
 }
 
 ## Day 3, the flight out to the odd return: the shower comes early, and the crew go from
@@ -108,7 +134,7 @@ const IDLE := {
 		[["OLLO", "Anyone else's coffee taste like coolant today?"],
 			["BEX", "Ollo, that's because you keep the flask by the coolant."]],
 		[["FOREMAN", "Mind your angles on the big slabs. They roll."]],
-		[["DALLA", "Sprout, ping before you cut. Saves you hacking at dead plate all day."]],
+		[["DALLA", "Watch your drift on the tow, sprout. Block wants to keep going when you stop."]],
 		[["BEX", "Ring's thick this week. Somebody's been dumping again."]],
 		[["OLLO", "Found a boot. Just the one. Don't want to think about it."]],
 		[["FOREMAN", "Dead plate pays, but not much. Lit scrap's where the shift is."]],
@@ -205,7 +231,7 @@ const VERDICT := {
 		["DALLA", "Again."],
 	],
 	"day2_short": [
-		["FOREMAN", "Close, rookie. Not close enough. Dalla takes it."],
+		["FOREMAN", "Blocks, but no trophy. Dalla takes it. Get one tomorrow, rookie."],
 	],
 }
 

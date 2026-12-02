@@ -26,7 +26,7 @@ assert pt.snapshot().get("tracking", {}).get("label", "") == "ODD RETURN" "the t
 state
 
 # --- Inside: a clear line at the breach ---
-wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 30
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 eval pt.board_derelict()
 wait_until pt.in_interior() 3
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.is_active() 8
