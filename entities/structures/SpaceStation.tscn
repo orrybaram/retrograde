@@ -240,7 +240,7 @@ port = NodePath("SpacePort")
 [node name="SpacePort" parent="PilotPad" unique_id=1193258047 instance=ExtResource("5")]
 scale = Vector2(0.6, 0.6)
 needs_core = true
-dock_offset = Vector2(0, -20)
+dock_offset = Vector2(0, -8)
 
 [node name="ScrapIntake" type="Node2D" parent="."]
 position = Vector2(-457, -74)
