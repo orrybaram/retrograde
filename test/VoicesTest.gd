@@ -1,8 +1,7 @@
 extends GdUnitTestSuite
 
-## The radio's three voices (#260): UNIT-7's lines in its panel, the crew's on their own
-## channel and chatter log (playing while UNIT-7 sleeps, garbling by signal), and the
-## ship computer's prompts in the strip; and the prologue's SHIP scrap lesson.
+## The radio's two voices (#260): UNIT-7's lines in its panel, the crew's on their own
+## channel and chatter log (playing while UNIT-7 sleeps, garbling by signal).
 
 const RADIO_SCRIPT := preload("res://scripts/RobotRadio.gd")
 const Result := RadioQueue.Result
@@ -39,9 +38,8 @@ func test_lines_default_to_the_robot() -> void:
 			assert_bool(l.is_robot()).is_true()
 
 
-func test_crew_and_ship_lines_name_their_speaker() -> void:
+func test_crew_lines_name_their_speaker() -> void:
 	assert_str(RadioLine.crew_line("dalla", "Stay off my tail.").speaker_name()).is_equal("DALLA")
-	assert_str(RadioLine.ship_line("BLOCK FREE.").speaker_name()).is_equal("SHIP")
 
 
 # --- Routing -----------------------------------------------------------------------
@@ -74,7 +72,6 @@ func test_a_conversation_routes_each_line_by_kind() -> void:
 	radio.crew_ended.connect(func() -> void: ended[0] += 1)
 	var conv := _voices([
 		RadioLine.crew_line("FOREMAN", "New hand, fly Dalla's wing."),
-		RadioLine.ship_line("hold {key:action} to lock beam."),
 		RadioLine.crew_line("BEX", "Ollo, you owe me."),
 		RadioLine.make("Robot here."),
 	] as Array[RadioLine])
@@ -82,10 +79,7 @@ func test_a_conversation_routes_each_line_by_kind() -> void:
 	# The crew line is on the crew channel, the robot's in UNIT-7's panel
 	assert_str(radio.crew_channel.current_line().callsign).is_equal("FOREMAN")
 	assert_str(radio.current_line().text).is_equal("Robot here.")
-	assert_str(radio.prompt_text()).is_equal("")
-	# The SHIP line's turn: up in the strip, filled and in caps, and BEX follows
 	radio.crew_advance()
-	assert_str(radio.prompt_text()).is_equal("HOLD %s TO LOCK BEAM." % Controls.label(&"action").to_upper())
 	assert_str(radio.crew_channel.current_line().callsign).is_equal("BEX")
 	radio.crew_advance()
 	assert_bool(radio.crew_channel.is_active()).is_false()
@@ -159,127 +153,7 @@ func _lost(a: String, b: String) -> int:
 
 # --- SHIP prompts ----------------------------------------------------------------------
 
-func test_a_ship_prompt_shows_until_cleared() -> void:
-	var radio := _radio(false)
-	var seen := []
-	radio.ship_prompt_changed.connect(func(t: String) -> void: seen.append(t))
-	radio.ship_prompt("tow it to {key:action}.", &"tow")
-	assert_str(radio.prompt_text()).is_equal("TOW IT TO %s." % Controls.label(&"action").to_upper())
-	radio.tick_prompt(100.0)  # no timeout: still up
-	assert_str(radio.prompt_text()).is_not_empty()
-	radio.clear_prompt(&"other")  # someone else's id leaves it
-	assert_str(radio.prompt_text()).is_not_empty()
-	radio.clear_prompt(&"tow")
-	assert_str(radio.prompt_text()).is_equal("")
-	assert_str(seen.back()).is_equal("")
-
-
-func test_a_ship_prompt_times_out() -> void:
-	var radio := _radio(false)
-	radio.ship_prompt("DOCK.", &"", 2.0)
-	radio.tick_prompt(1.0)
-	assert_str(radio.prompt_text()).is_equal("DOCK.")
-	radio.tick_prompt(1.5)
-	assert_str(radio.prompt_text()).is_equal("")
-
-
-func test_ship_prompts_never_garble() -> void:
-	var radio := _radio(false)
-	radio.crew_signal = 0.0
-	radio.ship_prompt("BLOCK FREE.")
-	assert_str(radio.prompt_text()).is_equal("BLOCK FREE.")
-
-
 # --- The prologue's teaching -----------------------------------------------------------
-
-func test_the_prologue_teaches_scrap_through_ship_prompts() -> void:
-	var radio := _radio(false)
-	radio.check_scrap(true)
-	assert_bool(radio.is_active()).is_false()  # UNIT-7 sleeps
-	assert_str(radio.prompt_text()).contains("SCRAP IN RANGE")
-	assert_str(radio.prompt_text()).contains(Controls.label(&"action").to_upper())
-	assert_str(radio.prompt_text()).not_contains("{")
-	# Flew off before cutting: down, and back on the next scrap
-	radio.check_scrap(false)
-	assert_str(radio.prompt_text()).is_equal("")
-	radio.check_scrap(true)
-	assert_str(radio.prompt_text()).contains("SCRAP IN RANGE")
-	# Felled: clamp it
-	radio.check_scrap_felled()
-	assert_str(radio.prompt_text()).contains("BLOCK FREE")
-	radio.check_scrap(false)  # the scrap's gone; the block prompt stays
-	assert_str(radio.prompt_text()).contains("BLOCK FREE")
-	# Clamped: tow it. Let go short of the port: clamp it again
-	radio.check_lesson(true, true, 0.1)
-	assert_str(radio.prompt_text()).contains("SR-7'S CARGO BAY")
-	radio.check_lesson(false, true, RADIO_SCRIPT.LESSON_GRACE)
-	assert_str(radio.prompt_text()).contains("BLOCK FREE")
-	radio.check_lesson(true, true, 0.1)
-	# In at the port: done, for good
-	radio.check_scrap_delivered()
-	assert_str(radio.prompt_text()).is_equal("")
-	assert_bool(radio.has_seen(RADIO_SCRIPT.SHIP_SCRAP_LESSON)).is_true()
-	radio.check_scrap(true)
-	assert_str(radio.prompt_text()).is_equal("")
-
-
-## A timed warning takes the strip mid-lesson; once it runs out the lesson's prompt is back.
-func test_the_lesson_prompt_comes_back_after_a_warning() -> void:
-	var radio := _radio(false)
-	radio.check_scrap(true)
-	radio.check_scrap_felled()
-	radio.check_lesson(true, true, 0.1)
-	radio.check_fuel(100.0 * Drive.LOW_RATIO, 100.0)
-	assert_str(radio.prompt_text()).contains("FUEL LOW")
-	radio.tick_prompt(RADIO_SCRIPT.SHIP_WARNING_TIME + 0.1)
-	assert_str(radio.prompt_text()).is_equal("")
-	radio.check_lesson(true, true, 0.1)
-	assert_str(radio.prompt_text()).contains("SR-7'S CARGO BAY")
-	# The same at the clamp step, after a cell warning
-	radio.check_lesson(false, true, RADIO_SCRIPT.LESSON_GRACE)
-	radio.check_cell(Cell.Level.LOW)
-	radio.tick_prompt(RADIO_SCRIPT.SHIP_WARNING_TIME + 0.1)
-	radio.check_lesson(false, true, 0.1)
-	assert_str(radio.prompt_text()).contains("BLOCK FREE")
-
-
-## The block is lost (wrecked, drifted off, left behind): the lesson doesn't hang on its
-## prompt, and starts over on the next scrap in range.
-func test_a_lost_block_resets_the_lesson() -> void:
-	var radio := _radio(false)
-	radio.check_scrap(true)
-	radio.check_scrap_felled()
-	radio.check_lesson(false, false, RADIO_SCRIPT.LESSON_GRACE * 0.5)  # just felled: grace
-	assert_str(radio.prompt_text()).contains("BLOCK FREE")
-	radio.check_lesson(false, false, RADIO_SCRIPT.LESSON_GRACE)
-	assert_str(radio.prompt_text()).is_equal("")
-	assert_int(radio.lesson()).is_equal(RADIO_SCRIPT.Lesson.IDLE)
-	assert_bool(radio.has_seen(RADIO_SCRIPT.SHIP_SCRAP_LESSON)).is_false()
-	radio.check_scrap(true)
-	assert_str(radio.prompt_text()).contains("SCRAP IN RANGE")
-	# Lost while towing, too
-	radio.check_scrap_felled()
-	radio.check_lesson(true, true, 0.1)
-	radio.check_lesson(false, false, RADIO_SCRIPT.LESSON_GRACE)
-	assert_int(radio.lesson()).is_equal(RADIO_SCRIPT.Lesson.IDLE)
-	assert_str(radio.prompt_text()).is_equal("")
-
-
-## The clamp lets go before the port swallows the block (scrap_delivered comes after the
-## draw-in): the strip doesn't flash back to the clamp prompt in between.
-func test_a_delivery_does_not_flash_the_clamp_prompt() -> void:
-	var radio := _radio(false)
-	radio.check_scrap(true)
-	radio.check_scrap_felled()
-	radio.check_lesson(true, true, 0.1)
-	var seen := []
-	radio.ship_prompt_changed.connect(func(t: String) -> void: seen.append(t))
-	for i in int(ScrapIntake.INTAKE_TIME / 0.05) + 1:
-		radio.check_lesson(false, true, 0.05)
-	radio.check_scrap_delivered()
-	assert_array(seen).is_equal([""])
-	assert_int(radio.lesson()).is_equal(RADIO_SCRIPT.Lesson.DONE)
-
 
 ## A full crew channel drops a show-once conversation without marking it seen.
 func test_a_full_channel_does_not_spend_a_show_once_line() -> void:
@@ -294,31 +168,6 @@ func test_a_full_channel_does_not_spend_a_show_once_line() -> void:
 	radio.crew_advance()
 	assert_int(radio.request(conv)).is_equal(Result.QUEUED)
 	assert_bool(radio.has_seen(&"voices")).is_true()
-
-
-func test_after_the_prologue_the_robot_teaches_and_the_ship_is_quiet() -> void:
-	_prologue = false
-	var radio := _radio(false)
-	radio.check_scrap(true)
-	radio.check_scrap_felled()
-	assert_str(radio.prompt_text()).is_equal("")
-	radio.guide_awake = true
-	radio.check_scrap(true)
-	assert_object(radio.queue.current).is_same(RADIO_SCRIPT.MSG_SCRAP)
-	assert_str(radio.prompt_text()).is_equal("")
-	_prologue = true
-
-
-func test_the_prologue_warns_of_fuel_and_the_cell_through_the_ship() -> void:
-	var radio := _radio(false)
-	radio.check_fuel(100.0 * Drive.LOW_RATIO, 100.0)
-	assert_str(radio.prompt_text()).contains("FUEL LOW")
-	radio.clear_prompt()
-	radio.check_fuel(100.0 * Drive.LOW_RATIO, 100.0)  # once
-	assert_str(radio.prompt_text()).is_equal("")
-	radio.check_cell(Cell.Level.LOW)
-	assert_str(radio.prompt_text()).contains("REST")
-	assert_bool(radio.is_active()).is_false()
 
 
 # --- The panels --------------------------------------------------------------------------
@@ -359,12 +208,24 @@ func test_the_chatter_log_waits_while_the_robot_is_on_air() -> void:
 	RobotRadio.guide_awake = awake
 
 
-func test_the_prompt_strip_shows_the_ship_prompt() -> void:
-	var strip: ShipPromptStrip = auto_free(ShipPromptStrip.new())
-	add_child(strip)
-	RobotRadio.ship_prompt("BLOCK FREE.")
-	await get_tree().process_frame
-	assert_str(strip.prompt_text()).is_equal("BLOCK FREE.")
-	assert_bool(strip.visible).is_true()
-	RobotRadio.clear_prompt()
-	assert_str(strip.prompt_text()).is_equal("")
+func test_the_prologue_learns_scrap_by_delivering_it() -> void:
+	var radio := _radio(false)
+	radio.check_scrap_delivered()
+	assert_bool(radio.has_seen(RADIO_SCRIPT.SCRAP_LEARNED)).is_true()
+	# After the prologue a delivery teaches nothing
+	_prologue = false
+	var after := _radio(false)
+	after.check_scrap_delivered()
+	assert_bool(after.has_seen(RADIO_SCRIPT.SCRAP_LEARNED)).is_false()
+	_prologue = true
+
+
+func test_a_named_crew_member_is_in_their_own_colour() -> void:
+	var dalla := Colors.hex(CrewChannel.callsign_color("DALLA"))
+	var foreman := Colors.hex(CrewChannel.callsign_color("FOREMAN"))
+	assert_str(CrewChannel.tint_names("Fly with Dalla today.", "FOREMAN")) \
+		.is_equal("Fly with [color=#%s]Dalla[/color] today." % dalla)
+	assert_str(CrewChannel.tint_names("Dalla's got it. Foreman?", "OLLO")) \
+		.is_equal("[color=#%s]Dalla[/color]'s got it. [color=#%s]Foreman[/color]?" % [dalla, foreman])
+	# Not their own name, and not part of another word
+	assert_str(CrewChannel.tint_names("Not the Foreman. Bexley.", "FOREMAN")).is_equal("Not the Foreman. Bexley.")

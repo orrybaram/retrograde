@@ -77,19 +77,16 @@ func _ready() -> void:
 	add_child(ResonanceMeter.new())
 	add_child(PlacardPanel.new())
 	var radio := RadioPanel.new()
-	# The crew's chatter log shares UNIT-7's corner (it hides while the robot is on air),
-	# and the SHIP computer's prompts sit in a strip at the top centre
+	# The crew's chatter log shares UNIT-7's corner (it hides while the robot is on air)
 	var crew_log := CrewLog.new()
-	var ship_strip := ShipPromptStrip.new()
 	var tracking := TrackingIndicator.new()
 	_tracking = tracking
 	boot_log = BootLog.new()
 	boot_log.dashboard = dashboard
-	tracking.blockers = [dashboard, radio, crew_log, ship_strip, boot_log]
+	tracking.blockers = [dashboard, radio, crew_log, boot_log]
 	add_child(tracking)
 	add_child(crew_log)
 	add_child(radio)
-	add_child(ship_strip)
 	add_child(boot_log)
 	var cue := LogCue.new()
 	cue.radio = radio

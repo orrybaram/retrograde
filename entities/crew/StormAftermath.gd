@@ -29,7 +29,7 @@ class_name StormAftermath
 ## - A meteor shower's tail passes round the ship (MeteorShower): effect only, own RNG.
 ## - UNIT-7, awake since the console, reacts to the wreck and sends the pilot home
 ##   (MSG_EXIT). Its first_wake at SR-7's core is marked seen, and so is first_scrap if the
-##   SHIP taught the scrap lesson (RobotRadio.mark_storm_seen).
+##   pilot has already delivered scrap (RobotRadio.mark_storm_seen).
 ##
 ## A save made aboard after the wake loads with the ship outside the breach (Session.resume):
 ## the aftermath runs on that respawn (EventBus.ship_respawned) as if the pilot had just

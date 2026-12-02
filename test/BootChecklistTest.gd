@@ -350,7 +350,7 @@ func test_rows_without_a_range_still_nudge() -> void:
 	assert_bool(_nudged(c, "THRUST", BootChecklist.NUDGE_AFTER + BootChecklist.NUDGE_EVERY)).is_true()
 
 
-func test_the_prologue_run_passes_on_flying_and_a_sweep() -> void:
+func test_the_prologue_run_passes_on_the_flight_controls() -> void:
 	var c := BootChecklist.new(func(action: StringName) -> String: return KEYS.get(action, "?"),
 		BootChecklist.PROLOGUE_ORDER)
 	c.open(BootChecklist.FLIGHT)
@@ -362,9 +362,12 @@ func test_the_prologue_run_passes_on_flying_and_a_sweep() -> void:
 	assert_bool(c.is_complete()).is_false()
 	c.open(BootChecklist.MAGNET)  # not in this run: nothing opens
 	assert_bool(c.is_open(BootChecklist.MAGNET)).is_false()
-	c.open(BootChecklist.SONAR)
+	c.open(BootChecklist.SONAR)  # Dalla teaches that
+	assert_bool(c.is_open(BootChecklist.SONAR)).is_false()
+	c.open(BootChecklist.LATERAL)
 	_settle(c)
-	c.use(BootChecklist.SWEEP)
+	c.use(BootChecklist.STRAFE_LEFT)
+	c.use(BootChecklist.STRAFE_RIGHT)
 	_settle(c)
 	assert_bool(c.is_complete()).is_true()
 	assert_str(c.plain()).contains(_field(BootChecklist.RESULT[0], BootChecklist.RESULT[1]))

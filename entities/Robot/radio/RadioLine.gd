@@ -7,10 +7,9 @@ extends Resource
 ##
 ## Who says it (`kind`) decides where it plays (RobotRadio.request): UNIT-7's lines in
 ## RadioPanel with the face, a crew member's (`callsign`) in the crew chatter log
-## (CrewLog), and the ship computer's in the prompt strip at the top of the screen
-## (ShipPromptStrip). Crew and SHIP lines play while UNIT-7 sleeps.
+## (CrewLog). Crew lines play while UNIT-7 sleeps.
 
-enum Kind { ROBOT, CREW, SHIP }
+enum Kind { ROBOT, CREW }
 
 const MIN_READ_TIME := 3.0
 const MAX_READ_TIME := 9.0
@@ -18,8 +17,8 @@ const READ_SECONDS_PER_CHAR := 0.06
 
 ## Empty means the guide robot (RobotRadio.SPEAKER_NAME).
 @export var speaker: String = ""
-## Whose voice: the robot (the default, every line written before the crew), a crew
-## member on the crew channel, or the ship's own computer.
+## Whose voice: the robot (the default, every line written before the crew), or a
+## crew member on the crew channel.
 @export var kind: Kind = Kind.ROBOT
 ## A crew line's speaker, as the log's callsign column shows it (FOREMAN, DALLA, BEX, OLLO).
 @export var callsign: String = ""
@@ -35,10 +34,6 @@ const READ_SECONDS_PER_CHAR := 0.06
 ## Non-empty makes this a confirm line: it shows `> <confirm>` and waits for the
 ## player to accept (RobotRadio.confirm). It can't be skipped or time out.
 @export var confirm: String = ""
-## A SHIP line's prompt id. Empty: the prompt times out (RobotRadio.SHIP_LINE_TIMEOUT).
-## Set: it stays up until the code that asked for it clears it
-## (RobotRadio.clear_prompt(prompt_id)), or a newer prompt replaces it.
-@export var prompt_id: StringName = &""
 
 static func make(line_text: String, face: StringName = &"neutral", glitchy: bool = false, confirm_label: String = "") -> RadioLine:
 	var line := RadioLine.new()
@@ -56,14 +51,6 @@ static func crew_line(who: String, line_text: String) -> RadioLine:
 	line.text = line_text
 	return line
 
-## One line of the ship computer's, for the prompt strip.
-static func ship_line(line_text: String, id: StringName = &"") -> RadioLine:
-	var line := RadioLine.new()
-	line.kind = Kind.SHIP
-	line.text = line_text
-	line.prompt_id = id
-	return line
-
 func is_confirm() -> bool:
 	return confirm != ""
 
@@ -74,8 +61,6 @@ func speaker_name() -> String:
 	match kind:
 		Kind.CREW:
 			return callsign if callsign != "" else "CREW"
-		Kind.SHIP:
-			return "SHIP"
 	return speaker if speaker != "" else RobotRadio.SPEAKER_NAME
 
 func display_text(vars: Dictionary = {}) -> String:

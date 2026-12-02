@@ -202,6 +202,56 @@ func test_escort_waits_docked_for_the_pilot_then_holds_when_they_lag() -> void:
 	assert_bool(RobotRadio.has_seen(r.escort_key())).is_true()
 
 
+## An escort with a ping lesson, led out to its field and waiting there.
+func _teacher() -> Array:
+	var e := _escort(Vector2(2000, 0))
+	var s: CrewShip = e[0]
+	var pilot: _DockedPilot = e[1]
+	s.route.ping_line = "Ping first."
+	s.route.ping_done_line = "There you go."
+	pilot.docked = false
+	var tail := func() -> void:
+		pilot.global_position = s.global_position - Vector2(100, 0)
+	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.TEACHING, 90.0, tail)).is_true()
+	return e
+
+
+func test_the_escort_waits_for_the_pilots_ping_before_cutting() -> void:
+	_scrap_at(Vector2(2250, 0))
+	var next := _scrap_at(Vector2(2500, 0))
+	await get_tree().process_frame
+	var e := _teacher()
+	var s: CrewShip = e[0]
+	_run(s, func() -> bool: return false, 10.0)
+	assert_int(s.phase).is_equal(CrewShip.Phase.TEACHING)
+	assert_bool(next.revealed).is_false()
+	# Another ping, far off (SR-7's dish), isn't the pilot's
+	EventBus.sonar_pulsed.emit(Vector2(-9000, 0))
+	assert_int(s.phase).is_equal(CrewShip.Phase.TEACHING)
+	EventBus.sonar_pulsed.emit((e[1] as Node2D).global_position)
+	assert_int(s.phase).is_equal(CrewShip.Phase.CUTTING)
+	assert_bool(next.revealed).is_true()
+	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_true()
+
+
+func test_the_ping_lesson_never_holds_the_escort_for_good() -> void:
+	_scrap_at(Vector2(2250, 0))
+	_scrap_at(Vector2(2500, 0))
+	await get_tree().process_frame
+	var s: CrewShip = _teacher()[0]
+	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING,
+		CrewShip.PING_LESSON_TIMEOUT + 2.0)).is_true()
+
+
+func test_a_recall_ends_the_ping_lesson() -> void:
+	_scrap_at(Vector2(2250, 0))
+	_scrap_at(Vector2(2500, 0))
+	await get_tree().process_frame
+	var s: CrewShip = _teacher()[0]
+	s.recall()
+	assert_int(s.phase).is_equal(CrewShip.Phase.INBOUND)
+
+
 func test_an_escort_already_done_does_not_wait_again() -> void:
 	var r := _route()
 	r.callsign = "TESTER"

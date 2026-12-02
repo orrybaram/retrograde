@@ -23,7 +23,7 @@ class_name CrewShip
 ## An escort route (CrewRoute.escort) leads the pilot out on its first run: it waits docked
 ## until the pilot undocks, says its line, is tracked on the HUD, holds whenever the pilot
 ## falls ESCORT_LAG behind and goes on once they are within ESCORT_RESUME, and over the
-## scrap says its arrival line, lights the piece next to its own (ScrapNode.reveal) for the
+## scrap teaches them to ping (TEACHING: waits for their Sweep, CrewRoute.ping_line), says its arrival line, lights the piece next to its own (ScrapNode.reveal) for the
 ## pilot to cut and hands the tracker over to it. Done once a save (RobotRadio's show-once
 ## flag, CrewRoute.escort_key).
 ##
@@ -42,7 +42,7 @@ signal escort_done
 ## send_away() reached its point; the ship frees itself right after.
 signal gone_away
 
-enum Phase { DOCKED, LEAVING, OUTBOUND, CUTTING, INBOUND, TURNING, BERTHING, AWAY, TOWING, UNLOADING }
+enum Phase { DOCKED, LEAVING, OUTBOUND, CUTTING, INBOUND, TURNING, BERTHING, AWAY, TOWING, UNLOADING, TEACHING }
 
 ## The escort holds when the pilot is this far off (px)...
 const ESCORT_LAG := 650.0
@@ -57,6 +57,10 @@ const ESCORT_TRACK_RADIUS := 140.0
 const ESCORT_NEIGHBOUR_REACH := 2200.0
 ## What the tracker calls the pilot's piece once the escort has lit it.
 const NEIGHBOUR_LABEL := "SCRAP"
+## The ping lesson (CrewRoute.ping_line): a ping counts this near her (px), and after this
+## long without one (s) she goes on anyway.
+const PING_LESSON_RANGE := ESCORT_LAG
+const PING_LESSON_TIMEOUT := 45.0
 ## The beat between the pilot undocking and the escort moving off (s).
 const ESCORT_BEAT := 1.2
 
@@ -139,6 +143,7 @@ var _escort_pending := false
 ## it, and it isn't saved).
 var _tow: ScrapBlock = null
 var _unload_left := 0.0
+var _lesson_left := 0.0
 var _let_go := false
 var _since_lag_line := INF
 var _clock := 0.0
@@ -191,6 +196,7 @@ func _ready() -> void:
 	_ping_in = _fx.randf_range(PING_GAP.x, PING_GAP.y)
 	_build_fx()
 	add_to_group(&"sonar_listeners")
+	EventBus.sonar_pulsed.connect(_on_sonar_pulsed)
 	_register_minimap.call_deferred()
 
 
@@ -288,6 +294,8 @@ func advance(delta: float) -> void:
 				_set_phase(Phase.UNLOADING)
 		Phase.UNLOADING:
 			_unloading(delta)
+		Phase.TEACHING:
+			_teaching(delta)
 	_carry_tow()
 	_tick_fx(delta)
 	queue_redraw()
@@ -345,10 +353,47 @@ func _set_out() -> void:
 
 
 func _arrive() -> void:
-	_cut_left = route.cut_time
-	_arc_in = 0.0
 	# A ping over the field before the cut, as the pilot would
 	ping()
+	if escorting and route.ping_line != "":
+		lagging = false
+		_lesson_left = PING_LESSON_TIMEOUT
+		RobotRadio.crew(route.callsign, route.ping_line)
+		_set_phase(Phase.TEACHING)
+		return
+	_start_cutting()
+
+
+## Waiting over the scrap for the pilot's ping.
+func _teaching(delta: float) -> void:
+	_hover(delta)
+	_lesson_left -= delta
+	if _lesson_left <= 0.0:
+		ping()  # no ping came: hers does for both
+		_end_lesson()
+
+
+func _end_lesson() -> void:
+	# Nobody answers the lesson's own ping
+	_last_reply_msec = Time.get_ticks_msec()
+	_start_cutting()
+
+
+## The pilot's Sweep (EventBus.sonar_pulsed, which SR-7's dish sends too).
+func _on_sonar_pulsed(origin: Vector2) -> void:
+	if phase != Phase.TEACHING or pilot == null or not is_instance_valid(pilot):
+		return
+	if origin.distance_to(pilot.global_position) > 60.0 \
+			or origin.distance_to(global_position) > PING_LESSON_RANGE:
+		return
+	if route.ping_done_line != "":
+		RobotRadio.crew(route.callsign, route.ping_done_line)
+	_end_lesson()
+
+
+func _start_cutting() -> void:
+	_cut_left = route.cut_time
+	_arc_in = 0.0
 	if not escorting and route.snap_radius > 0.0 and target_scrap() == null:
 		_head_home()  # nothing out here to cut after all: a look round, and back
 		return
@@ -374,16 +419,21 @@ func _arrive() -> void:
 
 
 func _cutting(delta: float) -> void:
-	var target := target_position()
-	var bob := Vector2(0.0, sin(_clock * BOB_RATE) * BOB).rotated(rotation)
-	global_position = _hover_point + bob
-	_velocity = Vector2.ZERO
-	rotation = lerp_angle(rotation, (target - global_position).angle(), 1.0 - exp(-TURN_RATE * delta))
+	_hover(delta)
 	_cut_left -= delta
 	if _cut_left <= 0.0 and route.tows and not recalled and _target_alive() and target_scrap() is ScrapNode:
 		_fell_and_tow()
 	elif _cut_left <= 0.0 or not _target_alive() or recalled:
 		_head_home()
+
+
+## Off the piece, bobbing, nose on it.
+func _hover(delta: float) -> void:
+	var target := target_position()
+	var bob := Vector2(0.0, sin(_clock * BOB_RATE) * BOB).rotated(rotation)
+	global_position = _hover_point + bob
+	_velocity = Vector2.ZERO
+	rotation = lerp_angle(rotation, (target - global_position).angle(), 1.0 - exp(-TURN_RATE * delta))
 
 
 ## The cut is done on a towing run: the piece falls into a block, which goes on the nose,
@@ -528,7 +578,7 @@ func recall() -> void:
 		escorting = false
 		_untrack()
 	match phase:
-		Phase.OUTBOUND, Phase.CUTTING:
+		Phase.OUTBOUND, Phase.CUTTING, Phase.TEACHING:
 			_head_home()
 
 
@@ -914,8 +964,10 @@ func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
 func on_swept() -> void:
 	if route == null or not is_inside_tree() or not CrewLines.PINGED.has(route.callsign):
 		return
+	if phase == Phase.TEACHING:
+		return  # her lesson's own lines answer it
 	if diagnostic_owed(get_tree()):
-		return  # the diagnostic's own Sweep check: nobody answers it
+		return  # one thing at a time: nobody talks over the diagnostic
 	var chatter := get_tree().get_first_node_in_group(&"crew_chatter")
 	if chatter == null or not chatter.call("enabled"):
 		return

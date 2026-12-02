@@ -2,14 +2,15 @@ class_name CrewChannel
 extends RefCounted
 
 ## The crew's own radio channel: the lines waiting to be said, the one on air, and the
-## last few said (the chatter log shows them, CrewLog). SHIP lines ride the same queue so
-## a conversation that mixes them keeps its order; RobotRadio takes them off the front
-## and puts them up in the prompt strip. Crew lines never wait on UNIT-7 being awake.
+## last few said (the chatter log shows them, CrewLog). Crew
+## lines never wait on UNIT-7 being awake.
 ##
 ## How well the channel carries is a signal from 0 to 1 (RobotRadio.crew_signal): clear
 ## from CLEAR_FROM up, scrambled more and more below it, and only carrier hiss under
 ## NO_CARRIER_BELOW (garble()).
 
+## The crew whose names are tinted when a line says them (tint_names).
+const REGULARS: Array[String] = ["FOREMAN", "DALLA", "BEX", "OLLO"]
 ## How many lines the log keeps, the one on air included.
 const HISTORY := 4
 const MAX_PENDING := 16
@@ -105,6 +106,17 @@ static func garble(text: String, signal_strength: float, rng: RandomNumberGenera
 		if c != " " and c != "\n" and rng.randf() < share:
 			c = RobotFaces.GLITCH_CHARS[rng.randi() % RobotFaces.GLITCH_CHARS.length()]
 		out += c
+	return out
+
+## `text` as BBCode with every crew member's name in their own colour, but for `speaker`'s
+## own. Expects text already escaped for BBCode.
+static func tint_names(text: String, speaker := "") -> String:
+	var out := text
+	for who in REGULARS:
+		if who == speaker.to_upper():
+			continue
+		var regex := RegEx.create_from_string("(?i)\\b%s\\b" % who)
+		out = regex.sub(out, "[color=#%s]$0[/color]" % Colors.hex(callsign_color(who)), true)
 	return out
 
 ## The colour a callsign is tinted in the log: each regular has their own.

@@ -14,8 +14,8 @@ assert not get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 asleep"
 assert pt.derelict().heard and pt.derelict().is_breach_armed() "the odd return: heard and open, no cold start"
 assert pt.derelict()._minimap_target.is_minimap_visible() "and pinned"
 
-# --- The morning: the Foreman sends the pilot, the SHIP points the way ---
-wait_until get_tree().root.get_node("RobotRadio").prompt_text().contains("ODD RETURN") 90
+# --- The morning: the Foreman sends the pilot, the tracker points the way ---
+wait_until pt.node("crew_log").row_texts().size() > 0 30
 assert pt.node("crew_log").row_texts().size() > 0 "the morning on the crew channel"
 screenshot day3_01_morning
 # The first berth of a day woken on offers no menu: thrust undocks (LandedState._quiet_berth)

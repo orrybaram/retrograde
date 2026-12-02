@@ -62,6 +62,10 @@ class_name CrewRoute
 @export var escort_start_line := ""
 ## Said once it is over the scrap.
 @export var escort_arrive_line := ""
+## Over the scrap, before escort_arrive_line: asks the pilot to ping and waits until they do
+## (empty: no lesson). `ping_done_line` is said once they have.
+@export var ping_line := ""
+@export var ping_done_line := ""
 ## Said when it pulls up to wait for a pilot who has fallen behind (at most once a lag).
 @export var escort_lag_line := ""
 

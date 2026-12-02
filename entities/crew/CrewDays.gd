@@ -18,12 +18,14 @@ const BERTHS := {
 	"OLLO": [Vector2(-160.0, 236.0), PI / 2.0],
 }
 
-## Dalla's day-1 lines: setting off with the pilot, over the scrap, and holding for a pilot
-## who has fallen behind.
+## Dalla's day-1 lines: setting off with the pilot, teaching them to ping,
+## over the scrap, and holding for a pilot who has fallen behind.
 const DALLA_ON_ME := "On me, greenhorn. Stay close."
-const DALLA_HERE := "This one. Watch me cut, then take the one next to it."
+const DALLA_PING := "Hold up, greenhorn. Ping first. A ping shows you what's worth cutting. Tap {key:action}."
+const DALLA_PINGED := "There you go. Lit scrap's the good stuff."
+const DALLA_HERE := "This one's mine, next one's yours. Get close, hold {key:action}, let go in the band."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
-const DALLA_TOWING := "That's a block. Clamp it, tow it to the bay. Yours is the one I lit."
+const DALLA_TOWING := "That's a block. Hold {key:action} at the lug to clamp yours, then tow it to the bay."
 
 
 ## The roster for prologue `stage` (Progress.Stage); empty outside DAY_1..DAY_3.
@@ -62,6 +64,8 @@ static func _dalla_escort() -> CrewRoute:
 	r.escort_start_line = DALLA_ON_ME
 	r.escort_arrive_line = DALLA_HERE
 	r.escort_lag_line = DALLA_KEEP_UP
+	r.ping_line = DALLA_PING
+	r.ping_done_line = DALLA_PINGED
 	r.snap_radius = 2000.0
 	r.tows = true
 	r.tow_line = DALLA_TOWING

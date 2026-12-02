@@ -38,7 +38,13 @@ wait 3
 assert pt.crew("DALLA").speed() < 5.0 "she holds for the pilot"
 assert pt.crew("DALLA").phase == 2 "still on the way out"
 # Catch up and keep station on her tail until she is over the scrap
-wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").phase == 3 120
+wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").phase == 10 120
+wait 2
+screenshot crew_02b_ping_lesson
+assert pt.crew("DALLA").phase == 10 "she waits for a ping"
+assert not pt.crew("DALLA").neighbour_scrap().revealed "nothing lit yet"
+press action
+wait_until pt.crew("DALLA").phase == 3 3
 assert not pt.crew("DALLA").lagging "going again with the pilot close"
 assert pt.crew("DALLA").target_scrap() != null "cutting a real piece of Rook's scrap"
 assert pt.crew("DALLA").neighbour_scrap() != null "a piece for the pilot"

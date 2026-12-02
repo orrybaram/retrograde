@@ -5,9 +5,7 @@ class_name OddReturn
 ##
 ## - The odd return is the big derelict past Rook (BigDerelict): on DAY_3 it is heard,
 ##   pinned and its breach open with no core cold start (BigDerelict.heard_on). The
-##   morning's Foreman line sends the pilot (CrewLines.MORNING), a SHIP prompt points the
-##   way (CrewLines.MORNING_SHIP) and stays up until the pilot is within PROMPT_DONE_DISTANCE
-##   of the derelict or aboard (prompt_tick), and once the pilot is up the tracker is put on
+##   morning's Foreman line sends the pilot (CrewLines.MORNING), and once the pilot is up the tracker is put on
 ##   the derelict (track_odd_return), once a day.
 ## - The flight out: the shower comes early, over the crew channel, at fractions of the way
 ##   from SR-7 to the derelict (CrewLines.SHOWER_BUILDUP, way_out).
@@ -31,10 +29,6 @@ const MSG_WAKE := preload("res://entities/Robot/radio/messages/derelict_wake.tre
 ## The tracker on the derelict: its label and arrival radius (px).
 const TRACK_LABEL := "ODD RETURN"
 const TRACK_ARRIVAL := 400.0
-## How near the derelict's centre (px) the pilot has got when the morning's SHIP prompt
-## ("ODD RETURN MARKED") has done its job and comes down. The hull runs about 620 px either
-## side of the centre.
-const PROMPT_DONE_DISTANCE := 1200.0
 ## The fewest seconds between two storm lines inside (each also waits for the one before
 ## it to finish).
 const STORM_GAP := 2.5
@@ -76,7 +70,6 @@ func restart() -> void:
 	_was_inside = false
 	var gs := _gs()
 	RobotRadio.crew_signal = 0.0 if gs and gs.progress.flagged(Progress.STORM_HIT) else 1.0
-	RobotRadio.clear_prompt(CrewLines.MORNING_SHIP_ID)
 
 
 ## Whether day 3's story is running: DAY_3 and the storm not yet hit.
@@ -123,9 +116,6 @@ func _process(delta: float) -> void:
 	var inside := host != null and host.is_inside() and host.interior != null
 	if is_instance_valid(shower):
 		shower.visible = not inside  # the sky is outside; the hull is all there is in here
-	var ship := get_tree().get_first_node_in_group("ship") as Node2D
-	var d := BigDerelict.find(get_tree())
-	prompt_tick(inside, ship.global_position if ship else Vector2.INF, d.global_position if d else Vector2.INF)
 	if inside:
 		_was_inside = true
 		inside_tick(host.interior.depth())
@@ -135,18 +125,6 @@ func _process(delta: float) -> void:
 		RobotRadio.crew_signal = 1.0
 	if not inside:
 		_outbound()
-
-
-## The morning's SHIP prompt pointing the way comes down once the pilot is aboard
-## (`inside`) or within PROMPT_DONE_DISTANCE of the derelict (pilot at `at`, derelict at
-## `derelict`). Returns whether the pilot is there.
-static func prompt_tick(inside: bool, at: Vector2, derelict: Vector2) -> bool:
-	var there := inside
-	if not there and at.is_finite() and derelict.is_finite():
-		there = at.distance_to(derelict) <= PROMPT_DONE_DISTANCE
-	if there:
-		RobotRadio.clear_prompt(CrewLines.MORNING_SHIP_ID)
-	return there
 
 
 ## One frame inside the derelict at `depth`: the channel fades with it, and the next storm
@@ -225,7 +203,6 @@ func storm_hits() -> bool:
 		return false
 	gs.progress.flag(Progress.STORM_HIT)
 	_end_shower()
-	RobotRadio.clear_prompt(CrewLines.MORNING_SHIP_ID)
 	RobotRadio.cut_crew()
 	var fleet := CrewFleet.find(get_tree())
 	if fleet:

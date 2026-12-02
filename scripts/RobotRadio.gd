@@ -9,17 +9,13 @@ extends Node
 ##   EventBus.radio_message_requested.emit(conversation)
 ## and react to a confirm line via `confirmed`.
 ##
-## Three voices share it, by each line's RadioLine.Kind:
+## Two voices share it, by each line's RadioLine.Kind:
 ## - UNIT-7 (ROBOT): the queue above, RadioPanel with the face. Dropped while it sleeps.
 ## - The crew (CREW): their own channel (crew_channel), shown in the chatter log (CrewLog),
 ##   which plays while UNIT-7 sleeps and garbles by `crew_signal`. Queue one line with
 ##   crew("DALLA", "..."), or request a conversation of crew lines.
-## - The ship computer (SHIP): one terse prompt at a time in the strip at the top of the
-##   screen (ShipPromptStrip), up until clear_prompt(), a newer prompt or its timeout.
-##   ship_prompt("..."). Never garbles; plays while UNIT-7 sleeps.
-## A conversation's crew and SHIP lines go through the crew channel in their order (a SHIP
-## line puts up its prompt when its turn comes); any robot lines in the same conversation
-## are requested as a robot conversation of their own.
+## A conversation's crew lines go through the crew channel in their order; any robot lines
+## in the same conversation are requested as a robot conversation of their own.
 ## While UNIT-7's panel is on air the chatter log waits hidden, and picks up after.
 
 signal line_started(line: RadioLine, conversation: RadioConversation)
@@ -31,9 +27,6 @@ signal confirmed(id: StringName)
 signal crew_line_started(line: RadioLine, vars: Dictionary)
 ## The crew channel went quiet (its last line done, or cleared).
 signal crew_ended
-## The SHIP prompt changed: `text` is the new prompt, filled and in caps, or "" when cleared.
-signal ship_prompt_changed(text: String)
-
 ## The Guide's designation; the same one its Record is filed under in the Log
 ## (Automatons.GUIDE).
 const SPEAKER_NAME := Names.GUIDE
@@ -53,28 +46,9 @@ const MSG_TOWED := preload("res://entities/Robot/radio/messages/towed.tres")
 ## the derelict, so this, not MSG_WAKE.
 const MSG_CORE_RESTORED := preload("res://entities/Robot/radio/messages/core_restored.tres")
 
-## Seconds a SHIP line from a conversation stays up when nothing clears it first.
-const SHIP_LINE_TIMEOUT := 10.0
-
-## The prologue's scrap lesson, while UNIT-7 sleeps, as SHIP prompts. Each one stays up
-## until the pilot does what it asks: in range -> felled -> clamped -> delivered.
-const SHIP_SCRAP := "SCRAP IN RANGE. HOLD {key:action} TO LOCK BEAM. RELEASE IN THE BAND."
-const SHIP_BLOCK := "BLOCK FREE. HOLD {key:action} AT ITS LUG TO CLAMP."
-const SHIP_TOW := "TOW IT TO SR-7'S CARGO BAY AND RELEASE."
-## The same lesson's show-once key: done once the first block goes in.
-const SHIP_SCRAP_LESSON := &"ship_scrap_lesson"
-## The prologue's other day-1 warnings UNIT-7 would give: fuel and the Aux cell.
-const SHIP_FUEL := "FUEL LOW. DOCK AT SR-7 TO REFUEL."
-const SHIP_FUEL_ID := &"ship_low_fuel"
-const SHIP_CELL_LOW := "AUX CELL LOW. DOCK AND REST."
-const SHIP_CELL_RESERVE := "AUX CELL ON RESERVE. DOCK AND REST NOW."
-const SHIP_WARNING_TIME := 8.0
-## Seconds the lesson waits before reading a missing or let-go block as lost or dropped.
-## Longer than the cargo bay's beam takes to draw a block down (ScrapIntake.INTAKE_TIME,
-## 2.4 s; not named here, the radio keeps out of gameplay classes' load order).
-const LESSON_GRACE := 3.0
-
-enum Lesson { IDLE, SCRAP, BLOCK, TOW, DONE }
+## Marked once a block has been delivered in the prologue: UNIT-7 has no cutting lesson to
+## give after it (mark_storm_seen).
+const SCRAP_LEARNED := &"ship_scrap_lesson"
 
 var queue := RadioQueue.new()
 ## The crew's channel: queued lines, the one on air, the log's history.
@@ -85,8 +59,7 @@ var crew_signal := 1.0:
 	set(value):
 		crew_signal = clampf(value, 0.0, 1.0)
 ## The crew channel is cut for good: the storm hit (Progress.STORM_HIT, cut_crew). Crew
-## lines are dropped from then on (crew(), and a conversation's crew lines); SHIP lines
-## still play. A load sets it from the ledger; a new game clears it (reset).
+## lines are dropped from then on (crew(), and a conversation's crew lines). A load sets it from the ledger; a new game clears it (reset).
 var crew_off := false
 ## Test seam: when set, answers whether the story is in its prologue instead of the
 ## GameState's ledger.
@@ -107,34 +80,13 @@ var guide_awake := false
 var _seen: Dictionary = {}  # StringName -> true
 var _ship: Ship = null
 var _pausing := false  # this radio paused the tree
-var _prompt := ""  # the SHIP prompt up, filled and in caps
-var _prompt_id: StringName = &""
-var _prompt_left := 0.0  # seconds before it times out; 0 stays up
-var _lesson := Lesson.IDLE
-var _no_block_for := 0.0  # seconds the lesson has gone without a scrap block in the world
-var _let_go_for := 0.0  # seconds since the towed block came off the nose
 
 func _ready() -> void:
 	EventBus.radio_message_requested.connect(request)
 	EventBus.harvest_available_changed.connect(_on_harvest_available_changed)
 	EventBus.ship_respawned.connect(_bind_ship)
 	EventBus.cell_level_changed.connect(check_cell)
-	EventBus.harvest_hit.connect(func(_n, _g, _ids, final) -> void:
-		if final:
-			check_scrap_felled())
 	EventBus.scrap_delivered.connect(func(_v: int) -> void: check_scrap_delivered())
-	EventBus.prologue_stage_changed.connect(func(_s: int) -> void: _end_lesson_after_prologue())
-
-func _process(delta: float) -> void:
-	tick_prompt(delta)
-	if _lesson == Lesson.IDLE or _lesson == Lesson.DONE or not is_inside_tree():
-		return
-	if not is_instance_valid(_ship):
-		_ship = get_tree().get_first_node_in_group("ship") as Ship
-	var carrying := is_instance_valid(_ship) and _ship.freight is ScrapBlock
-	var block_out := carrying or get_tree().get_nodes_in_group("freight").any(
-		func(n: Node) -> bool: return n is ScrapBlock and not n.is_queued_for_deletion())
-	check_lesson(carrying, block_out, delta)
 
 ## Queues a conversation. Show-once conversations already seen are dropped, and so is
 ## everything while UNIT-7 is still off.
@@ -159,7 +111,7 @@ func _push(conv: RadioConversation) -> RadioQueue.Result:
 		line_started.emit(queue.current_line(), queue.current)
 	return result
 
-## A conversation with crew or SHIP lines: those go through the crew channel in order,
+## A conversation with crew lines: those go through the crew channel in order,
 ## whether or not UNIT-7 is awake; robot lines among them go as a conversation of their own.
 func _request_voices(conv: RadioConversation) -> RadioQueue.Result:
 	if conv.once and has_seen(conv.id):
@@ -169,7 +121,7 @@ func _request_voices(conv: RadioConversation) -> RadioQueue.Result:
 	for line in conv.lines:
 		if line.is_robot():
 			robot_lines.append(line)
-		elif not (crew_off and line.kind == RadioLine.Kind.CREW):
+		elif not crew_off:
 			voice_lines.append(line)
 	# A full channel takes none of it: nothing plays, so nothing is marked seen either
 	if not crew_channel.has_room(voice_lines.size()):
@@ -189,7 +141,7 @@ func _request_voices(conv: RadioConversation) -> RadioQueue.Result:
 		request(robot)
 	return RadioQueue.Result.STARTED if started else RadioQueue.Result.QUEUED
 
-# --- The crew channel and the SHIP prompt -------------------------------------
+# --- The crew channel -------------------------------------
 
 ## Queues one crew line: `callsign` (FOREMAN, DALLA, ...) says `text`. Plays while UNIT-7
 ## sleeps. `{key:<action>}` and `{name}` (from `vars`) fill as in any RadioLine.
@@ -206,56 +158,14 @@ func crew_advance() -> void:
 	crew_channel.advance()
 	_play_crew()
 
-## Whatever is on air now: SHIP lines at the front put up their prompt and step aside; a
-## crew line goes to the log; an empty channel says so.
+## Whatever is on air now goes to the log; an empty channel says so.
 func _play_crew() -> void:
-	while crew_channel.is_active() and crew_channel.current_line().kind == RadioLine.Kind.SHIP:
-		var line := crew_channel.current_line()
-		# One with an id stays until its owner clears it; the rest time out
-		var timeout := 0.0 if line.prompt_id != &"" else SHIP_LINE_TIMEOUT
-		ship_prompt(line.display_text(crew_channel.current_vars()), line.prompt_id, timeout)
-		crew_channel.advance()
 	if crew_channel.is_active():
 		crew_line_started.emit(crew_channel.current_line(), crew_channel.current_vars())
 	else:
 		crew_ended.emit()
 
-## Puts `text` up in the SHIP strip, replacing whatever was there: placeholders filled
-## ({key:action} -> SPACE), in caps. It stays until clear_prompt(), the next prompt, or
-## `timeout` seconds (0: no timeout). `id` lets the code that raised it clear only its own.
-func ship_prompt(text: String, id: StringName = &"", timeout := 0.0) -> void:
-	_prompt = RadioLine.fill(text).to_upper()
-	_prompt_id = id
-	_prompt_left = maxf(timeout, 0.0)
-	ship_prompt_changed.emit(_prompt)
-
-## Takes the SHIP prompt down. With an `id`, only when the prompt up is that one.
-func clear_prompt(id: StringName = &"") -> void:
-	if _prompt == "" or (id != &"" and id != _prompt_id):
-		return
-	_prompt = ""
-	_prompt_id = &""
-	_prompt_left = 0.0
-	ship_prompt_changed.emit("")
-
-## The SHIP prompt up now, as shown, or "".
-func prompt_text() -> String:
-	return _prompt
-
-## The id the prompt up now was raised with.
-func prompt_id() -> StringName:
-	return _prompt_id
-
-## Counts a prompt's timeout down (from _process; paused with the game).
-func tick_prompt(delta: float) -> void:
-	if _prompt == "" or _prompt_left <= 0.0:
-		return
-	_prompt_left -= delta
-	if _prompt_left <= 0.0:
-		clear_prompt()
-
-## Whether the story is still in the prologue (Progress.in_prologue), when UNIT-7's
-## teaching comes from the SHIP instead.
+## Whether the story is still in the prologue (Progress.in_prologue).
 func in_prologue() -> bool:
 	if prologue_probe.is_valid():
 		return prologue_probe.call()
@@ -353,11 +263,11 @@ func wake_guide(conv: RadioConversation = MSG_WAKE) -> void:
 
 ## UNIT-7 woke in the derelict when the storm hit (OddReturn.storm_hits, and the
 ## aftermath, StormAftermath): its wake at SR-7's core (MSG_WAKE) never plays now, and a
-## scrap lesson the SHIP already taught in the prologue (SHIP_SCRAP_LESSON) is not taught
-## again by UNIT-7 (MSG_SCRAP).
+## pilot who has already delivered scrap in the prologue (SCRAP_LEARNED) is not taught it
+## by UNIT-7 (MSG_SCRAP).
 func mark_storm_seen() -> void:
 	mark_seen(MSG_WAKE.id)
-	if has_seen(SHIP_SCRAP_LESSON):
+	if has_seen(SCRAP_LEARNED):
 		mark_seen(MSG_SCRAP.id)
 
 ## One line on the cut crew channel: the pilot calling into it after the storm, and the
@@ -368,13 +278,11 @@ func crew_dead_air(callsign: String, text: String) -> void:
 		_play_crew()
 
 ## The storm cut the crew channel (OddReturn.storm_hits): nothing gets through (crew_signal
-## 0), the log and its history go quiet, and no crew line plays again (crew_off). SHIP
-## prompts are left as they are.
+## 0), the log and its history go quiet, and no crew line plays again (crew_off).
 func cut_crew() -> void:
 	crew_off = true
 	crew_signal = 0.0
 	var crew_was := crew_channel.is_active()
-	# SHIP lines queued behind crew lines go too: they belonged to the crew's conversation
 	crew_channel.clear()
 	if crew_was:
 		crew_ended.emit()
@@ -411,16 +319,13 @@ func reset() -> void:
 	_write_seen()
 	silence()
 
-## Everything off the air: UNIT-7's panel, the crew channel and its log, the SHIP prompt,
-## and the prologue's lesson back to its start (its show-once flag says whether it runs).
+## Everything off the air: UNIT-7's panel, the crew channel and its log.
 func silence() -> void:
 	_silence_robot()
 	var crew_was := crew_channel.is_active()
 	crew_channel.clear()
 	if crew_was:
 		crew_ended.emit()
-	clear_prompt()
-	_lesson = Lesson.IDLE
 
 ## Into the save at `save_path`, when there is one to write to.
 func _write_seen() -> void:
@@ -452,21 +357,10 @@ func check_fuel(fuel: float, max_fuel: float) -> void:
 		return
 	if guide_awake:
 		request(MSG_LOW_FUEL)
-	elif in_prologue() and not has_seen(SHIP_FUEL_ID):
-		mark_seen(SHIP_FUEL_ID)
-		ship_prompt(SHIP_FUEL, SHIP_FUEL_ID, SHIP_WARNING_TIME)
 
 ## The cell stepped down in flight: LOW warns to go and rest, RESERVE says the pilot is
 ## exhausted. A refill says nothing. Level values are Cell.Level's.
 func check_cell(level: int) -> void:
-	if not guide_awake:
-		if in_prologue():
-			match level:
-				Cell.Level.LOW:
-					ship_prompt(SHIP_CELL_LOW, &"ship_cell", SHIP_WARNING_TIME)
-				Cell.Level.RESERVE:
-					ship_prompt(SHIP_CELL_RESERVE, &"ship_cell", SHIP_WARNING_TIME)
-		return
 	match level:
 		Cell.Level.LOW:
 			request(MSG_SHIFT_LOW)
@@ -477,90 +371,13 @@ func _on_harvest_available_changed(can_harvest: bool) -> void:
 	check_scrap(can_harvest)
 
 ## The cutting tutorial: the first scrap the ship is close enough to cut. It teaches the
-## whole loop, from the beam to the tow home.
-## In the prologue UNIT-7 sleeps, so the SHIP teaches it instead, a prompt per step.
+## whole loop, from the beam to the tow home. In the prologue UNIT-7 sleeps, and Dalla does
+## the teaching (CrewDays).
 func check_scrap(can_harvest: bool) -> void:
-	if guide_awake:
-		if can_harvest:
-			request(MSG_SCRAP)
-		return
-	if not in_prologue() or has_seen(SHIP_SCRAP_LESSON):
-		return
-	if can_harvest and _lesson == Lesson.IDLE:
-		_lesson = Lesson.SCRAP
-		ship_prompt(SHIP_SCRAP, SHIP_SCRAP_LESSON)
-	elif not can_harvest and _lesson == Lesson.SCRAP:
-		# Flew off before cutting: down until the next scrap comes in range
-		_lesson = Lesson.IDLE
-		clear_prompt(SHIP_SCRAP_LESSON)
+	if can_harvest:
+		request(MSG_SCRAP)
 
-## The last cut felled a scrap into a block (EventBus.harvest_hit, final): clamp it.
-func check_scrap_felled() -> void:
-	if guide_awake or not in_prologue() or has_seen(SHIP_SCRAP_LESSON):
-		return
-	if _lesson == Lesson.IDLE or _lesson == Lesson.SCRAP:
-		_lesson = Lesson.BLOCK
-		_no_block_for = 0.0
-		_let_go_for = 0.0
-		ship_prompt(SHIP_BLOCK, SHIP_SCRAP_LESSON)
-
-## Keeps the lesson in step with the world (polled each frame while it runs):
-## - a scrap block on the nose: tow it home; let go short of the bay for LESSON_GRACE:
-##   clamp it again. The grace covers the port drawing a released block in, as the clamp
-##   lets go before scrap_delivered fires (ScrapIntake.INTAKE_TIME).
-## - no block anywhere for LESSON_GRACE once one was felled (lost, wrecked, left behind):
-##   the lesson starts over on the next scrap in range.
-## - the strip empty mid-lesson (a timed warning took its place and ran out): the step's
-##   prompt goes back up.
-func check_lesson(carrying_block: bool, block_out: bool, delta: float) -> void:
-	if _lesson == Lesson.IDLE or _lesson == Lesson.DONE:
-		return
-	if _lesson == Lesson.BLOCK or _lesson == Lesson.TOW:
-		_no_block_for = 0.0 if block_out else _no_block_for + delta
-		if _no_block_for >= LESSON_GRACE:
-			_lesson = Lesson.IDLE
-			_no_block_for = 0.0
-			_let_go_for = 0.0
-			clear_prompt(SHIP_SCRAP_LESSON)
-			return
-	if _lesson == Lesson.BLOCK and carrying_block:
-		_lesson = Lesson.TOW
-		ship_prompt(SHIP_TOW, SHIP_SCRAP_LESSON)
-	elif _lesson == Lesson.TOW:
-		_let_go_for = 0.0 if carrying_block else _let_go_for + delta
-		if _let_go_for >= LESSON_GRACE:
-			_lesson = Lesson.BLOCK
-			_let_go_for = 0.0
-			ship_prompt(SHIP_BLOCK, SHIP_SCRAP_LESSON)
-	if _prompt == "":
-		ship_prompt(_lesson_text(), SHIP_SCRAP_LESSON)
-
-## The prompt of the lesson's step now.
-func _lesson_text() -> String:
-	match _lesson:
-		Lesson.SCRAP:
-			return SHIP_SCRAP
-		Lesson.BLOCK:
-			return SHIP_BLOCK
-		Lesson.TOW:
-			return SHIP_TOW
-	return ""
-
-## A block went in at SR-7's cargo bay: the lesson is learned, for good.
+## A block went in at SR-7's cargo bay: in the prologue, that is the loop learned.
 func check_scrap_delivered() -> void:
-	if _lesson == Lesson.IDLE or _lesson == Lesson.DONE:
-		return
-	_lesson = Lesson.DONE
-	mark_seen(SHIP_SCRAP_LESSON)
-	clear_prompt(SHIP_SCRAP_LESSON)
-
-## The story left the prologue mid-lesson: UNIT-7 takes over the teaching.
-func _end_lesson_after_prologue() -> void:
-	if in_prologue() or _lesson == Lesson.IDLE:
-		return
-	_lesson = Lesson.IDLE
-	clear_prompt(SHIP_SCRAP_LESSON)
-
-## The step of the prologue's scrap lesson (Lesson).
-func lesson() -> Lesson:
-	return _lesson
+	if not guide_awake and in_prologue():
+		mark_seen(SCRAP_LEARNED)

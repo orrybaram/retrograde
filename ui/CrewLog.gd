@@ -197,10 +197,12 @@ func _rebuild_rows() -> void:
 			"tint": CrewChannel.callsign_color(line.callsign)})
 	_rescramble()
 
-## A row's text: the callsign in its tint, two spaces, the message.
+## A row's text: the callsign in its tint, two spaces, the message, with any other crew
+## member it names in theirs.
 func _draw_row(r: Dictionary) -> void:
 	var row := r["row"] as RichTextLabel
-	row.text = "[color=#%s]%s[/color]  %s" % [Colors.hex(r["tint"]), _escape(r["who"]), _escape(r["msg"])]
+	var msg := CrewChannel.tint_names(_escape(r["msg"]), r["who"])
+	row.text = "[color=#%s]%s[/color]  %s" % [Colors.hex(r["tint"]), _escape(r["who"]), msg]
 
 ## The newest row as far as it has typed: its callsign is up at once, the message types.
 func _show_typed() -> void:

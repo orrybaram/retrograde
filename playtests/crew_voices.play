@@ -1,5 +1,5 @@
 # The radio's voices in the prologue (#260): UNIT-7 sleeps, the crew talk in the chatter
-# log (bottom right), and the SHIP teaches the cut-and-tow in the strip at the top centre.
+# log (bottom right). A first delivery counts as the scrap loop learned.
 # Run: PLAYTEST_PORT=7862 tools/play.sh playtests/crew_voices.play   (frames in .playtest/voices_*.png)
 
 press enter
@@ -42,12 +42,10 @@ eval get_tree().root.get_node("RobotRadio").set("crew_signal", 1.0)
 wait_until not pt.node("crew_log").visible 20
 screenshot voices_05_faded
 
-# --- The SHIP's scrap lesson ---
+# --- A first block delivered ---
 stage_harvest 40 plain
 wait 0.3
-assert get_tree().root.get_node("RobotRadio").prompt_text().begins_with("SCRAP IN RANGE") "SHIP: scrap in range"
 assert not pt.node("radio_panel").visible "not UNIT-7"
-screenshot voices_06_ship_scrap
 down action
 wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
 up action
@@ -61,15 +59,10 @@ wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
 up action
 wait_until pt.staged._state_machine.get_current_state_name() == "ScrapDepletedState" 2
 wait_until pt.state_name() == "FlyingState" 3
-assert get_tree().root.get_node("RobotRadio").prompt_text().begins_with("BLOCK FREE") "SHIP: block free"
-screenshot voices_07_ship_block
 eval pt.stage_at_intake(120)
 frames 3
-assert get_tree().root.get_node("RobotRadio").prompt_text().begins_with("TOW IT") "SHIP: tow it"
-screenshot voices_08_ship_tow
 hold action 1.0
 wait 3.2
-assert get_tree().root.get_node("RobotRadio").prompt_text() == "" "delivered: the strip clears"
 assert get_tree().root.get_node("RobotRadio").has_seen("ship_scrap_lesson") "learned for good"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

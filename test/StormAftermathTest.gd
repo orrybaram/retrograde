@@ -268,7 +268,7 @@ func test_a_cold_start_with_no_storm_still_wakes_the_robot() -> void:
 
 
 func test_the_storm_marks_first_wake_and_a_taught_scrap_lesson_seen() -> void:
-	RobotRadio.mark_seen(RobotRadio.SHIP_SCRAP_LESSON)
+	RobotRadio.mark_seen(RobotRadio.SCRAP_LEARNED)
 	RobotRadio.mark_storm_seen()
 	assert_bool(RobotRadio.has_seen(&"first_wake")).is_true()
 	assert_bool(RobotRadio.has_seen(&"first_scrap")).is_true()

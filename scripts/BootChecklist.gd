@@ -38,8 +38,8 @@ const LATERAL := "lateral"
 const LET_GO := "let_go"
 const ORDER: Array[String] = [FLIGHT, SONAR, MAGNET, LATERAL, LET_GO]
 ## The prologue's shorter run: SR-7 is whole, so there is nothing to clamp or seat - only
-## flying and pinging are checked.
-const PROLOGUE_ORDER: Array[String] = [FLIGHT, SONAR]
+## the flight controls are checked, strafe included. Dalla teaches pinging (CrewShip).
+const PROLOGUE_ORDER: Array[String] = [FLIGHT, LATERAL]
 
 ## Each check lists the actions whose keys it shows; `needs` is what stamps it: every mark
 ## in `all`, or any one in `any`.

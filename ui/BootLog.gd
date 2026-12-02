@@ -16,7 +16,7 @@ class_name BootLog
 ## off, its passes on file (arm, begin). Anything else that stops the log clears every lock.
 ##
 ## In the prologue (prepare(true)) it is the short run, BootChecklist.PROLOGUE_ORDER:
-## PROPULSION, then SONAR as soon as PROPULSION clears. It waits on the berth and starts
+## PROPULSION, then RCS (strafe) as soon as PROPULSION clears. It waits on the berth and starts
 ## typing a beat after the ship undocks, and locks nothing (the pilot flew off the berth to
 ## get here). The dashboard is dark from the first frame, as in the full run, and powers up
 ## at PASS. One thing at a time: while it runs the crew channel holds (CrewLog) and Dalla
@@ -329,8 +329,8 @@ func _read_ship(ship: Ship) -> void:
 func _open_sections(ship: Ship, dt: float) -> void:
 	if checklist.is_cleared(BootChecklist.FLIGHT):
 		_bring_nav_online()
-	if prologue and _after(BootChecklist.SONAR):
-		checklist.open(BootChecklist.SONAR)  # no loose piece to wait for: SR-7 is whole
+	if prologue and _after(BootChecklist.LATERAL):
+		checklist.open(BootChecklist.LATERAL)  # no pickup to wait for: SR-7 is whole
 	if _after(BootChecklist.SONAR):
 		for node in get_tree().get_nodes_in_group("freight"):
 			var f := node as Freight
