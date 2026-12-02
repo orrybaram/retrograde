@@ -8,7 +8,7 @@ class_name Objectives
 ##
 ## The ladder, first unfinished rung wins:
 ##   RETURN SR-7'S SECTIONS  n/3       - the Sections are seated in their Mounts
-##   PUSH THE RIGHT WING HOME          - the hanging wing (ArrayNudge) is seated
+##   PUSH THE LOWER WING HOME          - the hanging wing (ArrayNudge) is seated
 ##   WAKE SR-7'S CORE                  - CORE_STARTED
 ##   FIND WHAT ANSWERS THE DISH  PAST ROOK - the big derelict is boarded
 ##   READ THE DERELICT'S COMPUTER      - its computer is read (Progress.READ_COMPUTERS)
@@ -22,7 +22,7 @@ class_name Objectives
 const NONE := {"text": "", "detail": ""}
 
 const RETURN_SECTIONS := "RETURN " + Names.STATION + "'S SECTIONS"
-const PUSH_WING := "PUSH THE RIGHT WING HOME"
+const PUSH_WING := "PUSH THE LOWER WING HOME"
 const WAKE_CORE := "WAKE " + Names.STATION + "'S CORE"
 const FIND_DISH := "FIND WHAT ANSWERS THE DISH"
 const FIND_DISH_WHERE := "PAST ROOK"

@@ -104,7 +104,7 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 		"FOREMAN", "DALLA",  # the verdict
 		"FOREMAN",  # the forecast
 	])
-	assert_str(_heard[1][1]).contains("Berth three").contains("Home")
+	assert_str(_heard[1][1]).contains("Galley pad").contains("Home")
 	for line in _heard:
 		assert_str(line[0]).override_failure_message("the pilot never speaks").is_not_equal(CrewLines.PILOT)
 	# The tally: the pilot's 14, last
@@ -192,7 +192,7 @@ func test_no_roll_call_on_day_three_or_after_the_storm() -> void:
 func test_on_day_one_the_pilot_comes_in_last_however_much_they_bring() -> void:
 	for pilot in [0, 4, 14, 45, 120, 600]:
 		var rows := RollCall.standings(Progress.Stage.DAY_1, pilot, pilot > 0)
-		assert_int(rows.size()).is_equal(5)
+		assert_int(rows.size()).is_equal(3)
 		assert_str(rows[-1][0]).override_failure_message("pilot %d" % pilot).is_equal(CrewLines.PILOT)
 		assert_bool(RollCall.topped(rows)).is_false()
 

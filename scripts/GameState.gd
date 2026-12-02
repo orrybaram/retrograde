@@ -52,7 +52,7 @@ var mission_time := 0.0
 var cell := Cell.new()
 
 ## The Sections that count as SR-7's missing parts in the log: the ones that come home as
-## Freight. The right wing is pushed home (ArrayNudge) and never counted missing.
+## Freight. The lower wing is pushed home (ArrayNudge) and never counted missing.
 const MISSING_SECTIONS: Array[String] = [Sections.FUEL_TANK, Sections.SOLAR_ARRAY, Sections.DORSAL_ARM]
 
 func _ready() -> void:
@@ -180,7 +180,7 @@ func make_station_intact() -> void:
 
 ## SR-7 as the storm leaves it, and as the game opened before the prologue: the three
 ## Sections cut away (each Mount leaves its piece floating outside, Mount.ensure_section),
-## the right wing hanging off true and the core dead. The ledger's one way backwards with
+## the lower wing hanging off true and the core dead. The ledger's one way backwards with
 ## the dev panel's: it takes back the seatings, the finds and the cold start. The station's
 ## nodes show it on the next refresh (planets_restored, or SpaceStation.refresh_all).
 func wreck_station() -> void:

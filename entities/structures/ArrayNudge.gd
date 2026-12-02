@@ -1,7 +1,7 @@
 extends AnimatableBody2D
 class_name ArrayNudge
 
-## SR-7's right solar wing. Still on its hinge at the keel, but left
+## SR-7's lower solar wing. Still on its hinge at the power module, but left
 ## hanging out of true. It is not Freight and nothing clamps it: the ship pushes it home
 ## with its hull. Pressed against the wing and moving or thrusting so as to turn it back,
 ## the wing turns; within SNAP_ANGLE of true it swings the rest of the way and locks with the same
@@ -44,7 +44,7 @@ var _home: Transform2D
 var _reach: PackedVector2Array
 var _locking: Tween
 var _sway_clock := 0.0
-## Sparks at the hinge and a red strobe on the keel beside it, while the wing hangs.
+## Sparks at the hinge and a red strobe on the hull beside it, while the wing hangs.
 var alarm: CutAlarm
 ## Where it seats, a faint fill: on the station like the alarm, there only while the wing hangs.
 var ghost: Node2D
@@ -168,7 +168,7 @@ func lock() -> void:
 		EventBus.section_seated.emit(section))
 
 ## On the station, not the wing, so it stays put while the wing turns: the hinge's torn
-## lines spark out along the wing's root, and a lamp sits on the keel beside it.
+## lines spark out along the wing's root, and a lamp sits on the hull beside it.
 func _build_alarm() -> void:
 	var station := get_parent() as Node2D
 	if station == null:

@@ -2,8 +2,8 @@ extends MinimapTarget
 class_name SpaceStationMinimapTarget
 
 ## MinimapTarget for a SpaceStation: charted, and drawn as its own outline - a schematic,
-## not a tracing. SR-7 is a stack of boxes on one spine (SCHEMATIC): deck, module block,
-## hub, core, keel, and the solar wings across it. Each box is the bounds of its parts at
+## not a tracing. SR-7 is a row of boxes on one spine (SCHEMATIC): drive, tower, container
+## strip, power module and its wings, crew modules, globe, bridge. Each box is the bounds of its parts at
 ## their seated place. A station without those parts (the Sun Station) gets every major
 ## hull piece as a box, closed up into one blocky silhouette. Either way it is made once and
 ## never follows the station's state: a wing hanging off true, or pushed home, is the same
@@ -12,7 +12,7 @@ class_name SpaceStationMinimapTarget
 ## the outline in red (broken_points).
 
 ## Roughly a station's reach, world px.
-const ECHO_RADIUS := 450.0
+const ECHO_RADIUS := 850.0
 ## Subtrees that sit on the hull rather than being it: damage marks and lights.
 const NOT_HULL := [&"HullDamage", &"Lights"]
 ## Pieces smaller than this, px², are left off: crates, radiators, struts and masts are
@@ -21,19 +21,23 @@ const MIN_PIECE_AREA := 5000.0
 ## Gaps between modules narrower than twice this, world px, are closed: every box is grown
 ## this much, merged, then shrunk back, so the station reads as one shape.
 const CLOSE_GAP := 40.0
-## SR-7 on the scope, top to bottom: each entry is one box, the bounds of those parts
+## SR-7 on the scope, stern to bow: each entry is one box, the bounds of those parts
 ## (paths from the station). The dorsal arm is left off: it is the Cradle, not the hull.
 const SCHEMATIC := [
-	["Visuals/Deck"],
-	["Visuals/ModuleL", "Visuals/ModuleC", "Visuals/ModuleR", "Visuals/BlockPlate"],
-	["Visuals/CentralHub"],
-	["Visuals/CentralCore"],
-	["Visuals/KeelLower"],
-	["Visuals/SolarArray", "ArrayNudge/Visual"],
+	["Visuals/Drive/Hull"],
+	["Visuals/Drive/FuelTank", "Visuals/Drive/FuelTankLower"],
+	["Visuals/Drive/RadiatorTop1", "Visuals/Drive/RadiatorTop3", "Visuals/Drive/RadiatorBottom1"],
+	["Visuals/Tower/Hull", "Visuals/Tower/TopDeck", "Visuals/Tower/Skirt"],
+	["Visuals/Strip/ContainerTop1", "Visuals/Strip/ContainerBottom4"],
+	["Visuals/Power/Hull"],
+	["Visuals/Power/SolarArray", "ArrayNudge/Visual"],
+	["Visuals/Bunks/Hull", "Visuals/MedBay/Hull"],
+	["Visuals/Observatory/Glass"],
+	["Visuals/Bridge/Hull"],
 ]
-## The spine that joins the schematic's boxes: as wide as the keel, from the top box to the
-## bottom one.
-const SCHEMATIC_SPINE := "Visuals/KeelLower"
+## The spine that joins the schematic's boxes: as deep as the docking adapters, from the
+## first box to the last one.
+const SCHEMATIC_SPINE := "Visuals/AdapterPower/Hull"
 
 var station: SpaceStation
 ## The silhouette in station space, made the first time it is asked for.
@@ -111,12 +115,12 @@ func _schematic() -> Array[PackedVector2Array]:
 			group = box if k == 0 else group.merge(box)
 		boxes.append(group)
 	var spine := _seated_box(station.get_node(SCHEMATIC_SPINE) as Polygon2D)
-	var top := boxes[0].position.y
-	var bottom := top
+	var aft := boxes[0].position.x
+	var fore := aft
 	for box in boxes:
-		top = minf(top, box.position.y)
-		bottom = maxf(bottom, box.end.y)
-	var shape := _rect_points(Rect2(spine.position.x, top, spine.size.x, bottom - top))
+		aft = minf(aft, box.position.x)
+		fore = maxf(fore, box.end.x)
+	var shape := _rect_points(Rect2(aft, spine.position.y, fore - aft, spine.size.y))
 	for box in boxes:
 		var merged := _single_outer(Geometry2D.merge_polygons(shape, _rect_points(box)))
 		if merged.is_empty():

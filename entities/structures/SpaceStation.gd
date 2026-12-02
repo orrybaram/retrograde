@@ -36,7 +36,7 @@ func station_group() -> StringName:
 ## dish and dock lamps. A new game or a load does this through planets_restored; a change
 ## mid-game (the dev panel's warps, and later the storm) calls this instead.
 static func refresh_all(tree: SceneTree) -> void:
-	for group in ["mounts", "nudges", "core_housing", "station_power", "dock_arms", "berth_decorations"]:
+	for group in ["mounts", "nudges", "core_housing", "station_power", "pilot_pads", "berth_decorations", StormDamage.GROUP]:
 		tree.call_group(group, "refresh")
 
 func _ready() -> void:
@@ -57,7 +57,7 @@ func _ready() -> void:
 
 ## A Sweep meets the station's art as well as its collision: crates on the deck, the pods and
 ## radiators stand out past the hull's collision polygon and look as solid as the rest. The
-## visible top-level polygons under Visuals are one more PLATE outline, rebuilt whenever one
+## visible hull parts (hull_parts) are one more PLATE outline, rebuilt whenever one
 ## shows or hides (a Mount's missing part is hidden, so its gap stays open).
 var _sonar_art: SonarSurface
 var _sonar_art_queued := false
@@ -69,9 +69,8 @@ func _setup_sonar_art() -> void:
 	_sonar_art = SonarSurface.new()
 	_sonar_art.name = "SonarArt"
 	add_child(_sonar_art)
-	for child in visuals.get_children():
-		if child is Polygon2D:
-			(child as Polygon2D).visibility_changed.connect(_queue_sonar_art)
+	for poly in hull_parts(visuals):
+		poly.visibility_changed.connect(_queue_sonar_art)
 	_rebuild_sonar_art()
 
 func _queue_sonar_art() -> void:
@@ -91,16 +90,33 @@ func _rebuild_sonar_art() -> void:
 	var hull := get_node_or_null("CollisionShape2D") as CollisionPolygon2D
 	var hull_poly := hull.transform * hull.polygon if hull else PackedVector2Array()
 	var polys: Array[PackedVector2Array] = []
-	for child in visuals.get_children():
-		var poly := child as Polygon2D
-		if poly == null or not poly.visible or poly.polygon.size() < 3:
+	for poly in hull_parts(visuals):
+		if not poly.visible or poly.polygon.size() < 3:
 			continue
-		var xf := visuals.transform * poly.transform * Transform2D(0.0, poly.offset)
+		var xf := visuals.transform * part_transform(poly, visuals) * Transform2D(0.0, poly.offset)
 		var pts := xf * poly.polygon
 		if not hull_poly.is_empty() and _all_inside(pts, hull_poly):
 			continue
 		polys.append(pts)
 	_sonar_art.set_polygons(polys)
+
+## The station's hull polygons: the ones directly under `visuals`, and the ones directly under
+## each piece placed in it (the scenes in sr7/). A polygon's own children are its detail.
+static func hull_parts(visuals: Node) -> Array[Polygon2D]:
+	var out: Array[Polygon2D] = []
+	for child in visuals.get_children():
+		if child is Polygon2D:
+			out.append(child)
+			continue
+		for part in child.get_children():
+			if part is Polygon2D:
+				out.append(part)
+	return out
+
+## `part`'s transform in `visuals`' space.
+static func part_transform(part: Node2D, visuals: Node) -> Transform2D:
+	var piece := part.get_parent()
+	return part.transform if piece == visuals else (piece as Node2D).transform * part.transform
 
 static func _all_inside(pts: PackedVector2Array, outline: PackedVector2Array) -> bool:
 	for p in pts:

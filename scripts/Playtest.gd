@@ -1051,7 +1051,7 @@ func skip_opening() -> void:
 		SpaceStation.refresh_all(get_tree())
 		gs.open_ship_log()
 	gs.progress.flag(Progress.CORE_STARTED)
-	for group in ["dock_arms", "core_housing", "station_power"]:
+	for group in ["pilot_pads", "core_housing", "station_power"]:
 		get_tree().call_group(group, "refresh")
 	for station in get_tree().get_nodes_in_group("space_stations"):
 		for child in station.get_children():
@@ -1437,7 +1437,7 @@ func _stage_load(f: Freight, at: Transform2D, station: RigidBody2D) -> void:
 
 ## Every piece of SR-7 home at once - the three Sections and the nudged wing - without
 ## flying them: the station whole and still dark, its core on standby (CoreHousing) and its
-## dock's lamps lit (DockArm). `live` plays it as the last piece going home would - the bay's
+## dock's lamps lit (PilotPad). `live` plays it as the last piece going home would - the bay's
 ## aux strips catch and then the dock's lamps while you watch - instead of snapping it.
 func seat_sr7(live := false) -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
@@ -1456,11 +1456,11 @@ func seat_sr7(live := false) -> void:
 		EventBus.section_seated.emit(last)
 		return
 	core().refresh()
-	get_tree().call_group("dock_arms", "refresh")
+	get_tree().call_group("pilot_pads", "refresh")
 
-## SR-7's dock arm (DockArm).
-func arm() -> DockArm:
-	return get_tree().get_first_node_in_group("dock_arms") as DockArm
+## SR-7's pilot pad (PilotPad).
+func arm() -> PilotPad:
+	return get_tree().get_first_node_in_group("pilot_pads") as PilotPad
 
 ## SR-7's core (CoreHousing).
 func core() -> CoreHousing:

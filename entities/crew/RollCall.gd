@@ -18,6 +18,8 @@ class_name RollCall
 ## pilot comes in last; on DAY_2 a pilot who delivered a trophy and the artifact (Progress.outcome_met) tops it,
 ## narrowly, and one who didn't does not. Topping DAY_2 marks Progress.TOPPED_TALLY.
 ##
+## Only those who fly are on the tally: Dalla, Ollo and the pilot (CrewDays).
+##
 ## The forecast is the Almanac's METEOR_SHOWER (Almanac.days_until_shower), read only when
 ## the day's job is done and the story is about to move on.
 ##
@@ -34,21 +36,17 @@ const QUIET_SLACK := 6.0
 ## Each reads max(floor, ceil(pilot * scale) + add), so everyone stays ahead of the pilot.
 const DAY_1_CREW := [
 	["DALLA", 64, 1.5, 6],
-	["FOREMAN", 57, 1.35, 4],
-	["BEX", 49, 1.2, 3],
 	["OLLO", 42, 1.08, 2],
 ]
 ## Day 2 when the pilot delivered: each crew member trails the pilot by
 ## max(min_gap, ceil(pilot * share)) - [callsign, min_gap, share]. Dalla runs them closest.
 const DAY_2_CHASE := [
 	["DALLA", 1, 0.04],
-	["BEX", 2, 0.12],
-	["FOREMAN", 3, 0.2],
 	["OLLO", 4, 0.3],
 ]
 ## Day 2 without a trophy: the crew's own numbers, at least this far ahead of the pilot.
 const DAY_2_LEAD := 3
-const DAY_2_CREW := [["DALLA", 58], ["BEX", 52], ["FOREMAN", 47], ["OLLO", 44]]
+const DAY_2_CREW := [["DALLA", 58], ["OLLO", 44]]
 
 ## The empty roll call after the storm (run_empty): [callsign, text] in the order the slots
 ## go by. The crew's slots come and go with nothing in them, the pilot checks in as always,

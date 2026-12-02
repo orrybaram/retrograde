@@ -7,9 +7,9 @@ extends GdUnitTestSuite
 const SAVE_FILE := "user://mount_test_save.cfg"
 const ALL := [Sections.FUEL_TANK, Sections.SOLAR_ARRAY, Sections.DORSAL_ARM]
 const PARTS := {
-	Sections.FUEL_TANK: "Visuals/FuelTank",
-	Sections.SOLAR_ARRAY: "Visuals/SolarArray",
-	Sections.DORSAL_ARM: "Visuals/DorsalArm",
+	Sections.FUEL_TANK: "Visuals/Drive/FuelTank",
+	Sections.SOLAR_ARRAY: "Visuals/Power/SolarArray",
+	Sections.DORSAL_ARM: "Visuals/Tower/DorsalArm",
 }
 
 var _world: Node2D
@@ -85,15 +85,15 @@ func test_each_lug_faces_open_space_once_seated() -> void:
 		var facing: Vector2 = m.transform.basis_xform(Sections.DATA[id]["lug_facing"])
 		assert_float(facing.dot(m.position)).is_greater(0.0)
 
-func test_the_tank_was_cut_from_its_strut_and_both_saddle_bars() -> void:
+func test_the_tank_was_cut_from_its_two_struts() -> void:
 	var m := _mount(Sections.FUEL_TANK)
 	var edges := Mount.cut_edges(Freight.bounds(m._gaps[0]), m._covers())
-	assert_array(edges.map(func(e): return e[2])).contains_exactly_in_any_order([Vector2.RIGHT, Vector2.DOWN, Vector2.UP])
+	assert_array(edges.map(func(e): return e[2])).contains_exactly_in_any_order([Vector2.UP, Vector2.UP])
 
-func test_the_array_was_cut_at_the_keel_and_the_arm_at_its_plate() -> void:
+func test_the_array_was_cut_at_its_yoke_and_the_arm_at_its_plate() -> void:
 	var array := _mount(Sections.SOLAR_ARRAY)
 	assert_array(Mount.cut_edges(Freight.bounds(array._gaps[0]), array._covers()).map(func(e): return e[2])) \
-		.contains_exactly([Vector2.LEFT])
+		.contains_exactly([Vector2.UP])
 	var arm := _mount(Sections.DORSAL_ARM)
 	assert_array(Mount.cut_edges(Freight.bounds(arm._gaps[0]), arm._covers()).map(func(e): return e[2])) \
 		.contains_exactly([Vector2.UP])
@@ -110,8 +110,8 @@ func test_the_gaps_are_not_walls_while_the_mounts_are_empty() -> void:
 	await get_tree().process_frame
 	for id in ALL:
 		assert_bool(_solid_at(_mount(id).position)).is_false()
-	assert_bool(_solid_at(Vector2(0, 15))).is_true()    # the core is still there
-	assert_bool(_solid_at(Vector2(0, -375))).is_true()  # and the ring pods
+	assert_bool(_solid_at(Vector2(0, 0))).is_true()    # the core is still there
+	assert_bool(_solid_at(Vector2(250, 0))).is_true()  # and the crew modules
 
 func test_cutting_a_hole_through_a_waist_splits_the_polygon() -> void:
 	var bar := PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(100, 10), Vector2(0, 10)])
@@ -335,14 +335,14 @@ func test_the_prompt_reads_release_only_at_the_mount() -> void:
 
 # --- docking ---
 
-func test_the_ship_docks_at_the_head_of_the_refuel_boom() -> void:
-	var slide := _station.get_node("DockArm/Slide")
-	var ports := slide.get_children().filter(func(n): return n is SpacePort)
+func test_the_ship_docks_on_top_of_the_bunks() -> void:
+	var ports := _station.get_node("PilotPad").get_children().filter(func(n): return n is SpacePort)
 	assert_int(ports.size()).is_equal(1)
-	var port: SpacePort = ports[0]
-	var head := Freight.bounds((slide.get_node("RefuelBoom") as Polygon2D).polygon)
-	assert_float(port.position.x).is_greater(head.end.x)  # out past the boom's truss, at its head
-	assert_float(port.position.y).is_between(head.position.y - 30.0, head.end.y + 30.0)
+	var at := _station.to_local((ports[0] as SpacePort).global_position)
+	var bunks := _station.get_node("Visuals/Bunks/Hull") as Polygon2D
+	var box := Freight.bounds(_station.global_transform.affine_inverse() * bunks.global_transform * bunks.polygon)
+	assert_float(at.x).is_between(box.position.x, box.end.x)
+	assert_float(at.y).is_less(box.position.y)
 
 # --- SR-7 only ---
 

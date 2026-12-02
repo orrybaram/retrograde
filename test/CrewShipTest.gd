@@ -26,7 +26,7 @@ func after_test() -> void:
 
 ## A route from a berth at the origin (nose down) to a bare point (no scrap to snap to).
 func _route(field := Vector2(600, 0), via := PackedVector2Array([Vector2(300, 120)])) -> CrewRoute:
-	var r := CrewRoute.make("BEX", Vector2.ZERO, PI / 2.0, field)
+	var r := CrewRoute.make("OLLO", Vector2.ZERO, PI / 2.0, field)
 	r.via = via
 	r.snap_radius = 0.0
 	r.cut_time = 2.0
@@ -446,7 +446,7 @@ func test_an_escort_keeps_its_pair_from_crew_flying_out_first() -> void:
 	var next := _scrap_at(Vector2(2500, 0))
 	var spare := _scrap_at(Vector2(2750, 0))
 	await get_tree().process_frame
-	var early := _worker("BEX", Vector2(2000, 0))
+	var early := _worker("OLLO", Vector2(2000, 0))
 	early.assign_target(worked)
 	var e := _escort(Vector2(2000, 0))
 	var s: CrewShip = e[0]
@@ -471,7 +471,7 @@ func test_an_escort_with_no_pair_left_still_hands_the_pilot_a_piece() -> void:
 	var worked := _scrap_at(Vector2(2000, 0))
 	var other := _scrap_at(Vector2(2300, 0))
 	await get_tree().process_frame
-	var early := _worker("BEX", Vector2(2000, 0))
+	var early := _worker("OLLO", Vector2(2000, 0))
 	early.assign_target(worked)
 	var e := _escort(Vector2(2000, 0))
 	var s: CrewShip = e[0]
@@ -521,14 +521,15 @@ func test_fleet_flies_only_in_the_prologue_days() -> void:
 		for s in fleet.ships():
 			assert_array(_collision_objects(s)).is_empty()
 	assert_object(fleet.ship("dalla")).is_not_null()
-	assert_object(fleet.ship("FOREMAN")).is_not_null()
+	assert_object(fleet.ship("FOREMAN")).override_failure_message("the Foreman is on the bridge").is_null()
+	assert_object(fleet.ship("BEX")).override_failure_message("Bex is in the tower").is_null()
 
 
 func test_fleet_is_cleared_when_the_storm_comes() -> void:
 	var gs := _gs(Progress.Stage.DAY_1)
 	var fleet := _fleet(gs)
 	fleet.sync()
-	assert_int(fleet.ships().size()).is_equal(4)
+	assert_int(fleet.ships().size()).is_equal(2)
 	var ships := fleet.ships()
 	gs.progress.set_stage(Progress.Stage.POST_STORM)  # EventBus.prologue_stage_changed
 	await get_tree().process_frame
@@ -545,7 +546,7 @@ func test_dalla_leads_on_days_one_and_two_and_the_rest_fly_their_own_loops() -> 
 	for r in day1:
 		callsigns.append(r.callsign)
 		assert_bool(r.escort).is_equal(r.callsign == "DALLA")
-	assert_array(callsigns).contains_exactly_in_any_order(["DALLA", "FOREMAN", "BEX", "OLLO"])
+	assert_array(callsigns).contains_exactly_in_any_order(["DALLA", "OLLO"])
 	# Day 2 she leads them out again, for the trophy; day 3 nobody leads
 	for r in CrewDays.routes(Progress.Stage.DAY_2):
 		assert_bool(r.escort).is_equal(r.callsign == "DALLA")
@@ -646,8 +647,8 @@ func test_the_pilots_sweep_gets_one_reply_per_gap() -> void:
 	s.on_swept()
 	s.on_sonar_touched(1.0)
 	RobotRadio.crew_line_started.disconnect(on_line)
-	assert_array(heard).is_equal(["BEX"])
-	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(CrewLines.PINGED["BEX"][0])
+	assert_array(heard).is_equal(["OLLO"])
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(CrewLines.PINGED["OLLO"][0])
 	CrewShip.reset_ping_replies()
 	RobotRadio.reset()
 
@@ -662,14 +663,14 @@ func test_a_ship_whose_field_is_empty_cuts_a_piece_further_out() -> void:
 	# Nothing within its snap radius of the field, one piece within twice it
 	var far := _scrap_at(Vector2(4000, 0))
 	await get_tree().process_frame
-	var s := _worker("BEX", Vector2(2000, 0))
+	var s := _worker("OLLO", Vector2(2000, 0))
 	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING, 90.0)).is_true()
 	assert_object(s.target_scrap()).is_same(far)
 	far.queue_free()
 
 
 func test_a_ship_with_no_scrap_anywhere_near_never_cuts_empty_space() -> void:
-	var s := _worker("BEX", Vector2(2000, 0))
+	var s := _worker("OLLO", Vector2(2000, 0))
 	var cut := [false]
 	var watch := func() -> void:
 		if s.phase == CrewShip.Phase.CUTTING:

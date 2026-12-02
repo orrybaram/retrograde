@@ -461,7 +461,7 @@ func _progress_rows() -> Array[Dictionary]:
 			RobotRadio.guide_awake = true
 			get_tree().call_group("core_housing", "refresh")
 			get_tree().call_group("station_power", "refresh")
-			get_tree().call_group("dock_arms", "refresh")
+			get_tree().call_group("pilot_pads", "refresh")
 	))
 
 	rows.append(_value_row(

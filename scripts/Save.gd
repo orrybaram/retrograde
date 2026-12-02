@@ -95,6 +95,7 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 	Progress.FileStore.put(cfg, Progress.STAGE, PackedStringArray([Progress.Stage.keys()[gs.progress.stage()]]))
 	# What the pilot delivered on each prologue day, for roll call's tally
 	Progress.FileStore.put(cfg, Progress.TALLY, gs.progress.tally_keys())
+	Progress.FileStore.put(cfg, Progress.BANKED, gs.progress.banked_keys())
 	cfg.set_value(SECTION_SECTION, SECTION_CRADLE_KEY, gs.cradled)
 	cfg.set_value(SHIP_LOG_SECTION, SHIP_LOG_ENTRIES_KEY, gs.ship_log.to_array())
 	cfg.set_value(SHIP_LOG_SECTION, SHIP_LOG_TIME_KEY, gs.mission_time)
@@ -452,8 +453,9 @@ static func find_dockable_by_key(tree: SceneTree, dockable_key: String) -> Node2
 	if dockable_key == "":
 		return null
 	
-	# Split the key into parts
-	var parts = dockable_key.split("/")
+	# Split the key into parts. Saves from before SR-7 was rebuilt name its port on the old
+	# dock arm
+	var parts = dockable_key.replace("DockArm/Slide/SpacePort", "PilotPad/SpacePort").split("/")
 	if parts.size() < 2:
 		return null
 	

@@ -43,7 +43,7 @@ const LOG_HOLD := 0.6
 const STATUS_LINES: Array[String] = [
 	"AUX BATTERY ....... STANDBY",
 	"HULL SECTIONS ..... SEATED",
-	"DOCK ARM .......... LOCKED OUT",
+	"CARGO ARM ......... LOCKED OUT",
 	"CORE .............. COLD",
 ]
 ## The width the readout's names are dotted out to.

@@ -1,18 +1,21 @@
 extends Node2D
 class_name ScrapIntake
 
-## SR-7's scrap intake: the cargo bay's hatch in the container strip (the drop bay the DORSAL
-## ARM works, DorsalClaw), open to space above the deck. The node sits on the hatch, in the
-## station's own space. A ScrapBlock whose centre is within INTAKE_RANGE of the catch point
-## above the hatch (intake_point), once the station is running (its SpacePort.is_open:
-## before its core starts nobody is there to take delivery), goes in - let go of there, or
-## loose and pushed or drifting in (_physics_process). Its `value` is added to
-## GameState.stores at once, and the block is drawn down into the hatch over INTAKE_TIME,
-## shrinking as it goes, and swallowed with a clunk. EventBus.scrap_delivered fires as it
-## disappears (the "+N ST" over the ship and the HUD's Stores count rolling up hang off
+## SR-7's scrap intake: the container under the DORSAL ARM (DorsalClaw). The node sits on its
+## hatch, in the station's own space. Once the station is running (its SpacePort.is_open:
+## before its core starts nobody is there to take delivery) a ScrapBlock goes in one of two
+## ways, let go of there or loose and pushed or drifting in (_physics_process):
+##
+## - At the arm's drop point, the arm seated and free: the claw takes it and sets it in the
+##   container. This is where the tracker and the crew head (intake_point).
+## - Within INTAKE_RANGE of the catch point just above the hatch: the tractor beam draws it
+##   down over INTAKE_TIME. Always there, so a station with no arm still takes scrap.
+##
+## Either way its `value` is added to GameState.stores at once, and EventBus.scrap_delivered
+## fires as it disappears (the "+N CR" over the ship and the HUD's count rolling up hang off
 ## that).
 ##
-## The hatch is shut until a block comes near (OPEN_RANGE of the catch point: on the
+## The hatch is shut until a block comes near (OPEN_RANGE of either: on the
 ## pilot's nose, loose, or towed by a crew ship, group CREW_TOW): then its two leaves slide
 ## apart and a tractor beam stands up out of it, its bands running down into the bay. A
 ## block taken rides the beam down slowly (INTAKE_TIME), turning level, and fades as it
@@ -21,8 +24,8 @@ class_name ScrapIntake
 ## the Cradle: the same contract - `accepting`, `fits`, `seat`, `tracking_target` - and the
 ## prompt reads RELEASE in range before the hold starts. Only SR-7 takes scrap.
 
-## Close enough to go in: the block's centre this far from the catch point (intake_point),
-## world px, at any angle. The bay's width between the turntable and the right mast.
+## Close enough to go in: the block's centre this far from the catch point (catch_point),
+## world px, at any angle. The mouth of the container.
 const INTAKE_RANGE := 100.0
 ## The catch point, from the hatch, in the station's frame: up off the deck, so a block
 ## nosed down onto the bay is well inside.
@@ -40,7 +43,7 @@ const OPEN_RANGE := 420.0
 ## Seconds for the hatch leaves to slide fully open, or shut.
 const HATCH_TIME := 0.7
 ## Half the hatch's width (the bay, DorsalClaw.bay_left..bay_right) and its leaves' depth.
-const HATCH_HALF := 61.0
+const HATCH_HALF := 40.0
 const LEAF_DEPTH := 8.0
 ## How tall the beam stands above the hatch.
 const BEAM_HEIGHT := 190.0
@@ -49,7 +52,12 @@ const CREW_TOW := &"crew_tow"
 ## What the tracker calls the port while a block is clamped.
 const TRACK_LABEL := "CARGO BAY"
 
+## The arm that takes blocks, when it can.
+@export var claw: NodePath
+
 var _tracking: NodeTrackingTarget
+var _claw: DorsalClaw
+var _drop: Node2D
 ## Blocks on their way in.
 var _taking: Array[Node2D] = []
 ## How far open the hatch is (0 shut, 1 open).
@@ -58,7 +66,13 @@ var _clock := 0.0
 
 func _ready() -> void:
 	add_to_group("scrap_intakes")
-	z_index = 2  # over the claw's pad and the deck
+	z_index = 2  # over the claw's pad and the containers
+	_claw = get_node_or_null(claw) as DorsalClaw
+	if _claw:
+		_claw.takes_scrap = func(f: Freight) -> bool: return f is ScrapBlock and is_open()
+	_drop = Node2D.new()
+	_drop.name = "Catch"
+	add_child(_drop)
 
 ## SR-7's intake in `tree`, or null.
 static func find(tree: SceneTree) -> ScrapIntake:
@@ -71,15 +85,28 @@ static func accepting(tree: SceneTree, f: Freight) -> ScrapIntake:
 	var intake := find(tree)
 	return intake if intake and intake.fits(f) else null
 
-## Whether `f` is a scrap block within INTAKE_RANGE of the catch point, at a station that
-## is running.
+## Whether `f` is a scrap block the arm or the beam could take now, at a station that is
+## running.
 func fits(f: Freight) -> bool:
 	if not f is ScrapBlock or not is_open():
 		return false
-	return f.global_position.distance_to(intake_point()) <= INTAKE_RANGE
+	return _arm_reaches(f) or f.global_position.distance_to(catch_point()) <= INTAKE_RANGE
 
-## Where blocks are caught, world space: above the hatch (CATCH_OFFSET).
+## Whether the arm would take `f` where it is.
+func _arm_reaches(f: Freight) -> bool:
+	return _claw != null and _claw.in_reach(f)
+
+## Whether the arm takes blocks now, busy or not: it is seated and SR-7's core runs.
+func has_arm() -> bool:
+	return _claw != null and _claw.is_working()
+
+## Where a block is brought, world space: the arm's drop point, or with no arm the beam's
+## catch point.
 func intake_point() -> Vector2:
+	return _claw.drop_world() if has_arm() else catch_point()
+
+## Where the beam catches a block, world space: above the hatch (CATCH_OFFSET).
+func catch_point() -> Vector2:
 	return to_global(CATCH_OFFSET)
 
 ## Where a block goes down, world space: the hatch itself.
@@ -111,6 +138,7 @@ func _physics_process(_dt: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_drop.global_position = intake_point()
 	var want := 1.0 if wants_open() else 0.0
 	var was := hatch
 	hatch = move_toward(hatch, want, delta / HATCH_TIME)
@@ -124,10 +152,16 @@ func wants_open() -> bool:
 		return true
 	if not is_open():
 		return false
-	var at := intake_point()
+	if _claw and _claw.piece and is_instance_valid(_claw.piece):
+		return true
+	var over := catch_point()
+	var drop := intake_point()
 	for group in [&"freight", CREW_TOW]:
 		for node in get_tree().get_nodes_in_group(group):
-			if node is ScrapBlock and (node as Node2D).global_position.distance_to(at) <= OPEN_RANGE:
+			if not node is ScrapBlock:
+				continue
+			var at := (node as Node2D).global_position
+			if minf(at.distance_to(over), at.distance_to(drop)) <= OPEN_RANGE:
 				return true
 	return false
 
@@ -165,6 +199,9 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 	block.remove_from_group(CREW_TOW)
 	block.process_mode = Node.PROCESS_MODE_DISABLED
 	_taking.append(block)
+	if _arm_reaches(block):
+		_claw.take_scrap(block, _swallowed.bind(block, value, paid, false))
+		return
 	var from := block.global_position
 	var turn := block.global_rotation
 	var level := global_rotation
@@ -183,9 +220,10 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 	tween.tween_method(draw_in, 0.0, 1.0, INTAKE_TIME)
 	tween.tween_callback(_swallowed.bind(block, value, paid))
 
-func _swallowed(block: Node2D, value: int, paid := true) -> void:
+func _swallowed(block: Node2D, value: int, paid := true, clunk := true) -> void:
 	_taking.erase(block)
-	Mount.clunk(self, Vector2.ZERO)
+	if clunk:
+		Mount.clunk(self, Vector2.ZERO)
 	if is_instance_valid(block):
 		block.queue_free()
 	if paid:
@@ -206,7 +244,8 @@ func is_taking() -> bool:
 ## Where a clamped ScrapBlock is headed (ScrapBlock.destination): the tracker points here.
 func tracking_target() -> NodeTrackingTarget:
 	if _tracking == null:
-		_tracking = NodeTrackingTarget.new(self, TRACK_LABEL, TRACK_ARRIVAL)
+		_tracking = NodeTrackingTarget.new(_drop, TRACK_LABEL, TRACK_ARRIVAL)
+	_drop.global_position = intake_point()
 	return _tracking
 
 # --- Drawing -------------------------------------------------------------------------------
@@ -216,7 +255,7 @@ func tracking_target() -> NodeTrackingTarget:
 ## hatch's middle at the deck line.
 func _draw() -> void:
 	var open := hatch * hatch * (3.0 - 2.0 * hatch)
-	if open > 0.0:
+	if open > 0.0 and not (_claw and _claw.piece and is_instance_valid(_claw.piece)):
 		_draw_beam(open)
 	var leaf := HATCH_HALF * (1.0 - open)
 	if leaf <= 0.5:

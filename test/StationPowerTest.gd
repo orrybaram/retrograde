@@ -75,7 +75,7 @@ func test_the_lights_wake_section_by_section_outward_from_the_core() -> void:
 	# Each section starts only after the one before it has finished, with a gap between
 	var first: Array[float] = []
 	var last: Array[float] = []
-	for s in StationLights.WAKE_ROWS.size() + 1:
+	for s in StationLights.WAKE_REACH.size() + 1:
 		var mine: Array = []
 		for i in all.size():
 			if StationLights.wake_section(all[i], i >= w.size()) == s:
@@ -103,11 +103,12 @@ func test_the_wake_is_over_in_a_few_seconds() -> void:
 	assert_float(lights.wake_time()).is_between(2.0, 5.0)
 
 
-func test_a_window_wakes_with_the_row_it_sits_nearest() -> void:
-	assert_int(StationLights.wake_section(Vector2(10, -131))).is_equal(0)
-	assert_int(StationLights.wake_section(Vector2(-150, -226))).is_equal(1)
-	assert_int(StationLights.wake_section(Vector2(300, -381))).is_equal(2)
-	assert_int(StationLights.wake_section(Vector2(0, 294), true)).is_equal(StationLights.WAKE_ROWS.size())
+func test_a_window_wakes_by_how_far_along_the_ship_it_is_both_ways() -> void:
+	for side: float in [-1.0, 1.0]:
+		assert_int(StationLights.wake_section(Vector2(side * 100, -18))).is_equal(0)
+		assert_int(StationLights.wake_section(Vector2(side * 400, 60))).is_equal(1)
+		assert_int(StationLights.wake_section(Vector2(side * 700, -239))).is_equal(3)
+	assert_int(StationLights.wake_section(Vector2(0, 55), true)).is_equal(StationLights.WAKE_REACH.size())
 
 
 func test_the_dish_pings_once_it_finds_the_sun_under_power() -> void:
@@ -369,12 +370,12 @@ func _nearest(w: PackedVector2Array, spot: Vector2) -> int:
 	return best
 
 
-## #227: SR-7's dish is big enough to read at flying range, and its post is long enough that
-## the bowl swings round on it, whichever way the Sun is, without its back cutting into the keel.
-func test_the_dish_is_big_and_hangs_clear_of_the_keel() -> void:
+## #227: SR-7's dish is big enough to read at flying range, and its boom is long enough that
+## the bowl swings round on it, whichever way the Sun is, without its back cutting into the nose.
+func test_the_dish_is_big_and_swings_clear_of_the_nose() -> void:
 	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
-	var keel := station.get_node("Visuals/KeelLower") as Polygon2D
-	var dish := station.get_node("Visuals/KeelLower/CommDish") as CommDish
+	var nose := station.get_node("Visuals/Bridge/Hull") as Polygon2D
+	var dish := station.get_node("Visuals/Bridge/CommDish") as CommDish
 	var bowl := dish.get_node("D1") as Polygon2D
 	var span := 0.0
 	for p in bowl.polygon:
@@ -389,12 +390,13 @@ func test_the_dish_is_big_and_hangs_clear_of_the_keel() -> void:
 			pts = (part as Line2D).points
 		for p in pts:
 			reach = maxf(reach, (p * dish.scale).length())
-	assert_float(reach).is_greater(50.0)
+	assert_float(reach).is_greater(40.0)
 	assert_float(span).override_failure_message("bowl only %.0f px across" % span).is_greater_equal(64.0)
-	var keel_bottom := -INF
-	for p in keel.polygon:
-		keel_bottom = maxf(keel_bottom, p.y)
-	assert_float(dish.position.y - keel_bottom).is_greater(reach)
-	# The post runs from the keel to the dish's hinge
-	var post := station.get_node("Visuals/KeelLower/D10") as Line2D
-	assert_vector(post.points[post.points.size() - 1]).is_equal_approx(dish.position, Vector2(0.5, 0.5))
+	var nose_end := -INF
+	for p in nose.polygon:
+		nose_end = maxf(nose_end, p.x)
+	assert_float(dish.position.x - nose_end).is_greater(reach)
+	# The boom runs from the nose to the dish's hinge
+	var boom := Freight.bounds((station.get_node("Visuals/Bridge/DishBoom") as Polygon2D).polygon)
+	assert_float(boom.position.x).is_less_equal(nose_end)
+	assert_float(boom.end.x).is_equal_approx(dish.position.x, 3.0)

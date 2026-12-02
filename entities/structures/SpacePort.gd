@@ -106,7 +106,7 @@ func _start_blink_animation() -> void:
 func is_lit() -> bool:
 	return _blink_tween != null and _blink_tween.is_valid()
 
-## Lamps on or off. A dead station's dock (SR-7 before its core's battery, DockArm) is
+## Lamps on or off. A dead station's dock (SR-7 before its core's battery, PilotPad) is
 ## dark: the lamps stop blinking and go to unlit glass.
 func set_lit(on: bool) -> void:
 	if not _left_light or not _right_light:
@@ -132,7 +132,7 @@ func is_open() -> bool:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	return gs != null and gs.progress.flagged(Progress.CORE_STARTED)
 
-## Whether a ship can dock here at all: always (SR-7's arm is out from day 1, DockArm).
+## Whether a ship can dock here at all: always (SR-7's arm is out from day 1, PilotPad).
 func accepts_docking() -> bool:
 	return true
 

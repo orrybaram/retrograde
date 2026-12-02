@@ -20,12 +20,12 @@ assert pt.state_name() == "FlyingState" "adrift, not docked"
 assert ship.global_position.distance_to(pt.recall("station").to_global(Vector2(700, 950))) < 40.0 "below and out past the belly, the station just off screen"
 assert pt.arm().get_port().accepts_docking() and not pt.arm().is_lit() "the dock is out, its lamps dark"
 assert not pt.mount("fuel_tank").seated and not pt.mount("solar_array").seated and not pt.mount("dorsal_arm").seated "all three Mounts empty"
-assert not pt.recall("station").get_node("Visuals/FuelTank").visible "the fuel tank is gone"
-assert not pt.nudge().seated and absf(pt.nudge().off_true()) > 0.3 "the right wing hangs off true"
+assert not pt.recall("station").get_node("Visuals/Drive/FuelTank").visible "the fuel tank is gone"
+assert not pt.nudge().seated and absf(pt.nudge().off_true()) > 0.3 "the lower wing hangs off true"
 # A dead station: no power, the dish hanging, every cut sparking under a red strobe
 assert not pt.recall("station").get_node("StationPower").powered "no power on a new game"
 assert not pt.recall("station").get_node("Lights").lit "every light out"
-assert pt.recall("station").get_node("Visuals/KeelLower/CommDish").limp "the dish hangs limp"
+assert pt.recall("station").get_node("Visuals/Bridge/CommDish").limp "the dish hangs limp"
 assert pt.mount("fuel_tank").alarm.active and pt.mount("solar_array").alarm.active and pt.mount("dorsal_arm").alarm.active and pt.nudge().alarm.active "an alarm at every cut"
 screenshot restore_1_new_game
 # Hanging where the dock should be offers nothing to dock at
@@ -67,7 +67,7 @@ screenshot restore_2_tank_approach
 hold action 1.0
 assert pt.mount("fuel_tank").seated "the tank is seated"
 wait 0.7
-assert pt.recall("station").get_node("Visuals/FuelTank").visible "the tank is back"
+assert pt.recall("station").get_node("Visuals/Drive/FuelTank").visible "the tank is back"
 
 # --- SOLAR ARRAY: buried in Rook. A hold couples on, like any clamp; flying away from the
 # ground pulls at it. Short of its threshold it only strains; past it, held, it tears free.
@@ -165,7 +165,7 @@ assert not pt.nudge().alarm.active "the hinge stops sparking"
 # Whole, and still dark: the power comes from the core (playtests/core_cold_start.play)
 assert not pt.recall("station").get_node("StationPower").powered "every piece home, and still no power"
 assert not pt.recall("station").get_node("Lights").lit "every light still out"
-assert pt.recall("station").get_node("Visuals/KeelLower/CommDish").limp "the dish still hangs"
+assert pt.recall("station").get_node("Visuals/Bridge/CommDish").limp "the dish still hangs"
 assert pt.core().listens() "the core is on standby"
 wait_until pt.arm().is_lit() 10
 assert pt.arm().get_port().accepts_docking() "and on its battery the dock's lamps catch"

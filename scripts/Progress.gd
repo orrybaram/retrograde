@@ -111,6 +111,9 @@ const STAGE := "prologue_stage"
 ## (RollCall). Not a fact either: it counts up (record_delivery). Kept in the Store under
 ## TALLY as one "STAGE:stores:blocks" entry per day delivered on ([progress] prologue_tally).
 const TALLY := "prologue_tally"
+## How many scrap blocks the pilot has ever brought in to SR-7 (record_delivery): what its
+## containers show (ContainerLamps). A count, kept in the Store as one number.
+const BANKED := "blocks_banked"
 
 var _store: Store
 ## kind -> {key: true}, each in the order it was marked.
@@ -118,6 +121,7 @@ var _facts := {}
 var _stage := Stage.POST_STORM
 ## Stage name -> [stores, blocks] delivered on that prologue day.
 var _tally := {}
+var _banked := 0
 
 
 ## An empty ledger, as a new game starts, writing through to `store` (memory if none).
@@ -142,6 +146,8 @@ func resumed() -> Progress:
 			ledger._facts[kind][key] = true
 	ledger._stage = stage_named(held.get(STAGE, PackedStringArray()))
 	ledger._tally = tally_named(held.get(TALLY, PackedStringArray()))
+	var banked: PackedStringArray = held.get(BANKED, PackedStringArray())
+	ledger._banked = banked[0].to_int() if not banked.is_empty() else 0
 	return ledger
 
 
@@ -198,14 +204,26 @@ func record_block(trophy: bool, artifact := false) -> void:
 
 
 ## A ScrapBlock worth `value` went in at SR-7's cargo bay (EventBus.scrap_delivered): in the
-## prologue it counts toward today's tally, written through. After it, nothing is counted.
+## prologue it counts toward today's tally, written through. After it, only the blocks are
+## counted (blocks_banked).
 func record_delivery(value: int) -> void:
+	_banked += 1
+	_store.write(BANKED, banked_keys())
 	if not in_prologue():
 		return
 	var key: String = Stage.keys()[_stage]
 	var row: Array = _tally.get(key, [0, 0])
 	_tally[key] = [int(row[0]) + maxi(value, 0), int(row[1]) + 1]
 	_store.write(TALLY, tally_keys())
+
+
+## Every block the pilot has ever brought in.
+func blocks_banked() -> int:
+	return _banked
+
+
+func banked_keys() -> PackedStringArray:
+	return PackedStringArray([str(_banked)])
 
 
 ## Stores the pilot delivered on prologue day `on` (Stage).
@@ -390,6 +408,7 @@ class FileStore extends Store:
 			held[kind] = take(cfg, kind)
 		held[STAGE] = take(cfg, STAGE)
 		held[TALLY] = take(cfg, TALLY)
+		held[BANKED] = take(cfg, BANKED)
 		return held
 
 	func write(kind: String, keys: PackedStringArray) -> void:

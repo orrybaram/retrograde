@@ -98,9 +98,9 @@ const BOB_RATE := 1.7
 const HOVER_PULL := 2.5
 ## Towing home from a lesson, in SR-7's own frame: where the tow comes in over the
 ## station, where it hovers above the cargo bay (nose down, its block on the bay's catch
-## point), and the way round the dock arm to its exit after.
-const BAY_APPROACH := Vector2(460.0, -820.0)
-const BAY_LEAVE: Array[Vector2] = [Vector2(460.0, -700.0), Vector2(720.0, -150.0), Vector2(640.0, 300.0)]
+## point), and the way over the station to its exit after.
+const BAY_APPROACH := Vector2(-250.0, -600.0)
+const BAY_LEAVE: Array[Vector2] = [Vector2(-250.0, -560.0), Vector2(60.0, -430.0)]
 ## Towing cruise, as a share of the route's speed: a load on the nose.
 const TOW_PACE := 0.7
 ## Seconds the ship holds over the bay after letting go, while the beam takes the block.
@@ -886,7 +886,7 @@ func _stand_by_bay() -> void:
 
 
 ## Over the bay: the nose comes round to point down the beam, the block goes, the ship holds
-## while the beam takes it, then goes home round the dock arm.
+## while the arm takes it, then goes home over the station.
 func _unloading(delta: float) -> void:
 	var intake := _intake()
 	_velocity = Vector2.ZERO
@@ -908,7 +908,7 @@ func _unloading(delta: float) -> void:
 		return
 	_unloaded = true
 	if lesson and lesson.is_running():
-		# Off to the side, to leave the hatch to the pilot
+		# Off to the side, to leave the arm to the pilot
 		_hover_point = (intake.get_parent() as Node2D).to_global(BAY_APPROACH)
 		_target_point = intake.intake_point()
 		_leg([global_position, _hover_point], Vector2.from_angle(rotation))
@@ -917,7 +917,7 @@ func _unloading(delta: float) -> void:
 	_leave_bay()
 
 
-## Home round the dock arm.
+## Home over the station.
 func _leave_bay() -> void:
 	var intake := _intake()
 	if intake == null:

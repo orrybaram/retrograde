@@ -55,10 +55,10 @@ func _local(m: Mount, hits: Array[int]) -> Array[Vector2]:
 # --- the cut edges ---
 
 func test_an_empty_mount_s_outline_is_its_cut_edges_joined_up() -> void:
-	# The tank was cut on three sides: one line round them, along the torch line
+	# The tank was cut at its two struts: a line along each
 	var lines := _mount(Sections.FUEL_TANK).cut_lines()
-	assert_int(lines.size()).is_equal(1)
-	assert_int(lines[0].size()).is_equal(4)
+	assert_int(lines.size()).is_equal(2)
+	assert_int(lines[0].size()).is_equal(2)
 	var edges := [[Vector2(0, 0), Vector2(10, 0), Vector2.DOWN], [Vector2(0, 0), Vector2(0, 8), Vector2.RIGHT]]
 	var joined := Mount.join_edges(edges, 3.0)
 	assert_int(joined.size()).is_equal(1)
@@ -68,23 +68,21 @@ func test_an_empty_mount_s_outline_is_its_cut_edges_joined_up() -> void:
 	assert_float((line[1] - line[0]).orthogonal().dot(Vector2(5, 5) - line[0])).is_greater(0.0)
 
 func test_a_ring_lights_only_the_cut_faces_turned_toward_it() -> void:
-	# From beside the tank's gap: the face beside the ring has its back to it
+	# The tank's struts are under its gap: a ring from above lights them, one from behind
+	# them (inside the hull) does not
 	var m := _mount(Sections.FUEL_TANK)
-	var lit := _local(m, _touched_from(m, Vector2(150, 0)))
-	assert_int(lit.size()).is_greater(0)
-	for p in lit:
-		assert_float(p.x).override_failure_message(str(p)).is_less(60.0)
-	assert_bool(lit.any(func(p: Vector2) -> bool: return p.x < -60.0)).is_true()  # the far face, seen across the gap
+	assert_int(_touched_from(m, Vector2(0, -100)).size()).is_greater(0)
+	assert_int(_touched_from(m, Vector2(0, 60)).size()).is_equal(0)
 
 func test_a_ring_lights_only_the_cut_edges_it_reaches() -> void:
-	# From well out past the gap's open side, a tap only reaches the nearer half
+	# From off to one side, a tap reaches the nearer strut and not the far one
 	var m := _mount(Sections.FUEL_TANK)
-	var from := Vector2(0, -275)
+	var from := Vector2(-32.0 - SonarPulse.END_RADIUS + 20.0, -60)
 	var lit := _local(m, _touched_from(m, from))
 	assert_int(lit.size()).is_greater(0)
 	for p in lit:
 		assert_float(p.distance_to(from)).override_failure_message(str(p)).is_less_equal(SonarPulse.END_RADIUS + SonarRing.TOL)
-		assert_float(p.y).override_failure_message(str(p)).is_less(20.0)  # the bottom of the cut is out of reach
+		assert_float(p.x).override_failure_message(str(p)).is_less(20.0)  # the far strut is out of reach
 
 func test_the_cut_edges_block_nothing() -> void:
 	var m := _mount(Sections.FUEL_TANK)
@@ -145,11 +143,12 @@ func test_the_trace_runs_both_ways_from_the_first_touch() -> void:
 	var glow := m._glow
 	var n := m._sonar.sample_count()
 	glow._fit()
-	glow._start_trace(n / 2)
-	assert_int(glow._trace_off[n / 2]).is_equal(0)
-	assert_int(glow._trace_off[n / 2 - 3]).is_equal(3)
-	assert_int(glow._trace_off[n / 2 + 3]).is_equal(3)
-	assert_int(glow._trace_span).is_equal(maxi(n / 2, n - 1 - n / 2))
+	# Two lines, one a strut: a touch in the middle of the first runs both ways along it
+	var one := n / 2
+	glow._start_trace(one / 2)
+	assert_int(glow._trace_off[one / 2]).is_equal(0)
+	assert_int(glow._trace_off[one / 2 - 1]).is_equal(1)
+	assert_int(glow._trace_off[one / 2 + 1]).is_equal(1)
 
 func test_a_seated_mount_does_not_glow() -> void:
 	var m := _mount(Sections.FUEL_TANK)

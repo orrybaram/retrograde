@@ -1,0 +1,1057 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/structures/sr7/ContainerLamps.gd" id="1"]
+
+[node name="ContainerStrip" type="Node2D"]
+
+[node name="Spine" type="Polygon2D" parent="."]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(0, -14, 438, -14, 438, 14, 0, 14)
+
+[node name="D0" type="Line2D" parent="Spine"]
+points = PackedVector2Array(0, -14, 438, -14, 438, 14, 0, 14)
+closed = true
+width = 2
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D1" type="Line2D" parent="Spine"]
+points = PackedVector2Array(8, 12, 29, -12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D2" type="Line2D" parent="Spine"]
+points = PackedVector2Array(29, -12, 50, 12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D3" type="Line2D" parent="Spine"]
+points = PackedVector2Array(50, 12, 71, -12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D4" type="Line2D" parent="Spine"]
+points = PackedVector2Array(71, -12, 92, 12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D5" type="Line2D" parent="Spine"]
+points = PackedVector2Array(92, 12, 113, -12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D6" type="Line2D" parent="Spine"]
+points = PackedVector2Array(113, -12, 134, 12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D7" type="Line2D" parent="Spine"]
+points = PackedVector2Array(134, 12, 155, -12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D8" type="Line2D" parent="Spine"]
+points = PackedVector2Array(155, -12, 176, 12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D9" type="Line2D" parent="Spine"]
+points = PackedVector2Array(176, 12, 197, -12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D10" type="Line2D" parent="Spine"]
+points = PackedVector2Array(197, -12, 218, 12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D11" type="Line2D" parent="Spine"]
+points = PackedVector2Array(218, 12, 239, -12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D12" type="Line2D" parent="Spine"]
+points = PackedVector2Array(239, -12, 260, 12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D13" type="Line2D" parent="Spine"]
+points = PackedVector2Array(260, 12, 281, -12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D14" type="Line2D" parent="Spine"]
+points = PackedVector2Array(281, -12, 302, 12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D15" type="Line2D" parent="Spine"]
+points = PackedVector2Array(302, 12, 323, -12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D16" type="Line2D" parent="Spine"]
+points = PackedVector2Array(323, -12, 344, 12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D17" type="Line2D" parent="Spine"]
+points = PackedVector2Array(344, 12, 365, -12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D18" type="Line2D" parent="Spine"]
+points = PackedVector2Array(365, -12, 386, 12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D19" type="Line2D" parent="Spine"]
+points = PackedVector2Array(386, 12, 407, -12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D20" type="Line2D" parent="Spine"]
+points = PackedVector2Array(407, -12, 428, 12)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 0.7)
+
+[node name="D21" type="Line2D" parent="Spine"]
+points = PackedVector2Array(8, 0, 12, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D22" type="Line2D" parent="Spine"]
+points = PackedVector2Array(20, 0, 24, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D23" type="Line2D" parent="Spine"]
+points = PackedVector2Array(32, 0, 36, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D24" type="Line2D" parent="Spine"]
+points = PackedVector2Array(44, 0, 48, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D25" type="Line2D" parent="Spine"]
+points = PackedVector2Array(56, 0, 60, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D26" type="Line2D" parent="Spine"]
+points = PackedVector2Array(68, 0, 72, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D27" type="Line2D" parent="Spine"]
+points = PackedVector2Array(80, 0, 84, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D28" type="Line2D" parent="Spine"]
+points = PackedVector2Array(92, 0, 96, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D29" type="Line2D" parent="Spine"]
+points = PackedVector2Array(104, 0, 108, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D30" type="Line2D" parent="Spine"]
+points = PackedVector2Array(116, 0, 120, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D31" type="Line2D" parent="Spine"]
+points = PackedVector2Array(128, 0, 132, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D32" type="Line2D" parent="Spine"]
+points = PackedVector2Array(140, 0, 144, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D33" type="Line2D" parent="Spine"]
+points = PackedVector2Array(152, 0, 156, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D34" type="Line2D" parent="Spine"]
+points = PackedVector2Array(164, 0, 168, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D35" type="Line2D" parent="Spine"]
+points = PackedVector2Array(176, 0, 180, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D36" type="Line2D" parent="Spine"]
+points = PackedVector2Array(188, 0, 192, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D37" type="Line2D" parent="Spine"]
+points = PackedVector2Array(200, 0, 204, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D38" type="Line2D" parent="Spine"]
+points = PackedVector2Array(212, 0, 216, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D39" type="Line2D" parent="Spine"]
+points = PackedVector2Array(224, 0, 228, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D40" type="Line2D" parent="Spine"]
+points = PackedVector2Array(236, 0, 240, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D41" type="Line2D" parent="Spine"]
+points = PackedVector2Array(248, 0, 252, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D42" type="Line2D" parent="Spine"]
+points = PackedVector2Array(260, 0, 264, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D43" type="Line2D" parent="Spine"]
+points = PackedVector2Array(272, 0, 276, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D44" type="Line2D" parent="Spine"]
+points = PackedVector2Array(284, 0, 288, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D45" type="Line2D" parent="Spine"]
+points = PackedVector2Array(296, 0, 300, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D46" type="Line2D" parent="Spine"]
+points = PackedVector2Array(308, 0, 312, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D47" type="Line2D" parent="Spine"]
+points = PackedVector2Array(320, 0, 324, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D48" type="Line2D" parent="Spine"]
+points = PackedVector2Array(332, 0, 336, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D49" type="Line2D" parent="Spine"]
+points = PackedVector2Array(344, 0, 348, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D50" type="Line2D" parent="Spine"]
+points = PackedVector2Array(356, 0, 360, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D51" type="Line2D" parent="Spine"]
+points = PackedVector2Array(368, 0, 372, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D52" type="Line2D" parent="Spine"]
+points = PackedVector2Array(380, 0, 384, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D53" type="Line2D" parent="Spine"]
+points = PackedVector2Array(392, 0, 396, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D54" type="Line2D" parent="Spine"]
+points = PackedVector2Array(404, 0, 408, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="D55" type="Line2D" parent="Spine"]
+points = PackedVector2Array(416, 0, 420, 0)
+width = 2
+default_color = Color(0.91, 0.757, 0.439, 0.75)
+
+[node name="FlangeAft" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(0, -20, 8, -20, 8, 20, 0, 20)
+
+[node name="D0" type="Line2D" parent="FlangeAft"]
+points = PackedVector2Array(0, -20, 8, -20, 8, 20, 0, 20)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="FlangeFore" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(430, -20, 438, -20, 438, 20, 430, 20)
+
+[node name="D0" type="Line2D" parent="FlangeFore"]
+points = PackedVector2Array(430, -20, 438, -20, 438, 20, 430, 20)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="ContainerTop1" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(22, -74, 110, -74, 110, -18, 22, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop1"]
+points = PackedVector2Array(22, -74, 110, -74, 110, -18, 22, -18)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D1" type="Line2D" parent="ContainerTop1"]
+points = PackedVector2Array(33, -71, 33, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D2" type="Line2D" parent="ContainerTop1"]
+points = PackedVector2Array(44, -71, 44, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D3" type="Line2D" parent="ContainerTop1"]
+points = PackedVector2Array(55, -71, 55, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D4" type="Line2D" parent="ContainerTop1"]
+points = PackedVector2Array(66, -71, 66, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D5" type="Line2D" parent="ContainerTop1"]
+points = PackedVector2Array(77, -71, 77, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D6" type="Line2D" parent="ContainerTop1"]
+points = PackedVector2Array(88, -71, 88, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D7" type="Line2D" parent="ContainerTop1"]
+points = PackedVector2Array(99, -71, 99, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D8" type="Polygon2D" parent="ContainerTop1"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(22, -74, 28, -74, 28, -68, 22, -68)
+
+[node name="D0" type="Line2D" parent="ContainerTop1/D8"]
+points = PackedVector2Array(22, -74, 28, -74, 28, -68, 22, -68)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D9" type="Polygon2D" parent="ContainerTop1"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(104, -74, 110, -74, 110, -68, 104, -68)
+
+[node name="D0" type="Line2D" parent="ContainerTop1/D9"]
+points = PackedVector2Array(104, -74, 110, -74, 110, -68, 104, -68)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D10" type="Polygon2D" parent="ContainerTop1"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(22, -24, 28, -24, 28, -18, 22, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop1/D10"]
+points = PackedVector2Array(22, -24, 28, -24, 28, -18, 22, -18)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D11" type="Polygon2D" parent="ContainerTop1"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(104, -24, 110, -24, 110, -18, 104, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop1/D11"]
+points = PackedVector2Array(104, -24, 110, -24, 110, -18, 104, -18)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D12" type="Polygon2D" parent="ContainerTop1"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(40, -18, 48, -18, 48, -14, 40, -14)
+
+[node name="D13" type="Polygon2D" parent="ContainerTop1"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(84, -18, 92, -18, 92, -14, 84, -14)
+
+[node name="ContainerTop2" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(124, -74, 212, -74, 212, -18, 124, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop2"]
+points = PackedVector2Array(124, -74, 212, -74, 212, -18, 124, -18)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D1" type="Line2D" parent="ContainerTop2"]
+points = PackedVector2Array(135, -71, 135, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D2" type="Line2D" parent="ContainerTop2"]
+points = PackedVector2Array(146, -71, 146, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D3" type="Line2D" parent="ContainerTop2"]
+points = PackedVector2Array(157, -71, 157, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D4" type="Line2D" parent="ContainerTop2"]
+points = PackedVector2Array(168, -71, 168, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D5" type="Line2D" parent="ContainerTop2"]
+points = PackedVector2Array(179, -71, 179, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D6" type="Line2D" parent="ContainerTop2"]
+points = PackedVector2Array(190, -71, 190, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D7" type="Line2D" parent="ContainerTop2"]
+points = PackedVector2Array(201, -71, 201, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D8" type="Polygon2D" parent="ContainerTop2"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(124, -74, 130, -74, 130, -68, 124, -68)
+
+[node name="D0" type="Line2D" parent="ContainerTop2/D8"]
+points = PackedVector2Array(124, -74, 130, -74, 130, -68, 124, -68)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D9" type="Polygon2D" parent="ContainerTop2"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(206, -74, 212, -74, 212, -68, 206, -68)
+
+[node name="D0" type="Line2D" parent="ContainerTop2/D9"]
+points = PackedVector2Array(206, -74, 212, -74, 212, -68, 206, -68)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D10" type="Polygon2D" parent="ContainerTop2"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(124, -24, 130, -24, 130, -18, 124, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop2/D10"]
+points = PackedVector2Array(124, -24, 130, -24, 130, -18, 124, -18)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D11" type="Polygon2D" parent="ContainerTop2"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(206, -24, 212, -24, 212, -18, 206, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop2/D11"]
+points = PackedVector2Array(206, -24, 212, -24, 212, -18, 206, -18)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D12" type="Polygon2D" parent="ContainerTop2"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(142, -18, 150, -18, 150, -14, 142, -14)
+
+[node name="D13" type="Polygon2D" parent="ContainerTop2"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(186, -18, 194, -18, 194, -14, 186, -14)
+
+[node name="ContainerTop3" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(226, -74, 314, -74, 314, -18, 226, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop3"]
+points = PackedVector2Array(226, -74, 314, -74, 314, -18, 226, -18)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D1" type="Line2D" parent="ContainerTop3"]
+points = PackedVector2Array(237, -71, 237, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D2" type="Line2D" parent="ContainerTop3"]
+points = PackedVector2Array(248, -71, 248, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D3" type="Line2D" parent="ContainerTop3"]
+points = PackedVector2Array(259, -71, 259, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D4" type="Line2D" parent="ContainerTop3"]
+points = PackedVector2Array(270, -71, 270, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D5" type="Line2D" parent="ContainerTop3"]
+points = PackedVector2Array(281, -71, 281, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D6" type="Line2D" parent="ContainerTop3"]
+points = PackedVector2Array(292, -71, 292, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D7" type="Line2D" parent="ContainerTop3"]
+points = PackedVector2Array(303, -71, 303, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D8" type="Polygon2D" parent="ContainerTop3"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(226, -74, 232, -74, 232, -68, 226, -68)
+
+[node name="D0" type="Line2D" parent="ContainerTop3/D8"]
+points = PackedVector2Array(226, -74, 232, -74, 232, -68, 226, -68)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D9" type="Polygon2D" parent="ContainerTop3"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(308, -74, 314, -74, 314, -68, 308, -68)
+
+[node name="D0" type="Line2D" parent="ContainerTop3/D9"]
+points = PackedVector2Array(308, -74, 314, -74, 314, -68, 308, -68)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D10" type="Polygon2D" parent="ContainerTop3"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(226, -24, 232, -24, 232, -18, 226, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop3/D10"]
+points = PackedVector2Array(226, -24, 232, -24, 232, -18, 226, -18)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D11" type="Polygon2D" parent="ContainerTop3"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(308, -24, 314, -24, 314, -18, 308, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop3/D11"]
+points = PackedVector2Array(308, -24, 314, -24, 314, -18, 308, -18)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D12" type="Polygon2D" parent="ContainerTop3"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(244, -18, 252, -18, 252, -14, 244, -14)
+
+[node name="D13" type="Polygon2D" parent="ContainerTop3"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(288, -18, 296, -18, 296, -14, 288, -14)
+
+[node name="ContainerTop4" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(328, -74, 416, -74, 416, -18, 328, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop4"]
+points = PackedVector2Array(328, -74, 416, -74, 416, -18, 328, -18)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D1" type="Line2D" parent="ContainerTop4"]
+points = PackedVector2Array(339, -71, 339, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D2" type="Line2D" parent="ContainerTop4"]
+points = PackedVector2Array(350, -71, 350, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D3" type="Line2D" parent="ContainerTop4"]
+points = PackedVector2Array(361, -71, 361, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D4" type="Line2D" parent="ContainerTop4"]
+points = PackedVector2Array(372, -71, 372, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D5" type="Line2D" parent="ContainerTop4"]
+points = PackedVector2Array(383, -71, 383, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D6" type="Line2D" parent="ContainerTop4"]
+points = PackedVector2Array(394, -71, 394, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D7" type="Line2D" parent="ContainerTop4"]
+points = PackedVector2Array(405, -71, 405, -21)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D8" type="Polygon2D" parent="ContainerTop4"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(328, -74, 334, -74, 334, -68, 328, -68)
+
+[node name="D0" type="Line2D" parent="ContainerTop4/D8"]
+points = PackedVector2Array(328, -74, 334, -74, 334, -68, 328, -68)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D9" type="Polygon2D" parent="ContainerTop4"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(410, -74, 416, -74, 416, -68, 410, -68)
+
+[node name="D0" type="Line2D" parent="ContainerTop4/D9"]
+points = PackedVector2Array(410, -74, 416, -74, 416, -68, 410, -68)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D10" type="Polygon2D" parent="ContainerTop4"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(328, -24, 334, -24, 334, -18, 328, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop4/D10"]
+points = PackedVector2Array(328, -24, 334, -24, 334, -18, 328, -18)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D11" type="Polygon2D" parent="ContainerTop4"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(410, -24, 416, -24, 416, -18, 410, -18)
+
+[node name="D0" type="Line2D" parent="ContainerTop4/D11"]
+points = PackedVector2Array(410, -24, 416, -24, 416, -18, 410, -18)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D12" type="Polygon2D" parent="ContainerTop4"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(346, -18, 354, -18, 354, -14, 346, -14)
+
+[node name="D13" type="Polygon2D" parent="ContainerTop4"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(390, -18, 398, -18, 398, -14, 390, -14)
+
+[node name="ContainerBottom1" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(22, 18, 110, 18, 110, 74, 22, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom1"]
+points = PackedVector2Array(22, 18, 110, 18, 110, 74, 22, 74)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D1" type="Line2D" parent="ContainerBottom1"]
+points = PackedVector2Array(33, 21, 33, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D2" type="Line2D" parent="ContainerBottom1"]
+points = PackedVector2Array(44, 21, 44, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D3" type="Line2D" parent="ContainerBottom1"]
+points = PackedVector2Array(55, 21, 55, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D4" type="Line2D" parent="ContainerBottom1"]
+points = PackedVector2Array(66, 21, 66, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D5" type="Line2D" parent="ContainerBottom1"]
+points = PackedVector2Array(77, 21, 77, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D6" type="Line2D" parent="ContainerBottom1"]
+points = PackedVector2Array(88, 21, 88, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D7" type="Line2D" parent="ContainerBottom1"]
+points = PackedVector2Array(99, 21, 99, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D8" type="Polygon2D" parent="ContainerBottom1"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(22, 18, 28, 18, 28, 24, 22, 24)
+
+[node name="D0" type="Line2D" parent="ContainerBottom1/D8"]
+points = PackedVector2Array(22, 18, 28, 18, 28, 24, 22, 24)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D9" type="Polygon2D" parent="ContainerBottom1"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(104, 18, 110, 18, 110, 24, 104, 24)
+
+[node name="D0" type="Line2D" parent="ContainerBottom1/D9"]
+points = PackedVector2Array(104, 18, 110, 18, 110, 24, 104, 24)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D10" type="Polygon2D" parent="ContainerBottom1"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(22, 68, 28, 68, 28, 74, 22, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom1/D10"]
+points = PackedVector2Array(22, 68, 28, 68, 28, 74, 22, 74)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D11" type="Polygon2D" parent="ContainerBottom1"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(104, 68, 110, 68, 110, 74, 104, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom1/D11"]
+points = PackedVector2Array(104, 68, 110, 68, 110, 74, 104, 74)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D12" type="Polygon2D" parent="ContainerBottom1"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(40, 14, 48, 14, 48, 18, 40, 18)
+
+[node name="D13" type="Polygon2D" parent="ContainerBottom1"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(84, 14, 92, 14, 92, 18, 84, 18)
+
+[node name="ContainerBottom2" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(124, 18, 212, 18, 212, 74, 124, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom2"]
+points = PackedVector2Array(124, 18, 212, 18, 212, 74, 124, 74)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D1" type="Line2D" parent="ContainerBottom2"]
+points = PackedVector2Array(135, 21, 135, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D2" type="Line2D" parent="ContainerBottom2"]
+points = PackedVector2Array(146, 21, 146, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D3" type="Line2D" parent="ContainerBottom2"]
+points = PackedVector2Array(157, 21, 157, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D4" type="Line2D" parent="ContainerBottom2"]
+points = PackedVector2Array(168, 21, 168, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D5" type="Line2D" parent="ContainerBottom2"]
+points = PackedVector2Array(179, 21, 179, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D6" type="Line2D" parent="ContainerBottom2"]
+points = PackedVector2Array(190, 21, 190, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D7" type="Line2D" parent="ContainerBottom2"]
+points = PackedVector2Array(201, 21, 201, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D8" type="Polygon2D" parent="ContainerBottom2"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(124, 18, 130, 18, 130, 24, 124, 24)
+
+[node name="D0" type="Line2D" parent="ContainerBottom2/D8"]
+points = PackedVector2Array(124, 18, 130, 18, 130, 24, 124, 24)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D9" type="Polygon2D" parent="ContainerBottom2"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(206, 18, 212, 18, 212, 24, 206, 24)
+
+[node name="D0" type="Line2D" parent="ContainerBottom2/D9"]
+points = PackedVector2Array(206, 18, 212, 18, 212, 24, 206, 24)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D10" type="Polygon2D" parent="ContainerBottom2"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(124, 68, 130, 68, 130, 74, 124, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom2/D10"]
+points = PackedVector2Array(124, 68, 130, 68, 130, 74, 124, 74)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D11" type="Polygon2D" parent="ContainerBottom2"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(206, 68, 212, 68, 212, 74, 206, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom2/D11"]
+points = PackedVector2Array(206, 68, 212, 68, 212, 74, 206, 74)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D12" type="Polygon2D" parent="ContainerBottom2"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(142, 14, 150, 14, 150, 18, 142, 18)
+
+[node name="D13" type="Polygon2D" parent="ContainerBottom2"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(186, 14, 194, 14, 194, 18, 186, 18)
+
+[node name="ContainerBottom3" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(226, 18, 314, 18, 314, 74, 226, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom3"]
+points = PackedVector2Array(226, 18, 314, 18, 314, 74, 226, 74)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D1" type="Line2D" parent="ContainerBottom3"]
+points = PackedVector2Array(237, 21, 237, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D2" type="Line2D" parent="ContainerBottom3"]
+points = PackedVector2Array(248, 21, 248, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D3" type="Line2D" parent="ContainerBottom3"]
+points = PackedVector2Array(259, 21, 259, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D4" type="Line2D" parent="ContainerBottom3"]
+points = PackedVector2Array(270, 21, 270, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D5" type="Line2D" parent="ContainerBottom3"]
+points = PackedVector2Array(281, 21, 281, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D6" type="Line2D" parent="ContainerBottom3"]
+points = PackedVector2Array(292, 21, 292, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D7" type="Line2D" parent="ContainerBottom3"]
+points = PackedVector2Array(303, 21, 303, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D8" type="Polygon2D" parent="ContainerBottom3"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(226, 18, 232, 18, 232, 24, 226, 24)
+
+[node name="D0" type="Line2D" parent="ContainerBottom3/D8"]
+points = PackedVector2Array(226, 18, 232, 18, 232, 24, 226, 24)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D9" type="Polygon2D" parent="ContainerBottom3"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(308, 18, 314, 18, 314, 24, 308, 24)
+
+[node name="D0" type="Line2D" parent="ContainerBottom3/D9"]
+points = PackedVector2Array(308, 18, 314, 18, 314, 24, 308, 24)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D10" type="Polygon2D" parent="ContainerBottom3"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(226, 68, 232, 68, 232, 74, 226, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom3/D10"]
+points = PackedVector2Array(226, 68, 232, 68, 232, 74, 226, 74)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D11" type="Polygon2D" parent="ContainerBottom3"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(308, 68, 314, 68, 314, 74, 308, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom3/D11"]
+points = PackedVector2Array(308, 68, 314, 68, 314, 74, 308, 74)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D12" type="Polygon2D" parent="ContainerBottom3"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(244, 14, 252, 14, 252, 18, 244, 18)
+
+[node name="D13" type="Polygon2D" parent="ContainerBottom3"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(288, 14, 296, 14, 296, 18, 288, 18)
+
+[node name="ContainerBottom4" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(328, 18, 416, 18, 416, 74, 328, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom4"]
+points = PackedVector2Array(328, 18, 416, 18, 416, 74, 328, 74)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D1" type="Line2D" parent="ContainerBottom4"]
+points = PackedVector2Array(339, 21, 339, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D2" type="Line2D" parent="ContainerBottom4"]
+points = PackedVector2Array(350, 21, 350, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D3" type="Line2D" parent="ContainerBottom4"]
+points = PackedVector2Array(361, 21, 361, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D4" type="Line2D" parent="ContainerBottom4"]
+points = PackedVector2Array(372, 21, 372, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D5" type="Line2D" parent="ContainerBottom4"]
+points = PackedVector2Array(383, 21, 383, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D6" type="Line2D" parent="ContainerBottom4"]
+points = PackedVector2Array(394, 21, 394, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D7" type="Line2D" parent="ContainerBottom4"]
+points = PackedVector2Array(405, 21, 405, 71)
+width = 1.5
+default_color = Color(0.184, 0.173, 0.145, 1)
+
+[node name="D8" type="Polygon2D" parent="ContainerBottom4"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(328, 18, 334, 18, 334, 24, 328, 24)
+
+[node name="D0" type="Line2D" parent="ContainerBottom4/D8"]
+points = PackedVector2Array(328, 18, 334, 18, 334, 24, 328, 24)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D9" type="Polygon2D" parent="ContainerBottom4"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(410, 18, 416, 18, 416, 24, 410, 24)
+
+[node name="D0" type="Line2D" parent="ContainerBottom4/D9"]
+points = PackedVector2Array(410, 18, 416, 18, 416, 24, 410, 24)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D10" type="Polygon2D" parent="ContainerBottom4"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(328, 68, 334, 68, 334, 74, 328, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom4/D10"]
+points = PackedVector2Array(328, 68, 334, 68, 334, 74, 328, 74)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D11" type="Polygon2D" parent="ContainerBottom4"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(410, 68, 416, 68, 416, 74, 410, 74)
+
+[node name="D0" type="Line2D" parent="ContainerBottom4/D11"]
+points = PackedVector2Array(410, 68, 416, 68, 416, 74, 410, 74)
+closed = true
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D12" type="Polygon2D" parent="ContainerBottom4"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(346, 14, 354, 14, 354, 18, 346, 18)
+
+[node name="D13" type="Polygon2D" parent="ContainerBottom4"]
+color = Color(0.58, 0.545, 0.451, 1)
+polygon = PackedVector2Array(390, 14, 398, 14, 398, 18, 390, 18)
+
+[node name="Lamps" type="Node2D" parent="."]
+script = ExtResource("1")

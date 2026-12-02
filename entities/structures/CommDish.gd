@@ -1,7 +1,7 @@
 extends Node2D
 class_name CommDish
 
-## SR-7's comm dish, on its post below the keel. The station never turns, but it goes round
+## SR-7's comm dish, on a boom out of the bridge's nose. The station never turns, but it goes round
 ## the Sun, so the dish swings to keep its bowl on the Sun. Its local +x is the way the bowl faces.
 ## With the station dead (StationPower) it has no drive: it hangs limp off its post, bowl
 ## down, swaying a little. Power back, it swings slowly up and finds the Sun again, and
@@ -10,7 +10,7 @@ class_name CommDish
 ##
 ## Its parts are drawn at their own size and the node is scaled up in the station scene (a
 ## big dish, to read at flying range); its post is longer than the feed horn reaches so the
-## whole dish swings clear of the keel. The ping and a Sweep's touch are at its hinge, so the scale
+## whole dish swings clear of the nose. The ping and a Sweep's touch are at its hinge, so the scale
 ## moves neither.
 
 signal settled  ## Power back, and it has found the Sun.

@@ -1,5 +1,5 @@
 # Act 1 has somewhere to sleep: a new game's SR-7 is dead and in pieces, but its dock is
-# out from day 1 (DockArm). Docking there is met by the core's console - a readout of what
+# out from day 1 (PilotPad). Docking there is met by the core's console - a readout of what
 # is missing, REBOOT CORE grayed out, REST, and DEPART last - and REST ends the day and
 # fills the cell. Nothing calls it a berth.
 # Run: PLAYTEST_PORT=7795 tools/play.sh --headless playtests/early_rest.play
