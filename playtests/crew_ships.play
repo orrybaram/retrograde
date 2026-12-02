@@ -17,11 +17,11 @@ assert pt.crew("OLLO").phase != 0 "Ollo is off on his own"
 screenshot crew_01_berths
 
 # --- Dalla leads ---
+# The shift starts by undocking: the berth offers no port menu on the first morning
+assert not str(pt.screen_text()).contains("ENTER PORT") "no dock prompt on the first berth"
 press action
-wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press up
-press enter
-wait_until pt.visible_ui().is_empty() 2
+wait 0.5
+assert pt.visible_ui().is_empty() "SPACE opens nothing on the first berth"
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 wait_until pt.crew("DALLA").phase == 1 4

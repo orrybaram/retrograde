@@ -15,6 +15,11 @@ class_name BootLog
 ## A new game locks from its first frame (prepare); a ship lost mid-diagnostic relaunches locked where it left
 ## off, its passes on file (arm, begin). Anything else that stops the log clears every lock.
 ##
+## In the prologue (prepare(true)) it is the short run, BootChecklist.PROLOGUE_ORDER:
+## PROPULSION, then SONAR as soon as PROPULSION clears. It waits on the berth and starts
+## typing a beat after the ship undocks, locks nothing (the pilot flew off the berth to get
+## here), and sits above the dashboard, which stays lit.
+##
 ## Everything it knows it reads, never asks for: the ship's stick flags for the flight
 ## rows, the Sweep and the seating off the EventBus, the magnet and the release holds off
 ## the ship's state, and where Freight and Mounts are, and how long a load has been carried,
@@ -62,6 +67,11 @@ var _logged_pass := false
 ## it has passed so far, which survive the ship being lost.
 var _owed := false
 var _passed: Array[String] = []
+## This game's run is the prologue's short one (prepare).
+var prologue := false
+## begin() came in the prologue with the ship still on its berth: the log starts once it
+## leaves (_process).
+var _awaiting_undock := false
 ## The last diagnostic ran to PASS, so the pilot was handed the controls (HUD powers the
 ## dashboard up for this, and simply shows it for anything else that ends the log).
 var handed_over := false
@@ -98,10 +108,12 @@ func _ready() -> void:
 
 
 ## A new game owes a diagnostic from its first frame: nothing passed yet, and every
-## control locked through the wake, before the log starts typing (begin).
-func prepare() -> void:
+## control locked through the wake, before the log starts typing (begin). `prologue_run`
+## makes it the prologue's short run, which locks nothing.
+func prepare(prologue_run := false) -> void:
 	_passed.clear()
 	_owed = true
+	prologue = prologue_run
 	handed_over = false
 	arm()
 
@@ -109,7 +121,7 @@ func prepare() -> void:
 ## Lock every control a section still owed would hand back, and the boost. A relaunch arms again from its
 ## first frame, so a clone lost mid-diagnostic comes up locked where it left off.
 func arm() -> void:
-	if not _owed:
+	if not _owed or prologue:
 		return
 	for section in UNLOCKS:
 		if not section in _passed:
@@ -122,7 +134,19 @@ func arm() -> void:
 func begin() -> void:
 	if not _owed:
 		return
-	checklist = BootChecklist.new()
+	if prologue:
+		_awaiting_undock = true
+		visible = false
+		return
+	_start()
+
+
+func _start() -> void:
+	_awaiting_undock = false
+	var sections: Array[String] = []
+	if prologue:
+		sections = BootChecklist.PROLOGUE_ORDER
+	checklist = BootChecklist.new(Callable(), sections)
 	checklist.small_size = _small_size()
 	checklist.restore(_passed)
 	_delay = START_DELAY
@@ -139,6 +163,7 @@ func begin() -> void:
 ## Gone for now - the ship was lost, or a scenario skipped the opening - with every lock
 ## off. What had passed is kept for a relaunch; a finished diagnostic is owed no more.
 func stop() -> void:
+	_awaiting_undock = false
 	if checklist:
 		_passed = checklist.cleared_sections()
 		if checklist.is_complete():
@@ -157,6 +182,7 @@ func stop() -> void:
 func forget() -> void:
 	stop()
 	_owed = false
+	prologue = false
 	handed_over = false
 	_passed.clear()
 
@@ -181,7 +207,7 @@ func is_running() -> bool:
 ## Whether the log has the dashboard's corner: from a new game's first frame until it fades
 ## for good, through a relaunch mid-diagnostic.
 func holds_corner() -> bool:
-	return _owed or checklist != null
+	return not prologue and (_owed or checklist != null)
 
 
 ## The piece of SR-7 the pilot should fly to once PROPULSION clears: the loose, unburied
@@ -215,6 +241,8 @@ func _use(mark: StringName) -> void:
 
 
 func _process(dt: float) -> void:
+	if _awaiting_undock and _undocked():
+		_start()
 	if checklist == null:
 		return
 	_place()
@@ -267,6 +295,9 @@ func _apply_size() -> void:
 func _place() -> void:
 	var box := _label.get_combined_minimum_size()
 	var bottom := get_parent_area_size().y + (dashboard.offset_bottom if dashboard else 0.0)
+	if prologue and dashboard:
+		# The dashboard stays up in the prologue: the log stands on top of it
+		bottom -= dashboard.size.y * dashboard.scale.y
 	position = Vector2(LEFT_MARGIN, bottom - box.y)
 
 
@@ -299,6 +330,8 @@ func _read_ship(ship: Ship) -> void:
 func _open_sections(ship: Ship, dt: float) -> void:
 	if checklist.is_cleared(BootChecklist.FLIGHT):
 		_bring_nav_online()
+	if prologue and _after(BootChecklist.SONAR):
+		checklist.open(BootChecklist.SONAR)  # no loose piece to wait for: SR-7 is whole
 	if _after(BootChecklist.SONAR):
 		for node in get_tree().get_nodes_in_group("freight"):
 			var f := node as Freight
@@ -323,8 +356,8 @@ func _open_sections(ship: Ship, dt: float) -> void:
 ## A section opens only once the one above it in the run has cleared, so the log never
 ## asks for two things at once (SONAR before PROPULSION is through, say).
 func _after(section: String) -> bool:
-	var i := BootChecklist.ORDER.find(section)
-	return i <= 0 or checklist.is_cleared(BootChecklist.ORDER[i - 1])
+	var i := checklist.order.find(section)
+	return i == 0 or (i > 0 and checklist.is_cleared(checklist.order[i - 1]))
 
 
 ## PROPULSION through: navigation comes up, a line says so, and the ship tracks the
@@ -385,3 +418,11 @@ func _show_range(section: String, distance: float, in_range: bool) -> void:
 		checklist.set_range(section, BootChecklist.RANGE_UNKNOWN, Colors.PRIMARY_DIM)
 	else:
 		checklist.set_range(section, TrackingSolution.format_distance(distance).to_upper(), Colors.TEXT)
+
+
+## The ship has left its berth and is flying.
+func _undocked() -> bool:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if ship == null or ship.state_machine == null:
+		return false
+	return ship.state_machine.current_state is FlyingState

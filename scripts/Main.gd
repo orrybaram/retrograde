@@ -341,16 +341,15 @@ func clear_screen_effects() -> void:
 ## `stage` (the prologue's first day; the dev panel's warps pick another). Main only wraps
 ## it: the menu goes, and the ship's manual diagnostic (BootLog) locks the controls from the
 ## first frame, through the wake, and hands them back once the clone is up. `diagnose`
-## false skips the diagnostic (a dev warp). The prologue never runs it: its INSTALL check
-## needs a Section seated, and the prologue's SR-7 is whole, so it could never pass (and
-## would hold the boost locked and type over the crew's first morning).
+## false skips the diagnostic (a dev warp). The prologue runs its short one (flying and
+## the Sweep, no locks) once the ship leaves the berth: SR-7 is whole, so the full run's
+## CLAMP and INSTALL could never pass.
 func start_game(stage := Progress.Stage.DAY_1, diagnose := true) -> void:
 	clear_screen_effects()
-	var diagnostic := diagnose and stage == Progress.Stage.POST_STORM \
-		and (force_boot_log or not Playtest.active)
+	var diagnostic := diagnose and (force_boot_log or not Playtest.active)
 	get_tree().call_group("boot_log", "forget")
 	if diagnostic:
-		get_tree().call_group("boot_log", "prepare")
+		get_tree().call_group("boot_log", "prepare", stage != Progress.Stage.POST_STORM)
 	if start_menu:
 		start_menu.visible = false
 	var session := _session()
@@ -366,7 +365,9 @@ func load_game() -> void:
 	var diagnostic := Save.load_diagnostic_owed() and (force_boot_log or not Playtest.active)
 	get_tree().call_group("boot_log", "forget")
 	if diagnostic:
-		get_tree().call_group("boot_log", "prepare")
+		var gs := get_tree().get_first_node_in_group("game_state") as GameState
+		var in_prologue := gs != null and gs.progress.resumed().in_prologue()
+		get_tree().call_group("boot_log", "prepare", in_prologue)
 	if start_menu:
 		start_menu.visible = false
 	var session := _session()

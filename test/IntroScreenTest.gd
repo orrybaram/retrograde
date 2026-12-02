@@ -8,8 +8,9 @@ func test_it_names_the_system() -> void:
 
 
 func test_it_stays_short() -> void:
-	# A mood-setter, not a cutscene: the text is all up in a few seconds.
-	assert_float(IntroScreen.typed_by()).is_less(9.0)
+	# A mood-setter, not a cutscene: a few sentences of where you are and what the work is,
+	# all up in well under twenty seconds (ENTER finishes it at once).
+	assert_float(IntroScreen.typed_by()).is_less(16.0)
 
 
 func test_only_the_cursor_shows_before_the_lead_in() -> void:

@@ -11,11 +11,11 @@ assert main.current_game_state == 0 "boots to menu"
 eval main.set("new_game_stage", 3)
 press enter
 
-# Three lines typed out close up, before anything boots. It waits on ENTER.
+# A few lines typed out close up, before anything boots. It waits on ENTER.
 wait_until pt.visible_ui().has("IntroScreen") 2
 wait 1.8
 screenshot 00_intro_typing
-wait 10
+wait 16
 assert pt.visible_ui().has("IntroScreen") "the finished text waits for the player"
 assert main.current_game_state == 0 "nothing has started under the intro"
 screenshot 00_intro_waiting

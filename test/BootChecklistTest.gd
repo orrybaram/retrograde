@@ -348,3 +348,24 @@ func test_rows_without_a_range_still_nudge() -> void:
 	var c := _checklist()
 	c.open(BootChecklist.FLIGHT)
 	assert_bool(_nudged(c, "THRUST", BootChecklist.NUDGE_AFTER + BootChecklist.NUDGE_EVERY)).is_true()
+
+
+func test_the_prologue_run_passes_on_flying_and_a_sweep() -> void:
+	var c := BootChecklist.new(func(action: StringName) -> String: return KEYS.get(action, "?"),
+		BootChecklist.PROLOGUE_ORDER)
+	c.open(BootChecklist.FLIGHT)
+	_settle(c)
+	for mark in [BootChecklist.THRUST, BootChecklist.REVERSE, BootChecklist.TURN_LEFT, BootChecklist.TURN_RIGHT]:
+		c.use(mark)
+	_settle(c)
+	assert_bool(c.is_cleared(BootChecklist.FLIGHT)).is_true()
+	assert_bool(c.is_complete()).is_false()
+	c.open(BootChecklist.MAGNET)  # not in this run: nothing opens
+	assert_bool(c.is_open(BootChecklist.MAGNET)).is_false()
+	c.open(BootChecklist.SONAR)
+	_settle(c)
+	c.use(BootChecklist.SWEEP)
+	_settle(c)
+	assert_bool(c.is_complete()).is_true()
+	assert_str(c.plain()).contains(_field(BootChecklist.RESULT[0], BootChecklist.RESULT[1]))
+	assert_str(c.plain()).not_contains("CLAMP")

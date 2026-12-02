@@ -37,6 +37,9 @@ const MAGNET := "magnet"
 const LATERAL := "lateral"
 const LET_GO := "let_go"
 const ORDER: Array[String] = [FLIGHT, SONAR, MAGNET, LATERAL, LET_GO]
+## The prologue's shorter run: SR-7 is whole, so there is nothing to clamp or seat - only
+## flying and pinging are checked.
+const PROLOGUE_ORDER: Array[String] = [FLIGHT, SONAR]
 
 ## Each check lists the actions whose keys it shows; `needs` is what stamps it: every mark
 ## in `all`, or any one in `any`.
@@ -120,16 +123,21 @@ var _nav := false
 var _contact_at := -1.0
 var _complete_at := -1.0
 var _label_of: Callable
+## The sections this run checks, in order: ORDER, or PROLOGUE_ORDER.
+var order: Array[String] = ORDER
 
 
-## `label_of(action) -> String` names an action's key; Controls.label by default.
-func _init(label_of := Callable()) -> void:
+## `label_of(action) -> String` names an action's key; Controls.label by default. `sections`
+## is the run (ORDER when empty).
+func _init(label_of := Callable(), sections: Array[String] = []) -> void:
 	_label_of = label_of if label_of.is_valid() else Controls.label
+	if not sections.is_empty():
+		order = sections
 	_add(Kind.TITLE, INTRO, TITLE)
 
 
 func open(section: String) -> void:
-	if _open.has(section) or not SECTIONS.has(section):
+	if _open.has(section) or not SECTIONS.has(section) or not section in order:
 		return
 	_open[section] = true
 	if not _rows.is_empty():
@@ -192,7 +200,7 @@ func is_nav_online() -> bool:
 ## Sections a lost clone already passed: open, stamped and cleared, and listed as passes
 ## from the start, without typing.
 func restore(passed: Array[String]) -> void:
-	for section in ORDER:
+	for section in order:
 		if not section in passed:
 			continue
 		_open[section] = true
@@ -207,7 +215,7 @@ func restore(passed: Array[String]) -> void:
 ## The sections passed and cleared so far, in the order they run.
 func cleared_sections() -> Array[String]:
 	var out: Array[String] = []
-	for section in ORDER:
+	for section in order:
 		if _cleared.has(section):
 			out.append(section)
 	return out
@@ -341,7 +349,7 @@ func _passes(check: Dictionary) -> bool:
 ## Drop every open section whose rows have all been stamped for CLEAR_DELAY, with the
 ## blank line that set it off and its CONTACT line; the rows below close up.
 func _clear_finished() -> void:
-	for section in ORDER:
+	for section in order:
 		if not _open.has(section) or _cleared.has(section):
 			continue
 		var last := -1.0
@@ -372,7 +380,7 @@ func _clear_finished() -> void:
 
 
 func _all_cleared() -> bool:
-	return ORDER.all(func(s: String) -> bool: return _cleared.has(s))
+	return order.all(func(s: String) -> bool: return _cleared.has(s))
 
 
 # --- Text --------------------------------------------------------------------

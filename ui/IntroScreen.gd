@@ -1,18 +1,22 @@
 extends Control
 class_name IntroScreen
 
-## The first thing a new game shows, before the boot terminal: three lines typed out on a
+## The first thing a new game shows, before the boot terminal: a few lines typed out on a
 ## screen pushed in close, with a block cursor blinking after them. It holds on the
 ## finished text until the player presses ENTER.
 ##
-## Where you are, that something has just happened, and that everything is failing - in
-## the flat voice of a record nobody signs. It never says what happened,
-## and it never mentions the player.
+## Where you are and what the work is - the system's edge, SR-7's crew cutting the wrecks
+## that drift out there and towing them home - in the flat voice of a record nobody signs.
+## It never mentions the player.
 
 const LINES: Array[String] = [
 	"KSD-78 SYSTEM, OUTER REGION.",
-	"0 CYCLES SINCE EVENT.",
-	"ALL FUNCTIONS CRITICAL.",
+	"SALVAGE STATION SR-7. CREW OF FIVE.",
+	"THE WRECKS OF THE INNER WORLDS",
+	"DRIFT OUT THIS FAR.",
+	"THE CREW CUTS THEM DOWN",
+	"AND TOWS THEM HOME.",
+	"SHIFT 001 BEGINS.",
 ]
 
 ## Close up, but never so close a sentence wraps: _fit() sizes the text so the longest
@@ -26,8 +30,8 @@ const MARGIN := 0.08  # side inset, as a fraction of the screen width
 ## The beat: the cursor blinks on its own before each line is typed. After a line it
 ## rests where it stopped, then drops to the next line and waits there again.
 const LEAD_IN := 1.6
-const LINE_END_PAUSE := 0.5
-const LINE_BEAT := 1.2
+const LINE_END_PAUSE := 0.35
+const LINE_BEAT := 0.7
 const CHARS_PER_SEC := 26.0
 ## Once the text is up, the way on shows, dim, after a moment.
 const PROMPT := "PRESS ENTER"
@@ -209,7 +213,7 @@ static func _typed(line: String, t: float) -> int:
 	var clock := 0.0
 	while shown < line.length():
 		clock += 1.0 / CHARS_PER_SEC
-		if clock > t:
+		if clock > t + 0.0001:  # summed steps drift from _type_time's product on a long line
 			break
 		shown += 1
 		if line[shown - 1] in [",", ".", ";", ":"] and shown < line.length():
