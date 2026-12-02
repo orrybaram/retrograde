@@ -270,7 +270,7 @@ func _store_rows() -> void:
 			"label": it["label"],
 			"right": "OWNED" if owned else "%d CR" % it["cost"],
 			"store": id,
-			"dim": DockStore.refusal(gs, _drive(), id) != "",
+			"dim": DockStore.refusal(gs, id) != "",
 		})
 	_menu_items.append({
 		"enabled": true,
@@ -279,23 +279,14 @@ func _store_rows() -> void:
 		"separator_before": true,
 	})
 
-func _drive() -> Drive:
-	var on := ship if is_instance_valid(ship) else get_tree().get_first_node_in_group("ship") as Ship
-	return on.drive if is_instance_valid(on) else null
-
-## Buy `id`: its crew member has something to say the first time.
+## Buy `id`: its crew member has something to say.
 func _buy(id: String) -> void:
-	var why := DockStore.buy(gs, _drive(), id)
+	var why := DockStore.buy(gs, id)
 	if why != "":
 		_store_page.say("", why)
 		return
 	var it := DockStore.item(id)
-	var key := "store_" + id
-	if RobotRadio.has_seen(key):
-		_store_page.say("", "Bought.")
-	else:
-		RobotRadio.mark_seen(key)
-		_store_page.say(it["who"], it["says"])
+	_store_page.say(it["who"], it["says"])
 	purchased.emit()
 	_update_hub_display()
 

@@ -7,7 +7,6 @@ class_name StorePage
 
 const CARD_WIDTH := 230.0
 const ART_SIZE := Vector2(CARD_WIDTH, 120.0)
-const PIXEL := 5.0
 
 var rows: VBoxContainer
 var _credits: Label
@@ -38,7 +37,6 @@ func _init() -> void:
 	_art = Control.new()
 	_art.custom_minimum_size = ART_SIZE
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_art.draw.connect(_draw_art)
 	card.add_child(_art)
 	_deco = BerthDecoration.make_sample()
 	_art.add_child(_deco)
@@ -66,7 +64,6 @@ func show_item(id: String, credits: int) -> void:
 	_text.text = it.get("text", "")
 	_deco.show_sample(id)
 	_deco.position = ART_SIZE * 0.5 - BerthDecoration.anchor(id)
-	_art.queue_redraw()
 
 
 ## What came of a purchase: `who` in their colour, or nobody.
@@ -81,19 +78,3 @@ func note() -> String:
 
 func shown_text() -> String:
 	return _text.text
-
-
-func _draw_art() -> void:
-	var at := ART_SIZE * 0.5
-	if _id == DockStore.FUEL:
-		_block(at, Colors.ORANGE, -5, -6, 11, 13)
-		_block(at, Colors.RUST_RED, -3, -8, 4, 2)
-		_block(at, Colors.CREAM, -3, -1, 7, 3)
-	elif _id == DockStore.CELL:
-		_block(at, Colors.BLUE_DARK, -5, -6, 11, 13)
-		_block(at, Colors.BLUE, -3, -4, 7, 9)
-		_block(at, Colors.HULL_LIGHT, -2, -8, 5, 2)
-
-
-func _block(at: Vector2, c: Color, x: float, y: float, w: float, h: float) -> void:
-	_art.draw_rect(Rect2(at + Vector2(x, y) * PIXEL, Vector2(w, h) * PIXEL), c)

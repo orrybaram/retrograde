@@ -370,7 +370,7 @@ func _service(delta: float) -> void:
 func _start_service(gs: GameState) -> void:
 	if not is_ship_valid() or gs == null or gs.stores <= 0:
 		return
-	# While the store is open the pilot chooses what to spend on: it sells fuel
+	# While the store is open the credits are for it: SR-7 gives its free half and no more
 	if DockStore.is_open(gs):
 		return
 	_gs = gs

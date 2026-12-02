@@ -37,13 +37,13 @@ screenshot store_04_sign
 press action
 wait 0.2
 assert gs.stores == 45 "fern and sign too"
-press down
+press up 2
+wait 0.2
+assert pt.node("spaceport_dialogue").selected_label() == "CREW PENNANT" "on the pennant"
+eval gs.set("stores", 20)
 press action
 wait 0.2
-assert gs.stores == 15 "a fuel can"
-assert ship.drive.fuel >= ship.drive.max_fuel * 0.5 + 24.0 "and the fuel is in"
-press action
-wait 0.2
+assert gs.stores == 20 "too few buys nothing"
 screenshot store_05_too_few
 press escape
 wait 0.3
@@ -53,8 +53,10 @@ wait_until pt.visible_ui().is_empty() 2
 wait 0.5
 screenshot store_06_berth
 assert pt.node("berth_decorations").kinds.size() == 3 "all three up"
+eval gs.set("stores", 45)
+eval pt.node("berth_decorations").refresh()
 wait 1.0
 reload
 wait 1.0
-assert gs.stores == 15 "saved"
+assert gs.stores == 45 "the last purchase was saved"
 assert pt.node("berth_decorations").kinds.size() == 3 "still up"
