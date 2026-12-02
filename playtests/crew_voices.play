@@ -23,7 +23,7 @@ assert pt.node("crew_log").visible "the log is up"
 assert not pt.node("radio_panel").visible "UNIT-7's panel stays dark"
 screenshot voices_01_typing
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.history.size() == 3 and not pt.node("crew_log").is_typing() 20
-assert pt.node("crew_log").row_texts().size() == 3 "three rows"
+assert pt.node("crew_log").row_texts().size() == 2 "subtitles: the newest line and the one before"
 assert str(pt.screen_text()).contains("DALLA") "the playtest screen dump reads the log"
 screenshot voices_02_log
 hold thrust 0.4

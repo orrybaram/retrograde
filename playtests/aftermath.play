@@ -66,7 +66,7 @@ wait 1.0
 wait_until pt.visible_ui().size() > 0 5
 assert str(pt.screen_text().get("CoreTerminal", [])).contains("REST") "the dead core's console: REST first"
 press enter
-wait_until pt.node("crew_log").row_texts().size() >= 4 30
+wait_until get_tree().root.get_node("RobotRadio").crew_channel.history.size() >= 4 and pt.node("crew_log").row_texts().size() == 2 30
 wait 1.0
 screenshot after_04_empty_roll_call
 state
