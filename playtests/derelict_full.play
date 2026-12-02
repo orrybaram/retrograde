@@ -60,9 +60,9 @@ wait 0.4
 assert pt.interior().at_console() "parked at the console"
 assert get_tree().get_first_node_in_group("indicator_manager").prompt_text().contains("TERMINAL") "the console offers its terminal"
 screenshot full_1_console_prompt
-press enter
+press space
 wait_until pt.visible_ui().has("DerelictTerminal") 2
-assert pt.derelict_terminal().is_open() "the confirm key opens the derelict's computer"
+assert pt.derelict_terminal().is_open() "SPACE opens the derelict's computer"
 assert get_tree().get_first_node_in_group("indicator_manager").prompt_text() == "" "and the prompt goes"
 wait_until pt.derelict_terminal().phase() == 2 8
 assert pt.derelict_terminal().shown_text().contains("MV TALLOW") "it boots: the carrier's name"

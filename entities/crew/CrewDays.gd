@@ -30,6 +30,7 @@ const DALLA_ROOK: Array[String] = [
 	"Alright. That's your sightseeing. Let's get to work.",
 ]
 const DALLA_TROPHY_DAY := "On me, sprout. Today I show you how to find the good stuff."
+const DALLA_ARTIFACT := "On me. This one's buried in Rook, so mind the ground."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
 
 
@@ -45,7 +46,7 @@ static func routes(stage: int) -> Array[CrewRoute]:
 			]
 		Progress.Stage.DAY_2:
 			return [
-				_dalla_escort(CrewLesson.TROPHY, DALLA_TROPHY_DAY),
+				_dalla_day_2(),
 				_route("FOREMAN", Vector2(3200.0, 700.0), [Vector2(1400.0, 600.0)], 10.0, 18.0),
 				_route("BEX", Vector2(2700.0, -1300.0), [Vector2(1200.0, -800.0)], 1.0, 12.0),
 				_route("OLLO", Vector2(3100.0, 1300.0), [Vector2(1500.0, 1100.0)], 16.0, 14.0),
@@ -62,7 +63,8 @@ static func routes(stage: int) -> Array[CrewRoute]:
 
 ## Dalla leading the pilot out to a lesson: waits for them to undock, then out at an easy
 ## pace to the ring straight out from SR-7. Day 1 teaches the whole cut (CrewLesson.CUT),
-## day 2 pinging for a trophy (CrewLesson.TROPHY).
+## day 2 pinging for a trophy (CrewLesson.TROPHY) and boosting an artifact out of the ground
+## (CrewLesson.ARTIFACT).
 static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
 	var r := _route("DALLA", Vector2(2950.0, -250.0), [Vector2(1300.0, -100.0)], 1.5, 30.0)
 	r.speed = 150.0
@@ -76,6 +78,14 @@ static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
 		r.sight_key = &"crew_dalla_rook"
 	if lesson == CrewLesson.TROPHY:
 		r.hover_distance = 150.0
+	return r
+
+
+## Day 2: the trophy, and once the pilot has brought one in, the artifact buried in Rook.
+static func _dalla_day_2() -> CrewRoute:
+	var r := _dalla_escort(CrewLesson.TROPHY, DALLA_TROPHY_DAY)
+	r.next = _dalla_escort(CrewLesson.ARTIFACT, DALLA_ARTIFACT)
+	r.next.hover_distance = 190.0
 	return r
 
 

@@ -100,16 +100,16 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 	assert_array(_callsigns()).is_equal([
 		"FOREMAN",  # roll call
 		"DALLA", "BEX", "OLLO",  # the crew check in
-		CrewLines.PILOT,  # then the pilot
 		"FOREMAN", "FOREMAN",  # the Foreman's own check-in, the tally
 		"FOREMAN", "DALLA",  # the verdict
 		"FOREMAN",  # the forecast
 	])
 	assert_str(_heard[1][1]).contains("Berth three").contains("Home")
-	assert_str(_heard[4][1]).contains("Berth four")
+	for line in _heard:
+		assert_str(line[0]).override_failure_message("the pilot never speaks").is_not_equal(CrewLines.PILOT)
 	# The tally: the pilot's 14, last
-	assert_str(_heard[6][1]).ends_with("New hand 14.")
-	assert_str(_heard[6][1]).starts_with("Dalla")
+	assert_str(_heard[5][1]).ends_with("New hand 14.")
+	assert_str(_heard[5][1]).starts_with("Dalla")
 	# The forecast: the shower in two days, nothing to fret
 	assert_str(_heard[-1][1]).contains("two days").contains("Nothing to fret")
 	# Read once, after the verdict and before the forecast; not topped
@@ -121,13 +121,14 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 func test_day_two_with_a_delivery_tops_the_tally_and_forecasts_the_shower_tomorrow() -> void:
 	_on_day(Progress.Stage.DAY_2)
 	_gs.progress.record_block(true)
+	_gs.progress.record_block(false, true)
 	_gs.progress.record_delivery(30)
 	_gs.progress.record_delivery(11)
 	await _roll_call()
 	var calls := _callsigns()
-	assert_array(calls.slice(0, 5)).is_equal(["FOREMAN", "DALLA", "BEX", "OLLO", CrewLines.PILOT])
-	assert_str(_heard[6][1]).starts_with("New hand 41.")
-	assert_str(_heard[7][1]).contains("tops the board")
+	assert_array(calls.slice(0, 5)).is_equal(["FOREMAN", "DALLA", "BEX", "OLLO", "FOREMAN"])
+	assert_str(_heard[5][1]).starts_with("New hand 41.")
+	assert_str(_heard[6][1]).contains("tops the board")
 	assert_str(_heard[-1][1]).contains("tomorrow").contains("close to home")
 	assert_array(_read).is_equal([[Progress.Stage.DAY_2, true]])
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_true()
@@ -138,8 +139,8 @@ func test_day_two_without_a_delivery_does_not_top_it() -> void:
 	_gs.progress.record_delivery(25)  # a good day 1...
 	_on_day(Progress.Stage.DAY_2)  # ...and nothing on day 2
 	await _roll_call()
-	assert_str(_heard[6][1]).ends_with("New hand 0.")
-	assert_str(_heard[7][1]).contains("Nothing from you today")
+	assert_str(_heard[5][1]).ends_with("New hand 0.")
+	assert_str(_heard[6][1]).contains("Nothing from you today")
 	assert_array(_read).is_equal([[Progress.Stage.DAY_2, false]])
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
 
@@ -149,6 +150,7 @@ func test_a_hold_after_the_tally_keeps_the_forecast_back_until_released() -> voi
 	_on_day(Progress.Stage.DAY_2)
 	_gs.progress.record_delivery(20)
 	_gs.progress.record_block(true)
+	_gs.progress.record_block(false, true)
 	_hold_on_read = true
 	var state := {"done": false}
 	var runner := func() -> void:
@@ -270,6 +272,7 @@ func test_a_rest_moves_the_story_on_only_once_the_job_is_done() -> void:
 	_gs.progress.record_block(false)
 	assert_bool(_gs.progress.advance_after_rest()).is_false()
 	_gs.progress.record_block(true)
+	_gs.progress.record_block(false, true)
 	assert_bool(_gs.progress.advance_after_rest()).is_true()
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
 	assert_bool(_gs.progress.advance_after_rest()).is_false()  # the storm moves it on
@@ -315,7 +318,7 @@ func test_a_rest_on_day_one_plays_roll_call_and_wakes_on_day_two() -> void:
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_2)
 	assert_int(Calendar.day).is_equal(2)
 	# The day turned after the whole roll call had been read
-	assert_array(stages).is_equal([[Progress.Stage.DAY_2, 10]])
+	assert_array(stages).is_equal([[Progress.Stage.DAY_2, 9]])
 	assert_str(_heard[-1][1]).contains("two days")
 
 
@@ -350,6 +353,7 @@ func test_resting_into_day_three_announces_the_shower() -> void:
 	EventBus.sky_event_began.connect(on_began)
 	_on_day(Progress.Stage.DAY_2)
 	_gs.progress.record_block(true)
+	_gs.progress.record_block(false, true)
 	_gs.progress.advance_after_rest()
 	Calendar.end_day()
 	EventBus.sky_event_began.disconnect(on_began)
@@ -365,7 +369,7 @@ func test_each_prologue_day_has_a_morning_and_delivery_lines_from_the_crew() -> 
 		for line in CrewLines.MORNING[stage] + CrewLines.DELIVERY[stage] + [CrewLines.FIRST_DELIVERY[stage]]:
 			assert_bool(line[0] in crew).override_failure_message(str(line)).is_true()
 	assert_bool(CrewLines.MORNING.has(Progress.Stage.POST_STORM)).is_false()
-	# Day 1 sends the pilot after Dalla; day 3 hints at Sweep's odd return
+	# Day 1 sends the pilot after Dalla; day 3 hints at Sweep's unknown signal
 	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_1].map(func(l): return l[1]))).contains("Dalla")
 	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_3].map(func(l): return l[1]))).contains("Sweep")
 
@@ -443,12 +447,11 @@ func _pump_all(body: Callable) -> Array:
 func test_the_first_rest_after_the_storm_plays_the_empty_roll_call_once() -> void:
 	_after_storm()
 	var robot := await _pump_all(func() -> void: await RollCall.run(get_tree()))
-	assert_array(_callsigns()).is_equal(["DALLA", "BEX", "OLLO", CrewLines.PILOT, "FOREMAN", ""])
+	assert_array(_callsigns()).is_equal(["DALLA", "BEX", "OLLO", "FOREMAN", ""])
 	# Nobody answers: every crew slot is empty, the pilot checks in, the channel ends dead
-	for i in [0, 1, 2, 4]:
+	for i in [0, 1, 2, 3]:
 		assert_str(_heard[i][1]).is_empty()
-	assert_str(_heard[3][1]).is_equal("New hand. Berth four. Home.")
-	assert_str(_heard[5][1]).is_equal(CrewChannel.NO_CARRIER)
+	assert_str(_heard[4][1]).is_equal(CrewChannel.NO_CARRIER)
 	# It plays clear (the pilot's own set) through the cut channel, which is dead again after
 	assert_float(_heard[3][2]).is_equal(1.0)
 	assert_float(RobotRadio.crew_signal).is_equal(0.0)

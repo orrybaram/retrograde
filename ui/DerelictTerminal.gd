@@ -359,6 +359,9 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
+	if action == &"" and event.is_action_pressed(&"action"):
+		action = &"menu_accept"  # SPACE picks, as it opens
+
 	match _phase:
 		Phase.PAGE:
 			if action in [&"menu_accept", &"menu_back"]:

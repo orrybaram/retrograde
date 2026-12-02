@@ -1,4 +1,4 @@
-# Day 3 of the prologue (#264): the Foreman sends the pilot to Sweep's odd return - the big
+# Day 3 of the prologue (#264): the Foreman sends the pilot to Sweep's unknown signal - the big
 # derelict past Rook, heard, pinned, tracked and its breach open with no cold start. Inside,
 # the crew channel fades with depth while the shower turns deadly over it (a clear line at
 # the breach, garbled ones deep in), and waking the robot at the console is the storm
@@ -11,7 +11,7 @@ press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert gs.progress.stage() == 2 "day three"
 assert not get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 asleep"
-assert pt.derelict().heard and pt.derelict().is_breach_armed() "the odd return: heard and open, no cold start"
+assert pt.derelict().heard and pt.derelict().is_breach_armed() "the unknown signal: heard and open, no cold start"
 assert pt.derelict()._minimap_target.is_minimap_visible() "and pinned"
 
 # --- The morning: the Foreman sends the pilot, the tracker points the way ---
@@ -22,7 +22,7 @@ screenshot day3_01_morning
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 wait 0.5
-assert pt.snapshot().get("tracking", {}).get("label", "") == "ODD RETURN" "the tracker on the derelict"
+assert pt.snapshot().get("tracking", {}).get("label", "") == "UNKNOWN SIGNAL" "the tracker on the derelict"
 state
 
 # --- Inside: a clear line at the breach ---

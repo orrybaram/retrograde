@@ -29,10 +29,16 @@ const OUTLINES := [
 		Vector2(18, 4), Vector2(8, 12), Vector2(-8, 10), Vector2(-16, 7)],
 ]
 const LUG := Vector2(-16, 0)
+const ARTIFACT_LABEL := "ARTIFACT"
+const ARTIFACT_VALUE := 40
+const ARTIFACT_OUTLINE := [Vector2(-48, -7), Vector2(-20, -10), Vector2(18, -16), Vector2(40, -11),
+	Vector2(50, 0), Vector2(40, 11), Vector2(18, 16), Vector2(-20, 10), Vector2(-48, 7)]
 
 ## Stores this block is worth, delivered.
 var value := 0
 var trophy := false
+## The prologue's buried artifact (BuriedArtifact).
+var artifact := false
 ## Index into OUTLINES.
 var shape := 0
 
@@ -55,6 +61,17 @@ static func make(v: int, is_trophy: bool, shape_index := 0) -> ScrapBlock:
 	b.art = "scrap"
 	return b
 
+## The artifact (BuriedArtifact): long, and heavier than plain scrap. Not yet in the tree.
+static func make_artifact() -> ScrapBlock:
+	var b := make(ARTIFACT_VALUE, false)
+	b.artifact = true
+	b.outline = PackedVector2Array(ARTIFACT_OUTLINE)
+	b.lug_position = Vector2(-48, 0)
+	b.mass = TROPHY_MASS
+	b.label = ARTIFACT_LABEL
+	b.art = "artifact"
+	return b
+
 ## Spawn a block worth `v` into `world` at `pos`, turned to `rot`, moving at `velocity`.
 static func spawn_block(world: Node, v: int, is_trophy: bool, shape_index: int, pos: Vector2,
 		rot := 0.0, velocity := Vector2.ZERO) -> ScrapBlock:
@@ -67,6 +84,8 @@ static func spawn_block(world: Node, v: int, is_trophy: bool, shape_index: int, 
 
 ## A saved block's row, back as a blank block (Freight.from_row fills in the rest).
 static func blank_from_row(row: Dictionary) -> ScrapBlock:
+	if bool(row.get("scrap_artifact", false)):
+		return make_artifact()
 	return make(int(row.get("scrap_value", 0)), bool(row.get("scrap_trophy", false)),
 		int(row.get("scrap_shape", 0)))
 
@@ -82,5 +101,7 @@ func to_row() -> Dictionary:
 	var row := super.to_row()
 	row["scrap_value"] = value
 	row["scrap_trophy"] = trophy
+	if artifact:
+		row["scrap_artifact"] = true
 	row["scrap_shape"] = shape
 	return row

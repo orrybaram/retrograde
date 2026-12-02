@@ -87,6 +87,10 @@ const EMPTY_ROLL_CALL := "empty_roll_call"
 ## (outcome_met). A single-key kind.
 const TROPHY_DELIVERED := "trophy_delivered"
 
+## The buried artifact went in at the cargo bay (BuriedArtifact), the other half of DAY_2's
+## job. A single-key kind.
+const ARTIFACT_DELIVERED := "artifact_delivered"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -94,7 +98,7 @@ const KINDS: Array[String] = [
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
-	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, TROPHY_DELIVERED,
+	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, TROPHY_DELIVERED, ARTIFACT_DELIVERED,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SR-7 and a
@@ -165,14 +169,15 @@ func set_stage(to: Stage) -> void:
 
 
 ## Whether the pilot has done what the stage they are on asks, so the story can move on:
-## DAY_1 a block delivered, DAY_2 a trophy delivered. DAY_3's job is the storm, which moves
+## DAY_1 a block delivered, DAY_2 a trophy and the buried artifact
+## delivered. DAY_3's job is the storm, which moves
 ## the story on itself. Days going by never do: the pilot can rest, die or be towed on any.
 func outcome_met() -> bool:
 	match _stage:
 		Stage.DAY_1:
 			return blocks_delivered(Stage.DAY_1) > 0
 		Stage.DAY_2:
-			return flagged(TROPHY_DELIVERED)
+			return flagged(TROPHY_DELIVERED) and flagged(ARTIFACT_DELIVERED)
 	return false
 
 
@@ -185,9 +190,11 @@ func advance_after_rest() -> bool:
 	return true
 
 
-## A block is going in at SR-7's cargo bay (ScrapIntake.seat): a trophy on DAY_2 is that
-## stage's job done.
-func record_block(trophy: bool) -> void:
+## A block is going in at SR-7's cargo bay (ScrapIntake.seat): a trophy, then the
+## artifact, on DAY_2 is that stage's job done.
+func record_block(trophy: bool, artifact := false) -> void:
+	if artifact:
+		flag(ARTIFACT_DELIVERED)
 	if trophy and _stage == Stage.DAY_2:
 		flag(TROPHY_DELIVERED)
 

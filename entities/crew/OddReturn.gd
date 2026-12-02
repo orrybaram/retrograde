@@ -1,9 +1,9 @@
 extends Node
 class_name OddReturn
 
-## Day 3 of the prologue: Sweep's odd return, and the storm. One in Main, in GROUP.
+## Day 3 of the prologue: Sweep's unknown signal, and the storm. One in Main, in GROUP.
 ##
-## - The odd return is the big derelict past Rook (BigDerelict): on DAY_3 it is heard,
+## - The unknown signal is the big derelict past Rook (BigDerelict): on DAY_3 it is heard,
 ##   pinned and its breach open with no core cold start (BigDerelict.heard_on). The
 ##   morning's Foreman line sends the pilot (CrewLines.MORNING), and once the pilot is up the tracker is put on
 ##   the derelict (track_odd_return), once a day.
@@ -27,7 +27,7 @@ const GROUP := &"odd_return"
 ## What the robot says waking in the derelict.
 const MSG_WAKE := preload("res://entities/Robot/radio/messages/derelict_wake.tres")
 ## The tracker on the derelict: its label and arrival radius (px).
-const TRACK_LABEL := "ODD RETURN"
+const TRACK_LABEL := "UNKNOWN SIGNAL"
 const TRACK_ARRIVAL := 400.0
 ## The fewest seconds between two storm lines inside (each also waits for the one before
 ## it to finish).
@@ -182,7 +182,7 @@ func _end_shower() -> void:
 	shower = null
 
 
-## The tracker on the derelict (the odd return), if there is one. Returns whether it did.
+## The tracker on the derelict (the unknown signal), if there is one. Returns whether it did.
 func track_odd_return() -> bool:
 	var d := BigDerelict.find(get_tree())
 	if d == null:

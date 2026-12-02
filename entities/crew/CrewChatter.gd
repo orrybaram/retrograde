@@ -15,12 +15,25 @@ class_name CrewChatter
 ##   repeat until the day's pool runs out. Day 3's stops once the shower starts building
 ##   (OddReturn's first line), and none plays once the storm has hit.
 ## Idle talk and reactions keep off the channel while a lesson runs (CrewShip.lesson_running).
+## The battery: a tip once, after the first delivery (said once no lesson runs), and a
+## warning as the cell runs LOW and onto RESERVE.
+## Straying: yelled at each STRAY_STEPS further from SR-7 (day 3: from SR-7 or the derelict,
+## whichever is nearer), and every STRAY_AGAIN while out past the last.
+## Towed home (Main.tow_home calls on_towed): the crew's TOWED, before the morning.
 ## Roll call at rest is RollCall's. Nothing after the prologue.
 ##
 ## The playtest driver runs scenarios without it unless they ask (Main.force_crew_chatter),
 ## as with the boot log, so a scenario's own crew lines read alone. One in Main, in GROUP.
 
 const GROUP := &"crew_chatter"
+## The show-once flag (RobotRadio.has_seen) of the battery tip.
+## How far from home each STRAY line goes off (px): the ring's far edge is about 9600.
+const STRAY_STEPS: Array[float] = [11000.0, 14000.0, 17000.0]
+## Back within this it all starts over.
+const STRAY_CLEAR := 10000.0
+## Seconds between yells while still out past the last step.
+const STRAY_AGAIN := 20.0
+const BATTERY_KEY := &"crew_battery_tip"
 ## Seconds the pilot has been up before the morning starts.
 const MORNING_BEAT := 2.0
 ## The fewest seconds between two delivery reactions (the day's first always plays).
@@ -35,6 +48,15 @@ var morning_owed := -1
 ## The morning owed is its stage's second or later (MORNING_AGAIN).
 var _again := false
 var _up_for := 0.0
+## The battery tip is owed.
+var battery_owed := false
+## A tow's ribbing is owed, and how many the crew have given (this session).
+var towed_owed := false
+var _tows := 0
+## How many STRAY_STEPS the pilot has been yelled at for, this time out.
+var stray_step := 0
+var _since_stray := 0.0
+var _stray_flip := false
 var _since_reaction := INF
 ## Stage -> how many of its DELIVERY lines have been said.
 var _said := {}
@@ -52,6 +74,7 @@ static func find(tree: SceneTree) -> CrewChatter:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	EventBus.cell_level_changed.connect(_on_cell_level)
 	_idle_rng.randomize()
 	idle_in = _idle_rng.randf_range(IDLE_FIRST.x, IDLE_FIRST.y)
 	EventBus.prologue_stage_changed.connect(_on_stage_changed)
@@ -61,7 +84,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_since_reaction += delta
-	if morning_owed < 0:
+	if battery_owed:
+		_tick_battery()
+	_tick_stray(delta)
+	if morning_owed < 0 and not towed_owed:
 		_tick_idle(delta)
 		return
 	if not _pilot_up():
@@ -69,7 +95,10 @@ func _process(delta: float) -> void:
 		return
 	_up_for += delta
 	if _up_for >= MORNING_BEAT:
-		play_morning()
+		if towed_owed:
+			play_towed()
+		if morning_owed >= 0:
+			play_morning()
 
 
 ## Whether the chatter plays at all: in a real game, or a scenario that asks.
@@ -80,12 +109,82 @@ func enabled() -> bool:
 	return main != null and bool(main.get("force_crew_chatter"))
 
 
+## SR-7 has the ship in tow: they hear about it once they are up.
+func on_towed() -> void:
+	var gs := _gs()
+	towed_owed = gs != null and _crew_talk(gs)
+	_up_for = 0.0
+
+
+func play_towed() -> void:
+	towed_owed = false
+	var gs := _gs()
+	if gs == null or not _crew_talk(gs):
+		return
+	for line in CrewLines.TOWED[_tows % CrewLines.TOWED.size()]:
+		RobotRadio.crew(line[0], line[1])
+	_tows += 1
+
+
+func _tick_stray(delta: float) -> void:
+	var gs := _gs()
+	if gs == null or not _crew_talk(gs) or not _pilot_up():
+		return
+	var ship := get_tree().get_first_node_in_group("ship") as Node2D
+	if ship:
+		stray_tick(distance_out(ship.global_position), delta)
+
+
+## How far from home a ship at `at` is: on day 3 the way out to the derelict is the job.
+func distance_out(at: Vector2) -> float:
+	var home := get_tree().get_first_node_in_group("space_stations") as Node2D
+	if home == null:
+		return 0.0
+	var out := at.distance_to(home.global_position)
+	if _stage() == Progress.Stage.DAY_3:
+		var d := get_tree().get_first_node_in_group("big_derelicts") as Node2D
+		if d:
+			out = minf(out, at.distance_to(d.global_position))
+	return out
+
+
+## One step at `out` px from home.
+func stray_tick(out: float, delta: float) -> void:
+	_since_stray += delta
+	if out < STRAY_CLEAR:
+		stray_step = 0
+		return
+	var reached := 0
+	for at in STRAY_STEPS:
+		reached += 1 if out >= at else 0
+	var again := reached == STRAY_STEPS.size() and _since_stray >= STRAY_AGAIN
+	if reached <= stray_step and not again:
+		return
+	if RobotRadio.crew_channel.is_active() and reached <= stray_step:
+		return
+	var lines: Array = CrewLines.STRAY[mini(reached - 1, CrewLines.STRAY.size() - 1)]
+	if reached <= stray_step:
+		_stray_flip = not _stray_flip
+		lines = CrewLines.STRAY[-1 if _stray_flip else -2]
+	stray_step = reached
+	_since_stray = 0.0
+	if CrewShip.lesson_running(get_tree()):
+		RobotRadio.crew("DALLA", CrewLines.STRAY_LESSON)
+		return
+	for line in lines:
+		RobotRadio.crew(line[0], line[1])
+
+
 ## The morning owed, now, if the story is still on that day.
 func play_morning() -> void:
 	var stage := morning_owed
 	morning_owed = -1
 	_up_for = 0.0
 	if stage != _stage() or not enabled():
+		return
+	if _again and stage == Progress.Stage.DAY_2 and _gs().progress.flagged(Progress.TROPHY_DELIVERED):
+		for line in CrewLines.MORNING_ARTIFACT:
+			RobotRadio.crew(line[0], line[1])
 		return
 	var lines: Dictionary = CrewLines.MORNING_AGAIN if _again else CrewLines.MORNING
 	for line in lines.get(stage, []):
@@ -164,11 +263,42 @@ func play_idle() -> void:
 		RobotRadio.crew(line[0], line[1])
 
 
+## The tip, once nobody else is talking and no lesson runs.
+func _tick_battery() -> void:
+	var gs := _gs()
+	if gs == null or not _crew_talk(gs) or RobotRadio.has_seen(BATTERY_KEY):
+		battery_owed = false
+		return
+	if not _pilot_up() or RobotRadio.crew_channel.is_active() or CrewShip.lesson_running(get_tree()):
+		return
+	battery_owed = false
+	RobotRadio.mark_seen(BATTERY_KEY)
+	for line in CrewLines.BATTERY_TIP:
+		RobotRadio.crew(line[0], line[1])
+
+
+## The cell stepped: told to head in. Dalla says it if a lesson is hers, so nobody else talks
+## over her.
+func _on_cell_level(level: int) -> void:
+	var gs := _gs()
+	if level == Cell.Level.OK or gs == null or not _crew_talk(gs) or not _pilot_up():
+		return
+	var who := "DALLA" if CrewShip.lesson_running(get_tree()) else "FOREMAN"
+	RobotRadio.crew(who, CrewLines.BATTERY_LOW if level == Cell.Level.LOW else CrewLines.BATTERY_SPENT)
+
+
+## Whether the crew are there to say it: the prologue, the storm not hit.
+func _crew_talk(gs: GameState) -> bool:
+	return enabled() and gs.progress.in_prologue() and not gs.progress.flagged(Progress.STORM_HIT)
+
+
 ## A block went in at the port (after GameState counted it toward the tally).
 func _on_delivered() -> void:
 	var stage := _stage()
 	if not CrewLines.DELIVERY.has(stage) or Rest.is_resting() or not enabled():
 		return
+	if not RobotRadio.has_seen(BATTERY_KEY):
+		battery_owed = true
 	if CrewShip.lesson_running(get_tree()):
 		return
 	var gs := _gs()

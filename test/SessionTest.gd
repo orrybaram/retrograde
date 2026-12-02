@@ -272,7 +272,7 @@ func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_st
 	_assert_reset()
 	var last: Dictionary = _gs.ship_log.entries.back()
 	assert_str(last["name"]).is_equal(Names.STATION + " TOW")
-	assert_str(last["value"]).is_equal("HOME -%d ST" % Economy.TOW_COST)
+	assert_str(last["value"]).is_equal("HOME -%d CR" % Economy.TOW_COST)
 	# And the save after the respawn holds it
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
@@ -287,7 +287,7 @@ func test_a_tow_takes_only_the_stores_there_are() -> void:
 	var session := _session()
 	await session.run(session.tow())
 	assert_int(_gs.stores).is_equal(0)
-	assert_str(_gs.ship_log.entries.back()["value"]).is_equal("HOME -25 ST")
+	assert_str(_gs.ship_log.entries.back()["value"]).is_equal("HOME -25 CR")
 
 ## A load on the nose is kept, clamped: no dock takes one, so the ship comes up hove-to by
 ## SR-7 still carrying it. No wreck, no explosion.

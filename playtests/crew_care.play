@@ -1,0 +1,52 @@
+# The crew looking after the pilot in the prologue: yelling when they stray, ribbing after a
+# tow, and the roll call waiting until every ship is in its berth.
+# Run: PLAYTEST_PORT=7894 tools/play.sh playtests/crew_care.play   (frames in .playtest/care_*.png)
+
+eval main.set("force_crew_chatter", true)
+eval main.set("new_game_stage", 0)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("crew_escort_dalla")
+eval pt.crew("DALLA").set("_escort_pending", false)
+eval pt.node("crew_chatter").set("morning_owed", -1)
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+wait_until pt.crew("BEX").phase == 2 60
+wait 8
+eval get_tree().root.get_node("RobotRadio").silence()
+# --- Straying ---
+eval pt.warp_to(pt.node("space_stations").global_position + Vector2(0, -15000))
+wait_until pt.node("crew_chatter").stray_step >= 2 8
+wait 2
+screenshot care_01_stray
+assert get_tree().root.get_node("RobotRadio").crew_channel.is_active() "somebody is yelling"
+# --- Spent ---
+eval get_tree().root.get_node("RobotRadio").silence()
+eval gs.cell.empty()
+wait 1.5
+assert get_tree().root.get_node("RobotRadio").crew_channel.is_active() "told to come in"
+# --- The tow ---
+eval gs.cell.spend(gs.cell.reserve)
+wait_until main.current_game_state == 2 5
+wait_until main.current_game_state == 1 and pt.state_name() == "LandedState" 25
+wait_until not pt.node("crew_chatter").towed_owed 25
+wait 2
+screenshot care_02_towed
+assert get_tree().root.get_node("RobotRadio").crew_channel.is_active() "and they hear about it"
+assert gs.progress.stage() == 0 "a tow moves nothing on"
+# --- Roll call waits for the ships ---
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.node("crew_chatter").set("morning_owed", -1)
+wait_until pt.crew("BEX").phase == 3 90
+eval get_tree().root.get_node("RobotRadio").silence()
+eval ship.state_machine.current_state._toggle_dialogue()
+wait 0.3
+eval pt.node("spaceport_dialogue").emit_signal("rest_requested")
+wait 5
+assert not pt.node("crew_log").row_texts()[-1].begins_with("DALLA") "nobody checks in yet"
+wait_until pt.node("crew_fleet").are_all_home() 28
+screenshot care_03_home
+wait_until pt.node("crew_log").row_texts().size() > 0 and "Berth three" in pt.node("crew_log").row_texts()[-1] 12
+assert pt.node("crew_fleet").are_all_home() "every ship is in by the first check-in"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

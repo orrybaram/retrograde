@@ -21,7 +21,7 @@ func _ready() -> void:
 func _on_scrap_delivered(value: int) -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	if ship and value > 0:
-		show_gain_indicator(value, ship.global_position, "ST", Colors.PRIMARY, "ST")
+		show_gain_indicator(value, ship.global_position, "CR", Colors.PRIMARY, "ST")
 
 ## `label` is the unit shown after the amount ("" for just the number); `style` picks the pop.
 func show_gain_indicator(amount: int, position: Vector2, label: String, color: Color, style: String = "") -> void:

@@ -130,7 +130,7 @@ func test_a_note_waits_for_the_influence_step_it_is_keyed_to() -> void:
 func test_a_met_automaton_gets_a_row_under_the_heading() -> void:
 	_gs.progress.mark(Progress.MET_AUTOMATONS, Names.GUIDE)
 	var tab := _records_tab()
-	assert_array(_text_of(tab._automatons)).contains(["A U T O M A T O N S", Names.GUIDE, Names.STATION])
+	assert_array(_text_of(tab._automatons)).contains(["A U T O M A T O N S", Names.GUIDE_SHOWN, Names.STATION])
 	assert_bool(tab._automatons.visible).is_true()
 	assert_bool(tab._empty.visible).is_false()
 
@@ -162,7 +162,7 @@ func test_the_automatons_section_stands_without_the_bodies() -> void:
 func test_the_record_shows_the_designation_and_station_without_a_portrait() -> void:
 	_gs.progress.mark(Progress.MET_AUTOMATONS, Names.GUIDE)
 	var tab := _records_tab()
-	assert_array(_text_of(tab._detail)).contains([Names.GUIDE, "STATION   " + Names.STATION])
+	assert_array(_text_of(tab._detail)).contains([Names.GUIDE_SHOWN, "STATION   " + Names.STATION])
 	assert_array(_text_of(tab._detail)).not_contains([GUIDE.ascii_art])
 
 
@@ -234,14 +234,14 @@ func test_down_carries_the_cursor_from_a_body_into_the_automatons() -> void:
 	assert_int(tab._automaton_index()).is_equal(0)
 	assert_str(tab.selected_key()).is_equal("")
 	assert_array(_text_of(tab._automaton_rows)).contains([">"])
-	assert_array(_text_of(tab._detail)).contains([Names.GUIDE])
+	assert_array(_text_of(tab._detail)).contains([Names.GUIDE_SHOWN])
 	# Both sections share the one detail column, so opening the Automaton's Record
 	# closes the Body's behind it rather than leaving a second pane standing empty.
 	assert_str("\n".join(_text_of(tab._detail))).not_contains("VELD")
 
 	assert_bool(tab.handle_action(&"menu_up")).is_true()
 	assert_str(tab.selected_key()).is_equal("Sun/Veld")
-	assert_str("\n".join(_text_of(tab._detail))).not_contains(Names.GUIDE)
+	assert_str("\n".join(_text_of(tab._detail))).not_contains(Names.GUIDE_SHOWN)
 
 
 ## With no Records at all the keys go back to the shell rather than being swallowed.

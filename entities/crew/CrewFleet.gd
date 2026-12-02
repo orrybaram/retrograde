@@ -64,10 +64,20 @@ func sync() -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	var stage := gs.progress.stage() if gs else Progress.Stage.POST_STORM
 	# The storm took the crew: nobody flies after it, even before the stage moves on
+	if gs:
+		_settle_artifact()
 	if flies_on(stage) and not gs.progress.flagged(Progress.STORM_HIT):
 		build(stage)
 	else:
 		clear()
+
+
+## A buried artifact sits in the ground facing SR-7, wherever the day has taken it. Whoever
+## flies: it is saved, and must never be left loose inside the planet.
+func _settle_artifact() -> void:
+	var home := _station()
+	if home:
+		BuriedArtifact.settle(BuriedArtifact.find(get_tree()), _planet(home) as Planet, home.global_position)
 
 
 ## Whether the crew fly on `stage`: the prologue's three days.
@@ -137,6 +147,12 @@ func recall_all() -> void:
 	for s in ships():
 		s.recall()
 	_check_home()
+
+
+## Anyone still out is put in their berth.
+func put_all_home() -> void:
+	for s in ships():
+		s.put_home()
 
 
 ## Back to their loops after a recall.

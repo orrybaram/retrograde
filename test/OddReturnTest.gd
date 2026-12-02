@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## Day 3 of the prologue (#264): Sweep's odd return is the big derelict, heard, pinned and
+## Day 3 of the prologue (#264): Sweep's unknown signal is the big derelict, heard, pinned and
 ## open on DAY_3 with no cold start; inside it the crew channel fades with depth while the
 ## storm plays over it, a line at a time; waking the robot at the console is the storm
 ## hitting: Progress.STORM_HIT, UNIT-7 awake, the crew channel cut for good, the crew gone.
@@ -83,7 +83,7 @@ func _until(done: Callable, frames := 900) -> void:
 			return
 		await get_tree().process_frame
 
-# --- The odd return ---------------------------------------------------------------
+# --- The unknown signal ---------------------------------------------------------------
 
 func test_day_3_arms_and_pins_the_derelict_without_a_cold_start() -> void:
 	var d := _derelict()
@@ -134,7 +134,7 @@ func test_the_foreman_sends_the_pilot_on_day_3() -> void:
 	var said := ""
 	for line in CrewLines.MORNING[Progress.Stage.DAY_3]:
 		said += "%s: %s\n" % line
-	assert_str(said).contains("FOREMAN: Kid, Sweep's got an odd return past Rook")
+	assert_str(said).contains("FOREMAN: Kid, Sweep's got an unknown signal past Rook")
 
 # --- The flight out ---------------------------------------------------------------
 

@@ -314,7 +314,7 @@ func _draw_automaton_rows() -> void:
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_constant_override("separation", 8)
 		row.add_child(TerminalWindow.label(">" if selected else " ", TEXT_SIZE, Colors.PRIMARY))
-		row.add_child(TerminalWindow.label(npc.record_key(), TEXT_SIZE,
+		row.add_child(TerminalWindow.label(npc.shown_name(), TEXT_SIZE,
 				Colors.PRIMARY if selected else Colors.TEXT))
 		row.add_child(TerminalWindow.spacer())
 		row.add_child(TerminalWindow.label(npc.station, TEXT_SIZE, Colors.PRIMARY_DIM))
@@ -328,7 +328,7 @@ func _draw_automaton_detail(index: int) -> void:
 	if index >= _met.size():
 		return
 	var npc := _met[index]
-	_detail.add_child(TerminalWindow.label(npc.record_key(),
+	_detail.add_child(TerminalWindow.label(npc.shown_name(),
 			HEADER_SIZE, Colors.PRIMARY))
 	_detail.add_child(TerminalWindow.label("STATION   %s" % npc.station,
 			SMALL_SIZE, Colors.PRIMARY_DIM))

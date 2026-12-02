@@ -1,7 +1,7 @@
 extends Node2D
 class_name BerthDecoration
 
-## The Foreman's day-2 gift on the pilot's berth (BerthGift): string lights along SR-7's dock
+## Something on the pilot's berth (bought, once there is a store; nothing gives one yet): string lights along SR-7's dock
 ## arm, the crew pennant on a mast at its head, or a fern dome on the boom. It sits on the
 ## boom's top edge by the port, where the pilot's ship docks (the node's origin is the boom's
 ## head, and the item is drawn to its left and up), clear of Dalla's and Bex's berths under

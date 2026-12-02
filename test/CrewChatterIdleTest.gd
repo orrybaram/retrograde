@@ -80,3 +80,49 @@ func test_none_after_the_prologue() -> void:
 	_chatter.play_idle()
 	_drain()
 	assert_array(_heard).is_empty()
+
+
+# --- Looking after the pilot ----------------------------------------------------------------
+
+func test_the_crew_yell_once_for_each_step_further_out_and_start_over_back_home() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_1)
+	_chatter.stray_tick(9000.0, 1.0)
+	assert_array(_heard).is_empty()
+	_chatter.stray_tick(11500.0, 1.0)
+	_chatter.stray_tick(11600.0, 1.0)
+	_drain()
+	assert_int(_heard.size()).is_equal(1)
+	_chatter.stray_tick(14500.0, 1.0)
+	_drain()
+	assert_int(_heard.size()).is_equal(3)
+	_chatter.stray_tick(17500.0, 1.0)
+	_drain()
+	assert_int(_heard.size()).is_equal(4)
+	_chatter.stray_tick(17500.0, CrewChatter.STRAY_AGAIN)  # still out there
+	_drain()
+	assert_int(_heard.size()).is_equal(5)
+	_chatter.stray_tick(5000.0, 1.0)
+	_chatter.stray_tick(11500.0, 1.0)
+	_drain()
+	assert_array(_heard[-1]).is_equal(CrewLines.STRAY[0][0])
+
+
+func test_a_tow_gets_the_pilot_an_earful_and_the_next_a_different_one() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_1)
+	_chatter.on_towed()
+	assert_bool(_chatter.towed_owed).is_true()
+	_chatter.play_towed()
+	_drain()
+	assert_array(_heard).is_equal(CrewLines.TOWED[0])
+	_heard.clear()
+	_chatter.on_towed()
+	_chatter.play_towed()
+	_drain()
+	assert_array(_heard).is_equal(CrewLines.TOWED[1])
+
+
+func test_nobody_is_left_to_rib_or_yell_after_the_storm() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.flag(Progress.STORM_HIT)
+	_chatter.on_towed()
+	assert_bool(_chatter.towed_owed).is_false()

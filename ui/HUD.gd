@@ -284,7 +284,7 @@ func _update_labels() -> void:
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 	day_label.visible = dashboard.visible
-	stores_label.text = "%d ST" % int(_shown_stores)
+	stores_label.text = "%d CR" % int(_shown_stores)
 
 	if ship and is_instance_valid(ship):
 		if ship.is_locked_to_planet() or ship.is_landed_on_planet():

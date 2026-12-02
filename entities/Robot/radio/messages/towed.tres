@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Easy. I've got you. Reeled you in on the line, hold and all. The tow came out of the Stores."
+text = "Easy. I've got you. Reeled you in on the line, hold and all. The tow came out of your credits."
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_2"]

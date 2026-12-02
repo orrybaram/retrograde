@@ -60,8 +60,10 @@ class_name CrewRoute
 ## Once a save: `sight_key` is the show-once flag (RobotRadio.has_seen).
 @export var sight_lines: Array[String] = []
 @export var sight_key: StringName = &""
-## What it teaches over the scrap (CrewLesson.CUT or TROPHY; empty: nothing, it cuts).
+## What it teaches over the scrap (CrewLesson.CUT, TROPHY or ARTIFACT; empty: nothing, it cuts).
 @export var lesson: StringName = &""
+## Flown instead once this one's lesson is learned (escort_key).
+@export var next: CrewRoute = null
 ## Said when it pulls up to wait for a pilot who has fallen behind (at most once a lag).
 @export var escort_lag_line := ""
 

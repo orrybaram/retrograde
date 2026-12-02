@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 
 
 func test_fill_replaces_the_placeholders_and_leaves_the_rest() -> void:
-	assert_str(Names.fill("{guide} AT {station}")).is_equal("%s AT %s" % [Names.GUIDE, Names.STATION])
+	assert_str(Names.fill("{guide} AT {station}")).is_equal("THE ROBOT AT %s" % Names.STATION)
 	assert_str(Names.fill("{planet} and {key:action}")).is_equal("{planet} and {key:action}")
 
 
@@ -13,7 +13,7 @@ func test_the_guide_loads_with_its_names_filled_in() -> void:
 	var guide := load("res://entities/Robot/CheerfulGuideNPC.tres") as NPCData
 	assert_str(guide.designation).is_equal(Names.GUIDE)
 	assert_str(guide.station).is_equal(Names.STATION)
-	assert_str(guide.npc_name).starts_with(Names.GUIDE)
+	assert_str(guide.npc_name).is_equal("The Robot")
 	for note in guide.record_notes:
 		assert_str(note).not_contains("{station}").not_contains("{guide}")
 

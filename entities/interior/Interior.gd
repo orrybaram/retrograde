@@ -139,7 +139,7 @@ func _physics_process(_dt: float) -> void:
 		prompt = ""
 		left_through_breach.emit()
 		return
-	prompt = EventBus.key_prompt("menu_accept", "TERMINAL") if can_open_terminal() else ""
+	prompt = EventBus.key_prompt("action", "TERMINAL") if can_open_terminal() else ""
 
 func _process(dt: float) -> void:
 	_console_t += dt
@@ -150,7 +150,7 @@ func _process(dt: float) -> void:
 ## The confirm key at the console opens its terminal. Only a press nothing over the game
 ## took (a radio line on air, a menu).
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"menu_accept") and not event.is_echo() and can_open_terminal():
+	if (event.is_action_pressed(&"action") or event.is_action_pressed(&"menu_accept")) and not event.is_echo() and can_open_terminal():
 		if open_terminal():
 			get_viewport().set_input_as_handled()
 

@@ -364,7 +364,7 @@ func _ship_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_value_row(
-		"STORES",
+		"CREDITS",
 		"Arrows move the balance by %d; ENTER adds %d." % [STORES_STEP, STORES_JUMP],
 		func() -> String: return str(gs.stores) if gs else "-",
 		func(direction: int) -> void:
@@ -448,7 +448,7 @@ func _progress_rows() -> Array[Dictionary]:
 
 	rows.append(_value_row(
 		Names.STATION + " CORE",
-		"RIGHT or ENTER cold-starts it: the station powered and %s awake, for good (RESET ALL STATE)." % Names.GUIDE,
+		"RIGHT or ENTER cold-starts it: the station powered and %s awake, for good (RESET ALL STATE)." % "the robot",
 		func() -> String: return "ON" if gs.progress.flagged(Progress.CORE_STARTED) else "OFF",
 		func(direction: int) -> void:
 			if direction < 0:
@@ -839,9 +839,9 @@ func _warp_rows() -> Array[Dictionary]:
 
 ## The story's warps (Progress.Stage -> [label, note]): each starts a new game there.
 const STORY_WARPS := {
-	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SR-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % Names.GUIDE],
+	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SR-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % "the robot"],
 	Progress.Stage.DAY_2: ["STORY: DAY 2", "A new game on the prologue's second day (calendar day 2): SR-7 whole and lit, the ship docked. Everything earned is lost."],
-	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SR-7 whole and lit, the ship docked, the odd return (the derelict past Rook) pinned, tracked and open. Everything earned is lost."],
+	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SR-7 whole and lit, the ship docked, the unknown signal (the derelict past Rook) pinned, tracked and open. Everything earned is lost."],
 	Progress.Stage.POST_STORM: ["STORY: POST-STORM", "A new game after the storm, the restore loop: SR-7 wrecked and dark, the ship adrift beside it. Everything earned is lost."],
 }
 

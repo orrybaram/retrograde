@@ -67,7 +67,7 @@ static func current(progress: Progress, stores: int,
 		var cost: int = next_gate.get("cost", 0)
 		var gate_name: String = next_gate.get("name", "")
 		var text := POWER_A_GATE if gate_name == "" else POWER_NAMED_GATE % gate_name.to_upper()
-		return _goal(text, "%d/%d ST" % [mini(stores, cost), cost])
+		return _goal(text, "%d/%d CR" % [mini(stores, cost), cost])
 	if progress.count(Progress.POWERED_GATES) >= Gate.MODULE_COUNT:
 		return _goal(MODULES_ONLINE, MODULES_ONLINE_DETAIL)
 	return NONE

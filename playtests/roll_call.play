@@ -1,7 +1,7 @@
 # The prologue's days and roll call (#262): each day opens on the crew's morning in the
 # chatter log (day 1: the Foreman sends the pilot after Dalla), the crew react to the pilot's
 # deliveries, and REST at SR-7 on days 1 and 2 plays roll call before the dark: the crew
-# check in, then the pilot (NEW HAND), then the Foreman reads the tally from what the pilot
+# check in, then the Foreman reads the tally from what the pilot
 # delivered (last on day 1, top on day 2 with a trophy in) and the meteor-shower forecast
 # (Almanac METEOR_SHOWER, due day 3). The rest wakes on the next stage.
 # Run: PLAYTEST_PORT=7899 tools/play.sh playtests/roll_call.play   (frames in .playtest/rollcall_*.png)
@@ -34,19 +34,19 @@ wait 3.2
 assert gs.progress.delivered(0) == 14 "the block counts toward day 1"
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.is_active() 3
 assert get_tree().root.get_node("RobotRadio").crew_channel.current_line().callsign == "FOREMAN" "the Foreman on the first block"
-wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 15
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 
 # --- Day 1's roll call ---
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 5
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
 wait 0.3
-press down
+press up 2
 assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
 press enter
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.is_active() 3
 assert get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.contains("Roll call") "the Foreman calls roll"
-wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().callsign == "NEW HAND" 40
+wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().callsign == "OLLO" 40
 wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_01_day1_checkins
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.begins_with("Dalla 64") 30
@@ -75,27 +75,25 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 eval gs.progress.flag("trophy_delivered")
+eval gs.progress.flag("artifact_delivered")
 eval pt.stage_at_intake(22)
 frames 3
 hold action 1.0
 wait 3.2
 assert gs.progress.delivered(1) == 22 "the block counts toward day 2"
-wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 15
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 
 # --- Day 2's roll call: the pilot tops it, then the shower tomorrow ---
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 5
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
 wait 0.3
-press down
+press up 2
 press enter
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.begins_with("New hand 22") 70
 wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_04_day2_tally
 wait_until gs.progress.flagged("topped_tally") 15
-# The Foreman's berth gift holds roll call until the pilot takes one (#263, gift.play)
-wait_until get_tree().get_first_node_in_group("berth_gift").phase == 2 30
-press space
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.contains("tomorrow") 30
 wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_05_day2_forecast

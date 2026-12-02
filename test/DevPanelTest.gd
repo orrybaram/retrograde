@@ -220,13 +220,13 @@ func test_stores_row_steps_and_floors_at_zero() -> void:
 	add_child(ship)
 	_panel_in_tree()
 
-	_run("SHIP", "STORES", 0)
+	_run("SHIP", "CREDITS", 0)
 	assert_int(_gs.stores).is_equal(DevPanel.STORES_JUMP)
-	_run("SHIP", "STORES", -1)
+	_run("SHIP", "CREDITS", -1)
 	assert_int(_gs.stores).is_equal(DevPanel.STORES_JUMP - DevPanel.STORES_STEP)
 
 	_gs.stores = 10
-	_run("SHIP", "STORES", -1)
+	_run("SHIP", "CREDITS", -1)
 	assert_int(_gs.stores).is_equal(0)
 
 

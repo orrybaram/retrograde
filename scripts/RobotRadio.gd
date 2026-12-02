@@ -151,6 +151,12 @@ func crew(callsign: String, text: String, vars: Dictionary = {}) -> void:
 	if crew_channel.push(RadioLine.crew_line(callsign, text), vars) == CrewChannel.Push.STARTED:
 		_play_crew()
 
+## `callsign` breaks off: the line they are on and any waiting, because things have moved on.
+func crew_cut(callsign: String) -> void:
+	crew_channel.drop_pending(callsign)
+	if crew_channel.is_active() and crew_channel.current_line().callsign == callsign:
+		crew_advance()
+
 ## The log is done with the crew line on air (its read time ran out): the next one plays.
 func crew_advance() -> void:
 	if not crew_channel.is_active():

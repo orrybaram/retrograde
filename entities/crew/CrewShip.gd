@@ -70,6 +70,12 @@ const SIGHT_RANGE := 700.0
 const SIGHTS_MAX := 60.0
 ## How far off a piece she works once a lesson is over (CrewRoute.hover_distance).
 const CUT_HOVER := 46.0
+## How much faster a ship flies home when called in (recall).
+const RECALL_HASTE := 3.0
+## How far off to the side of the artifact she hovers (px), and how long the pilot pulls at
+## it before she tells them to boost (s).
+const ARTIFACT_ASIDE := 150.0
+const STRAIN_TIME := 1.8
 ## The pilot's piece is this far from hers (px), moved there unless the pilot is within
 ## LESSON_UNSEEN of where it was or will be.
 const LESSON_GAP := 260.0
@@ -170,6 +176,9 @@ var _lesson_tail := 0.0
 ## starts once the channel is quiet, or after this long (s). 0: nothing to wait for.
 var _sights_left := 0.0
 var _saying_sights := false
+## Seconds the pilot has pulled at the artifact, and whether they know their tank is dry.
+var _strained := 0.0
+var _told_dry := false
 var _let_go := false
 var _unloaded := false
 var _since_lag_line := INF
@@ -217,6 +226,7 @@ func _ready() -> void:
 	_color = CrewChannel.callsign_color(route.callsign) if route else Colors.CREAM_SOFT
 	global_position = berth_position
 	rotation = berth_rotation
+	_take_next()
 	_wait = route.start_delay if route else 0.0
 	_escort_pending = route != null and route.escort and not RobotRadio.has_seen(route.escort_key())
 	_last_rotation = rotation
@@ -285,6 +295,8 @@ func _process(delta: float) -> void:
 func advance(delta: float) -> void:
 	if route == null or delta <= 0.0:
 		return
+	if recalled:
+		delta *= RECALL_HASTE  # the pilot is in the berth waiting on them
 	_clock += delta
 	_since_lag_line += delta
 	_lesson_tail = maxf(_lesson_tail - delta, 0.0)
@@ -323,6 +335,9 @@ func advance(delta: float) -> void:
 				queue_free()
 		Phase.TOWING:
 			if _fly(delta, _tow_cruise(delta), true):
+				if _tow == null:
+					_stand_by_bay()
+					return
 				_unload_left = UNLOAD_HOLD
 				_let_go = false
 				if lesson and lesson.is_running():
@@ -353,6 +368,13 @@ func _docked(delta: float) -> void:
 	_speed = 0.0
 	if recalled:
 		return
+	if _take_next():
+		_escort_pending = true
+		_wait = ESCORT_BEAT
+	if route.next and lesson and not RobotRadio.has_seen(route.escort_key()):
+		return  # shown: in the berth until the pilot has brought theirs in
+	if _escort_pending and route.lesson == CrewLesson.ARTIFACT and not _artifact_waits():
+		_escort_pending = false  # out of the ground already: nothing to lead them to
 	if _escort_pending:
 		if not _pilot_undocked():
 			_wait = maxf(_wait, ESCORT_BEAT)
@@ -369,6 +391,33 @@ func _docked(delta: float) -> void:
 	_wait -= delta
 	if _wait <= 0.0:
 		_undock()
+
+
+## On to the next route once this one's lesson is learned. Whether there was one.
+func _take_next() -> bool:
+	if route == null or route.next == null or not RobotRadio.has_seen(route.escort_key()):
+		return false
+	route = route.next
+	lesson = null
+	_target_node = null
+	_neighbour = null
+	_reserved = []
+	return true
+
+
+## The artifact, buried and waiting for the pilot (put there if it isn't yet).
+func _artifact_waits() -> bool:
+	if RobotRadio.has_seen(route.escort_key()):
+		return false
+	var piece := BuriedArtifact.find(get_tree())
+	if piece == null:
+		var home := get_tree().get_first_node_in_group(&"space_stations") as Node2D
+		var world: Node = pilot.get_parent() if pilot and is_instance_valid(pilot) else get_parent()
+		var planet := home.get("parent_planet") as Planet if home else null
+		if planet == null and home:
+			planet = home.get_parent() as Planet
+		piece = BuriedArtifact.ensure(get_tree(), world, planet, home.global_position) if home else null
+	return piece != null and piece.is_buried()
 
 
 func _undock() -> void:
@@ -390,6 +439,8 @@ func _set_out() -> void:
 	var target := target_position()
 	var toward := (target - from).normalized() if from.distance_to(target) > 1.0 else Vector2.RIGHT
 	_hover_point = target - toward * route.hover_distance
+	if escorting and route.lesson == CrewLesson.ARTIFACT:
+		_hover_point += toward.orthogonal() * ARTIFACT_ASIDE  # clear of the pilot's way in
 	if escorting and route.lesson == CrewLesson.CUT:
 		_draw_up_neighbour(target + toward.orthogonal() * LESSON_GAP)
 	points.append(_hover_point)
@@ -494,6 +545,8 @@ func _begin_lesson() -> void:
 	_sights_left = 0.0
 	if route.lesson == CrewLesson.TROPHY:
 		_hide_trophy()
+	elif route.lesson == CrewLesson.ARTIFACT:
+		_track_artifact()
 	else:
 		var mine := target_scrap() as ScrapNode
 		if mine and not mine.revealed:
@@ -550,6 +603,46 @@ func _teaching(delta: float) -> void:
 				if target_scrap():
 					_hover_by_target()
 				lesson.go(CrewLesson.Step.PING_WAIT)
+
+
+		_:
+			_teach_artifact(delta)
+
+
+func _track_artifact() -> void:
+	_untrack()
+	var piece := BuriedArtifact.find(get_tree())
+	if piece:
+		NavSystem.track(piece.tracking_target())
+
+
+## The artifact's steps, each on what the pilot does.
+func _teach_artifact(delta: float) -> void:
+	var piece := BuriedArtifact.find(get_tree())
+	if piece == null:
+		return  # delivered, and the lesson about to hear it
+	if not piece.is_buried():
+		if lesson.step < CrewLesson.Step.ARTIFACT_TOW:
+			_lead_home()
+		return
+	match lesson.step:
+		CrewLesson.Step.FIND:
+			if lesson.pilot_grip() > 0 or not RobotRadio.crew_channel.is_active():
+				lesson.go(CrewLesson.Step.GRAB_WAIT)
+		CrewLesson.Step.GRAB_WAIT:
+			if lesson.pilot_grip() > 0:
+				_strained = 0.0
+				lesson.go(CrewLesson.Step.STRAIN_WAIT)
+		CrewLesson.Step.STRAIN_WAIT:
+			_strained += delta if lesson.pilot_grip() == 2 else 0.0
+			if _strained >= STRAIN_TIME:
+				lesson.go(CrewLesson.Step.BOOST_WAIT)
+		CrewLesson.Step.BOOST_WAIT:
+			if lesson.pilot_dry() and not _told_dry:
+				_told_dry = true
+				RobotRadio.crew(route.callsign, CrewLines.LESSON["DRY"])
+			elif not lesson.pilot_dry():
+				_told_dry = false
 
 
 ## Her hits, one at a time, until the piece folds into a block.
@@ -632,6 +725,8 @@ func _relight() -> void:
 
 ## The towing pace: held while the pilot is behind, or has no block.
 func _tow_cruise(delta: float) -> float:
+	if lesson and lesson.is_running() and lesson.step == CrewLesson.Step.ARTIFACT_TOW:
+		return minf(_outbound_cruise(), route.speed * TOW_PACE) if lesson.pilot_carries() else 0.0
 	if lesson and lesson.is_running() and lesson.step == CrewLesson.Step.TOW:
 		_check_lost(delta)
 		if lesson.retrying or not lesson.pilot_carries():
@@ -649,6 +744,7 @@ func _finish_lesson(done: String) -> void:
 	_untrack()
 	_lesson_tail = LESSON_TAIL
 	_last_reply_msec = Time.get_ticks_msec()
+	RobotRadio.crew_cut(route.callsign)
 	RobotRadio.crew(route.callsign, CrewLines.LESSON[done])
 	escort_done.emit()
 	if phase == Phase.TEACHING:
@@ -673,10 +769,34 @@ func _on_delivered(_value: int) -> void:
 	_finish_lesson("CUT_DONE")
 
 
-## The pilot's trophy went in: that lesson is learned.
+## The pilot's trophy or artifact went in: that lesson is learned.
 func _on_marked(kind: String, _key: String) -> void:
-	if kind == Progress.TROPHY_DELIVERED and route and route.lesson == CrewLesson.TROPHY:
+	if route == null:
+		return
+	if kind == Progress.TROPHY_DELIVERED and route.lesson == CrewLesson.TROPHY:
 		RobotRadio.mark_seen(route.escort_key())
+		_end_escort()
+		if lesson and lesson.is_running():
+			lesson.stop()
+			_untrack()
+		if phase == Phase.OUTBOUND or phase == Phase.TEACHING:
+			_head_home()
+		if route.next:
+			_lesson_tail = LESSON_TAIL
+			RobotRadio.crew(route.callsign, CrewLines.LESSON["TROPHY_HOME"])
+	elif kind == Progress.ARTIFACT_DELIVERED and route.lesson == CrewLesson.ARTIFACT:
+		RobotRadio.mark_seen(route.escort_key())
+		_end_escort()
+		_finish_lesson("ARTIFACT_DONE")
+
+
+func _end_escort() -> void:
+	_sights_left = 0.0
+	if escorting or _escort_pending:
+		escorting = false
+		_escort_pending = false
+		lagging = false
+		_untrack()
 
 
 func _cutting(delta: float) -> void:
@@ -725,14 +845,15 @@ func _lead_home() -> void:
 		return
 	_clamped = 1.0
 	if lesson and lesson.is_running():
-		lesson.go(CrewLesson.Step.TOW)
+		lesson.go(CrewLesson.Step.ARTIFACT_TOW if lesson.kind == CrewLesson.ARTIFACT else CrewLesson.Step.TOW)
 		_since_lag_line = 0.0
 	var station := intake.get_parent() as Node2D
 	var points: Array = [global_position]
 	for i in range(route.via.size() - 1, -1, -1):
 		points.append(frame * route.via[i])
 	points.append(station.to_global(BAY_APPROACH))
-	points.append(_bay_hover(intake))
+	if _tow:
+		points.append(_bay_hover(intake))
 	_leg(points, Vector2.from_angle(rotation))
 	_set_phase(Phase.TOWING)
 
@@ -748,6 +869,20 @@ func _bay_hover(intake: ScrapIntake) -> Vector2:
 
 func _bay_down(intake: ScrapIntake) -> Vector2:
 	return (intake.hatch_point() - intake.intake_point()).normalized()
+
+
+## Home with nothing on her own nose: off to the side of the bay while the pilot lets go.
+func _stand_by_bay() -> void:
+	var intake := _intake()
+	_unloaded = true
+	if intake == null or lesson == null or not lesson.is_running():
+		_leave_bay()
+		return
+	_hover_point = global_position
+	_target_point = intake.intake_point()
+	_target_node = null
+	lesson.go(CrewLesson.Step.ARTIFACT_DROP)
+	_set_phase(Phase.TEACHING)
 
 
 ## Over the bay: the nose comes round to point down the beam, the block goes, the ship holds
@@ -876,6 +1011,14 @@ func recall() -> void:
 				_head_home()
 
 
+## Straight into the berth, no flying.
+func put_home() -> void:
+	_drop_tow()
+	_velocity = Vector2.ZERO
+	if phase != Phase.DOCKED:
+		_dock()
+
+
 ## Back to the loop after a recall: the next run goes after `dock_time`.
 func release() -> void:
 	recalled = false
@@ -956,6 +1099,9 @@ func _pick_target() -> void:
 	_neighbour = null
 	if route.snap_radius <= 0.0 or not is_inside_tree():
 		return
+	if escorting and route.lesson == CrewLesson.ARTIFACT:
+		_target_node = BuriedArtifact.find(get_tree())
+		return
 	if escorting:
 		var pair := reserved_pair()
 		_reserved = []
@@ -990,7 +1136,7 @@ func claims() -> Array:
 ## work, and picked again only if one of the two stops being workable. Empty for a ship that
 ## isn't escorting (or has picked), or when no two pieces make a pair.
 func reserved_pair() -> Array:
-	if not (_escort_pending or escorting) or _target_node != null:
+	if not (_escort_pending or escorting) or _target_node != null or (route and route.lesson == CrewLesson.ARTIFACT):
 		return []
 	if route == null or route.snap_radius <= 0.0 or not is_inside_tree():
 		return []
@@ -1099,7 +1245,7 @@ func _pilot_undocked() -> bool:
 	if diagnostic_owed(get_tree()):
 		return false
 	var chatter := get_tree().get_first_node_in_group(&"crew_chatter")
-	if chatter and int(chatter.get("morning_owed")) >= 0:
+	if chatter and (int(chatter.get("morning_owed")) >= 0 or chatter.get("towed_owed")):
 		return false  # the morning is still to be said
 	if RobotRadio.crew_channel.is_active():
 		return false  # the morning's talk finishes before she says hers

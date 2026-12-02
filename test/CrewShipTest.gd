@@ -676,3 +676,28 @@ func test_a_ship_with_no_scrap_anywhere_near_never_cuts_empty_space() -> void:
 			cut[0] = true
 	assert_bool(_run(s, func() -> bool: return s.runs_done >= 1, 120.0, watch)).is_true()
 	assert_bool(cut[0]).override_failure_message("cut a bare point").is_false()
+
+
+func test_anyone_still_out_after_the_wait_is_put_in_their_berth() -> void:
+	var fleet := _fleet(_gs(Progress.Stage.DAY_2))
+	fleet.sync()
+	for s in fleet.ships():
+		s.set_process(false)
+	fleet.recall_all()
+	fleet.ships()[0]._set_phase(CrewShip.Phase.INBOUND)
+	assert_bool(fleet.are_all_home()).is_false()
+	fleet.put_all_home()
+	assert_bool(fleet.are_all_home()).is_true()
+
+
+func test_the_artifact_stays_put_until_boosted_and_survives_a_save_row() -> void:
+	var piece := ScrapBlock.make_artifact()
+	piece.buried = true
+	piece.pull_threshold = BuriedArtifact.THRESHOLD
+	add_child(piece)
+	auto_free(piece)
+	assert_bool(piece.pull(1.0, 60.0)).is_false()  # the Aux, for a minute
+	var again := ScrapBlock.blank_from_row(piece.to_row())
+	auto_free(again)
+	assert_bool(again.artifact).is_true()
+	assert_bool(piece.pull(2.667, BuriedArtifact.PULL_TIME + 0.1)).is_true()  # the Burn

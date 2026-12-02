@@ -110,7 +110,7 @@ func _update_cargo() -> void:
 	var f := ship.freight if ship.is_carrying() else null
 	_load_label.text = f.label if f else "NOTHING CLAMPED"
 	var worth: Variant = f.get("value") if f else null
-	_load_value.text = "%d ST" % int(worth) if worth != null else ""
+	_load_value.text = "%d CR" % int(worth) if worth != null else ""
 
 
 func _fuel_color(ratio: float) -> Color:

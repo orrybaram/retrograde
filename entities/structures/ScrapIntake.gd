@@ -143,7 +143,7 @@ func seat(f: Freight) -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
 		gs.stores += block.value
-		gs.progress.record_block(block.trophy)
+		gs.progress.record_block(block.trophy, block.artifact)
 	_take(block, true)
 	if gs:
 		Save.save_delivery(gs.stores, get_tree())

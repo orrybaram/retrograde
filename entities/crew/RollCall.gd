@@ -6,8 +6,8 @@ class_name RollCall
 ## (CrewFleet.recall_all), and the chatter log plays:
 ##
 ##   the Foreman's call -> (the crew fly in, up to RECALL_WAIT) -> each crew member checks in
-##   -> the pilot (CrewLines.PILOT) -> the Foreman's own check-in and the tally -> his verdict
-##   -> EventBus.tally_read(stage, topped), and any hold (the day-2 berth gift) -> the forecast
+##   -> the Foreman's own check-in and the tally -> his verdict
+##   -> EventBus.tally_read(stage, topped), and any hold -> the forecast
 ##
 ## The rest waits for it to finish, so the pilot sees it all in the berth. DAY_3 has none (its
 ## night is the storm). After the storm, the first rest plays it once more, empty (run_empty):
@@ -15,7 +15,7 @@ class_name RollCall
 ##
 ## The tally reads the Stores the pilot delivered that day (Progress.delivered) against
 ## scripted crew numbers derived from it (standings), so it reads as a race: on DAY_1 the
-## pilot comes in last; on DAY_2 a pilot who delivered a trophy (Progress.outcome_met) tops it,
+## pilot comes in last; on DAY_2 a pilot who delivered a trophy and the artifact (Progress.outcome_met) tops it,
 ## narrowly, and one who didn't does not. Topping DAY_2 marks Progress.TOPPED_TALLY.
 ##
 ## The forecast is the Almanac's METEOR_SHOWER (Almanac.days_until_shower), read only when
@@ -23,8 +23,9 @@ class_name RollCall
 ##
 ## Lines are data (CrewLines). Nothing here rolls a random number.
 
-## Longest the roll call waits for the crew to fly home before the check-ins start (s).
-const RECALL_WAIT := 10.0
+## Longest the roll call waits for the crew to fly home before the check-ins (s). Anyone still
+## out then is put in their berth: nobody checks in from anywhere else.
+const RECALL_WAIT := 30.0
 ## Slack on top of the lines' own time before a wait for the channel gives up (s): a channel
 ## nothing plays out (no chatter log) must never hold the rest forever.
 const QUIET_SLACK := 6.0
@@ -57,7 +58,6 @@ const EMPTY := [
 	["DALLA", ""],
 	["BEX", ""],
 	["OLLO", ""],
-	[CrewLines.PILOT, "New hand. Berth four. Home."],
 	["FOREMAN", ""],
 	["", CrewChannel.NO_CARRIER],
 ]
@@ -129,10 +129,12 @@ static func tally_text(rows: Array) -> String:
 
 
 ## Which verdict (CrewLines.VERDICT) follows the tally.
-static func verdict(stage: int, blocks: int, is_top: bool) -> String:
+static func verdict(stage: int, blocks: int, is_top: bool, trophy := false) -> String:
 	if stage == Progress.Stage.DAY_2:
 		if is_top:
 			return "day2_top"
+		if trophy:
+			return "day2_artifact"
 		return "day2_short" if blocks > 0 else "day2_none"
 	return "day1_last" if blocks > 0 else "day1_none"
 
@@ -161,12 +163,11 @@ static func script(stage: int, progress: Progress, shower_days: int) -> Dictiona
 	var lines: Dictionary = CrewLines.CHECK_IN[stage]
 	for who in CrewLines.CHECK_IN_ORDER:
 		check_ins.append([who, lines[who]])
-	check_ins.append([CrewLines.PILOT, lines[CrewLines.PILOT]])
 	return {
 		"open": [CrewLines.ROLL_CALL_OPEN[stage]],
 		"check_ins": check_ins,
 		"tally": [["FOREMAN", CrewLines.TALLY_INTRO], ["FOREMAN", tally_text(rows)]],
-		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top)].duplicate(),
+		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top, progress.flagged(Progress.TROPHY_DELIVERED))].duplicate(),
 		"forecast": forecast(shower_days) if done else [],
 		"topped": is_top,
 		"standings": rows,
@@ -199,6 +200,8 @@ static func run(tree: SceneTree, alive := Callable()) -> void:
 	if fleet:
 		fleet.recall_all()
 	await _wait(tree, alive, func() -> bool: return fleet == null or not is_instance_valid(fleet) or fleet.are_all_home(), RECALL_WAIT)
+	if fleet and is_instance_valid(fleet) and not fleet.are_all_home():
+		fleet.put_all_home()
 	if not await _quiet(tree, alive):
 		return
 	_say(parts["check_ins"] + parts["tally"] + parts["verdict"])

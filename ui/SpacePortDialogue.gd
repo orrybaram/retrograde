@@ -174,6 +174,8 @@ func _update_hub_display() -> void:
 
 	if _selected_index >= _menu_items.size():
 		_selected_index = 0
+	while _selected_index < _menu_items.size() - 1 and not _menu_items[_selected_index]["enabled"]:
+		_selected_index += 1
 
 	_update_menu_display()
 
@@ -193,10 +195,10 @@ func _hub_rows() -> void:
 			"right": "%d WAITING" % waiting if waiting > 0 else "",
 		})
 	_menu_items.append({
-		"enabled": true,
+		"enabled": can_rest(),
 		"action": rest_requested.emit,
 		"label": "REST",
-		"right": "END DAY",
+		"right": "END DAY" if can_rest() else "BATTERY FULL",
 	})
 	# Always last, and set apart: the way out
 	_menu_items.append({
@@ -234,6 +236,11 @@ func _ship_rows() -> void:
 
 func _fitted() -> PackedStringArray:
 	return gs.fitted() if gs else PackedStringArray()
+
+## REST is only offered once some of the battery is spent, so a fresh pilot can't end the day
+## by accident.
+func can_rest() -> bool:
+	return gs == null or gs.cell.left < Cell.LENGTH
 
 ## Whether someone runs the port the dialogue is open on.
 func _is_open() -> bool:

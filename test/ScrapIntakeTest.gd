@@ -223,4 +223,8 @@ func test_a_trophy_on_day_two_is_that_days_job_done() -> void:
 	var trophy := ScrapBlock.make(30, true)
 	_world.add_child(trophy)
 	_intake.seat(trophy)
+	assert_bool(_gs.progress.outcome_met()).is_false()
+	var artifact := ScrapBlock.make_artifact()
+	_world.add_child(artifact)
+	_intake.seat(artifact)
 	assert_bool(_gs.progress.outcome_met()).is_true()

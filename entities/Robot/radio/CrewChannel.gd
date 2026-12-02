@@ -67,6 +67,10 @@ func pending() -> Array[Dictionary]:
 	return _pending.duplicate()
 
 ## Quiet, and the log's history gone with it.
+## Drops what `callsign` still has waiting.
+func drop_pending(callsign: String) -> void:
+	_pending = _pending.filter(func(p: Dictionary) -> bool: return (p["line"] as RadioLine).callsign != callsign)
+
 func clear() -> void:
 	current = {}
 	_pending.clear()
