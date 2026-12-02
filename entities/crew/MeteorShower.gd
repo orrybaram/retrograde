@@ -7,6 +7,10 @@ class_name MeteorShower
 ## here collides, damages or rolls gameplay: no bodies or areas, and every roll is on its own
 ## RandomNumberGenerator, never RNG.rng.
 ##
+## It also comes ahead of the storm (OddReturn, day 3's flight out): a building shower
+## (start_building) whose rate follows `level` (0..1 of BUILD_RATE) instead of its age, never
+## done until it is freed, so the crew aren't talking about a sky with nothing in it.
+##
 ## Drawn in world space (top_level) round wherever the ship is as each one is spawned, so the
 ## streaks sit in the sky the ship flies through. Every meteor falls the same way give or take
 ## SPREAD (the shower's radiant), most a thin streak with a bright head, one in ROCK_EVERY a
@@ -18,6 +22,8 @@ const GROUP := &"meteor_showers"
 ## as (1 - t / DURATION)^2.
 const DURATION := 45.0
 const PEAK_RATE := 12.0
+## A building shower's rate at full `level`: a few a second, well short of the storm's tail.
+const BUILD_RATE := 7.0
 ## How far either side of the radiant a meteor's heading strays, rad.
 const SPREAD := 0.18
 ## A meteor's speed (px/s), how far it travels before burning out (px), and its trail (px).
@@ -61,6 +67,10 @@ var _owed := 0.0
 var _flash_owed := 0.0
 ## Where the shower centres when there is no ship (tests).
 var _centre := Vector2.ZERO
+## A building shower (start_building): its rate is `level` of BUILD_RATE, set by whoever
+## started it, and it runs until freed.
+var building := false
+var level := 0.0
 
 
 ## A shower starting now round the ship, added to `parent`. `seed_value` 0 seeds it at random.
@@ -73,6 +83,15 @@ static func start(parent: Node, seed_value := 0) -> MeteorShower:
 		shower._rng.randomize()
 	shower.radiant = Vector2.from_angle(shower._rng.randf_range(-PI, PI))
 	parent.add_child(shower)
+	return shower
+
+
+## A shower building ahead of the storm, round the ship, added to `parent`, starting at
+## `start_level` (see `level`).
+static func start_building(parent: Node, start_level := 0.1, seed_value := 0) -> MeteorShower:
+	var shower := start(parent, seed_value)
+	shower.building = true
+	shower.level = start_level
 	return shower
 
 
@@ -99,6 +118,8 @@ static func rate_at(t: float) -> float:
 
 ## Whether it has run its course: no more coming and none left in the sky.
 func is_done() -> bool:
+	if building:
+		return false
 	return age >= DURATION and meteors.is_empty() and flashes.is_empty()
 
 
@@ -113,11 +134,12 @@ func _process(delta: float) -> void:
 func step(delta: float) -> void:
 	age += delta
 	var centre := _ship_position()
-	_owed += rate_at(age) * delta
+	var rate := BUILD_RATE * clampf(level, 0.0, 1.0) if building else rate_at(age)
+	_owed += rate * delta
 	while _owed >= 1.0:
 		_owed -= 1.0
 		_spawn_meteor(centre)
-	_flash_owed += FLASH_RATE * (rate_at(age) / PEAK_RATE) * delta
+	_flash_owed += FLASH_RATE * (rate / PEAK_RATE) * delta
 	while _flash_owed >= 1.0:
 		_flash_owed -= 1.0
 		_spawn_flash(centre)

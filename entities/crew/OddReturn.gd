@@ -43,6 +43,9 @@ const SIGNAL_AT_CONSOLE := 0.03
 
 ## How many SHOWER_BUILDUP and STORM lines have been said this day.
 var buildup_said := 0
+## The shower building over the flight out, from the first build-up line until the storm
+## (MeteorShower.start_building): what the crew are looking at.
+var shower: MeteorShower = null
 var storm_said := 0
 ## The deepest the pilot has been inside, this day (Interior.depth).
 var deepest := 0.0
@@ -64,6 +67,7 @@ func _ready() -> void:
 ## The day starts over (a new game, a load, a warp, the stage moving on): nothing said yet,
 ## the tracker owed, and the channel as clear as the story leaves it.
 func restart() -> void:
+	_end_shower()
 	buildup_said = 0
 	storm_said = 0
 	deepest = 0.0
@@ -117,6 +121,8 @@ func _process(delta: float) -> void:
 		return
 	var host := _host()
 	var inside := host != null and host.is_inside() and host.interior != null
+	if is_instance_valid(shower):
+		shower.visible = not inside  # the sky is outside; the hull is all there is in here
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	var d := BigDerelict.find(get_tree())
 	prompt_tick(inside, ship.global_position if ship else Vector2.INF, d.global_position if d else Vector2.INF)
@@ -176,6 +182,26 @@ func _outbound() -> void:
 		var line: Array = CrewLines.SHOWER_BUILDUP[buildup_said]
 		buildup_said += 1
 		RobotRadio.crew(line[1], line[2])
+	_build_shower(ship, reached)
+
+
+## The sky the crew are talking about: from where the first build-up line is due, a shower
+## starts round the ship and thickens the further out the pilot gets.
+func _build_shower(ship: Node2D, reached: float) -> void:
+	var first: float = CrewLines.SHOWER_BUILDUP[0][0]
+	if reached < first:
+		return
+	var lvl := remap(clampf(reached, first, 1.0), first, 1.0, 0.35, 1.0)
+	if not is_instance_valid(shower):
+		shower = MeteorShower.start_building(ship.get_parent() if ship.get_parent() else self, lvl)
+	shower.level = maxf(shower.level, lvl)
+
+
+## The building shower goes (the storm brings its own, StormAftermath; a new day has none).
+func _end_shower() -> void:
+	if is_instance_valid(shower):
+		shower.queue_free()
+	shower = null
 
 
 ## The tracker on the derelict (the odd return), if there is one. Returns whether it did.
@@ -198,6 +224,7 @@ func storm_hits() -> bool:
 	if gs == null or not wake_pending(gs.progress):
 		return false
 	gs.progress.flag(Progress.STORM_HIT)
+	_end_shower()
 	RobotRadio.clear_prompt(CrewLines.MORNING_SHIP_ID)
 	RobotRadio.cut_crew()
 	var fleet := CrewFleet.find(get_tree())
