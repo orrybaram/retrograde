@@ -103,6 +103,68 @@ const DELIVERY := {
 	],
 }
 
+## Idle talk while everyone is out on shift (CrewChatter): one exchange now and then while
+## the channel is quiet, taken in a shuffled turn without repeats until the day's pool runs
+## out. Each exchange is one or more [callsign, text] lines said in a row. Day 3's run only
+## until the shower starts building (OddReturn).
+const IDLE := {
+	Progress.Stage.DAY_1: [
+		[["OLLO", "Anyone else's coffee taste like coolant today?"],
+			["BEX", "Ollo, that's because you keep the flask by the coolant."]],
+		[["FOREMAN", "Mind your angles on the big slabs. They roll."]],
+		[["DALLA", "New hand, ping before you cut. Saves you hacking at dead plate all day."]],
+		[["BEX", "Ring's thick this week. Somebody's been dumping again."]],
+		[["OLLO", "Found a boot. Just the one. Don't want to think about it."]],
+		[["FOREMAN", "Dead plate pays, but not much. Lit scrap's where the shift is."]],
+		[["DALLA", "Bex, you're drifting into my patch."],
+			["BEX", "Your patch? Since when do you own a patch?"]],
+		[["OLLO", "Rook looks bigger today. Or I'm closer. One of those."]],
+	],
+	Progress.Stage.DAY_2: [
+		[["BEX", "Tally check. Who's winning? Don't answer that, Dalla."],
+			["DALLA", "I'm not saying anything. I'm cutting."]],
+		[["OLLO", "If I win the sock I'm wearing it on my head."]],
+		[["FOREMAN", "Less talk, more tow. Board's wide open."]],
+		[["BEX", "New hand, you sweep like you're angry at it. I like it."]],
+		[["OLLO", "Cutter's running hot again. Foreman, I'm putting in a ticket."],
+			["FOREMAN", "Ollo, you've put in that ticket every day since I've known you."]],
+		[["DALLA", "Clean cuts, new hand. Don't rush the last hit."]],
+		[["BEX", "Anyone seen my good wrench? The one with the tape."],
+			["OLLO", "Dalla's got it. Dalla's always got it."]],
+	],
+	Progress.Stage.DAY_3: [
+		[["OLLO", "Quiet out here today. Nice."]],
+		[["BEX", "Sky's doing something funny over Veld. Anyone else seeing that?"],
+			["FOREMAN", "Keep your eyes on the cut, Bex."]],
+		[["DALLA", "Don't love the light today. Can't say why."]],
+	],
+}
+
+## What each crew member says back when the pilot's Sweep washes over their ship (CrewShip),
+## taken in turn.
+const PINGED := {
+	"FOREMAN": [
+		"That's my hull you just pinged, new hand. I know I'm here.",
+		"Ping the ring, not the Foreman.",
+		"Got your ping. Still here. Still the boss.",
+	],
+	"DALLA": [
+		"I see you, new hand. Point that at the scrap.",
+		"Ping me again and I start charging rent.",
+		"Yes, I'm still here. Cut something.",
+	],
+	"BEX": [
+		"Ooh. Hello to you too.",
+		"Bex here. Did you lose me or just miss me?",
+		"Ping received. Wave received. Get back to work.",
+	],
+	"OLLO": [
+		"Whoa. Felt that one in my teeth.",
+		"Ollo, present. You doing roll call now?",
+		"Careful, I might ping back.",
+	],
+}
+
 ## Roll call, opened by the Foreman as the crew come in.
 const ROLL_CALL_OPEN := {
 	Progress.Stage.DAY_1: ["FOREMAN", "That's the shift. Bring it in. Roll call."],

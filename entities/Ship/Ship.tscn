@@ -13,26 +13,8 @@
 [ext_resource type="Script" path="res://entities/Ship/states/CarryingState.gd" id="10_carrying"]
 [ext_resource type="Script" path="res://entities/Ship/states/BoardedState.gd" id="11_boarded"]
 [ext_resource type="PackedScene" uid="uid://wcorfxm65hls" path="res://entities/Ship/HarvestCone.tscn" id="9_vnnms"]
-
-[sub_resource type="Gradient" id="Gradient_1"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_1"]
-gradient = SubResource("Gradient_1")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_1"]
-direction = Vector3(-1, 0, 0)
-spread = 15.0
-initial_velocity_min = 50.0
-initial_velocity_max = 150.0
-gravity = Vector3(0, 0, 0)
-scale_min = 2.0
-scale_max = 5.0
-color = Color(0.949, 0.91, 0.824, 1)
-color_ramp = SubResource("GradientTexture1D_1")
-collision_mode = 1
-collision_friction = 0.5
-collision_bounce = 0.0
+[ext_resource type="ParticleProcessMaterial" path="res://entities/Ship/fx/ThrusterMaterial.tres" id="12_thrust"]
+[ext_resource type="ParticleProcessMaterial" path="res://entities/Ship/fx/SideThrusterMaterial.tres" id="13_side"]
 
 [sub_resource type="Gradient" id="Gradient_0tak2"]
 offsets = PackedFloat32Array(0, 0.015806112, 0.24446785, 1)
@@ -62,23 +44,6 @@ collision_mode = 1
 collision_friction = 0.5
 collision_bounce = 0.0
 
-[sub_resource type="Gradient" id="Gradient_3"]
-colors = PackedColorArray(0.8, 0.765, 0.69, 1, 0.8, 0.765, 0.69, 0)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_3"]
-gradient = SubResource("Gradient_3")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_3"]
-direction = Vector3(0, 1, 0)
-spread = 10.0
-initial_velocity_min = 40.0
-initial_velocity_max = 100.0
-gravity = Vector3(0, 0, 0)
-scale_min = 4.0
-scale_max = 8.0
-color = Color(0.949, 0.91, 0.824, 1)
-color_ramp = SubResource("GradientTexture1D_3")
-
 [node name="Ship" type="RigidBody2D" unique_id=545618992]
 position = Vector2(2, 0)
 mass = 50000.0
@@ -101,7 +66,7 @@ position = Vector2(-14, 0)
 emitting = false
 amount = 50
 lifetime = 1.5
-process_material = SubResource("ParticleProcessMaterial_1")
+process_material = ExtResource("12_thrust")
 
 [node name="BoostParticles" type="GPUParticles2D" parent="." unique_id=869370798]
 position = Vector2(-10, 0)
@@ -113,7 +78,7 @@ process_material = SubResource("ParticleProcessMaterial_2")
 [node name="SideThrusterParticles" type="GPUParticles2D" parent="." unique_id=1412774742]
 emitting = false
 amount = 10
-process_material = SubResource("ParticleProcessMaterial_3")
+process_material = ExtResource("13_side")
 
 [node name="HarvestCone" parent="." unique_id=1751023026 instance=ExtResource("9_vnnms")]
 

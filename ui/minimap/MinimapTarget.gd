@@ -31,6 +31,10 @@ func echo_strength() -> float:
 func echo_outline() -> PackedVector2Array:
 	return PackedVector2Array()
 
+## The colour its smudge comes back in: the scope's own, unless it is a friend.
+func echo_color() -> Color:
+	return Colors.PRIMARY
+
 ## A planet: comes back as a disc at true scale rather than a smudge.
 func is_body() -> bool:
 	return false

@@ -6,13 +6,13 @@ extends Node
 ## forecast.
 ##
 ## Both events are made of the five planets that orbit the Sun. Their periods
-## (HomeSystem.tscn: 8, 12, 20, 30, 60 days) all divide 120, so the sky repeats every 120
-## days, and their day-0 angles are set so all five stand on one exact line on day 1. The
-## line points the way Veld already faced on day 1, so the start is where it always was.
-## - GRAND_ALIGNMENT: all five on one line out from the Sun. Day 1, 121, 241, ...
+## (HomeSystem.tscn: 8, 12, 20, 30, 60, each run OrbitalMotion.DAY_SLOWDOWN = 12 times
+## slower) all divide 1440 days, so the sky repeats every 1440 days, and their angles are set so all five stand on one exact line on day 1. The line
+## points the way Veld already faced on day 1, so the start is where it always was.
+## - GRAND_ALIGNMENT: all five on one line out from the Sun. Day 1, 1441, 2881, ...
 ## - OPPOSITION: halfway round the cycle Roke, Sonder, Crom and Veld are back on the line
-##   (60 days is whole laps for them) and TERRA-0, seven and a half laps on, stands exactly
-##   across the Sun from them. Day 61, 181, 301, ...
+##   (half the cycle is whole laps for them) and TERRA-0, seven and a half laps on, stands
+##   exactly across the Sun from them. Day 721, 2161, ...
 ## - METEOR_SHOWER: the shower that ends the prologue, due on day 3 (SHOWER_DAY, the DAY_3
 ##   stage) and only while the story is still in its prologue: not made of the planets, and
 ##   it never comes round again. Roll call reads it as the forecast (RollCall); the storm
@@ -97,7 +97,7 @@ func next_day(event: Event, from_day: int = -1) -> int:
 	return -1
 
 
-## Days until the sky over HomeSystem repeats (Calendar.cycle_of the line planets): 120.
+## Days until the sky over HomeSystem repeats (Calendar.cycle_of the line planets): 1440.
 ## 0 without the planets.
 func cycle_length() -> int:
 	var bodies := line_bodies()

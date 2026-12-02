@@ -7,7 +7,7 @@ extends GdUnitTestSuite
 ## other day.
 
 const HOME_SYSTEM := "res://scenes/HomeSystem.tscn"
-const CYCLE := 120
+const CYCLE := 120 * OrbitalMotion.DAY_SLOWDOWN
 
 var _began: Array = []  # [event, day] pairs
 var _system: Node2D = null
@@ -58,10 +58,14 @@ func test_bodies_on_opposite_sides_are_not_aligned() -> void:
 
 
 func test_all_aligned_finds_the_first_day_every_body_lines_up() -> void:
-	# 4- and 6-day orbits both at angle 0 on day 0: back together every 12 days.
+	# 4- and 6-day orbits both at angle 0: run DAY_SLOWDOWN times slower, they are back
+	# together every 12 * k days, the first time k - 1 days short of that (day 1 already
+	# sits one period-step on).
+	var k := OrbitalMotion.DAY_SLOWDOWN
 	var bodies := [_orbit(4), _orbit(6), _orbit(0)]
-	assert_int(Calendar.days_until_all_aligned(bodies, 0.01, 1)).is_equal(12)
-	assert_int(Calendar.days_until_all_aligned(bodies, 0.01, 13)).is_equal(24)
+	var first := 12 * k - k + 1
+	assert_int(Calendar.days_until_all_aligned(bodies, 0.01, 1)).is_equal(first)
+	assert_int(Calendar.days_until_all_aligned(bodies, 0.01, first + 1)).is_equal(first + 12 * k)
 
 
 ## A line through the centre counts a body on either side; a plain alignment doesn't.
@@ -73,7 +77,7 @@ func test_a_line_through_the_centre_takes_either_side() -> void:
 
 
 func test_the_cycle_is_the_lcm_of_the_periods() -> void:
-	assert_int(Calendar.cycle_of([_orbit(8), _orbit(12), _orbit(20), _orbit(30), _orbit(60)])).is_equal(120)
+	assert_int(Calendar.cycle_of([_orbit(8), _orbit(12), _orbit(20), _orbit(30), _orbit(60)])).is_equal(120 * OrbitalMotion.DAY_SLOWDOWN)
 	assert_int(Calendar.cycle_of([_orbit(8), _orbit(13), _orbit(21), _orbit(34), _orbit(55)])) \
 		.is_equal(Calendar.MAX_LOOKAHEAD)
 
@@ -134,7 +138,8 @@ func test_the_forecast_names_the_next_day_of_each() -> void:
 	assert_int(Almanac.next_day(GRAND, 1)).is_equal(1)
 	assert_int(Almanac.next_day(GRAND, 2)).is_equal(1 + CYCLE)
 	assert_int(Almanac.next_day(OPPOSITION, 2)).is_equal(1 + CYCLE / 2)
-	Calendar.restore(70)
+	# Past this cycle's opposition
+	Calendar.restore(CYCLE / 2 + 10)
 	assert_int(Almanac.next_day(GRAND)).is_equal(1 + CYCLE)
 	assert_int(Almanac.next_day(OPPOSITION)).is_equal(1 + CYCLE / 2 + CYCLE)
 

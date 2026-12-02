@@ -52,7 +52,7 @@ func _body(parent: Node, body_name: String, distance: float, period: int) -> Pla
 func _scrap() -> Array[ScrapNode]:
 	var out: Array[ScrapNode] = []
 	for node in _ring.nodes():
-		if node is ScrapNode:
+		if node is ScrapNode and not node is DebrisNode:
 			out.append(node)
 	return out
 

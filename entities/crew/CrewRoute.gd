@@ -30,7 +30,7 @@ class_name CrewRoute
 ## Points flown through between the exit and the field, in the route frame, in outbound
 ## order. The way home is the same, reversed.
 @export var via: PackedVector2Array = PackedVector2Array()
-## Snap the field to the nearest real ScrapNode within this many px of it, so the beam is
+## Snap the field to the nearest real ScrapNode within this many px of it, so the cut is
 ## on a piece the player can see (the piece is only looked at, never changed). 0 cuts the
 ## bare point.
 @export var snap_radius := 900.0
@@ -38,7 +38,7 @@ class_name CrewRoute
 @export var hover_distance := 46.0
 ## Cruise speed in flight, px/s.
 @export var speed := 190.0
-## Seconds the beam runs at the field each run.
+## Seconds the cut runs at the field each run.
 @export var cut_time := 14.0
 ## Seconds docked between runs.
 @export var dock_time := 10.0

@@ -67,9 +67,11 @@ func _orbit(period: int, angle := 0.0, retro := false) -> OrbitalMotion:
 func test_a_body_is_back_at_its_day_zero_angle_after_one_period() -> void:
 	for period in [1, 4, 7, 55]:
 		var orbit := _orbit(period, 1.3)
+		var lap := orbit.effective_period()
+		assert_int(lap).is_equal(period * OrbitalMotion.DAY_SLOWDOWN)
 		var start := orbit.angle_on(0)
-		assert_float(orbit.angle_on(period)).is_equal(start)
-		assert_float(orbit.angle_on(period * 9)).is_equal(start)
+		assert_float(orbit.angle_on(lap)).is_equal(start)
+		assert_float(orbit.angle_on(lap * 9)).is_equal(start)
 		if period > 1:
 			assert_float(orbit.angle_on(1)).is_not_equal(start)
 
@@ -96,13 +98,17 @@ func test_angle_of_reads_a_body_through_its_orbit() -> void:
 
 # --- Alignment ---------------------------------------------------------------
 
-func test_two_orbits_of_four_and_six_days_next_align_on_day_twelve() -> void:
+## Run DAY_SLOWDOWN (k) times slower, 4- and 6-day orbits meet every 12 * k days, the first
+## time k - 1 days short of that (day 1 already sits one period-step on).
+func test_two_orbits_of_four_and_six_days_next_align_every_twelve_slowed_days() -> void:
+	var k := OrbitalMotion.DAY_SLOWDOWN
+	var first := 12 * k - k + 1
 	var a := _orbit(4)
 	var b := _orbit(6)
-	assert_int(Calendar.days_until_aligned(a, b, 0.01, 1)).is_equal(12)
-	assert_int(Calendar.days_until_aligned(a, b, 0.01, 13)).is_equal(24)
+	assert_int(Calendar.days_until_aligned(a, b, 0.01, 1)).is_equal(first)
+	assert_int(Calendar.days_until_aligned(a, b, 0.01, first + 1)).is_equal(first + 12 * k)
 	# Already lined up on the day asked from
-	assert_int(Calendar.days_until_aligned(a, b, 0.01, 12)).is_equal(12)
+	assert_int(Calendar.days_until_aligned(a, b, 0.01, first)).is_equal(first)
 
 
 func test_orbits_that_never_line_up_say_so() -> void:
@@ -111,8 +117,10 @@ func test_orbits_that_never_line_up_say_so() -> void:
 
 
 func test_alignment_defaults_to_counting_from_today() -> void:
-	Calendar.restore(13)
-	assert_int(Calendar.days_until_aligned(_orbit(4), _orbit(6), 0.01)).is_equal(24)
+	var k := OrbitalMotion.DAY_SLOWDOWN
+	var first := 12 * k - k + 1
+	Calendar.restore(first + 1)
+	assert_int(Calendar.days_until_aligned(_orbit(4), _orbit(6), 0.01)).is_equal(first + 12 * k)
 
 
 # --- Placement ---------------------------------------------------------------

@@ -28,6 +28,9 @@ const BREAK_MAX := 8
 const PERFECT_CHIP_BONUS := 1
 const PERFECT_BREAK_BONUS := 2
 const TROPHY_BREAK_BONUS := 3
+## Debris (junk_drops): shards only.
+const JUNK_BREAK_MIN := 2
+const JUNK_BREAK_MAX := 3
 
 ## An ore seam is harvested exactly like scrap, but scrap is the trickle you live on and
 ## a seam is the payday: its rolls skew to the top tiers and every hit breaks off more.
@@ -58,6 +61,18 @@ static func drops_for_hit(grade: HarvestTiming.Grade, final: bool, trophy: bool,
 	var drops: Array[String] = []
 	for i in count:
 		drops.append(roll(grade, trophy, rng))
+	return drops
+
+## Shards cracked off debris by one hit (DebrisNode): a chip of none or one, a break of a
+## few, a PERFECT break one more. Junk is the floor: a block of it is worth a fraction of
+## found scrap's, never a gem.
+static func junk_drops(grade: HarvestTiming.Grade, final: bool, rng: RandomNumberGenerator) -> Array[String]:
+	var count := rng.randi_range(JUNK_BREAK_MIN, JUNK_BREAK_MAX) if final else rng.randi_range(0, 1)
+	if final and grade == HarvestTiming.Grade.PERFECT:
+		count += 1
+	var drops: Array[String] = []
+	for i in count:
+		drops.append(item_id(Tier.SHARD))
 	return drops
 
 ## One gem for a hit of this grade. PERFECT on a trophy takes the best of two trophy rolls.

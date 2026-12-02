@@ -21,7 +21,7 @@ const BERTHS := {
 ## Dalla's day-1 lines: setting off with the pilot, over the scrap, and holding for a pilot
 ## who has fallen behind.
 const DALLA_ON_ME := "On me, new hand. Stay close."
-const DALLA_HERE := "This one. Watch the beam, then take the one next to it."
+const DALLA_HERE := "This one. Watch me cut, then take the one next to it."
 const DALLA_KEEP_UP := "Keep up, new hand. I'm not towing you."
 
 

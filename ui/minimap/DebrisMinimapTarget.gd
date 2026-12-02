@@ -1,7 +1,7 @@
 extends MinimapTarget
 class_name DebrisMinimapTarget
 
-## MinimapTarget for the junk in an orbital ring: DebrisNodes, and scrap no Sweep has found
+## MinimapTarget for the junk in an orbital ring: DebrisNodes (cuttable, low value), and scrap no Sweep has found
 ## yet. Both come back as the same small smudge, so the scope can't tell unfound scrap from
 ## debris any more than the eye can. Once a Sweep lights scrap up this goes quiet and its
 ## ResourceMinimapTarget takes over, which rings out as a discovery.
@@ -32,7 +32,7 @@ func is_minimap_visible() -> bool:
 	if not node or not is_instance_valid(node):
 		return false
 	var scrap := node as ScrapNode
-	return scrap == null or not (scrap.revealed or scrap._is_depleted)
+	return scrap == null or scrap.echoes_as_debris()
 
 func get_minimap_node() -> Node2D:
 	return node

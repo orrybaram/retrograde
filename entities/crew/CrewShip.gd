@@ -2,15 +2,23 @@ extends Node2D
 class_name CrewShip
 
 ## One of SR-7's crew out on shift: a scripted ghost flying its CrewRoute. It undocks from
-## its berth, flies out to a scrap field, hovers off a piece and runs a cutting beam at it,
-## flies home and backs into its berth, and goes again after a spell docked.
+## its berth, flies out to a scrap field, pings, hovers off a piece and cuts it, flies home
+## and backs into its berth, and goes again after a spell docked.
 ##
 ## A ghost, not a ship: a plain Node2D moved along a curve, with no body, no area and no
 ## collision, so the pilot flies straight through it; no ship physics, no fuel, no cell. Its
-## beam only looks at a ScrapNode (the piece's position, and whether it is still there): it
-## never changes the piece, takes part in no harvest rule and drops nothing. Everything it
-## shows (thruster flicker, beam flicker, sparks, the hover's bob) rolls on its own
-## RandomNumberGenerator, never RNG.rng.
+## cut only looks at a ScrapNode (the piece's position, and whether it is still there): it
+## never changes the piece, takes part in no harvest rule and drops nothing.
+##
+## It looks like the pilot's own ship at work: the same thruster and side-thruster particles
+## (entities/Ship/fx), the same fragments arcing off the piece into the hull while it cuts
+## (SparkleParticles.spawn_arc), and every so often the same Sweep ring (a SonarPulse that
+## nothing hears: `heard` off, so it finds no scrap and wakes no puzzle). Its own timing (the
+## pings, the hover's bob, the running light) rolls on its own RandomNumberGenerator, never
+## RNG.rng.
+##
+## A Sweep of the pilot's reaching it gets a word back on the crew channel (on_swept,
+## CrewLines.PINGED), at most one reply per PING_REPLY_GAP from the whole crew.
 ##
 ## An escort route (CrewRoute.escort) leads the pilot out on its first run: it waits docked
 ## until the pilot undocks, says its line, is tracked on the HUD, holds whenever the pilot
@@ -63,11 +71,17 @@ const TURN_DONE := 0.04
 ## The hover's bob while cutting: amplitude (px) and rate (rad/s).
 const BOB := 2.5
 const BOB_RATE := 1.7
-## Sparks off the cut: per second, lifetime (s), speed range (px/s).
-const SPARK_RATE := 40.0
-const SPARK_LIFE := 0.45
-const SPARK_SPEED := Vector2(40.0, 120.0)
-const MAX_SPARKS := 40
+## Seconds between fragments off the cut (the pilot's run 0.12 to 0.35 as the piece wears).
+const ARC_GAP := Vector2(0.14, 0.3)
+## Seconds between the pings it sends while out (rolled each time), and how strong a ring.
+const PING_GAP := Vector2(14.0, 32.0)
+const PING_STRENGTH := 1.0
+## The side thrusters fire while the nose comes round faster than this (rad/s).
+const SIDE_THRUST_TURN := 0.35
+## The fewest seconds between two crew replies to the pilot's pings (any ship).
+const PING_REPLY_GAP := 12.0
+const THRUSTER_MATERIAL := preload("res://entities/Ship/fx/ThrusterMaterial.tres")
+const SIDE_THRUSTER_MATERIAL := preload("res://entities/Ship/fx/SideThrusterMaterial.tres")
 
 ## The hull (the pilot's own outline, a touch bigger), its shaded flank and a livery stripe:
 ## a fellow scrapper's ship, told apart by the crew member's colour (CrewChannel).
@@ -114,12 +128,19 @@ var _clock := 0.0
 var _color := Colors.CREAM_SOFT
 var _minimap_target: MinimapTarget = null
 
-## Effects only (thruster, beam, sparks, bob): never RNG.rng.
+## Effects only (pings, bob): never RNG.rng.
 var _fx := RandomNumberGenerator.new()
-var _sparks: Array[Dictionary] = []
-var _flame := 0.0
-var _beam_width := 1.0
-var _beam_alpha := 1.0
+var _thruster: GPUParticles2D
+var _side_thruster: GPUParticles2D
+## Where the cut's fragments start from: top level, kept on the piece.
+var _arc_root: Node2D
+var _arc_in := 0.0
+var _sonar: SonarPulse
+var _ping_in := 0.0
+var _last_rotation := 0.0
+var _pings_answered := 0
+## When the crew last answered a ping (msec): one reply per PING_REPLY_GAP from them all.
+static var _last_reply_msec := -1
 
 
 ## A crew ship for `r`, docked at `berth_world` (nose along `facing_world`), working fields
@@ -149,7 +170,40 @@ func _ready() -> void:
 	rotation = berth_rotation
 	_wait = route.start_delay if route else 0.0
 	_escort_pending = route != null and route.escort and not RobotRadio.has_seen(route.escort_key())
+	_last_rotation = rotation
+	_ping_in = _fx.randf_range(PING_GAP.x, PING_GAP.y)
+	_build_fx()
+	add_to_group(&"sonar_listeners")
 	_register_minimap.call_deferred()
+
+
+## The pilot's own engine and Sweep, fitted to this hull.
+func _build_fx() -> void:
+	_thruster = GPUParticles2D.new()
+	_thruster.name = "ThrusterParticles"
+	_thruster.position = TAIL * HULL_SCALE + Vector2(-3.0, 0.0)
+	_thruster.amount = 50
+	_thruster.lifetime = 1.5
+	_thruster.emitting = false
+	_thruster.process_material = THRUSTER_MATERIAL.duplicate()
+	_thruster.show_behind_parent = true
+	add_child(_thruster)
+	_side_thruster = GPUParticles2D.new()
+	_side_thruster.name = "SideThrusterParticles"
+	_side_thruster.amount = 10
+	_side_thruster.emitting = false
+	_side_thruster.process_material = SIDE_THRUSTER_MATERIAL.duplicate()
+	_side_thruster.show_behind_parent = true
+	add_child(_side_thruster)
+	_arc_root = Node2D.new()
+	_arc_root.name = "CutArcs"
+	_arc_root.top_level = true
+	add_child(_arc_root)
+	_sonar = SonarPulse.new()
+	_sonar.name = "SonarPulse"
+	_sonar.sweep = false
+	_sonar.heard = false
+	add_child(_sonar)
 
 
 func _exit_tree() -> void:
@@ -266,6 +320,9 @@ func _set_out() -> void:
 
 func _arrive() -> void:
 	_cut_left = route.cut_time
+	_arc_in = 0.0
+	# A ping over the field before the cut, as the pilot would
+	ping()
 	_set_phase(Phase.CUTTING)
 	reached_field.emit()
 	if escorting:
@@ -299,7 +356,6 @@ func _cutting(delta: float) -> void:
 
 
 func _head_home() -> void:
-	_sparks.clear()
 	var points: Array = [global_position]
 	for i in range(route.via.size() - 1, -1, -1):
 		points.append(frame * route.via[i])
@@ -635,63 +691,94 @@ func is_cutting() -> bool:
 
 
 func _tick_fx(delta: float) -> void:
-	var thrusting := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.AWAY] and _speed > 4.0
-	var want := 0.0
-	if thrusting:
-		want = 0.45 + clampf(_speed / maxf(route.speed, 1.0), 0.0, 1.0) * 0.55
-	elif phase == Phase.BERTHING:
-		want = 0.25
-	_flame = move_toward(_flame, want, delta * 3.0)
-	if is_cutting():
-		_beam_width = 0.8 + _fx.randf() * 0.9
-		_beam_alpha = 0.65 + _fx.randf() * 0.35
-		var spawn := SPARK_RATE * delta
-		while spawn > 0.0 and _sparks.size() < MAX_SPARKS:
-			if spawn < 1.0 and _fx.randf() > spawn:
-				break
-			spawn -= 1.0
-			var back := (global_position - target_position()).normalized()
-			var dir := back.rotated(_fx.randf_range(-1.4, 1.4))
-			_sparks.append({
-				"p": target_position(),
-				"v": dir * _fx.randf_range(SPARK_SPEED.x, SPARK_SPEED.y),
-				"life": SPARK_LIFE * _fx.randf_range(0.5, 1.0),
-			})
-	for i in range(_sparks.size() - 1, -1, -1):
-		var s: Dictionary = _sparks[i]
-		s["life"] -= delta
-		if s["life"] <= 0.0:
-			_sparks.remove_at(i)
-			continue
-		s["p"] += s["v"] * delta
-		s["v"] *= 0.94
+	_tick_engine(delta)
+	if is_cutting() and _arc_root:
+		_arc_root.global_position = target_position()
+		_arc_in -= delta
+		if _arc_in <= 0.0:
+			_arc_in = _fx.randf_range(ARC_GAP.x, ARC_GAP.y)
+			var me: WeakRef = weakref(self)
+			SparkleParticles.spawn_arc(_arc_root, func(): return me.get_ref(), _cut_color())
+	if phase in [Phase.OUTBOUND, Phase.CUTTING, Phase.INBOUND]:
+		_ping_in -= delta
+		if _ping_in <= 0.0:
+			ping()
+
+
+## The main thruster while it is under way (backwards into the berth: the reverse jet, as
+## the pilot's), and a side jet while the nose swings round.
+func _tick_engine(delta: float) -> void:
+	if _thruster == null:
+		return
+	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY] and _speed > 4.0
+	_thruster.emitting = moving
+	if moving:
+		var back := Vector2.RIGHT if phase == Phase.BERTHING and _velocity.dot(Vector2.from_angle(rotation)) < 0.0 else Vector2.LEFT
+		(_thruster.process_material as ParticleProcessMaterial).direction = Vector3(back.x, back.y, 0.0)
+	var turn := angle_difference(_last_rotation, rotation) / delta
+	_last_rotation = rotation
+	var turning := absf(turn) > SIDE_THRUST_TURN and phase != Phase.DOCKED
+	_side_thruster.emitting = turning
+	if turning:
+		# As the pilot's: the jet on the side the nose turns from, blowing out the other way
+		var side := -1.0 if turn < 0.0 else 1.0
+		_side_thruster.position = Vector2(0.0, 7.0 * side) * HULL_SCALE
+		(_side_thruster.process_material as ParticleProcessMaterial).direction = Vector3(0.0, -side, 0.0)
+
+
+## One Sweep ring off the hull, as the pilot sends: seen, not heard (`_sonar.heard` off).
+func ping() -> void:
+	_ping_in = _fx.randf_range(PING_GAP.x, PING_GAP.y)
+	if _sonar and _sonar.is_inside_tree():
+		_sonar.send(PING_STRENGTH)
+
+
+## How many rings it has in the air (tests).
+func pings_in_air() -> int:
+	return _sonar.ring_count() if _sonar else 0
+
+
+## The fragments' colour: the crew member's own, lifted toward cream. (The pilot's take the
+## piece's colour, but the crew mostly cut pieces no Sweep has lit, which are near black.)
+func _cut_color() -> Color:
+	return _color.lerp(Colors.CREAM, 0.45)
+
+
+# --- Pinged by the pilot ----------------------------------------------------------------
+
+## Where a Sweep has to reach to be heard here.
+func sonar_point() -> Vector2:
+	return global_position
+
+
+## Any ring (SR-7's dish too) passes over without a word...
+func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
+	pass
+
+
+## ...but the pilot's own Sweep gets one back: the next of this crew member's PINGED lines,
+## unless the crew answered one in the last PING_REPLY_GAP or the chatter is off.
+func on_swept() -> void:
+	if route == null or not is_inside_tree() or not CrewLines.PINGED.has(route.callsign):
+		return
+	var chatter := get_tree().get_first_node_in_group(&"crew_chatter")
+	if chatter == null or not chatter.call("enabled"):
+		return
+	var now := Time.get_ticks_msec()
+	if _last_reply_msec >= 0 and now - _last_reply_msec < int(PING_REPLY_GAP * 1000.0):
+		return
+	_last_reply_msec = now
+	var lines: Array = CrewLines.PINGED[route.callsign]
+	RobotRadio.crew(route.callsign, lines[_pings_answered % lines.size()])
+	_pings_answered += 1
+
+
+## Forget when the crew last answered (tests).
+static func reset_ping_replies() -> void:
+	_last_reply_msec = -1
 
 
 func _draw() -> void:
-	# Beam and sparks under the hull
-	if is_cutting():
-		var nose := NOSE * HULL_SCALE
-		var end := to_local(target_position())
-		var hot := _color.lerp(Colors.CREAM, 0.6)
-		draw_line(nose, end, Color(_color, 0.45 * _beam_alpha), 5.0 + _beam_width * 3.0)
-		draw_line(nose, end, Color(hot, _beam_alpha), 2.0 + _beam_width * 1.5)
-		draw_line(nose, end, Color(Colors.CREAM, _beam_alpha), 1.0 + _beam_width * 0.5)
-		draw_circle(end, 10.0 + _beam_width * 2.5, Color(_color, 0.25 * _beam_alpha))
-		draw_circle(end, 5.0 + _beam_width * 1.5, Color(hot, 0.75 * _beam_alpha))
-		draw_circle(end, 2.5 + _beam_width, Color(Colors.CREAM, _beam_alpha))
-		for s in _sparks:
-			var t: float = clampf(s["life"] / SPARK_LIFE, 0.0, 1.0)
-			var p := to_local(s["p"])
-			var tail := to_local(s["p"] - s["v"] * 0.1)
-			draw_line(tail, p, Color(Colors.YELLOW.lerp(_color, 1.0 - t), 0.6 + 0.4 * t), 2.5)
-	# Thruster
-	if _flame > 0.02:
-		var reach := (5.0 + 11.0 * _flame) * (0.75 + _fx.randf() * 0.5)
-		var tail := TAIL * HULL_SCALE
-		var flame := PackedVector2Array([tail + Vector2(0, -3.0), tail + Vector2(-reach, 0), tail + Vector2(0, 3.0)])
-		draw_colored_polygon(flame, Color(Colors.ORANGE, 0.85))
-		var core := PackedVector2Array([tail + Vector2(0, -1.6), tail + Vector2(-reach * 0.6, 0), tail + Vector2(0, 1.6)])
-		draw_colored_polygon(core, Color(Colors.YELLOW, 0.95))
 	# Hull in the crew member's colours: the pilot's own cream ship is the bright one
 	draw_colored_polygon(_scaled(HULL), Colors.CREAM_SOFT.lerp(_color, 0.35))
 	draw_colored_polygon(_scaled(FLANK), _color.darkened(0.55))

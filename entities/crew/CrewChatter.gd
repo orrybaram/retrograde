@@ -9,6 +9,11 @@ class_name CrewChatter
 ##   Day 3's morning ends on a SHIP prompt pointing the way (CrewLines.MORNING_SHIP);
 ## - a crew reaction to the pilot's deliveries (EventBus.scrap_delivered): always to the
 ##   day's first block, then one of the day's lines in turn, at most one per REACTION_GAP.
+## - idle talk while the crew are out on shift: one of the day's CrewLines.IDLE exchanges every
+##   IDLE_GAP seconds or so (rolled on its own generator, never RNG.rng) while the pilot is
+##   up, the crew channel is quiet and the fleet is flying, in a shuffled order that doesn't
+##   repeat until the day's pool runs out. Day 3's stops once the shower starts building
+##   (OddReturn's first line), and none plays once the storm has hit.
 ## Roll call at rest is RollCall's. Nothing after the prologue.
 ##
 ## The playtest driver runs scenarios without it unless they ask (Main.force_crew_chatter),
@@ -19,6 +24,10 @@ const GROUP := &"crew_chatter"
 const MORNING_BEAT := 2.0
 ## The fewest seconds between two delivery reactions (the day's first always plays).
 const REACTION_GAP := 40.0
+## Seconds between two idle lines (rolled in this range each time), and how long after the
+## morning before the first.
+const IDLE_GAP := Vector2(35.0, 70.0)
+const IDLE_FIRST := Vector2(25.0, 45.0)
 
 ## The prologue Stage whose morning is still owed, or -1.
 var morning_owed := -1
@@ -26,6 +35,12 @@ var _up_for := 0.0
 var _since_reaction := INF
 ## Stage -> how many of its DELIVERY lines have been said.
 var _said := {}
+## Seconds until the next idle line may play (counted only while one could).
+var idle_in := 0.0
+## The idle lines still to say this day (indices into CrewLines.IDLE[stage]), shuffled.
+var _idle_queue: Array[int] = []
+var _idle_stage := -1
+var _idle_rng := RandomNumberGenerator.new()
 
 
 static func find(tree: SceneTree) -> CrewChatter:
@@ -34,6 +49,8 @@ static func find(tree: SceneTree) -> CrewChatter:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_idle_rng.randomize()
+	idle_in = _idle_rng.randf_range(IDLE_FIRST.x, IDLE_FIRST.y)
 	EventBus.prologue_stage_changed.connect(_on_stage_changed)
 	EventBus.scrap_delivered.connect(func(_value: int) -> void: _on_delivered.call_deferred())
 
@@ -41,6 +58,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_since_reaction += delta
 	if morning_owed < 0:
+		_tick_idle(delta)
 		return
 	if not _pilot_up():
 		_up_for = 0.0
@@ -78,6 +96,56 @@ func _on_stage_changed(stage: int) -> void:
 	morning_owed = stage if CrewLines.MORNING.has(stage) else -1
 	_up_for = 0.0
 	_since_reaction = INF
+	idle_in = _idle_rng.randf_range(IDLE_FIRST.x, IDLE_FIRST.y)
+
+
+## Count down to the next idle line while one could play, and play it when it is due.
+func _tick_idle(delta: float) -> void:
+	if not idle_open():
+		return
+	idle_in -= delta
+	if idle_in <= 0.0:
+		play_idle()
+
+
+## Whether idle talk can play now: in the prologue (a day with IDLE lines, the storm not
+## hit, day 3's shower not yet building), the pilot up, the channel quiet, and crew out.
+func idle_open() -> bool:
+	var stage := _stage()
+	if not CrewLines.IDLE.has(stage) or not enabled() or not _pilot_up():
+		return false
+	var gs := _gs()
+	if gs == null or gs.progress.flagged(Progress.STORM_HIT):
+		return false
+	var odd := get_tree().get_first_node_in_group(&"odd_return")
+	if stage == Progress.Stage.DAY_3 and odd and int(odd.get("buildup_said")) > 0:
+		return false
+	if RobotRadio.crew_off or RobotRadio.crew_channel.is_active():
+		return false
+	var fleet := get_tree().get_first_node_in_group(&"crew_fleet")
+	return fleet != null and not (fleet.call("ships") as Array).is_empty()
+
+
+## The next idle line of the day, now, and the wait for the one after.
+func play_idle() -> void:
+	idle_in = _idle_rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
+	var stage := _stage()
+	var pool: Array = CrewLines.IDLE.get(stage, [])
+	if pool.is_empty():
+		return
+	if _idle_stage != stage or _idle_queue.is_empty():
+		_idle_stage = stage
+		_idle_queue.clear()
+		for i in pool.size():
+			_idle_queue.append(i)
+		# Shuffled on our own generator (Array.shuffle would use the global one)
+		for i in range(_idle_queue.size() - 1, 0, -1):
+			var j := _idle_rng.randi_range(0, i)
+			var t := _idle_queue[i]
+			_idle_queue[i] = _idle_queue[j]
+			_idle_queue[j] = t
+	for line in pool[_idle_queue.pop_front()]:
+		RobotRadio.crew(line[0], line[1])
 
 
 ## A block went in at the port (after GameState counted it toward the tally).

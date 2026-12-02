@@ -447,7 +447,7 @@ func test_a_geosync_gate_keeps_up_with_the_moon_it_follows() -> void:
 	await get_tree().process_frame
 
 	# The pair runs one period and one phase, not the Gate's own slower lap
-	assert_int(gate._orbital_motion.effective_period()).is_equal(moon.period_days)
+	assert_int(gate._orbital_motion.effective_period()).is_equal(moon._orbital_motion.effective_period())
 	for day in [0, 1, 3, 17]:
 		assert_float(gate._orbital_motion.angle_on(day)) \
 			.is_equal(moon._orbital_motion.angle_on(day))

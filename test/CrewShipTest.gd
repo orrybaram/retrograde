@@ -155,7 +155,7 @@ func test_effects_never_draw_from_the_game_rng() -> void:
 	_run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING, 60.0)
 	var before := RNG.rng.state
 	var fx_before := s.fx_rng().state
-	_run(s, func() -> bool: return false, 1.5)  # beam flicker and sparks
+	_run(s, func() -> bool: return false, 1.5)  # the fragments off the cut, the next ping
 	assert_int(RNG.rng.state).is_equal(before)
 	assert_int(s.fx_rng().state).is_not_equal(fx_before)
 
@@ -418,3 +418,75 @@ class _DockedPilot extends Node2D:
 
 	func docked_port() -> Node2D:
 		return self if docked else null
+
+
+# --- Looks like the pilot's ship: engine, cut, ping (#crew-look) ---------------------------
+
+## Stands in for CrewChatter: chatter on.
+class _Chatter extends Node:
+	func enabled() -> bool:
+		return true
+
+
+## Hears every ring, like scrap would.
+class _Listener extends Node2D:
+	var touched := 0
+	func sonar_point() -> Vector2:
+		return global_position
+	func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
+		touched += 1
+
+
+func test_it_flies_on_the_pilots_own_thruster_particles() -> void:
+	var s := _ship(_route())
+	var thruster := s.get_node("ThrusterParticles") as GPUParticles2D
+	assert_object(thruster).is_not_null()
+	assert_object(s.get_node("SideThrusterParticles")).is_not_null()
+	assert_bool(thruster.emitting).is_false()
+	_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND and s.speed() > 20.0, 30.0)
+	assert_bool(thruster.emitting).is_true()
+	# Its own copy: steering its jet never steers the pilot's
+	assert_object(thruster.process_material).is_not_same(CrewShip.THRUSTER_MATERIAL)
+
+
+func test_over_the_field_it_pings_and_the_ring_finds_nothing() -> void:
+	var s := _ship(_route())
+	var ear: _Listener = auto_free(_Listener.new())
+	ear.add_to_group("sonar_listeners")
+	add_child(ear)
+	var pulses := [0]
+	var count := func(_at: Vector2) -> void: pulses[0] += 1
+	EventBus.sonar_pulsed.connect(count)
+	_run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING, 60.0)
+	ear.global_position = s.global_position + Vector2(40, 0)
+	assert_int(s.pings_in_air()).is_greater(0)
+	await await_millis(400)
+	EventBus.sonar_pulsed.disconnect(count)
+	assert_int(pulses[0]).is_equal(0)
+	assert_int(ear.touched).is_equal(0)
+
+
+func test_the_pilots_sweep_gets_one_reply_per_gap() -> void:
+	RobotRadio.reset()
+	CrewShip.reset_ping_replies()
+	var chatter: _Chatter = auto_free(_Chatter.new())
+	chatter.add_to_group(&"crew_chatter")
+	add_child(chatter)
+	var s := _ship(_route())
+	var heard: Array = []
+	var on_line := func(line: RadioLine, _v: Dictionary) -> void: heard.append(line.callsign)
+	RobotRadio.crew_line_started.connect(on_line)
+	s.on_swept()
+	s.on_swept()
+	s.on_sonar_touched(1.0)
+	RobotRadio.crew_line_started.disconnect(on_line)
+	assert_array(heard).is_equal(["BEX"])
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(CrewLines.PINGED["BEX"][0])
+	CrewShip.reset_ping_replies()
+	RobotRadio.reset()
+
+
+func test_crew_echo_green_on_the_scope() -> void:
+	var s := _ship(_route())
+	assert_that(CrewShipMinimapTarget.new(s).echo_color()).is_equal(Colors.FRIENDLY)
+	assert_that(DebrisMinimapTarget.new(null).echo_color()).is_equal(Colors.PRIMARY)

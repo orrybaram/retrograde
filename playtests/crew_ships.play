@@ -1,5 +1,5 @@
 # The prologue's crew ships (#261): SR-7's crew fly their routes as ghosts (undock, fly out to
-# Rook's ring, hover and cut with a beam, fly home and back into their berths). On day one
+# Rook's ring, ping, hover and cut, fly home and back into their berths). On day one
 # Dalla waits at her berth under the dock arm until the pilot undocks, leads them out (the
 # HUD tracks her, she holds when the pilot falls behind), cuts, and lights the piece next to
 # hers for the pilot. The storm (POST_STORM) clears the crew away.

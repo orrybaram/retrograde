@@ -65,6 +65,10 @@ const RECHARGE_ARC_ALPHA := 0.5
 ## A Sweep: the ship's own search. SR-7's dish sends rings through a pulse of its own with
 ## this off - they light scrap up like any ring, but nobody was looking (ScrapNode.on_swept).
 var sweep := true
+## Off, a ring is only seen: no listener hears it, and neither `pulsed` nor
+## EventBus.sonar_pulsed is told (a crew ship's ping, CrewShip: it finds no scrap for the
+## pilot and wakes no puzzle).
+var heard := true
 
 ## Set by Ship every physics tick: `action` held somewhere a ping is allowed.
 var charging := false:
@@ -210,12 +214,14 @@ func send(strength: float, alpha := MAX_ALPHA, width := WIDTH, color := Colors.P
 	if is_inside_tree():
 		var here := realm()
 		ring.ignore_own_body(active_surfaces(get_tree(), here), self)
-		ring.listen(listeners_in(get_tree(), here))
+		if heard:
+			ring.listen(listeners_in(get_tree(), here))
 	_rings.append(ring)
-	pulsed.emit(global_position)
-	if not marks.is_empty():
-		committed.emit(marks)
-	EventBus.sonar_pulsed.emit(global_position)
+	if heard:
+		pulsed.emit(global_position)
+		if not marks.is_empty():
+			committed.emit(marks)
+		EventBus.sonar_pulsed.emit(global_position)
 	queue_redraw()
 
 ## Drop the charge without a ring: the key was taken for something else.

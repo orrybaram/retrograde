@@ -31,7 +31,7 @@ extends Node
 ##                                 scenario can't assume a given spot holds a container or a wreck.
 ##   stage_harvest [dist] [trophy|plain] [kind:<Kind>]
 ##                                 put the flying ship <dist>px (default 40; harvest radius 60) behind the nearest scrap,
-##                                 `plain` forces an ordinary 3-hit node, `kind:Container` picks that sort only.
+##                                 `plain` forces an ordinary 3-hit node, `kind:Container` picks that sort only; debris (cuttable junk) only with `kind:Debris`.
 ##                                 nose on it, velocity matched — ready to hold `action`.
 ##                                 `trophy` forces the node to be a trophy. Sets pt.staged
 ##                                 (its HarvestTiming is pt.staged.timing once a harvest starts).
@@ -546,6 +546,9 @@ func _stage_harvest(dist: float, trophy: bool, plain: bool, want_kind: String, r
 		# Live: out in the world, not parked in the pool (a far node is hidden, so not `visible`)
 		if n is ScrapNode and n.get_parent() != ResourceNodePool and not n._is_depleted and n.amount > 0:
 			if want_kind != "" and (n as ScrapNode).kind != want_kind:
+				continue
+			# Debris is cuttable junk now: only staged when asked for (kind:Debris)
+			if want_kind == "" and n is DebrisNode:
 				continue
 			var d := ship.global_position.distance_squared_to(n.global_position)
 			if d < best:
