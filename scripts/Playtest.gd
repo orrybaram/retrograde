@@ -1466,9 +1466,9 @@ func arm() -> PilotPad:
 func core() -> CoreHousing:
 	return get_tree().get_first_node_in_group("core_housing") as CoreHousing
 
-## Put the ship `offset` px from SR-7's core, in open space beside the housing, still and
+## Put the ship `offset` px from SR-7's core, in open space above the power module, still and
 ## moving with the station: in reach of it.
-func park_by_core(offset := Vector2(260, 5)) -> void:
+func park_by_core(offset := Vector2(60, -120)) -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	var c := core()
 	var station := c.get_parent() as RigidBody2D

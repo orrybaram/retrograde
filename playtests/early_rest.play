@@ -22,7 +22,7 @@ assert gs.cell.is_exhausted() "the pilot is exhausted"
 eval pt.warp_to(pt.arm().get_port().get_dock_position())
 eval ship.dock_at(pt.arm().get_port())
 wait_until pt.visible_ui().has("CoreTerminal") 5
-assert pt.state_name() == "LandedState" "docked at the head of the boom"
+assert pt.state_name() == "LandedState" "docked on the pilot pad"
 assert not pt.arm().get_port().is_open() "nobody runs the port"
 assert not pt.visible_ui().has("SpacePortDialogue") "the core's console answers, not the port"
 assert str(pt.screen_text().get("CoreTerminal", [])).contains("MISSING") "the readout lists what is missing"

@@ -899,6 +899,8 @@ func _unloading(delta: float) -> void:
 	if not _let_go:
 		if absf(angle_difference(rotation, down)) > 0.06:
 			return
+		if intake.is_arm_busy():
+			return  # hovers until the arm has put the last load away
 		_let_go = true
 		if _tow and is_instance_valid(_tow):
 			intake.take_crew(_tow)

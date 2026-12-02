@@ -1,21 +1,32 @@
 extends ClawState
 class_name ClawDelivering
 
-## The player has let go: the claw has the load. It lifts it, swings it
+## The load has been let go: it is the claw's. The claw comes to it first if it was not on it
+## yet (let go early, or pushed in loose: reach_time). Then it lifts it, swings it
 ## over the container, turning it on end, and sets it down on the pad.
 
 var _from := Vector2.ZERO
 var _from_rot := 0.0
+## Where the wrist starts from when it has to come for the load, and how long that takes (0:
+## it is already on it).
+var _wrist_from := Vector2.ZERO
+var _angle_from := 0.0
+var _lead := 0.0
+
+## The wrist is on the load within this, px.
+const ON_IT := 12.0
 
 func enter() -> void:
 	super.enter()
-	claw.jaw = 1.0
 	var xf := claw.pose_of(claw.piece)
 	_from_rot = xf.get_rotation()
-	# Where the wrist is on the load right now: if the player let go before the claw got
-	# there, it is taken where it is
 	_from = claw.grip_wrist(claw.piece, xf)
-	claw.wrist = _from
+	_wrist_from = claw.wrist
+	_angle_from = claw.claw_angle
+	_lead = claw.reach_time if _wrist_from.distance_to(_from) > ON_IT else 0.0
+	if _lead <= 0.0:
+		claw.jaw = 1.0
+		claw.wrist = _from
 
 func process(delta: float) -> void:
 	super.process(delta)
@@ -23,16 +34,24 @@ func process(delta: float) -> void:
 	if f == null or not is_instance_valid(f):
 		claw.state_machine.change_state("ClawStowing")
 		return
+	if t < _lead:
+		var u := ease_io(t / _lead)
+		claw.wrist = _wrist_from.lerp(_from, u)
+		claw.claw_angle = lerp_angle(_angle_from, claw.grip_angle(claw.pose_of(f)), u)
+		claw.jaw = clampf((u - 0.8) / 0.2, 0.0, 1.0)
+		return
+	claw.jaw = 1.0
+	var at := t - _lead
 	var slot := claw.slot_wrist()
 	var above := Vector2(slot.x, claw.carry_height)
 	var r := DorsalClaw.SLOT_TURN
-	if t < claw.swing_time:
-		var v := ease_io(t / claw.swing_time)
+	if at < claw.swing_time:
+		var v := ease_io(at / claw.swing_time)
 		claw.wrist = _from.bezier_interpolate(Vector2(_from.x, minf(_from.y, claw.carry_height) - 40.0), Vector2(above.x, claw.carry_height - 40.0), above, v)
 		r = lerp_angle(_from_rot, DorsalClaw.SLOT_TURN, v)
 		claw.claw_angle = claw.grip_angle(Transform2D(r, Vector2.ZERO))
 	else:
-		var v := ease_io((t - claw.swing_time) / claw.set_time)
+		var v := ease_io((at - claw.swing_time) / claw.set_time)
 		claw.wrist = above.lerp(slot, v)
 		claw.claw_angle = claw.grip_angle(Transform2D(DorsalClaw.SLOT_TURN, Vector2.ZERO))
 		if v >= 1.0:

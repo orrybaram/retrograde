@@ -59,7 +59,6 @@ func _ready() -> void:
 	add_to_group("game_state")
 	EventBus.section_seated.connect(_log_seated)
 	EventBus.day_started.connect(_on_day_started)
-	EventBus.scrap_delivered.connect(progress_delivery)
 	cell.level_changed.connect(_on_cell_level)
 
 func _process(delta: float) -> void:
@@ -74,7 +73,7 @@ func _on_day_started(_day: int) -> void:
 	tick_ore_regrowth()
 	cell.refill(cell.rest_ratio())
 
-## A block went in at SR-7's cargo bay: in the prologue it counts toward the day's tally
+## A block was let go of into SR-7's cargo bay (ScrapIntake.seat): in the prologue it counts toward the day's tally
 ## (Progress.record_delivery), read out at roll call (RollCall).
 func progress_delivery(value: int) -> void:
 	progress.record_delivery(value)

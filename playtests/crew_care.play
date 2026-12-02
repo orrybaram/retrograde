@@ -11,7 +11,7 @@ eval pt.crew("DALLA").set("_escort_pending", false)
 eval pt.node("crew_chatter").set("morning_owed", -1)
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
-wait_until pt.crew("BEX").phase == 2 60
+wait_until pt.crew("OLLO").phase == 2 60
 wait 8
 eval get_tree().root.get_node("RobotRadio").silence()
 # --- Straying ---
@@ -37,7 +37,7 @@ assert gs.progress.stage() == 0 "a tow moves nothing on"
 # --- Roll call waits for the ships ---
 eval get_tree().root.get_node("RobotRadio").silence()
 eval pt.node("crew_chatter").set("morning_owed", -1)
-wait_until pt.crew("BEX").phase == 3 90
+wait_until pt.crew("OLLO").phase == 3 90
 eval get_tree().root.get_node("RobotRadio").silence()
 eval ship.state_machine.current_state._toggle_dialogue()
 wait 0.3
@@ -46,7 +46,7 @@ wait 5
 assert not pt.node("crew_log").row_texts()[-1].begins_with("DALLA") "nobody checks in yet"
 wait_until pt.node("crew_fleet").are_all_home() 28
 screenshot care_03_home
-wait_until pt.node("crew_log").row_texts().size() > 0 and "Berth three" in pt.node("crew_log").row_texts()[-1] 12
+wait_until pt.node("crew_log").row_texts().size() > 0 and "Galley pad" in pt.node("crew_log").row_texts()[-1] 12
 assert pt.node("crew_fleet").are_all_home() "every ship is in by the first check-in"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

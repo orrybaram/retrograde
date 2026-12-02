@@ -2,15 +2,14 @@ extends Node2D
 class_name BatteryBank
 
 ## The charge lamps on the power module's twelve battery cells: dark until SR-7's core runs
-## (StationPower), then green, with the last of each row still topping up in amber.
+## (StationPower), then green.
 
 const COLUMNS := 6
 const FIRST := Vector2(15, -37)
 const PITCH := 15.0
 const ROW_GAP := 58.0
 const LAMP := Vector2(4, 3)
-## How many cells in each row are full; the rest are charging.
-const FULL: Array[int] = [4, 5]
+const ROWS := 2
 
 var _on := false
 
@@ -25,9 +24,7 @@ func is_on() -> bool:
 	return power != null and bool(power.get("powered"))
 
 func _draw() -> void:
-	for row in FULL.size():
+	for row in ROWS:
 		for i in COLUMNS:
-			var c := Colors.SPACE_BG
-			if _on:
-				c = Colors.SAGE if i < FULL[row] else Colors.MUSTARD
+			var c := Colors.SAGE if _on else Colors.SPACE_BG
 			draw_rect(Rect2(FIRST + Vector2(i * PITCH, row * ROW_GAP), LAMP), c)

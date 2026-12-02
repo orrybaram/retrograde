@@ -246,6 +246,7 @@ func test_the_arm_takes_a_block_at_its_drop_point_and_pays_once() -> void:
 	assert_int(_gs.stores).is_equal(25)
 	assert_object(claw.piece).override_failure_message("in the claw").is_same(block)
 	assert_array(_delivered).override_failure_message("not in the container yet").is_empty()
+	assert_int(_gs.progress.blocks_banked()).override_failure_message("counted at once").is_equal(1)
 	await await_millis(900)
 	assert_bool(is_instance_valid(block)).is_false()
 	assert_array(_delivered).contains_exactly([25])
@@ -262,3 +263,14 @@ func test_with_no_arm_the_beam_takes_it_over_the_hatch() -> void:
 	_carry_block_at(25, Vector2.ZERO)
 	_release()
 	assert_int(_gs.stores).is_equal(25)
+
+
+func test_a_load_while_the_arm_holds_a_block_leaves_nothing_stuck() -> void:
+	_carry_block_at(25, Vector2.ZERO)
+	_release()
+	assert_bool(_intake.is_taking()).is_true()
+	EventBus.planets_restored.emit()
+	await get_tree().process_frame
+	assert_bool(_intake.is_taking()).is_false()
+	assert_bool(_intake.is_arm_busy()).is_false()
+	assert_bool(_intake.wants_open()).is_false()

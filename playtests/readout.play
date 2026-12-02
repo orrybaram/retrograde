@@ -22,7 +22,7 @@ wait 1
 assert not pt.mount("fuel_tank").get_node("Readout").is_read() "the start is out of reach"
 
 # Out beside the fuel tank's cut: close enough, and it reads by itself, silently
-eval pt.warp_to(pt.recall("station").to_global(Vector2(280, 19)))
+eval pt.warp_to(pt.recall("station").to_global(Vector2(-888, -220)))
 eval ship.set("linear_velocity", pt.recall("station").linear_velocity)
 wait_until pt.mount("fuel_tank").get_node("Readout").is_read() 3
 assert not pt.node("readout_lock").is_locked(pt.mount("fuel_tank").get_node("Readout")) "a read draws no lock"

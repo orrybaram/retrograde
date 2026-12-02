@@ -132,7 +132,7 @@ func is_open() -> bool:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	return gs != null and gs.progress.flagged(Progress.CORE_STARTED)
 
-## Whether a ship can dock here at all: always (SR-7's arm is out from day 1, PilotPad).
+## Whether a ship can dock here at all: always (SR-7's pad is there from day 1, PilotPad).
 func accepts_docking() -> bool:
 	return true
 

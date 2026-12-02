@@ -11,7 +11,7 @@ class_name ScrapIntake
 ## - Within INTAKE_RANGE of the catch point just above the hatch: the tractor beam draws it
 ##   down over INTAKE_TIME. Always there, so a station with no arm still takes scrap.
 ##
-## Either way its `value` is added to GameState.stores at once, and EventBus.scrap_delivered
+## Either way its `value` is added to GameState.stores and the day's tally at once, and EventBus.scrap_delivered
 ## fires as it disappears (the "+N CR" over the ship and the HUD's count rolling up hang off
 ## that).
 ##
@@ -58,6 +58,8 @@ const TRACK_LABEL := "CARGO BAY"
 var _tracking: NodeTrackingTarget
 var _claw: DorsalClaw
 var _drop: Node2D
+## The pulls in progress (_take).
+var _beams: Array[Tween] = []
 ## Blocks on their way in.
 var _taking: Array[Node2D] = []
 ## How far open the hatch is (0 shut, 1 open).
@@ -70,6 +72,7 @@ func _ready() -> void:
 	_claw = get_node_or_null(claw) as DorsalClaw
 	if _claw:
 		_claw.takes_scrap = func(f: Freight) -> bool: return f is ScrapBlock and is_open()
+	EventBus.planets_restored.connect(_let_go_all)
 	_drop = Node2D.new()
 	_drop.name = "Catch"
 	add_child(_drop)
@@ -99,6 +102,10 @@ func _arm_reaches(f: Freight) -> bool:
 ## Whether the arm takes blocks now, busy or not: it is seated and SR-7's core runs.
 func has_arm() -> bool:
 	return _claw != null and _claw.is_working()
+
+## Whether the arm is still putting the last load away: a crew ship waits for it.
+func is_arm_busy() -> bool:
+	return has_arm() and _claw.is_full()
 
 ## Where a block is brought, world space: the arm's drop point, or with no arm the beam's
 ## catch point.
@@ -178,12 +185,13 @@ func seat(f: Freight) -> void:
 	if gs:
 		gs.stores += block.value
 		gs.progress.record_block(block.trophy, block.artifact)
+		gs.progress_delivery(block.value)
 	_take(block, true)
 	if gs:
 		Save.save_delivery(gs.stores, get_tree())
 	NavSystem.clear()
 
-## Take a crew ship's block (CrewShip's tow): down the beam like any other, but the
+## Take a crew ship's block (CrewShip's tow): taken in like any other, but the
 ## pilot is paid nothing and nothing hears of it.
 func take_crew(block: ScrapBlock) -> void:
 	if block == null or block in _taking:
@@ -217,6 +225,8 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 		block.scale = size.lerp(size * INTAKE_SCALE, below)
 		block.modulate = Color(1, 1, 1, 1.0 - below).lerp(Color(Colors.PRIMARY, 1.0 - below), t * 0.5)
 	var tween := create_tween()
+	_beams.append(tween)
+	tween.finished.connect(func() -> void: _beams.erase(tween))
 	tween.tween_method(draw_in, 0.0, 1.0, INTAKE_TIME)
 	tween.tween_callback(_swallowed.bind(block, value, paid))
 
@@ -229,9 +239,15 @@ func _swallowed(block: Node2D, value: int, paid := true, clunk := true) -> void:
 	if paid:
 		EventBus.scrap_delivered.emit(value)
 
-## Stores are already paid for a block on its way in: if the station goes before the slide
-## ends, the block goes with it rather than staying frozen and half drawn in.
+## Stores are already paid for a block on its way in: if the station goes, or a load or a new
+## game puts the world back, the block goes rather than staying frozen and half drawn in.
 func _exit_tree() -> void:
+	_let_go_all()
+
+func _let_go_all() -> void:
+	for tween in _beams:
+		tween.kill()
+	_beams.clear()
 	for block in _taking:
 		if is_instance_valid(block):
 			block.queue_free()

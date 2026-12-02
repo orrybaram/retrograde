@@ -106,6 +106,7 @@ var _arm_view: _Painter
 var _bay_busy := false
 ## Told once the block in the claw has gone into the container (take_scrap).
 var _scrap_done := Callable()
+var _sink: Tween
 ## Whether `f` is a scrap block the station would take now. Set by the intake, which knows
 ## (ScrapIntake); this class never names it.
 var takes_scrap := Callable()
@@ -200,7 +201,7 @@ func drop_world() -> Vector2:
 	return to_global(drop_point)
 
 ## Let go of within `fits`: the Cradle has it now, in GameState and the save, and the claw
-## takes it (or takes it where it is, if it had not got there yet).
+## takes it (or comes for it first, if it had not got there yet).
 func seat(f: Freight) -> void:
 	if f == null or is_full():
 		return
@@ -236,6 +237,8 @@ func refresh() -> void:
 		piece.queue_free()
 	piece = null
 	_scrap_done = Callable()
+	if _sink:
+		_sink.kill()
 	pad_drop = 0.0
 	_bay_busy = false
 	jaw = 0.0
@@ -375,6 +378,7 @@ func sink() -> void:
 		return
 	_bay_busy = true
 	var t := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_sink = t
 	t.tween_property(self, "pad_drop", sink_depth, sink_time)
 	t.tween_callback(func() -> void:
 		if piece == null or not is_instance_valid(piece):

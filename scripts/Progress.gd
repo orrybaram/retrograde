@@ -203,7 +203,7 @@ func record_block(trophy: bool, artifact := false) -> void:
 		flag(TROPHY_DELIVERED)
 
 
-## A ScrapBlock worth `value` went in at SR-7's cargo bay (EventBus.scrap_delivered): in the
+## A ScrapBlock worth `value` was let go of into SR-7's cargo bay (ScrapIntake.seat): in the
 ## prologue it counts toward today's tally, written through. After it, only the blocks are
 ## counted (blocks_banked).
 func record_delivery(value: int) -> void:

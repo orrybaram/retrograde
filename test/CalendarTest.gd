@@ -147,8 +147,7 @@ func test_nothing_moves_in_flight() -> void:
 	assert_vector(moon.global_position).is_equal(at[1])
 
 
-## SR-7's dock arm, out, overlaps the hull it slides from (its boom has a collision of
-## its own). A station the physics could move was pushed off by it all day once the orbit
+## SR-7's hanging wing (ArrayNudge) has a collision of its own against the hull. A station the physics could move was pushed off by it all day once the orbit
 ## stopped putting it back every frame: an orbiting body is frozen, so nothing shoves it.
 func test_a_station_with_its_dock_arm_out_holds_still_in_flight() -> void:
 	var sun := _sun()

@@ -219,7 +219,7 @@ title = "FUEL TANK"
 script = ExtResource("6_readout")
 key = "mount_solar_array"
 category = "{station}"
-reach = 160.0
+reach = 120.0
 heading = "MOUNT"
 title = "SOLAR ARRAY"
 

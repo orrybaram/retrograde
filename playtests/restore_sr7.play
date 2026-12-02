@@ -128,7 +128,7 @@ wait_until pt.state_name() == "CarryingState" 3
 assert pt.state_name() == "CarryingState" "and the magnet takes it"
 eval pt.stage_at_mount("solar_array", Vector2(-20, 5), -10.0)
 frames 3
-assert pt._action_message == "RELEASE" "RELEASE at the keel"
+assert pt._action_message == "RELEASE" "RELEASE at the module"
 hold action 1.0
 assert pt.mount("solar_array").seated "the array is seated"
 wait 0.7
@@ -181,6 +181,6 @@ assert get_tree().get_nodes_in_group("ground_fx").is_empty() "the scar in Rook's
 assert pt.section("fuel_tank") == null and pt.section("dorsal_arm") == null "no Section comes back as Freight"
 eval pt.redock()
 wait_until pt.visible_ui().has("CoreTerminal") 3
-assert pt.state_name() == "LandedState" "docks at the head of the boom"
+assert pt.state_name() == "LandedState" "docks on the pilot pad"
 assert not pt.arm().get_port().is_open() "nobody runs the port yet: the station's console answers (playtests/core_cold_start.play)"
 quit
