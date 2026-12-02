@@ -44,7 +44,12 @@ assert pt.crew("DALLA").target_scrap() != null and not pt.crew("DALLA").target_s
 eval pt.warp_to(pt.crew("DALLA").global_position + Vector2(-150, -60))
 eval pt.remember("hers", pt.crew("DALLA").target_scrap())
 # --- The lesson: she breaks hers in several hits, then waits (CrewLesson) ---
-wait_until pt.recall("hers").hits_left == 2 15
+assert get_tree().root.get_node("RobotRadio").has_seen("crew_dalla_rook") "she says her piece about Rook"
+assert not pt.crew("DALLA").lesson.is_running() "and the lesson waits for it"
+wait 3
+screenshot crew_02b_rook
+wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").lesson.is_running() 60
+wait_until pt.recall("hers").hits_left == 2 25
 screenshot crew_03_dalla_hitting
 wait_until pt.crew("DALLA").lesson.step == 1 15
 assert pt.crew("DALLA").towed_block() != null "it folds into a block"

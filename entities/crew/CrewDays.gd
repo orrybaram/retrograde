@@ -21,6 +21,14 @@ const BERTHS := {
 ## Dalla leading the pilot out: setting off (day 1, day 2) and holding for a pilot who has
 ## fallen behind. Her lessons over the scrap are CrewLines.LESSON.
 const DALLA_ON_ME := "On me, greenhorn. Stay close."
+## Day 1, coming up on Rook for the first time.
+const DALLA_ROOK: Array[String] = [
+	"There she is. Welcome to Rook, greenhorn. Beautiful, isn't she?",
+	"Desolate. Barren. Cold enough to crack a hull. Not one thing down there ever wanted us here.",
+	"Best view on the whole haul, though. All that junk in the ring, just hanging there catching light.",
+	"Eleven years I've been coming out. Still slow down for it. Don't tell the Foreman.",
+	"Alright. That's your sightseeing. Let's get to work.",
+]
 const DALLA_TROPHY_DAY := "On me, sprout. Today I show you how to find the good stuff."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
 
@@ -63,6 +71,9 @@ static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
 	r.escort_start_line = start_line
 	r.escort_lag_line = DALLA_KEEP_UP
 	r.snap_radius = 2000.0
+	if lesson == CrewLesson.CUT:
+		r.sight_lines = DALLA_ROOK
+		r.sight_key = &"crew_dalla_rook"
 	if lesson == CrewLesson.TROPHY:
 		r.hover_distance = 150.0
 	return r

@@ -64,6 +64,10 @@ const NEIGHBOUR_LABEL := "SCRAP"
 const TROPHY_LABEL := "TROPHY"
 ## The channel stays hers this long after a lesson's last words (s).
 const LESSON_TAIL := 10.0
+## The sight lines start this far short of the field (px), and hold the lesson no longer
+## than SIGHTS_MAX after arriving (s).
+const SIGHT_RANGE := 700.0
+const SIGHTS_MAX := 60.0
 ## How far off a piece she works once a lesson is over (CrewRoute.hover_distance).
 const CUT_HOVER := 46.0
 ## The pilot's piece is this far from hers (px), moved there unless the pilot is within
@@ -162,6 +166,10 @@ var _tow_from := Transform2D.IDENTITY
 var _clamped := 1.0
 ## Its last words of the lesson still want a quiet channel (s).
 var _lesson_tail := 0.0
+## Over the field with its sight lines (CrewRoute.sight_lines) still being said: the lesson
+## starts once the channel is quiet, or after this long (s). 0: nothing to wait for.
+var _sights_left := 0.0
+var _saying_sights := false
 var _let_go := false
 var _unloaded := false
 var _since_lag_line := INF
@@ -290,6 +298,7 @@ func advance(delta: float) -> void:
 			if _fly(delta, BERTH_SPEED, false):
 				_set_out()
 		Phase.OUTBOUND:
+			_say_sights()
 			if _fly(delta, _outbound_cruise(), true):
 				_arrive()
 		Phase.CUTTING:
@@ -451,7 +460,7 @@ static func lesson_running(tree: SceneTree) -> bool:
 func in_lesson() -> bool:
 	if route == null or route.lesson == &"":
 		return false
-	return escorting or _lesson_tail > 0.0 or (lesson != null and lesson.is_running())
+	return escorting or _lesson_tail > 0.0 or _sights_left > 0.0 or (lesson != null and lesson.is_running())
 
 
 func _start_lesson() -> void:
@@ -462,6 +471,27 @@ func _start_lesson() -> void:
 	lesson = CrewLesson.new(self, route.lesson)
 	_set_phase(Phase.TEACHING)
 	reached_field.emit()
+	if _saying_sights:
+		_sights_left = SIGHTS_MAX
+		return
+	_begin_lesson()
+
+
+## The first sight of the field, the pilot in tow: its lines, once a save.
+func _say_sights() -> void:
+	if _saying_sights or not escorting or lagging or route.sight_lines.is_empty():
+		return
+	if RobotRadio.has_seen(route.sight_key) or global_position.distance_to(_hover_point) > SIGHT_RANGE:
+		return
+	_saying_sights = true
+	RobotRadio.mark_seen(route.sight_key)
+	for text in route.sight_lines:
+		RobotRadio.crew(route.callsign, text)
+
+
+func _begin_lesson() -> void:
+	_saying_sights = false
+	_sights_left = 0.0
 	if route.lesson == CrewLesson.TROPHY:
 		_hide_trophy()
 	else:
@@ -482,6 +512,11 @@ func _hide_trophy() -> void:
 
 func _teaching(delta: float) -> void:
 	_hover(delta)
+	if _sights_left > 0.0:
+		_sights_left -= delta
+		if _sights_left <= 0.0 or not RobotRadio.crew_channel.is_active():
+			_begin_lesson()
+		return
 	if lesson == null or not lesson.is_running():
 		_head_home()
 		return
@@ -634,6 +669,7 @@ func _on_delivered(_value: int) -> void:
 		escorting = false
 		_escort_pending = false
 		_untrack()
+	_sights_left = 0.0
 	_finish_lesson("CUT_DONE")
 
 
@@ -823,6 +859,8 @@ func _set_phase(to: Phase) -> void:
 ## leaving turns round, one docked stays. `docked_home` fires as each gets in.
 func recall() -> void:
 	recalled = true
+	_sights_left = 0.0
+	_saying_sights = false
 	if lesson:
 		lesson.stop()
 	_escort_pending = false
@@ -847,6 +885,8 @@ func release() -> void:
 ## Fly to `world_point` (via the exit if docked) and be gone: `gone_away`, then freed.
 func send_away(world_point: Vector2) -> void:
 	recalled = false
+	_sights_left = 0.0
+	_saying_sights = false
 	if lesson:
 		lesson.stop()
 	_drop_tow()

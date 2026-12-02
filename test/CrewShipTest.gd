@@ -321,6 +321,36 @@ func test_the_trophy_lesson_waits_for_the_ping_and_then_the_cut() -> void:
 	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_true()
 
 
+func test_the_lesson_waits_for_the_sight_lines_and_they_play_once() -> void:
+	await _plain_pair()
+	var r := _route(Vector2(2000, 0), PackedVector2Array())
+	r.callsign = "TESTER"
+	r.escort = true
+	r.lesson = CrewLesson.CUT
+	r.snap_radius = 1000.0
+	r.sight_lines = ["Look at that.", "Cold."] as Array[String]
+	r.sight_key = &"test_sight"
+	var s := _ship(r)
+	var pilot := _Flyer.new()
+	pilot.docked = false
+	add_child(pilot)
+	auto_free(pilot)
+	s.pilot = pilot
+	RobotRadio.silence()
+	var tail := func() -> void:
+		pilot.global_position = s.global_position - Vector2(100, 0)
+	_run(s, func() -> bool: return s.phase == CrewShip.Phase.TEACHING, 90.0, tail)
+	assert_bool(RobotRadio.has_seen(&"test_sight")).is_true()
+	_run(s, func() -> bool: return false, 5.0)
+	assert_bool(s.lesson.is_running()).is_false()
+	assert_bool(s.in_lesson()).is_true()
+	while RobotRadio.crew_channel.is_active():
+		RobotRadio.crew_advance()
+	_run(s, func() -> bool: return false, 0.2)
+	assert_int(s.lesson.step).is_equal(CrewLesson.Step.BREAK)
+	RobotRadio.silence()
+
+
 func test_a_recall_ends_a_lesson() -> void:
 	await _plain_pair()
 	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
