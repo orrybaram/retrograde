@@ -67,12 +67,10 @@ const VOID_CHARTED := "void_charted"
 ## (a found Section), a cue says which key opens it (ChartCue). A single-key kind.
 const CHART_OPENED := "chart_opened"
 
-## The pilot topped the prologue's day-2 tally at roll call (RollCall): the Foreman's berth
-## gift is theirs. A single-key kind.
+## The pilot topped the prologue's day-2 tally at roll call (RollCall). A single-key kind.
 const TOPPED_TALLY := "topped_tally"
-## What the Foreman gifted the pilot's berth for topping the day-2 tally (BerthGift): one
-## key, the BerthDecoration kind ("lights", "pennant" or "fern"). Empty on a save that never
-## topped it, or from before the prologue. Read it with BerthDecoration.chosen.
+## What the pilot has bought for their berth (DockStore): keys are BerthDecoration kinds. The
+## name is from when the Foreman gave one away; saves keep it.
 const BERTH_GIFT := "berth_gift"
 ## The storm hit SR-7 (OddReturn.storm_hits): the pilot woke the robot at the derelict's
 ## console on DAY_3, UNIT-7 is awake from then on, and the crew channel is silent for good.

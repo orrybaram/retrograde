@@ -111,25 +111,25 @@ func run() -> bool:
 	return true
 
 
-## The berth's gift goes off as debris, drifting slowly out from the berth, with fine hull
-## flakes round it. Returns the debris piece, or null with nothing on the berth.
-func shed_gift() -> BerthDecoration:
+## Everything on the berth goes off as debris, drifting slowly out from it, with fine hull
+## flakes round it. Returns the pieces: none with nothing on the berth.
+func shed_gift() -> Array[BerthDecoration]:
 	var deco := get_tree().get_first_node_in_group(BerthDecoration.GROUP) as BerthDecoration
 	var station := get_tree().get_first_node_in_group("space_stations") as Node2D
 	if deco == null or station == null:
-		return null
+		return []
 	var out := deco.global_position - station.global_position
 	out = out.normalized() if out.length() > 0.0 else Vector2.UP
 	# The piece moves in the station's frame (it is the station's child)
 	var drift := station.global_transform.basis_xform_inv(out).normalized() * DEBRIS_SPEED
-	var piece := deco.spawn_debris(station, drift, DEBRIS_SPIN)
-	if piece:
+	var pieces := deco.spawn_debris(station, drift, DEBRIS_SPIN)
+	if not pieces.is_empty():
 		var flakes := WakeDrift.new()
 		flakes.name = "StormDrift"
 		flakes.add_to_group(BerthDecoration.DEBRIS_GROUP)  # a new game or a load clears it too
 		station.add_child(flakes)
-		flakes.global_position = piece.global_position
-	return piece
+		flakes.global_position = pieces[0].global_position
+	return pieces
 
 
 func _gs() -> GameState:

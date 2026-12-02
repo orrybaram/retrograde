@@ -2,7 +2,8 @@ extends Control
 class_name SpacePortDialogue
 
 ## Space Port hub menu: the dock's terminal, the same centered window as SR-7's cold-core
-## console (CoreTerminal), listing what the dock offers. There is no store. At SR-7, whose
+## console (CoreTerminal), listing what the dock offers. While the crew are
+## at SR-7 it offers STORE (StorePage, DockStore). At SR-7, whose
 ## Cradle is where Components wait, the hub offers SHIP (with a count of what is waiting,
 ## and none when nothing is), then REST, which ends the day (Rest), then DEPART: always
 ## the last row, set apart. SHIP grows the window into ShipPage, where Components are
@@ -17,7 +18,7 @@ var gs: GameState = null
 
 var _selected_index: int = 0
 var _menu_items: Array[Dictionary] = []
-## "hub" or "ship": which page is up.
+## "hub", "ship" or "store": which page is up.
 var _page := "hub"
 
 const TITLE := "/ S P A C E   P O R T /"
@@ -28,18 +29,23 @@ const DEPART_GAP := CoreTerminal.DEPART_GAP
 ## the hull's drawing and STATUS above its rows.
 const HUB_SIZE := CoreTerminal.WINDOW_SIZE
 const SHIP_SIZE := Vector2(560, 500)
+const STORE_SIZE := Vector2(720, 340)
+const STORE_RIGHT_WIDTH := 80.0
 const ROW_HEIGHT := CoreTerminal.ROW_HEIGHT
 const RIGHT_WIDTH := CoreTerminal.RIGHT_WIDTH
 
 signal dialogue_closed
 ## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
 signal rest_requested
+## Something was bought (LandedState saves).
+signal purchased
 
 # Node references (built in _ready)
 var _frame: TerminalWindow = null
 var _page_header: Label = null
 var _hub_items_container: VBoxContainer = null
 var _ship_page: ShipPage = null
+var _store_page: StorePage = null
 
 func _ready() -> void:
 	visible = false
@@ -74,6 +80,10 @@ func _build_ui() -> void:
 	_ship_page.visible = false
 	col.add_child(_ship_page)
 
+	_store_page = StorePage.new()
+	_store_page.visible = false
+	col.add_child(_store_page)
+
 	col.add_child(TerminalWindow.filler())
 
 func _input(event: InputEvent) -> void:
@@ -91,7 +101,7 @@ func _input(event: InputEvent) -> void:
 			_activate_selection()
 			get_viewport().set_input_as_handled()
 		&"menu_back":
-			if _page == "ship":
+			if _page != "hub":
 				_show_page("hub")
 			else:
 				close_dialogue()
@@ -114,6 +124,7 @@ func _move_selection(direction: int) -> void:
 		attempts += 1
 	if _menu_items[new_index]["enabled"]:
 		_selected_index = new_index
+		_store_page.say("", "")
 
 	_update_menu_display()
 
@@ -148,17 +159,20 @@ func _clear_container(container: VBoxContainer) -> void:
 		container.remove_child(child)
 		child.queue_free()
 
-## Put `page` up ("hub" or "ship"), with the cursor on its first row.
+## Put `page` up ("hub", "ship" or "store"), with the cursor on its first row.
 func _show_page(page: String) -> void:
 	_page = page
 	var ship_up := page == "ship"
-	_hub_items_container.visible = not ship_up
+	var store_up := page == "store"
+	_hub_items_container.visible = page == "hub"
 	_ship_page.visible = ship_up
+	_store_page.visible = store_up
+	_store_page.say("", "")
 	if not ship_up:
 		_ship_page.schematic.show_ship(null, PackedStringArray())  # stop the ghost blinking
-	_page_header.text = TerminalWindow.spaced("SHIP" if ship_up else "DOCKED")
-	_frame.resize(SHIP_SIZE if ship_up else HUB_SIZE)
-	_frame.set_hint(Controls.menu_hint("CONFIRM", "BACK" if ship_up else "LEAVE"))
+	_page_header.text = TerminalWindow.spaced("SHIP" if ship_up else ("STORE" if store_up else "DOCKED"))
+	_frame.resize(SHIP_SIZE if ship_up else (STORE_SIZE if store_up else HUB_SIZE))
+	_frame.set_hint(Controls.menu_hint("BUY" if store_up else "CONFIRM", "LEAVE" if page == "hub" else "BACK"))
 	_selected_index = 0
 	_update_hub_display()
 
@@ -169,6 +183,8 @@ func _update_hub_display() -> void:
 
 	if _page == "ship":
 		_ship_rows()
+	elif _page == "store":
+		_store_rows()
 	else:
 		_hub_rows()
 
@@ -180,6 +196,8 @@ func _update_hub_display() -> void:
 	_update_menu_display()
 
 func _rows() -> VBoxContainer:
+	if _page == "store":
+		return _store_page.rows
 	return _ship_page.rows if _page == "ship" else _hub_items_container
 
 func _hub_rows() -> void:
@@ -193,6 +211,13 @@ func _hub_rows() -> void:
 			"label": "SHIP",
 			"aside": str(waiting) if waiting > 0 else "",
 			"right": "%d WAITING" % waiting if waiting > 0 else "",
+		})
+	if cradle and DockStore.is_open(gs):
+		_menu_items.append({
+			"enabled": true,
+			"action": _show_page.bind("store"),
+			"label": "STORE",
+			"right": "%d CR" % gs.stores,
 		})
 	_menu_items.append({
 		"enabled": can_rest(),
@@ -234,6 +259,46 @@ func _ship_rows() -> void:
 		"separator_before": not _menu_items.is_empty(),
 	})
 
+## Every item, BACK. One that can't be bought now can still be looked at: it is drawn dim.
+func _store_rows() -> void:
+	for it in DockStore.ITEMS:
+		var id: String = it["id"]
+		var owned := DockStore.owns(gs, id)
+		_menu_items.append({
+			"enabled": true,
+			"action": _buy.bind(id),
+			"label": it["label"],
+			"right": "OWNED" if owned else "%d CR" % it["cost"],
+			"store": id,
+			"dim": DockStore.refusal(gs, _drive(), id) != "",
+		})
+	_menu_items.append({
+		"enabled": true,
+		"action": _show_page.bind("hub"),
+		"label": "BACK",
+		"separator_before": true,
+	})
+
+func _drive() -> Drive:
+	var on := ship if is_instance_valid(ship) else get_tree().get_first_node_in_group("ship") as Ship
+	return on.drive if is_instance_valid(on) else null
+
+## Buy `id`: its crew member has something to say the first time.
+func _buy(id: String) -> void:
+	var why := DockStore.buy(gs, _drive(), id)
+	if why != "":
+		_store_page.say("", why)
+		return
+	var it := DockStore.item(id)
+	var key := "store_" + id
+	if RobotRadio.has_seen(key):
+		_store_page.say("", "Bought.")
+	else:
+		RobotRadio.mark_seen(key)
+		_store_page.say(it["who"], it["says"])
+	purchased.emit()
+	_update_hub_display()
+
 func _fitted() -> PackedStringArray:
 	return gs.fitted() if gs else PackedStringArray()
 
@@ -268,6 +333,9 @@ func _stow(id: String) -> void:
 ## SHIP's drawing and STATUS for the row under the cursor: what the hull wears now, and
 ## what it would wear if the row were taken.
 func _preview_selection() -> void:
+	if _page == "store":
+		_store_page.show_item(_menu_items[_selected_index].get("store", ""), gs.stores)
+		return
 	if _page != "ship":
 		return
 	var now := _fitted()
@@ -298,5 +366,6 @@ func _update_menu_display() -> void:
 			container.add_child(TerminalWindow.gap(DEPART_GAP))
 		container.add_child(TerminalWindow.menu_row(
 			item["label"], item.get("right", ""), i == _selected_index and item["enabled"],
-			ROW_HEIGHT, RIGHT_WIDTH))
+			ROW_HEIGHT, STORE_RIGHT_WIDTH if _page == "store" else RIGHT_WIDTH,
+			item["enabled"] and not item.get("dim", false)))
 	_preview_selection()

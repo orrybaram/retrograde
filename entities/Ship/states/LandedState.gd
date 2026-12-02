@@ -130,6 +130,8 @@ func exit() -> void:
 			_dialogue.dialogue_closed.disconnect(_on_dialogue_closed)
 		if _dialogue.rest_requested.is_connected(_on_rest_requested):
 			_dialogue.rest_requested.disconnect(_on_rest_requested)
+		if _dialogue.has_signal("purchased") and _dialogue.purchased.is_connected(_autosave):
+			_dialogue.purchased.disconnect(_autosave)
 		_dialogue.close_dialogue()
 	_dialogue = null
 	locked_dockable = null
@@ -308,6 +310,8 @@ func _open_spaceport_dialogue() -> void:
 			_dialogue.dialogue_closed.connect(_on_dialogue_closed)
 		if _dialogue.has_signal("rest_requested") and not _dialogue.rest_requested.is_connected(_on_rest_requested):
 			_dialogue.rest_requested.connect(_on_rest_requested)
+		if _dialogue.has_signal("purchased") and not _dialogue.purchased.is_connected(_autosave):
+			_dialogue.purchased.connect(_autosave)
 		_dialogue.open_dialogue(spaceport)
 
 func _toggle_dialogue() -> void:
@@ -326,6 +330,8 @@ func _toggle_dialogue() -> void:
 			_dialogue.dialogue_closed.connect(_on_dialogue_closed)
 		if _dialogue.has_signal("rest_requested") and not _dialogue.rest_requested.is_connected(_on_rest_requested):
 			_dialogue.rest_requested.connect(_on_rest_requested)
+		if _dialogue.has_signal("purchased") and not _dialogue.purchased.is_connected(_autosave):
+			_dialogue.purchased.connect(_autosave)
 		if _dialogue.visible:
 			_dialogue.close_dialogue()
 		else:
@@ -363,6 +369,9 @@ func _service(delta: float) -> void:
 ## Start spending Stores on the tank. With no Stores, or a full tank, nothing happens.
 func _start_service(gs: GameState) -> void:
 	if not is_ship_valid() or gs == null or gs.stores <= 0:
+		return
+	# While the store is open the pilot chooses what to spend on: it sells fuel
+	if DockStore.is_open(gs):
 		return
 	_gs = gs
 	_owed = 0.0

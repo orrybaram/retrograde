@@ -80,6 +80,14 @@ func _core() -> CoreHousing:
 	return get_tree().get_first_node_in_group("core_housing") as CoreHousing
 
 
+func test_the_storm_sheds_everything_on_the_berth() -> void:
+	_gs.progress.mark(Progress.BERTH_GIFT, BerthDecoration.SIGN)
+	_wake()
+	_host.left.emit()
+	assert_int(_debris().size()).is_equal(2)
+	assert_bool(_deco().is_showing()).is_false()
+
+
 # --- Leaving the derelict --------------------------------------------------------------
 
 func test_the_station_is_whole_until_the_pilot_leaves() -> void:

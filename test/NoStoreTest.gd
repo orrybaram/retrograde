@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
-## There is no store, no upgrade and no planetary scan.
-## SR-7's dock offers nothing to buy, the ship's limits are fixed, and an old save's
+## There is no upgrade and no planetary scan, and no store but the prologue's (DockStore).
+## A port nobody runs offers nothing to buy, the ship's limits are fixed, and an old save's
 ## bought upgrades and planetary scans are left behind when it loads.
 
 const SAVE_FILE := "user://no_store_test_save.cfg"
