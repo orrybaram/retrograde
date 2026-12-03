@@ -314,6 +314,8 @@ func slot_wrist() -> Vector2:
 
 ## The load's centre-to-free-end length: the far end of its outline along x.
 static func half_length(f: Freight) -> float:
+	if f and is_instance_valid(f) and f.grip_length > 0.0:
+		return f.grip_length
 	var m := 0.0
 	if f and is_instance_valid(f):
 		for p in f.outline:

@@ -68,6 +68,8 @@ var _readout: Readout = null
 var hits_left: int = NORMAL_HITS
 ## Stores the cuts so far have earned: the value of the block the last cut fells.
 var block_value := 0
+## The grade of each cut so far (HarvestTiming.Grade): how its block looks.
+var cut_grades: Array[int] = []
 ## Which of _shape_scenes() this piece was built from; its block takes the matching outline.
 var shape_index := 0
 ## Found by a Sweep ring this spawn. Until then it looks and acts like debris.
@@ -436,6 +438,7 @@ func on_spawn() -> void:
 	timing = null
 	hits_left = NORMAL_HITS
 	block_value = 0
+	cut_grades.clear()
 	if _hides_until_pinged():
 		_go_dark()
 
@@ -483,6 +486,7 @@ func on_despawn() -> void:
 	timing = null
 	hits_left = NORMAL_HITS
 	block_value = 0
+	cut_grades.clear()
 	health_component.max_hp = base_hp
 	health_component.reset()
 
@@ -519,7 +523,8 @@ func cut_value(drops: Array[String]) -> int:
 ## about to go back to the pool) for a moment, so it doesn't spring off what it overlaps.
 func fell(world: Node, ship: Ship = null) -> ScrapBlock:
 	var block := ScrapBlock.spawn_block(world, block_value, is_trophy, shape_index,
-		global_position, global_rotation, get_orbital_velocity())
+		global_position, global_rotation, get_orbital_velocity(), cut_grades)
+	block.glow_fresh()
 	if ship and is_instance_valid(ship):
 		block.part_from(ship, 1.0)
 	if body:
