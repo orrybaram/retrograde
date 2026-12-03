@@ -51,6 +51,16 @@ const LESSON := {
 	"TROPHY_DONE": "That's how you spot them. Now bring it home like I showed you.",
 }
 
+## Dalla talking the pilot through the flight controls once they are off the berth
+## (FlightCheck.STEPS), and when they are through.
+const FLIGHT_CHECK := {
+	"THRUST": "Hold up, greenhorn. Let's check your controls first. Give me some thrust, {key:thrust}.",
+	"REVERSE": "Good. Now back her up, {key:reverse_thrust}. That's your brakes, too.",
+	"TURN": "Now swing the nose both ways. {key:turn_left}, then {key:turn_right}.",
+	"STRAFE": "Last one. Slide sideways, {key:strafe_left} and {key:strafe_right}. Both sides.",
+	"PASS": "She flies. Dash is coming up now.",
+}
+
 ## When each prologue day starts (CrewChatter), once the pilot is up.
 const MORNING := {
 	Progress.Stage.DAY_1: [

@@ -1,0 +1,95 @@
+extends RefCounted
+class_name FlightCheck
+
+## The prologue's flight check, talked through by Dalla on the crew channel: one control at
+## a time, she asks for it and waits until the pilot has done it. Each step counts only what
+## is pressed once her line has been heard (typed out), so nobody passes a step they haven't
+## been asked for yet. A step that drags on is said again (REMIND_AFTER). It is the model
+## only: BootLog feeds it the controls in use and ends the diagnostic when it is done.
+
+const WHO := "DALLA"
+## Each step: the CrewLines.FLIGHT_CHECK line, and the marks (BootChecklist) it wants, all of them.
+const STEPS := [
+	{"line": "THRUST", "marks": [BootChecklist.THRUST]},
+	{"line": "REVERSE", "marks": [BootChecklist.REVERSE]},
+	{"line": "TURN", "marks": [BootChecklist.TURN_LEFT, BootChecklist.TURN_RIGHT]},
+	{"line": "STRAFE", "marks": [BootChecklist.STRAFE_LEFT, BootChecklist.STRAFE_RIGHT]},
+]
+## Seconds of quiet before a step is said again.
+const REMIND_AFTER := 12.0
+
+## The step being asked for; STEPS.size() once all are done.
+var step := 0
+var _used := {}
+var _heard := false
+var _quiet := 0.0
+
+
+## From `from_step`: a lost ship picks up where it left off.
+func _init(from_step := 0) -> void:
+	step = from_step
+
+
+func start() -> void:
+	_ask()
+
+
+func is_done() -> bool:
+	return step >= STEPS.size()
+
+
+## Whether she has finished asking for this step, so the pilot's controls count.
+func is_heard() -> bool:
+	return _heard
+
+
+## The pilot is using `mark`'s control now.
+func use(mark: StringName) -> void:
+	if _heard:
+		_used[mark] = true
+
+
+## `typing`: the chatter log is still typing the line on air.
+func tick(delta: float, typing: bool) -> void:
+	if is_done():
+		return
+	var channel := RobotRadio.crew_channel
+	if not channel.is_active():
+		_heard = true
+		_quiet += delta
+	else:
+		_quiet = 0.0
+		if not typing and channel.current_line().text == _line():
+			_heard = true
+	if _passed():
+		_next()
+	elif _quiet >= REMIND_AFTER:
+		_quiet = 0.0
+		RobotRadio.crew(WHO, _line())
+
+
+func _passed() -> bool:
+	for mark in STEPS[step]["marks"]:
+		if not _used.has(mark):
+			return false
+	return true
+
+
+func _next() -> void:
+	step += 1
+	RobotRadio.crew_cut(WHO)  # the step is done: she stops asking for it
+	if is_done():
+		RobotRadio.crew(WHO, CrewLines.FLIGHT_CHECK["PASS"])
+	else:
+		_ask()
+
+
+func _ask() -> void:
+	_used.clear()
+	_heard = false
+	_quiet = 0.0
+	RobotRadio.crew(WHO, _line())
+
+
+func _line() -> String:
+	return CrewLines.FLIGHT_CHECK[STEPS[step]["line"]]
