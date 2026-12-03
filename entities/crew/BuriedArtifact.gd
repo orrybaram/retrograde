@@ -22,8 +22,8 @@ static func find(tree: SceneTree) -> ScrapBlock:
 	return null
 
 
-## The artifact, buried in `planet` on the side facing `toward` if there is none yet.
-static func ensure(tree: SceneTree, world: Node, planet: Planet, toward: Vector2) -> ScrapBlock:
+## The artifact, buried in `planet` on the far side from `home` if there is none yet.
+static func ensure(tree: SceneTree, world: Node, planet: Planet, home: Vector2) -> ScrapBlock:
 	var piece := find(tree)
 	if piece == null:
 		if planet == null or world == null:
@@ -31,16 +31,16 @@ static func ensure(tree: SceneTree, world: Node, planet: Planet, toward: Vector2
 		piece = ScrapBlock.make_artifact()
 		piece.buried = true
 		world.add_child(piece)
-	settle(piece, planet, toward)
+	settle(piece, planet, home)
 	return piece
 
 
-## A piece still buried sits in the ground facing `toward` (SR-7 has moved on since: a day, a
+## A piece still buried sits in the ground on the far side from `home` (SR-7 has moved on since: a day, a
 ## load). One out of the ground is left where it is.
-static func settle(piece: ScrapBlock, planet: Planet, toward: Vector2) -> void:
+static func settle(piece: ScrapBlock, planet: Planet, home: Vector2) -> void:
 	if piece == null or planet == null or not piece.is_buried():
 		return
-	var dir := planet.global_transform.basis_xform_inv(toward - planet.global_position).normalized()
+	var dir := planet.global_transform.basis_xform_inv(planet.global_position - home).normalized()
 	var half := Freight.bounds(piece.outline).size.x * 0.5
 	var offset := dir * (Mount.ground_radius(planet) + half - EXPOSED)
 	piece.lodge_in(planet, offset)

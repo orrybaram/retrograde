@@ -14,7 +14,7 @@ class_name CrewLines
 ##
 ## Day 1's morning sends the pilot after Dalla; her escort lines (CrewDays: "On me,
 ## greenhorn.") take it from there once the pilot undocks, so the morning only gets them ready.
-## Day 3's morning sends the pilot to Sweep's unknown signal (the big derelict past Rook,
+## Day 3 sends the pilot (SIGNAL) to Sweep's unknown signal (the big derelict past Rook,
 ## OddReturn): the shower builds over the channel on the way out (SHOWER_BUILDUP), turns
 ## deadly while the pilot is inside (STORM), and the channel dies when the robot wakes.
 
@@ -33,10 +33,10 @@ const LESSON := {
 	"CLAMP": "There's your block. Now watch. Nose to the lug, and clamp.",
 	"CLAMP_WAIT": "Now you. Nose to the lug, hold {key:action} till she bites.",
 	"TOW": "That's a tow. Follow me home, sprout. Easy on the turns.",
-	"DROP": "Cargo bay. Bring it up by the arm and let go. Bex does the rest.",
-	"DROP_WAIT": "Mine's in. Now yours. Up by the arm, hold {key:action} to let go.",
-	"PING_WAIT": "There's a trophy round here, hiding dark. Come in close and tap {key:action} to ping.",
-	"TROPHY_WAIT": "See it pulse? That's a trophy. Five hits, big block. All yours, greenhorn.",
+	"DROP": "Cargo bay. Bring it in over the hatch and let go. The beam does the rest.",
+	"DROP_WAIT": "Mine's in. Now yours. Over the hatch, hold {key:action} to let go.",
+	"PING_WAIT": "There's prime scrap round here, hiding dark. Come in close and tap {key:action} to ping.",
+	"TROPHY_WAIT": "See it pulse? That's prime. Five hits, big block. All yours, greenhorn.",
 	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
 	"CUT_DONE": "And that's the whole job, greenhorn. Break it, clamp it, bring it home.",
 	"FIND": "See that thing sticking out of the ground? That's no scrap. That's old. Older than any of us.",
@@ -44,10 +44,10 @@ const LESSON := {
 	"STRAIN_WAIT": "You're on. Now back out of there. Hold {key:reverse_thrust}.",
 	"BOOST_WAIT": "Feel that? She's dug in. Thrust won't do it. Keep hold of {key:reverse_thrust} and add {key:boost}. That's your boost.",
 	"ARTIFACT_TOW": "Ha! There she comes! Let her settle on your nose, then follow me in. Cargo bay.",
-	"ARTIFACT_DROP": "Up by the arm, like any block. Hold {key:action} to let go.",
+	"ARTIFACT_DROP": "Too big for the beam. Up by the arm, hold {key:action} to let go. Bex has it.",
 	"DRY": "Tank's dry, sprout. Boost drinks fuel. Dock at the station, they'll fill you up. I'll wait here.",
 	"ARTIFACT_DONE": "Boost burns fuel, so save it for when you need it. And don't ask me what that thing is. Nobody knows.",
-	"TROPHY_HOME": "Good haul, greenhorn. Got one more thing to show you, down on Rook.",
+	"TROPHY_HOME": "Good haul, greenhorn. Got one more thing to show you, round the back of Rook.",
 	"TROPHY_DONE": "That's how you spot them. Now bring it home like I showed you.",
 }
 
@@ -63,14 +63,12 @@ const MORNING := {
 		["FOREMAN", "Morning. Tally's back to zero."],
 		["OLLO", "Loser cooks tonight."],
 		["DALLA", "Ollo cooks every night."],
-		["FOREMAN", "Rookie, out with Dalla again. She'll show you how to find a trophy."],
-		["BEX", "Bring one in and you might even beat her, fresh paint."],
+		["FOREMAN", "Rookie, out with Dalla again. She'll show you how to find prime scrap."],
+		["BEX", "Bring a piece in and you might even beat her, fresh paint."],
 	],
 	Progress.Stage.DAY_3: [
 		["FOREMAN", "Morning. Shower's coming through late. We'll all be in long before it."],
-		["FOREMAN", "Kid, Sweep's got an unknown signal past Rook. Go have a look, back before the shower."],
-		["DALLA", "Top of the board gets the curiosity run. Course they do."],
-		["BEX", "Probably nothing. Famous last words."],
+		["FOREMAN", "Kid, you know the job now. Head out to Rook and get cutting."],
 		["OLLO", "Cut close to home today, the rest of you."],
 	],
 }
@@ -79,12 +77,21 @@ const MORNING := {
 ## before its job was done): what is still to do.
 const MORNING_AGAIN := {
 	Progress.Stage.DAY_1: [["FOREMAN", "Fresh start, rookie. Still owe the bay your first block. Dalla'll take you out."]],
-	Progress.Stage.DAY_2: [["FOREMAN", "Still no trophy from you, rookie. Stick with Dalla till you land one."]],
-	Progress.Stage.DAY_3: [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Go have a look."]],
+	Progress.Stage.DAY_2: [["FOREMAN", "Still no prime from you, rookie. Stick with Dalla till you land a piece."]],
+	Progress.Stage.DAY_3: [["FOREMAN", "Morning, kid. Head out to Rook and get cutting."]],
 }
 
+## Day 3, once the pilot has set out toward Rook: the unknown signal comes up (OddReturn).
+const SIGNAL := [
+	["FOREMAN", "Kid, hold on. Sweep's got an unknown signal past Rook. Go have a look, back before the shower."],
+	["DALLA", "Top of the board gets the curiosity run. Course they do."],
+	["BEX", "Probably nothing. Famous last words."],
+]
+## DAY_3's again, once the signal has come up.
+const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Go have a look."]]
+
 ## DAY_2's again, once the trophy is in but not the artifact.
-const MORNING_ARTIFACT := [["FOREMAN", "Trophy's in, rookie. Dalla's still got that thing in the ground to show you."]]
+const MORNING_ARTIFACT := [["FOREMAN", "Prime's in, rookie. Dalla's still got that thing in the ground to show you."]]
 
 ## Watching the battery (the cell): what the pilot is told once, after their first delivery,
 ## and as it runs LOW and onto RESERVE. Dalla says those two while a lesson is hers.
@@ -265,10 +272,10 @@ const VERDICT := {
 		["DALLA", "Again."],
 	],
 	"day2_artifact": [
-		["FOREMAN", "Trophy's in. Still that thing in the ground on Rook, though. Dalla keeps the board tonight."],
+		["FOREMAN", "Prime's in. Still that thing in the ground on Rook, though. Dalla keeps the board tonight."],
 	],
 	"day2_short": [
-		["FOREMAN", "Blocks, but no trophy. Dalla takes it. Get one tomorrow, rookie."],
+		["FOREMAN", "Blocks, but no prime. Dalla takes it. Get some tomorrow, rookie."],
 	],
 }
 

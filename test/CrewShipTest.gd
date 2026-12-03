@@ -346,7 +346,7 @@ func test_the_trophy_lesson_waits_for_the_ping_and_then_the_cut() -> void:
 	piece.on_sonar_touched()  # the pilot's ping reaches it
 	_run(s, func() -> bool: return false, 0.5)
 	assert_int(s.lesson.step).is_equal(CrewLesson.Step.TROPHY_WAIT)
-	assert_str(NavSystem.get_target().get_label()).is_equal("TROPHY")
+	assert_str(NavSystem.get_target().get_label()).is_equal("PRIME")
 	_hit(piece)
 	_run(s, func() -> bool: return false, 0.5)
 	assert_bool(s.lesson.is_running()).is_false()

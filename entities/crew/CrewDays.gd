@@ -18,6 +18,9 @@ const BERTHS := {
 	"DALLA": [Vector2(250.0, -101.0), -PI / 2.0],
 	"OLLO": [Vector2(360.0, -101.0), -PI / 2.0],
 }
+## Round to the far side of Rook (6000 off, about 1200 across its middle), over the top.
+const ROUND_ROOK: Array[Vector2] = [Vector2(950.0, -330.0), Vector2(4440.0, -1560.0), Vector2(6000.0, -2200.0),
+	Vector2(7560.0, -1560.0)]
 ## Clear of the bridge, its mast and antennas.
 const OVER_THE_BOW := Vector2(950.0, -330.0)
 
@@ -33,7 +36,7 @@ const DALLA_ROOK: Array[String] = [
 	"Alright. That's your sightseeing. Let's get to work.",
 ]
 const DALLA_TROPHY_DAY := "On me, sprout. Today I show you how to find the good stuff."
-const DALLA_ARTIFACT := "On me. This one's buried in Rook, so mind the ground."
+const DALLA_ARTIFACT := "On me. This one's buried round the back of Rook, so mind the ground."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
 
 
@@ -83,6 +86,8 @@ static func _dalla_day_2() -> CrewRoute:
 	var r := _dalla_escort(CrewLesson.TROPHY, DALLA_TROPHY_DAY)
 	r.next = _dalla_escort(CrewLesson.ARTIFACT, DALLA_ARTIFACT)
 	r.next.hover_distance = 190.0
+	r.next.via = PackedVector2Array(ROUND_ROOK)
+	r.next.speed = 260.0  # a long way round, on a short cell
 	return r
 
 

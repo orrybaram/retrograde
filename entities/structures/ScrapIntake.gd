@@ -6,8 +6,10 @@ class_name ScrapIntake
 ## before its core starts nobody is there to take delivery) a ScrapBlock goes in one of two
 ## ways, let go of there or loose and pushed or drifting in (_physics_process):
 ##
-## - At the arm's drop point, the arm seated and free: the claw takes it and sets it in the
-##   container. This is where the tracker and the crew head (intake_point).
+## - A big one (ScrapBlock.is_big: the artifact) at the arm's drop point, the arm seated and
+##   free: the claw takes it and sets it in the
+##   container. The tracker heads there for one
+##   (intake_point).
 ## - Within INTAKE_RANGE of the catch point just above the hatch: the tractor beam draws it
 ##   down over INTAKE_TIME. Always there, so a station with no arm still takes scrap.
 ##
@@ -71,7 +73,7 @@ func _ready() -> void:
 	z_index = 2  # over the claw's pad and the containers
 	_claw = get_node_or_null(claw) as DorsalClaw
 	if _claw:
-		_claw.takes_scrap = func(f: Freight) -> bool: return f is ScrapBlock and is_open()
+		_claw.takes_scrap = func(f: Freight) -> bool: return f is ScrapBlock and (f as ScrapBlock).is_big() and is_open()
 	EventBus.planets_restored.connect(_let_go_all)
 	_drop = Node2D.new()
 	_drop.name = "Catch"
@@ -97,7 +99,7 @@ func fits(f: Freight) -> bool:
 
 ## Whether the arm would take `f` where it is.
 func _arm_reaches(f: Freight) -> bool:
-	return _claw != null and _claw.in_reach(f)
+	return _claw != null and f is ScrapBlock and (f as ScrapBlock).is_big() and _claw.in_reach(f)
 
 ## Whether the arm takes blocks now, busy or not: it is seated and SR-7's core runs.
 func has_arm() -> bool:
@@ -107,10 +109,10 @@ func has_arm() -> bool:
 func is_arm_busy() -> bool:
 	return has_arm() and _claw.is_full()
 
-## Where a block is brought, world space: the arm's drop point, or with no arm the beam's
-## catch point.
-func intake_point() -> Vector2:
-	return _claw.drop_world() if has_arm() else catch_point()
+## Where `block` is brought, world space: the beam's catch point, or the arm's drop point for
+## one too big for the beam (ScrapBlock.is_big).
+func intake_point(block: ScrapBlock = null) -> Vector2:
+	return _claw.drop_world() if has_arm() and block != null and block.is_big() else catch_point()
 
 ## Where the beam catches a block, world space: above the hatch (CATCH_OFFSET).
 func catch_point() -> Vector2:
@@ -145,7 +147,7 @@ func _physics_process(_dt: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_drop.global_position = intake_point()
+	_drop.global_position = intake_point(_carried())
 	var want := 1.0 if wants_open() else 0.0
 	var was := hatch
 	hatch = move_toward(hatch, want, delta / HATCH_TIME)
@@ -162,7 +164,7 @@ func wants_open() -> bool:
 	if _claw and _claw.piece and is_instance_valid(_claw.piece):
 		return true
 	var over := catch_point()
-	var drop := intake_point()
+	var drop := intake_point(_carried())
 	for group in [&"freight", CREW_TOW]:
 		for node in get_tree().get_nodes_in_group(group):
 			if not node is ScrapBlock:
@@ -253,15 +255,22 @@ func _let_go_all() -> void:
 			block.queue_free()
 	_taking.clear()
 
+## The block on the pilot's nose, or null.
+func _carried() -> ScrapBlock:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if ship == null or not is_instance_valid(ship.freight):
+		return null
+	return ship.freight as ScrapBlock
+
 ## Blocks still on their way in.
 func is_taking() -> bool:
 	return not _taking.is_empty()
 
 ## Where a clamped ScrapBlock is headed (ScrapBlock.destination): the tracker points here.
-func tracking_target() -> NodeTrackingTarget:
+func tracking_target(block: ScrapBlock = null) -> NodeTrackingTarget:
 	if _tracking == null:
 		_tracking = NodeTrackingTarget.new(_drop, TRACK_LABEL, TRACK_ARRIVAL)
-	_drop.global_position = intake_point()
+	_drop.global_position = intake_point(block)
 	return _tracking
 
 # --- Drawing -------------------------------------------------------------------------------

@@ -57,11 +57,12 @@ func _on_delivered(value: int) -> void:
 
 ## The ship carrying a block worth `value`, placed so the block's centre is `off` px from
 ## the bay's catch point (world frame).
-func _carry_block_at(value: int, off: Vector2) -> ScrapBlock:
-	var block := ScrapBlock.make(value, false)
+func _carry_block_at(value: int, off: Vector2, big := false) -> ScrapBlock:
+	var block := ScrapBlock.make_artifact() if big else ScrapBlock.make(value, false)
+	block.value = value
 	_world.add_child(block)
 	assert_bool(_ship.carry(block, true)).is_true()
-	var target := _intake.intake_point() + off
+	var target := _intake.intake_point(block) + off
 	_ship.global_position += target - block.global_position
 	return block
 
@@ -236,12 +237,23 @@ func test_a_trophy_on_day_two_is_that_days_job_done() -> void:
 	assert_bool(_gs.progress.outcome_met()).is_true()
 
 
-func test_the_arm_takes_a_block_at_its_drop_point_and_pays_once() -> void:
+func test_the_arm_leaves_a_small_block_to_the_beam() -> void:
+	var claw := _station.get_node("DorsalClaw") as DorsalClaw
+	var block := _carry_block_at(25, Vector2.ZERO)
+	assert_vector(_intake.intake_point(block)).is_equal_approx(_intake.catch_point(), Vector2.ONE)
+	assert_object(claw.reachable_load()).is_null()
+	_release()
+	assert_object(claw.piece).is_null()
+	assert_bool(_intake.is_taking()).is_true()
+	assert_bool(ScrapBlock.make(5, true).is_big()).is_false()
+
+
+func test_the_arm_takes_a_big_block_at_its_drop_point_and_pays_once() -> void:
 	var claw := _station.get_node("DorsalClaw") as DorsalClaw
 	for t in ["reach_time", "swing_time", "set_time", "open_time", "stow_time", "sink_time", "reset_time"]:
 		claw.set(t, 0.05)
 	_gs.stores = 0
-	var block := _carry_block_at(25, Vector2.ZERO)
+	var block := _carry_block_at(25, Vector2.ZERO, true)
 	_release()
 	assert_int(_gs.stores).is_equal(25)
 	assert_object(claw.piece).override_failure_message("in the claw").is_same(block)
@@ -266,7 +278,7 @@ func test_with_no_arm_the_beam_takes_it_over_the_hatch() -> void:
 
 
 func test_a_load_while_the_arm_holds_a_block_leaves_nothing_stuck() -> void:
-	_carry_block_at(25, Vector2.ZERO)
+	_carry_block_at(25, Vector2.ZERO, true)
 	_release()
 	assert_bool(_intake.is_taking()).is_true()
 	EventBus.planets_restored.emit()

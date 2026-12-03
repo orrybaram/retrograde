@@ -186,6 +186,10 @@ func play_morning() -> void:
 		for line in CrewLines.MORNING_ARTIFACT:
 			RobotRadio.crew(line[0], line[1])
 		return
+	if _again and stage == Progress.Stage.DAY_3 and _gs().progress.flagged(Progress.SIGNAL_FOUND):
+		for line in CrewLines.MORNING_SIGNAL:
+			RobotRadio.crew(line[0], line[1])
+		return
 	var lines: Dictionary = CrewLines.MORNING_AGAIN if _again else CrewLines.MORNING
 	for line in lines.get(stage, []):
 		RobotRadio.crew(line[0], line[1])

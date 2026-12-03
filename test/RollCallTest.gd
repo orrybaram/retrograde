@@ -295,7 +295,7 @@ func test_a_rest_with_the_job_undone_stays_put_and_reads_no_forecast() -> void:
 	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_2)
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
-	assert_str(_heard[-1][1]).contains("no trophy")
+	assert_str(_heard[-1][1]).contains("no prime")
 
 
 func test_after_the_storm_a_day_leaves_the_stage_alone() -> void:
@@ -369,9 +369,9 @@ func test_each_prologue_day_has_a_morning_and_delivery_lines_from_the_crew() -> 
 		for line in CrewLines.MORNING[stage] + CrewLines.DELIVERY[stage] + [CrewLines.FIRST_DELIVERY[stage]]:
 			assert_bool(line[0] in crew).override_failure_message(str(line)).is_true()
 	assert_bool(CrewLines.MORNING.has(Progress.Stage.POST_STORM)).is_false()
-	# Day 1 sends the pilot after Dalla; day 3 hints at Sweep's unknown signal
+	# Day 1 sends the pilot after Dalla; day 3 to Rook, where the signal comes up (SIGNAL)
 	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_1].map(func(l): return l[1]))).contains("Dalla")
-	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_3].map(func(l): return l[1]))).contains("Sweep")
+	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_3].map(func(l): return l[1]))).contains("Rook")
 
 
 func test_the_first_delivery_of_a_day_gets_a_reaction_and_the_next_waits_its_turn() -> void:

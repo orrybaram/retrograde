@@ -11,7 +11,7 @@ class_name ScrapBlock
 ## (Freight.from_row turns such a row back into a block).
 
 const LABEL := "SCRAP BLOCK"
-const TROPHY_LABEL := "TROPHY BLOCK"
+const TROPHY_LABEL := "PRIME BLOCK"
 ## A third of the ship (3.0) at most for plain scrap: it tows easily. A trophy drags more.
 const MASS := 1.0
 const TROPHY_MASS := 1.6
@@ -29,6 +29,8 @@ const OUTLINES := [
 		Vector2(18, 4), Vector2(8, 12), Vector2(-8, 10), Vector2(-16, 7)],
 ]
 const LUG := Vector2(-16, 0)
+## A load at least this long (px) is big: SR-7's arm takes it, not the beam (ScrapIntake).
+const BIG_LENGTH := 80.0
 const ARTIFACT_LABEL := "ARTIFACT"
 const ARTIFACT_VALUE := 40
 const ARTIFACT_OUTLINE := [Vector2(-48, -7), Vector2(-20, -10), Vector2(18, -16), Vector2(40, -11),
@@ -89,12 +91,16 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 	return make(int(row.get("scrap_value", 0)), bool(row.get("scrap_trophy", false)),
 		int(row.get("scrap_shape", 0)))
 
+## Whether this is too big for the cargo bay's beam: work for the arm.
+func is_big() -> bool:
+	return Freight.bounds(outline).size.x >= BIG_LENGTH
+
 ## Where a clamped block is headed: SR-7's scrap intake (ScrapIntake), by group so this
 ## class never names it (the intake names this one).
 func destination() -> TrackingTarget:
 	var intake := get_tree().get_first_node_in_group("scrap_intakes") if is_inside_tree() else null
 	if intake:
-		return intake.call("tracking_target")
+		return intake.call("tracking_target", self)
 	return super.destination()
 
 func to_row() -> Dictionary:

@@ -60,6 +60,8 @@ func _ready() -> void:
 	EventBus.section_seated.connect(_log_seated)
 	EventBus.day_started.connect(_on_day_started)
 	cell.level_changed.connect(_on_cell_level)
+	RobotRadio.crew_line_started.connect(_log_crew_line)
+	RobotRadio.line_started.connect(_log_robot_line)
 
 func _process(delta: float) -> void:
 	mission_time += delta
@@ -77,6 +79,17 @@ func _on_day_started(_day: int) -> void:
 ## (Progress.record_delivery), read out at roll call (RollCall).
 func progress_delivery(value: int) -> void:
 	progress.record_delivery(value)
+
+## Everything said over the radio goes in the ship's log, with no cue on the HUD: crew lines as
+## they came through (garbled on a weak channel), and UNIT-7's.
+func _log_crew_line(line: RadioLine, vars: Dictionary) -> void:
+	var noise := RandomNumberGenerator.new()  # never RNG.rng
+	ship_log.add_comm(mission_time, line.speaker_name(),
+		CrewChannel.garble(line.display_text(vars), RobotRadio.crew_signal, noise))
+
+func _log_robot_line(line: RadioLine, conversation: RadioConversation) -> void:
+	ship_log.add_comm(mission_time, line.speaker_name(),
+		line.display_text(conversation.vars if conversation else {}))
 
 ## The cell ran low or onto its reserve: the log says so (with the HUD's cue) and the bus
 ## tells the radio (EventBus.cell_level_changed). A refill says nothing.

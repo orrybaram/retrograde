@@ -44,6 +44,8 @@ const REVEAL_ECHO_RADIUS := 90.0
 const REVEAL_ECHO_TIME := 1.0
 const REVEAL_ECHO_ALPHA := 0.9
 const REVEAL_ECHO_WIDTH := 2.0
+## The share of its gems' worth a trophy's cuts pay (cut_value): about twice plain scrap.
+const TROPHY_VALUE_SHARE := 0.4
 ## Show-once flag (RobotRadio.has_seen): Dalla has told the pilot how to cut (CrewLesson).
 const CUT_EXPLAINED := &"crew_cut_explained"
 
@@ -178,7 +180,7 @@ func _hides_until_pinged() -> bool:
 func _add_readout() -> void:
 	Readout.register_kind("scrap", "SCRAP", "", "SALVAGE", [
 		ReadoutRow.make("HITS", "%d TO BREAK" % NORMAL_HITS), ReadoutRow.make("YIELD", "MOSTLY SHARDS")])
-	Readout.register_kind("scrap_trophy", "SCRAP", "TROPHY", "SALVAGE", [
+	Readout.register_kind("scrap_trophy", "SCRAP", "PRIME", "SALVAGE", [
 		ReadoutRow.make("HITS", "%d TO BREAK" % TROPHY_HITS), ReadoutRow.make("YIELD", "GEM OR BETTER")])
 	_readout = Readout.new()
 	_readout.name = "Readout"
@@ -193,7 +195,7 @@ func _add_readout() -> void:
 func _sync_readout() -> void:
 	if _readout:
 		_readout.key = "scrap_trophy" if is_trophy else "scrap"
-		_readout.title = "TROPHY" if is_trophy else ""
+		_readout.title = "PRIME" if is_trophy else ""
 
 ## Whether the minimap shows this as a plain debris smudge: until a Sweep finds it.
 func echoes_as_debris() -> bool:
@@ -505,6 +507,12 @@ func _rolls_trophy() -> bool:
 ## Gem ids knocked loose by a hit (called after hits_left is decremented).
 func drops_for_hit(grade: HarvestTiming.Grade, final: bool) -> Array[String]:
 	return GemData.drops_for_hit(grade, final, is_trophy, RNG.rng)
+
+## What a hit's `drops` add to the block. Found trophy scrap rolls far richer gems over more
+## hits, so it pays only a share of them; a container or a derelict pays in full.
+func cut_value(drops: Array[String]) -> int:
+	var worth := GemData.ids_value(drops)
+	return roundi(worth * TROPHY_VALUE_SHARE) if is_trophy and _hides_until_pinged() else worth
 
 ## Fell what is left of this scrap into `world` as one ScrapBlock worth `block_value`, in its
 ## place and moving as it moved. It is put clear of `ship` (and of this piece's own body,

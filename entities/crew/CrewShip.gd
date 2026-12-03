@@ -61,7 +61,7 @@ const ESCORT_TRACK_RADIUS := 140.0
 const ESCORT_NEIGHBOUR_REACH := 2200.0
 ## What the tracker calls the pilot's piece once the escort has lit it.
 const NEIGHBOUR_LABEL := "SCRAP"
-const TROPHY_LABEL := "TROPHY"
+const TROPHY_LABEL := "PRIME"
 ## The channel stays hers this long after a lesson's last words (s).
 const LESSON_TAIL := 10.0
 ## The sight lines start this far short of the field (px), and hold the lesson no longer
@@ -260,6 +260,12 @@ func _build_fx() -> void:
 	_side_thruster.process_material = SIDE_THRUSTER_MATERIAL.duplicate()
 	_side_thruster.show_behind_parent = true
 	add_child(_side_thruster)
+	# Off screen Godot stops the particles where they are, and shows those same ones, left
+	# far behind, when the ship comes back: start clean
+	var seen := VisibleOnScreenNotifier2D.new()
+	seen.rect = Rect2(-100.0, -100.0, 200.0, 200.0)
+	seen.screen_entered.connect(_clear_exhaust)
+	add_child(seen)
 	_arc_root = Node2D.new()
 	_arc_root.name = "CutArcs"
 	_arc_root.top_level = true
@@ -269,6 +275,12 @@ func _build_fx() -> void:
 	_sonar.sweep = false
 	_sonar.heard = false
 	add_child(_sonar)
+
+
+func _clear_exhaust() -> void:
+	for p: GPUParticles2D in [_thruster, _side_thruster]:
+		p.restart()
+		p.emitting = false
 
 
 func _exit_tree() -> void:
@@ -901,7 +913,7 @@ func _stand_by_bay() -> void:
 		_leave_bay()
 		return
 	_hover_point = global_position
-	_target_point = intake.intake_point()
+	_target_point = intake.intake_point(BuriedArtifact.find(get_tree()))
 	_target_node = null
 	lesson.go(CrewLesson.Step.ARTIFACT_DROP)
 	_set_phase(Phase.TEACHING)

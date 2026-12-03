@@ -2,7 +2,7 @@ class_name CrewLog
 extends Control
 
 ## The crew channel's chatter (RobotRadio's crew lines, CrewChannel), shown as subtitles:
-## outlined text centred low on the screen, right of the dashboard, with no frame. Each row
+## outlined text low on the screen, left-aligned just right of the dashboard, with no frame. Each row
 ## is the callsign, tinted per crew member, then the message. The newest line types out at
 ## the bottom; the one before it stays above, dimmed (VISIBLE_ROWS). When the newest line
 ## has been up for its read time the channel moves on; once it is quiet the subtitles fade
@@ -20,7 +20,7 @@ extends Control
 ## is done. Steps aside for a menu as RadioPanel does. Pauses with the game. Added to the
 ## HUD at runtime. Only as tall as what it shows, sitting SCREEN_MARGIN above the bottom.
 
-## Left edge of the band the subtitles centre in: clear of the dashboard.
+## Left edge of the subtitles: clear of the dashboard.
 const BAND_LEFT := 400.0
 ## Right and bottom insets from the screen's edges.
 const SCREEN_MARGIN := Vector2(20, 20)
@@ -157,7 +157,7 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
@@ -181,8 +181,8 @@ func _rebuild_rows() -> void:
 		row.scroll_active = false
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.custom_minimum_size.x = ROW_WIDTH
-		row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_font_size_override("normal_font_size", ROW_SIZE)

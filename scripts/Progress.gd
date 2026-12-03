@@ -77,6 +77,8 @@ const BERTH_GIFT := "berth_gift"
 ## The stage stays DAY_3 until the pilot leaves the derelict (the aftermath sets
 ## POST_STORM, StormAftermath). A single-key kind.
 const STORM_HIT := "storm_hit"
+## Day 3: Sweep's unknown signal has come up (OddReturn): the pilot set out toward Rook.
+const SIGNAL_FOUND := "signal_found"
 ## The first rest after the storm played its empty roll call (RollCall.run_empty): the
 ## pilot checked in and nobody answered. Once a save. A single-key kind.
 const EMPTY_ROLL_CALL := "empty_roll_call"
@@ -97,6 +99,7 @@ const KINDS: Array[String] = [
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
 	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, TROPHY_DELIVERED, ARTIFACT_DELIVERED,
+	SIGNAL_FOUND,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SR-7 and a

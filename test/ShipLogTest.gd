@@ -44,6 +44,35 @@ func test_round_trips_through_a_save_all_seen() -> void:
 	assert_bool(back.is_new(1)).is_false()
 
 
+func test_radio_lines_are_filed_with_no_cue() -> void:
+	var cues := [0]
+	var on_write := func(_e: Dictionary, _cue: bool) -> void: cues[0] += 1
+	EventBus.ship_log_written.connect(on_write)
+	for i in 2:  # a reminder says it twice: one entry
+		RobotRadio.crew_line_started.emit(RadioLine.crew_line("DALLA", "On me."), {})
+	EventBus.ship_log_written.disconnect(on_write)
+	var said := _gs.ship_log.entries.filter(func(e: Dictionary) -> bool: return e["status"] == ShipLog.COMM)
+	assert_int(said.size()).is_equal(1)
+	assert_str(said[0]["source"]).is_equal("DALLA")
+	assert_str(ShipLogTab.line_text(said[0])).is_equal("On me.")
+	assert_int(cues[0]).is_equal(0)
+
+
+func test_a_trophy_pays_about_twice_plain_scrap() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for grade in [HarvestTiming.Grade.GOOD, HarvestTiming.Grade.PERFECT]:
+		var totals := {true: 0.0, false: 0.0}
+		for trophy in [true, false]:
+			var node := auto_free(load("res://entities/resources/Scrap1.tscn").instantiate()) as ScrapNode
+			node.is_trophy = trophy
+			var hits := ScrapNode.TROPHY_HITS if trophy else ScrapNode.NORMAL_HITS
+			for run in 400:
+				for h in hits:
+					totals[trophy] += node.cut_value(GemData.drops_for_hit(grade, h == hits - 1, trophy, rng))
+		assert_float(totals[true] / totals[false]).is_between(1.4, 3.0)
+
+
 func test_keeps_only_the_newest() -> void:
 	var log := ShipLog.new()
 	for i in ShipLog.MAX_ENTRIES + 5:
