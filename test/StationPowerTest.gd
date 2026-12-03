@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## SR-7 is dead until its core is cold-started: StationPower, the
+## SRV-7 is dead until its core is cold-started: StationPower, the
 ## emergency alarms at the cuts, and the limp comm dish.
 
 
@@ -370,7 +370,7 @@ func _nearest(w: PackedVector2Array, spot: Vector2) -> int:
 	return best
 
 
-## #227: SR-7's dish is big enough to read at flying range, and its boom is long enough that
+## #227: SRV-7's dish is big enough to read at flying range, and its boom is long enough that
 ## the bowl swings round on it, whichever way the Sun is, without its back cutting into the nose.
 func test_the_dish_is_big_and_swings_clear_of_the_nose() -> void:
 	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation

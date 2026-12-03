@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## Tests for the dock's spending (issue #137): docked at a running port, SR-7 spends Stores on
+## Tests for the dock's spending (issue #137): docked at a running port, SRV-7 spends Stores on
 ## the ship with no menu: the tank is topped up past the free half, as far as the Stores
 ## allow. There is no hull to patch (#205): Stores go to fuel only.
 ##

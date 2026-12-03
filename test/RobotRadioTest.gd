@@ -374,7 +374,7 @@ func test_low_fuel_fires_below_threshold_and_interrupts_tips() -> void:
 	assert_int(radio.queue.pending_count()).is_equal(1)
 
 
-## There is no hull (#205): SR-7 has no low-hull or hull-critical calls left to make.
+## There is no hull (#205): SRV-7 has no low-hull or hull-critical calls left to make.
 func test_the_radio_has_no_hull_calls() -> void:
 	var radio := _radio()
 	assert_bool(radio.has_method("check_hull")).is_false()

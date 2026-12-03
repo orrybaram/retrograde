@@ -2,7 +2,7 @@ extends MinimapTarget
 class_name SpaceStationMinimapTarget
 
 ## MinimapTarget for a SpaceStation: charted, and drawn as its own outline - a schematic,
-## not a tracing. SR-7 is a row of boxes on one spine (SCHEMATIC): drive, tower, container
+## not a tracing. SRV-7 is a row of boxes on one spine (SCHEMATIC): drive, tower, container
 ## strip, power module and its wings, crew modules, globe, bridge. Each box is the bounds of its parts at
 ## their seated place. A station without those parts (the Sun Station) gets every major
 ## hull piece as a box, closed up into one blocky silhouette. Either way it is made once and
@@ -21,7 +21,7 @@ const MIN_PIECE_AREA := 5000.0
 ## Gaps between modules narrower than twice this, world px, are closed: every box is grown
 ## this much, merged, then shrunk back, so the station reads as one shape.
 const CLOSE_GAP := 40.0
-## SR-7 on the scope, stern to bow: each entry is one box, the bounds of those parts
+## SRV-7 on the scope, stern to bow: each entry is one box, the bounds of those parts
 ## (paths from the station). The dorsal arm is left off: it is the Cradle, not the hull.
 const SCHEMATIC := [
 	["Visuals/Drive/Hull"],
@@ -83,7 +83,7 @@ func chart_outline() -> Array[PackedVector2Array]:
 	return out
 
 ## Where the station is broken, world space: each empty Mount, and the middle of a wing
-## hanging off true at its seated place. Empty once SR-7 is whole, and always for a station
+## hanging off true at its seated place. Empty once SRV-7 is whole, and always for a station
 ## with neither (the Sun Station).
 func broken_points() -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -101,7 +101,7 @@ func broken_points() -> PackedVector2Array:
 		out.append(station.global_transform * at)
 	return out
 
-## SR-7's schematic (SCHEMATIC), station space: its boxes and the spine through them, as
+## SRV-7's schematic (SCHEMATIC), station space: its boxes and the spine through them, as
 ## one contour. Empty if the station is missing any of the parts.
 func _schematic() -> Array[PackedVector2Array]:
 	var boxes: Array[Rect2] = []

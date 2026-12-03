@@ -450,7 +450,7 @@ func _draw_hardware_detail(index: int) -> void:
 	var r := _read[index]
 	_detail.add_child(TerminalWindow.label(r.title if r.title != "" else r.heading,
 			HEADER_SIZE, Colors.PRIMARY))
-	# What it is and where: `MOUNT` under a title, `SR-7 / MOUNT` once it has a place.
+	# What it is and where: `MOUNT` under a title, `SRV-7 / MOUNT` once it has a place.
 	var subtitle: PackedStringArray = []
 	if r.category != "":
 		subtitle.append(r.category)

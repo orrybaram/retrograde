@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## SR-7's scrap intake (#256): a ScrapBlock let go of within ScrapIntake.INTAKE_RANGE of the
+## SRV-7's scrap intake (#256): a ScrapBlock let go of within ScrapIntake.INTAKE_RANGE of the
 ## cargo bay's catch point, or pushed in loose, once the station runs, goes in. Its value is added to the Stores (and the
 ## save) at once, the block is drawn in and freed, and EventBus.scrap_delivered fires. Out
 ## of range, at a dead station, or anything that is not a block, and nothing goes in.

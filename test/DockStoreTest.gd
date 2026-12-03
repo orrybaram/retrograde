@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## SR-7's store: what can be bought, when, and the dock menu's STORE page.
+## SRV-7's store: what can be bought, when, and the dock menu's STORE page.
 
 var _gs: GameState
 var _ship: Ship

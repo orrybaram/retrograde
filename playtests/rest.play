@@ -1,4 +1,4 @@
-# Resting in a berth ends the day (#197): REST on SR-7's dock menu and on a Gate's terminal
+# Resting in a berth ends the day (#197): REST on SRV-7's dock menu and on a Gate's terminal
 # fades to black, turns the day, types DAY NNN in the dark and wakes the pilot in the same
 # berth, the dock having moved on its orbit with the ship on it. The day is saved, and the
 # dev panel's day jump carries a docked ship the same way.
@@ -12,7 +12,7 @@ eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
 wait 0.5
 
-# --- REST at SR-7's port --------------------------------------------------------------
+# --- REST at SRV-7's port --------------------------------------------------------------
 eval pt.remember("day", get_node("/root/Calendar").day)
 eval pt.remember("port_at", pt.node("space_ports").get_dock_position())
 eval pt.remember("port_offset", ship.global_position - pt.node("space_ports").get_dock_position())
@@ -40,7 +40,7 @@ assert get_tree().get_first_node_in_group("day_beat").text() == "DAY %03d" % (pt
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
 assert get_node("/root/Calendar").day == pt.recall("day") + 1 "resting ended the day, once"
 assert pt.state_name() == "LandedState" "still docked"
-assert pt.node("space_ports").get_dock_position().distance_to(pt.recall("port_at")) > 100.0 "SR-7 moved on its orbit"
+assert pt.node("space_ports").get_dock_position().distance_to(pt.recall("port_at")) > 100.0 "SRV-7 moved on its orbit"
 assert (ship.global_position - pt.node("space_ports").get_dock_position()).distance_to(pt.recall("port_offset")) < 1.0 "the ship rode the port to its new place"
 assert not pt.visible_ui().has("SpacePortDialogue") "the menu came down for the rest"
 screenshot rest_3_port_awake

@@ -1,13 +1,13 @@
 extends Node2D
 class_name CrewFleet
 
-## SR-7's crew out on shift in the prologue: one CrewShip per route of the day's roster
+## SRV-7's crew out on shift in the prologue: one CrewShip per route of the day's roster
 ## (CrewDays.routes). One in Main, in group GROUP; reach it with CrewFleet.find(tree).
 ##
 ## The crew fly only while the story is in its prologue, on DAY_1..DAY_3. The fleet is built
 ## afresh whenever the game puts the ship in the world (EventBus.ship_respawned: a new game, a
-## load, a warp, a relaunch or tow), a day starts (SR-7 has moved on its orbit) or the stage
-## changes; the storm (Progress.STORM_HIT, OddReturn) and POST_STORM clear it. Each ship is placed from SR-7 as it stands then:
+## load, a warp, a relaunch or tow), a day starts (SRV-7 has moved on its orbit) or the stage
+## changes; the storm (Progress.STORM_HIT, OddReturn) and POST_STORM clear it. Each ship is placed from SRV-7 as it stands then:
 ## berths in the station's space, fields in the route frame toward the body it orbits.
 ##
 ## For the day's script: ships(), ship(callsign), recall_all() (everyone home and docked,
@@ -25,7 +25,7 @@ signal built(stage: int)
 const GROUP := &"crew_fleet"
 
 ## Where the crew berth and what they orbit, and whose pace an escort keeps. Found in the
-## tree when left null (SR-7: the first in "space_stations"; its planet; the "ship").
+## tree when left null (SRV-7: the first in "space_stations"; its planet; the "ship").
 var station: Node2D = null
 var planet: Node2D = null
 var pilot: Node2D = null
@@ -72,7 +72,7 @@ func sync() -> void:
 		clear()
 
 
-## A buried artifact sits in the ground on the far side from SR-7, wherever the day has taken it. Whoever
+## A buried artifact sits in the ground on the far side from SRV-7, wherever the day has taken it. Whoever
 ## flies: it is saved, and must never be left loose inside the planet.
 func _settle_artifact() -> void:
 	var home := _station()
@@ -86,7 +86,7 @@ static func flies_on(stage: int) -> bool:
 
 
 ## Every ship off, and `routes` (CrewDays.routes(stage) when null) flown from their berths.
-## Nothing is built with no SR-7 to berth at.
+## Nothing is built with no SRV-7 to berth at.
 func build(stage: int, routes: Variant = null) -> void:
 	clear()
 	var home := _station()
@@ -170,7 +170,7 @@ func are_all_home() -> bool:
 	return true
 
 
-## Everyone flies off to `world_point` (default: far out past SR-7, away from its body) and
+## Everyone flies off to `world_point` (default: far out past SRV-7, away from its body) and
 ## is gone.
 func send_all_away(world_point: Variant = null) -> void:
 	var home := _station()

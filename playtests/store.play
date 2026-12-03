@@ -1,4 +1,4 @@
-# SR-7's store (DockStore): credits are kept on docking while it is open, the STORE page buys
+# SRV-7's store (DockStore): credits are kept on docking while it is open, the STORE page buys
 # things, the berth shows them all, and they survive a reload.
 # Run: tools/play.sh playtests/store.play   (frames land in .playtest/store_*.png)
 

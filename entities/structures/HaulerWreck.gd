@@ -9,12 +9,12 @@ class_name HaulerWreck
 ## centre; its own -Y points up out of the ground. It draws under the planet's disc, so
 ## whatever of it is below the ground line is simply not seen.
 
-## Unidentified until flown to (Identifiable): once SR-7's cold start has
+## Unidentified until flown to (Identifiable): once SRV-7's cold start has
 ## UNIT-7 awake to look, the ship coming within Identifiable.RANGE gets it named, flatly.
 const NAME := "HAULER, DOWN"
 const MSG_IDENTIFIED := preload("res://entities/Robot/radio/messages/hauler_identified.tres")
 
-## The wreck is too far down and too quiet for SR-7's dish to hear. It goes on the minimap
+## The wreck is too far down and too quiet for SRV-7's dish to hear. It goes on the minimap
 ## as a ping (HaulerWreckMinimapTarget), until it has been identified, once the big
 ## derelict's computer has been read (Progress.READ_COMPUTERS holds `computer_key`): its
 ## NAV LOG names the hauler down on Veld. Flying close names it whether or not it was read.

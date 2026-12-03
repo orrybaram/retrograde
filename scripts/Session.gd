@@ -23,7 +23,7 @@ signal live
 
 ## How one way of bringing a clone up differs from the others. Every step may await.
 class Launch extends RefCounted:
-	## Whether the boot terminal covers this spawn (a powered SR-7); otherwise the dark does.
+	## Whether the boot terminal covers this spawn (a powered SRV-7); otherwise the dark does.
 	var boots := false
 	## Before anything shows: put the ship and anything the clone doesn't keep back.
 	var reset: Callable = func() -> void: pass
@@ -105,19 +105,19 @@ func run(launch: Launch) -> void:
 
 
 ## A new game: the world as the scene starts it, nothing earned, and the story at `stage`
-## (Progress.Stage). A new game opens on the prologue, DAY_1: SR-7 whole and running
+## (Progress.Stage). A new game opens on the prologue, DAY_1: SRV-7 whole and running
 ## (GameState.make_station_intact), its core started with no cold start, so UNIT-7 stays
 ## asleep; the ship docked at the station's port, and the boot terminal covers the spawn.
 ## DAY_2 and DAY_3 (the dev panel's warps) are the same on that day of the calendar.
 ## POST_STORM is the game as it opened before the prologue (the station wrecked, see
-## GameState.wreck_station): the ship adrift outside SR-7 with its dock's arm still in, SR-7
+## GameState.wreck_station): the ship adrift outside SRV-7 with its dock's arm still in, SRV-7
 ## dark, so nothing boots and the dark covers the spawn. Either way the planets are
 ## announced before the ship is placed, as on a resume; EncounterField waits for the respawn
 ## to load the cells around the ship.
 func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 	var launch := Launch.new()
 	var prologue := stage != Progress.Stage.POST_STORM
-	launch.boots = prologue  # only the prologue's SR-7 is running
+	launch.boots = prologue  # only the prologue's SRV-7 is running
 	launch.reset = func() -> void:
 		_clear_world()
 		if _gs:
@@ -159,7 +159,7 @@ func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 ## with Freight clamped comes back in flight where it was, carrying it; otherwise it comes
 ## home. A save made with the ship inside a derelict (Save.load_aboard) comes back in flight
 ## at rest outside its breach (BigDerelict.breach_park), never inside. It boots if the save's
-## SR-7 is powered, which the ledger says before anything loads.
+## SRV-7 is powered, which the ledger says before anything loads.
 func resume(path := "") -> Launch:
 	var launch := Launch.new()
 	launch.boots = _gs != null and _gs.progress.resumed().flagged(Progress.CORE_STARTED)
@@ -219,12 +219,12 @@ func relaunch() -> Launch:
 	return launch
 
 
-## The cell's reserve ran out (Cell.depleted) and SR-7 tows the ship home: the same clone,
+## The cell's reserve ran out (Cell.depleted) and SRV-7 tows the ship home: the same clone,
 ## so unlike a relaunch it keeps the fitted spec, its tank and any Freight on the
 ## nose. The day ends as any does (Calendar.end_day) and the cell comes up at
 ## Cell.BAD_SLEEP, the night on the reserve; the tow costs Economy.TOW_COST Stores (never
 ## below 0), and the log says so. Home is the dock, as for a relaunch - except with a load
-## clamped, which no dock takes: then the ship comes up hove-to beside SR-7 (where a new
+## clamped, which no dock takes: then the ship comes up hove-to beside SRV-7 (where a new
 ## game wakes, still), carrying it.
 func tow() -> Launch:
 	var launch := Launch.new()

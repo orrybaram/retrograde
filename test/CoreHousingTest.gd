@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## SR-7's core: dead until the station is whole, then on standby until
+## SRV-7's core: dead until the station is whole, then on standby until
 ## the dock's console reboots it. Its bay is four window slots and a fifth, wider one, set
 ## permanently out of true.
 
@@ -87,7 +87,7 @@ func test_the_bay_lights_catch_when_the_last_piece_goes_home() -> void:
 	var gs := _gs()
 	var core := _core()
 	assert_float(core.aux_level()).override_failure_message(
-		"a broken SR-7 has no light on it anywhere").is_equal(0.0)
+		"a broken SRV-7 has no light on it anywhere").is_equal(0.0)
 	_whole(gs)
 	core._on_section_seated(Sections.SOLAR_ARRAY_2)
 	assert_float(core.aux_level()).override_failure_message(

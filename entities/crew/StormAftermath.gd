@@ -10,17 +10,17 @@ class_name StormAftermath
 ##   wreck_station -> SpaceStation.refresh_all -> the gift's debris -> set_stage(POST_STORM)
 ##     -> the ship log -> the tracker home -> the shower passing -> the robot on the radio
 ##
-## - SR-7 is the wreck a POST_STORM new game opens on (GameState.wreck_station): the three
+## - SRV-7 is the wreck a POST_STORM new game opens on (GameState.wreck_station): the three
 ##   Sections cut away and floating outside as Freight (Mount.ensure_section), the lower wing
 ##   hanging off true, the core dead, the lights and the dock's lamps out. Nothing else of the
 ##   prologue is undone: Stores, the tally, the gift, fitted Components and the Cradle stay
 ##   (the claw below deck holds what it held), and so do the ledger's sightings and reads.
 ##   The ship isn't carrying anything: it can only board a derelict empty.
 ## - The berth's gift goes off as debris before the stage moves on (the decoration hides at
-##   POST_STORM): it drifts slowly out from the berth, parented to SR-7 so it keeps pace with
+##   POST_STORM): it drifts slowly out from the berth, parented to SRV-7 so it keeps pace with
 ##   the station across days, where the pilot sees it on the way home. A cloud of fine hull
 ##   flakes (WakeDrift) hangs round the berth with it. Neither is saved.
-## - The ship's log says SR-7 is critical and its Sections missing, with the HUD's cue, as a
+## - The ship's log says SRV-7 is critical and its Sections missing, with the HUD's cue, as a
 ##   POST_STORM new game's log opens (GameState.open_ship_log). The tracker is put on home.
 ## - The manual diagnostic (BootLog) a POST_STORM new game runs does not run here: the pilot
 ##   has flown, swept, clamped and towed for three days, and locking the controls mid-flight
@@ -28,7 +28,7 @@ class_name StormAftermath
 ##   that the prologue didn't; the robot says how on the way out (MSG_EXIT).
 ## - A meteor shower's tail passes round the ship (MeteorShower): effect only, own RNG.
 ## - UNIT-7, awake since the console, reacts to the wreck and sends the pilot home
-##   (MSG_EXIT). Its first_wake at SR-7's core is marked seen, and so is first_scrap if the
+##   (MSG_EXIT). Its first_wake at SRV-7's core is marked seen, and so is first_scrap if the
 ##   pilot has already delivered scrap (RobotRadio.mark_storm_seen).
 ##
 ## A save made aboard after the wake loads with the ship outside the breach (Session.resume):

@@ -61,7 +61,7 @@ var want_reverse_thrust := false
 var want_strafe_left := false
 var want_strafe_right := false
 ## A slow tumble the ship keeps, rad/s, until the player first turns or thrusts: how a new game opens,
-## the ship adrift outside SR-7. 0 is under control.
+## the ship adrift outside SRV-7. 0 is under control.
 var drift_spin := 0.0
 var want_boost := false
 var gs: GameState = null
@@ -72,7 +72,7 @@ var _last_hit_time := -INF
 var drive := Drive.new()
 ## Dev-panel overrides (ui/DevPanel.gd), off in normal play. Nothing but that panel
 ## writes them, and it only exists in a debug build.
-## On SR-7's line home (tow_reset .. tow_done): nothing can hit it, and it can't be towed again.
+## On SRV-7's line home (tow_reset .. tow_done): nothing can hit it, and it can't be towed again.
 var _towing := false
 var dev_invulnerable := false
 var low_fuel_effect: LowFuelEffect = null  # vapor + the backfire when the tank runs low
@@ -766,14 +766,14 @@ func reset_to_initial_state() -> void:
 
 ## A relaunch after a loss (destroyed, or taken by the Void): the next clone comes up in
 ## this hull. Fitted upgrades persist (the cloning bay prints the ship's spec),
-## and SR-7 tops the tank up to its free half once its core runs. A
+## and SRV-7 tops the tank up to its free half once its core runs. A
 ## load still on the nose stays out here, where the ship was lost.
 func relaunch(state: GameState) -> void:
 	let_go()
 	_reset_flight()
 	drive.top_up_to_free_floor(state)
 
-## SR-7 is towing this ship home (Session.tow): the same clone, so the tank and the spec
+## SRV-7 is towing this ship home (Session.tow): the same clone, so the tank and the spec
 ## are as they were; only the flight is reset. The load is the tow's to take (let_go first).
 func tow_reset() -> void:
 	_reset_flight()

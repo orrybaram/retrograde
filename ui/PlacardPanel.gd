@@ -7,7 +7,7 @@ class_name PlacardPanel
 ## the HUD beside the hardware - on the far side of it from the ship, so it never covers the
 ## ship or its bar - with a leader back to it, so it stays legible at any zoom.
 ##
-##   SR-7 / CORE, COLD START
+##   SRV-7 / CORE, COLD START
 ##   ┌───┬───┬───┬───┬───┬───┐
 ##   │ ● │   │   │   │   │   │   ‹seat›
 ##   ...

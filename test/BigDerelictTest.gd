@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## The big derelict out past Rook answers SR-7's dish (CommDish.ping): heard, it pings on
+## The big derelict out past Rook answers SRV-7's dish (CommDish.ping): heard, it pings on
 ## the minimap's rim until it has been boarded. Its hull shapes a Sweep ring (PLATE), and
 ## its breach waits, inert, for boarding.
 

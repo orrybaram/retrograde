@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 
 ## Once the big derelict's computer has been read (Progress.READ_COMPUTERS), the hauler down
 ## on Veld goes on the minimap as a ping in range (and a search area on the chart from far
-## off), until the ship flies close enough to name it. SR-7's dish no longer reaches it: the
+## off), until the ship flies close enough to name it. SRV-7's dish no longer reaches it: the
 ## derelict answers.
 
 var _gs: GameState

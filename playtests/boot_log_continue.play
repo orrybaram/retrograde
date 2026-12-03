@@ -3,7 +3,7 @@
 # Run: PLAYTEST_PORT=7832 tools/play.sh --headless playtests/boot_log_continue.play
 
 eval main.set("force_boot_log", true)
-# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+# The post-storm opening (Progress.Stage.POST_STORM): SRV-7 wrecked, the ship adrift
 eval main.set("new_game_stage", 3)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15

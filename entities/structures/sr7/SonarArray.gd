@@ -1,7 +1,7 @@
 extends Node2D
 class_name SonarArray
 
-## The long bar on the bridge's mast. While SR-7 has power it spins flat round the mast, which
+## The long bar on the bridge's mast. While SRV-7 has power it spins flat round the mast, which
 ## side-on is its length growing and shrinking. Only for show: the dish does the pinging.
 
 const PERIOD := 6.0

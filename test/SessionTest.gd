@@ -248,7 +248,7 @@ func _run_dry() -> void:
 	_gs.cell.spend(Cell.RESERVE)
 	assert_bool(_gs.cell.is_depleted()).is_true()
 
-## The reserve ran out: SR-7 tows the same clone home, docked, on the next day with the cell
+## The reserve ran out: SRV-7 tows the same clone home, docked, on the next day with the cell
 ## at Cell.BAD_SLEEP, for Economy.TOW_COST Stores. Nothing explodes.
 func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_stores() -> void:
 	var berth := _berth()
@@ -290,7 +290,7 @@ func test_a_tow_takes_only_the_stores_there_are() -> void:
 	assert_str(_gs.ship_log.entries.back()["value"]).is_equal("HOME -25 CR")
 
 ## A load on the nose is kept, clamped: no dock takes one, so the ship comes up hove-to by
-## SR-7 still carrying it. No wreck, no explosion.
+## SRV-7 still carrying it. No wreck, no explosion.
 func test_a_tow_keeps_the_freight_on_the_nose_and_leaves_no_wreck() -> void:
 	_berth()
 	var station := _station()
@@ -375,7 +375,7 @@ func test_a_ship_on_the_tow_takes_no_hits() -> void:
 
 # --- new game ---
 
-## SR-7 as far as a new game needs it: the station the ship wakes beside.
+## SRV-7 as far as a new game needs it: the station the ship wakes beside.
 func _station() -> Node2D:
 	var station := Node2D.new()
 	station.add_to_group("space_stations")
@@ -432,14 +432,14 @@ func test_a_post_storm_new_game_saves_a_fresh_game_adrift_beside_the_station() -
 
 # --- the prologue (#259) ---
 
-## SR-7's own port: a berth under the station, in the group the spawner looks for.
+## SRV-7's own port: a berth under the station, in the group the spawner looks for.
 func _home_port(station: Node2D) -> Node2D:
 	var port := _berth(station.global_position + Vector2(0, 200))
 	port.reparent(station)
 	port.add_to_group("space_ports")
 	return port
 
-## A new game opens on the prologue's first day: SR-7 whole and its core running (no cold
+## A new game opens on the prologue's first day: SRV-7 whole and its core running (no cold
 ## start, so UNIT-7 stays asleep), the ship docked at the station's port, nothing loose.
 func test_a_new_game_opens_on_day_one_of_the_prologue_docked_at_a_whole_sr7() -> void:
 	var station := _station()
@@ -465,7 +465,7 @@ func test_a_new_game_opens_on_day_one_of_the_prologue_docked_at_a_whole_sr7() ->
 	assert_float(_ship.global_position.distance_to(port.global_position)).is_less(1.0)
 	assert_bool(get_tree().get_nodes_in_group("freight").is_empty()).is_true()
 	assert_bool(_gs.ship_log.entries.is_empty()).is_true()  # nothing critical to log
-	# The save holds it, and a continue keeps the robot asleep in a running SR-7
+	# The save holds it, and a continue keeps the robot asleep in a running SRV-7
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
 	assert_str(cfg.get_value("progress", Progress.STAGE)[0]).is_equal("DAY_1")
@@ -514,7 +514,7 @@ func test_a_saved_stage_round_trips() -> void:
 		await session.run(session.resume(SAVE_PATH))
 		assert_int(_gs.progress.stage()).is_equal(stage)
 
-## The wreck takes the whole, running SR-7 back to the post-storm opening's: every piece
+## The wreck takes the whole, running SRV-7 back to the post-storm opening's: every piece
 ## off, nothing found, the core dead.
 func test_wrecking_the_station_undoes_the_intact_one() -> void:
 	_gs.make_station_intact()
@@ -752,7 +752,7 @@ func test_a_resume_boots_only_on_a_powered_station_and_only_the_prologue_new_gam
 	assert_bool(screen.boots_asked).is_true()
 	await session.run(session.new_game(Progress.Stage.POST_STORM))
 	assert_bool(screen.boots_asked).is_false()
-	# The prologue's SR-7 is running: its new game boots
+	# The prologue's SRV-7 is running: its new game boots
 	_home_port(_station())
 	await session.run(session.new_game())
 	assert_bool(screen.boots_asked).is_true()

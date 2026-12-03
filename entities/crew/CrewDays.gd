@@ -5,15 +5,15 @@ class_name CrewDays
 ## builds the day's roster from `routes(stage)`. Author a day here; the route frame and the
 ## berths are explained in CrewRoute.
 ##
-## Only Dalla and Ollo fly besides the pilot. The Foreman runs the shift from SR-7's bridge and
+## Only Dalla and Ollo fly besides the pilot. The Foreman runs the shift from SRV-7's bridge and
 ## Bex works the DORSAL ARM from the tower: voices on the channel, no ships.
 ##
-## Berths are SR-7-local spots on the crew modules' pads, noses pointing out (up): Dalla on
+## Berths are SRV-7-local spots on the crew modules' pads, noses pointing out (up): Dalla on
 ## the galley next to the pilot's pad on the bunks, Ollo on the med bay. Fields are in Rook's
-## ring on the side facing SR-7 (about x 2400..3600 in the route frame). SR-7's bow points at
+## ring on the side facing SRV-7 (about x 2400..3600 in the route frame). SRV-7's bow points at
 ## Rook, so a route out to a field below the ship goes round the bow first (OVER_THE_BOW).
 
-## Each regular's berth: [position, nose facing], SR-7 local.
+## Each regular's berth: [position, nose facing], SRV-7 local.
 const BERTHS := {
 	"DALLA": [Vector2(250.0, -101.0), -PI / 2.0],
 	"OLLO": [Vector2(360.0, -101.0), -PI / 2.0],
@@ -62,7 +62,7 @@ static func routes(stage: int) -> Array[CrewRoute]:
 
 
 ## Dalla leading the pilot out to a lesson: waits for them to undock, then out at an easy
-## pace to the ring straight out from SR-7. Day 1 teaches the whole cut (CrewLesson.CUT),
+## pace to the ring straight out from SRV-7. Day 1 teaches the whole cut (CrewLesson.CUT),
 ## day 2 pinging for a trophy (CrewLesson.TROPHY) and boosting an artifact out of the ground
 ## (CrewLesson.ARTIFACT).
 static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:

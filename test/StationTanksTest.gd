@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## SR-7's two fuel tanks: the lower one blown out and leaking, the upper one (the FUEL TANK
+## SRV-7's two fuel tanks: the lower one blown out and leaking, the upper one (the FUEL TANK
 ## Section) carrying a level meter that comes home empty.
 
 var _station: SpaceStation

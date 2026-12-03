@@ -66,7 +66,7 @@ const SEARCH_WAYPOINT_LABEL := "???"
 ## How close the ship has to come to a located thing for its waypoint to count as reached.
 const LOCATED_ARRIVAL := 200.0
 
-## How long SR-7's outline is on the chart, px.
+## How long SRV-7's outline is on the chart, px.
 const HOME_OUTLINE_PX := 34.0
 var _home_chart: SpaceStationMinimapTarget
 
@@ -545,7 +545,7 @@ static func _arrival_radius(body: Node2D) -> float:
 ## chart with its own orbit. And from the Titan, one region at a time: powering a planet's Gate charts
 ## that planet, its orbit, its moons and their orbits, its station and the Gate itself.
 ##
-## SR-7, the home station, is always drawn, so the player can find the way back; the orbit
+## SRV-7, the home station, is always drawn, so the player can find the way back; the orbit
 ## it rides round its planet only once that planet is on the chart. The Void goes on the
 ## chart once the ship has been out in it (Progress.VOID_CHARTED).
 
@@ -966,7 +966,7 @@ func _draw_stations(c: Control, rect: Rect2) -> void:
 		if station.orbital_distance * scale_factor > 16.0:
 			_draw_body_label(c, pos, r + 2.0, "STATION", Color(space_station_color, 0.6 * reveal))
 
-## SR-7 as its own outline at one size whatever the zoom (HOME_OUTLINE_PX long), centred on
+## SRV-7 as its own outline at one size whatever the zoom (HOME_OUTLINE_PX long), centred on
 ## `pos`, with a red dot on each part it is missing (SpaceStationMinimapTarget).
 func _draw_home_outline(c: Control, station: SpaceStation, pos: Vector2) -> void:
 	if _home_chart == null or _home_chart.station != station:

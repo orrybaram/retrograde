@@ -1,11 +1,11 @@
 extends Node2D
 class_name Mount
 
-## The cut place on SR-7 where one Section belongs.
+## The cut place on SRV-7 where one Section belongs.
 ## Until the Section is seated, the station's `part` polygon is hidden, the parts of it
 ## that showed are cut out of the station's collision, and the edges it was cut from are
 ## drawn as they were left: a straight torch line, empty bolt holes, a few beads of slag,
-## squared-off bracket stubs. SR-7 was taken apart, not broken, so nothing here is torn -
+## squared-off bracket stubs. SRV-7 was taken apart, not broken, so nothing here is torn -
 ## and it is never a ghost outline or a socket.
 ##
 ## The Section goes home into any of the part's gaps - wherever the cut shows - either way
@@ -222,7 +222,7 @@ func sonar_point() -> Vector2:
 func on_sonar_touched(_strength := 1.0) -> void:
 	pass
 
-## Only the ship's own Sweep makes it call (SR-7's dish pings are not Sweeps).
+## Only the ship's own Sweep makes it call (SRV-7's dish pings are not Sweeps).
 func on_swept() -> void:
 	call_section()
 
@@ -443,7 +443,7 @@ func _find_section() -> Freight:
 			return f
 	return null
 
-## The clunk of something going home on SR-7 at `at`: sparks, two rings, and a bump the
+## The clunk of something going home on SRV-7 at `at`: sparks, two rings, and a bump the
 ## ship feels if it is near. Shared with the nudged solar wing (ArrayNudge) and the dock's
 ## arm (PilotPad). `offset` moves it off `at`'s origin, in `at`'s own space.
 static func clunk(at: Node2D, offset := Vector2.ZERO) -> void:

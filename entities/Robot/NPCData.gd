@@ -12,7 +12,7 @@ class_name NPCData
 @export var designation: String = "":
 	set(v):
 		designation = Names.fill(v)
-## The station this Automaton is found at, e.g. "SR-7". An Automaton never travels, so
+## The station this Automaton is found at, e.g. "SRV-7". An Automaton never travels, so
 ## its Record says where the player met it.
 @export var station: String = "":
 	set(v):

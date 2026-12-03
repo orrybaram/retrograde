@@ -1,8 +1,8 @@
 # The storm's aftermath (#265): day 3, the gift on the berth, the robot woken at the
-# derelict's console. Flying out, a shower's tail streaks past, SR-7 is the wreck from the
+# derelict's console. Flying out, a shower's tail streaks past, SRV-7 is the wreck from the
 # post-storm opening (Sections floating, the wing hanging, the core dead) with the gift adrift
 # by the berth, the stage is POST_STORM and UNIT-7 sends the pilot home. The first rest plays
-# an empty roll call; the cold start after it restores SR-7 without waking the robot again.
+# an empty roll call; the cold start after it restores SRV-7 without waking the robot again.
 # Run: tools/play.sh --out "$PWD/.playtest/aftermath" playtests/aftermath.play
 
 eval main.set("new_game_stage", 2)
@@ -31,19 +31,19 @@ eval get_tree().root.get_node("RobotRadio").silence()
 wait 0.3
 assert gs.progress.stage() == 2 "still day three, aboard"
 
-# --- Out: the shower passing, SR-7 a wreck ---
+# --- Out: the shower passing, SRV-7 a wreck ---
 eval pt.interior_host().fly_out()
 wait_until not pt.in_interior() 5
 wait 1.2
 assert gs.progress.stage() == 3 "POST_STORM"
 assert pt.aftermath_state(gs).runs == 1 "the aftermath ran once"
 assert pt.aftermath_state(gs).meteors > 0 "meteors passing"
-assert pt.aftermath_state(gs).seated_sections.is_empty() "every piece off SR-7"
+assert pt.aftermath_state(gs).seated_sections.is_empty() "every piece off SRV-7"
 assert not pt.aftermath_state(gs).core_started "the core dead"
 assert pt.berth_debris() != null "the gift adrift"
 assert not pt.node("berth_decorations").is_showing() "the berth bare"
 assert pt.derelict().heard and pt.derelict().is_breach_armed() "the derelict stays open"
-assert pt.goal() == "RETURN SR-7'S SECTIONS" "the goal: SR-7's sections"
+assert pt.goal() == "RETURN SRV-7'S SECTIONS" "the goal: SRV-7's sections"
 assert get_tree().root.get_node("RobotRadio").current_line().text.contains("We're out") "the robot sees the sky"
 screenshot after_01_exit_meteors
 state
@@ -79,7 +79,7 @@ wait_until not main.get_node("FadeLayer/FadeRect").visible 20
 assert get_tree().root.get_node("RobotRadio").crew_signal == 0.0 "the channel dead again"
 state
 
-# --- The cold start after the storm: SR-7 back, the robot not woken again ---
+# --- The cold start after the storm: SRV-7 back, the robot not woken again ---
 eval get_tree().root.get_node("RobotRadio").silence()
 eval pt.seat_sr7(true)
 wait 0.3

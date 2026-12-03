@@ -1,8 +1,8 @@
 extends RigidBody2D
 class_name BigDerelict
 
-## A big dead ship out past Rook: a long hull, far bigger than any of SR-7's modules, with a
-## breach torn in its flank. It is what answers SR-7's dish (CommDish.ping, group
+## A big dead ship out past Rook: a long hull, far bigger than any of SRV-7's modules, with a
+## breach torn in its flank. It is what answers SRV-7's dish (CommDish.ping, group
 ## `dish_listeners`): once the core has started it is `heard`, and pings on the minimap's
 ## rim (BigDerelictMinimapTarget) until it has been boarded. Its hull is on the scope the
 ## whole time as a solid echo at its own size (BigDerelictHullMinimapTarget), so nothing
@@ -12,7 +12,7 @@ class_name BigDerelict
 ## ring like the station does. The breach is a gap in that outline.
 ##
 ## Rides Veld's system on the line out through Rook (`geosync_with`, as a Gate holds its
-## moon): always on Rook's far side from Veld, a short flight from SR-7's orbit. Like every
+## moon): always on Rook's far side from Veld, a short flight from SRV-7's orbit. Like every
 ## orbiting body it is frozen and only moves when the day turns (OrbitalMotion).
 ##
 ## Boarding: the `Breach` Area2D (breach_area()) sits in the gap, inert until
@@ -74,7 +74,7 @@ const ENGINES := [
 ]
 
 var parent_planet: Planet = null
-## SR-7's dish has reached it: it pings on the minimap until it has been boarded.
+## SRV-7's dish has reached it: it pings on the minimap until it has been boarded.
 var heard := false
 var _orbital_motion = null
 var _breach: Area2D = null
@@ -175,14 +175,14 @@ static func find_by_key(tree: SceneTree, derelict_key: String) -> BigDerelict:
 
 # --- The dish ------------------------------------------------------------------
 
-## SR-7's dish ping has reached it (CommDish.ping). The breach opens with it.
+## SRV-7's dish ping has reached it (CommDish.ping). The breach opens with it.
 func on_dish_ping() -> void:
 	heard = true
 	arm_breach()
 
 ## A load, a new game or the story's stage moving on: the dish has already pinged if the
 ## core is running (a load skips the wake, so no ping will come to set it). Not in the
-## prologue's first days: SR-7 runs then, but nothing has heard the derelict yet. On DAY_3
+## prologue's first days: SRV-7 runs then, but nothing has heard the derelict yet. On DAY_3
 ## it is Sweep's unknown signal: heard, pinned and open with no cold start (heard_on). The
 ## breach is open exactly while it is heard.
 func restore_heard() -> void:
@@ -190,7 +190,7 @@ func restore_heard() -> void:
 	heard = gs != null and heard_on(gs.progress)
 	arm_breach(heard)
 
-## Whether a game at `progress` has heard the derelict: SR-7's core running after the
+## Whether a game at `progress` has heard the derelict: SRV-7's core running after the
 ## prologue (the dish answered), or the prologue's DAY_3 once Sweep's unknown signal is up
 ## (Progress.SIGNAL_FOUND), or any time
 ## after the storm hit (Progress.STORM_HIT): the pilot has been inside, and the wreck the

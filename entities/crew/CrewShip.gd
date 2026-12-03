@@ -1,7 +1,7 @@
 extends Node2D
 class_name CrewShip
 
-## One of SR-7's crew out on shift: a scripted ghost flying its CrewRoute. It undocks from
+## One of SRV-7's crew out on shift: a scripted ghost flying its CrewRoute. It undocks from
 ## its berth, flies out to a scrap field, pings, hovers off a piece and cuts it, flies home
 ## and backs into its berth, and goes again after a spell docked.
 ##
@@ -100,7 +100,7 @@ const DRIFT_SLACK := 8.0
 const CUT_SLACK := 40.0
 ## How fast the hover closes on its point (1/s).
 const HOVER_PULL := 2.5
-## Towing home from a lesson, in SR-7's own frame: where the tow comes in over the
+## Towing home from a lesson, in SRV-7's own frame: where the tow comes in over the
 ## station, where it hovers above the cargo bay (nose down, its block on the bay's catch
 ## point), and the way over the station to its exit after.
 const BAY_APPROACH := Vector2(-250.0, -600.0)
@@ -220,7 +220,7 @@ static func make(r: CrewRoute, berth_world: Vector2, facing_world: float, route_
 
 func _init() -> void:
 	add_to_group(&"crew_ships")
-	# Over the scrap it cuts (its beam ends on the piece) and SR-7's art, under the pilot (2)
+	# Over the scrap it cuts (its beam ends on the piece) and SRV-7's art, under the pilot (2)
 	z_index = 1
 
 
@@ -871,7 +871,7 @@ func _fell(piece: ScrapNode) -> void:
 	_clamped = 0.0
 
 
-## Off to SR-7's cargo bay, the pilot following with theirs.
+## Off to SRV-7's cargo bay, the pilot following with theirs.
 func _lead_home() -> void:
 	var intake := _intake()
 	if intake == null:
@@ -1450,7 +1450,7 @@ func sonar_point() -> Vector2:
 	return global_position
 
 
-## Any ring (SR-7's dish too) passes over without a word...
+## Any ring (SRV-7's dish too) passes over without a word...
 func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
 	pass
 

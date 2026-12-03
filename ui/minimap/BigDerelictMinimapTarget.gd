@@ -2,7 +2,7 @@ extends MinimapTarget
 class_name BigDerelictMinimapTarget
 
 ## MinimapTarget for the big derelict out past Rook (BigDerelict): nothing on the scope
-## until SR-7's dish comes back on the air and its great ping reaches the hull, then a ping
+## until SRV-7's dish comes back on the air and its great ping reaches the hull, then a ping
 ## on the scope in range, and a `? ? ?` search area on the chart from further off -
 ## something out there answered. Off the scope once it
 ## has been boarded. Once located it stays on the chart for good: a landmark, and the

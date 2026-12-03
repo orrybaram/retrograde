@@ -32,7 +32,7 @@ const CONSUMED_SILENCE := 2.4
 ## the world comes up, so a run opens on silence instead of a cut.
 const WAKE_BLACK_HOLD := 0.8
 const WAKE_FADE_TIME := 1.8
-## The world fades out over this long when SR-7 takes the ship in tow.
+## The world fades out over this long when SRV-7 takes the ship in tow.
 const TOW_FADE := 1.2
 
 var current_game_state: MainGameState = MainGameState.MENU
@@ -42,7 +42,7 @@ var last_game_over_reason: String = ""
 ## playtests/intro.play sets this to cover the sequence itself.
 var force_wake_sequence := false
 ## The story's stage (Progress.Stage) New Game opens on: the prologue's first day. A
-## scenario about the post-storm opening (SR-7 wrecked, the ship adrift) sets POST_STORM
+## scenario about the post-storm opening (SRV-7 wrecked, the ship adrift) sets POST_STORM
 ## (3) before it presses Enter.
 var new_game_stage := Progress.Stage.DAY_1
 ## The manual diagnostic (BootLog) locks the controls, so scenarios run without it unless
@@ -89,7 +89,7 @@ func _ready() -> void:
 	var odd_return := OddReturn.new()
 	odd_return.name = "OddReturn"
 	add_child(odd_return)
-	# Out of the derelict after the storm: SR-7 a wreck, the shower passing, the gift adrift
+	# Out of the derelict after the storm: SRV-7 a wreck, the shower passing, the gift adrift
 	var aftermath := StormAftermath.new()
 	aftermath.name = "StormAftermath"
 	add_child(aftermath)
@@ -336,7 +336,7 @@ func clear_screen_effects() -> void:
 ## it: the menu goes, and the ship's manual diagnostic (BootLog) locks the controls from the
 ## first frame, through the wake, and hands them back once the clone is up. `diagnose`
 ## false skips the diagnostic (a dev warp). The prologue runs its short one (flying and
-## the Sweep, no locks) once the ship leaves the berth: SR-7 is whole, so the full run's
+## the Sweep, no locks) once the ship leaves the berth: SRV-7 is whole, so the full run's
 ## CLAMP and INSTALL could never pass.
 func start_game(stage := Progress.Stage.DAY_1, diagnose := true) -> void:
 	clear_screen_effects()
@@ -369,7 +369,7 @@ func load_game() -> void:
 	if diagnostic:
 		get_tree().call_group("boot_log", "begin")
 
-## The reserve ran out: the world fades as SR-7 takes the ship over, and it is towed home
+## The reserve ran out: the world fades as SRV-7 takes the ship over, and it is towed home
 ## (Session.tow) on the next day. Nothing is lost but the Stores the tow costs; once the ship
 ## is in, UNIT-7 says so. The tree is held still through the fade, so nothing can hit the
 ## ship on the line, and the ship takes no hits until it is home (Ship.tow_reset).

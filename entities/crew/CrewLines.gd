@@ -1,7 +1,7 @@
 extends RefCounted
 class_name CrewLines
 
-## What SR-7's crew say through the prologue, as data: each day's morning, their reactions to
+## What SRV-7's crew say through the prologue, as data: each day's morning, their reactions to
 ## the pilot's deliveries, and roll call at rest. Each line is [callsign, text]; CrewChatter
 ## and RollCall put them on the crew channel (RobotRadio.crew). Lines are keyed by prologue
 ## Stage (Progress.Stage). Author a day's talk here.
@@ -136,7 +136,7 @@ const TOWED := [
 ]
 
 ## Day 3, the flight out to the unknown signal: the shower comes early, and the crew go from
-## enjoying it to uneasy. Each is [how far out (0 at SR-7, 1 at the derelict), callsign,
+## enjoying it to uneasy. Each is [how far out (0 at SRV-7, 1 at the derelict), callsign,
 ## text], said once the pilot is that far along (OddReturn).
 const SHOWER_BUILDUP := [
 	[0.2, "OLLO", "Hey. Shower's started already. Look at it go, out past the ring."],

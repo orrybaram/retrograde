@@ -4,7 +4,7 @@ class_name BigDerelictHullMinimapTarget
 ## The big derelict's hull on the scope (BigDerelict): a solid echo in its own shape,
 ## always there when it is in range - heard or not, boarded or not - so a ship can't fly
 ## into fifteen hundred px of dead hull blind. It says nothing about what the thing is; that
-## is the ping's job (BigDerelictMinimapTarget), which waits on SR-7's dish and rings out on
+## is the ping's job (BigDerelictMinimapTarget), which waits on SRV-7's dish and rings out on
 ## top of this. No search area: only the ping is heard from far off.
 
 ## Its reach, world px: the hull is about 1520 x 500, so this sits between half its length

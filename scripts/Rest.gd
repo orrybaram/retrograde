@@ -2,7 +2,7 @@ extends RefCounted
 class_name Rest
 
 ## Resting in a berth: the one way a day ends in play while the clone lives. Offered as
-## REST on the port's dialogue, SR-7's core console and a Gate's terminal; the docked
+## REST on the port's dialogue, SRV-7's core console and a Gate's terminal; the docked
 ## state runs it. The pilot sleeps where the ship sits:
 ##
 ##   (prologue days 1 and 2: roll call on the crew channel, RollCall) ->

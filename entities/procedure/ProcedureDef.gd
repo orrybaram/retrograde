@@ -17,7 +17,7 @@ const OPERATIONS: Array[String] = ["", "SEAT", "CYCLE", "PURGE", "INDEX", "ECHO"
 const GLYPHS: Array[String] = ["", "<seat>", "<cycle>", "<purge>", "<index>", "<echo>", "<lockout>"]
 
 @export var id: StringName = &""
-## The placard's heading, e.g. "SR-7 / CORE, COLD START".
+## The placard's heading, e.g. "SRV-7 / CORE, COLD START".
 @export var title := "":
 	set(v):
 		title = Names.fill(v)

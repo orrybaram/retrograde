@@ -1,7 +1,7 @@
 extends Cradle
 class_name DorsalClaw
 
-## SR-7's Cradle: the container under the DORSAL ARM, a knuckle boom on a turntable on top of
+## SRV-7's Cradle: the container under the DORSAL ARM, a knuckle boom on a turntable on top of
 ## the arm tower, with a claw on a free wrist. Bex works it in the prologue.
 ## The ship hands it a Component as it hands any Cradle one - CarryingState.home_for ->
 ## Cradle.accepting -> fits -> seat - and a ScrapBlock through the intake, which passes it on
@@ -19,7 +19,7 @@ class_name DorsalClaw
 ##      Component, a beam of light shines up out of the container.
 ##
 ## The arm is the DORSAL ARM Section: until it is seated in its Mount (`mount`) there is no
-## arm and the turntable shows the cut. Seated, it works once SR-7's core is running. The
+## arm and the turntable shows the cut. Seated, it works once SRV-7's core is running. The
 ## Section is the arm folded the way it stows (Sections.DATA), and the Mount's part is the
 ## footprint of that pose - drawn by nothing, since the arm draws itself here.
 ##
@@ -174,7 +174,7 @@ func _process(delta: float) -> void:
 func arm_home() -> bool:
 	return _mount == null or _mount.seated
 
-## The claw works: the arm home and SR-7's core running.
+## The claw works: the arm home and SRV-7's core running.
 func is_working() -> bool:
 	if not arm_home():
 		return false

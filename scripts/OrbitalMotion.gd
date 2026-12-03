@@ -46,7 +46,7 @@ var initialized: bool = false  ## Public for spawner access
 var angle_source: OrbitalMotion = null
 
 ## How much slower than `period_days` alone the sky turns from one day to the next. A body
-## that once jumped a third of the way round its planet overnight (SR-7 round Rook) now
+## that once jumped a third of the way round its planet overnight (SRV-7 round Rook) now
 ## creeps on by a few degrees, so a day's layout reads as the last one's.
 const DAY_SLOWDOWN := 12
 
@@ -145,7 +145,7 @@ func initialize(body: Node2D = null, start_angle: float = NAN) -> void:
 
 ## An orbiting rigid body is frozen (static): only `place_for_day` moves it. While orbits
 ## ran every frame they put back whatever the physics had shoved, so nothing showed; held
-## still all day, a body the solver can move drifts off - SR-7, pushed out of its own dock
+## still all day, a body the solver can move drifts off - SRV-7, pushed out of its own dock
 ## arm's boom collision, slid away from the pad and the Cradle at ~80 px/s. A body that
 ## doesn't orbit (the Sun) is held too: it parents every planet, so a ram that set it
 ## drifting would carry the whole system off.

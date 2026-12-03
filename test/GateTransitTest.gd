@@ -185,8 +185,8 @@ func test_arriving_never_powers_anything_down_or_up() -> void:
 
 # --- No fuel at a Gate ------------------------------------------------------
 
-## Fuel is SR-7's to give; a Gate's berth leaves the tank as it was,
-## even with SR-7's core running.
+## Fuel is SRV-7's to give; a Gate's berth leaves the tank as it was,
+## even with SRV-7's core running.
 func test_a_gate_dock_does_not_refuel() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	var gate := _power(_gate("Veld", 253125.0))

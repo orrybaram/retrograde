@@ -2,7 +2,7 @@ extends Node
 class_name GameState
 
 ## Global singleton holding persistent player progression: Stores, death count, dug-out
-## ore seams, SR-7's Cradle and the Progress ledger (every Record the player has earned).
+## ore seams, SRV-7's Cradle and the Progress ledger (every Record the player has earned).
 ## Populated by Save.load() at game start; serialized by Save.save() on dock/game-over.
 ## Emits stores_changed. There are no upgrades to track: the ship's limits are fixed until
 ## a found Component is fitted.
@@ -29,12 +29,12 @@ var scanned_planets: Dictionary = {}
 var spent_ore: Dictionary = {}
 
 ## The Progress ledger: the facts the player has earned (Visited Bodies, named Gates and
-## wrecks, met Automatons, powered Gates, seated Sections, fitted Components, SR-7's cold
+## wrecks, met Automatons, powered Gates, seated Sections, fitted Components, SRV-7's cold
 ## start), written through to its store as they are marked. In memory until Main points it
 ## at the save file, so a GameState made anywhere else never touches the player's save.
 var progress := Progress.new()
 
-## The Components let go of into SR-7's Cradle and waiting there to be fitted (Components
+## The Components let go of into SRV-7's Cradle and waiting there to be fitted (Components
 ## ids, oldest first). The Cradle is always open, so any number can wait. Each is permanent
 ## until it is fitted, and one taken off the ship comes back here.
 var cradled := PackedStringArray()
@@ -51,7 +51,7 @@ var mission_time := 0.0
 ## when a day starts (full, or Cell.BAD_SLEEP after a night on the reserve), and saved.
 var cell := Cell.new()
 
-## The Sections that count as SR-7's missing parts in the log: the ones that come home as
+## The Sections that count as SRV-7's missing parts in the log: the ones that come home as
 ## Freight. The lower wing is pushed home (ArrayNudge) and never counted missing.
 const MISSING_SECTIONS: Array[String] = [Sections.FUEL_TANK, Sections.SOLAR_ARRAY, Sections.DORSAL_ARM]
 
@@ -75,7 +75,7 @@ func _on_day_started(_day: int) -> void:
 	tick_ore_regrowth()
 	cell.refill(cell.rest_ratio())
 
-## A block was let go of into SR-7's cargo bay (ScrapIntake.seat): in the prologue it counts toward the day's tally
+## A block was let go of into SRV-7's cargo bay (ScrapIntake.seat): in the prologue it counts toward the day's tally
 ## (Progress.record_delivery), read out at roll call (RollCall).
 func progress_delivery(value: int) -> void:
 	progress.record_delivery(value)
@@ -157,12 +157,12 @@ func is_planet_scanned(key: String) -> bool:
 func mark_planet_scanned(key: String) -> void:
 	scanned_planets[key] = true
 
-## Every piece of SR-7 that has to go home for the station to be whole: the three Sections
+## Every piece of SRV-7 that has to go home for the station to be whole: the three Sections
 ## that come back as Freight, and the right solar wing that is nudged back (Sections).
 static func station_pieces() -> Array:
 	return Sections.DATA.keys() + [Sections.SOLAR_ARRAY_2]
 
-## Whether every piece of SR-7 is home. The core only listens once it is (CoreHousing), so
+## Whether every piece of SRV-7 is home. The core only listens once it is (CoreHousing), so
 ## a running core means the station is whole - see `repair_station`.
 func station_whole() -> bool:
 	for id in station_pieces():
@@ -182,7 +182,7 @@ func cell_drain_rate() -> float:
 	return PROLOGUE_CELL_DRAIN if progress.in_prologue() else 1.0
 
 
-## SR-7 as the prologue has it: every piece home and the core running, written straight
+## SRV-7 as the prologue has it: every piece home and the core running, written straight
 ## into the ledger. Nothing cold-starts it, so nothing wakes UNIT-7 (CoreHousing.cold_start
 ## is what does). The station's nodes show it on the next refresh (planets_restored, or
 ## SpaceStation.refresh_all).
@@ -190,7 +190,7 @@ func make_station_intact() -> void:
 	mark_station_whole()
 	progress.flag(Progress.CORE_STARTED)
 
-## SR-7 as the storm leaves it, and as the game opened before the prologue: the three
+## SRV-7 as the storm leaves it, and as the game opened before the prologue: the three
 ## Sections cut away (each Mount leaves its piece floating outside, Mount.ensure_section),
 ## the lower wing hanging off true and the core dead. The ledger's one way backwards with
 ## the dev panel's: it takes back the seatings, the finds and the cold start. The station's

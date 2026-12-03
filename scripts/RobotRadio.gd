@@ -40,9 +40,9 @@ const MSG_VOID_CONSUMED := preload("res://entities/Robot/radio/messages/void_con
 ## The cell running low, then onto its reserve (Cell). Each time, not once: every day has one.
 const MSG_SHIFT_LOW := preload("res://entities/Robot/radio/messages/shift_low.tres")
 const MSG_SHIFT_EMPTY := preload("res://entities/Robot/radio/messages/shift_empty.tres")
-## The reserve ran out and SR-7 towed the ship home (Main.tow_home).
+## The reserve ran out and SRV-7 towed the ship home (Main.tow_home).
 const MSG_TOWED := preload("res://entities/Robot/radio/messages/towed.tres")
-## SR-7's core caught after the storm (CoreHousing.cold_start): UNIT-7 has been awake since
+## SRV-7's core caught after the storm (CoreHousing.cold_start): UNIT-7 has been awake since
 ## the derelict, so this, not MSG_WAKE.
 const MSG_CORE_RESTORED := preload("res://entities/Robot/radio/messages/core_restored.tres")
 
@@ -249,7 +249,7 @@ func _unpause_unless_pausing() -> void:
 func _unpause() -> void:
 	get_tree().paused = false
 
-## The radio is a link to UNIT-7 at SR-7, so a transmission going on air is the player
+## The radio is a link to UNIT-7 at SRV-7, so a transmission going on air is the player
 ## meeting the Guide: from the first one they hold its Record, and the Records tab is
 ## never empty. Marked in the Progress ledger like a named
 ## Gate is, which writes it through - the first transmission comes long before any dock.
@@ -260,15 +260,15 @@ func _mark_guide_met() -> void:
 	if gs:
 		gs.progress.mark(Progress.MET_AUTOMATONS, Automatons.GUIDE.record_key())
 
-## SR-7's core has caught and the power is up (CoreHousing): UNIT-7 comes on the comms
+## SRV-7's core has caught and the power is up (CoreHousing): UNIT-7 comes on the comms
 ## for the first time, and from here its tips and alarms are live. `conv` is what it says
-## waking: first_wake at SR-7's core, or its own wake in the derelict (OddReturn).
+## waking: first_wake at SRV-7's core, or its own wake in the derelict (OddReturn).
 func wake_guide(conv: RadioConversation = MSG_WAKE) -> void:
 	guide_awake = true
 	request(conv)
 
 ## UNIT-7 woke in the derelict when the storm hit (OddReturn.storm_hits, and the
-## aftermath, StormAftermath): its wake at SR-7's core (MSG_WAKE) never plays now, and a
+## aftermath, StormAftermath): its wake at SRV-7's core (MSG_WAKE) never plays now, and a
 ## pilot who has already delivered scrap in the prologue (SCRAP_LEARNED) is not taught it
 ## by UNIT-7 (MSG_SCRAP).
 func mark_storm_seen() -> void:
@@ -383,7 +383,7 @@ func check_scrap(can_harvest: bool) -> void:
 	if can_harvest:
 		request(MSG_SCRAP)
 
-## A block went in at SR-7's cargo bay: in the prologue, that is the loop learned.
+## A block went in at SRV-7's cargo bay: in the prologue, that is the loop learned.
 func check_scrap_delivered() -> void:
 	if not guide_awake and in_prologue():
 		mark_seen(SCRAP_LEARNED)

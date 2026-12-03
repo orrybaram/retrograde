@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 
-## Tests for SR-7's free half: once its core is running, every dock
+## Tests for SRV-7's free half: once its core is running, every dock
 ## and every relaunch tops the tank up to half of `max_fuel`, never higher. A cold
-## SR-7 gives nothing, and fuel past half only ever comes out of Stores.
+## SRV-7 gives nothing, and fuel past half only ever comes out of Stores.
 ##
 ## The GameState is kept out of the tree on purpose, so the dock's autosave finds nothing
 ## to save and never touches the player's save file.

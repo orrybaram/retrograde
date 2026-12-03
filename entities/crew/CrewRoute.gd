@@ -1,14 +1,14 @@
 extends Resource
 class_name CrewRoute
 
-## One crew ship's day, as data: where it berths at SR-7, which scrap field it works, how it
+## One crew ship's day, as data: where it berths at SRV-7, which scrap field it works, how it
 ## gets there, how long it cuts, and how many runs it makes. A CrewShip flies it (CrewDays
 ## authors a roster per prologue day). Nothing here is a world position: the berth is in
-## SR-7's own space and the field in the route frame, so a route holds wherever the day's
+## SRV-7's own space and the field in the route frame, so a route holds wherever the day's
 ## orbit has put the station.
 ##
-## The route frame: origin at SR-7, +x pointing at the body SR-7 orbits (Rook), +y to its
-## right. Rook's ring of scrap sits about 2400..3600 px from Rook's centre, so with SR-7 6000
+## The route frame: origin at SRV-7, +x pointing at the body SRV-7 orbits (Rook), +y to its
+## right. Rook's ring of scrap sits about 2400..3600 px from Rook's centre, so with SRV-7 6000
 ## out, (3000, 0) is the middle of the ring on the side facing the station.
 ##
 ## A run: undock (berth -> exit, nose out), fly out through `via` to the field, hover off the
@@ -17,9 +17,9 @@ class_name CrewRoute
 
 ## Who flies it: FOREMAN, DALLA, BEX, OLLO (CrewChannel.callsign_color tints the ship).
 @export var callsign := ""
-## The berth, in SR-7's local space: where the ship sits docked.
+## The berth, in SRV-7's local space: where the ship sits docked.
 @export var berth := Vector2.ZERO
-## The way the docked ship's nose points (radians, SR-7's space). It leaves nose first along
+## The way the docked ship's nose points (radians, SRV-7's space). It leaves nose first along
 ## this line and backs in along it.
 @export var berth_facing := PI / 2.0
 ## How far out along `berth_facing` the exit point is, px: undocking ends there, and docking
@@ -75,7 +75,7 @@ func escort_key() -> StringName:
 	return StringName(key if lesson == &"" or lesson == &"cut" else "%s_%s" % [key, lesson])
 
 
-## A route for `who` from `berth_at` (SR-7 space) to `field_at` (route frame).
+## A route for `who` from `berth_at` (SRV-7 space) to `field_at` (route frame).
 static func make(who: String, berth_at: Vector2, facing: float, field_at: Vector2) -> CrewRoute:
 	var r := CrewRoute.new()
 	r.callsign = who

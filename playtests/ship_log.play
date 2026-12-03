@@ -1,4 +1,4 @@
-# The ship's log (ShipLog): a new game's SR-7 CRITICAL and 3 SECTIONS MISSING, written
+# The ship's log (ShipLog): a new game's SRV-7 CRITICAL and 3 SECTIONS MISSING, written
 # silently; nothing about the parts until the fuel tank is seated, then FUEL TANK SEATED and
 # 2 SECTIONS MISSING - with the only cue on screen a line in the bottom-right corner, `> LOG UPDATED [I]`, typed
 # then faded. A Sweep at an empty Mount makes it call its Section with a hull-grey ring of its
@@ -7,7 +7,7 @@
 # Log opens on the LOG tab with every line.
 # Run: PLAYTEST_PORT=7851 tools/play.sh --headless playtests/ship_log.play
 
-# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+# The post-storm opening (Progress.Stage.POST_STORM): SRV-7 wrecked, the ship adrift
 eval main.set("new_game_stage", 3)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15

@@ -1,4 +1,4 @@
-# Docking at a port: SR-7 tops the tank up to its free half (~2.5s from empty) for
+# Docking at a port: SRV-7 tops the tank up to its free half (~2.5s from empty) for
 # nothing, then Stores go to the tank past half, with no menu, until they run out
 # (issue #137). (Stores come in as scrap blocks at the port, ScrapIntake: freight_scrap.) There is no hull to patch (#205), and a spent cell
 # isn't bought back: Stores go to fuel only.
@@ -9,7 +9,7 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 # The controls and scrap tutorials pause the game; this scenario isn't about them
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
-# A new game opens adrift outside SR-7. This scenario is not about
+# A new game opens adrift outside SRV-7. This scenario is not about
 # the opening: skip it, and start docked at a running station.
 eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
@@ -65,5 +65,5 @@ wait_until pt.state_name() == "FlyingState" 3
 eval ship.drive.set("fuel", ship.drive.max_fuel * 0.6)
 eval pt.redock()
 wait 1.5
-assert is_equal_approx(ship.drive.fuel, ship.drive.max_fuel * 0.6) "above half SR-7 adds nothing for free"
+assert is_equal_approx(ship.drive.fuel, ship.drive.max_fuel * 0.6) "above half SRV-7 adds nothing for free"
 state

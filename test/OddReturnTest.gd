@@ -88,7 +88,7 @@ func _until(done: Callable, frames := 900) -> void:
 func test_day_3_arms_and_pins_the_derelict_without_a_cold_start() -> void:
 	var d := _derelict()
 	_gs.progress.set_stage(Progress.Stage.DAY_2)
-	_gs.make_station_intact()  # the prologue's running SR-7: no cold start
+	_gs.make_station_intact()  # the prologue's running SRV-7: no cold start
 	assert_bool(d.heard).override_failure_message("day 2: nothing has heard it").is_false()
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
 	await await_idle_frame()

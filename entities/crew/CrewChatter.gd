@@ -1,7 +1,7 @@
 extends Node
 class_name CrewChatter
 
-## SR-7's crew talking through the prologue's day, on the crew channel (CrewLines' data):
+## SRV-7's crew talking through the prologue's day, on the crew channel (CrewLines' data):
 ## - each day's morning, once the story moves to a new prologue day (a new game, a rest, a
 ##   dev warp: EventBus.prologue_stage_changed), held until the pilot is up and flying the
 ##   day (no rest under way, the game running, the wake faded in, no diagnostic on screen)
@@ -17,7 +17,7 @@ class_name CrewChatter
 ## Idle talk and reactions keep off the channel while a lesson runs (CrewShip.lesson_running).
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
 ## warning as the cell runs LOW and onto RESERVE.
-## Straying: yelled at each STRAY_STEPS further from SR-7 (day 3: from SR-7 or the derelict,
+## Straying: yelled at each STRAY_STEPS further from SRV-7 (day 3: from SRV-7 or the derelict,
 ## whichever is nearer), and every STRAY_AGAIN while out past the last.
 ## Towed home (Main.tow_home calls on_towed): the crew's TOWED, before the morning.
 ## Roll call at rest is RollCall's. Nothing after the prologue.
@@ -110,7 +110,7 @@ func enabled() -> bool:
 	return main != null and bool(main.get("force_crew_chatter"))
 
 
-## SR-7 has the ship in tow: they hear about it once they are up.
+## SRV-7 has the ship in tow: they hear about it once they are up.
 func on_towed() -> void:
 	var gs := _gs()
 	towed_owed = gs != null and _crew_talk(gs)

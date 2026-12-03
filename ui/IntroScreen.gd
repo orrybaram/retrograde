@@ -5,13 +5,13 @@ class_name IntroScreen
 ## screen pushed in close, with a block cursor blinking after them. It holds on the
 ## finished text until the player presses ENTER.
 ##
-## Where you are and what the work is - the system's edge, SR-7's crew cutting the wrecks
+## Where you are and what the work is - the system's edge, SRV-7's crew cutting the wrecks
 ## that drift out there and towing them home - in the flat voice of a record nobody signs.
 ## It never mentions the player.
 
 const LINES: Array[String] = [
 	"KSD-78 SYSTEM, OUTER REGION.",
-	"SALVAGE STATION SR-7. CREW OF FIVE.",
+	Names.STATION_FULL + ". CREW OF FIVE.",
 	"THE WRECKS OF THE INNER WORLDS",
 	"DRIFT OUT THIS FAR.",
 	"THE CREW CUTS THEM DOWN",

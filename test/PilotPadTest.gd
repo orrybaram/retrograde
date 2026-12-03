@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## SR-7's pilot's pad on the bunks: there from day 1, so a new game has a berth to rest in; its lamps dark
+## SRV-7's pilot's pad on the bunks: there from day 1, so a new game has a berth to rest in; its lamps dark
 ## until every piece of the station is home, then lit on the core's battery.
 
 var _world: Node2D
@@ -78,7 +78,7 @@ func test_a_docked_ship_faces_out_along_the_line_of_pads() -> void:
 
 func test_the_port_moves_with_the_station_through_the_pad() -> void:
 	# The port hangs off the pad, not the station body: a ship let go of it must
-	# keep the station's motion, not be left standing as SR-7 drifts on
+	# keep the station's motion, not be left standing as SRV-7 drifts on
 	_station.linear_velocity = Vector2(30, -40)
 	assert_vector(_arm().get_port().get_dock_velocity()).is_equal(Vector2(30, -40))
 

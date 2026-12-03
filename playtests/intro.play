@@ -7,7 +7,7 @@ eval main.set("force_wake_sequence", true)
 # And the manual diagnostic, as a real new game has: it locks the controls through the wake
 eval main.set("force_boot_log", true)
 assert main.current_game_state == 0 "boots to menu"
-# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+# The post-storm opening (Progress.Stage.POST_STORM): SRV-7 wrecked, the ship adrift
 eval main.set("new_game_stage", 3)
 press enter
 
@@ -22,7 +22,7 @@ screenshot 00_intro_waiting
 press enter
 wait_until not pt.visible_ui().has("IntroScreen") 2
 
-# No boot terminal: that is the ship's computer on a powered station, and SR-7 is dead
+# No boot terminal: that is the ship's computer on a powered station, and SRV-7 is dead
 # until Act 1's cold start. The intro hands straight over to the dark.
 assert main.get_node("FadeLayer/FadeRect").visible "the intro gives way to the dark"
 assert not pt.visible_ui().has("LoadingScreen") "no boot on a dead station"
@@ -40,7 +40,7 @@ screenshot 02_dark
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
 assert pt.state_name() == "FlyingState" "the ship wakes adrift, not docked"
 assert ship.drift_spin != 0.0 "turning slowly over"
-assert pt.arm() != null and pt.arm().get_port().accepts_docking() "SR-7's dock is out: somewhere to sleep from day 1"
+assert pt.arm() != null and pt.arm().get_port().accepts_docking() "SRV-7's dock is out: somewhere to sleep from day 1"
 assert not pt.arm().is_lit() "its lamps dark on a dead station"
 screenshot 03_awake
 

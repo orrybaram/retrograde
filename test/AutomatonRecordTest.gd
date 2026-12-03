@@ -27,7 +27,7 @@ func after_test() -> void:
 
 # --- Meeting an Automaton ----------------------------------------------------
 
-## The radio is a link to UNIT-7 at SR-7, so the first transmission is the meeting.
+## The radio is a link to UNIT-7 at SRV-7, so the first transmission is the meeting.
 func test_the_guide_is_met_on_the_first_transmission() -> void:
 	var radio := _radio()
 	assert_bool(_gs.progress.holds(Progress.MET_AUTOMATONS, Names.GUIDE)).is_false()
