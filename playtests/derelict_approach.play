@@ -1,0 +1,107 @@
+# The first flight up to the big derelict (#281): the controls go, the ship is braked to a
+# drift however fast it came in, the camera creeps back until the whole hull is in shot and
+# comes home. It skips, and it plays once a save.
+# Run: PLAYTEST_PORT=7796 tools/play.sh playtests/derelict_approach.play   (.playtest/approach_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+hold action 0.1
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.4
+wait_until pt.state_name() == "FlyingState" 3
+wait 1
+
+# --- A jump in close never sets it off ---
+eval pt.park_at_derelict(120.0)
+wait 0.5
+assert not pt.approaching() "parked by the breach: no scene"
+
+# --- At cruise, onto the flank ---
+eval pt.fly_at_derelict(-75.0)
+eval pt.remember("cell", gs.cell.left)
+wait_until pt.approaching() 6
+assert pt.derelict_gap() > 700.0 "it starts well off the hull"
+screenshot approach_0_start
+down thrust
+down turn_left
+eval pt.remember("rot", ship.rotation)
+wait 1.2
+assert absf(angle_difference(ship.rotation, pt.recall("rot"))) < 0.05 "the stick does nothing"
+assert ship.linear_velocity.length() < 250.0 "braking"
+screenshot approach_1_braking
+release_all
+wait 2.0
+assert ship.linear_velocity.length() < 60.0 "down to a drift"
+wait_until ship.camera.zoom.x < 0.8 2
+wait_until ship.get_node("DerelictApproach").clock > 4.0 3
+screenshot approach_2_whole_hull
+wait_until not pt.approaching() 4
+assert absf(ship.camera.zoom.x - 1.2) < 0.01 "the camera is home"
+assert ship.camera.offset.length() < 3.0 "and on the ship"
+assert pt.derelict_gap() > 150.0 "short of the hull"
+assert gs.cell.left > pt.recall("cell") - 12.0 "nothing hit it"
+screenshot approach_3_home
+eval pt.remember("v", ship.linear_velocity)
+hold reverse_thrust 0.6
+assert ship.linear_velocity.distance_to(pt.recall("v")) > 20.0 "the stick is back"
+
+# --- Once: not again, nor after a load ---
+eval pt.fly_at_derelict(-75.0)
+wait 4
+assert not pt.approaching() "once only"
+eval pt.park_at_derelict(1500.0)
+eval pt.save_now()
+reload
+wait 0.5
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 5
+wait 1
+assert gs.progress.holds("seen_derelicts", pt.derelict().key) "the save remembers it"
+eval pt.fly_at_derelict(-75.0)
+wait_until pt.derelict_gap() < 650.0 6
+assert not pt.approaching() "nor after a load"
+
+# --- Boosting in at the bow, skipped: still braked, and the skip is not a ping ---
+eval gs.progress.unmark("seen_derelicts", pt.derelict().key)
+eval pt.fly_at_derelict(0.0, 2200.0, 700.0)
+wait_until pt.approaching() 6
+wait 0.6
+hold action 0.3
+wait 0.2
+assert ship.sonar.ring_count() == 0 "the skip is not a ping"
+wait_until not pt.approaching() 4
+assert ship.linear_velocity.length() < 60.0 "braked all the same"
+assert pt.derelict_gap() > 250.0 "well short of the bow"
+assert pt.state_name() == "FlyingState" "alive"
+assert absf(ship.camera.zoom.x - 1.2) < 0.01 "the camera is home"
+
+# --- From astern, on the far flank ---
+eval gs.progress.unmark("seen_derelicts", pt.derelict().key)
+eval pt.fly_at_derelict(180.0, 2200.0, 500.0)
+wait_until pt.approaching() 6
+wait_until not pt.approaching() 8
+assert pt.derelict_gap() > 150.0 and ship.linear_velocity.length() < 60.0 "from astern"
+eval gs.progress.unmark("seen_derelicts", pt.derelict().key)
+eval pt.fly_at_derelict(90.0, 1700.0, 500.0)
+wait_until pt.approaching() 6
+wait 4.0
+screenshot approach_4_far_flank
+wait_until not pt.approaching() 4
+assert pt.derelict_gap() > 150.0 and ship.linear_velocity.length() < 60.0 "onto the far flank"
+
+# --- Ended early: the ship is jumped away ---
+eval gs.progress.unmark("seen_derelicts", pt.derelict().key)
+eval pt.fly_at_derelict(-75.0)
+wait_until pt.approaching() 6
+wait 1.0
+eval pt.warp_to(pt.node("space_stations").global_position + Vector2(0, -1500))
+wait 0.5
+assert not pt.approaching() and absf(ship.camera.zoom.x - 1.2) < 0.01 "a jump away ends it"
+quit
