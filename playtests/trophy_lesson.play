@@ -72,8 +72,14 @@ screenshot artifact_03_free
 wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").lesson.step == 14 180
 eval pt.call("_stage_load", ship.freight, Transform2D((pt.intake().hatch_point() - pt.intake().intake_point(ship.freight)).angle(), pt.intake().intake_point(ship.freight)), pt.call("_station_body", pt.intake()))
 frames 3
+eval pt.remember("paid", gs.stores)
+eval main.set("force_crew_chatter", true)
 hold action 1.0
-wait 3.4
+wait 2.2
+screenshot artifact_04_locker
+wait 5
+screenshot artifact_05_stored
+assert gs.stores == pt.recall("paid") "the artifact pays nothing"
 assert gs.progress.outcome_met() "both in: the day's job is done"
 assert not pt.crew("DALLA").lesson.is_running() "and the lesson is over"
 assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla_artifact") "learned for good"

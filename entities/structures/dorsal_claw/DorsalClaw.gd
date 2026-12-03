@@ -64,6 +64,9 @@ signal delivered(component: String)
 @export var deck_y := -74.0
 @export var bay_left := -497.0
 @export var bay_right := -417.0
+## Where in the artifact's own container it goes down, the second on the strip
+## (ContainerLamps.LOCKER): a little left of its middle, as far out as the arm reaches.
+@export var locker_x := -361.0
 @export var sink_depth := 150.0
 
 @export_group("Timing")
@@ -104,6 +107,8 @@ var _pad: _Painter
 var _lamps: _Painter
 var _arm_view: _Painter
 var _bay_busy := false
+## The load in hand (or the last one) goes in the artifact's container, not the bay.
+var _to_locker := false
 ## Told once the block in the claw has gone into the container (take_scrap).
 var _scrap_done := Callable()
 var _sink: Tween
@@ -151,6 +156,7 @@ func _painter(n: String, f: Callable, parent: Node) -> _Painter:
 	return p
 
 func _process(delta: float) -> void:
+	_aim(piece if piece and is_instance_valid(piece) else reachable_load())
 	var s := state_machine.current_state
 	if s:
 		s.process(delta)
@@ -220,6 +226,7 @@ func take_scrap(f: Freight, done: Callable) -> void:
 
 func _grab(f: Freight) -> void:
 	piece = f
+	_aim(f)
 	f.reparent(_well, true)
 	# Freight draws a layer up (Freight._ready), which would lift it out of the well's clip
 	f.z_index = 0
@@ -273,6 +280,21 @@ func grip_wrist(f: Freight, xf: Transform2D) -> Vector2:
 func grip_angle(xf: Transform2D) -> float:
 	return wrapf(xf.get_rotation() + PI, -PI, PI)
 
+## Which container `f` goes in; with no load, as it was.
+func _aim(f: Freight) -> void:
+	if f:
+		_to_locker = f is ScrapBlock and (f as ScrapBlock).artifact
+
+## The middle of the container the load goes in, and its left and right edges.
+func bay_x() -> float:
+	return locker_x if _to_locker else (bay_left + bay_right) * 0.5
+
+func _left() -> float:
+	return bay_x() - (bay_right - bay_left) * 0.5
+
+func _right() -> float:
+	return bay_x() + (bay_right - bay_left) * 0.5
+
 ## Where a load's centre is, held by its free end with the wrist at `w` and turned `r`.
 func held_pose(f: Freight, w: Vector2, r: float) -> Transform2D:
 	return Transform2D(r, w - Vector2.from_angle(r) * (half_length(f) + palm))
@@ -283,7 +305,7 @@ const SLOT_TURN := -PI * 0.5
 
 ## The pose a load rests in on the pad, its Lug end down.
 func _slot_pose() -> Transform2D:
-	return Transform2D(SLOT_TURN, Vector2((bay_left + bay_right) * 0.5, deck_y - lug_length(piece)))
+	return Transform2D(SLOT_TURN, Vector2(bay_x(), deck_y - lug_length(piece)))
 
 ## The wrist's point with a load on the pad.
 func slot_wrist() -> Vector2:
@@ -388,7 +410,7 @@ func sink() -> void:
 		_scrap_done = Callable()
 		piece.queue_free()
 		piece = null
-		Mount.clunk(self, Vector2((bay_left + bay_right) * 0.5, deck_y))
+		Mount.clunk(self, Vector2(bay_x(), deck_y))
 		if id != "":
 			delivered.emit(id)
 		if done.is_valid():
@@ -412,8 +434,8 @@ func _slab(c: CanvasItem, r: Rect2, tone: Color, ch := 4.0) -> void:
 
 func _draw_pad(c: CanvasItem) -> void:
 	var y := deck_y + pad_drop
-	_slab(c, Rect2(bay_left + 2.0, y, bay_right - bay_left - 4.0, 8.0), Colors.HULL_MID, 2.0)
-	c.draw_rect(Rect2((bay_left + bay_right) * 0.5 - 4.0, y + 8.0, 8.0, 200.0), Colors.HULL_DARK)
+	_slab(c, Rect2(_left() + 2.0, y, _right() - _left() - 4.0, 8.0), Colors.HULL_MID, 2.0)
+	c.draw_rect(Rect2(bay_x() - 4.0, y + 8.0, 8.0, 200.0), Colors.HULL_DARK)
 
 ## The bay's light, shining up out of the hatch while it can take a load.
 func _draw_beam(c: CanvasItem) -> void:
@@ -424,11 +446,11 @@ func _draw_beam(c: CanvasItem) -> void:
 	var gone := glow * Color(1, 1, 1, 0.0)
 	var h := 110.0
 	c.draw_polygon(PackedVector2Array([
-		Vector2(bay_left + 4.0, deck_y), Vector2(bay_right - 4.0, deck_y),
-		Vector2(bay_right + 18.0, deck_y - h), Vector2(bay_left - 18.0, deck_y - h),
+		Vector2(_left() + 4.0, deck_y), Vector2(_right() - 4.0, deck_y),
+		Vector2(_right() + 18.0, deck_y - h), Vector2(_left() - 18.0, deck_y - h),
 	]), PackedColorArray([base, base, gone, gone]))
 	var core := glow * Color(1, 1, 1, 0.04 * beam)
-	var mid := (bay_left + bay_right) * 0.5
+	var mid := bay_x()
 	c.draw_polygon(PackedVector2Array([
 		Vector2(mid - 26.0, deck_y), Vector2(mid + 26.0, deck_y),
 		Vector2(mid + 34.0, deck_y - h * 0.8), Vector2(mid - 34.0, deck_y - h * 0.8),
@@ -436,7 +458,7 @@ func _draw_beam(c: CanvasItem) -> void:
 
 ## The hatch rim, lit from below with the beam; the glide slope lamps on the post.
 func _draw_lamps(c: CanvasItem) -> void:
-	c.draw_rect(Rect2(bay_left, deck_y, bay_right - bay_left, 2.0), Colors.HULL_DARK.lerp(Colors.PRIMARY, beam * 0.45))
+	c.draw_rect(Rect2(_left(), deck_y, _right() - _left(), 2.0), Colors.HULL_DARK.lerp(Colors.PRIMARY, beam * 0.45))
 	var lamps := slope_lamps()
 	for i in lamp_points.size():
 		var at := lamp_points[i]

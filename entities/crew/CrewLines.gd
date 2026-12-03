@@ -46,7 +46,7 @@ const LESSON := {
 	"ARTIFACT_TOW": "Ha! There she comes! Let her settle on your nose, then follow me in. Cargo bay.",
 	"ARTIFACT_DROP": "Too big for the beam. Up by the arm, hold {key:action} to let go. Bex has it.",
 	"DRY": "Tank's dry, sprout. Boost drinks fuel. Dock at the station, they'll fill you up. I'll wait here.",
-	"ARTIFACT_DONE": "Boost burns fuel, so save it for when you need it. And don't ask me what that thing is. Nobody knows.",
+	"ARTIFACT_DONE": "Boost burns fuel, so save it for when you need it.",
 	"TROPHY_HOME": "Good haul, greenhorn. Got one more thing to show you, round the back of Rook.",
 	"TROPHY_DONE": "That's how you spot them. Now bring it home like I showed you.",
 }
@@ -92,6 +92,14 @@ const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out pa
 
 ## DAY_2's again, once the trophy is in but not the artifact.
 const MORNING_ARTIFACT := [["FOREMAN", "Prime's in, rookie. Dalla's still got that thing in the ground to show you."]]
+
+## The artifact has gone into its own container.
+const ARTIFACT_STORED := [
+	["BEX", "That's not going in with the scrap. I've put it in a can of its own. Locked it, too."],
+	["FOREMAN", "Good. No pay on that one, kid. Can't price it when nobody knows what it is."],
+	["BEX", "It hummed when I set it down. Tell me somebody else heard that."],
+	["DALLA", "Nobody heard anything, Bex. Leave it shut."],
+]
 
 ## Watching the battery (the cell): what the pilot is told once, after their first delivery,
 ## and as it runs LOW and onto RESERVE. Dalla says those two while a lesson is hers.
@@ -209,6 +217,8 @@ const IDLE := {
 	],
 	Progress.Stage.DAY_3: [
 		[["OLLO", "Quiet out here today. Nice."]],
+		[["OLLO", "That thing in the locked can. Is it meant to glow?"],
+			["BEX", "Stop looking at it, Ollo."]],
 		[["BEX", "Sky's doing something funny over Veld. Anyone else seeing that?"],
 			["FOREMAN", "Keep your eyes on the arm, Bex."]],
 		[["DALLA", "Don't love the light today. Can't say why."]],

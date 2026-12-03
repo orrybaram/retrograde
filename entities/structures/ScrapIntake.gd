@@ -13,7 +13,10 @@ class_name ScrapIntake
 ## - Within INTAKE_RANGE of the catch point just above the hatch: the tractor beam draws it
 ##   down over INTAKE_TIME. Always there, so a station with no arm still takes scrap.
 ##
-## Either way its `value` is added to GameState.stores and the day's tally at once, and EventBus.scrap_delivered
+## The artifact is no scrap: it pays nothing, counts toward no tally, and the arm sets it in a
+## container of its own (DorsalClaw.locker_x). EventBus.artifact_stored fires once it is in.
+##
+## Any other block's `value` is added to GameState.stores and the day's tally at once, and EventBus.scrap_delivered
 ## fires as it disappears (the "+N CR" over the ship and the HUD's count rolling up hang off
 ## that).
 ##
@@ -157,22 +160,27 @@ func _process(delta: float) -> void:
 ## Whether the hatch should stand open: the station running and a block on its way in, or
 ## one near (a clamped or loose ScrapBlock, or a crew ship's tow).
 func wants_open() -> bool:
-	if not _taking.is_empty():
-		return true
+	for block in _taking:
+		if not _bound_for_locker(block):
+			return true
 	if not is_open():
 		return false
-	if _claw and _claw.piece and is_instance_valid(_claw.piece):
+	if _claw and _claw.piece and is_instance_valid(_claw.piece) and not _bound_for_locker(_claw.piece):
 		return true
 	var over := catch_point()
 	var drop := intake_point(_carried())
 	for group in [&"freight", CREW_TOW]:
 		for node in get_tree().get_nodes_in_group(group):
-			if not node is ScrapBlock:
+			if not node is ScrapBlock or _bound_for_locker(node):
 				continue
 			var at := (node as Node2D).global_position
 			if minf(at.distance_to(over), at.distance_to(drop)) <= OPEN_RANGE:
 				return true
 	return false
+
+## Whether the arm will put `block` in its own container, so this hatch stays shut for it.
+func _bound_for_locker(block: Node) -> bool:
+	return has_arm() and block is ScrapBlock and (block as ScrapBlock).artifact
 
 func is_hatch_open() -> bool:
 	return hatch >= 1.0
@@ -185,9 +193,12 @@ func seat(f: Freight) -> void:
 		return
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
-		gs.stores += block.value
 		gs.progress.record_block(block.trophy, block.artifact)
-		gs.progress_delivery(block.value)
+		if block.artifact:
+			gs.write_log(ShipLog.SYS, "ARTIFACT", "STORED", ShipLog.INFO, false)
+		else:
+			gs.stores += block.value
+			gs.progress_delivery(block.value)
 	_take(block, true)
 	if gs:
 		Save.save_delivery(gs.stores, get_tree())
@@ -202,6 +213,7 @@ func take_crew(block: ScrapBlock) -> void:
 
 func _take(block: ScrapBlock, paid: bool) -> void:
 	var value := block.value
+	var artifact := block.artifact
 	# From here it is the station's: no saves, marks or Sweep answers, no physics
 	block.handled = false
 	block.remove_from_group("freight")
@@ -210,7 +222,7 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 	block.process_mode = Node.PROCESS_MODE_DISABLED
 	_taking.append(block)
 	if _arm_reaches(block):
-		_claw.take_scrap(block, _swallowed.bind(block, value, paid, false))
+		_claw.take_scrap(block, _swallowed.bind(block, value, paid, artifact, false))
 		return
 	var from := block.global_position
 	var turn := block.global_rotation
@@ -230,15 +242,17 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 	_beams.append(tween)
 	tween.finished.connect(func() -> void: _beams.erase(tween))
 	tween.tween_method(draw_in, 0.0, 1.0, INTAKE_TIME)
-	tween.tween_callback(_swallowed.bind(block, value, paid))
+	tween.tween_callback(_swallowed.bind(block, value, paid, artifact))
 
-func _swallowed(block: Node2D, value: int, paid := true, clunk := true) -> void:
+func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clunk := true) -> void:
 	_taking.erase(block)
 	if clunk:
 		Mount.clunk(self, Vector2.ZERO)
 	if is_instance_valid(block):
 		block.queue_free()
-	if paid:
+	if artifact:
+		EventBus.artifact_stored.emit()
+	elif paid:
 		EventBus.scrap_delivered.emit(value)
 
 ## Stores are already paid for a block on its way in: if the station goes, or a load or a new

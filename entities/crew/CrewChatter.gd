@@ -80,6 +80,7 @@ func _ready() -> void:
 	EventBus.prologue_stage_changed.connect(_on_stage_changed)
 	EventBus.day_started.connect(_on_day_started)
 	EventBus.scrap_delivered.connect(func(_value: int) -> void: _on_delivered.call_deferred())
+	EventBus.artifact_stored.connect(_on_artifact_stored)
 
 
 func _process(delta: float) -> void:
@@ -297,6 +298,15 @@ func _crew_talk(gs: GameState) -> bool:
 
 
 ## A block went in at the port (after GameState counted it toward the tally).
+## The artifact is in its container: the crew talk about it.
+func _on_artifact_stored() -> void:
+	if _stage() == Progress.Stage.POST_STORM or Rest.is_resting() or not enabled():
+		return
+	for line in CrewLines.ARTIFACT_STORED:
+		RobotRadio.crew(line[0], line[1])
+	_since_reaction = 0.0
+
+
 func _on_delivered() -> void:
 	var stage := _stage()
 	if not CrewLines.DELIVERY.has(stage) or Rest.is_resting() or not enabled():

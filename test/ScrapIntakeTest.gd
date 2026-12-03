@@ -248,22 +248,29 @@ func test_the_arm_leaves_a_small_block_to_the_beam() -> void:
 	assert_bool(ScrapBlock.make(5, true).is_big()).is_false()
 
 
-func test_the_arm_takes_a_big_block_at_its_drop_point_and_pays_once() -> void:
+func test_the_arm_puts_the_artifact_in_its_own_container_for_no_pay() -> void:
 	var claw := _station.get_node("DorsalClaw") as DorsalClaw
 	for t in ["reach_time", "swing_time", "set_time", "open_time", "stow_time", "sink_time", "reset_time"]:
 		claw.set(t, 0.05)
 	_gs.stores = 0
-	var block := _carry_block_at(25, Vector2.ZERO, true)
+	var stored: Array[bool] = []
+	var on_stored := func() -> void: stored.append(true)
+	EventBus.artifact_stored.connect(on_stored)
+	var block := _carry_block_at(0, Vector2.ZERO, true)
 	_release()
-	assert_int(_gs.stores).is_equal(25)
+	assert_float(claw.slot_wrist().x).is_equal_approx(claw.locker_x, 0.1)
+	assert_float(claw.slot_wrist().distance_to(claw.shoulder)).is_less(claw.upper_length + claw.fore_length)
+	assert_bool(_intake.wants_open()).override_failure_message("the scrap hatch stays shut").is_false()
 	assert_object(claw.piece).override_failure_message("in the claw").is_same(block)
-	assert_array(_delivered).override_failure_message("not in the container yet").is_empty()
-	assert_int(_gs.progress.blocks_banked()).override_failure_message("counted at once").is_equal(1)
+	assert_array(stored).override_failure_message("not in the container yet").is_empty()
 	await await_millis(900)
+	EventBus.artifact_stored.disconnect(on_stored)
 	assert_bool(is_instance_valid(block)).is_false()
-	assert_array(_delivered).contains_exactly([25])
-	assert_int(_gs.stores).is_equal(25)
-	assert_int(_gs.progress.blocks_banked()).is_equal(1)
+	assert_int(stored.size()).is_equal(1)
+	assert_array(_delivered).is_empty()
+	assert_int(_gs.stores).is_equal(0)
+	assert_int(_gs.progress.blocks_banked()).is_equal(0)
+	assert_bool(_gs.progress.flagged(Progress.ARTIFACT_DELIVERED)).is_true()
 
 
 func test_with_no_arm_the_beam_takes_it_over_the_hatch() -> void:
