@@ -74,6 +74,8 @@ const HULL := [
 	Vector2(-690, 232), Vector2(-704, 246), Vector2(-1146, 246), Vector2(-1160, 232), Vector2(-1160, 205),
 	Vector2(-1208, 205), Vector2(-1260, 193),
 ]
+## The box round everything drawn, the panels and the antenna too, local px.
+const LOOKS := Rect2(-1262, -772, 2570, 1546)
 ## Where the breach is, local: its mouth below the open doors, and the rect the Breach area covers.
 const BREACH_MOUTH := Vector2(-370, 340)
 const BREACH_RECT := Rect2(-450, 135, 160, 75)

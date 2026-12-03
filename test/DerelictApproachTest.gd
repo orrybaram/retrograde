@@ -12,9 +12,9 @@ func before_test() -> void:
 	_d = auto_free(load("res://entities/structures/BigDerelict.tscn").instantiate())
 	add_child(_d)
 
-## A point `gap` px straight off the flank, global, and the way to the hull from it.
+## A point `gap` px straight off the roof of the first hold, global, and the way to the hull from it.
 func _off(gap: float) -> Vector2:
-	return _d.to_global(Vector2(-250, -250 - gap))
+	return _d.to_global(Vector2(-250, -298 - gap))
 
 func _toward(speed: float) -> Vector2:
 	return Vector2.DOWN.rotated(_d.global_rotation) * speed
@@ -38,6 +38,22 @@ func test_it_is_due_closing_on_the_hull_with_room_to_brake() -> void:
 	assert_object(DerelictApproach.due(get_tree(), _off(820.0), _toward(300.0))).is_null()
 	assert_object(DerelictApproach.due(get_tree(), _off(400.0), _toward(300.0))).is_null()
 	assert_object(DerelictApproach.due(get_tree(), _off(790.0), _toward(-300.0))).is_null()
+
+
+## Coming at either end of the long hull, not only its flank.
+func test_it_is_due_off_the_stern_too() -> void:
+	var at := _d.to_global(Vector2(-1260 - 790, 0))
+	assert_object(DerelictApproach.due(get_tree(), at, Vector2.RIGHT.rotated(_d.global_rotation) * 300.0)).is_same(_d)
+	for p: Vector2 in BigDerelict.HULL:
+		assert_float(p.length()).is_less(DerelictApproach.HULL_REACH)
+
+
+func test_the_shot_holds_the_panels() -> void:
+	var r := DerelictApproach.frame_rect(_d, _off(300.0))
+	for p in TallowArt.PANELS:
+		var panel: Rect2 = p[0]
+		assert_bool(r.has_point(_d.to_global(panel.position))).is_true()
+		assert_bool(r.has_point(_d.to_global(panel.end))).is_true()
 
 
 func test_it_plays_once_and_not_once_boarded() -> void:
