@@ -326,8 +326,8 @@ func clear_screen_effects() -> void:
 ## `stage` (the prologue's first day; the dev panel's warps pick another). Main only wraps
 ## it: the menu goes, and the ship's manual diagnostic (BootLog) locks the controls from the
 ## first frame, through the wake, and hands them back once the clone is up. `diagnose`
-## false skips the diagnostic (a dev warp). The prologue runs its short one (flying and
-## the Sweep, no locks) once the ship leaves the berth: SRV-7 is whole, so the full run's
+## false skips the diagnostic (a dev warp). In the prologue Dalla talks the pilot through the
+## flight controls instead (FlightCheck, no locks) once the ship leaves the berth: SRV-7 is whole, so the full run's
 ## CLAMP and INSTALL could never pass.
 func start_game(stage := Progress.Stage.DAY_1, diagnose := true) -> void:
 	clear_screen_effects()

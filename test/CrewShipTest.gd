@@ -235,12 +235,26 @@ func _plain_pair() -> Array:
 	return [mine, next]
 
 
+func _debris_at(at: Vector2) -> DebrisNode:
+	var slab := load("res://entities/resources/Debris2.tscn").instantiate() as DebrisNode
+	add_child(slab)
+	auto_free(slab)
+	slab.global_position = at
+	return slab
+
+
+func _debris_pair() -> Array:
+	var pair := [_debris_at(Vector2(2050, 0)), _debris_at(Vector2(2400, 0))]
+	await get_tree().process_frame
+	return pair
+
+
 func _hit(node: Node, final := true) -> void:
 	EventBus.harvest_hit.emit(node, HarvestTiming.Grade.PERFECT, [] as Array[String], final)
 
 
 func test_the_lesson_shows_each_step_and_waits_for_the_pilot() -> void:
-	var pair: Array = await _plain_pair()
+	var pair: Array = await _debris_pair()
 	var e := _lesson(CrewLesson.CUT)
 	var s: CrewShip = e[0]
 	assert_bool(CrewShip.lesson_running(get_tree())).is_true()
@@ -253,7 +267,7 @@ func test_the_lesson_shows_each_step_and_waits_for_the_pilot() -> void:
 	assert_bool(_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.BREAK_WAIT, 20.0)).is_true()
 	assert_object(s.towed_block()).is_not_null()
 	assert_bool(mine.harvest_spent()).is_true()
-	assert_bool(next.revealed).is_true()
+	assert_bool(mine is DebrisNode and next is DebrisNode).is_true()
 	# Waits, however long
 	_run(s, func() -> bool: return false, 90.0)
 	assert_int(s.lesson.step).is_equal(CrewLesson.Step.BREAK_WAIT)
@@ -276,10 +290,54 @@ func test_the_lesson_shows_each_step_and_waits_for_the_pilot() -> void:
 	assert_bool(CrewShip.lesson_running(get_tree())).is_false()
 
 
+func test_her_cut_runs_the_meter_and_shows_it() -> void:
+	await _debris_pair()
+	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
+	var piece := s.target_scrap() as ScrapNode
+	assert_bool(_run(s, func() -> bool: return s._timing != null, 10.0)).is_true()
+	assert_bool(s.is_cutting()).is_true()
+	assert_bool((s.get_node("CutMeter") as Node2D).visible).is_true()
+	assert_bool(_run(s, func() -> bool: return s._timing == null, 3.0)).is_true()
+	assert_int(piece.hits_left).is_equal(ScrapNode.NORMAL_HITS - 1)
+	var bursts := piece.get_node("SparkleParticles").get_children().filter(func(c: Node) -> bool: return c is GPUParticles2D)
+	assert_int(bursts.size()).is_equal(1)
+
+
+func test_after_the_first_lesson_she_works_on_alone_and_never_docks() -> void:
+	await _debris_pair()
+	_debris_at(Vector2(2700, 0))
+	_debris_at(Vector2(2200, 500))
+	var station := auto_free(Node2D.new()) as Node2D
+	add_child(station)
+	var intake := ScrapIntake.new()
+	station.add_child(intake)
+	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
+	assert_bool(_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.BREAK_WAIT, 30.0)).is_true()
+	EventBus.scrap_delivered.emit(9)
+	assert_bool(s.on_own()).is_true()
+	# Her own block goes home, then she is back out for another, and another
+	for i in 2:
+		assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.UNLOADING, 120.0)).is_true()
+		assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND, 60.0)).is_true()
+	assert_int(s.runs_done).is_equal(0)
+	assert_bool(_run(s, func() -> bool: return s.towed_block() != null, 120.0)).is_true()
+	s.recall()
+	assert_object(s.towed_block()).is_null()
+	assert_bool(_run(s, func() -> bool: return s.is_home(), 120.0)).is_true()
+
+
+func test_the_exhaust_follows_the_speed() -> void:
+	var s := _ship(_route(Vector2(1200, 0), PackedVector2Array()))
+	_run(s, func() -> bool: return s.phase == CrewShip.Phase.LEAVING and s.speed() > 30.0, 20.0)
+	var creeping := s.exhaust_power()
+	_run(s, func() -> bool: return s.speed() > 180.0, 20.0)
+	assert_float(creeping).is_less(0.15)
+	assert_float(s.exhaust_power()).is_between(creeping * 2.0, 0.6)
+
+
 func test_a_lost_block_gets_the_pilot_another_piece() -> void:
-	var pair: Array = await _plain_pair()
-	var spare := _scrap_at(Vector2(2700, 0))
-	spare.is_trophy = false
+	var pair: Array = await _debris_pair()
+	var spare := _debris_at(Vector2(2700, 0))
 	var e := _lesson(CrewLesson.CUT)
 	var s: CrewShip = e[0]
 	_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.BREAK_WAIT, 30.0)
@@ -292,14 +350,14 @@ func test_a_lost_block_gets_the_pilot_another_piece() -> void:
 
 
 func test_she_goes_after_her_piece_when_it_is_knocked_away() -> void:
-	await _plain_pair()
+	await _debris_pair()
 	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
 	var mine := s.target_scrap() as ScrapNode
 	mine.global_position += Vector2(0, 300)
 	s.advance(STEP)
 	assert_bool(s.is_cutting()).is_false()
 	assert_bool(_run(s, func() -> bool: return mine.hits_left < ScrapNode.NORMAL_HITS, 15.0)).is_true()
-	assert_float(s.global_position.distance_to(mine.global_position)).is_less(s.route.hover_distance + CrewShip.CUT_SLACK + 1.0)
+	assert_float(s.global_position.distance_to(mine.global_position)).is_less(s._hover_off() + CrewShip.CUT_SLACK + 1.0)
 
 
 func test_on_day_one_no_cut_until_dalla_explains_it_and_no_trophies() -> void:
@@ -314,6 +372,7 @@ func test_on_day_one_no_cut_until_dalla_explains_it_and_no_trophies() -> void:
 	assert_bool(piece.is_trophy).is_false()
 	assert_int(piece.hits_left).is_equal(ScrapNode.NORMAL_HITS)
 	assert_bool(piece.cut_explained()).is_false()
+	await _debris_pair()
 	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
 	assert_bool(piece.cut_explained()).is_false()
 	assert_bool(_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.BREAK_WAIT, 30.0)).is_true()
@@ -326,38 +385,38 @@ func test_on_day_one_no_cut_until_dalla_explains_it_and_no_trophies() -> void:
 	assert_bool(spare.is_trophy).is_true()
 
 
-func test_a_lesson_never_picks_a_trophy_for_the_cut() -> void:
+func test_the_first_lesson_passes_over_scrap_and_trophies() -> void:
 	var trophy := _scrap_at(Vector2(2010, 0))
 	trophy.is_trophy = true
-	var pair: Array = await _plain_pair()
+	var pair: Array = await _debris_pair()
 	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
 	assert_bool(s.target_scrap() in pair).is_true()
 	assert_bool(s.neighbour_scrap() in pair).is_true()
 
 
-func test_the_trophy_lesson_waits_for_the_ping_and_then_the_cut() -> void:
+func test_the_scrap_lesson_waits_for_the_ping_and_then_the_cut() -> void:
 	await _plain_pair()
-	var s: CrewShip = _lesson(CrewLesson.TROPHY)[0]
+	var s: CrewShip = _lesson(CrewLesson.SCRAP)[0]
 	var piece := s.target_scrap() as ScrapNode
-	assert_bool(piece.is_trophy).is_true()
+	assert_bool(piece.is_trophy).is_false()
 	assert_bool(piece.revealed).is_false()
 	_run(s, func() -> bool: return false, 90.0)
 	assert_int(s.lesson.step).is_equal(CrewLesson.Step.PING_WAIT)
 	piece.on_sonar_touched()  # the pilot's ping reaches it
 	_run(s, func() -> bool: return false, 0.5)
-	assert_int(s.lesson.step).is_equal(CrewLesson.Step.TROPHY_WAIT)
-	assert_str(NavSystem.get_target().get_label()).is_equal("TROPHY")
+	assert_int(s.lesson.step).is_equal(CrewLesson.Step.SCRAP_WAIT)
+	assert_str(NavSystem.get_target().get_label()).is_equal("SCRAP")
 	_hit(piece)
 	_run(s, func() -> bool: return false, 0.5)
 	assert_bool(s.lesson.is_running()).is_false()
 	# Learned only once it is home
 	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_false()
-	EventBus.progress_marked.emit(Progress.TROPHY_DELIVERED, Progress.TROPHY_DELIVERED)
+	EventBus.progress_marked.emit(Progress.SCRAP_DELIVERED, Progress.SCRAP_DELIVERED)
 	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_true()
 
 
 func test_the_lesson_waits_for_the_sight_lines_and_they_play_once() -> void:
-	await _plain_pair()
+	await _debris_pair()
 	var r := _route(Vector2(2000, 0), PackedVector2Array())
 	r.callsign = "TESTER"
 	r.escort = true
@@ -387,7 +446,7 @@ func test_the_lesson_waits_for_the_sight_lines_and_they_play_once() -> void:
 
 
 func test_a_recall_ends_a_lesson() -> void:
-	await _plain_pair()
+	await _debris_pair()
 	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
 	_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.BREAK_WAIT, 30.0)
 	s.recall()
@@ -586,7 +645,7 @@ func test_dalla_leads_on_days_one_and_two_and_the_rest_fly_their_own_loops() -> 
 	for r in CrewDays.routes(Progress.Stage.DAY_2):
 		assert_bool(r.escort).is_equal(r.callsign == "DALLA")
 		if r.escort:
-			assert_str(String(r.lesson)).is_equal(String(CrewLesson.TROPHY))
+			assert_str(String(r.lesson)).is_equal(String(CrewLesson.SCRAP))
 	for r in CrewDays.routes(Progress.Stage.DAY_3):
 		assert_bool(r.escort).is_false()
 	assert_array(CrewDays.routes(Progress.Stage.POST_STORM)).is_empty()

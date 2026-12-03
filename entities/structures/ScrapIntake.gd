@@ -193,7 +193,7 @@ func seat(f: Freight) -> void:
 		return
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
-		gs.progress.record_block(block.trophy, block.artifact)
+		gs.progress.record_block(not block.junk and not block.artifact, block.artifact)
 		if block.artifact:
 			gs.write_log(ShipLog.SYS, "ARTIFACT", "STORED", ShipLog.INFO, false)
 		else:

@@ -235,7 +235,7 @@ func on_swept() -> void:
 ## goes back out to say it was found (animated reveals only). From here on it
 ## is on the minimap and takes a cut. `animate` false snaps straight to lit.
 func reveal(animate := true) -> void:
-	# Trophies are day 2's lesson: one lit on day 1 turns out plain
+	# No trophies on the first day: one lit then turns out plain
 	if is_trophy and _hides_until_pinged() and _on_first_day():
 		_make_plain()
 	revealed = true
@@ -282,6 +282,9 @@ func cut_explained() -> bool:
 ## A trophy made ordinary scrap.
 func _make_plain() -> void:
 	is_trophy = false
+	if _trophy_pulse_tween:
+		_trophy_pulse_tween.kill()
+		_trophy_pulse_tween = null
 	timing = null
 	hits_left = NORMAL_HITS
 	if health_component:
@@ -524,6 +527,7 @@ func cut_value(drops: Array[String]) -> int:
 func fell(world: Node, ship: Ship = null) -> ScrapBlock:
 	var block := ScrapBlock.spawn_block(world, block_value, is_trophy, shape_index,
 		global_position, global_rotation, get_orbital_velocity(), cut_grades)
+	block.junk = is_in_group("debris_nodes")
 	block.glow_fresh()
 	if ship and is_instance_valid(ship):
 		block.part_from(ship, 1.0)
@@ -531,19 +535,26 @@ func fell(world: Node, ship: Ship = null) -> ScrapBlock:
 		block.part_from(body, 1.0)
 	return block
 
-## One of a crew ship's hits (CrewLesson): the piece flashes and wears down as the pilot's
-## hits wear it. Returns whether that was the last. Drops and pays nothing.
+## One of a crew ship's hits (CrewLesson): the burst, the ring, the flash and the wear of
+## one of the pilot's (no hitstop or shake: it isn't their hit). Returns whether that was the
+## last. Drops and pays nothing.
 func crew_hit() -> bool:
 	hits_left = maxi(hits_left - 1, 0)
 	sync_harvest_visual()
+	var tint := GemData.color_of(GemData.item_id(GemData.Tier.SHARD))
+	var sparkles := get_node_or_null("SparkleParticles") as SparkleParticles
+	if sparkles:
+		sparkles.pop(tint, HarvestJuice.FINAL_BURST_MULT if hits_left <= 0 else 1.0)
+	HarvestJuice.ring(get_parent(), global_position, tint, 90.0 if hits_left <= 0 else 70.0, get_orbital_velocity())
 	if _shape_instance:
 		_shape_instance.modulate = Color(REVEAL_FLASH, REVEAL_FLASH, REVEAL_FLASH)
 		create_tween().tween_property(_shape_instance, "modulate", Color.WHITE, 0.35)
 	return hits_left <= 0
 
-## Made a trophy, and dark: what Dalla hides for the pilot to ping (CrewLesson.TROPHY).
-func hide_as_trophy() -> void:
-	is_trophy = true
+## Made plain, and dark: what Dalla hides for the pilot to ping (CrewLesson.SCRAP).
+func hide_as_plain() -> void:
+	if is_trophy:
+		_make_plain()
 	_go_dark()
 
 ## A crew ship's cut has felled this piece (CrewLesson): its block into `world`,
@@ -570,8 +581,11 @@ func _finish_depletion() -> void:
 
 ## Mirror hits left (minus the current hit's progress) into HP, which drives
 ## shrink/fade and sparkles, and shake the shape harder as the bar fills.
-func sync_harvest_visual() -> void:
+## `crew_progress` is how far a crew ship's beam has got, when it is theirs.
+func sync_harvest_visual(crew_progress := -1.0) -> void:
 	var progress := timing.progress if timing else 0.0
+	if crew_progress >= 0.0:
+		progress = crew_progress
 	health_component.current_hp = health_component.max_hp * (hits_left - progress) / max_hits()
 	_update_visual()
 	var visual := _find_visual_node()

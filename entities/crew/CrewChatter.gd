@@ -183,7 +183,7 @@ func play_morning() -> void:
 	_up_for = 0.0
 	if stage != _stage() or not enabled():
 		return
-	if _again and stage == Progress.Stage.DAY_2 and _gs().progress.flagged(Progress.TROPHY_DELIVERED):
+	if _again and stage == Progress.Stage.DAY_2 and _gs().progress.flagged(Progress.SCRAP_DELIVERED):
 		for line in CrewLines.MORNING_ARTIFACT:
 			RobotRadio.crew(line[0], line[1])
 		return

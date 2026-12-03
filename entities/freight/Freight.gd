@@ -577,6 +577,18 @@ static func clear_all(tree: SceneTree) -> void:
 		f.remove_from_group("freight")  # gone for saves this frame, not just at free
 		f.queue_free()
 
+## A nose at `nose` (global) is about to take hold: a piece with more than one Lug turns to
+## the one it should use (ScrapBlock).
+func offer_lug(_nose: Vector2) -> void:
+	pass
+
+## Draw the Lug where it is now.
+func _redraw_lug() -> void:
+	if _lug_line:
+		_lug_line.points = _lug_shape()
+	if _reach_line:
+		_reach_line.points = _lug_shape()
+
 func lug_global() -> Vector2:
 	return to_global(lug_position)
 

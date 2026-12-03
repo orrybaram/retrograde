@@ -2,7 +2,8 @@ class_name CrewLog
 extends Control
 
 ## The crew channel's chatter (RobotRadio's crew lines, CrewChannel), shown as subtitles:
-## outlined text low on the screen, left-aligned just right of the dashboard, with no frame. Each row
+## outlined text low on the screen, left-aligned just right of the dashboard, on a faint dark
+## backing (BACKING) as wide as the text. Each row
 ## is the callsign, tinted per crew member, then the message. The newest line types out at
 ## the bottom; the one before it stays above, dimmed (VISIBLE_ROWS). When the newest line
 ## has been up for its read time the channel moves on; once it is quiet the subtitles fade
@@ -25,9 +26,16 @@ const BAND_LEFT := 400.0
 ## Right and bottom insets from the screen's edges.
 const SCREEN_MARGIN := Vector2(20, 20)
 ## The widest a row runs before it wraps, px.
-const ROW_WIDTH := 600.0
-const ROW_SIZE := 13
-const SMALL_SIZE := 10
+const ROW_WIDTH := 800.0
+## The text's size; the dev panel tunes `text_size`. The choice's hint is a little smaller.
+const DEFAULT_SIZE := 18
+const SIZE_LIMIT := Vector2i(8, 32)
+const SMALL_SHARE := 0.77
+## Behind the text: faint, just enough to lift it off the station.
+const BACKING := Color(0.0, 0.0, 0.0, 0.35)
+const BACKING_PAD := Vector2(10, 8)
+## Spare width on a row, so it doesn't wrap on a rounded-off pixel.
+const WRAP_SLACK := 4.0
 const ROW_GAP := 6
 const ROW_LINE_SPACING := 4
 ## The dark rim round every glyph that keeps it readable over the sky and the station.
@@ -40,6 +48,14 @@ const FADE_TIME := 0.4
 const OLD_ALPHA := 0.5
 const GARBLE_PERIOD := 0.12
 
+## Font size of the rows.
+var text_size := DEFAULT_SIZE:
+	set(value):
+		text_size = clampi(value, SIZE_LIMIT.x, SIZE_LIMIT.y)
+		if _rows:
+			_apply_size()
+
+var _panel: PanelContainer
 var _rows: VBoxContainer
 var _col: VBoxContainer
 ## Each shown row: {entry (CrewChannel history entry), row: RichTextLabel, who: String, msg: String}.
@@ -129,12 +145,22 @@ func _build() -> void:
 	offset_bottom = -SCREEN_MARGIN.y
 	offset_top = offset_bottom
 
+	_panel = PanelContainer.new()
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var backing := StyleBoxFlat.new()
+	backing.bg_color = BACKING
+	backing.content_margin_left = BACKING_PAD.x
+	backing.content_margin_right = BACKING_PAD.x
+	backing.content_margin_top = BACKING_PAD.y
+	backing.content_margin_bottom = BACKING_PAD.y
+	_panel.add_theme_stylebox_override("panel", backing)
+	add_child(_panel)
+
 	_col = VBoxContainer.new()
-	_col.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_col.alignment = BoxContainer.ALIGNMENT_END
 	_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_col.add_theme_constant_override("separation", ROW_GAP)
-	add_child(_col)
+	_panel.add_child(_col)
 
 	# Rows stack from the bottom up, newest last
 	_rows = VBoxContainer.new()
@@ -147,9 +173,9 @@ func _build() -> void:
 	_choice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_choice_box.add_theme_constant_override("separation", ROW_GAP)
 	_choice_box.visible = false
-	_choice_label = _label("", ROW_SIZE, Colors.PRIMARY)
+	_choice_label = _label("", text_size, Colors.PRIMARY)
 	_choice_box.add_child(_choice_label)
-	_choice_hint = _label("", SMALL_SIZE, Colors.PRIMARY_DIM)
+	_choice_hint = _label("", _small_size(), Colors.PRIMARY_DIM)
 	_choice_box.add_child(_choice_hint)
 	_col.add_child(_choice_box)
 
@@ -168,6 +194,7 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 ## it whole and dimmed.
 func _rebuild_rows() -> void:
 	for r in _row_nodes:
+		_rows.remove_child(r["row"])
 		(r["row"] as Node).queue_free()
 	_row_nodes.clear()
 	var history := RobotRadio.crew_channel.history
@@ -180,12 +207,11 @@ func _rebuild_rows() -> void:
 		row.fit_content = true
 		row.scroll_active = false
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.custom_minimum_size.x = ROW_WIDTH
 		row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_font_size_override("normal_font_size", ROW_SIZE)
+		row.add_theme_font_size_override("normal_font_size", text_size)
 		row.add_theme_color_override("default_color", Colors.TEXT)
 		row.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
 		row.add_theme_constant_override("outline_size", OUTLINE)
@@ -203,6 +229,29 @@ func _draw_row(r: Dictionary) -> void:
 	var row := r["row"] as RichTextLabel
 	var msg := CrewChannel.tint_names(_escape(r["msg"]), r["who"])
 	row.text = "[color=#%s]%s[/color]  %s" % [Colors.hex(r["tint"]), _escape(r["who"]), msg]
+	_fit_width(r)
+
+## The row as wide as its text, wrapping at ROW_WIDTH. It only widens, so a garbled line's
+## churn doesn't shake the backing.
+func _fit_width(r: Dictionary) -> void:
+	var row := r["row"] as RichTextLabel
+	var font := row.get_theme_font("normal_font")
+	var text := "%s  %s" % [r["who"], r["msg"]]
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x + WRAP_SLACK
+	row.custom_minimum_size.x = maxf(row.custom_minimum_size.x, minf(ceilf(width), ROW_WIDTH))
+
+func _small_size() -> int:
+	return maxi(1, roundi(text_size * SMALL_SHARE))
+
+## What is up now, at the new size, without starting the line over.
+func _apply_size() -> void:
+	_choice_label.add_theme_font_size_override("font_size", text_size)
+	_choice_hint.add_theme_font_size_override("font_size", _small_size())
+	for r in _row_nodes:
+		var row := r["row"] as RichTextLabel
+		row.add_theme_font_size_override("normal_font_size", text_size)
+		row.custom_minimum_size.x = 0.0
+		_fit_width(r)
 
 ## The newest row as far as it has typed: its callsign is up at once, the message types.
 func _show_typed() -> void:
@@ -220,7 +269,9 @@ static func _escape(text: String) -> String:
 
 ## Only as tall as the rows and the choice: the top edge follows them up.
 func _fit_height() -> void:
-	var h := _col.get_combined_minimum_size().y
+	var box := _panel.get_combined_minimum_size()
+	_panel.size = box
+	var h := box.y
 	if not is_equal_approx(offset_top, offset_bottom - h):
 		offset_top = offset_bottom - h
 
@@ -255,7 +306,7 @@ func _fade_to(alpha: float) -> void:
 		_fade.kill()
 	if alpha > 0.0:
 		visible = not _is_held()
-	_fade = create_tween()
+	_fade = create_tween().set_ignore_time_scale()
 	_fade.tween_property(self, "modulate:a", alpha, FADE_TIME)
 	if alpha <= 0.0:
 		_fade.tween_callback(func() -> void:
@@ -263,6 +314,8 @@ func _fade_to(alpha: float) -> void:
 				visible = false)
 
 func _process(delta: float) -> void:
+	if Sightings.revealing(get_tree()) and Engine.time_scale > 0.0:
+		delta /= Engine.time_scale  # talk over a reveal keeps real time
 	_fit_height()
 	if not RobotRadio.crew_channel.is_active():
 		if is_choosing():
@@ -293,13 +346,14 @@ func _process(delta: float) -> void:
 		RobotRadio.crew_advance()
 
 ## UNIT-7 is on air (its panel wins the corner), a menu is up, or the ship's manual
-## diagnostic is running (one thing at a time): hide and wait.
+## diagnostic is typing (one thing at a time; the prologue's is Dalla's, on this channel):
+## hide and wait.
 func _is_held() -> bool:
 	return RobotRadio.is_active() or _is_blocked() or _diagnosing()
 
 func _diagnosing() -> bool:
 	var log := get_tree().get_first_node_in_group(&"boot_log")
-	return log != null and log.call("is_running")
+	return log != null and log.call("is_running") and not log.get("prologue")
 
 ## A menu (dock, store, map, pause, game over) is up: step aside, as RadioPanel does.
 func _is_blocked() -> bool:

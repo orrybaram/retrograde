@@ -13,7 +13,7 @@ assert gs.progress.stage() == 0 "day one"
 assert not pt.node("boot_log").is_running() "no manual diagnostic in the prologue"
 # Dalla's escort lines would join the log: she has led the pilot out already
 eval get_tree().root.get_node("RobotRadio").mark_seen("crew_escort_dalla")
-eval get_tree().root.get_node("RobotRadio").mark_seen("crew_escort_dalla_trophy")
+eval get_tree().root.get_node("RobotRadio").mark_seen("crew_escort_dalla_scrap")
 eval pt.crew("DALLA").set("_escort_pending", false)
 
 # --- Day 1's morning ---
