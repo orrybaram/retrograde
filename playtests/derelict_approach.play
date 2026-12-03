@@ -71,7 +71,7 @@ assert not pt.approaching() "nor after a load"
 eval gs.progress.unmark("seen_derelicts", pt.derelict().key)
 eval pt.fly_at_derelict(0.0, 2200.0, 700.0)
 wait_until pt.approaching() 6
-wait 0.4
+wait 0.6
 hold action 0.3
 wait 0.2
 assert ship.sonar.ring_count() == 0 "the skip is not a ping"

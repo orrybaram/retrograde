@@ -99,6 +99,28 @@ func test_a_skip_brings_the_camera_home_but_still_brakes() -> void:
 	assert_bool(a.is_playing()).is_false()
 
 
+func test_a_tap_as_it_starts_is_not_a_skip() -> void:
+	var a: DerelictApproach = _scene()[0]
+	var press := InputEventAction.new()
+	press.action = &"action"
+	press.pressed = true
+	a._input(press)
+	assert_bool(a.skipped).is_false()
+	a._process(DerelictApproach.SKIP_GRACE)
+	a._input(press)
+	assert_bool(a.skipped).is_true()
+
+
+func test_the_shot_is_clear_of_the_gauges() -> void:
+	var rig := _scene()
+	var camera: ShipCamera = rig[1]
+	(rig[0] as DerelictApproach)._process(DerelictApproach.OUT_TIME)
+	var view := camera.get_viewport_rect().size
+	for p: Vector2 in BigDerelict.HULL:
+		var on_screen := (_d.to_global(p) - camera.global_position - camera.offset) * camera.zoom + view * 0.5
+		assert_float(on_screen.x).is_greater(DerelictApproach.GAUGE_ROOM)
+
+
 func test_a_jump_away_ends_it() -> void:
 	var rig := _scene()
 	var a: DerelictApproach = rig[0]

@@ -29,10 +29,14 @@ const OUT_TIME := 4.2
 const RETURN_TIME := 0.8
 const SKIP_RETURN_TIME := 0.4
 ## The shot: the hull and the ship, with this border.
-const FRAME_MARGIN := 1.2
+const FRAME_MARGIN := 1.1
+## The left of the screen kept clear of the shot: the scope and its gauges are there, px.
+const GAUGE_ROOM := 270.0
 const ZOOM_MIN := 0.2
 ## A ship this far off the hull was jumped away (a warp, the dev panel): the scene is over.
 const LOST_GAP := 1500.0
+## A press this soon is a ping the pilot was already tapping, not a skip, s.
+const SKIP_GRACE := 0.4
 
 var skipped := false
 ## Seconds since it began.
@@ -149,7 +153,7 @@ func stop() -> void:
 	finished.emit()
 
 func _input(event: InputEvent) -> void:
-	if _done or _return_clock >= 0.0 or event.is_echo():
+	if _done or _return_clock >= 0.0 or event.is_echo() or clock < SKIP_GRACE:
 		return
 	for a: StringName in [&"action", &"ui_accept", &"ui_cancel"]:
 		if event.is_action_pressed(a):
@@ -185,8 +189,12 @@ func _apply() -> void:
 	var zoom := _home_zoom
 	if _weight > 0.0 and is_instance_valid(_derelict):
 		var rect := frame_rect(_derelict, _camera.global_position)
-		offset = _home_offset.lerp(rect.get_center() - _camera.global_position, _weight)
-		zoom = _home_zoom.lerp(frame_zoom(rect, _camera.get_viewport_rect().size, _home_zoom.x), _weight)
+		var room := _camera.get_viewport_rect().size - Vector2(GAUGE_ROOM, 0.0)
+		var framed := frame_zoom(rect, room, _home_zoom.x)
+		# Half the gauges' room to the left puts the shot in the middle of what is left
+		var middle := rect.get_center() - Vector2(GAUGE_ROOM * 0.5 / framed.x, 0.0)
+		offset = _home_offset.lerp(middle - _camera.global_position, _weight)
+		zoom = _home_zoom.lerp(framed, _weight)
 	_camera.offset = offset
 	_camera.zoom = zoom
 
