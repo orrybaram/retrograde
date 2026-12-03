@@ -4,7 +4,7 @@ class_name ContainerLamps
 ## The lamps and load tags on the strip's eight containers. They fill in order, top row then
 ## bottom, BLOCKS_EACH scrap blocks to a container, from every block the pilot has ever brought
 ## in (Progress.blocks_banked), all but LOCKER, which is the artifact's own: dark empty, amber filling, green full with a load tag. Looks
-## only. SR-7 never refuses scrap, and once all seven are full they stay full.
+## only. SRV-7 never refuses scrap, and once all seven are full they stay full.
 
 enum Fill { EMPTY, FILLING, FULL }
 

@@ -1,14 +1,14 @@
 extends Node2D
 class_name CoreHousing
 
-## SR-7's core, in the middle of the power module between its two rows of batteries: the
+## SRV-7's core, in the middle of the power module between its two rows of batteries: the
 ## end of Act 1. It is not a component in a housing - it is a recessed bay of window slots
-## set in ordinary hull, drawn the way StationLights draws every other window on SR-7.
+## set in ordinary hull, drawn the way StationLights draws every other window on SRV-7.
 ##
-## - Until every piece of SR-7 is home it is dead: no answer to anything.
+## - Until every piece of SRV-7 is home it is dead: no answer to anything.
 ## - Whole, it comes to standby. The last piece going home brings the bay's **auxiliary
 ##   lighting** up while the player watches - two strips along the lip of the recess,
-##   catching with the same stutter as every other light on SR-7, and the only light on the
+##   catching with the same stutter as every other light on SRV-7, and the only light on the
 ##   station until the wake. They are not a marker: a panel on standby has lit its own
 ##   working area. The same battery lights the dock's lamps (PilotPad). A Sweep that reaches
 ##   the core gets a cold thump back.
@@ -29,7 +29,7 @@ const CATCH_TIME := 1.4
 ## The bay's auxiliary lighting: two strips along the lip of the recess, running off the
 ## core's own standby battery. Not a marker and not addressed to the player - a panel that
 ## has come to standby lighting its own working area. They catch the way every other light
-## on SR-7 catches (StationLights.WAKE_FLICKER), and they stay on afterwards, because
+## on SRV-7 catches (StationLights.WAKE_FLICKER), and they stay on afterwards, because
 ## service lighting does not switch off.
 const AUX_DELAY := 0.8
 const AUX_FLICKER := 0.45
@@ -49,7 +49,7 @@ const SLOT_SIZE := Vector2(20.0, 12.0)
 const WIDE_SIZE := Vector2(30.0, 12.0)
 const SLOT_X: Array[float] = [-75.0, -43.0, -11.0, 21.0, 70.0]
 ## How far each slot sits out of true. Nobody straightens these and the cold start does not
-## undo them: the row was refitted in a hurry by whoever took SR-7 apart, and the station
+## undo them: the row was refitted in a hurry by whoever took SRV-7 apart, and the station
 ## keeps its scars the way the cracked vat and the tally scratched beside it do
 ## (clued, never stated).
 const SLOT_KINK: Array[Vector2] = [
@@ -81,11 +81,11 @@ func _on_section_seated(_id: String) -> void:
 	if _whole and not was_whole:
 		_aux_time = AUX_DELAY
 
-## Whether every piece of SR-7 is home: the three Sections and the nudged wing.
+## Whether every piece of SRV-7 is home: the three Sections and the nudged wing.
 static func is_whole(gs: GameState) -> bool:
 	return gs != null and gs.station_whole()
 
-## The pieces of SR-7 still out, as the ship's log names them: what the dock's console
+## The pieces of SRV-7 still out, as the ship's log names them: what the dock's console
 ## reports as missing, and what keeps the core from listening.
 static func missing_pieces(gs: GameState) -> PackedStringArray:
 	var out := PackedStringArray()

@@ -1,7 +1,7 @@
 extends Node2D
 class_name FuelGauge
 
-## The level meter on SR-7's top fuel tank (the FUEL TANK Section): a recessed slot along
+## The level meter on SRV-7's top fuel tank (the FUEL TANK Section): a recessed slot along
 ## the tank's face with a tick at each quarter, filling from the aft end. It comes
 ## home empty - the tank was cut out and pushed away, and whatever was in it is long gone.
 ## It is here for the fuel the player will one day extract and bring back; `level` is what

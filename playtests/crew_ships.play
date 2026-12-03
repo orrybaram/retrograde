@@ -1,4 +1,4 @@
-# The prologue's crew ships (#261): SR-7's crew fly their routes as ghosts (undock, fly out to
+# The prologue's crew ships (#261): SRV-7's crew fly their routes as ghosts (undock, fly out to
 # Rook's ring, ping, hover and cut, fly home and back into their berths). On day one
 # Dalla waits on her pad beside the pilot until the pilot undocks, leads them out (the
 # HUD tracks her, she holds when the pilot falls behind), cuts, and lights the piece next to
@@ -86,7 +86,7 @@ assert not pt.crew("DALLA").lesson.is_running() "and the lesson is over"
 assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla") "learned for good"
 assert gs.progress.stage() == 0 and gs.progress.outcome_met() "the job is done; the story waits for a rest"
 
-# --- The rest of the crew on their own loops: pull the camera back over SR-7 ---
+# --- The rest of the crew on their own loops: pull the camera back over SRV-7 ---
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 5
 wait 1.5

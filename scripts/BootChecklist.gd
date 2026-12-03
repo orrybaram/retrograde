@@ -37,7 +37,7 @@ const MAGNET := "magnet"
 const LATERAL := "lateral"
 const LET_GO := "let_go"
 const ORDER: Array[String] = [FLIGHT, SONAR, MAGNET, LATERAL, LET_GO]
-## The prologue's shorter run: SR-7 is whole, so there is nothing to clamp or seat - only
+## The prologue's shorter run: SRV-7 is whole, so there is nothing to clamp or seat - only
 ## the flight controls are checked, strafe included. Dalla teaches pinging (CrewShip).
 const PROLOGUE_ORDER: Array[String] = [FLIGHT, LATERAL]
 
@@ -69,7 +69,7 @@ const SECTIONS := {
 const RANGE_UNKNOWN := "--"
 const IN_RANGE := "IN RANGE"
 ## Typed under the title once PROPULSION clears: the ship starts tracking the
-## nearest loose Section of SR-7 (BootLog).
+## nearest loose Section of SRV-7 (BootLog).
 const NAV := ["NAV", "ONLINE"]
 
 ## Status lines are fields - a name, dots, and a value right-aligned under the stamps.

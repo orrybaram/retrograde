@@ -1,7 +1,7 @@
 extends Node2D
 class_name TankBreach
 
-## SR-7's lower fuel tank, blown out: a ragged hole through its outer face, the hull round it
+## SRV-7's lower fuel tank, blown out: a ragged hole through its outer face, the hull round it
 ## scorched and peeled back, and what is left in it still bleeding out as a thin, sputtering
 ## stream of vapour that drifts off and thins to nothing. It never stops and it is never
 ## fixed - the tank that feeds the dock is the other one (the FUEL TANK Section).

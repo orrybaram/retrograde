@@ -1,12 +1,12 @@
 extends Control
 class_name CoreTerminal
 
-## SR-7's dock terminal while the core is cold, opened by LandedState
+## SRV-7's dock terminal while the core is cold, opened by LandedState
 ## when the ship docks at a port nobody is awake to run. Not UNIT-7 and not the hub: the
 ## station's own maintenance console, on the core's standby battery, reporting what it can
 ## see and offering the one thing it can do.
 ##
-## Until every piece of SR-7 is home the readout lists what is missing and REBOOT CORE is
+## Until every piece of SRV-7 is home the readout lists what is missing and REBOOT CORE is
 ## there but grayed out: the cursor passes over it. REST sits below it, and DEPART is
 ## always the last row, set apart.
 ##
@@ -58,7 +58,7 @@ const REBOOT_LINES: Array[String] = [
 ]
 
 var _menu_items: Array[Dictionary] = []
-## The pieces of SR-7 still out when the console was opened (CoreHousing.missing_pieces).
+## The pieces of SRV-7 still out when the console was opened (CoreHousing.missing_pieces).
 var _missing := PackedStringArray()
 var _selected_index := 0
 var _running := false
@@ -80,7 +80,7 @@ func _ready() -> void:
 # --- Layout ------------------------------------------------------------------
 
 func _build_ui() -> void:
-	_frame = TerminalWindow.new(WINDOW_SIZE, TerminalWindow.spaced_title(Names.STATION), "")
+	_frame = TerminalWindow.new(WINDOW_SIZE, TerminalWindow.spaced_title(Names.STATION_FULL), "")
 	add_child(_frame)
 
 	var col := VBoxContainer.new()

@@ -8,7 +8,11 @@ class_name Names
 ## Names nothing else by class_name, so anything can use it without a load-order cycle.
 
 ## The home station: the one in pieces at the start, whose core Act 1 wakes.
-const STATION := "SR-7"
+## A salvage and recovery vessel (SRV). This short form is what people say and panels show.
+const STATION := "SRV-7"
+## Its name, and the two together.
+const STATION_NAME := "EREBVS"
+const STATION_FULL := STATION + " " + STATION_NAME
 ## The Guide's designation. Its Record is filed under it in the Log (NPCData.record_key),
 ## so the met-Automatons ledger in a save is keyed by it too.
 const GUIDE := "UNIT-7"

@@ -1,6 +1,6 @@
 class_name StormDamage
 
-## Whether SR-7 shows the storm's damage: scorched plates, the leaking tank, the observatory's
+## Whether SRV-7 shows the storm's damage: scorched plates, the leaking tank, the observatory's
 ## smashed glass, dead windows. The prologue's station is clean. The storm (Progress.STORM_HIT)
 ## and every game past the prologue show it, and nothing ever repairs it.
 ##

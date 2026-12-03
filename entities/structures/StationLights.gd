@@ -1,7 +1,7 @@
 extends Node2D
 class_name StationLights
 
-## SR-7's running lights and windows. Dark glass and dead lenses while the station has no
+## SRV-7's running lights and windows. Dark glass and dead lenses while the station has no
 ## power; lit once the core is running (StationPower). Coming on while the player watches, they
 ## catch section by section both ways from the core in the power module - the crew modules
 ## and the near containers first, then the globe, the tower and bridge, and the drive - and

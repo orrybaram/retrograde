@@ -12,12 +12,12 @@ var _initial_ship_position: Vector2 = Vector2.ZERO
 var _initial_ship_rotation: float = 0.0
 var _dialogue = null  # SpacePortDialogue
 var _terminal: CoreTerminal = null
-## SR-7 coming alive, watched: holds the controls and the camera while it plays.
+## SRV-7 coming alive, watched: holds the controls and the camera while it plays.
 var _cinematic: WakeCinematic = null
 var _refueling := false
-## Where this dock's fill stops: SR-7's free half (Drive.free_floor).
+## Where this dock's fill stops: SRV-7's free half (Drive.free_floor).
 var _refuel_target := 0.0
-## Docked at a running SR-7, it spends Stores on the ship with no menu (issue #137): the tank
+## Docked at a running SRV-7, it spends Stores on the ship with no menu (issue #137): the tank
 ## is topped up past the free half, as far as the Stores allow. (There is no hull to
 ## patch: a hit costs the Aux cell, Ship.take_damage.)
 var _topping_up := false
@@ -78,7 +78,7 @@ func enter() -> void:
 	
 	var gs = ship.get_tree().get_first_node_in_group("game_state") as GameState
 
-	# Space ports: top the tank up to SR-7's free half; a running one then spends Stores on
+	# Space ports: top the tank up to SRV-7's free half; a running one then spends Stores on
 	# the ship. The rings refill when a day starts, not on docking (OrbitalRingSpawner).
 	var at_port := locked_dockable.is_in_group("space_ports")
 	# A port nobody runs spends nothing (SpacePort.is_open).
@@ -101,7 +101,7 @@ func enter() -> void:
 	elif instant and port_open:
 		_show_dock_message()
 	elif _core_cold():
-		# SR-7's core cold, whole or still in pieces: the dock's console is the only thing
+		# SRV-7's core cold, whole or still in pieces: the dock's console is the only thing
 		# awake. It lists what is missing, and once nothing is, it is what docking was for.
 		if instant:
 			_show_terminal_message()
@@ -239,7 +239,7 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# Calculate desired position (target + offset), stood further off the pad by however far
 	# the fitted parts reach aft of the hull - read live, so fitting one while docked moves
 	# the ship out rather than sinking its tail into the pad
-	# (in world px: SR-7's port is scaled, so not through its transform)
+	# (in world px: SRV-7's port is scaled, so not through its transform)
 	var stand_off := Vector2(0, -ship.aft_overhang).rotated(locked_dockable.global_rotation)
 	var desired_pos = target_pos + locked_offset_from_target + stand_off
 	
@@ -346,7 +346,7 @@ func _toggle_dialogue() -> void:
 			if spaceport:
 				_dialogue.open_dialogue(spaceport)
 
-## Tops the tank up to SR-7's free half, if it is below it. A cold SR-7 gives nothing,
+## Tops the tank up to SRV-7's free half, if it is below it. A cold SRV-7 gives nothing,
 ## and a tank already past half is left alone.
 func _start_refuel(gs: GameState) -> void:
 	_refuel_target = ship.drive.free_floor(gs)
@@ -370,7 +370,7 @@ func _service(delta: float) -> void:
 func _start_service(gs: GameState) -> void:
 	if not is_ship_valid() or gs == null or gs.stores <= 0:
 		return
-	# While the store is open the credits are for it: SR-7 gives its free half and no more
+	# While the store is open the credits are for it: SRV-7 gives its free half and no more
 	if DockStore.is_open(gs):
 		return
 	_gs = gs
@@ -431,7 +431,7 @@ func _autosave() -> void:
 		if is_instance_valid(hud):
 			hud.hide_saving_indicator()
 
-# --- SR-7's core terminal -------------------------------------------------------
+# --- SRV-7's core terminal -------------------------------------------------------
 
 ## The core behind the port the ship is docked to, if that port is on a station with one.
 func _port_core() -> CoreHousing:
@@ -523,7 +523,7 @@ func _on_reboot_requested() -> void:
 	if ship.camera:
 		ship.camera.zoom_camera_in(Vector2(2.5, 2.5))
 	var gs := ship.get_tree().get_first_node_in_group("game_state") as GameState
-	# The first thing a running SR-7 does for the ship on its dock is the free half
+	# The first thing a running SRV-7 does for the ship on its dock is the free half
 	_start_refuel(gs)
 	if _port_is_open():
 		_start_service(gs)

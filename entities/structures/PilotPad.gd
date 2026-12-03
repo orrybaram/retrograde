@@ -1,12 +1,12 @@
 extends Node2D
 class_name PilotPad
 
-## The pilot's pad on SR-7, on top of the bunks. It is there from day 1, so the pilot always
+## The pilot's pad on SRV-7, on top of the bunks. It is there from day 1, so the pilot always
 ## has a berth to sleep in: a new game wakes adrift beside the dead station, and a ship that
 ## docks here is met by nobody, only its own DEPART and REST (SpacePortDialogue, LandedState).
 ##
 ## Its lamps run off the core's standby battery (the same battery lighting the bay's aux
-## strips, CoreHousing), so they stay dark until every piece of SR-7 is home. The last piece
+## strips, CoreHousing), so they stay dark until every piece of SRV-7 is home. The last piece
 ## going home catches them a beat after the bay's strips, while the player watches; a load
 ## or a new game snaps them.
 ##
@@ -45,7 +45,7 @@ func _ready() -> void:
 	EventBus.core_started.connect(refresh)
 	refresh.call_deferred()
 
-## Whether SR-7's dock lamps belong lit in the game `gs` describes.
+## Whether SRV-7's dock lamps belong lit in the game `gs` describes.
 static func should_be_lit(gs: GameState) -> bool:
 	return gs != null and (gs.station_whole() or gs.progress.flagged(Progress.CORE_STARTED))
 

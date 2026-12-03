@@ -35,7 +35,7 @@ class_name SonarPulse
 ##
 ## After the ship fires (fire), it can't start charging again for RECHARGE_TIME: a dim arc
 ## closes round the hull meanwhile. Ship skips it near a Procedure device, where Marks are
-## laid down in quick taps, and SR-7's dish (send) never has one.
+## laid down in quick taps, and SRV-7's dish (send) never has one.
 ##
 ## A pulse only rings in its own realm (SonarSurface.realm_of, or realm_override): the
 ## ship's, while it flies inside a derelict (Interior), meets that interior's walls and
@@ -62,7 +62,7 @@ const CHARGE_GLOW_ALPHA := 0.3
 const RECHARGE_TIME := 0.8
 const RECHARGE_ARC_ALPHA := 0.5
 
-## A Sweep: the ship's own search. SR-7's dish sends rings through a pulse of its own with
+## A Sweep: the ship's own search. SRV-7's dish sends rings through a pulse of its own with
 ## this off - they light scrap up like any ring, but nobody was looking (ScrapNode.on_swept).
 var sweep := true
 ## Off, a ring is only seen: no listener hears it, and neither `pulsed` nor
@@ -202,7 +202,7 @@ func fire(marks: Array[int] = [], recharges := true) -> void:
 	send(strength, MAX_ALPHA, WIDTH, Colors.PRIMARY, marks)
 
 ## Send one ring worth `strength` ordinary rings, drawn at `alpha` and `width` - the ship's
-## own ring by default; SR-7's dish sends a far bigger, brighter, Titan-purple one
+## own ring by default; SRV-7's dish sends a far bigger, brighter, Titan-purple one
 ## (CommDish.ping).
 func send(strength: float, alpha := MAX_ALPHA, width := WIDTH, color := Colors.PRIMARY, marks: Array[int] = []) -> void:
 	var ring := SonarRing.new(global_position, strength, END_RADIUS * strength, LIFETIME * strength, START_RADIUS)

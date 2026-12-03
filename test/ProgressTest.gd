@@ -111,7 +111,7 @@ func test_count_is_how_many_a_kind_holds() -> void:
 	assert_int(ledger.count(Progress.POWERED_GATES)).is_equal(2)
 
 
-## A single-key kind (SR-7's cold start) is flagged once, and holds from then on.
+## A single-key kind (SRV-7's cold start) is flagged once, and holds from then on.
 func test_a_single_key_kind_is_flagged_once() -> void:
 	var ledger := Progress.new()
 	assert_bool(ledger.flagged(Progress.CORE_STARTED)).is_false()

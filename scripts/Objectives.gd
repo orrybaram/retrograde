@@ -7,9 +7,9 @@ class_name Objectives
 ## right rung.
 ##
 ## The ladder, first unfinished rung wins:
-##   RETURN SR-7'S SECTIONS  n/3       - the Sections are seated in their Mounts
+##   RETURN SRV-7'S SECTIONS  n/3       - the Sections are seated in their Mounts
 ##   PUSH THE LOWER WING HOME          - the hanging wing (ArrayNudge) is seated
-##   WAKE SR-7'S CORE                  - CORE_STARTED
+##   WAKE SRV-7'S CORE                  - CORE_STARTED
 ##   FIND WHAT ANSWERS THE DISH  PAST ROOK - the big derelict is boarded
 ##   READ THE DERELICT'S COMPUTER      - its computer is read (Progress.READ_COMPUTERS)
 ##   FIND THE HAULER  VELD             - the hauler is identified
@@ -43,7 +43,7 @@ const OLD_SAVE_BAY := "cargo_bay"
 ## empty when every one is.
 static func current(progress: Progress, stores: int,
 		next_gate: Dictionary) -> Dictionary:
-	# The prologue's SR-7 is whole and running: none of the restore ladder applies yet.
+	# The prologue's SRV-7 is whole and running: none of the restore ladder applies yet.
 	if progress.in_prologue():
 		return NONE
 	var seated := 0

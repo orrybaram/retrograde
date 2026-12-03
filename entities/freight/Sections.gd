@@ -1,6 +1,6 @@
 class_name Sections
 
-## The pieces of SR-7 that come back as Freight: each one's name,
+## The pieces of SRV-7 that come back as Freight: each one's name,
 ## shape, Lug and mass. A Section is ordinary Freight with a `section` id, and it only
 ## fits the Mount with the same id (entities/structures/Mount.gd).
 ##
@@ -79,7 +79,7 @@ static func apply(f: Freight, id: String) -> void:
 	f.art = d["art"]
 
 ## The detail drawn over a Section's body - the same parts the station draws where it is
-## seated, so a loose piece reads as SR-7's and not as scrap. Lines only, in the hull tones.
+## seated, so a loose piece reads as SRV-7's and not as scrap. Lines only, in the hull tones.
 static func detail(art: String, outline: PackedVector2Array) -> Array[Line2D]:
 	var box := Freight.bounds(outline)
 	var out: Array[Line2D] = []

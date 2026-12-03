@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## Seating a Section: SR-7's FUEL TANK, SOLAR ARRAY
+## Seating a Section: SRV-7's FUEL TANK, SOLAR ARRAY
 ## and DORSAL ARM each go back into their own Mount, cut where they were taken off, and
 ## only there.
 
@@ -208,7 +208,7 @@ func test_an_empty_mount_leaves_its_section_floating_dead() -> void:
 	assert_vector(array.global_position).is_equal_approx(_station.to_global(m.section_start_offset), Vector2(0.1, 0.1))
 
 func test_each_section_starts_somewhere_of_its_own() -> void:
-	# The tank hangs just past the dock, keeping pace with SR-7
+	# The tank hangs just past the dock, keeping pace with SRV-7
 	var tank := _mount(Sections.FUEL_TANK)
 	assert_bool(tank.start_on_planet).is_false()
 	assert_float(tank.section_start_offset.x).is_greater(1000.0)
@@ -344,7 +344,7 @@ func test_the_ship_docks_on_top_of_the_bunks() -> void:
 	assert_float(at.x).is_between(box.position.x, box.end.x)
 	assert_float(at.y).is_less(box.position.y)
 
-# --- SR-7 only ---
+# --- SRV-7 only ---
 
 func test_the_sun_station_has_no_mounts_and_keeps_its_tower1() -> void:
 	var sun := auto_free(load("res://entities/structures/SunStation.tscn").instantiate()) as Node2D

@@ -62,7 +62,7 @@ const CLAMP_FLASH_TIME := 0.35
 ## it is marked on the Chart and tracked. Never touched, it has no mark.
 var handled := false
 
-## Which Section of SR-7 this is (Sections.gd), or "" for any other Freight. A Section
+## Which Section of SRV-7 this is (Sections.gd), or "" for any other Freight. A Section
 ## goes into the Mount with the same id and nowhere else.
 var section := ""
 ## How a Section is drawn over its body (Sections.detail): "" for plain Freight.
@@ -73,20 +73,20 @@ var edge_color := Colors.HULL_LIGHT
 ## outline's far end: a piece whose far side is a hollow is held in the hollow.
 var grip_length := 0.0
 ## Which Component this is (Components.gd), or "" for any other Freight. A Component goes
-## home to SR-7's Cradle, not a Mount.
+## home to SRV-7's Cradle, not a Mount.
 var component := ""
 
 ## How far off (px) a Sweep still gets an answer from it, past where the ring itself
 ## reaches: faint and broken at the edge, firming up closer (answer_clarity). 0 answers
 ## only where a ring reaches, like any piece.
 var answer_range := 0.0
-## Dead to the Sweep until SR-7's core is cold-started.
+## Dead to the Sweep until SRV-7's core is cold-started.
 var answers_needs_power := false
 ## How clear (0..1) an answer is from the very edge of `answer_range`.
 const FAINTEST_ANSWER := 0.2
 
 ## Lodged: held at `lodged_offset` in `lodged_in`'s frame (a new game's Section, floating
-## dead beside SR-7) so it keeps pace with it instead of being left behind as it moves on
+## dead beside SRV-7) so it keeps pace with it instead of being left behind as it moves on
 ## - to the player it just hangs there. The magnet breaks it free. `lodged_in` is set by whoever placed it there
 ## (Mount.ensure_section), and is not saved; `lodged` and the offset are.
 var lodged := false
@@ -211,7 +211,7 @@ var reach_lit := false:
 		if _reach_line:
 			_reach_line.visible = value
 
-## Whether a Sweep can get an answer from it at all: a piece that needs SR-7's power is
+## Whether a Sweep can get an answer from it at all: a piece that needs SRV-7's power is
 ## dead to it until the core's cold start.
 func answers_sweep() -> bool:
 	if not answers_needs_power:
@@ -546,7 +546,7 @@ static func restore_all(world: Node, rows: Array, progress: Progress = null) -> 
 	for row in rows:
 		if not row is Dictionary:
 			continue
-		# A Section SR-7 no longer has (MAST 1, from before the station was rebuilt) is
+		# A Section SRV-7 no longer has (MAST 1, from before the station was rebuilt) is
 		# not put back: its Mount is gone, and so is it
 		var id := str(row.get("section", ""))
 		if id != "" and not Sections.exists(id):

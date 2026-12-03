@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## SR-7 coming alive, watched (WakeCinematic): the camera frames the station, holds on the
+## SRV-7 coming alive, watched (WakeCinematic): the camera frames the station, holds on the
 ## ping, comes home and hands the controls back - or comes straight home on a skip.
 
 

@@ -1,4 +1,4 @@
-# Act 1, the repair of SR-7. A new game wakes the ship adrift beside
+# Act 1, the repair of SRV-7. A new game wakes the ship adrift beside
 # a station missing its FUEL TANK, SOLAR ARRAY and DORSAL ARM, with the right solar wing
 # hanging off true and its dock's arm run in. The three Sections float dead out in Rook's
 # debris on one line; each is fetched, released at its own Mount and seated, and the wing
@@ -6,7 +6,7 @@
 # still dark, its core on standby and its dock's arm out.
 # Run: PLAYTEST_PORT=7793 tools/play.sh --headless playtests/restore_sr7.play
 
-# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+# The post-storm opening (Progress.Stage.POST_STORM): SRV-7 wrecked, the ship adrift
 eval main.set("new_game_stage", 3)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
@@ -36,7 +36,7 @@ assert pt._action_message != "DOCK" and not pt._action_message.contains("DOCK") 
 
 # --- The Sections: the tank adrift just past the dock, the arm going round in Rook's
 # debris with the ring, the array lying on Rook's sunlit ground ---
-assert pt.section("fuel_tank").lodged_in == pt.recall("station") "the tank keeps pace with SR-7, not Rook"
+assert pt.section("fuel_tank").lodged_in == pt.recall("station") "the tank keeps pace with SRV-7, not Rook"
 assert pt.section("fuel_tank").global_position.distance_to(pt.recall("station").to_global(Vector2(700, 950))) > 300.0 and pt.section("fuel_tank").global_position.distance_to(pt.recall("station").to_global(Vector2(700, 950))) < 800.0 "in view ahead of where the ship wakes"
 assert pt.section("fuel_tank").global_position.x > pt.recall("station").to_global(Vector2(700, 950)).x "off to the right"
 assert pt.section("fuel_tank").global_position.distance_to(pt.planet("Rook").global_position) > pt.planet("Rook").radius + 2000.0 + 500.0 "well clear of Rook's debris ring"
@@ -48,7 +48,7 @@ assert pt.section("dorsal_arm").global_position.distance_to(pt.recall("arm_at"))
 assert pt.section("solar_array").lodged_in == pt.planet("Rook") "the array lies on Rook"
 assert absf(pt.section("solar_array").global_position.distance_to(pt.planet("Rook").global_position) - 1600.0) < 40.0 "in the ground"
 assert (pt.section("solar_array").global_position - pt.planet("Rook").global_position).dot(get_node("/root/VoidZone").sun_position() - pt.planet("Rook").global_position) > 0.0 "on the sunlit face"
-assert (pt.section("solar_array").global_position - pt.planet("Rook").global_position).dot(pt.recall("station").global_position - pt.planet("Rook").global_position) < 0.0 "the far side from SR-7"
+assert (pt.section("solar_array").global_position - pt.planet("Rook").global_position).dot(pt.recall("station").global_position - pt.planet("Rook").global_position) < 0.0 "the far side from SRV-7"
 assert pt.chart_marks().is_empty() "never touched, so never marked"
 
 # --- FUEL TANK: fetch, release at its Mount, seated ---

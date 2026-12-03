@@ -1,14 +1,14 @@
 extends Control
 class_name SpacePortDialogue
 
-## Space Port hub menu: the dock's terminal, the same centered window as SR-7's cold-core
+## Space Port hub menu: the dock's terminal, the same centered window as SRV-7's cold-core
 ## console (CoreTerminal), listing what the dock offers. While the crew are
-## at SR-7 it offers STORE (StorePage, DockStore). At SR-7, whose
+## at SRV-7 it offers STORE (StorePage, DockStore). At SRV-7, whose
 ## Cradle is where Components wait, the hub offers SHIP (with a count of what is waiting,
 ## and none when nothing is), then REST, which ends the day (Rest), then DEPART: always
 ## the last row, set apart. SHIP grows the window into ShipPage, where Components are
 ## fitted and taken off; BACK returns to the hub. Elsewhere the rows are REST and DEPART.
-## A port nobody runs (SR-7 before its core starts, SpacePort.is_open) is met by the
+## A port nobody runs (SRV-7 before its core starts, SpacePort.is_open) is met by the
 ## core's console instead (CoreTerminal, LandedState); this dialogue only ever shows it
 ## REST and DEPART.
 
@@ -302,7 +302,7 @@ func can_rest() -> bool:
 func _is_open() -> bool:
 	return spaceport == null or spaceport.is_open()
 
-## SR-7's Cradle, when the ship is docked at SR-7.
+## SRV-7's Cradle, when the ship is docked at SRV-7.
 func _cradle() -> Cradle:
 	if gs == null or not is_inside_tree():
 		return null

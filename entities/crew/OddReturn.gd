@@ -9,7 +9,7 @@ class_name OddReturn
 ##   Foreman sends the pilot (CrewLines.SIGNAL), and the tracker is put on it
 ##   (track_odd_return), once a day.
 ## - The flight out: the shower comes early, over the crew channel, at fractions of the way
-##   from SR-7 to the derelict (CrewLines.SHOWER_BUILDUP, way_out).
+##   from SRV-7 to the derelict (CrewLines.SHOWER_BUILDUP, way_out).
 ## - Inside the derelict (InteriorHost): the crew channel weakens with depth
 ##   (RobotRadio.crew_signal = signal_at(Interior.depth())), down to NO CARRIER at the
 ##   console, and the storm turns deadly in the crew's lines (CrewLines.STORM), one at a
@@ -17,7 +17,7 @@ class_name OddReturn
 ## - The wake (storm_hits): the pilot wakes the robot at the console (DerelictTerminal's
 ##   WAKE UNIT). That is the moment the storm hits: Progress.STORM_HIT is marked, the crew
 ##   channel is cut for good (RobotRadio.cut_crew), the crew fleet is gone (CrewFleet), the
-##   robot is awake and says so (RobotRadio.wake_guide, MSG_WAKE; its first_wake at SR-7
+##   robot is awake and says so (RobotRadio.wake_guide, MSG_WAKE; its first_wake at SRV-7
 ##   is marked seen, RobotRadio.mark_storm_seen), and EventBus.storm_hit fires. The stage
 ##   stays DAY_3: leaving the derelict is the aftermath's (StormAftermath).
 ##
@@ -30,7 +30,7 @@ const MSG_WAKE := preload("res://entities/Robot/radio/messages/derelict_wake.tre
 ## The tracker on the derelict: its label and arrival radius (px).
 const TRACK_LABEL := "UNKNOWN SIGNAL"
 const TRACK_ARRIVAL := 400.0
-## How much nearer Rook than SR-7 is the pilot has to be to have set out toward it (px).
+## How much nearer Rook than SRV-7 is the pilot has to be to have set out toward it (px).
 const HEADING_OUT := 700.0
 ## The fewest seconds between two storm lines inside (each also waits for the one before
 ## it to finish).
@@ -92,8 +92,8 @@ static func signal_at(depth: float) -> float:
 	return lerpf(1.0, SIGNAL_AT_CONSOLE, clampf(depth, 0.0, 1.0))
 
 
-## How far along the way from SR-7 (`home`) to the derelict (`to`) a ship at `at` is: 0 at
-## SR-7 or further off, 1 at the derelict.
+## How far along the way from SRV-7 (`home`) to the derelict (`to`) a ship at `at` is: 0 at
+## SRV-7 or further off, 1 at the derelict.
 static func way_out(at: Vector2, home: Vector2, to: Vector2) -> float:
 	var span := home.distance_to(to)
 	if span <= 0.0:
@@ -190,7 +190,7 @@ func _end_shower() -> void:
 	shower = null
 
 
-## Whether a ship at `at` has set out from SR-7 (`home`) toward Rook (`rook`).
+## Whether a ship at `at` has set out from SRV-7 (`home`) toward Rook (`rook`).
 static func heading_out(at: Vector2, home: Vector2, rook: Vector2) -> bool:
 	return at.distance_to(rook) <= home.distance_to(rook) - HEADING_OUT
 
@@ -237,7 +237,7 @@ func storm_hits() -> bool:
 	var target := NavSystem.get_target()
 	if target is NodeTrackingTarget and (target as NodeTrackingTarget).node is BigDerelict:
 		NavSystem.clear()
-	RobotRadio.mark_storm_seen()  # it never wakes at SR-7's core now
+	RobotRadio.mark_storm_seen()  # it never wakes at SRV-7's core now
 	RobotRadio.wake_guide(MSG_WAKE)
 	EventBus.storm_hit.emit()
 	return true

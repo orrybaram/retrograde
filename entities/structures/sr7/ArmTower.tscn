@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://entities/structures/sr7/HullDecal.gd" id="decal"]
+
 [node name="ArmTower" type="Node2D"]
 
 [node name="D0" type="Line2D" parent="."]
@@ -100,6 +102,9 @@ default_color = Color(0.58, 0.545, 0.451, 1)
 [node name="Hull" type="Polygon2D" parent="."]
 color = Color(0.29, 0.275, 0.231, 1)
 polygon = PackedVector2Array(-70, -206, 70, -206, 70, -120, 92, -120, 92, 44, 70, 44, 70, 60, -70, 60)
+
+[node name="Decal" type="Node2D" parent="Hull"]
+script = ExtResource("decal")
 
 [node name="D0" type="Line2D" parent="Hull"]
 points = PackedVector2Array(-70, -206, 70, -206, 70, -120, 92, -120, 92, 44, 70, 44, 70, 60, -70, 60)

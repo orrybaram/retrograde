@@ -140,7 +140,7 @@ func test_naming_gates_covers_the_core_too() -> void:
 	assert_str(_read("PROGRESS", "GATES NAMED")).is_equal("2 / 2")
 
 
-## A running core stays running: LEFT on SR-7 CORE puts nothing back cold.
+## A running core stays running: LEFT on SRV-7 CORE puts nothing back cold.
 func test_sr7_core_is_never_put_back_cold() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_panel_in_tree()
@@ -331,7 +331,7 @@ func _main() -> Node:
 
 
 ## Each story warp starts a new game at its stage, without the manual diagnostic: the
-## prologue's days on a whole, running SR-7, post-storm on the wreck.
+## prologue's days on a whole, running SRV-7, post-storm on the wreck.
 func test_the_story_warps_start_a_new_game_at_their_stage() -> void:
 	var main := _main()
 	_panel_in_tree()

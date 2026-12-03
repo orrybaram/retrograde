@@ -1,5 +1,5 @@
 # The tow (#206): out in flight on the cell's reserve (REST blinking on the dial), the
-# reserve runs out and SR-7 tows the ship home: docked at its port on the next day, the cell
+# reserve runs out and SRV-7 tows the ship home: docked at its port on the next day, the cell
 # at 75%, 60 Stores taken, no wreck and no explosion. Log and UNIT-7 say so.
 # Run: tools/play.sh playtests/tow.play   (frames land in .playtest/tow_*.png)
 

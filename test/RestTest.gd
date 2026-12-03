@@ -87,7 +87,7 @@ func _gate() -> Gate:
 	return gate
 
 
-## SR-7, with its core running unless `dead` (a new game: pieces out, nobody on the port).
+## SRV-7, with its core running unless `dead` (a new game: pieces out, nobody on the port).
 func _station(dead := false) -> SpaceStation:
 	if not dead:
 		_gs.progress.flag(Progress.CORE_STARTED)
@@ -206,14 +206,14 @@ func test_rest_at_a_port_ends_the_day_once_and_keeps_the_ship_in_its_berth() -> 
 	assert_array(_days).contains_exactly([Calendar.FIRST_DAY + 1])
 
 
-## A new game's SR-7 is dead and in pieces, and its dock still has REST on the core's
+## A new game's SRV-7 is dead and in pieces, and its dock still has REST on the core's
 ## console: the first days of the game have somewhere to end.
 func test_rest_at_a_dead_sr7_ends_the_day() -> void:
 	var port := _port(_station(true))
 	assert_bool(port.is_open()).is_false()
 	var ship := await _docked_at(port)
 	var state := ship.state_machine.current_state as LandedState
-	assert_bool(state._core_cold()).override_failure_message("the core's console answers a dead SR-7").is_true()
+	assert_bool(state._core_cold()).override_failure_message("the core's console answers a dead SRV-7").is_true()
 	await _assert_rides(ship, port.get_dock_position, "LandedState", func() -> void: await state._on_rest_requested())
 	assert_array(_days).contains_exactly([Calendar.FIRST_DAY + 1])
 
@@ -319,7 +319,7 @@ func test_the_core_console_offers_rest_then_depart() -> void:
 	assert_int(asked[0]).is_equal(1)
 
 
-## SR-7 still in pieces: REBOOT CORE is on the console but grayed out, the cursor starts
+## SRV-7 still in pieces: REBOOT CORE is on the console but grayed out, the cursor starts
 ## past it and never lands on it, and the readout names what is missing.
 func test_the_core_console_grays_out_reboot_with_pieces_missing() -> void:
 	var terminal := auto_free(CoreTerminal.new()) as CoreTerminal

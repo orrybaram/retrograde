@@ -10,7 +10,7 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 # UNIT-7 is off on a new game and gives no tips; this scenario is
 # about the radio itself, so it wakes the guide by hand.
 eval get_tree().root.get_node("RobotRadio").set("guide_awake", true)
-# A new game opens adrift outside SR-7. This scenario is not about
+# A new game opens adrift outside SRV-7. This scenario is not about
 # the opening: skip it, and start docked at a running station.
 eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
@@ -108,7 +108,7 @@ wait 1
 assert not get_tree().paused "the call closing unpauses"
 assert pt.visible_ui().is_empty() "the closing SPACE doesn't open the dock menu"
 assert gs.death_count == 1 "the loss counts as a death"
-# Dying takes nothing. The relaunch docks at SR-7, which buys the tank past its free
+# Dying takes nothing. The relaunch docks at SRV-7, which buys the tank past its free
 # half out of Stores (issue #137): 75 fuel at 2 ST, 150 ST at most
 wait_until ship.drive.fuel == ship.drive.max_fuel 5
 assert gs.stores >= 500 - 150 and gs.stores < 500 "dying costs no Stores; only the tank past half does"

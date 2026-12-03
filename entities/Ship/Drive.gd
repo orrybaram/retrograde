@@ -7,7 +7,7 @@ class_name Drive
 ## take it away, so nothing here models it - there is no Aux fuel, meter or cough.
 ##
 ## The **Burn** is the boost, and it is all this class is about: the tank that feeds it,
-## the free half SR-7 tops it up to, and the cough a low tank gives it. It answers the
+## the free half SRV-7 tops it up to, and the cough a low tank gives it. It answers the
 ## one question flight, the boost gauge and the radio all ask - is the Burn lit? - so
 ## they cannot disagree.
 ##
@@ -28,7 +28,7 @@ const LOW_RATIO := 0.25
 const CRITICAL_RATIO := 0.10
 ## The ship's tank. Its limits are fixed: nothing is bought.
 const CAPACITY := 150.0
-## What SR-7 puts in the tank for nothing: once its core is running,
+## What SRV-7 puts in the tank for nothing: once its core is running,
 ## every dock and every relaunch tops the tank up to half, never higher.
 const FREE_FRACTION := 0.5
 ## Seconds between coughs while a Burn is being tried on a low tank. Rare when LOW,
@@ -147,13 +147,13 @@ func refuel(points: float, up_to := INF) -> float:
 	fuel = target
 	return added
 
-## The level SR-7 tops the tank up to, or 0 while its core is cold.
+## The level SRV-7 tops the tank up to, or 0 while its core is cold.
 func free_floor(gs: GameState) -> float:
 	if gs == null or not gs.progress.flagged(Progress.CORE_STARTED):
 		return 0.0
 	return max_fuel * FREE_FRACTION
 
-## Relaunch: SR-7 tops the tank up to its free half at once. Never drains it.
+## Relaunch: SRV-7 tops the tank up to its free half at once. Never drains it.
 func top_up_to_free_floor(gs: GameState) -> void:
 	refuel(INF, free_floor(gs))
 	changed.emit()

@@ -54,7 +54,7 @@ extends Node
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
 ##       pt.berth_debris() (the gift adrift after the storm), pt.aftermath_state(gs) (state JSON story.aftermath),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
-##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SR-7's intake), pt.intake(),
+##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SRV-7's intake), pt.intake(),
 ##       pt.caption(text) (on-screen caption for recorded videos),
 ##       pt.crew(callsign) (a prologue CrewShip), pt.crew_ships(), pt.tail_crew(callsign, [dist]) (warp
 ##       behind a crew ship, nose on it; true, so `wait_until` can follow with it),
@@ -736,7 +736,7 @@ func snapshot() -> Dictionary:
 	return s
 
 ## First node in a group, e.g. pt.node("pause_menu").visible
-## The storm's aftermath as the state JSON shows it (StormAftermath): SR-7's ledger and
+## The storm's aftermath as the state JSON shows it (StormAftermath): SRV-7's ledger and
 ## Mounts, the shower passing, the gift's debris, the empty roll call.
 func aftermath_state(gs: GameState) -> Dictionary:
 	var mounts := {}
@@ -1040,7 +1040,7 @@ func rel_speed(planet_name: String) -> float:
 
 ## Warp back to the home port and dock (as if the player had flown in).
 ## Skip Act 1 for a scenario that is not about it: the story past the prologue (POST_STORM),
-## SR-7's core already running - so its port open and the station lit - and the ship docked
+## SRV-7's core already running - so its port open and the station lit - and the ship docked
 ## there, instantly, the way new games started before they opened adrift. The Sections
 ## are out where the post-storm opening leaves them, the wing hanging (GameState.wreck_station),
 ## whichever stage the new game opened on.
@@ -1211,7 +1211,7 @@ func stage_freight(gap := 6.0) -> Freight:
 func freight() -> Array:
 	return get_tree().get_nodes_in_group("freight").filter(func(n): return not n.is_queued_for_deletion())
 
-## Every piece that is not a Section of SR-7 or a Component (a new game already has
+## Every piece that is not a Section of SRV-7 or a Component (a new game already has
 ## those out there).
 func test_freight() -> Array:
 	return freight().filter(func(f): return f.section == "" and f.component == "")
@@ -1241,7 +1241,7 @@ func component_count(id: String) -> int:
 func hauler() -> HaulerWreck:
 	return HaulerWreck.find(get_tree())
 
-## The big derelict out past Rook that answers SR-7's dish (BigDerelict).
+## The big derelict out past Rook that answers SRV-7's dish (BigDerelict).
 func big_derelict() -> BigDerelict:
 	return BigDerelict.find(get_tree())
 
@@ -1386,7 +1386,7 @@ func stage_at_mount(id: String, offset := Vector2.ZERO, turn_deg := 0.0) -> void
 	var m := mount(id)
 	_stage_load(section(id), m.global_transform * Transform2D(deg_to_rad(turn_deg), offset), m.get_parent() as RigidBody2D)
 
-## SR-7's Cradle, where a Component is released.
+## SRV-7's Cradle, where a Component is released.
 func cradle() -> Cradle:
 	return Cradle.find(get_tree())
 
@@ -1404,7 +1404,7 @@ func stage_at_cradle(id: String, offset := Vector2.ZERO, turn_deg := 0.0) -> voi
 	var at := Transform2D(drop.get_rotation() + deg_to_rad(turn_deg), drop.origin + c.global_transform.basis_xform(offset))
 	_stage_load(f, at, c.get_parent() as RigidBody2D)
 
-## SR-7's scrap intake, where a ScrapBlock is let go of for Stores.
+## SRV-7's scrap intake, where a ScrapBlock is let go of for Stores.
 func intake() -> ScrapIntake:
 	return ScrapIntake.find(get_tree())
 
@@ -1437,7 +1437,7 @@ func _stage_load(f: Freight, at: Transform2D, station: RigidBody2D) -> void:
 	ship.global_transform = ship_xf
 	ship.linear_velocity = station.linear_velocity
 
-## Every piece of SR-7 home at once - the three Sections and the nudged wing - without
+## Every piece of SRV-7 home at once - the three Sections and the nudged wing - without
 ## flying them: the station whole and still dark, its core on standby (CoreHousing) and its
 ## dock's lamps lit (PilotPad). `live` plays it as the last piece going home would - the bay's
 ## aux strips catch and then the dock's lamps while you watch - instead of snapping it.
@@ -1460,15 +1460,15 @@ func seat_sr7(live := false) -> void:
 	core().refresh()
 	get_tree().call_group("pilot_pads", "refresh")
 
-## SR-7's pilot pad (PilotPad).
+## SRV-7's pilot pad (PilotPad).
 func arm() -> PilotPad:
 	return get_tree().get_first_node_in_group("pilot_pads") as PilotPad
 
-## SR-7's core (CoreHousing).
+## SRV-7's core (CoreHousing).
 func core() -> CoreHousing:
 	return get_tree().get_first_node_in_group("core_housing") as CoreHousing
 
-## Put the ship `offset` px from SR-7's core, in open space above the power module, still and
+## Put the ship `offset` px from SRV-7's core, in open space above the power module, still and
 ## moving with the station: in reach of it.
 func park_by_core(offset := Vector2(60, -120)) -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
@@ -1482,7 +1482,7 @@ func park_by_core(offset := Vector2(60, -120)) -> void:
 	ship.global_transform = xf
 	ship.linear_velocity = station.linear_velocity
 
-## SR-7's hanging solar wing (ArrayNudge).
+## SRV-7's hanging solar wing (ArrayNudge).
 func nudge() -> ArrayNudge:
 	return get_tree().get_first_node_in_group("nudges") as ArrayNudge
 

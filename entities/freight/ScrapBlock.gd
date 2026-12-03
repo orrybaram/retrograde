@@ -2,7 +2,7 @@ extends Freight
 class_name ScrapBlock
 
 ## What the timed cuts fell a piece of scrap into: one block of salvage, too big for any
-## hold, clamped and towed home like any Freight and let go at SR-7's cargo bay. Its `value`
+## hold, clamped and towed home like any Freight and let go at SRV-7's cargo bay. Its `value`
 ## (Stores) is what the cuts earned. Each cut still rolls the gems it would once have
 ## knocked loose (ScrapNode.drops_for_hit) and adds what they are worth (GemData), so the
 ## economy holds and clean cuts make a richer block. A trophy fells a bigger, heavier one.
@@ -35,7 +35,7 @@ const OUTLINES := [
 		Vector2(-8, 9.5), Vector2(-12, 13), Vector2(-15, 10)],
 ]
 const LUG := Vector2(-16, 0)
-## A load at least this long (px) is big: SR-7's arm takes it, not the beam (ScrapIntake).
+## A load at least this long (px) is big: SRV-7's arm takes it, not the beam (ScrapIntake).
 const BIG_LENGTH := 80.0
 const ARTIFACT_LABEL := "ARTIFACT"
 ## Stores this block is worth, delivered.
@@ -161,7 +161,7 @@ func flash_clamped() -> void:
 		ScrapArt.shed(_crust)
 		_crust = null
 
-## Where a clamped block is headed: SR-7's scrap intake (ScrapIntake), by group so this
+## Where a clamped block is headed: SRV-7's scrap intake (ScrapIntake), by group so this
 ## class never names it (the intake names this one).
 func destination() -> TrackingTarget:
 	var intake := get_tree().get_first_node_in_group("scrap_intakes") if is_inside_tree() else null

@@ -30,7 +30,15 @@ func test_a_radio_line_names_the_station() -> void:
 	assert_str(line.display_text({"x": 1})).is_equal("into %s's Stores" % Names.STATION)
 
 
-func test_the_core_console_is_titled_with_the_station_alone() -> void:
+func test_the_core_console_is_titled_with_the_ships_full_name() -> void:
 	var terminal := auto_free(CoreTerminal.new()) as CoreTerminal
 	add_child(terminal)
-	assert_str(terminal._frame.title()).is_equal(TerminalWindow.spaced_title(Names.STATION))
+	assert_str(terminal._frame.title()).is_equal(TerminalWindow.spaced_title(Names.STATION_FULL))
+
+
+func test_the_hull_decal_fits_the_towers_side() -> void:
+	var said := HullDecal.lines().map(func(l: Array) -> String: return l[0])
+	assert_array(said).contains([Names.STATION, Names.STATION_NAME])
+	for line in HullDecal.lines():
+		var width := HullDecal.FONT.get_string_size(line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, line[1]).x
+		assert_float(width).override_failure_message("%s runs off the tower" % line[0]).is_less(140.0)

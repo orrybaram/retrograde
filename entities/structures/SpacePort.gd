@@ -8,7 +8,7 @@ class_name SpacePort
 signal ship_landed(ship: Ship)
 signal ship_took_off(ship: Ship)
 
-## A port nobody is awake to run. SR-7 opens like this: the
+## A port nobody is awake to run. SRV-7 opens like this: the
 ## station is dead, UNIT-7 is off in the cold core, and a ship that docks is met by
 ## nobody - no hub and no hold taken in, because there is nobody there to take delivery.
 ## It is still a berth: the ship's own menu offers DEPART and REST (SpacePortDialogue).
@@ -106,7 +106,7 @@ func _start_blink_animation() -> void:
 func is_lit() -> bool:
 	return _blink_tween != null and _blink_tween.is_valid()
 
-## Lamps on or off. A dead station's dock (SR-7 before its core's battery, PilotPad) is
+## Lamps on or off. A dead station's dock (SRV-7 before its core's battery, PilotPad) is
 ## dark: the lamps stop blinking and go to unlit glass.
 func set_lit(on: bool) -> void:
 	if not _left_light or not _right_light:
@@ -124,7 +124,7 @@ func set_lit(on: bool) -> void:
 	_right_light.modulate = UNLIT
 
 ## Whether docking here is met by anyone: the hub opens, the hold is taken in. False on
-## SR-7 until its core is cold-started (`needs_core`). The gate is the world's state,
+## SRV-7 until its core is cold-started (`needs_core`). The gate is the world's state,
 ## not the radio's - `RobotRadio.guide_awake` only governs whether UNIT-7's tips play.
 func is_open() -> bool:
 	if not needs_core:
@@ -132,7 +132,7 @@ func is_open() -> bool:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	return gs != null and gs.progress.flagged(Progress.CORE_STARTED)
 
-## Whether a ship can dock here at all: always (SR-7's pad is there from day 1, PilotPad).
+## Whether a ship can dock here at all: always (SRV-7's pad is there from day 1, PilotPad).
 func accepts_docking() -> bool:
 	return true
 
@@ -151,7 +151,7 @@ func get_dock_distance() -> float:
 	return landing_lock_distance
 
 func get_dock_velocity() -> Vector2:
-	# The port moves with the body it is built on - its planet, or SR-7 through the dock
+	# The port moves with the body it is built on - its planet, or SRV-7 through the dock
 	# arm's Slide - so walk up to that body, and count its spin at the dock's offset
 	var node := get_parent()
 	while node and not node is RigidBody2D:

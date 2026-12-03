@@ -1,7 +1,7 @@
 extends Node2D
 class_name HullDamage
 
-## What the storm does to SR-7's hull (StormDamage; the prologue's station is clean), so the
+## What the storm does to SRV-7's hull (StormDamage; the prologue's station is clean), so the
 ## wreck reads as knocked about, not just missing pieces: soot and scorching, punctures with torn rims, dents, gouges, plates
 ## gone to show the truss behind them, loose plates hanging off the outer edges and swaying
 ## on what is left of their fixings, and a few chunks of it tumbling slowly round the

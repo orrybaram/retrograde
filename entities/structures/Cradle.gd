@@ -1,12 +1,12 @@
 extends Node2D
 class_name Cradle
 
-## SR-7's Cradle: where a Component delivered as Freight
+## SRV-7's Cradle: where a Component delivered as Freight
 ## is let go of, to be fitted from the station's menus once the player docks. This is the
 ## contract the rest of the game talks to - the ship's release (CarryingState.home_for),
 ## the clamped piece's tracker (Freight.destination), the dock's FIT rows
 ## (SpacePortDialogue) - and the part every Cradle shares: what it holds, and fitting it.
-## How a piece is taken is the subclass's: SR-7's is the drop bay worked by the DORSAL
+## How a piece is taken is the subclass's: SRV-7's is the drop bay worked by the DORSAL
 ## ARM's claw (DorsalClaw).
 ##
 ## The Cradle is always open: each Component let go of into it joins GameState.cradled, in
@@ -15,7 +15,7 @@ class_name Cradle
 func _ready() -> void:
 	add_to_group("cradles")
 
-## SR-7's Cradle in `tree`, or null.
+## SRV-7's Cradle in `tree`, or null.
 static func find(tree: SceneTree) -> Cradle:
 	return tree.get_first_node_in_group("cradles") as Cradle
 
@@ -50,7 +50,7 @@ func tracking_target() -> NodeTrackingTarget:
 func refresh() -> void:
 	pass
 
-## Whether docking at `port` puts the ship alongside this Cradle: `port` is on SR-7.
+## Whether docking at `port` puts the ship alongside this Cradle: `port` is on SRV-7.
 func serves(port: Node) -> bool:
 	return port != null and get_parent() != null and get_parent().is_ancestor_of(port)
 

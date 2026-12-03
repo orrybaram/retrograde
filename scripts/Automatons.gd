@@ -6,7 +6,7 @@ class_name Automatons
 ## Holding a Record about an Automaton is the player's note on it, not the Automaton
 ## being present — nothing speaks from inside the Log.
 
-## UNIT-7, the Guide: stationed at SR-7 over Rook and the first Automaton the player
+## UNIT-7, the Guide: stationed at SRV-7 over Rook and the first Automaton the player
 ## meets. The player holds its Record from the first
 ## transmission, so the Records tab is never empty.
 const GUIDE := preload("res://entities/Robot/CheerfulGuideNPC.tres")

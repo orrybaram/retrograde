@@ -113,7 +113,7 @@ func test_freight_answers_a_sweep_at_its_lug() -> void:
 	assert_bool(piece.is_in_group("sonar_listeners")).is_true()
 	assert_vector(piece.sonar_point()).is_equal(piece.lug_global())
 	piece.on_sonar_touched()
-	# Only the coupling lights - SR-7's own colour, never the Titan's - and no ring goes back
+	# Only the coupling lights - SRV-7's own colour, never the Titan's - and no ring goes back
 	assert_object(piece._lug_line.default_color).is_equal(Colors.PRIMARY)
 	assert_int(piece._visual.get_children().filter(func(c): return c is SonarEcho).size()).is_equal(0)
 

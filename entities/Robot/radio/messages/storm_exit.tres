@@ -11,7 +11,7 @@ glitch = true
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "Your station's on the scope. SR-7? Oh. Oh no."
+text = "Your station's on the scope. SRV-7? Oh. Oh no."
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_3"]

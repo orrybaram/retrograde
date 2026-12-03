@@ -1,11 +1,11 @@
 extends Node2D
 class_name CommDish
 
-## SR-7's comm dish, on a boom out of the bridge's nose. The station never turns, but it goes round
+## SRV-7's comm dish, on a boom out of the bridge's nose. The station never turns, but it goes round
 ## the Sun, so the dish swings to keep its bowl on the Sun. Its local +x is the way the bowl faces.
 ## With the station dead (StationPower) it has no drive: it hangs limp off its post, bowl
 ## down, swaying a little. Power back, it swings slowly up and finds the Sun again, and
-## once it is on the Sun it sends out one great ping - SR-7 is back on the air. From then on, with
+## once it is on the Sun it sends out one great ping - SRV-7 is back on the air. From then on, with
 ## the power on, a Sweep that reaches the dish is answered with the same great ping.
 ##
 ## Its parts are drawn at their own size and the node is scaled up in the station scene (a
@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 		ping()
 		settled.emit()
 
-## SR-7 back on the air: one great ring out from the dish, reaching everything a Sweep
+## SRV-7 back on the air: one great ring out from the dish, reaching everything a Sweep
 ## would - scrap lights up out of the debris across the ring.
 func ping() -> void:
 	if _pulse == null:

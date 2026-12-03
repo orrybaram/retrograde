@@ -3,7 +3,7 @@
 # without the reset a second NEW GAME finds the planets wherever they had got to.
 # Run: PLAYTEST_PORT=7813 tools/play.sh --headless playtests/new_game.play
 
-# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+# The post-storm opening (Progress.Stage.POST_STORM): SRV-7 wrecked, the ship adrift
 eval main.set("new_game_stage", 3)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
@@ -18,7 +18,7 @@ wait 0.5
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert pt.planet("Rook").global_position.distance_to(pt.recall("rook")) < 60.0 "a new game puts Rook back where it starts"
 assert pt.planet("Veld").global_position.distance_to(pt.recall("veld")) < 60.0 "and Veld"
-assert pt.state_name() == "FlyingState" "adrift outside SR-7"
+assert pt.state_name() == "FlyingState" "adrift outside SRV-7"
 assert ship.global_position.distance_to(pt.node("space_stations").to_global(Vector2(700, 950))) < 40.0 "beside the station, where a new game wakes"
 assert ship.drive.fuel == 0.0 "a new game starts with an empty tank"
 assert pt.node("hud").get_node_or_null("DashboardAnchor/HBox/RightColumn/CargoRow") == null "no hold, so no cargo readout on the HUD"

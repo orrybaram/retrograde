@@ -225,7 +225,7 @@ func on_sonar_touched(_strength := 1.0) -> void:
 		return
 	reveal()
 
-## A Sweep (the ship's own ring, not SR-7's dish) got here: found just now or long since,
+## A Sweep (the ship's own ring, not SRV-7's dish) got here: found just now or long since,
 ## the ship has been shown a live chunk of scrap, whether or not it can cut it.
 func on_swept() -> void:
 	if not _is_depleted and is_in_group("resource_nodes"):

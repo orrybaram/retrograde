@@ -1,5 +1,5 @@
 # Isolated harvest loop: boot -> depart -> park next to scrap -> timed hits -> a felled ScrapBlock
-# -> a block let go at SR-7's cargo bay for Stores.
+# -> a block let go at SRV-7's cargo bay for Stores.
 # Skips all flying so harvest feel can be iterated on quickly.
 # Run: tools/play.sh playtests/harvest.play             (burst frames land in .playtest/harvest_*.png)
 #      tools/play.sh --headless playtests/harvest.play  (logic only)
@@ -12,7 +12,7 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 # The controls and scrap tutorials pause the game; this scenario isn't about them
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
-# A new game opens adrift outside SR-7. This scenario is not about
+# A new game opens adrift outside SRV-7. This scenario is not about
 # the opening: skip it, and start docked at a running station.
 eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
@@ -91,7 +91,7 @@ assert pt.state_name() == "HarvestingState" "a short burst of thrust keeps focus
 hold reverse_thrust 1.5
 wait_until pt.state_name() == "FlyingState" 5
 
-# --- E: a block let go at SR-7's cargo bay goes in for Stores ---
+# --- E: a block let go at SRV-7's cargo bay goes in for Stores ---
 assert gs.stores == 0 "fresh game: no Stores"
 eval pt.stage_at_intake(120)
 frames 3

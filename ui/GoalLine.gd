@@ -2,7 +2,7 @@ extends Control
 class_name GoalLine
 
 ## The current goal (Objectives.current), one line in the HUD's top-left corner with a
-## detail under it where there is one: `> WAKE SR-7'S CORE`, or `> POWER VELD'S GATE` over
+## detail under it where there is one: `> WAKE SRV-7'S CORE`, or `> POWER VELD'S GATE` over
 ## `320/600 ST`. When the goal changes, the old line stamps [ OK ] in green and fades, then
 ## the new one types on with a blinking NEW tag. The first goal after a load just types on.
 ## It stays dark while the manual diagnostic has the controls, since each section there

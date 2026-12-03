@@ -55,19 +55,19 @@ signal radio_message_requested(conversation: RadioConversation)
 ## Ask the guide robot to radio the player. RobotRadio queues it by priority.
 
 signal scrap_delivered(value: int)
-## The buried artifact has gone into its own container at SR-7 (ScrapIntake): no pay.
+## The buried artifact has gone into its own container at SRV-7 (ScrapIntake): no pay.
 signal artifact_stored
-## A ScrapBlock let go of at SR-7's cargo bay went in (ScrapIntake): `value` Stores, already
+## A ScrapBlock let go of at SRV-7's cargo bay went in (ScrapIntake): `value` Stores, already
 ## added to GameState.stores. Fires as the block disappears into the port.
 
 signal section_seated(id: String)
 
 signal component_fitted(id: String)
-## A Component in SR-7's Cradle was fitted to the ship (Cradle.fit), with its Components id.
+## A Component in SRV-7's Cradle was fitted to the ship (Cradle.fit), with its Components id.
 
-## SR-7's core has caught (CoreHousing): the power comes up from it (StationPower).
+## SRV-7's core has caught (CoreHousing): the power comes up from it (StationPower).
 signal core_started()
-## A piece of SR-7 went home: a Section pulled into its Mount, or the hanging wing locked
+## A piece of SRV-7 went home: a Section pulled into its Mount, or the hanging wing locked
 ## true. Fires once the clunk lands, with the Sections id.
 
 signal ship_damaged(amount: float, severity: float)
@@ -98,7 +98,7 @@ signal prologue_stage_changed(stage: int)
 ## restores the stage without it.
 
 signal storm_hit
-## The storm hit SR-7 the moment the pilot woke the robot at the derelict's console on
+## The storm hit SRV-7 the moment the pilot woke the robot at the derelict's console on
 ## DAY_3 (OddReturn.storm_hits): Progress.STORM_HIT is marked, UNIT-7 is awake and the crew
 ## channel is cut for good. The pilot is still inside the derelict (InteriorHost), parked at
 ## the console; the aftermath waits for them to leave it (InteriorHost.left).

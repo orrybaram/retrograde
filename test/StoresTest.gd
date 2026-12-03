@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## Credits are gone: what the hold brings home is SR-7's Stores, filled by the Deposit.
+## Credits are gone: what the hold brings home is SRV-7's Stores, filled by the Deposit.
 ## Stores survive a save under their own name, an old save's credits are
 ## left behind, and dying costs none of them.
 

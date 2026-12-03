@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## The storm's aftermath (#265): flying out of the derelict after the wake leaves SR-7 the
+## The storm's aftermath (#265): flying out of the derelict after the wake leaves SRV-7 the
 ## wreck a POST_STORM new game opens on (Sections floating, the wing hanging, the core dead),
 ## the berth's gift adrift as debris, the stage POST_STORM, a shower's tail passing on its own
 ## RNG with nothing to hit, and the robot on the radio. It runs once, also for a save made
@@ -30,7 +30,7 @@ func before_test() -> void:
 	add_child(_host)
 	_aftermath = auto_free(StormAftermath.new()) as StormAftermath
 	add_child(_aftermath)
-	# The prologue's day 3, the gift on the berth, SR-7 whole and running
+	# The prologue's day 3, the gift on the berth, SRV-7 whole and running
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
 	_gs.make_station_intact()
 	_gs.progress.mark(Progress.BERTH_GIFT, BerthDecoration.FERN)
@@ -226,7 +226,7 @@ func test_the_derelict_stays_heard_and_open_after_the_storm() -> void:
 	EventBus.planets_restored.emit()
 	await get_tree().physics_frame
 	assert_bool(d.heard).is_true()
-	# The goal ladder after the storm: restore SR-7, then back for the computer (boarded, so
+	# The goal ladder after the storm: restore SRV-7, then back for the computer (boarded, so
 	# FIND_DISH is skipped), then the hauler
 	var p := _gs.progress
 	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Objectives.RETURN_SECTIONS)

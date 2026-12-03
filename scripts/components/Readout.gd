@@ -38,7 +38,7 @@ const LEAVE_MARGIN := 60.0
 ## What kind of thing it is, and which one: `MOUNT` / `FUEL TANK`.
 @export var heading := ""
 @export var title := ""
-## Where it is filed in the Log's Hardware section: the place it belongs to, `SR-7`. Things
+## Where it is filed in the Log's Hardware section: the place it belongs to, `SRV-7`. Things
 ## of one place are listed together under it; "" files it under no place.
 @export var category := "":
 	set(v):

@@ -1,5 +1,5 @@
 # The Chart starts black and is filled in by sight and by powering Gates: it opens holding
-# SR-7's station and whatever the ship has seen, a body goes on it the first time any of it
+# SRV-7's station and whatever the ship has seen, a body goes on it the first time any of it
 # is on screen, and a planet's region arrives — named, live and drawn in a piece at a time —
 # when that planet's Gate is powered.
 # Run: tools/play.sh playtests/chart.play   (frames land in .playtest/chart_*.png)
@@ -9,7 +9,7 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 # The controls and scrap tutorials pause the game; this scenario isn't about them
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
-# A new game opens adrift outside SR-7. This scenario is not about
+# A new game opens adrift outside SRV-7. This scenario is not about
 # the opening: skip it, and start docked at a running station.
 eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5

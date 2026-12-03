@@ -2,7 +2,7 @@ extends RefCounted
 class_name RollCall
 
 ## Roll call at rest in the prologue's first two days, on the crew channel. The pilot asks to
-## REST at SR-7; before the dark comes down (Rest.run) the Foreman calls the crew home
+## REST at SRV-7; before the dark comes down (Rest.run) the Foreman calls the crew home
 ## (CrewFleet.recall_all), and the chatter log plays:
 ##
 ##   the Foreman's call -> (the crew fly in, up to RECALL_WAIT) -> each crew member checks in

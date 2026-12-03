@@ -4,7 +4,7 @@ extends Node
 ##
 ## **Nothing is tracked until the player asks for it.** There is no fallback to home base:
 ## a tracker that always points somewhere is a marker the player never chose, and it parks
-## a label over whatever it is aimed at (it sat on SR-7's core). Reaching a waypoint clears
+## a label over whatever it is aimed at (it sat on SRV-7's core). Reaching a waypoint clears
 ## it, and so does dropping it from the chart. Home is still a target the player can pick -
 ## it is just never the one they get by default.
 ##
@@ -36,7 +36,7 @@ static func waypoint_reached(target: TrackingTarget, ship_position: Vector2) -> 
 	return target is PointTrackingTarget \
 		and ship_position.distance_to(target.get_position()) <= target.get_arrival_radius()
 
-## The ship has docked at `port`: if that is what was tracked (SR-7's dock once the station
+## The ship has docked at `port`: if that is what was tracked (SRV-7's dock once the station
 ## is whole, PilotPad), it has been reached, and the tracker lets it go.
 func docked_at(port: Node2D) -> void:
 	if docked_reaches(get_target(), port):

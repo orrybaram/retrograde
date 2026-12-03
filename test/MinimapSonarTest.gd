@@ -112,7 +112,7 @@ func test_a_station_charts_as_a_merged_outline() -> void:
 	assert_int(outline.size()).is_equal(1)
 	for contour in outline:
 		assert_int(contour.size()).is_greater_equal(3)
-	# A schematic of SR-7: stern to bow, wings across, the dorsal arm left off
+	# A schematic of SRV-7: stern to bow, wings across, the dorsal arm left off
 	var to_station := station.global_transform.affine_inverse()
 	var bounds := Rect2(to_station * outline[0][0], Vector2.ZERO)
 	for p in outline[0]:

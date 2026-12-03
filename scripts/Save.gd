@@ -5,7 +5,7 @@ class_name Save
 ## Serializes GameState (Stores, death count), Ship stats (fuel),
 ## the day (Calendar) and the Aux cell (Cell), dug-out ore seams (days until they
 ## refill), the Progress ledger (every Record, see Progress.FileStore for where each kind
-## goes), which radio tips were seen, what waits in SR-7's Cradle, the ship's log, and every piece of
+## goes), which radio tips were seen, what waits in SRV-7's Cradle, the ship's log, and every piece of
 ## Freight, where it is (a load clamped to the ship puts the ship back in flight with it on
 ## the nose, see Session.resume), and the story's stage (Progress.STAGE; a save without
 ## one predates the prologue and loads POST_STORM) with the prologue's tally (Progress.TALLY).
@@ -210,7 +210,7 @@ static func load_diagnostic_owed(path: String = "") -> bool:
 		return false
 	return bool(cfg.get_value(OPENING_SECTION, DIAGNOSTIC_OWED_KEY, false))
 
-## Writes what is waiting in SR-7's Cradle into an existing save the moment it changes,
+## Writes what is waiting in SRV-7's Cradle into an existing save the moment it changes,
 ## in flight: the Components in it, and the saved Freight without any of them,
 ## so a reload never brings one back loose as well as in the Cradle. With no save yet this
 ## does nothing; the next full save() writes it.
@@ -243,7 +243,7 @@ static func save_delivery(stores: int, tree: SceneTree, path: String = "") -> vo
 		cfg.erase_section_key("wreck", "gems")
 	cfg.save(file)
 
-## The Components waiting in SR-7's Cradle, oldest first. A save from before the Cradle has
+## The Components waiting in SRV-7's Cradle, oldest first. A save from before the Cradle has
 ## none; one from when it held a single Component (a String) has that one. One the game no
 ## longer has (an old save's Cargo Bay) is left out.
 static func load_cradled(path: String = "") -> PackedStringArray:
@@ -302,7 +302,7 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 	var cell_left: Variant = cfg.get_value(SHIFT_SECTION, SHIFT_LEFT_KEY, Cell.LENGTH)
 	cell_left = cfg.get_value(CELL_SECTION, CELL_LEFT_KEY, cell_left)
 	gs.cell.restore(float(cell_left), float(cfg.get_value(CELL_SECTION, CELL_RESERVE_KEY, Cell.RESERVE)))
-	# The prologue's SR-7 runs with UNIT-7 still asleep: only after the storm does a
+	# The prologue's SRV-7 runs with UNIT-7 still asleep: only after the storm does a
 	# running core mean it is awake. Woken in the derelict (the storm hit), it is awake
 	# whatever the core, and the crew channel stays cut.
 	var storm_hit := gs.progress.flagged(Progress.STORM_HIT)
@@ -453,7 +453,7 @@ static func find_dockable_by_key(tree: SceneTree, dockable_key: String) -> Node2
 	if dockable_key == "":
 		return null
 	
-	# Split the key into parts. Saves from before SR-7 was rebuilt name its port on the old
+	# Split the key into parts. Saves from before SRV-7 was rebuilt name its port on the old
 	# dock arm
 	var parts = dockable_key.replace("DockArm/Slide/SpacePort", "PilotPad/SpacePort").split("/")
 	if parts.size() < 2:

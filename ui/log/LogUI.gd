@@ -8,7 +8,7 @@ extends Control
 ## with "I", or with "M" straight onto the chart (ESC also closes; see Main).
 ##
 ## No Automaton speaks from inside the Log — it is the player's own instrument, read
-## alone. UNIT-7 is met at SR-7 and heard on the radio, never carried around in a menu.
+## alone. UNIT-7 is met at SRV-7 and heard on the radio, never carried around in a menu.
 ##
 ## Built in code from TerminalWindow + LogTab subclasses; the .tscn is just the root.
 ## Adding a tab is one LogTab subclass plus one entry in TABS.

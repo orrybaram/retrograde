@@ -1,13 +1,13 @@
 extends Node2D
 class_name BerthDecoration
 
-## What the pilot has put up on their berth (bought at SR-7's store, DockStore): string lights
+## What the pilot has put up on their berth (bought at SRV-7's store, DockStore): string lights
 ## along the bunks' roof, the crew pennant on a mast, a fern dome and a neon sign. All of them
 ## can be up at once, round the pilot's pad and clear of the ship docked in the middle of it.
 ## The node's origin is the roof's forward edge, and the items are drawn to its left and up.
 ##
 ## It shows every kind the ledger holds (Progress.BERTH_GIFT) while the story is in its
-## prologue: SR-7 is whole until the storm.
+## prologue: SRV-7 is whole until the storm.
 ##
 ## Pixel art: every mark is a block PIXEL world px square, in the game's palette. The bulbs
 ## blink, the flag waves and the fronds sway off the node's own clock (_time), never a random

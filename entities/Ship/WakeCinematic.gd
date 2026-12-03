@@ -1,7 +1,7 @@
 extends Node
 class_name WakeCinematic
 
-## The moment SR-7 comes alive, watched (issue #226). REBOOT CORE on the dock's console
+## The moment SRV-7 comes alive, watched (issue #226). REBOOT CORE on the dock's console
 ## (LandedState) takes the controls away and the ship's camera swings off the dock to frame
 ## the whole station: the core clunks and catches, the lights come on section by section,
 ## the station swells warm, the dish swings up and pings (StationPower). Once the ping is

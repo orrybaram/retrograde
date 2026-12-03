@@ -2,7 +2,7 @@ extends Control
 class_name DerelictTerminal
 
 ## The big derelict's own computer, opened by the Interior when the ship parks at the
-## console (Interior.console_position()). Not UNIT-7 and not SR-7: a dead bulk carrier's
+## console (Interior.console_position()). Not UNIT-7 and not SRV-7: a dead bulk carrier's
 ## logs, on the last of its aux power. It types a short boot log, then offers CREW LOG,
 ## NAV LOG and DISCONNECT.
 ##

@@ -2,7 +2,7 @@ class_name Components
 
 ## The Components that turn up as Freight: each one's
 ## name, shape, Lug and mass, and how it lies in the world until it is found. A Component
-## is ordinary Freight with a `component` id; it is delivered to SR-7's Cradle, not to a
+## is ordinary Freight with a `component` id; it is delivered to SRV-7's Cradle, not to a
 ## Mount, and fitted there from SHIP.
 ##
 ## Like a Section, each outline is laid along its own x axis with the Lug on one end.
@@ -13,7 +13,7 @@ class_name Components
 ## the engines back with it (Ship.aft_overhang).
 
 ## None yet: the Cargo Bay was the only one, and it went when towing replaced the hold
-## (#257). The framework stays for the next - SR-7's Cradle, the dock's FIT and STOW rows,
+## (#257). The framework stays for the next - SRV-7's Cradle, the dock's FIT and STOW rows,
 ## the hull's fitted parts. A save naming an id not here loads as if it never had it.
 const DATA := {}
 

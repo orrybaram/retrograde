@@ -36,7 +36,7 @@ static func ensure(tree: SceneTree, world: Node, planet: Planet, home: Vector2) 
 	return piece
 
 
-## A piece still buried sits in the ground on the far side from `home` (SR-7 has moved on since: a day, a
+## A piece still buried sits in the ground on the far side from `home` (SRV-7 has moved on since: a day, a
 ## load). One out of the ground is left where it is.
 static func settle(piece: ScrapBlock, planet: Planet, home: Vector2) -> void:
 	if piece == null or planet == null or not piece.is_buried():

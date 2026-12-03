@@ -29,17 +29,17 @@ const MET_AUTOMATONS := "met_automatons"
 ## Gates the player has powered, keyed by Gate.save_key(). One powered Gate is one Module
 ## online, and a Module never goes back offline. Its `count` is the Titan Influence.
 const POWERED_GATES := "powered_gates"
-## Pieces of SR-7 seated back in their Mounts, keyed by Sections id.
+## Pieces of SRV-7 seated back in their Mounts, keyed by Sections id.
 const SEATED_SECTIONS := "seated_sections"
 ## Components fitted to the ship from the Cradle, keyed by Components id.
 const FITTED_COMPONENTS := "fitted_components"
-## SR-7's core has been cold-started: the station has power and
+## SRV-7's core has been cold-started: the station has power and
 ## UNIT-7 is awake. A single-key kind: `flag` it, and read it with `flagged`.
 const CORE_STARTED := "core_started"
 ## Things the ship has read up close, keyed by Readout.key: each files a Record. Saved under its old name, from when a Sweep read them.
 const READ_READOUTS := "swept_readouts"
 
-## Sections of SR-7 the ship has found, keyed by Sections id: one answered a Sweep up close,
+## Sections of SRV-7 the ship has found, keyed by Sections id: one answered a Sweep up close,
 ## or answered its empty Mount's ping from far off (Mount.call_section). A found Section is
 ## on the minimap (SectionMinimapTarget) and has its line in the ship's log.
 const FOUND_SECTIONS := "found_sections"
@@ -72,7 +72,7 @@ const TOPPED_TALLY := "topped_tally"
 ## What the pilot has bought for their berth (DockStore): keys are BerthDecoration kinds. The
 ## name is from when the Foreman gave one away; saves keep it.
 const BERTH_GIFT := "berth_gift"
-## The storm hit SR-7 (OddReturn.storm_hits): the pilot woke the robot at the derelict's
+## The storm hit SRV-7 (OddReturn.storm_hits): the pilot woke the robot at the derelict's
 ## console on DAY_3, UNIT-7 is awake from then on, and the crew channel is silent for good.
 ## The stage stays DAY_3 until the pilot leaves the derelict (the aftermath sets
 ## POST_STORM, StormAftermath). A single-key kind.
@@ -83,7 +83,7 @@ const SIGNAL_FOUND := "signal_found"
 ## pilot checked in and nobody answered. Once a save. A single-key kind.
 const EMPTY_ROLL_CALL := "empty_roll_call"
 
-## A trophy block went in at SR-7's cargo bay on the prologue's DAY_2: that stage's job done
+## A trophy block went in at SRV-7's cargo bay on the prologue's DAY_2: that stage's job done
 ## (outcome_met). A single-key kind.
 const TROPHY_DELIVERED := "trophy_delivered"
 
@@ -102,7 +102,7 @@ const KINDS: Array[String] = [
 	SIGNAL_FOUND,
 ]
 
-## Where the story stands. A new game opens on the prologue (DAY_1, a whole SR-7 and a
+## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a
 ## crew); the storm at the end of DAY_3 leaves the game POST_STORM, the restore loop. Not a
 ## fact like the KINDS: it moves on (set_stage), and is kept in the Store under STAGE as
 ## the stage's name. A ledger with none kept - a save from before the prologue, or a bare
@@ -110,11 +110,11 @@ const KINDS: Array[String] = [
 enum Stage { DAY_1, DAY_2, DAY_3, POST_STORM }
 ## The Store key the stage is kept under ([progress] prologue_stage in the save file).
 const STAGE := "prologue_stage"
-## What the pilot delivered at SR-7's cargo bay on each prologue day, for roll call's tally
+## What the pilot delivered at SRV-7's cargo bay on each prologue day, for roll call's tally
 ## (RollCall). Not a fact either: it counts up (record_delivery). Kept in the Store under
 ## TALLY as one "STAGE:stores:blocks" entry per day delivered on ([progress] prologue_tally).
 const TALLY := "prologue_tally"
-## How many scrap blocks the pilot has ever brought in to SR-7 (record_delivery): what its
+## How many scrap blocks the pilot has ever brought in to SRV-7 (record_delivery): what its
 ## containers show (ContainerLamps). A count, kept in the Store as one number.
 const BANKED := "blocks_banked"
 
@@ -197,7 +197,7 @@ func advance_after_rest() -> bool:
 	return true
 
 
-## A block is going in at SR-7's cargo bay (ScrapIntake.seat): a trophy, then the
+## A block is going in at SRV-7's cargo bay (ScrapIntake.seat): a trophy, then the
 ## artifact, on DAY_2 is that stage's job done.
 func record_block(trophy: bool, artifact := false) -> void:
 	if artifact:
@@ -206,7 +206,7 @@ func record_block(trophy: bool, artifact := false) -> void:
 		flag(TROPHY_DELIVERED)
 
 
-## A ScrapBlock worth `value` was let go of into SR-7's cargo bay (ScrapIntake.seat): in the
+## A ScrapBlock worth `value` was let go of into SRV-7's cargo bay (ScrapIntake.seat): in the
 ## prologue it counts toward today's tally, written through. After it, only the blocks are
 ## counted (blocks_banked).
 func record_delivery(value: int) -> void:
@@ -315,7 +315,7 @@ func flagged(kind: String) -> bool:
 
 
 ## Takes one fact back (`key` of `kind`) and writes the kind through. Returns whether it was
-## held. Only for the dev panel (resetting the derelict) and the storm wrecking SR-7
+## held. Only for the dev panel (resetting the derelict) and the storm wrecking SRV-7
 ## (GameState.wreck_station): nothing else in play calls it.
 func unmark(kind: String, key: String) -> bool:
 	var facts: Dictionary = _facts[kind]

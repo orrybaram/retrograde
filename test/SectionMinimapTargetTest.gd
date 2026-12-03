@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## SR-7's missing pieces ping on the minimap's sonar once they have been found - a Sweep near
+## SRV-7's missing pieces ping on the minimap's sonar once they have been found - a Sweep near
 ## the piece, or the piece answering its empty Mount's call (Mount.call_section) - until each
 ## is back in it.
 

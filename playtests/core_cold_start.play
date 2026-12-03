@@ -1,4 +1,4 @@
-# The end of Act 1: a new game wakes adrift outside SR-7, whose dock is
+# The end of Act 1: a new game wakes adrift outside SRV-7, whose dock is
 # out but dark. Every piece home, the core's aux strips catch and, on that battery, the
 # dock's lamps light. Docking there is met by the station's own
 # console: REBOOT CORE, and the core clunks home, the slots catch, the power comes up from
@@ -6,13 +6,13 @@
 # comes on the comms.
 # Run: PLAYTEST_PORT=7794 tools/play.sh --headless playtests/core_cold_start.play
 
-# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+# The post-storm opening (Progress.Stage.POST_STORM): SRV-7 wrecked, the ship adrift
 eval main.set("new_game_stage", 3)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert pt.state_name() == "FlyingState" "a new game wakes adrift"
 assert not get_tree().root.get_node("RobotRadio").guide_awake "nobody on the comms on a new game"
-assert not pt.arm().is_lit() "SR-7's dock lamps are dark"
+assert not pt.arm().is_lit() "SRV-7's dock lamps are dark"
 assert pt.arm().get_port().accepts_docking() "but the dock is a berth from day 1"
 assert not pt.core().listens() "a broken station's core hears nothing"
 assert not get_tree().get_first_node_in_group("hauler_wrecks")._minimap_target.is_minimap_visible() "the hauler on Veld is not on the scope"

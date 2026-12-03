@@ -1,7 +1,7 @@
 extends Node2D
 class_name ScrapIntake
 
-## SR-7's scrap intake: the container under the DORSAL ARM (DorsalClaw). The node sits on its
+## SRV-7's scrap intake: the container under the DORSAL ARM (DorsalClaw). The node sits on its
 ## hatch, in the station's own space. Once the station is running (its SpacePort.is_open:
 ## before its core starts nobody is there to take delivery) a ScrapBlock goes in one of two
 ## ways, let go of there or loose and pushed or drifting in (_physics_process):
@@ -27,7 +27,7 @@ class_name ScrapIntake
 ## passes the deck. A crew ship's block (take_crew) goes the same way but pays the pilot
 ## nothing. This is the third place CarryingState lets go into, after a Section's Mount and
 ## the Cradle: the same contract - `accepting`, `fits`, `seat`, `tracking_target` - and the
-## prompt reads RELEASE in range before the hold starts. Only SR-7 takes scrap.
+## prompt reads RELEASE in range before the hold starts. Only SRV-7 takes scrap.
 
 ## Close enough to go in: the block's centre this far from the catch point (catch_point),
 ## world px, at any angle. The mouth of the container.
@@ -82,7 +82,7 @@ func _ready() -> void:
 	_drop.name = "Catch"
 	add_child(_drop)
 
-## SR-7's intake in `tree`, or null.
+## SRV-7's intake in `tree`, or null.
 static func find(tree: SceneTree) -> ScrapIntake:
 	return tree.get_first_node_in_group("scrap_intakes") as ScrapIntake
 
@@ -104,7 +104,7 @@ func fits(f: Freight) -> bool:
 func _arm_reaches(f: Freight) -> bool:
 	return _claw != null and f is ScrapBlock and (f as ScrapBlock).is_big() and _claw.in_reach(f)
 
-## Whether the arm takes blocks now, busy or not: it is seated and SR-7's core runs.
+## Whether the arm takes blocks now, busy or not: it is seated and SRV-7's core runs.
 func has_arm() -> bool:
 	return _claw != null and _claw.is_working()
 
@@ -125,7 +125,7 @@ func catch_point() -> Vector2:
 func hatch_point() -> Vector2:
 	return global_position
 
-## Whether anyone is there to take delivery: SR-7's port is open.
+## Whether anyone is there to take delivery: SRV-7's port is open.
 func is_open() -> bool:
 	var port := _port()
 	return port == null or port.is_open()

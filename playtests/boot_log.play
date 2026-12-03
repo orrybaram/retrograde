@@ -12,7 +12,7 @@
 # Run: PLAYTEST_PORT=7831 tools/play.sh --headless playtests/boot_log.play
 
 eval main.set("force_boot_log", true)
-# The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift
+# The post-storm opening (Progress.Stage.POST_STORM): SRV-7 wrecked, the ship adrift
 eval main.set("new_game_stage", 3)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
@@ -51,7 +51,7 @@ eval pt.warp_to(pt.recall("start"))
 eval pt.warp_to(ship.global_position + (ship.global_position - pt.section("fuel_tank").global_position).normalized() * 300.0)
 eval ship.set("linear_velocity", pt.node("space_stations").linear_velocity)
 hold thrust 3.0
-assert (ship.linear_velocity - pt.node("space_stations").linear_velocity).length() < 51.0 "held to 50 m/s off SR-7 while the system has control"
+assert (ship.linear_velocity - pt.node("space_stations").linear_velocity).length() < 51.0 "held to 50 m/s off SRV-7 while the system has control"
 assert (ship.linear_velocity - pt.node("space_stations").linear_velocity).length() > 45.0 "but it gets there"
 hold reverse_thrust 3.5
 hold turn_left 0.2
@@ -68,7 +68,7 @@ wait 1.0
 assert pt.recall("log").text().contains("PROPULSION ") and pt.recall("log").text().contains("[ OK ]") "and joins the list of passes"
 assert pt.recall("log").text().begins_with("MANUAL DIAGNOSTIC") "the header stays"
 assert pt.recall("log").checklist.is_nav_online() and pt.recall("log").text().contains("NAV ") "NAV comes online"
-assert get_tree().root.get_node("NavSystem").get_target().node.section != "" "tracking a loose Section of SR-7"
+assert get_tree().root.get_node("NavSystem").get_target().node.section != "" "tracking a loose Section of SRV-7"
 assert pt.node("hud").get_node("TrackingIndicator").solution != null "and the tracking indicator is up"
 screenshot boot_log_1b_nav
 

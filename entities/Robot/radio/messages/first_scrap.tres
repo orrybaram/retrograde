@@ -15,7 +15,7 @@ expression = &"neutral"
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
-text = "Then tow it home to SR-7's cargo bay and let go. C-c-credits! Perfectly safe. Mostly."
+text = "Then tow it home to SRV-7's cargo bay and let go. C-c-credits! Perfectly safe. Mostly."
 expression = &"glitch"
 glitch = true
 

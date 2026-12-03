@@ -212,7 +212,7 @@ func holds_corner() -> bool:
 	return _owed or checklist != null
 
 
-## The piece of SR-7 the pilot should fly to once PROPULSION clears: the loose, unburied
+## The piece of SRV-7 the pilot should fly to once PROPULSION clears: the loose, unburied
 ## Section nearest the ship, or null. Navigation tracks it then (_bring_nav_online), so the
 ## tracking indicator points to it until it is clamped and the Mount takes over.
 func seek_target() -> Freight:
@@ -330,7 +330,7 @@ func _open_sections(ship: Ship, dt: float) -> void:
 	if checklist.is_cleared(BootChecklist.FLIGHT):
 		_bring_nav_online()
 	if prologue and _after(BootChecklist.LATERAL):
-		checklist.open(BootChecklist.LATERAL)  # no pickup to wait for: SR-7 is whole
+		checklist.open(BootChecklist.LATERAL)  # no pickup to wait for: SRV-7 is whole
 	if _after(BootChecklist.SONAR):
 		for node in get_tree().get_nodes_in_group("freight"):
 			var f := node as Freight
@@ -360,7 +360,7 @@ func _after(section: String) -> bool:
 
 
 ## PROPULSION through: navigation comes up, a line says so, and the ship tracks the
-## nearest loose Section of SR-7 - unless something is tracked already (the piece a lost
+## nearest loose Section of SRV-7 - unless something is tracked already (the piece a lost
 ## clone let go of).
 func _bring_nav_online() -> void:
 	if checklist.is_nav_online():
