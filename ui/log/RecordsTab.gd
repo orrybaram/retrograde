@@ -3,7 +3,7 @@ extends LogTab
 
 ## The Log's last tab: what the pilot knows of the People, Ships and Celestial Bodies out
 ## here. One list down the left, one cursor through all three sections, and the Record under it
-## on the right: a picture, a name and a short paragraph (Records).
+## on the right: a name and a short paragraph (Records).
 ##
 ## Only what the player has earned is listed, never `? ? ?`: a row for anything else would
 ## say how much there is to find. Nothing speaks from inside the Log.
@@ -15,8 +15,6 @@ const LIST_WIDTH := 270.0
 const ROW_HEIGHT := 34.0
 const MOON_INDENT := 22.0
 const LINE_SPACING := 10
-## The most paragraphs that fit under a full-size picture.
-const ROOMY := 2
 
 var gs: GameState = null
 
@@ -161,18 +159,7 @@ func _draw_detail() -> void:
 	var head := _column(8)
 	head.add_child(TerminalWindow.label(record["title"], TITLE_SIZE, Colors.PRIMARY))
 	head.add_child(TerminalWindow.label(record["sub"], SMALL_SIZE, Colors.HULL_LIGHT))
-	if parts.size() > ROOMY:
-		# A long Record puts a smaller picture beside its name, so all of it fits the page
-		var top := HBoxContainer.new()
-		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top.add_theme_constant_override("separation", 24)
-		top.add_child(RecordPicture.new(record, RecordPicture.SMALL))
-		head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		top.add_child(head)
-		_detail.add_child(top)
-	else:
-		_detail.add_child(RecordPicture.new(record))
-		_detail.add_child(head)
+	_detail.add_child(head)
 	for i in parts.size():
 		var line := TerminalWindow.label(parts[i], TEXT_SIZE, Colors.TEXT if i == 0 else Colors.PRIMARY)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
