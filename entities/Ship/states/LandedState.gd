@@ -30,7 +30,7 @@ var _owed := 0.0
 var _quiet_berth := false
 
 ## Seconds for a port to fill an empty tank; the free half takes half of that.
-const REFUEL_TIME := 5.0
+const REFUEL_TIME := 12.0
 
 ## Docked: `action` is the port's key, not the sonar's.
 func allows_sonar() -> bool:
@@ -359,8 +359,11 @@ func _refuel(delta: float) -> void:
 		_autosave()
 
 ## One frame of the dock's work: the free half fills first; Stores go to the tank past
-## half once the free fill has stopped.
+## half once the free fill has stopped. Nothing fills while the Aux cell is spent: it waits
+## for the pilot to rest, then goes on.
 func _service(delta: float) -> void:
+	if ship.gs and ship.gs.cell.is_exhausted():
+		return
 	if _refueling:
 		_refuel(delta)
 	elif _topping_up:

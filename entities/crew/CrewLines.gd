@@ -38,17 +38,19 @@ const LESSON := {
 	"PING_WAIT": "There's good scrap round here, hiding dark with the debris. Come in close and tap {key:action} to ping.",
 	"SCRAP_WAIT": "See it light up? That's good scrap. Same three hits, pays a lot better. All yours, greenhorn.",
 	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
-	"CUT_DONE": "And that's the whole job, greenhorn. Break it, clamp it, bring it home. I'm going back out for more. Keep going, long as your battery holds.",
+	"CUT_DONE": "And that's the whole job, greenhorn. Break it, clamp it, bring it home. I'm going back out for more.",
 	"FIND": "See that thing sticking out of the ground? That's no scrap. That's old. Older than any of us.",
 	"GRAB_WAIT": "Go slow, Rook bites back. Nose to the lug, hold {key:action} till she bites.",
 	"STRAIN_WAIT": "You're on. Now back out of there. Hold {key:reverse_thrust}.",
 	"BOOST_WAIT": "Feel that? She's dug in. Thrust won't do it. Keep hold of {key:reverse_thrust} and add {key:boost}. That's your boost.",
 	"ARTIFACT_TOW": "Ha! There she comes! Let her settle on your nose, then follow me in. Cargo bay.",
+	"BOOST_CAREFUL": "Careful with that boost, sprout. It drains your tank fast, and it's slow to fill back up.",
+	"BOOST_CAREFUL_2": "I've known good pilots who burned dry too far out. Save it for when thrust won't do.",
 	"ARTIFACT_DROP": "Too big for the beam. Up by the arm, hold {key:action} to let go. Bex has it.",
 	"DRY": "Tank's dry, sprout. Boost drinks fuel. Dock at the station, they'll fill you up. I'll wait here.",
-	"ARTIFACT_DONE": "Boost burns fuel, so save it for when you need it.",
+	"ARTIFACT_DONE": "Nice work, greenhorn. Didn't think she'd come out in one piece.",
 	"SCRAP_HOME": "Good haul, greenhorn. Got one more thing to show you, round the back of Rook.",
-	"SCRAP_DONE": "That's how you spot them. Now bring it home like I showed you.",
+	"SCRAP_DONE": "That's how you spot them. Now bring it home like I showed you. I'm right behind you.",
 }
 
 ## Dalla talking the pilot through the flight controls once they are off the berth
@@ -103,6 +105,13 @@ const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out pa
 ## DAY_2's again, once the good scrap is in but not the artifact.
 const MORNING_ARTIFACT := [["FOREMAN", "Good scrap's in, rookie. Dalla's still got that thing in the ground to show you."]]
 
+## The pilot coming up on the arm with the artifact, once a save (CrewChatter).
+const ARTIFACT_NEAR := [
+	["BEX", "Whoa. Hold on. Greenhorn, what IS that? Bring it into the light."],
+	["BEX", "Look at those lines. Somebody made that, before there was anybody. And it's been asleep under Rook this whole time."],
+	["BEX", "Nobody buries just one of something. There's more out there. There has to be. Don't you want to see?"],
+]
+
 ## The artifact has gone into its own container.
 const ARTIFACT_STORED := [
 	["BEX", "That's not going in with the scrap. I've put it in a can of its own. Locked it, too."],
@@ -149,9 +158,9 @@ const TOWED := [
 ## enjoying it to uneasy. Each is [how far out (0 at SRV-7, 1 at the derelict), callsign,
 ## text], said once the pilot is that far along (OddReturn).
 const SHOWER_BUILDUP := [
-	[0.2, "OLLO", "Hey. Shower's started already. Look at it go, out past the ring."],
-	[0.45, "BEX", "Pretty. Bit early, though. Foreman, wasn't that meant to be tonight?"],
-	[0.7, "FOREMAN", "It's early. Everyone keep it close. Rookie, quick look and straight home."],
+	[0.8, "OLLO", "Hey. Saw one go by, way out past the ring. And another."],
+	[0.88, "BEX", "That the shower? Bit early. Foreman, wasn't that meant to be tonight?"],
+	[0.95, "FOREMAN", "It's early. Everyone keep it close. Rookie, quick look and straight home."],
 ]
 
 ## Day 3, inside the derelict: the shower turns deadly over a channel that weakens the
@@ -236,12 +245,17 @@ const IDLE := {
 }
 
 ## What each crew member says back when the pilot's Sweep washes over their ship (CrewShip),
-## taken in turn.
+## taken in turn. Dalla answers through her own lessons too, so hers fit any point of the shift.
 const PINGED := {
 	"DALLA": [
 		"I see you, greenhorn. Point that at the scrap.",
 		"Ping me again and I start charging rent.",
-		"Yes, I'm still here. Cut something.",
+		"Yes, I'm still here.",
+		"That tickles. Quit it.",
+		"Loud and clear, sprout. My grandmother heard that one.",
+		"First week, I pinged everything too. Pinged a moon for an hour. It never wrote back.",
+		"You found me. Good eye. I'm the one with the engine.",
+		"Hear how it comes back soft? That's my hull. Old paint eats the edges.",
 	],
 	"OLLO": [
 		"Whoa. Felt that one in my teeth.",

@@ -747,6 +747,47 @@ func test_the_pilots_sweep_gets_one_reply_per_gap() -> void:
 	RobotRadio.reset()
 
 
+func test_a_lesson_giver_answers_a_ping_only_when_the_channel_is_quiet() -> void:
+	RobotRadio.reset()
+	CrewShip.reset_ping_replies()
+	var chatter: _Chatter = auto_free(_Chatter.new())
+	chatter.add_to_group(&"crew_chatter")
+	add_child(chatter)
+	var r := _route()
+	r.callsign = "DALLA"
+	r.lesson = CrewLesson.CUT
+	var dalla := _ship(r)
+	dalla.escorting = true
+	var ollo := _ship(_route())
+	ollo.on_swept()
+	assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("the lesson is Dalla's").is_false()
+	RobotRadio.crew("DALLA", "Talking.")
+	dalla.on_swept()
+	assert_int(RobotRadio.crew_channel.pending_count()).is_equal(0)
+	RobotRadio.crew_advance()
+	dalla.on_swept()
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(CrewLines.PINGED["DALLA"][0])
+	CrewShip.reset_ping_replies()
+	RobotRadio.reset()
+
+
+func test_between_lessons_she_follows_the_pilot_without_docking() -> void:
+	RobotRadio.reset()
+	var s: CrewShip = _lesson(CrewLesson.SCRAP)[0]
+	s.route.next = CrewRoute.make("DALLA", Vector2.ZERO, PI / 2.0, Vector2(3000, 0))
+	s.route.next.escort = true
+	s.route.next.lesson = CrewLesson.ARTIFACT
+	s._finish_lesson("SCRAP_DONE")
+	assert_int(s.phase).is_equal(CrewShip.Phase.FOLLOWING)
+	s.pilot.global_position = s.global_position + Vector2(-2500, 900)
+	assert_bool(_run(s, func() -> bool: return s.global_position.distance_to(s.pilot.global_position) < 200.0, 20.0)).is_true()
+	EventBus.progress_marked.emit(Progress.SCRAP_DELIVERED, Progress.SCRAP_DELIVERED)
+	assert_int(s.phase).is_equal(CrewShip.Phase.FOLLOWING)
+	s.recall()
+	assert_int(s.phase).override_failure_message("roll call takes her home").is_equal(CrewShip.Phase.INBOUND)
+	RobotRadio.reset()
+
+
 func test_crew_echo_green_on_the_scope() -> void:
 	var s := _ship(_route())
 	assert_that(CrewShipMinimapTarget.new(s).echo_color()).is_equal(Colors.FRIENDLY)

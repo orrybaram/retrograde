@@ -126,3 +126,18 @@ func test_leaving_the_dock_stops_the_spending() -> void:
 	state._service(1.0)
 	assert_float(ship.drive.fuel).is_equal(fuel)
 	assert_int(gs.stores).is_equal(stores)
+
+
+func test_a_spent_cell_holds_the_fill_until_the_pilot_rests() -> void:
+	var ship := _ship(0.0)
+	var gs := _gs(500)
+	ship.gs = gs
+	gs.cell.empty()
+	var state := _landed(ship)
+	_dock(state, gs, LandedState.REFUEL_TIME * 2.0)
+	assert_float(ship.drive.fuel).is_equal(0.0)
+	assert_int(gs.stores).is_equal(500)
+	gs.cell.refill(Cell.BAD_SLEEP)
+	state._service(1.0)
+	assert_float(ship.drive.fuel).is_greater(0.0)
+	ship.gs = null

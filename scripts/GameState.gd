@@ -91,12 +91,10 @@ func _log_robot_line(line: RadioLine, conversation: RadioConversation) -> void:
 	ship_log.add_comm(mission_time, line.speaker_name(),
 		line.display_text(conversation.vars if conversation else {}))
 
-## The cell ran low or onto its reserve: the log says so (with the HUD's cue) and the bus
-## tells the radio (EventBus.cell_level_changed). A refill says nothing.
+## The cell ran low or onto its reserve: the bus tells the radio
+## (EventBus.cell_level_changed), and the log has the reserve (with the HUD's cue). A refill says nothing.
 func _on_cell_level(level: Cell.Level) -> void:
 	match level:
-		Cell.Level.LOW:
-			write_log(ShipLog.SYS, "CELL", "LOW - AUX DERATING", ShipLog.WARN)
 		Cell.Level.RESERVE:
 			write_log(ShipLog.SYS, "PILOT", "EXHAUSTED - REST", ShipLog.ERR)
 	EventBus.cell_level_changed.emit(level)

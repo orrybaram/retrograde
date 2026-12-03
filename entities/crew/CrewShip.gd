@@ -32,6 +32,9 @@ class_name CrewShip
 ## teaches. Nobody else is on the channel from setting off until the lesson is over
 ## (lesson_running).
 ##
+## With another lesson to give the same day (CrewRoute.next) it doesn't dock in between: it
+## follows the pilot home with their block (FOLLOWING) and leads on from there.
+##
 ## Commands for the day's script: recall() (home and stay docked: roll call), release()
 ## (back to the loop), send_away(point) (fly off and be gone).
 ##
@@ -47,7 +50,7 @@ signal escort_done
 ## send_away() reached its point; the ship frees itself right after.
 signal gone_away
 
-enum Phase { DOCKED, LEAVING, OUTBOUND, CUTTING, INBOUND, TURNING, BERTHING, AWAY, TOWING, UNLOADING, TEACHING, STANDING_OFF }
+enum Phase { DOCKED, LEAVING, OUTBOUND, CUTTING, INBOUND, TURNING, BERTHING, AWAY, TOWING, UNLOADING, TEACHING, STANDING_OFF, FOLLOWING }
 
 ## The escort holds when the pilot is this far off (px)...
 const ESCORT_LAG := 650.0
@@ -71,7 +74,7 @@ const SIGHT_RANGE := 700.0
 const SIGHTS_MAX := 60.0
 ## The reveal of the body they work at holds for this many of the sight lines, and no longer
 ## than this (s).
-const SIGHTS_IN_VIEW := 2
+const SIGHTS_IN_VIEW := 1
 const SIGHT_LINGER := 18.0
 ## How far off a piece she works once a lesson is over (CrewRoute.hover_distance).
 const CUT_HOVER := 46.0
@@ -85,6 +88,13 @@ const STRAIN_TIME := 1.8
 ## LESSON_UNSEEN of where it was or will be.
 const LESSON_GAP := 260.0
 const LESSON_UNSEEN := 1300.0
+## Following the pilot home between two lessons: how far off she keeps (px), her top speed
+## (px/s, well over the pilot's cruise) and acceleration (px/s²).
+const FOLLOW_GAP := 160.0
+const FOLLOW_SPEED := 700.0
+const FOLLOW_ACCEL := 320.0
+## How long into the artifact's tow she warns the pilot off leaning on the boost (s).
+const BOOST_WARN_AFTER := 5.0
 ## The beat between the pilot undocking and the escort moving off (s).
 const ESCORT_BEAT := 1.2
 
@@ -200,6 +210,7 @@ var _saying_sights := false
 ## Seconds the pilot has pulled at the artifact, and whether they know their tank is dry.
 var _strained := 0.0
 var _told_dry := false
+var _warned_boost := false
 var _let_go := false
 var _unloaded := false
 var _since_lag_line := INF
@@ -393,6 +404,8 @@ func advance(delta: float) -> void:
 			_unloading(delta)
 		Phase.TEACHING:
 			_teaching(delta)
+		Phase.FOLLOWING:
+			_following(delta)
 		Phase.STANDING_OFF:
 			if _fly(delta, route.speed * 0.6, true):
 				if lesson and lesson.is_running():
@@ -439,9 +452,14 @@ func _docked(delta: float) -> void:
 		_undock()
 
 
+## This route's lesson is learned and there is another to give.
+func _next_owed() -> bool:
+	return route != null and route.next != null and RobotRadio.has_seen(route.escort_key())
+
+
 ## On to the next route once this one's lesson is learned. Whether there was one.
 func _take_next() -> bool:
-	if route == null or route.next == null or not RobotRadio.has_seen(route.escort_key()):
+	if not _next_owed():
 		return false
 	route = route.next
 	lesson = null
@@ -477,8 +495,16 @@ func _set_out() -> void:
 		_leg([exit_position, berth_position])
 		_set_phase(Phase.BERTHING)
 		return
+	if _next_owed():
+		_set_phase(Phase.FOLLOWING)
+		return
+	_fly_out(exit_position, Vector2.from_angle(berth_rotation))
+
+
+## From `start`, heading `lead`, out to the scrap it picks.
+func _fly_out(start: Vector2, lead: Vector2) -> void:
 	_pick_target()
-	var points: Array = [exit_position]
+	var points: Array = [start]
 	for p in route.via:
 		points.append(frame * p)
 	var from: Vector2 = points[-1]
@@ -490,8 +516,38 @@ func _set_out() -> void:
 	if escorting and route.lesson == CrewLesson.CUT:
 		_draw_up_neighbour(target + toward.orthogonal() * LESSON_GAP)
 	points.append(_hover_point)
-	_leg(points, Vector2.from_angle(berth_rotation))
+	_leg(points, lead)
 	_set_phase(Phase.OUTBOUND)
+
+
+## At the pilot's side between lessons: home with their block, and, once it is in and they are
+## free to go, straight off to the next lesson from there.
+func _following(delta: float) -> void:
+	if pilot == null or not is_instance_valid(pilot):
+		_head_home()
+		return
+	var gap := pilot.global_position - global_position
+	var ahead := gap.length() - FOLLOW_GAP
+	var want := gap.normalized() * clampf(ahead * 1.2, 0.0, FOLLOW_SPEED)
+	_velocity = _velocity.move_toward(want, FOLLOW_ACCEL * delta)
+	global_position += _velocity * delta
+	_speed = _velocity.length()
+	var way := _velocity if _speed > MIN_SPEED else gap
+	rotation = lerp_angle(rotation, way.angle(), 1.0 - exp(-TURN_RATE * delta))
+	if not _next_owed() or gap.length() > ESCORT_LAG or not _pilot_undocked():
+		_wait = ESCORT_BEAT
+		return
+	_wait -= delta
+	if _wait > 0.0:
+		return
+	_take_next()
+	if not _artifact_waits():
+		_head_home()
+		return
+	escorting = true
+	lagging = false
+	_start_escort()
+	_fly_out(global_position, Vector2.from_angle(rotation))
 
 
 func _arrive() -> void:
@@ -804,6 +860,7 @@ func _relight() -> void:
 ## The towing pace: held while the pilot is behind, or has no block.
 func _tow_cruise(delta: float) -> float:
 	if lesson and lesson.is_running() and lesson.step == CrewLesson.Step.ARTIFACT_TOW:
+		_warn_boost()
 		return minf(_outbound_cruise(), route.speed * TOW_PACE) if lesson.pilot_carries() else 0.0
 	if lesson and lesson.is_running() and lesson.step == CrewLesson.Step.TOW:
 		_check_lost(delta)
@@ -811,6 +868,16 @@ func _tow_cruise(delta: float) -> float:
 			return 0.0
 		return minf(_outbound_cruise(), route.speed * TOW_PACE)
 	return route.speed * TOW_PACE
+
+
+## The boost is dear: said once, under way with the artifact.
+func _warn_boost() -> void:
+	if _warned_boost or lesson.time < BOOST_WARN_AFTER or not lesson.pilot_carries() \
+			or RobotRadio.crew_channel.is_active():
+		return
+	_warned_boost = true
+	for key in ["BOOST_CAREFUL", "BOOST_CAREFUL_2"]:
+		RobotRadio.crew(route.callsign, CrewLines.LESSON[key])
 
 
 func _finish_lesson(done: String) -> void:
@@ -832,6 +899,8 @@ func _finish_lesson(done: String) -> void:
 			_leave_bay()
 		elif on_own():
 			_go_again()
+		elif route.next:
+			_set_phase(Phase.FOLLOWING)
 		else:
 			_head_home()
 
@@ -859,8 +928,11 @@ func _on_marked(kind: String, _key: String) -> void:
 		if lesson and lesson.is_running():
 			lesson.stop()
 			_untrack()
-		if phase == Phase.OUTBOUND or phase == Phase.TEACHING:
-			_head_home()
+		if phase in [Phase.OUTBOUND, Phase.TEACHING, Phase.INBOUND, Phase.TURNING] and not recalled:
+			if route.next:
+				_set_phase(Phase.FOLLOWING)
+			else:
+				_head_home()
 		if route.next:
 			_lesson_tail = LESSON_TAIL
 			RobotRadio.crew(route.callsign, CrewLines.LESSON["SCRAP_HOME"])
@@ -1163,7 +1235,7 @@ func recall() -> void:
 		escorting = false
 		_untrack()
 	match phase:
-		Phase.OUTBOUND, Phase.CUTTING, Phase.TEACHING, Phase.TOWING, Phase.UNLOADING, Phase.STANDING_OFF:
+		Phase.OUTBOUND, Phase.CUTTING, Phase.TEACHING, Phase.TOWING, Phase.UNLOADING, Phase.STANDING_OFF, Phase.FOLLOWING:
 			_drop_tow()
 			if _unloaded or phase == Phase.UNLOADING:
 				_leave_bay()
@@ -1563,7 +1635,7 @@ func _draw_meter() -> void:
 func _tick_engine(delta: float) -> void:
 	if _thruster == null:
 		return
-	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING, Phase.STANDING_OFF] and _speed > 4.0
+	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING, Phase.STANDING_OFF, Phase.FOLLOWING] and _speed > 4.0
 	_thruster.emitting = moving
 	if moving:
 		var back := Vector2.RIGHT if phase == Phase.BERTHING and _velocity.dot(Vector2.from_angle(rotation)) < 0.0 else Vector2.LEFT
@@ -1622,12 +1694,15 @@ func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
 
 
 ## ...but the pilot's own Sweep gets one back: the next of this crew member's PINGED lines,
-## unless the crew answered one in the last PING_REPLY_GAP or the chatter is off.
+## unless somebody is talking, another ship has a lesson on, the crew answered one in the last
+## PING_REPLY_GAP or the chatter is off.
 func on_swept() -> void:
 	if route == null or not is_inside_tree() or not CrewLines.PINGED.has(route.callsign):
 		return
-	if lesson_running(get_tree()):
-		return  # nobody talks over a lesson
+	if RobotRadio.crew_channel.is_active():
+		return  # nobody talks over anybody
+	if lesson_running(get_tree()) and (not in_lesson() or (lesson and lesson.step == CrewLesson.Step.PING_WAIT)):
+		return  # a lesson is its giver's; and a ping she asked for is for the scrap
 	if diagnostic_owed(get_tree()):
 		return  # one thing at a time: nobody talks over the diagnostic
 	var chatter := get_tree().get_first_node_in_group(&"crew_chatter")

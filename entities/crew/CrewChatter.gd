@@ -17,6 +17,7 @@ class_name CrewChatter
 ## Idle talk and reactions keep off the channel while a lesson runs (CrewShip.lesson_running).
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
 ## warning as the cell runs LOW and onto RESERVE.
+## The artifact: Bex on it as the pilot brings it near the arm, and the crew once it is stored.
 ## Straying: yelled at each STRAY_STEPS further from SRV-7 (day 3: from SRV-7 or the derelict,
 ## whichever is nearer), and every STRAY_AGAIN while out past the last.
 ## Towed home (Main.tow_home calls on_towed): the crew's TOWED, before the morning.
@@ -33,6 +34,9 @@ const STRAY_STEPS: Array[float] = [11000.0, 14000.0, 17000.0]
 const STRAY_CLEAR := 10000.0
 ## Seconds between yells while still out past the last step.
 const STRAY_AGAIN := 20.0
+## The show-once flag of Bex on the artifact, and how near the arm it is when Bex sees it (px).
+const ARTIFACT_KEY := &"crew_artifact_near"
+const ARTIFACT_SIGHT := 600.0
 const BATTERY_KEY := &"crew_battery_tip"
 ## Seconds the pilot has been up before the morning starts.
 const MORNING_BEAT := 2.0
@@ -88,6 +92,7 @@ func _process(delta: float) -> void:
 	if battery_owed:
 		_tick_battery()
 	_tick_stray(delta)
+	_tick_artifact()
 	if morning_owed < 0 and not towed_owed:
 		_tick_idle(delta)
 		return
@@ -279,6 +284,24 @@ func _tick_battery() -> void:
 	battery_owed = false
 	RobotRadio.mark_seen(BATTERY_KEY)
 	for line in CrewLines.BATTERY_TIP:
+		RobotRadio.crew(line[0], line[1])
+
+
+## Bex, the first time the pilot brings the artifact near the arm. Said over a lesson, too.
+func _tick_artifact() -> void:
+	var ship := get_tree().get_first_node_in_group("ship") as Node2D
+	var held: Variant = ship.get("freight") if ship else null
+	if not is_instance_valid(held) or not held is ScrapBlock or not (held as ScrapBlock).artifact:
+		return
+	var block := held as ScrapBlock
+	var gs := _gs()
+	var intake := ScrapIntake.find(get_tree())
+	if block.is_buried() or intake == null or gs == null or not _crew_talk(gs) or RobotRadio.has_seen(ARTIFACT_KEY):
+		return
+	if not _pilot_up() or block.global_position.distance_to(intake.intake_point(block)) > ARTIFACT_SIGHT:
+		return
+	RobotRadio.mark_seen(ARTIFACT_KEY)
+	for line in CrewLines.ARTIFACT_NEAR:
 		RobotRadio.crew(line[0], line[1])
 
 
