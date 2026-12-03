@@ -558,6 +558,8 @@ func _stage_harvest(dist: float, trophy: bool, plain: bool, want_kind: String, r
 		reply["ok"] = false
 		reply["error"] = "stage_harvest: no ship or no live %s node" % (want_kind if want_kind != "" else "scrap")
 		return
+	# As if Dalla had already explained cutting
+	get_tree().root.get_node("RobotRadio").mark_seen(ScrapNode.CUT_EXPLAINED)
 	# Found, as if a Sweep had already reached it
 	if not scrap.revealed:
 		scrap.reveal(false)

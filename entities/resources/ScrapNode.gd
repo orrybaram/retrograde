@@ -44,6 +44,8 @@ const REVEAL_ECHO_RADIUS := 90.0
 const REVEAL_ECHO_TIME := 1.0
 const REVEAL_ECHO_ALPHA := 0.9
 const REVEAL_ECHO_WIDTH := 2.0
+## Show-once flag (RobotRadio.has_seen): Dalla has told the pilot how to cut (CrewLesson).
+const CUT_EXPLAINED := &"crew_cut_explained"
 
 @export var is_trophy: bool = false:
 	set(value):
@@ -229,6 +231,9 @@ func on_swept() -> void:
 ## goes back out to say it was found (animated reveals only). From here on it
 ## is on the minimap and takes a cut. `animate` false snaps straight to lit.
 func reveal(animate := true) -> void:
+	# Trophies are day 2's lesson: one lit on day 1 turns out plain
+	if is_trophy and _hides_until_pinged() and _on_first_day():
+		_make_plain()
 	revealed = true
 	if _reveal_tween:
 		_reveal_tween.kill()
@@ -256,6 +261,30 @@ func reveal(animate := true) -> void:
 		_start_trophy_pulse()
 	if _state_machine and _state_machine.current_state is ScrapInRangeState:
 		_hold_lock()
+
+## Whether the story is on the prologue's first day.
+func _on_first_day() -> bool:
+	var gs := get_tree().get_first_node_in_group(&"game_state") if is_inside_tree() else null
+	return gs != null and gs.get("progress") != null and gs.get("progress").stage() == Progress.Stage.DAY_1
+
+## Whether the pilot knows how to cut: on the prologue's first day, not until Dalla has
+## explained it (or a block has gone in all the same). Nothing offers a cut before that.
+func cut_explained() -> bool:
+	if not _on_first_day() or RobotRadio.has_seen(CUT_EXPLAINED):
+		return true
+	var progress: Progress = get_tree().get_first_node_in_group(&"game_state").get("progress")
+	return progress.blocks_delivered(Progress.Stage.DAY_1) > 0
+
+## A trophy made ordinary scrap.
+func _make_plain() -> void:
+	is_trophy = false
+	timing = null
+	hits_left = NORMAL_HITS
+	if health_component:
+		health_component.reset()
+	if sparkle_particles:
+		sparkle_particles.is_trophy = false
+		sparkle_particles = null
 
 ## Pass for debris: tinted down to DORMANT_COLOR, sparkles hidden. (Sparkles go by alpha,
 ## not `visible`: _find_visual_node() turns every Node2D child visible.)

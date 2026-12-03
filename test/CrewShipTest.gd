@@ -291,6 +291,41 @@ func test_a_lost_block_gets_the_pilot_another_piece() -> void:
 	assert_bool((s.neighbour_scrap() as ScrapNode).revealed).is_true()
 
 
+func test_she_goes_after_her_piece_when_it_is_knocked_away() -> void:
+	await _plain_pair()
+	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
+	var mine := s.target_scrap() as ScrapNode
+	mine.global_position += Vector2(0, 300)
+	s.advance(STEP)
+	assert_bool(s.is_cutting()).is_false()
+	assert_bool(_run(s, func() -> bool: return mine.hits_left < ScrapNode.NORMAL_HITS, 15.0)).is_true()
+	assert_float(s.global_position.distance_to(mine.global_position)).is_less(s.route.hover_distance + CrewShip.CUT_SLACK + 1.0)
+
+
+func test_on_day_one_no_cut_until_dalla_explains_it_and_no_trophies() -> void:
+	RobotRadio.load_seen(PackedStringArray())
+	var gs := auto_free(GameState.new()) as GameState
+	add_child(gs)
+	gs.progress.set_stage(Progress.Stage.DAY_1)
+	var pair: Array = await _plain_pair()
+	var piece := pair[0] as ScrapNode
+	piece.is_trophy = true
+	piece.reveal(false)
+	assert_bool(piece.is_trophy).is_false()
+	assert_int(piece.hits_left).is_equal(ScrapNode.NORMAL_HITS)
+	assert_bool(piece.cut_explained()).is_false()
+	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
+	assert_bool(piece.cut_explained()).is_false()
+	assert_bool(_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.BREAK_WAIT, 30.0)).is_true()
+	assert_bool((s.neighbour_scrap() as ScrapNode).cut_explained()).is_true()
+	# Day 2 has its trophies
+	gs.progress.set_stage(Progress.Stage.DAY_2)
+	var spare := _scrap_at(Vector2(2700, 0))
+	spare.is_trophy = true
+	spare.reveal(false)
+	assert_bool(spare.is_trophy).is_true()
+
+
 func test_a_lesson_never_picks_a_trophy_for_the_cut() -> void:
 	var trophy := _scrap_at(Vector2(2010, 0))
 	trophy.is_trophy = true

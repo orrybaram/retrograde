@@ -94,6 +94,10 @@ const TURN_DONE := 0.04
 ## The hover's bob while cutting: amplitude (px) and rate (rad/s).
 const BOB := 2.5
 const BOB_RATE := 1.7
+## How far a piece may drift off its hover before the ship goes after it, and how near the
+## piece (past its hover distance) it has to be to cut (px).
+const DRIFT_SLACK := 8.0
+const CUT_SLACK := 40.0
 ## How fast the hover closes on its point (1/s).
 const HOVER_PULL := 2.5
 ## Towing home from a lesson, in SR-7's own frame: where the tow comes in over the
@@ -651,6 +655,8 @@ func _show_break(delta: float) -> void:
 	if piece == null or not _target_alive():
 		_begin_turn()  # nothing to show on (the pilot is on it already): straight to their turn
 		return
+	if not _in_cut_reach():
+		return  # knocked away: she catches it up first
 	_hit_in -= delta
 	if _hit_in > 0.0:
 		return
@@ -810,10 +816,26 @@ func _cutting(delta: float) -> void:
 func _hover(delta: float) -> void:
 	var target := target_position()
 	var bob := Vector2(0.0, sin(_clock * BOB_RATE) * BOB).rotated(rotation)
-	# Already there but when the point has moved (a new piece): then it drifts over
-	global_position = global_position.lerp(_hover_point + bob, 1.0 - exp(-HOVER_PULL * delta))
+	_follow_piece()
+	# Already there but when the point has moved (a new piece, or it was knocked): then it
+	# goes over, no faster than it flies
+	var step := (_hover_point + bob - global_position) * (1.0 - exp(-HOVER_PULL * delta))
+	global_position += step.limit_length(route.speed * delta)
 	_velocity = Vector2.ZERO
 	rotation = lerp_angle(rotation, (target - global_position).angle(), 1.0 - exp(-TURN_RATE * delta))
+
+
+## The piece is a light body and the pilot can knock it away: the hover goes with it.
+func _follow_piece() -> void:
+	if not target_scrap() is ScrapNode:
+		return
+	if absf(_hover_point.distance_to(target_position()) - route.hover_distance) > DRIFT_SLACK:
+		_hover_by_target()
+
+
+## Near enough to the piece to cut it.
+func _in_cut_reach() -> bool:
+	return global_position.distance_to(target_position()) <= route.hover_distance + CUT_SLACK
 
 
 ## `piece` folds into a block, which lies where it fell until she clamps it. Out of the
@@ -1142,7 +1164,7 @@ func reserved_pair() -> Array:
 		return []
 	if route == null or route.snap_radius <= 0.0 or not is_inside_tree():
 		return []
-	if _reserved.size() == 2 and workable(_reserved[0]) and workable(_reserved[1]):
+	if _reserved.size() == 2 and _still_pairs(_reserved[0]) and _still_pairs(_reserved[1]):
 		return _reserved
 	var taken := []
 	for s in get_tree().get_nodes_in_group(&"crew_ships"):
@@ -1153,6 +1175,13 @@ func reserved_pair() -> Array:
 					taken.append(n)
 	_reserved = escort_pair(get_tree(), frame * route.field, route.snap_radius, taken)
 	return _reserved
+
+
+## Whether a piece held for a lesson still serves: the pool may have handed it out again
+## somewhere else, or as a trophy.
+func _still_pairs(piece: Variant) -> bool:
+	return is_instance_valid(piece) and workable(piece) and not (piece as ScrapNode).is_trophy \
+		and (piece as Node2D).global_position.distance_to(frame * route.field) <= route.snap_radius
 
 
 ## Scrap other crew ships keep (their claims()).
@@ -1342,6 +1371,8 @@ func fx_rng() -> RandomNumberGenerator:
 # --- Look ---------------------------------------------------------------------------------
 
 func is_cutting() -> bool:
+	if not _in_cut_reach():
+		return false
 	return phase == Phase.CUTTING or (phase == Phase.TEACHING and lesson != null \
 		and lesson.step == CrewLesson.Step.BREAK)
 
