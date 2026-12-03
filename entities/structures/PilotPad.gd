@@ -1,18 +1,14 @@
-extends Polygon2D
-class_name DockArm
+extends Node2D
+class_name PilotPad
 
-## SR-7's refuel boom and the dock at its head. It is out from day 1, so the pilot always has
-## a berth to sleep in: a new game wakes adrift beside the dead station, and a ship that
-## docks there is met by nobody, only its own DEPART and REST (SpacePortDialogue,
-## LandedState).
+## The pilot's pad on SR-7, on top of the bunks. It is there from day 1, so the pilot always
+## has a berth to sleep in: a new game wakes adrift beside the dead station, and a ship that
+## docks here is met by nobody, only its own DEPART and REST (SpacePortDialogue, LandedState).
 ##
 ## Its lamps run off the core's standby battery (the same battery lighting the bay's aux
 ## strips, CoreHousing), so they stay dark until every piece of SR-7 is home. The last piece
 ## going home catches them a beat after the bay's strips, while the player watches; a load
 ## or a new game snaps them.
-##
-## The node is the arm's track: a mask (`clip_children`) over the boom and the port. `Slide`
-## carries both, and the boom's own collision.
 ##
 ## Whether the lamps are lit is the world's state, never saved on its own: the station whole,
 ## or the core already running (a dev skip, a playtest).
@@ -42,14 +38,7 @@ var _catching := false
 var _awaiting_ship := false
 
 func _ready() -> void:
-	add_to_group("dock_arms")
-	clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-	# The boom overlaps the hull it leaves: it never pushes its own station (one the orbit
-	# does not hold frozen would be shoved off by it)
-	var boom := get_node_or_null("Slide/BoomBody") as PhysicsBody2D
-	var station := get_parent() as PhysicsBody2D
-	if boom and station:
-		boom.add_collision_exception_with(station)
+	add_to_group("pilot_pads")
 	EventBus.planets_restored.connect(_on_planets_restored)
 	EventBus.ship_respawned.connect(_on_ship_respawned)
 	EventBus.section_seated.connect(_on_section_seated)

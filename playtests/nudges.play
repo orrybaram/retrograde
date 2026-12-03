@@ -1,7 +1,7 @@
 # Two Act 1 nudges. The first Section a Mount's call finds goes on the star chart, and a
 # bottom-right cue, `> ON THE CHART  [M]`, holds until the chart is opened, after which it
 # never shows again (ChartCue, #224). The last piece of SR-7 going home lights the dock's
-# lamps and points the tracker at the dock, and docking there clears it (DockArm, #225).
+# lamps and points the tracker at the dock, and docking there clears it (PilotPad, #225).
 # Run: PLAYTEST_PORT=7861 tools/play.sh --headless playtests/nudges.play
 
 # The post-storm opening (Progress.Stage.POST_STORM): SR-7 wrecked, the ship adrift

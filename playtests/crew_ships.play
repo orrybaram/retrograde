@@ -1,6 +1,6 @@
 # The prologue's crew ships (#261): SR-7's crew fly their routes as ghosts (undock, fly out to
 # Rook's ring, ping, hover and cut, fly home and back into their berths). On day one
-# Dalla waits at her berth under the dock arm until the pilot undocks, leads them out (the
+# Dalla waits on her pad beside the pilot until the pilot undocks, leads them out (the
 # HUD tracks her, she holds when the pilot falls behind), cuts, and lights the piece next to
 # hers for the pilot. The storm (POST_STORM) clears the crew away.
 # Run: PLAYTEST_PORT=7894 tools/play.sh playtests/crew_ships.play   (frames in .playtest/crew_*.png)
@@ -9,8 +9,8 @@ press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 wait 1
 assert gs.progress.stage() == 0 "day one of the prologue"
-assert pt.crew_ships().size() == 4 "four crew ships out"
-assert pt.crew("DALLA") != null and pt.crew("FOREMAN") != null and pt.crew("BEX") != null and pt.crew("OLLO") != null "the whole crew"
+assert pt.crew_ships().size() == 2 "two crew ships out"
+assert pt.crew("DALLA") != null and pt.crew("OLLO") != null and pt.crew("FOREMAN") == null and pt.crew("BEX") == null "only Dalla and Ollo fly"
 wait 3
 assert pt.crew("DALLA").phase == 0 "Dalla waits docked while the pilot is"
 assert pt.crew("OLLO").phase != 0 "Ollo is off on his own"
@@ -80,7 +80,7 @@ assert gs.stores == 0 "hers pays the pilot nothing"
 eval pt.call("_stage_load", ship.freight, Transform2D((pt.intake().hatch_point() - pt.intake().intake_point()).angle(), pt.intake().intake_point()), pt.call("_station_body", pt.intake()))
 frames 3
 hold action 1.0
-wait 3.4
+wait 9
 assert gs.progress.blocks_delivered(0) == 1 "the pilot's block is in"
 assert not pt.crew("DALLA").lesson.is_running() "and the lesson is over"
 assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla") "learned for good"

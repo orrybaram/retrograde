@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[node name="CrewPad" type="Node2D"]
+scale = Vector2(0.6, 0.6)
+
+[node name="Pad" type="Polygon2D" parent="."]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(-50, -7, 50, -7, 50, 7, -50, 7)
+
+[node name="D0" type="Polygon2D" parent="Pad"]
+color = Color(0.91, 0.757, 0.439, 1)
+polygon = PackedVector2Array(-29, -6, -40, 6, -33, 6, -22, -6)
+
+[node name="D1" type="Polygon2D" parent="Pad"]
+color = Color(0.91, 0.757, 0.439, 1)
+polygon = PackedVector2Array(-13, -6, -24, 6, -17, 6, -6, -6)
+
+[node name="D2" type="Polygon2D" parent="Pad"]
+color = Color(0.91, 0.757, 0.439, 1)
+polygon = PackedVector2Array(3, -6, -8, 6, -1, 6, 10, -6)
+
+[node name="D3" type="Polygon2D" parent="Pad"]
+color = Color(0.91, 0.757, 0.439, 1)
+polygon = PackedVector2Array(19, -6, 8, 6, 15, 6, 26, -6)
+
+[node name="D4" type="Polygon2D" parent="Pad"]
+color = Color(0.91, 0.757, 0.439, 1)
+polygon = PackedVector2Array(35, -6, 24, 6, 31, 6, 42, -6)
+
+[node name="D5" type="Polygon2D" parent="Pad"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(46, -4, 54, -4, 54, 4, 46, 4)
+
+[node name="D6" type="Polygon2D" parent="Pad"]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(-54, -4, -46, -4, -46, 4, -54, 4)

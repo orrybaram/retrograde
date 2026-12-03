@@ -11,7 +11,7 @@ const ITEMS: Array[Dictionary] = [
 		"text": "Four colors. The crew can see you from the field.",
 		"who": "DALLA", "says": "Gaudy. Good. We'll see you coming."},
 	{"id": BerthDecoration.PENNANT, "label": "CREW PENNANT", "cost": 35,
-		"text": "Red and mustard. Flies off your dock arm.",
+		"text": "Red and mustard. Flies over your pad.",
 		"who": "FOREMAN", "says": "Wear it out, rookie."},
 	{"id": BerthDecoration.FERN, "label": "FERN DOME", "cost": 70,
 		"text": "A live plant under glass.",

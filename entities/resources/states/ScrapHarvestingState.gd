@@ -57,7 +57,8 @@ func _hit(grade: HarvestTiming.Grade) -> void:
 	var final := scrap_node.hits_left <= 0
 	var drops := scrap_node.drops_for_hit(grade, final)
 
-	scrap_node.block_value += GemData.ids_value(drops)
+	scrap_node.cut_grades.append(grade)
+	scrap_node.block_value += scrap_node.cut_value(drops)
 
 	EventBus.harvest_hit.emit(scrap_node, grade, drops, final)
 	HarvestJuice.play(ship, scrap_node, grade, GemData.best_of(drops), final)

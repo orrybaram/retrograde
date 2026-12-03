@@ -2,7 +2,7 @@ extends RefCounted
 class_name BuriedArtifact
 
 ## The artifact Dalla shows the pilot on day 2 of the prologue (CrewLesson.ARTIFACT): a
-## ScrapBlock (ScrapBlock.make_artifact) sunk in Rook's ground, its Lug end up. It holds
+## ScrapBlock (ScrapBlock.make_artifact) sunk in Rook's ground, its back and Lug up. It holds
 ## harder than the Aux can pull (THRESHOLD), so only the Burn tears it free; then it is towed
 ## to the cargo bay like any block. There is one at most, from the first trophy delivered
 ## until it is delivered itself, and it is saved like any Freight.
@@ -10,8 +10,9 @@ class_name BuriedArtifact
 ## See Freight.pull_threshold: over 1 is past the Aux, and the Burn pulls about 2.7.
 const THRESHOLD := 1.6
 const PULL_TIME := 1.6
-## How much of it sticks out of the ground (px, along its length).
-const EXPOSED := 46.0
+## How much of it sticks out of the ground (px, out from the ground): its back, with both
+## ends sunk.
+const EXPOSED := 34.0
 
 
 ## The artifact in the world, or null.
@@ -22,8 +23,8 @@ static func find(tree: SceneTree) -> ScrapBlock:
 	return null
 
 
-## The artifact, buried in `planet` on the side facing `toward` if there is none yet.
-static func ensure(tree: SceneTree, world: Node, planet: Planet, toward: Vector2) -> ScrapBlock:
+## The artifact, buried in `planet` on the far side from `home` if there is none yet.
+static func ensure(tree: SceneTree, world: Node, planet: Planet, home: Vector2) -> ScrapBlock:
 	var piece := find(tree)
 	if piece == null:
 		if planet == null or world == null:
@@ -31,18 +32,18 @@ static func ensure(tree: SceneTree, world: Node, planet: Planet, toward: Vector2
 		piece = ScrapBlock.make_artifact()
 		piece.buried = true
 		world.add_child(piece)
-	settle(piece, planet, toward)
+	settle(piece, planet, home)
 	return piece
 
 
-## A piece still buried sits in the ground facing `toward` (SR-7 has moved on since: a day, a
+## A piece still buried sits in the ground on the far side from `home` (SR-7 has moved on since: a day, a
 ## load). One out of the ground is left where it is.
-static func settle(piece: ScrapBlock, planet: Planet, toward: Vector2) -> void:
+static func settle(piece: ScrapBlock, planet: Planet, home: Vector2) -> void:
 	if piece == null or planet == null or not piece.is_buried():
 		return
-	var dir := planet.global_transform.basis_xform_inv(toward - planet.global_position).normalized()
+	var dir := planet.global_transform.basis_xform_inv(planet.global_position - home).normalized()
 	var half := Freight.bounds(piece.outline).size.x * 0.5
-	var offset := dir * (Mount.ground_radius(planet) + half - EXPOSED)
+	var offset := dir * (Mount.ground_radius(planet) + EXPOSED - half)
 	piece.lodge_in(planet, offset)
 	piece.global_position = planet.to_global(offset)
 	piece.global_rotation = planet.global_rotation + offset.angle() + PI

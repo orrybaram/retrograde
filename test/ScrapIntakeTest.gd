@@ -57,11 +57,12 @@ func _on_delivered(value: int) -> void:
 
 ## The ship carrying a block worth `value`, placed so the block's centre is `off` px from
 ## the bay's catch point (world frame).
-func _carry_block_at(value: int, off: Vector2) -> ScrapBlock:
-	var block := ScrapBlock.make(value, false)
+func _carry_block_at(value: int, off: Vector2, big := false) -> ScrapBlock:
+	var block := ScrapBlock.make_artifact() if big else ScrapBlock.make(value, false)
+	block.value = value
 	_world.add_child(block)
 	assert_bool(_ship.carry(block, true)).is_true()
-	var target := _intake.intake_point() + off
+	var target := _intake.intake_point(block) + off
 	_ship.global_position += target - block.global_position
 	return block
 
@@ -86,7 +87,7 @@ func test_sr7_has_one_intake_at_its_cargo_bay() -> void:
 	assert_float(hatch.y).is_equal_approx(claw.deck_y, 1.0)
 	assert_float(_station.to_local(_intake.intake_point()).y).is_less(claw.deck_y)
 	# Nowhere near the berth
-	var port := _station.get_node("DockArm/Slide/SpacePort") as SpacePort
+	var port := _station.get_node("PilotPad/SpacePort") as SpacePort
 	assert_float(_intake.intake_point().distance_to(port.get_dock_position())).is_greater(300.0)
 
 
@@ -121,8 +122,11 @@ func test_a_block_let_go_at_the_port_pays_its_value_and_is_freed() -> void:
 	assert_int(cfg.load(SAVE_FILE)).is_equal(OK)
 	assert_int(cfg.get_value("stats", "stores")).override_failure_message("in the save at once").is_equal(55)
 	assert_array(cfg.get_value("wreck", "freight")).override_failure_message("never back loose").is_empty()
-	await await_millis(int(ScrapIntake.INTAKE_TIME * 1000.0) + 150)
-	assert_bool(is_instance_valid(block)).override_failure_message("drawn in and freed").is_false()
+	for i in 60:  # the arm swings it over and sets it down
+		if not is_instance_valid(block):
+			break
+		await await_millis(100)
+	assert_bool(is_instance_valid(block)).override_failure_message("taken in and freed").is_false()
 	assert_array(_delivered).contains_exactly([40])
 	assert_int(_gs.stores).is_equal(55)
 
@@ -193,8 +197,11 @@ func test_a_crew_block_goes_down_the_beam_and_pays_nothing() -> void:
 	block.global_position = _intake.intake_point()
 	_intake.take_crew(block)
 	assert_bool(_intake.is_taking()).is_true()
-	await await_millis(int(ScrapIntake.INTAKE_TIME * 1000.0) + 150)
-	assert_bool(is_instance_valid(block)).override_failure_message("drawn in and freed").is_false()
+	for i in 60:  # the arm swings it over and sets it down
+		if not is_instance_valid(block):
+			break
+		await await_millis(100)
+	assert_bool(is_instance_valid(block)).override_failure_message("taken in and freed").is_false()
 	assert_int(_gs.stores).is_equal(15)
 	assert_array(_delivered).override_failure_message("nobody hears of it").is_empty()
 
@@ -228,3 +235,80 @@ func test_a_trophy_on_day_two_is_that_days_job_done() -> void:
 	_world.add_child(artifact)
 	_intake.seat(artifact)
 	assert_bool(_gs.progress.outcome_met()).is_true()
+
+
+func test_the_arm_leaves_a_small_block_to_the_beam() -> void:
+	var claw := _station.get_node("DorsalClaw") as DorsalClaw
+	var block := _carry_block_at(25, Vector2.ZERO)
+	assert_vector(_intake.intake_point(block)).is_equal_approx(_intake.catch_point(), Vector2.ONE)
+	assert_object(claw.reachable_load()).is_null()
+	_release()
+	assert_object(claw.piece).is_null()
+	assert_bool(_intake.is_taking()).is_true()
+	assert_bool(ScrapBlock.make(5, true).is_big()).is_false()
+
+
+func test_the_arm_puts_the_artifact_in_its_own_container_for_no_pay() -> void:
+	var claw := _station.get_node("DorsalClaw") as DorsalClaw
+	for t in ["reach_time", "swing_time", "set_time", "open_time", "stow_time", "sink_time", "reset_time"]:
+		claw.set(t, 0.05)
+	_gs.stores = 0
+	var stored: Array[bool] = []
+	var on_stored := func() -> void: stored.append(true)
+	EventBus.artifact_stored.connect(on_stored)
+	var block := _carry_block_at(0, Vector2.ZERO, true)
+	_release()
+	assert_float(claw._slot_pose().origin.x).is_equal_approx(claw.locker_x, 0.1)
+	assert_float(claw.slot_wrist().distance_to(claw.shoulder)).is_less(claw.upper_length + claw.fore_length)
+	assert_bool(_intake.wants_open()).override_failure_message("the scrap hatch stays shut").is_false()
+	assert_object(claw.piece).override_failure_message("in the claw").is_same(block)
+	assert_array(stored).override_failure_message("not in the container yet").is_empty()
+	await await_millis(900)
+	EventBus.artifact_stored.disconnect(on_stored)
+	assert_bool(is_instance_valid(block)).is_false()
+	assert_int(stored.size()).is_equal(1)
+	assert_array(_delivered).is_empty()
+	assert_int(_gs.stores).is_equal(0)
+	assert_int(_gs.progress.blocks_banked()).is_equal(0)
+	assert_bool(_gs.progress.flagged(Progress.ARTIFACT_DELIVERED)).is_true()
+
+
+func test_with_no_arm_the_beam_takes_it_over_the_hatch() -> void:
+	_gs.progress.unmark(Progress.SEATED_SECTIONS, Sections.DORSAL_ARM)
+	Mount.for_section(get_tree(), Sections.DORSAL_ARM).refresh()
+	assert_bool(_intake.has_arm()).is_false()
+	assert_vector(_intake.intake_point()).is_equal_approx(_intake.catch_point(), Vector2.ONE)
+	_gs.stores = 0
+	_carry_block_at(25, Vector2.ZERO)
+	_release()
+	assert_int(_gs.stores).is_equal(25)
+
+
+func test_a_load_while_the_arm_holds_a_block_leaves_nothing_stuck() -> void:
+	_carry_block_at(25, Vector2.ZERO, true)
+	_release()
+	assert_bool(_intake.is_taking()).is_true()
+	EventBus.planets_restored.emit()
+	await get_tree().process_frame
+	assert_bool(_intake.is_taking()).is_false()
+	assert_bool(_intake.is_arm_busy()).is_false()
+	assert_bool(_intake.wants_open()).is_false()
+
+
+func test_the_artifact_goes_in_upright_and_fits_the_mouth() -> void:
+	var claw := _intake.get("_claw") as DorsalClaw
+	var artifact := ScrapBlock.make_artifact()
+	_world.add_child(artifact)
+	claw.piece = artifact
+	claw._aim(artifact)
+	var pose := claw._slot_pose()
+	var corners := PackedVector2Array()
+	for p in artifact.outline:
+		corners.append(pose * p)
+	var box := Freight.bounds(corners)
+	assert_float(box.position.x).is_greater_equal(claw._left())
+	assert_float(box.end.x).is_less_equal(claw._right())
+	assert_float(box.end.y).override_failure_message("standing on the deck").is_equal_approx(claw.deck_y, 0.5)
+	assert_float(claw.sink_depth).is_greater(box.size.y)
+	assert_float(claw.slot_wrist().distance_to(claw.shoulder)).is_less(claw.upper_length + claw.fore_length)
+	claw.piece = null

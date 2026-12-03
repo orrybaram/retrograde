@@ -44,6 +44,10 @@ const REVEAL_ECHO_RADIUS := 90.0
 const REVEAL_ECHO_TIME := 1.0
 const REVEAL_ECHO_ALPHA := 0.9
 const REVEAL_ECHO_WIDTH := 2.0
+## The share of its gems' worth a trophy's cuts pay (cut_value): about twice plain scrap.
+const TROPHY_VALUE_SHARE := 0.4
+## Show-once flag (RobotRadio.has_seen): Dalla has told the pilot how to cut (CrewLesson).
+const CUT_EXPLAINED := &"crew_cut_explained"
 
 @export var is_trophy: bool = false:
 	set(value):
@@ -64,6 +68,8 @@ var _readout: Readout = null
 var hits_left: int = NORMAL_HITS
 ## Stores the cuts so far have earned: the value of the block the last cut fells.
 var block_value := 0
+## The grade of each cut so far (HarvestTiming.Grade): how its block looks.
+var cut_grades: Array[int] = []
 ## Which of _shape_scenes() this piece was built from; its block takes the matching outline.
 var shape_index := 0
 ## Found by a Sweep ring this spawn. Until then it looks and acts like debris.
@@ -229,6 +235,9 @@ func on_swept() -> void:
 ## goes back out to say it was found (animated reveals only). From here on it
 ## is on the minimap and takes a cut. `animate` false snaps straight to lit.
 func reveal(animate := true) -> void:
+	# Trophies are day 2's lesson: one lit on day 1 turns out plain
+	if is_trophy and _hides_until_pinged() and _on_first_day():
+		_make_plain()
 	revealed = true
 	if _reveal_tween:
 		_reveal_tween.kill()
@@ -256,6 +265,30 @@ func reveal(animate := true) -> void:
 		_start_trophy_pulse()
 	if _state_machine and _state_machine.current_state is ScrapInRangeState:
 		_hold_lock()
+
+## Whether the story is on the prologue's first day.
+func _on_first_day() -> bool:
+	var gs := get_tree().get_first_node_in_group(&"game_state") if is_inside_tree() else null
+	return gs != null and gs.get("progress") != null and gs.get("progress").stage() == Progress.Stage.DAY_1
+
+## Whether the pilot knows how to cut: on the prologue's first day, not until Dalla has
+## explained it (or a block has gone in all the same). Nothing offers a cut before that.
+func cut_explained() -> bool:
+	if not _on_first_day() or RobotRadio.has_seen(CUT_EXPLAINED):
+		return true
+	var progress: Progress = get_tree().get_first_node_in_group(&"game_state").get("progress")
+	return progress.blocks_delivered(Progress.Stage.DAY_1) > 0
+
+## A trophy made ordinary scrap.
+func _make_plain() -> void:
+	is_trophy = false
+	timing = null
+	hits_left = NORMAL_HITS
+	if health_component:
+		health_component.reset()
+	if sparkle_particles:
+		sparkle_particles.is_trophy = false
+		sparkle_particles = null
 
 ## Pass for debris: tinted down to DORMANT_COLOR, sparkles hidden. (Sparkles go by alpha,
 ## not `visible`: _find_visual_node() turns every Node2D child visible.)
@@ -405,6 +438,7 @@ func on_spawn() -> void:
 	timing = null
 	hits_left = NORMAL_HITS
 	block_value = 0
+	cut_grades.clear()
 	if _hides_until_pinged():
 		_go_dark()
 
@@ -452,6 +486,7 @@ func on_despawn() -> void:
 	timing = null
 	hits_left = NORMAL_HITS
 	block_value = 0
+	cut_grades.clear()
 	health_component.max_hp = base_hp
 	health_component.reset()
 
@@ -477,12 +512,19 @@ func _rolls_trophy() -> bool:
 func drops_for_hit(grade: HarvestTiming.Grade, final: bool) -> Array[String]:
 	return GemData.drops_for_hit(grade, final, is_trophy, RNG.rng)
 
+## What a hit's `drops` add to the block. Found trophy scrap rolls far richer gems over more
+## hits, so it pays only a share of them; a container or a derelict pays in full.
+func cut_value(drops: Array[String]) -> int:
+	var worth := GemData.ids_value(drops)
+	return roundi(worth * TROPHY_VALUE_SHARE) if is_trophy and _hides_until_pinged() else worth
+
 ## Fell what is left of this scrap into `world` as one ScrapBlock worth `block_value`, in its
 ## place and moving as it moved. It is put clear of `ship` (and of this piece's own body,
 ## about to go back to the pool) for a moment, so it doesn't spring off what it overlaps.
 func fell(world: Node, ship: Ship = null) -> ScrapBlock:
 	var block := ScrapBlock.spawn_block(world, block_value, is_trophy, shape_index,
-		global_position, global_rotation, get_orbital_velocity())
+		global_position, global_rotation, get_orbital_velocity(), cut_grades)
+	block.glow_fresh()
 	if ship and is_instance_valid(ship):
 		block.part_from(ship, 1.0)
 	if body:

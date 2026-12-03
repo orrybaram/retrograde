@@ -24,11 +24,11 @@ func test_a_new_game_leaves_it_hanging_off_true() -> void:
 	assert_bool(_wing.seated).is_false()
 	assert_float(_wing.off_true()).is_equal_approx(ArrayNudge.HANG_ANGLE, 0.001)
 
-func test_it_hangs_off_the_keel_beside_the_missing_wing() -> void:
+func test_it_hangs_below_the_power_module_across_from_the_missing_wing() -> void:
 	var gap := _station.get_node("SolarArrayMount") as Mount
-	assert_float(_wing.position.y).is_equal_approx(gap.position.y, 0.5)
-	assert_float(_wing.position.x).is_greater(0.0)
-	assert_float(gap.position.x).is_less(0.0)
+	assert_float(_wing.position.x).is_equal_approx(gap.position.x, 0.5)
+	assert_float(_wing.position.y).is_greater(0.0)
+	assert_float(gap.position.y).is_less(0.0)
 
 func test_pushing_the_tip_back_turns_it_toward_true() -> void:
 	# Hanging clockwise, tip down: pushing up under the tip turns it back
@@ -154,12 +154,8 @@ func test_a_real_ring_beside_the_hanging_wing_shows_the_ghost() -> void:
 
 ## The dish's own ping, from its hinge, reaches the hanging wing too.
 func test_the_dish_s_ping_shows_the_ghost() -> void:
-	var dish := _station.get_node("Visuals/KeelLower/CommDish") as CommDish
-	var pulse: SonarPulse = auto_free(SonarPulse.new())
-	pulse.sweep = false
-	_world.add_child(pulse)
-	pulse.global_position = dish.global_position
-	pulse.send(CommDish.PING_STRENGTH)
+	var dish := _station.get_node("Visuals/Bridge/CommDish") as CommDish
+	dish.ping()  # its own ring passes through its own hull
 	var d := dish.global_position.distance_to(_wing.sonar_point())
 	await await_millis(int(SonarPulse.time_to_reach(d, CommDish.PING_STRENGTH) * 1000.0) + 150)
 	assert_bool(_wing.is_ghost_showing()).is_true()

@@ -8,19 +8,23 @@ extends LogTab
 ##
 ## The dot alone carries the status (INFO grey, WARN mustard, ERR red); the rest of the line
 ## is one ink. Entries written since the Log was last open carry NEW; closing the tab marks
-## them seen. Only the newest MAX_ROWS are listed.
+## them seen. Only the newest MAX_ROWS are listed;
+## UP and DOWN scroll. Radio lines (ShipLog.COMM) sit among them, wrapped, in their speaker's
+## colour and without the NEW.
 
 const TEXT_SIZE := TerminalWindow.TEXT_SIZE * 2
 const SMALL_SIZE := TerminalWindow.SMALL_SIZE * 2
-const MAX_ROWS := 24
+const MAX_ROWS := 200
+const SCROLL_STEP := 120
 const DOT := 12.0
-const TIME_WIDTH := 184.0
-const SOURCE_WIDTH := 104.0
+const TIME_WIDTH := 164.0
+const SOURCE_WIDTH := 124.0
 const NEW_TAG := "NEW"
 const EMPTY := "NO ENTRIES"
 
 var gs: GameState = null
 var _rows: VBoxContainer
+var _scroll: ScrollContainer
 
 
 func _init() -> void:
@@ -30,7 +34,12 @@ func _init() -> void:
 	_rows = VBoxContainer.new()
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override("separation", 6)
-	add_child(_rows)
+	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.add_child(_rows)
+	add_child(_scroll)
 
 
 func tab_title() -> String:
@@ -51,6 +60,25 @@ func refresh() -> void:
 		i -= 1
 
 
+func on_shown() -> void:
+	_scroll.scroll_vertical = 0
+
+
+func hint() -> String:
+	return "[%s] SCROLL   %s" % [Controls.nav_label(), shell_keys()]
+
+
+func handle_action(action: StringName) -> bool:
+	match action:
+		&"menu_up":
+			_scroll.scroll_vertical -= SCROLL_STEP
+			return true
+		&"menu_down":
+			_scroll.scroll_vertical += SCROLL_STEP
+			return true
+	return false
+
+
 func on_hidden() -> void:
 	if gs:
 		gs.ship_log.mark_seen()
@@ -69,6 +97,8 @@ func lines() -> PackedStringArray:
 
 
 static func line_text(entry: Dictionary) -> String:
+	if entry["status"] == ShipLog.COMM:
+		return entry["name"]
 	var runs := BootChecklist.field(entry["name"], entry["value"], Colors.TEXT)
 	return runs[0][0] + runs[1][0] + runs[2][0]
 
@@ -88,10 +118,16 @@ func _row(entry: Dictionary, fresh: bool) -> HBoxContainer:
 	var time := TerminalWindow.label(ShipLog.stamp(entry["at"]), SMALL_SIZE, Colors.PRIMARY_DIM)
 	time.custom_minimum_size.x = TIME_WIDTH
 	row.add_child(time)
-	var source := TerminalWindow.label(entry["source"], SMALL_SIZE, Colors.PRIMARY_DIM)
+	var comm: bool = entry["status"] == ShipLog.COMM
+	var source := TerminalWindow.label(entry["source"], SMALL_SIZE,
+		CrewChannel.callsign_color(entry["source"]) if comm else Colors.PRIMARY_DIM)
 	source.custom_minimum_size.x = SOURCE_WIDTH
 	row.add_child(source)
-	row.add_child(TerminalWindow.label(line_text(entry), TEXT_SIZE, Colors.TEXT if fresh else Colors.TEXT_SECONDARY))
-	if fresh:
+	var text := TerminalWindow.label(line_text(entry), SMALL_SIZE if comm else TEXT_SIZE, Colors.TEXT if fresh else Colors.TEXT_SECONDARY)
+	if comm:
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text)
+	if fresh and not comm:
 		row.add_child(TerminalWindow.label(NEW_TAG, SMALL_SIZE, Colors.PRIMARY))
 	return row

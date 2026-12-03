@@ -5,18 +5,24 @@ class_name CrewDays
 ## builds the day's roster from `routes(stage)`. Author a day here; the route frame and the
 ## berths are explained in CrewRoute.
 ##
-## Berths are SR-7-local spots hung under the station, noses pointing out (down): Dalla
-## and Bex under the dock arm's boom beside the pilot's berth at its head, the Foreman and
-## Ollo under the lower beam. Fields are in Rook's ring on the side facing SR-7 (about x
-## 2400..3600 in the route frame).
+## Only Dalla and Ollo fly besides the pilot. The Foreman runs the shift from SR-7's bridge and
+## Bex works the DORSAL ARM from the tower: voices on the channel, no ships.
+##
+## Berths are SR-7-local spots on the crew modules' pads, noses pointing out (up): Dalla on
+## the galley next to the pilot's pad on the bunks, Ollo on the med bay. Fields are in Rook's
+## ring on the side facing SR-7 (about x 2400..3600 in the route frame). SR-7's bow points at
+## Rook, so a route out to a field below the ship goes round the bow first (OVER_THE_BOW).
 
 ## Each regular's berth: [position, nose facing], SR-7 local.
 const BERTHS := {
-	"DALLA": [Vector2(300.0, 123.0), PI / 2.0],
-	"BEX": [Vector2(236.0, 123.0), PI / 2.0],
-	"FOREMAN": [Vector2(-95.0, 236.0), PI / 2.0],
-	"OLLO": [Vector2(-160.0, 236.0), PI / 2.0],
+	"DALLA": [Vector2(250.0, -101.0), -PI / 2.0],
+	"OLLO": [Vector2(360.0, -101.0), -PI / 2.0],
 }
+## Round to the far side of Rook (6000 off, about 1200 across its middle), over the top.
+const ROUND_ROOK: Array[Vector2] = [Vector2(950.0, -330.0), Vector2(4440.0, -1560.0), Vector2(6000.0, -2200.0),
+	Vector2(7560.0, -1560.0)]
+## Clear of the bridge, its mast and antennas.
+const OVER_THE_BOW := Vector2(950.0, -330.0)
 
 ## Dalla leading the pilot out: setting off (day 1, day 2) and holding for a pilot who has
 ## fallen behind. Her lessons over the scrap are CrewLines.LESSON.
@@ -30,7 +36,7 @@ const DALLA_ROOK: Array[String] = [
 	"Alright. That's your sightseeing. Let's get to work.",
 ]
 const DALLA_TROPHY_DAY := "On me, sprout. Today I show you how to find the good stuff."
-const DALLA_ARTIFACT := "On me. This one's buried in Rook, so mind the ground."
+const DALLA_ARTIFACT := "On me. This one's buried round the back of Rook, so mind the ground."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
 
 
@@ -40,22 +46,16 @@ static func routes(stage: int) -> Array[CrewRoute]:
 		Progress.Stage.DAY_1:
 			return [
 				_dalla_escort(CrewLesson.CUT, DALLA_ON_ME),
-				_route("FOREMAN", Vector2(3350.0, 250.0), [Vector2(1400.0, 500.0)], 6.0, 18.0),
-				_route("BEX", Vector2(3050.0, 1000.0), [Vector2(1200.0, 900.0)], 14.0, 12.0),
 				_route("OLLO", Vector2(2800.0, -1150.0), [Vector2(1300.0, -700.0)], 2.0, 15.0),
 			]
 		Progress.Stage.DAY_2:
 			return [
 				_dalla_day_2(),
-				_route("FOREMAN", Vector2(3200.0, 700.0), [Vector2(1400.0, 600.0)], 10.0, 18.0),
-				_route("BEX", Vector2(2700.0, -1300.0), [Vector2(1200.0, -800.0)], 1.0, 12.0),
-				_route("OLLO", Vector2(3100.0, 1300.0), [Vector2(1500.0, 1100.0)], 16.0, 14.0),
+				_route("OLLO", Vector2(3100.0, 1300.0), [OVER_THE_BOW, Vector2(1500.0, 1100.0)], 16.0, 14.0),
 			]
 		Progress.Stage.DAY_3:
 			return [
-				_route("DALLA", Vector2(3150.0, 900.0), [Vector2(1500.0, 700.0)], 3.0, 16.0),
-				_route("FOREMAN", Vector2(3000.0, -200.0), [Vector2(1400.0, 0.0)], 12.0, 18.0),
-				_route("BEX", Vector2(3300.0, 300.0), [Vector2(1300.0, 450.0)], 7.0, 12.0),
+				_route("DALLA", Vector2(3150.0, 900.0), [OVER_THE_BOW, Vector2(1500.0, 700.0)], 3.0, 16.0),
 				_route("OLLO", Vector2(2750.0, -1200.0), [Vector2(1200.0, -800.0)], 1.0, 15.0),
 			]
 	return []
@@ -66,7 +66,7 @@ static func routes(stage: int) -> Array[CrewRoute]:
 ## day 2 pinging for a trophy (CrewLesson.TROPHY) and boosting an artifact out of the ground
 ## (CrewLesson.ARTIFACT).
 static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
-	var r := _route("DALLA", Vector2(2950.0, -250.0), [Vector2(1300.0, -100.0)], 1.5, 30.0)
+	var r := _route("DALLA", Vector2(2950.0, -250.0), [OVER_THE_BOW, Vector2(1400.0, -200.0)], 1.5, 30.0)
 	r.speed = 150.0
 	r.escort = true
 	r.lesson = lesson
@@ -86,6 +86,8 @@ static func _dalla_day_2() -> CrewRoute:
 	var r := _dalla_escort(CrewLesson.TROPHY, DALLA_TROPHY_DAY)
 	r.next = _dalla_escort(CrewLesson.ARTIFACT, DALLA_ARTIFACT)
 	r.next.hover_distance = 190.0
+	r.next.via = PackedVector2Array(ROUND_ROOK)
+	r.next.speed = 260.0  # a long way round, on a short cell
 	return r
 
 

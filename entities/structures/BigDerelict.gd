@@ -95,9 +95,9 @@ func _ready() -> void:
 	if parent is Planet:
 		parent_planet = parent as Planet
 		_setup_orbital_motion(parent_planet)
-	EventBus.planets_restored.connect(_restore_heard)
+	EventBus.planets_restored.connect(restore_heard)
 	EventBus.progress_marked.connect(_on_progress_marked)
-	EventBus.prologue_stage_changed.connect(func(_s: int) -> void: _restore_heard())
+	EventBus.prologue_stage_changed.connect(func(_s: int) -> void: restore_heard())
 	queue_redraw()
 	_register_with_minimap.call_deferred()
 
@@ -185,18 +185,20 @@ func on_dish_ping() -> void:
 ## prologue's first days: SR-7 runs then, but nothing has heard the derelict yet. On DAY_3
 ## it is Sweep's unknown signal: heard, pinned and open with no cold start (heard_on). The
 ## breach is open exactly while it is heard.
-func _restore_heard() -> void:
+func restore_heard() -> void:
 	var gs := _game_state()
 	heard = gs != null and heard_on(gs.progress)
 	arm_breach(heard)
 
 ## Whether a game at `progress` has heard the derelict: SR-7's core running after the
-## prologue (the dish answered), or the prologue's DAY_3 (Sweep's unknown signal), or any time
+## prologue (the dish answered), or the prologue's DAY_3 once Sweep's unknown signal is up
+## (Progress.SIGNAL_FOUND), or any time
 ## after the storm hit (Progress.STORM_HIT): the pilot has been inside, and the wreck the
 ## storm leaves (StormAftermath) has a dead core, so its breach must not close on them
 ## until the cold start. The computer is still to be read then.
 static func heard_on(progress: Progress) -> bool:
-	if progress.stage() == Progress.Stage.DAY_3 or progress.flagged(Progress.STORM_HIT):
+	if progress.flagged(Progress.STORM_HIT) \
+			or (progress.stage() == Progress.Stage.DAY_3 and progress.flagged(Progress.SIGNAL_FOUND)):
 		return true
 	return progress.flagged(Progress.CORE_STARTED) and not progress.in_prologue()
 

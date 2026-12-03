@@ -44,7 +44,8 @@ func process(delta: float) -> void:
 	var disabled := current is DestroyedState or current is PlanetLandedState \
 		or current is CarryingState
 	# Scrap no Sweep has found yet is still just debris
-	if scrap_node.amount > 0 and not scrap_node._is_depleted and scrap_node.revealed and not disabled:
+	if scrap_node.amount > 0 and not scrap_node._is_depleted and scrap_node.revealed and not disabled \
+			and scrap_node.cut_explained():
 		var relative_velocity := ship.linear_velocity - scrap_node.get_orbital_velocity()
 		if relative_velocity.length() < 100.0:
 			new_can_harvest = true

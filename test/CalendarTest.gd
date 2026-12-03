@@ -147,8 +147,7 @@ func test_nothing_moves_in_flight() -> void:
 	assert_vector(moon.global_position).is_equal(at[1])
 
 
-## SR-7's dock arm, out, overlaps the hull it slides from (its boom has a collision of
-## its own). A station the physics could move was pushed off by it all day once the orbit
+## SR-7's hanging wing (ArrayNudge) has a collision of its own against the hull. A station the physics could move was pushed off by it all day once the orbit
 ## stopped putting it back every frame: an orbiting body is frozen, so nothing shoves it.
 func test_a_station_with_its_dock_arm_out_holds_still_in_flight() -> void:
 	var sun := _sun()
@@ -284,6 +283,16 @@ func test_sr7_starts_day_one_to_the_left_of_rook() -> void:
 	var off := station - rook
 	assert_float(off.x).is_less(-5000.0)
 	assert_float(absf(off.y)).is_less(1.0)
+
+
+## SR-7 keeps its place by Rook whatever the day.
+func test_sr7_stays_by_rook_every_day() -> void:
+	var first := await _layout_on(1)
+	var off: Vector2 = first["Sun/Veld/Rook/SpaceStation"] - first["Sun/Veld/Rook"]
+	for day in [2, 3, 7, 40]:
+		var layout := await _layout_on(day)
+		var now: Vector2 = layout["Sun/Veld/Rook/SpaceStation"] - layout["Sun/Veld/Rook"]
+		assert_vector(now).is_equal_approx(off, Vector2.ONE)
 
 
 ## Every orbiting body in a freshly loaded HomeSystem, by path, on `day`.

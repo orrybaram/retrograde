@@ -52,15 +52,16 @@ var mission_time := 0.0
 var cell := Cell.new()
 
 ## The Sections that count as SR-7's missing parts in the log: the ones that come home as
-## Freight. The right wing is pushed home (ArrayNudge) and never counted missing.
+## Freight. The lower wing is pushed home (ArrayNudge) and never counted missing.
 const MISSING_SECTIONS: Array[String] = [Sections.FUEL_TANK, Sections.SOLAR_ARRAY, Sections.DORSAL_ARM]
 
 func _ready() -> void:
 	add_to_group("game_state")
 	EventBus.section_seated.connect(_log_seated)
 	EventBus.day_started.connect(_on_day_started)
-	EventBus.scrap_delivered.connect(progress_delivery)
 	cell.level_changed.connect(_on_cell_level)
+	RobotRadio.crew_line_started.connect(_log_crew_line)
+	RobotRadio.line_started.connect(_log_robot_line)
 
 func _process(delta: float) -> void:
 	mission_time += delta
@@ -74,10 +75,21 @@ func _on_day_started(_day: int) -> void:
 	tick_ore_regrowth()
 	cell.refill(cell.rest_ratio())
 
-## A block went in at SR-7's cargo bay: in the prologue it counts toward the day's tally
+## A block was let go of into SR-7's cargo bay (ScrapIntake.seat): in the prologue it counts toward the day's tally
 ## (Progress.record_delivery), read out at roll call (RollCall).
 func progress_delivery(value: int) -> void:
 	progress.record_delivery(value)
+
+## Everything said over the radio goes in the ship's log, with no cue on the HUD: crew lines as
+## they came through (garbled on a weak channel), and UNIT-7's.
+func _log_crew_line(line: RadioLine, vars: Dictionary) -> void:
+	var noise := RandomNumberGenerator.new()  # never RNG.rng
+	ship_log.add_comm(mission_time, line.speaker_name(),
+		CrewChannel.garble(line.display_text(vars), RobotRadio.crew_signal, noise))
+
+func _log_robot_line(line: RadioLine, conversation: RadioConversation) -> void:
+	ship_log.add_comm(mission_time, line.speaker_name(),
+		line.display_text(conversation.vars if conversation else {}))
 
 ## The cell ran low or onto its reserve: the log says so (with the HUD's cue) and the bus
 ## tells the radio (EventBus.cell_level_changed). A refill says nothing.
@@ -180,7 +192,7 @@ func make_station_intact() -> void:
 
 ## SR-7 as the storm leaves it, and as the game opened before the prologue: the three
 ## Sections cut away (each Mount leaves its piece floating outside, Mount.ensure_section),
-## the right wing hanging off true and the core dead. The ledger's one way backwards with
+## the lower wing hanging off true and the core dead. The ledger's one way backwards with
 ## the dev panel's: it takes back the seatings, the finds and the cold start. The station's
 ## nodes show it on the next refresh (planets_restored, or SpaceStation.refresh_all).
 func wreck_station() -> void:

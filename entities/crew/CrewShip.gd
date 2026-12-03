@@ -94,13 +94,17 @@ const TURN_DONE := 0.04
 ## The hover's bob while cutting: amplitude (px) and rate (rad/s).
 const BOB := 2.5
 const BOB_RATE := 1.7
+## How far a piece may drift off its hover before the ship goes after it, and how near the
+## piece (past its hover distance) it has to be to cut (px).
+const DRIFT_SLACK := 8.0
+const CUT_SLACK := 40.0
 ## How fast the hover closes on its point (1/s).
 const HOVER_PULL := 2.5
 ## Towing home from a lesson, in SR-7's own frame: where the tow comes in over the
 ## station, where it hovers above the cargo bay (nose down, its block on the bay's catch
-## point), and the way round the dock arm to its exit after.
-const BAY_APPROACH := Vector2(460.0, -820.0)
-const BAY_LEAVE: Array[Vector2] = [Vector2(460.0, -700.0), Vector2(720.0, -150.0), Vector2(640.0, 300.0)]
+## point), and the way over the station to its exit after.
+const BAY_APPROACH := Vector2(-250.0, -600.0)
+const BAY_LEAVE: Array[Vector2] = [Vector2(-250.0, -560.0), Vector2(60.0, -430.0)]
 ## Towing cruise, as a share of the route's speed: a load on the nose.
 const TOW_PACE := 0.7
 ## Seconds the ship holds over the bay after letting go, while the beam takes the block.
@@ -256,6 +260,12 @@ func _build_fx() -> void:
 	_side_thruster.process_material = SIDE_THRUSTER_MATERIAL.duplicate()
 	_side_thruster.show_behind_parent = true
 	add_child(_side_thruster)
+	# Off screen Godot stops the particles where they are, and shows those same ones, left
+	# far behind, when the ship comes back: start clean
+	var seen := VisibleOnScreenNotifier2D.new()
+	seen.rect = Rect2(-100.0, -100.0, 200.0, 200.0)
+	seen.screen_entered.connect(_clear_exhaust)
+	add_child(seen)
 	_arc_root = Node2D.new()
 	_arc_root.name = "CutArcs"
 	_arc_root.top_level = true
@@ -265,6 +275,12 @@ func _build_fx() -> void:
 	_sonar.sweep = false
 	_sonar.heard = false
 	add_child(_sonar)
+
+
+func _clear_exhaust() -> void:
+	for p: GPUParticles2D in [_thruster, _side_thruster]:
+		p.restart()
+		p.emitting = false
 
 
 func _exit_tree() -> void:
@@ -651,6 +667,8 @@ func _show_break(delta: float) -> void:
 	if piece == null or not _target_alive():
 		_begin_turn()  # nothing to show on (the pilot is on it already): straight to their turn
 		return
+	if not _in_cut_reach():
+		return  # knocked away: she catches it up first
 	_hit_in -= delta
 	if _hit_in > 0.0:
 		return
@@ -810,10 +828,26 @@ func _cutting(delta: float) -> void:
 func _hover(delta: float) -> void:
 	var target := target_position()
 	var bob := Vector2(0.0, sin(_clock * BOB_RATE) * BOB).rotated(rotation)
-	# Already there but when the point has moved (a new piece): then it drifts over
-	global_position = global_position.lerp(_hover_point + bob, 1.0 - exp(-HOVER_PULL * delta))
+	_follow_piece()
+	# Already there but when the point has moved (a new piece, or it was knocked): then it
+	# goes over, no faster than it flies
+	var step := (_hover_point + bob - global_position) * (1.0 - exp(-HOVER_PULL * delta))
+	global_position += step.limit_length(route.speed * delta)
 	_velocity = Vector2.ZERO
 	rotation = lerp_angle(rotation, (target - global_position).angle(), 1.0 - exp(-TURN_RATE * delta))
+
+
+## The piece is a light body and the pilot can knock it away: the hover goes with it.
+func _follow_piece() -> void:
+	if not target_scrap() is ScrapNode:
+		return
+	if absf(_hover_point.distance_to(target_position()) - route.hover_distance) > DRIFT_SLACK:
+		_hover_by_target()
+
+
+## Near enough to the piece to cut it.
+func _in_cut_reach() -> bool:
+	return global_position.distance_to(target_position()) <= route.hover_distance + CUT_SLACK
 
 
 ## `piece` folds into a block, which lies where it fell until she clamps it. Out of the
@@ -879,14 +913,14 @@ func _stand_by_bay() -> void:
 		_leave_bay()
 		return
 	_hover_point = global_position
-	_target_point = intake.intake_point()
+	_target_point = intake.intake_point(BuriedArtifact.find(get_tree()))
 	_target_node = null
 	lesson.go(CrewLesson.Step.ARTIFACT_DROP)
 	_set_phase(Phase.TEACHING)
 
 
 ## Over the bay: the nose comes round to point down the beam, the block goes, the ship holds
-## while the beam takes it, then goes home round the dock arm.
+## while the arm takes it, then goes home over the station.
 func _unloading(delta: float) -> void:
 	var intake := _intake()
 	_velocity = Vector2.ZERO
@@ -899,6 +933,8 @@ func _unloading(delta: float) -> void:
 	if not _let_go:
 		if absf(angle_difference(rotation, down)) > 0.06:
 			return
+		if intake.is_arm_busy():
+			return  # hovers until the arm has put the last load away
 		_let_go = true
 		if _tow and is_instance_valid(_tow):
 			intake.take_crew(_tow)
@@ -908,7 +944,7 @@ func _unloading(delta: float) -> void:
 		return
 	_unloaded = true
 	if lesson and lesson.is_running():
-		# Off to the side, to leave the hatch to the pilot
+		# Off to the side, to leave the arm to the pilot
 		_hover_point = (intake.get_parent() as Node2D).to_global(BAY_APPROACH)
 		_target_point = intake.intake_point()
 		_leg([global_position, _hover_point], Vector2.from_angle(rotation))
@@ -917,7 +953,7 @@ func _unloading(delta: float) -> void:
 	_leave_bay()
 
 
-## Home round the dock arm.
+## Home over the station.
 func _leave_bay() -> void:
 	var intake := _intake()
 	if intake == null:
@@ -1140,7 +1176,7 @@ func reserved_pair() -> Array:
 		return []
 	if route == null or route.snap_radius <= 0.0 or not is_inside_tree():
 		return []
-	if _reserved.size() == 2 and workable(_reserved[0]) and workable(_reserved[1]):
+	if _reserved.size() == 2 and _still_pairs(_reserved[0]) and _still_pairs(_reserved[1]):
 		return _reserved
 	var taken := []
 	for s in get_tree().get_nodes_in_group(&"crew_ships"):
@@ -1151,6 +1187,13 @@ func reserved_pair() -> Array:
 					taken.append(n)
 	_reserved = escort_pair(get_tree(), frame * route.field, route.snap_radius, taken)
 	return _reserved
+
+
+## Whether a piece held for a lesson still serves: the pool may have handed it out again
+## somewhere else, or as a trophy.
+func _still_pairs(piece: Variant) -> bool:
+	return is_instance_valid(piece) and workable(piece) and not (piece as ScrapNode).is_trophy \
+		and (piece as Node2D).global_position.distance_to(frame * route.field) <= route.snap_radius
 
 
 ## Scrap other crew ships keep (their claims()).
@@ -1340,6 +1383,8 @@ func fx_rng() -> RandomNumberGenerator:
 # --- Look ---------------------------------------------------------------------------------
 
 func is_cutting() -> bool:
+	if not _in_cut_reach():
+		return false
 	return phase == Phase.CUTTING or (phase == Phase.TEACHING and lesson != null \
 		and lesson.step == CrewLesson.Step.BREAK)
 

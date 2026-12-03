@@ -14,7 +14,7 @@ class_name CrewLines
 ##
 ## Day 1's morning sends the pilot after Dalla; her escort lines (CrewDays: "On me,
 ## greenhorn.") take it from there once the pilot undocks, so the morning only gets them ready.
-## Day 3's morning sends the pilot to Sweep's unknown signal (the big derelict past Rook,
+## Day 3 sends the pilot (SIGNAL) to Sweep's unknown signal (the big derelict past Rook,
 ## OddReturn): the shower builds over the channel on the way out (SHOWER_BUILDUP), turns
 ## deadly while the pilot is inside (STORM), and the channel dies when the robot wakes.
 
@@ -33,8 +33,8 @@ const LESSON := {
 	"CLAMP": "There's your block. Now watch. Nose to the lug, and clamp.",
 	"CLAMP_WAIT": "Now you. Nose to the lug, hold {key:action} till she bites.",
 	"TOW": "That's a tow. Follow me home, sprout. Easy on the turns.",
-	"DROP": "Cargo bay. Over the hatch, then let it go.",
-	"DROP_WAIT": "Mine's in. Now yours. Get it over the hatch, hold {key:action} to let go.",
+	"DROP": "Cargo bay. Bring it in over the hatch and let go. The beam does the rest.",
+	"DROP_WAIT": "Mine's in. Now yours. Over the hatch, hold {key:action} to let go.",
 	"PING_WAIT": "There's a trophy round here, hiding dark. Come in close and tap {key:action} to ping.",
 	"TROPHY_WAIT": "See it pulse? That's a trophy. Five hits, big block. All yours, greenhorn.",
 	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
@@ -44,10 +44,10 @@ const LESSON := {
 	"STRAIN_WAIT": "You're on. Now back out of there. Hold {key:reverse_thrust}.",
 	"BOOST_WAIT": "Feel that? She's dug in. Thrust won't do it. Keep hold of {key:reverse_thrust} and add {key:boost}. That's your boost.",
 	"ARTIFACT_TOW": "Ha! There she comes! Let her settle on your nose, then follow me in. Cargo bay.",
-	"ARTIFACT_DROP": "Over the hatch, like any block. Hold {key:action} to let go.",
+	"ARTIFACT_DROP": "Too big for the beam. Up by the arm, hold {key:action} to let go. Bex has it.",
 	"DRY": "Tank's dry, sprout. Boost drinks fuel. Dock at the station, they'll fill you up. I'll wait here.",
-	"ARTIFACT_DONE": "Boost burns fuel, so save it for when you need it. And don't ask me what that thing is. Nobody knows.",
-	"TROPHY_HOME": "Good haul, greenhorn. Got one more thing to show you, down on Rook.",
+	"ARTIFACT_DONE": "Boost burns fuel, so save it for when you need it.",
+	"TROPHY_HOME": "Good haul, greenhorn. Got one more thing to show you, round the back of Rook.",
 	"TROPHY_DONE": "That's how you spot them. Now bring it home like I showed you.",
 }
 
@@ -56,7 +56,7 @@ const MORNING := {
 	Progress.Stage.DAY_1: [
 		["FOREMAN", "Morning, crew. Shift's open."],
 		["FOREMAN", "Rookie, you're flying with Dalla today. Go where she goes, cut what she tells you."],
-		["DALLA", "I'm in berth three. Undock when you're ready. I'll wait."],
+		["DALLA", "I'm on the galley pad, right next to you. Undock when you're ready. I'll wait."],
 		["BEX", "Be nice to them, Dalla."],
 	],
 	Progress.Stage.DAY_2: [
@@ -64,13 +64,11 @@ const MORNING := {
 		["OLLO", "Loser cooks tonight."],
 		["DALLA", "Ollo cooks every night."],
 		["FOREMAN", "Rookie, out with Dalla again. She'll show you how to find a trophy."],
-		["BEX", "Bring one in and you might even beat her, fresh paint."],
+		["BEX", "Bring a piece in and you might even beat her, fresh paint."],
 	],
 	Progress.Stage.DAY_3: [
 		["FOREMAN", "Morning. Shower's coming through late. We'll all be in long before it."],
-		["FOREMAN", "Kid, Sweep's got an unknown signal past Rook. Go have a look, back before the shower."],
-		["DALLA", "Top of the board gets the curiosity run. Course they do."],
-		["BEX", "Probably nothing. Famous last words."],
+		["FOREMAN", "Kid, you know the job now. Head out to Rook and get cutting."],
 		["OLLO", "Cut close to home today, the rest of you."],
 	],
 }
@@ -80,11 +78,28 @@ const MORNING := {
 const MORNING_AGAIN := {
 	Progress.Stage.DAY_1: [["FOREMAN", "Fresh start, rookie. Still owe the bay your first block. Dalla'll take you out."]],
 	Progress.Stage.DAY_2: [["FOREMAN", "Still no trophy from you, rookie. Stick with Dalla till you land one."]],
-	Progress.Stage.DAY_3: [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Go have a look."]],
+	Progress.Stage.DAY_3: [["FOREMAN", "Morning, kid. Head out to Rook and get cutting."]],
 }
+
+## Day 3, once the pilot has set out toward Rook: the unknown signal comes up (OddReturn).
+const SIGNAL := [
+	["FOREMAN", "Kid, hold on. Sweep's got an unknown signal past Rook. Go have a look, back before the shower."],
+	["DALLA", "Top of the board gets the curiosity run. Course they do."],
+	["BEX", "Probably nothing. Famous last words."],
+]
+## DAY_3's again, once the signal has come up.
+const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Go have a look."]]
 
 ## DAY_2's again, once the trophy is in but not the artifact.
 const MORNING_ARTIFACT := [["FOREMAN", "Trophy's in, rookie. Dalla's still got that thing in the ground to show you."]]
+
+## The artifact has gone into its own container.
+const ARTIFACT_STORED := [
+	["BEX", "That's not going in with the scrap. I've put it in a can of its own. Locked it, too."],
+	["FOREMAN", "Good. No pay on that one, kid. Can't price it when nobody knows what it is."],
+	["BEX", "It hummed when I set it down. Tell me somebody else heard that."],
+	["DALLA", "Nobody heard anything, Bex. Leave it shut."],
+]
 
 ## Watching the battery (the cell): what the pilot is told once, after their first delivery,
 ## and as it runs LOW and onto RESERVE. Dalla says those two while a lesson is hers.
@@ -138,7 +153,7 @@ const STORM := [
 	[0.1, "BEX", "They're not burning up. Why aren't they burning up?"],
 	[0.22, "FOREMAN", "Everyone in. Now. Dock and seal, don't finish the cut."],
 	[0.36, "OLLO", "Something hit the ring. Something big just hit the ring."],
-	[0.5, "FOREMAN", "Port's holed! Bex, get in, get in!"],
+	[0.5, "FOREMAN", "Tower's holed! Bex, get out of there!"],
 	[0.64, "DALLA", "Kid? Kid, where are you. Answer me."],
 	[0.78, "DALLA", "Stay out there. You hear me? Whatever you do, stay out there."],
 	[0.88, "FOREMAN", "All hands, brace, brace, brace."],
@@ -154,7 +169,7 @@ const FIRST_DELIVERY := {
 ## Any later delivery, taken in turn (CrewChatter rate-limits them).
 const DELIVERY := {
 	Progress.Stage.DAY_1: [
-		["BEX", "Heard the bay clunk. That you, fresh paint?"],
+		["BEX", "Got it. That one yours, fresh paint?"],
 		["DALLA", "Clean tow. Keep the nose steady and you'll live."],
 		["OLLO", "Another one? Dalla, you're training a menace."],
 	],
@@ -184,8 +199,8 @@ const IDLE := {
 		[["BEX", "Ring's thick this week. Somebody's been dumping again."]],
 		[["OLLO", "Found a boot. Just the one. Don't want to think about it."]],
 		[["FOREMAN", "Dead plate pays, but not much. Lit scrap's where the shift is."]],
-		[["DALLA", "Bex, you're drifting into my patch."],
-			["BEX", "Your patch? Since when do you own a patch?"]],
+		[["DALLA", "Ollo, you're drifting into my patch."],
+			["OLLO", "Your patch? Since when do you own a patch?"]],
 		[["OLLO", "Rook looks bigger today. Or I'm closer. One of those."]],
 	],
 	Progress.Stage.DAY_2: [
@@ -202,8 +217,10 @@ const IDLE := {
 	],
 	Progress.Stage.DAY_3: [
 		[["OLLO", "Quiet out here today. Nice."]],
+		[["OLLO", "That thing in the locked can. Is it meant to glow?"],
+			["BEX", "Stop looking at it, Ollo."]],
 		[["BEX", "Sky's doing something funny over Veld. Anyone else seeing that?"],
-			["FOREMAN", "Keep your eyes on the cut, Bex."]],
+			["FOREMAN", "Keep your eyes on the arm, Bex."]],
 		[["DALLA", "Don't love the light today. Can't say why."]],
 	],
 }
@@ -211,20 +228,10 @@ const IDLE := {
 ## What each crew member says back when the pilot's Sweep washes over their ship (CrewShip),
 ## taken in turn.
 const PINGED := {
-	"FOREMAN": [
-		"That's my hull you just pinged, rookie. I know I'm here.",
-		"Ping the ring, not the Foreman.",
-		"Got your ping. Still here. Still the boss.",
-	],
 	"DALLA": [
 		"I see you, greenhorn. Point that at the scrap.",
 		"Ping me again and I start charging rent.",
 		"Yes, I'm still here. Cut something.",
-	],
-	"BEX": [
-		"Ooh. Hello to you too.",
-		"Bex here. Did you lose me or just miss me?",
-		"Ping received. Wave received. Get back to work.",
 	],
 	"OLLO": [
 		"Whoa. Felt that one in my teeth.",
@@ -239,25 +246,25 @@ const ROLL_CALL_OPEN := {
 	Progress.Stage.DAY_2: ["FOREMAN", "Shift's done. Everyone home. Roll call."],
 }
 
-## Each check-in, per callsign: name, berth, home. Berths are numbered one (the Foreman)
-## to five; the pilot's, four, is at the dock arm's head.
+## Each check-in, per callsign: name, pad (or post, for Bex, who works
+## the arm), home.
 const CHECK_IN := {
 	Progress.Stage.DAY_1: {
-		"DALLA": "Dalla. Berth three. Home.",
-		"BEX": "Bex. Berth five. Home, and starving.",
-		"OLLO": "Ollo. Berth two. Home.",
+		"DALLA": "Dalla. Galley pad. Home.",
+		"BEX": "Bex. Tower. Arm's stowed, and I'm starving.",
+		"OLLO": "Ollo. Med bay pad. Home.",
 	},
 	Progress.Stage.DAY_2: {
-		"DALLA": "Dalla. Berth three. Home.",
-		"BEX": "Bex. Berth five. Home. Somebody owes me dinner.",
-		"OLLO": "Ollo. Berth two. Home, and sore.",
+		"DALLA": "Dalla. Galley pad. Home.",
+		"BEX": "Bex. Tower. Arm's stowed. Somebody owes me dinner.",
+		"OLLO": "Ollo. Med bay pad. Home, and sore.",
 	},
 }
 
 ## The Foreman's own check-in, which leads into the tally.
-const TALLY_INTRO := "Foreman, berth one. That's all of us. Tally:"
+const TALLY_INTRO := "Foreman, bridge. That's all of us. Tally:"
 ## How the Foreman names each one in the tally ("Dalla 48").
-const TALLY_NAMES := {"FOREMAN": "Me", "DALLA": "Dalla", "BEX": "Bex", "OLLO": "Ollo", "NEW HAND": "New hand"}
+const TALLY_NAMES := {"DALLA": "Dalla", "OLLO": "Ollo", "NEW HAND": "New hand"}
 
 ## After the tally, by how the pilot did (RollCall.verdict).
 const VERDICT := {

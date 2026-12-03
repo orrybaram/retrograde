@@ -67,6 +67,11 @@ var handled := false
 var section := ""
 ## How a Section is drawn over its body (Sections.detail): "" for plain Freight.
 var art := ""
+## The line round its body.
+var edge_color := Colors.HULL_LIGHT
+## How far past its centre the arm's claw takes hold (DorsalClaw.half_length), or 0 for its
+## outline's far end: a piece whose far side is a hollow is held in the hollow.
+var grip_length := 0.0
 ## Which Component this is (Components.gd), or "" for any other Freight. A Component goes
 ## home to SR-7's Cradle, not a Mount.
 var component := ""
@@ -255,7 +260,7 @@ func flash_clamped() -> void:
 	_lug_line.width = 5.5
 	_clamp_flash = _visual.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	_clamp_flash.tween_property(_body, "color", Sections.body_color(art), CLAMP_FLASH_TIME)
-	_clamp_flash.tween_property(_edge, "default_color", Colors.HULL_LIGHT, CLAMP_FLASH_TIME)
+	_clamp_flash.tween_property(_edge, "default_color", edge_color, CLAMP_FLASH_TIME)
 	_clamp_flash.tween_property(_edge, "width", 1.0, CLAMP_FLASH_TIME)
 	_clamp_flash.tween_property(_lug_line, "default_color", Colors.HULL_LIGHT, CLAMP_FLASH_TIME * 1.4)
 	_clamp_flash.tween_property(_lug_line, "width", 3.0, CLAMP_FLASH_TIME * 1.4)
@@ -636,6 +641,17 @@ static func bounds(points: PackedVector2Array) -> Rect2:
 		box = box.expand(p)
 	return box
 
+## What is drawn over the body, under its edge and Lug.
+func _details() -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	out.assign(Sections.detail(art, outline))
+	return out
+
+## The line the Lug is drawn as.
+func _lug_shape() -> PackedVector2Array:
+	var across := lug_facing.orthogonal().normalized()
+	return PackedVector2Array([lug_position + across * 8.0, lug_position - across * 8.0])
+
 func _build_visual() -> Node2D:
 	var root := Node2D.new()
 	root.name = "Visual"
@@ -644,21 +660,18 @@ func _build_visual() -> Node2D:
 	body.color = Sections.body_color(art)
 	root.add_child(body)
 	_body = body
-	for line in Sections.detail(art, outline):
-		root.add_child(line)
+	for detail in _details():
+		root.add_child(detail)
 	var edge := Line2D.new()
 	edge.points = outline
 	edge.closed = true
 	edge.width = 1.0
-	edge.default_color = Colors.HULL_LIGHT
+	edge.default_color = edge_color
 	root.add_child(edge)
 	_edge = edge
 	# The Lug: a flange across the end the ship takes hold of. Scrap has nothing like it.
-	var across := lug_facing.orthogonal().normalized()
 	var lug := Line2D.new()
-	lug.points = PackedVector2Array([
-		lug_position + across * 8.0, lug_position - across * 8.0,
-	])
+	lug.points = _lug_shape()
 	lug.width = 3.0
 	lug.default_color = Colors.HULL_LIGHT
 	root.add_child(lug)

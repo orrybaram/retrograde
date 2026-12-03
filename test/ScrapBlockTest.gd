@@ -125,3 +125,39 @@ func test_a_loose_block_round_trips_through_a_save() -> void:
 	assert_str(back[0].label).is_equal(ScrapBlock.TROPHY_LABEL)
 	assert_vector(back[0].global_position).is_equal_approx(Vector2(50, -60), Vector2.ONE * 0.01)
 	assert_array(back[0].outline).is_equal(outline)
+
+
+func test_a_block_remembers_its_cuts_through_a_save() -> void:
+	var node := await _scrap()
+	var cuts := node._state_machine.states.get("ScrapHarvestingState") as ScrapHarvestingState
+	for grade in [PERFECT, GOOD, LATE]:
+		cuts._hit(grade)
+	var block := _blocks()[0]
+	assert_array(block.cuts).contains_exactly([PERFECT, GOOD, LATE])
+	var again: ScrapBlock = auto_free(ScrapBlock.blank_from_row(block.to_row()))
+	assert_array(again.cuts).contains_exactly([PERFECT, GOOD, LATE])
+
+
+func test_every_outline_is_a_solid_shape_with_its_lug_on_the_edge() -> void:
+	for piece: ScrapBlock in [ScrapBlock.make(1, false, 0), ScrapBlock.make(1, false, 1),
+			ScrapBlock.make(1, true, 2), ScrapBlock.make_artifact()]:
+		assert_bool(Geometry2D.triangulate_polygon(piece.outline).is_empty()).is_false()
+		assert_float(absf(piece.lug_position.x - Freight.bounds(piece.outline).position.x)).is_less(2.5)
+		piece.free()
+
+
+func test_the_artifact_sheds_its_crust_once_clamped_and_loads_without_it() -> void:
+	var piece := ScrapBlock.make_artifact()
+	_world.add_child(piece)
+	assert_object(piece._crust).is_not_null()
+	assert_bool(piece.is_big()).override_failure_message("wide, so still the arm's work").is_true()
+	assert_bool(_ship.carry(piece, true)).is_true()
+	piece.flash_clamped()
+	assert_object(piece._crust).is_null()
+	var again := Freight.from_row(_world, piece.to_row()) as ScrapBlock
+	assert_object(again._crust).is_null()
+
+
+func test_the_layer_counts_match_the_scraps_hits() -> void:
+	assert_int(ScrapBlock.CUTS).is_equal(ScrapNode.NORMAL_HITS)
+	assert_int(ScrapBlock.TROPHY_CUTS).is_equal(ScrapNode.TROPHY_HITS)

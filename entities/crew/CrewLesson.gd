@@ -85,6 +85,8 @@ func go(to: Step) -> void:
 	_missing = 0.0
 	if to in MOVED_ON:
 		RobotRadio.crew_cut(ship.route.callsign)
+	if to == Step.BREAK_WAIT:
+		RobotRadio.mark_seen(ScrapNode.CUT_EXPLAINED)
 	say(CrewLines.LESSON.get(Step.keys()[to], ""))
 
 

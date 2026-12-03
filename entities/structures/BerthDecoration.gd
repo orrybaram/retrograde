@@ -2,10 +2,9 @@ extends Node2D
 class_name BerthDecoration
 
 ## What the pilot has put up on their berth (bought at SR-7's store, DockStore): string lights
-## along SR-7's dock arm, the crew pennant on a mast at its head, a fern dome and a neon sign
-## on the boom. All of them can be up at once. They sit on the boom's top edge by the port,
-## where the pilot's ship docks (the node's origin is the boom's head, and the items are drawn
-## to its left and up), clear of Dalla's and Bex's berths under the boom.
+## along the bunks' roof, the crew pennant on a mast, a fern dome and a neon sign. All of them
+## can be up at once, round the pilot's pad and clear of the ship docked in the middle of it.
+## The node's origin is the roof's forward edge, and the items are drawn to its left and up.
 ##
 ## It shows every kind the ledger holds (Progress.BERTH_GIFT) while the story is in its
 ## prologue: SR-7 is whole until the storm.
@@ -32,21 +31,21 @@ const KINDS: Array[String] = [LIGHTS, PENNANT, FERN, SIGN]
 const PIXEL := 3.0
 ## The bulbs' colours, in turn along the string.
 const BULBS: Array[Color] = [Colors.MUSTARD, Colors.RUST_RED, Colors.SAGE, Colors.BLUE]
-## The string's posts, x from the boom's head (blocks); it swags between each pair.
-const LIGHT_POSTS: Array[int] = [-62, -42, -22, -2]
-## How tall a post stands over the boom, and how far the string swags under a post's top.
+## The string's posts, x from the pad's middle (blocks); it swags between each pair.
+const LIGHT_POSTS: Array[int] = [-60, -40, -20, -1]
+## How tall a post stands over the roof, and how far the string swags under a post's top.
 const POST_HEIGHT := 6
 const SWAG := 4
 ## The pennant's mast: x from the head, and its height (blocks).
-const MAST_X := -9
+const MAST_X := -3
 const MAST_HEIGHT := 18
 const FLAG_LENGTH := 13
 const FLAG_HEIGHT := 6
 ## The fern dome: its centre's x from the head, and its radius (blocks).
-const DOME_X := -28
+const DOME_X := -14
 const DOME_RADIUS := 8
 ## The neon sign: its left edge's x from the head, its size (blocks), and its letters.
-const SIGN_X := -56
+const SIGN_X := -60
 const SIGN_SIZE := Vector2(20, 9)
 const SIGN_ROWS: Array[String] = ["### ### ### #  #", "# # # # #   ## #", "# # ### ##  # ##", "# # #   #   #  #", "### #   ### #  #"]
 ## Fronds from the dome's floor, [dx, dy] in blocks (from the mockup's drawing).

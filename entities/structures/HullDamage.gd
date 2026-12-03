@@ -1,8 +1,8 @@
 extends Node2D
 class_name HullDamage
 
-## Wear and damage across SR-7's hull, so the station reads as old and knocked about, not
-## just missing pieces: soot and scorching, punctures with torn rims, dents, gouges, plates
+## What the storm does to SR-7's hull (StormDamage; the prologue's station is clean), so the
+## wreck reads as knocked about, not just missing pieces: soot and scorching, punctures with torn rims, dents, gouges, plates
 ## gone to show the truss behind them, loose plates hanging off the outer edges and swaying
 ## on what is left of their fixings, and a few chunks of it tumbling slowly round the
 ## station. None of it is ever repaired - the core's cold start brings the lights back, not
@@ -11,15 +11,15 @@ class_name HullDamage
 ## It is laid over the station's own polygons (`visuals`), so every mark sits on real hull,
 ## and scattered from a fixed seed with its own RandomNumberGenerator: the same damage every
 ## run, and never a draw from the shared one. The Sections (the clean, machined pieces the
-## player fits) and the core's bay are left alone.
+## player fits) and the observatory's glass are left alone.
 
 @export var visuals: NodePath
 ## How many marks across the whole hull.
-@export var marks := 110
+@export var marks := 170
 @export var damage_seed := 347
 
-## Parts that stay clean: the Sections, and the core's bay.
-const SKIP: Array[String] = ["FuelTank", "SolarArray", "DorsalArm", "CentralCore"]
+## Parts that stay clean: the Sections, and the glass (Observatory).
+const SKIP: Array[String] = ["FuelTank", "SolarArray", "DorsalArm", "Glass"]
 ## Marks are only ever this big, px, and never on a part too thin to hold one.
 const SIZE := Vector2(2.5, 9.0)
 const MIN_PART_AREA := 400.0
@@ -31,12 +31,14 @@ enum Kind { SOOT, PUNCTURE, DENT, GOUGE, STRIPPED }
 const WEIGHTS := {Kind.SOOT: 5, Kind.PUNCTURE: 3, Kind.DENT: 4, Kind.GOUGE: 4, Kind.STRIPPED: 2}
 
 ## Loose plates hanging off outer edges.
-const FLAPS := 7
+const FLAPS := 11
 const FLAP_SIZE := Vector2(10.0, 20.0)
 const FLAP_SWAY := 0.35
-## Chunks tumbling round the station: how many, and how far out.
-const CHUNKS := 14
-const CHUNK_ORBIT := Vector2(470.0, 760.0)
+## Chunks tumbling round the station: how many, and how far out, as a share of CHUNK_OVAL.
+const CHUNKS := 22
+const CHUNK_ORBIT := Vector2(0.85, 1.25)
+## The oval they ride round the long hull at 1: half its width and height, px.
+const CHUNK_OVAL := Vector2(1080.0, 420.0)
 
 var _rng := RandomNumberGenerator.new()
 var _marks: Array[Dictionary] = []
@@ -51,6 +53,13 @@ func _ready() -> void:
 	_scatter_marks(parts)
 	_hang_flaps(parts)
 	_loose_chunks()
+	add_to_group(StormDamage.GROUP)
+	EventBus.planets_restored.connect(refresh)
+	refresh()
+
+## There once the storm has hit (StormDamage).
+func refresh() -> void:
+	visible = StormDamage.shows(get_tree())
 
 ## The hull polygons that take damage, each {poly (station space), area}.
 func _parts() -> Array[Dictionary]:
@@ -58,11 +67,10 @@ func _parts() -> Array[Dictionary]:
 	var root := get_node_or_null(visuals)
 	if root == null:
 		return out
-	for child in root.get_children():
-		var p := child as Polygon2D
-		if p == null or p.polygon.size() < 3 or SKIP.has(str(p.name)):
+	for p in SpaceStation.hull_parts(root):
+		if p.polygon.size() < 3 or SKIP.has(str(p.name)):
 			continue
-		var poly: PackedVector2Array = (root as Node2D).transform * p.transform * p.polygon
+		var poly: PackedVector2Array = (root as Node2D).transform * SpaceStation.part_transform(p, root) * p.polygon
 		var area := absf(_area(poly))
 		if area >= MIN_PART_AREA:
 			out.append({"poly": poly, "area": area})
@@ -236,7 +244,7 @@ func _draw() -> void:
 	for f in _flaps:
 		_draw_flap(f)
 	for c in _chunks:
-		var xf := Transform2D(c["turn"], Vector2.from_angle(c["a"]) * c["r"])
+		var xf := Transform2D(c["turn"], Vector2.from_angle(c["a"]) * CHUNK_OVAL * c["r"])
 		draw_set_transform_matrix(xf)
 		draw_colored_polygon(c["pts"], c["color"])
 	draw_set_transform_matrix(Transform2D.IDENTITY)

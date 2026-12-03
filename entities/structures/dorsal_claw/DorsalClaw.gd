@@ -1,21 +1,22 @@
 extends Cradle
 class_name DorsalClaw
 
-## SR-7's Cradle: a drop bay in the container strip, worked by the DORSAL ARM - a knuckle
-## boom on a turntable in the middle of the strip, with a claw on a free wrist.
-## The ship hands it a Component as it hands
-## any Cradle one - CarryingState.home_for -> Cradle.accepting -> fits -> seat:
+## SR-7's Cradle: the container under the DORSAL ARM, a knuckle boom on a turntable on top of
+## the arm tower, with a claw on a free wrist. Bex works it in the prologue.
+## The ship hands it a Component as it hands any Cradle one - CarryingState.home_for ->
+## Cradle.accepting -> fits -> seat - and a ScrapBlock through the intake, which passes it on
+## (ScrapIntake, take_scrap):
 ##
-##   1. A laden ship brings its load to the drop point off the right mast. The glide slope
-##      lamps on the mast say whether it is too high or too low (`_slope_lamps`). Anywhere
-##      within `catch_radius`, at any angle, the arm unfolds and closes on the load's free
-##      end - the one away from the ship (ClawReaching).
-##   2. The player holds ACTION to let go, as ever. `seat` takes the load and it is the
-##      Cradle's at once (GameState.cradled, saved): the arm swings it round over the bay,
-##      turning it level, and sets it on the pad (ClawDelivering).
-##   3. The arm opens and folds back upright (ClawStowing), and the pad takes the load below
-##      deck, where it waits to be fitted. The bay is always open: once the pad is back up
-##      it takes the next. While it can take one, a beam of light shines up out of its hatch.
+##   1. A laden ship brings its load to the drop point above the container strip. The glide
+##      slope lamps on the tower's post say whether a Component is too high or too low
+##      (`_slope_lamps`). Anywhere within `catch_radius`, at any angle, the arm unfolds and
+##      closes on the load's free end - the one away from the ship (ClawReaching).
+##   2. The player holds ACTION to let go, as ever. The load is the station's at once (a
+##      Component in GameState.cradled, saved; a block already paid for): the arm swings it
+##      over the container, turning it on end, and sets it on the pad (ClawDelivering).
+##   3. The arm opens and folds back upright (ClawStowing), and the pad takes the load down
+##      into the container. Once the pad is back up it takes the next. While it can take a
+##      Component, a beam of light shines up out of the container.
 ##
 ## The arm is the DORSAL ARM Section: until it is seated in its Mount (`mount`) there is no
 ## arm and the turntable shows the cut. Seated, it works once SR-7's core is running. The
@@ -23,8 +24,8 @@ class_name DorsalClaw
 ## footprint of that pose - drawn by nothing, since the arm draws itself here.
 ##
 ## Laid out in the station's own space: the node sits at the station's origin. The static
-## parts - the deck with the bay's hatch, the turntable, the stock crates - are station
-## polygons (SpaceStation.tscn); this draws only what moves or lights.
+## parts - tower, turntable, containers - are station pieces (sr7/); this draws only what
+## moves or lights.
 
 ## A load has gone below: it is waiting to be fitted.
 signal delivered(component: String)
@@ -34,37 +35,38 @@ signal delivered(component: String)
 
 @export_group("Arm")
 ## The shoulder joint, on top of the turntable.
-@export var shoulder := Vector2(0, -450)
-@export var upper_length := 210.0
-@export var fore_length := 190.0
-## Where the wrist rests with the arm folded: upright on the strip, the claw by the turntable.
-@export var stow_wrist := Vector2(-34, -476)
+@export var shoulder := Vector2(-647, -312)
+@export var upper_length := 185.0
+@export var fore_length := 163.0
+## Where the wrist rests with the arm folded: upright on the tower, the claw by the turntable.
+@export var stow_wrist := Vector2(-676.5, -339)
 ## How far past the load's free end the wrist sits: the palm's depth.
 @export var palm := 14.0
 ## How far out along the load's axis the claw lines up before sliding on.
 @export var standoff := 40.0
-## How high the arm lifts a load (wrist height) to swing it over the right mast.
-@export var carry_height := -590.0
+## How high the arm lifts a load (wrist height) to swing it over the container.
+@export var carry_height := -420.0
 
 @export_group("Drop point")
 ## The middle of where a load is taken: its centre within `catch_radius` of here, at any angle.
-@export var drop_point := Vector2(150, -640)
+@export var drop_point := Vector2(-470, -420)
 @export var catch_radius := 110.0
 ## A laden ship this close to the drop point lights the glide slope lamps (`_slope_lamps`).
 @export var warn_radius := 450.0
 ## How far above or below the drop point a load still reads as level on the glide slope lamps.
 @export var slope_band := 30.0
-## The glide slope lamps, on the right mast facing the approach: top, then bottom.
-@export var lamp_points: PackedVector2Array = [Vector2(201, -520), Vector2(201, -500)]
+## The glide slope lamps, on the post at the aft end of the tower's deck: top, then bottom.
+@export var lamp_points: PackedVector2Array = [Vector2(-733, -324), Vector2(-733, -308)]
 ## Draw the catch radius (a tuning aid; the game shows only the lamps).
 @export var show_tolerance := false
 
 @export_group("Bay")
-@export var deck_y := -422.0
-@export var bay_left := 44.0
-@export var bay_right := 166.0
-## The pad stops short of the bay's inboard edge: that gap is where the bottom jaw goes.
-@export var pad_left := 82.0
+@export var deck_y := -74.0
+@export var bay_left := -497.0
+@export var bay_right := -417.0
+## Where in the artifact's own container it goes down, the second on the strip
+## (ContainerLamps.LOCKER): a little left of its middle, as far out as the arm reaches.
+@export var locker_x := -361.0
 @export var sink_depth := 150.0
 
 @export_group("Timing")
@@ -105,6 +107,14 @@ var _pad: _Painter
 var _lamps: _Painter
 var _arm_view: _Painter
 var _bay_busy := false
+## The load in hand (or the last one) goes in the artifact's container, not the bay.
+var _to_locker := false
+## Told once the block in the claw has gone into the container (take_scrap).
+var _scrap_done := Callable()
+var _sink: Tween
+## Whether `f` is a scrap block the station would take now. Set by the intake, which knows
+## (ScrapIntake); this class never names it.
+var takes_scrap := Callable()
 
 class _Painter extends Node2D:
 	var paint: Callable
@@ -123,7 +133,7 @@ func _ready() -> void:
 	_beam = _painter("Beam", _draw_beam, self)
 	_well = Polygon2D.new()
 	_well.name = "Well"
-	_well.polygon = PackedVector2Array([Vector2(-2000, -4000), Vector2(2000, -4000), Vector2(2000, deck_y), Vector2(-2000, deck_y)])
+	_well.polygon = PackedVector2Array([Vector2(-3000, -4000), Vector2(2000, -4000), Vector2(2000, deck_y), Vector2(-3000, deck_y)])
 	_well.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	add_child(_well)
 	_pad = _painter("Pad", _draw_pad, _well)
@@ -146,6 +156,7 @@ func _painter(n: String, f: Callable, parent: Node) -> _Painter:
 	return p
 
 func _process(delta: float) -> void:
+	_aim(piece if piece and is_instance_valid(piece) else reachable_load())
 	var s := state_machine.current_state
 	if s:
 		s.process(delta)
@@ -177,28 +188,48 @@ func is_full() -> bool:
 func drop_pose() -> Transform2D:
 	return global_transform * Transform2D(PI, drop_point)
 
-## A Component, the claw working and free, its centre within `catch_radius` of the drop
-## point - at any angle - and its free end inside the arm's reach.
+## A Component the claw could take now (in_reach).
 func fits(f: Freight) -> bool:
-	if not is_working() or is_full() or f == null or f.component == "":
+	return f != null and f.component != "" and in_reach(f)
+
+## The claw working and free, `f`'s centre within `catch_radius` of the drop point - at any
+## angle - and its free end inside the arm's reach.
+func in_reach(f: Freight) -> bool:
+	if not is_working() or is_full() or f == null:
 		return false
 	var xf := pose_of(f)
 	if xf.origin.distance_to(drop_point) > catch_radius:
 		return false
 	return grip_wrist(f, xf).distance_to(shoulder) <= upper_length + fore_length
 
+## The drop point, world space.
+func drop_world() -> Vector2:
+	return to_global(drop_point)
+
 ## Let go of within `fits`: the Cradle has it now, in GameState and the save, and the claw
-## takes it (or takes it where it is, if it had not got there yet).
+## takes it (or comes for it first, if it had not got there yet).
 func seat(f: Freight) -> void:
 	if f == null or is_full():
 		return
 	_hold(f)
 	_record(f.component)
+	_grab(f)
+	NavSystem.clear()
+
+## Take scrap block `f`, already the station's (ScrapIntake has paid for it and taken it out
+## of the world's hands). `done` is called once it has gone into the container.
+func take_scrap(f: Freight, done: Callable) -> void:
+	if f == null or is_full():
+		return
+	_scrap_done = done
+	_grab(f)
+
+func _grab(f: Freight) -> void:
 	piece = f
+	_aim(f)
 	f.reparent(_well, true)
 	# Freight draws a layer up (Freight._ready), which would lift it out of the well's clip
 	f.z_index = 0
-	NavSystem.clear()
 	state_machine.change_state("ClawDelivering")
 
 func tracking_target() -> NodeTrackingTarget:
@@ -212,6 +243,9 @@ func refresh() -> void:
 	if piece and is_instance_valid(piece):
 		piece.queue_free()
 	piece = null
+	_scrap_done = Callable()
+	if _sink:
+		_sink.kill()
 	pad_drop = 0.0
 	_bay_busy = false
 	jaw = 0.0
@@ -229,7 +263,9 @@ func reachable_load() -> Freight:
 	if ship == null or not ship.is_carrying():
 		return null
 	var f := ship.freight
-	return f if fits(f) else null
+	if fits(f):
+		return f
+	return f if takes_scrap.is_valid() and takes_scrap.call(f) and in_reach(f) else null
 
 ## `f`'s pose in the claw's space.
 func pose_of(f: Freight) -> Transform2D:
@@ -244,13 +280,45 @@ func grip_wrist(f: Freight, xf: Transform2D) -> Vector2:
 func grip_angle(xf: Transform2D) -> float:
 	return wrapf(xf.get_rotation() + PI, -PI, PI)
 
+## Which container `f` goes in; with no load, as it was.
+func _aim(f: Freight) -> void:
+	if f:
+		_to_locker = f is ScrapBlock and (f as ScrapBlock).artifact
+
+## The middle of the container the load goes in, and its left and right edges.
+func bay_x() -> float:
+	return locker_x if _to_locker else (bay_left + bay_right) * 0.5
+
+func _left() -> float:
+	return bay_x() - (bay_right - bay_left) * 0.5
+
+func _right() -> float:
+	return bay_x() + (bay_right - bay_left) * 0.5
+
 ## Where a load's centre is, held by its free end with the wrist at `w` and turned `r`.
 func held_pose(f: Freight, w: Vector2, r: float) -> Transform2D:
 	return Transform2D(r, w - Vector2.from_angle(r) * (half_length(f) + palm))
 
-## The pose a load rests in on the pad, Lug outboard.
+## How a load is turned on the pad: on end, its free end up in the claw, so that it fits the
+## container's mouth.
+const SLOT_TURN := -PI * 0.5
+## A load wider across than the mouth (the artifact) goes in upright instead, held from the
+## tower's side.
+const UPRIGHT_TURN := -PI
+
+## How `f` is turned on the pad.
+func slot_turn(f: Freight) -> float:
+	return UPRIGHT_TURN if _goes_upright(f) else SLOT_TURN
+
+func _goes_upright(f: Freight) -> bool:
+	return f != null and is_instance_valid(f) and Freight.bounds(f.outline).size.y > bay_right - bay_left
+
+## The pose a load rests in on the pad: its Lug end down, or upright on its end.
 func _slot_pose() -> Transform2D:
-	return Transform2D(PI, Vector2((bay_left + bay_right) * 0.5, deck_y - _half_height()))
+	var below := lug_length(piece)
+	if _goes_upright(piece):
+		below = -Freight.bounds(piece.outline).position.y  # turned about, its top is underneath
+	return Transform2D(slot_turn(piece), Vector2(bay_x(), deck_y - below))
 
 ## The wrist's point with a load on the pad.
 func slot_wrist() -> Vector2:
@@ -259,18 +327,21 @@ func slot_wrist() -> Vector2:
 
 ## The load's centre-to-free-end length: the far end of its outline along x.
 static func half_length(f: Freight) -> float:
+	if f and is_instance_valid(f) and f.grip_length > 0.0:
+		return f.grip_length
 	var m := 0.0
 	if f and is_instance_valid(f):
 		for p in f.outline:
 			m = maxf(m, p.x)
 	return m if m > 0.0 else 58.0
 
-func _half_height() -> float:
+## The load's centre-to-Lug-end length: how far its outline reaches the other way along x.
+static func lug_length(f: Freight) -> float:
 	var m := 0.0
-	if piece and is_instance_valid(piece):
-		for p in piece.outline:
-			m = maxf(m, absf(p.y))
-	return m if m > 0.0 else 30.0
+	if f and is_instance_valid(f):
+		for p in f.outline:
+			m = maxf(m, -p.x)
+	return m if m > 0.0 else 58.0
 
 ## Two-link IK for the wrist at `w`: the elbow on the upper side for either hand. Right
 ## over the turntable it blends through straight, the only way a flat arm changes sides.
@@ -304,7 +375,7 @@ func slope_lamps() -> Array[Color]:
 	return [top, bottom]
 
 ## The Component a laden ship is carrying within `warn_radius` of the drop point, or null.
-## Nothing on the strip lights up without one.
+## Nothing lights up without one.
 func laden_near() -> Freight:
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	if ship == null or not ship.is_carrying() or ship.freight == null or ship.freight.component == "":
@@ -344,13 +415,21 @@ func sink() -> void:
 		return
 	_bay_busy = true
 	var t := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_sink = t
 	t.tween_property(self, "pad_drop", sink_depth, sink_time)
 	t.tween_callback(func() -> void:
+		if piece == null or not is_instance_valid(piece):
+			return
 		var id := piece.component
+		var done := _scrap_done
+		_scrap_done = Callable()
 		piece.queue_free()
 		piece = null
-		Mount.clunk(self, Vector2((bay_left + bay_right) * 0.5, deck_y))
-		delivered.emit(id))
+		Mount.clunk(self, Vector2(bay_x(), deck_y))
+		if id != "":
+			delivered.emit(id)
+		if done.is_valid():
+			done.call())
 	t.tween_interval(reset_time)
 	t.tween_callback(func() -> void:
 		pad_drop = 0.0
@@ -370,8 +449,8 @@ func _slab(c: CanvasItem, r: Rect2, tone: Color, ch := 4.0) -> void:
 
 func _draw_pad(c: CanvasItem) -> void:
 	var y := deck_y + pad_drop
-	_slab(c, Rect2(pad_left, y, bay_right - 2.0 - pad_left, 8.0), Colors.HULL_MID, 2.0)
-	c.draw_rect(Rect2((pad_left + bay_right) * 0.5 - 4.0, y + 8.0, 8.0, 200.0), Colors.HULL_DARK)
+	_slab(c, Rect2(_left() + 2.0, y, _right() - _left() - 4.0, 8.0), Colors.HULL_MID, 2.0)
+	c.draw_rect(Rect2(bay_x() - 4.0, y + 8.0, 8.0, 200.0), Colors.HULL_DARK)
 
 ## The bay's light, shining up out of the hatch while it can take a load.
 func _draw_beam(c: CanvasItem) -> void:
@@ -382,19 +461,19 @@ func _draw_beam(c: CanvasItem) -> void:
 	var gone := glow * Color(1, 1, 1, 0.0)
 	var h := 110.0
 	c.draw_polygon(PackedVector2Array([
-		Vector2(bay_left + 4.0, deck_y), Vector2(bay_right - 4.0, deck_y),
-		Vector2(bay_right + 18.0, deck_y - h), Vector2(bay_left - 18.0, deck_y - h),
+		Vector2(_left() + 4.0, deck_y), Vector2(_right() - 4.0, deck_y),
+		Vector2(_right() + 18.0, deck_y - h), Vector2(_left() - 18.0, deck_y - h),
 	]), PackedColorArray([base, base, gone, gone]))
 	var core := glow * Color(1, 1, 1, 0.04 * beam)
-	var mid := (bay_left + bay_right) * 0.5
+	var mid := bay_x()
 	c.draw_polygon(PackedVector2Array([
 		Vector2(mid - 26.0, deck_y), Vector2(mid + 26.0, deck_y),
 		Vector2(mid + 34.0, deck_y - h * 0.8), Vector2(mid - 34.0, deck_y - h * 0.8),
 	]), PackedColorArray([core, core, gone, gone]))
 
-## The hatch rim, lit from below with the beam; the glide slope lamps on the mast.
+## The hatch rim, lit from below with the beam; the glide slope lamps on the post.
 func _draw_lamps(c: CanvasItem) -> void:
-	c.draw_rect(Rect2(bay_left, deck_y, bay_right - bay_left, 2.0), Colors.HULL_DARK.lerp(Colors.PRIMARY, beam * 0.45))
+	c.draw_rect(Rect2(_left(), deck_y, _right() - _left(), 2.0), Colors.HULL_DARK.lerp(Colors.PRIMARY, beam * 0.45))
 	var lamps := slope_lamps()
 	for i in lamp_points.size():
 		var at := lamp_points[i]
@@ -415,7 +494,7 @@ func _draw_arm(c: CanvasItem) -> void:
 	var e := elbow_for(w)
 	var up := e - shoulder
 	var side := Vector2(up.y, -up.x).normalized() * 9.0
-	c.draw_line(Vector2(16, deck_y - 18.0), shoulder.lerp(e, 0.5), Colors.HULL_LIGHT, 4.0)
+	c.draw_line(shoulder + Vector2(16, 10), shoulder.lerp(e, 0.5), Colors.HULL_LIGHT, 4.0)
 	c.draw_line(shoulder, e, Colors.HULL_MID, 18.0)
 	c.draw_line(shoulder, e, Colors.HULL_DARK, 3.0)
 	c.draw_line(shoulder.lerp(e, 0.7) + side, e.lerp(w, 0.35), Colors.HULL_LIGHT, 3.0)
@@ -427,7 +506,7 @@ func _draw_arm(c: CanvasItem) -> void:
 	c.draw_circle(shoulder, 5.0, Colors.HULL_LIGHT)
 	var busy := not state_machine.current_state is ClawStowed
 	var blink := busy and int(Time.get_ticks_msec() / 350) % 2 == 0
-	c.draw_circle(Vector2(0, deck_y - 10.0), 2.6, Colors.PRIMARY if blink else Colors.MUSTARD_DARK)
+	c.draw_circle(shoulder + Vector2(0, 16), 2.6, Colors.PRIMARY if blink else Colors.MUSTARD_DARK)
 	# The claw: palm and two jaws
 	c.draw_set_transform(w, claw_angle)
 	_slab(c, Rect2(-10, -14, 18, 28), Colors.HULL_MID, 3.0)

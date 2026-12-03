@@ -34,6 +34,13 @@ const CUT_LIP := 3.0
 const BOLT_PITCH := 10.0
 const BOLT_INSET := 6.0
 const SLAG_EVERY := 3
+## How finely an edge is read for where the hull held the part, and the shortest stretch of
+## it that counts as a cut (px).
+const CUT_STEP := 2.0
+const MIN_CUT := 8.0
+## ...and the least share of its edge: a part standing a little way into what holds it up is
+## cut across its foot, not up its side.
+const MIN_CUT_SHARE := 0.1
 ## How far past the gap the station's collision is cut back, so no sliver of wall is
 ## left standing where the part's edge met the hull's outline.
 const COLLISION_CLEARANCE := 2.0
@@ -438,7 +445,7 @@ func _find_section() -> Freight:
 
 ## The clunk of something going home on SR-7 at `at`: sparks, two rings, and a bump the
 ## ship feels if it is near. Shared with the nudged solar wing (ArrayNudge) and the dock's
-## arm (DockArm). `offset` moves it off `at`'s origin, in `at`'s own space.
+## arm (PilotPad). `offset` moves it off `at`'s origin, in `at`'s own space.
 static func clunk(at: Node2D, offset := Vector2.ZERO) -> void:
 	var ship := at.get_tree().get_first_node_in_group("ship") as Ship
 	var parent := ship.get_parent() if ship else at.get_parent()
@@ -552,8 +559,8 @@ func _draw() -> void:
 		for edge in cut_edges(box, covers):
 			_draw_cut_edge(to_me, edge[0], edge[1], edge[2])
 
-## The edges of `box` the part was cut from - where another station polygon is on the
-## far side - as [from, to, inward] in the part's space (inward points into the gap).
+## The stretches of `box`'s edges the part was cut from - where another station polygon is on
+## the far side - as [from, to, inward] in the part's space (inward points into the gap).
 static func cut_edges(box: Rect2, covers: Array[PackedVector2Array]) -> Array:
 	var tl := box.position
 	var br := box.end
@@ -565,11 +572,34 @@ static func cut_edges(box: Rect2, covers: Array[PackedVector2Array]) -> Array:
 	]
 	var out := []
 	for e in candidates:
-		var probe: Vector2 = (e[0] + e[1]) * 0.5 - e[2] * 2.0
-		for cover in covers:
-			if Geometry2D.is_point_in_polygon(probe, cover):
-				out.append(e)
-				break
+		out.append_array(_held_stretches(e, covers))
+	return out
+
+## The stretches of one edge [from, to, inward] with a cover just outside it, at least
+## MIN_CUT long. An edge held all the way along comes back whole.
+static func _held_stretches(e: Array, covers: Array[PackedVector2Array]) -> Array:
+	var from: Vector2 = e[0]
+	var to: Vector2 = e[1]
+	var length := from.distance_to(to)
+	var steps := maxi(1, ceili(length / CUT_STEP))
+	var out := []
+	var start := -1
+	for i in steps + 1:
+		var held := false
+		if i < steps:
+			var probe := from.lerp(to, (i + 0.5) / steps) - (e[2] as Vector2) * 2.0
+			for cover in covers:
+				if Geometry2D.is_point_in_polygon(probe, cover):
+					held = true
+					break
+		if held and start < 0:
+			start = i
+		elif not held and start >= 0:
+			var a := from.lerp(to, float(start) / steps)
+			var b := from.lerp(to, float(i) / steps)
+			if a.distance_to(b) >= minf(maxf(MIN_CUT, length * MIN_CUT_SHARE), length):
+				out.append([a, b, e[2]])
+			start = -1
 	return out
 
 ## Where the emptied bolt holes sit along a cut edge `length` px long: every BOLT_PITCH,

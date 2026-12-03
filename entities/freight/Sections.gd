@@ -11,13 +11,13 @@ class_name Sections
 const FUEL_TANK := "fuel_tank"
 const SOLAR_ARRAY := "solar_array"
 const DORSAL_ARM := "dorsal_arm"
-## Not Freight: the right solar wing, still hanging on, nudged home (ArrayNudge.gd). Kept
+## Not Freight: the lower solar wing, still hanging on, nudged home (ArrayNudge.gd). Kept
 ## here so its seated state has an id beside the others.
 const SOLAR_ARRAY_2 := "solar_array_2"
 
 const DATA := {
 	# Full - fuel is heavy - so it is the one that halves the ship's acceleration. A long
-	# capsule carried by the middle of its flank: it goes in sideways, from the boom side.
+	# capsule carried by the middle of its flank: it goes in from above.
 	FUEL_TANK: {
 		"label": "FUEL TANK",
 		"mass": 3.0,
@@ -47,10 +47,10 @@ const DATA := {
 		"mass": 2.0,
 		"art": "claw",
 		"outline": [
-			Vector2(118, 33), Vector2(118, -20), Vector2(-110, -32), Vector2(-118, -26),
-			Vector2(-118, -9), Vector2(28, 17), Vector2(28, 33),
+			Vector2(104, 29), Vector2(104, -18), Vector2(-97, -28), Vector2(-104, -23),
+			Vector2(-104, -8), Vector2(25, 15), Vector2(25, 29),
 		],
-		"lug_position": Vector2(-118, -17),
+		"lug_position": Vector2(-104, -15),
 		"lug_facing": Vector2.LEFT,
 	},
 }
@@ -59,7 +59,7 @@ const DATA := {
 ## of its own, and so no DATA entry.
 static func label(id: String) -> String:
 	if id == SOLAR_ARRAY_2:
-		return "RIGHT WING"
+		return "LOWER WING"
 	return DATA[id]["label"] if DATA.has(id) else id.to_upper()
 
 static func exists(id: String) -> bool:
@@ -90,11 +90,6 @@ static func detail(art: String, outline: PackedVector2Array) -> Array[Line2D]:
 				var x := box.position.x + box.size.x * f
 				out.append(_line(Vector2(x, box.position.y + 3), Vector2(x, box.end.y - 3), Colors.HULL_DARK, 2.0))
 			out.append(_line(Vector2(box.position.x + 10, -6), Vector2(box.end.x - 10, -6), Color(Colors.HULL_LIGHT, 0.35), 2.0))
-		"artifact":
-			# Cut by nobody who flies out here: a lit spine and two rings
-			out.append(_line(Vector2(-40, 0), Vector2(42, 0), Colors.PURPLE, 2.0))
-			for x: float in [-18.0, 18.0]:
-				out.append(_line(Vector2(x, -9), Vector2(x, 9), Color(Colors.PURPLE, 0.6), 1.5))
 		"array":
 			# The cell grid and its spine
 			var cols := 10
@@ -105,14 +100,10 @@ static func detail(art: String, outline: PackedVector2Array) -> Array[Line2D]:
 		"claw":
 			# The folded arm (DorsalClaw's stowed pose): the boom from the shoulder to the
 			# elbow, the forearm back down to the wrist, and the claw's two jaws
-			out.append(_line(Vector2(101, 8), Vector2(-108, -23), Colors.HULL_DARK, 3.0))
-			out.append(_line(Vector2(-108, -23), Vector2(75, 26), Colors.HULL_DARK, 2.5))
-			for x: float in [37.0, 113.0]:
-				out.append(_line(Vector2(x, 18), Vector2(x, -18), Color(Colors.HULL_LIGHT, 0.7), 2.0))
-		"scrap":
-			# A felled scrap block (ScrapBlock): the cleave lines the cuts left across it
-			out.append(_line(box.position + box.size * Vector2(0.3, 0.15), box.position + box.size * Vector2(0.45, 0.85), Colors.HULL_MID, 1.5))
-			out.append(_line(box.position + box.size * Vector2(0.62, 0.1), box.position + box.size * Vector2(0.8, 0.7), Colors.HULL_MID, 1.0))
+			out.append(_line(Vector2(89, 7), Vector2(-95, -20), Colors.HULL_DARK, 3.0))
+			out.append(_line(Vector2(-95, -20), Vector2(66, 23), Colors.HULL_DARK, 2.5))
+			for x: float in [33.0, 99.0]:
+				out.append(_line(Vector2(x, 16), Vector2(x, -16), Color(Colors.HULL_LIGHT, 0.7), 2.0))
 	return out
 
 static func _line(a: Vector2, b: Vector2, color: Color, width: float) -> Line2D:
@@ -123,9 +114,10 @@ static func _line(a: Vector2, b: Vector2, color: Color, width: float) -> Line2D:
 	return l
 
 ## The body colour a Section is drawn in: a solar wing is its dark cells, a scrap block
-## the pale salvage it was cut from, the rest hull.
+## the dull metal between its sheets, the artifact its seams, the rest hull.
 static func body_color(art: String) -> Color:
 	match art:
 		"array": return Colors.NEBULA
-		"scrap": return Colors.CREAM_SOFT
+		"scrap": return ScrapArt.SHADE
+		"artifact": return ScrapArt.STONE_SEAM
 	return Colors.HULL_MID

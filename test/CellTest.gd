@@ -365,7 +365,7 @@ func test_it_holds_docked_at_a_port() -> void:
 	station.orbital_distance = 4500.0
 	station.period_days = 6
 	_sun.add_child(station)
-	var port := station.get_node("DockArm/Slide/SpacePort") as SpacePort
+	var port := station.get_node("PilotPad/SpacePort") as SpacePort
 	var ship := await _docked_at(port)
 	assert_str(ship.state_machine.get_current_state_name()).is_equal("LandedState")
 	var before := _gs.cell.left

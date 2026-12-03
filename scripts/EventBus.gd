@@ -55,6 +55,8 @@ signal radio_message_requested(conversation: RadioConversation)
 ## Ask the guide robot to radio the player. RobotRadio queues it by priority.
 
 signal scrap_delivered(value: int)
+## The buried artifact has gone into its own container at SR-7 (ScrapIntake): no pay.
+signal artifact_stored
 ## A ScrapBlock let go of at SR-7's cargo bay went in (ScrapIntake): `value` Stores, already
 ## added to GameState.stores. Fires as the block disappears into the port.
 

@@ -72,7 +72,7 @@ func sync() -> void:
 		clear()
 
 
-## A buried artifact sits in the ground facing SR-7, wherever the day has taken it. Whoever
+## A buried artifact sits in the ground on the far side from SR-7, wherever the day has taken it. Whoever
 ## flies: it is saved, and must never be left loose inside the planet.
 func _settle_artifact() -> void:
 	var home := _station()

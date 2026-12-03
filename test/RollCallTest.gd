@@ -104,7 +104,7 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 		"FOREMAN", "DALLA",  # the verdict
 		"FOREMAN",  # the forecast
 	])
-	assert_str(_heard[1][1]).contains("Berth three").contains("Home")
+	assert_str(_heard[1][1]).contains("Galley pad").contains("Home")
 	for line in _heard:
 		assert_str(line[0]).override_failure_message("the pilot never speaks").is_not_equal(CrewLines.PILOT)
 	# The tally: the pilot's 14, last
@@ -192,7 +192,7 @@ func test_no_roll_call_on_day_three_or_after_the_storm() -> void:
 func test_on_day_one_the_pilot_comes_in_last_however_much_they_bring() -> void:
 	for pilot in [0, 4, 14, 45, 120, 600]:
 		var rows := RollCall.standings(Progress.Stage.DAY_1, pilot, pilot > 0)
-		assert_int(rows.size()).is_equal(5)
+		assert_int(rows.size()).is_equal(3)
 		assert_str(rows[-1][0]).override_failure_message("pilot %d" % pilot).is_equal(CrewLines.PILOT)
 		assert_bool(RollCall.topped(rows)).is_false()
 
@@ -213,10 +213,10 @@ func test_on_day_two_one_block_tops_it_narrowly_and_none_does_not() -> void:
 
 func test_deliveries_count_toward_the_day_they_were_made_on() -> void:
 	_on_day(Progress.Stage.DAY_1)
-	EventBus.scrap_delivered.emit(12)
-	EventBus.scrap_delivered.emit(8)
+	_deliver(12)
+	_deliver(8)
 	_on_day(Progress.Stage.DAY_2)
-	EventBus.scrap_delivered.emit(30)
+	_deliver(30)
 	assert_int(_gs.progress.delivered(Progress.Stage.DAY_1)).is_equal(20)
 	assert_int(_gs.progress.blocks_delivered(Progress.Stage.DAY_1)).is_equal(2)
 	assert_int(_gs.progress.delivered(Progress.Stage.DAY_2)).is_equal(30)
@@ -226,7 +226,7 @@ func test_deliveries_count_toward_the_day_they_were_made_on() -> void:
 
 func test_nothing_is_counted_after_the_storm() -> void:
 	_gs.progress.set_stage(Progress.Stage.POST_STORM)
-	EventBus.scrap_delivered.emit(40)
+	_deliver(40)
 	assert_int(_gs.progress.delivered_total()).is_equal(0)
 	assert_array(Array(_gs.progress.tally_keys())).is_empty()
 
@@ -369,9 +369,9 @@ func test_each_prologue_day_has_a_morning_and_delivery_lines_from_the_crew() -> 
 		for line in CrewLines.MORNING[stage] + CrewLines.DELIVERY[stage] + [CrewLines.FIRST_DELIVERY[stage]]:
 			assert_bool(line[0] in crew).override_failure_message(str(line)).is_true()
 	assert_bool(CrewLines.MORNING.has(Progress.Stage.POST_STORM)).is_false()
-	# Day 1 sends the pilot after Dalla; day 3 hints at Sweep's unknown signal
+	# Day 1 sends the pilot after Dalla; day 3 to Rook, where the signal comes up (SIGNAL)
 	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_1].map(func(l): return l[1]))).contains("Dalla")
-	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_3].map(func(l): return l[1]))).contains("Sweep")
+	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_3].map(func(l): return l[1]))).contains("Rook")
 
 
 func test_the_first_delivery_of_a_day_gets_a_reaction_and_the_next_waits_its_turn() -> void:
@@ -380,15 +380,15 @@ func test_the_first_delivery_of_a_day_gets_a_reaction_and_the_next_waits_its_tur
 	chatter.set_process(false)
 	Playtest.active = false  # the chatter only stays quiet under the playtest driver
 	_on_day(Progress.Stage.DAY_1)
-	EventBus.scrap_delivered.emit(12)
+	_deliver(12)
 	await get_tree().process_frame
 	var first: Array = CrewLines.FIRST_DELIVERY[Progress.Stage.DAY_1]
 	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(first[1])
-	EventBus.scrap_delivered.emit(9)
+	_deliver(9)
 	await get_tree().process_frame
 	assert_int(RobotRadio.crew_channel.pending_count()).override_failure_message("rate-limited").is_equal(0)
 	chatter._since_reaction = CrewChatter.REACTION_GAP
-	EventBus.scrap_delivered.emit(9)
+	_deliver(9)
 	await get_tree().process_frame
 	assert_int(RobotRadio.crew_channel.pending_count()).is_equal(1)
 	assert_str(RobotRadio.crew_channel.pending()[0]["line"].display_text()).is_equal(CrewLines.DELIVERY[Progress.Stage.DAY_1][0][1])
@@ -405,7 +405,7 @@ func test_the_morning_is_owed_on_a_new_prologue_day_and_not_after_the_storm() ->
 	chatter.play_morning()
 	assert_bool(RobotRadio.crew_channel.is_active()).is_false()
 	# Nothing reacts to a delivery after the storm either
-	EventBus.scrap_delivered.emit(20)
+	_deliver(20)
 	await get_tree().process_frame
 	assert_bool(RobotRadio.crew_channel.is_active()).is_false()
 
@@ -499,3 +499,9 @@ func test_no_empty_roll_call_without_a_storm() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
 	_gs.progress.flag(Progress.STORM_HIT)
 	assert_bool(RollCall.plays_empty(_gs.progress)).is_false()
+
+
+## A block let go of into the bay and gone below, as ScrapIntake does it.
+func _deliver(value: int) -> void:
+	_gs.progress_delivery(value)
+	EventBus.scrap_delivered.emit(value)

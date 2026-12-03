@@ -32,7 +32,8 @@ assert pt.state_name() == "FlyingState" "thrust undocks the ship"
 wait 2
 
 # In flight: a tap sends one ordinary ring
-press action
+# held past a physics tick: the ship reads the key on those
+hold action 0.1
 frames 3
 assert ship.sonar.ring_count() == 1 "a tap sends one ring"
 assert ship.sonar.widest_ring() < ship.sonar.END_RADIUS * 1.1 "a tap's ring is an ordinary one"

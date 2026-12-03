@@ -11,7 +11,7 @@ class_name StormAftermath
 ##     -> the ship log -> the tracker home -> the shower passing -> the robot on the radio
 ##
 ## - SR-7 is the wreck a POST_STORM new game opens on (GameState.wreck_station): the three
-##   Sections cut away and floating outside as Freight (Mount.ensure_section), the right wing
+##   Sections cut away and floating outside as Freight (Mount.ensure_section), the lower wing
 ##   hanging off true, the core dead, the lights and the dock's lamps out. Nothing else of the
 ##   prologue is undone: Stores, the tally, the gift, fitted Components and the Cradle stay
 ##   (the claw below deck holds what it held), and so do the ledger's sightings and reads.

@@ -1,23 +1,25 @@
 extends Node2D
 class_name TankBreach
 
-## SR-7's left fuel tank, blown out: a ragged hole through its outer face, the hull round it
+## SR-7's lower fuel tank, blown out: a ragged hole through its outer face, the hull round it
 ## scorched and peeled back, and what is left in it still bleeding out as a thin, sputtering
 ## stream of vapour that drifts off and thins to nothing. It never stops and it is never
 ## fixed - the tank that feeds the dock is the other one (the FUEL TANK Section).
 ##
-## Drawn in the station's own space (a child of Visuals/FuelTankL, which sits at the
-## station's origin). Draws from its own RandomNumberGenerator, never the shared one.
+## Only there once the storm has hit (StormDamage). Drawn in the drive's own space (a child of FuelTankLower, in the drive's). Draws from its own RandomNumberGenerator, never the shared one.
 
-## Where the hole is, and how big: on the tank's outer (left) face, a little above middle.
-const HOLE_AT := Vector2(-170.0, 4.0)
+## Where the hole is, and how big: on the tank's outer (lower) face, forward of the middle.
+const HOLE_AT := Vector2(78.0, 117.0)
 const HOLE_RADIUS := 11.0
 ## The ragged edge: radius multipliers round the hole.
 const HOLE_JAG: Array[float] = [1.0, 0.7, 1.15, 0.8, 1.3, 0.65, 1.05, 0.9, 1.25, 0.75, 1.1, 0.85]
 ## Hull peeled outward round the rim: [angle, length, width] each.
+## Angles are for a hole facing left; OUT turns them.
 const PETALS: Array[Vector3] = [
 	Vector3(2.4, 9.0, 5.0), Vector3(3.1, 12.0, 6.0), Vector3(3.8, 8.0, 4.5), Vector3(-2.2, 6.0, 4.0),
 ]
+## The way the hole faces, from left (radians).
+const OUT := -PI * 0.5
 const SCORCH_RADIUS := 22.0
 
 ## The leak: puffs a second (it sputters between these), how long each lives, how fast it
@@ -41,9 +43,18 @@ var _hole := PackedVector2Array()
 
 func _ready() -> void:
 	_rng.seed = 2231
+	add_to_group(StormDamage.GROUP)
+	EventBus.planets_restored.connect(refresh)
+	refresh()
 	for i in HOLE_JAG.size():
 		var a := TAU * i / HOLE_JAG.size()
 		_hole.append(HOLE_AT + Vector2.from_angle(a) * HOLE_RADIUS * HOLE_JAG[i])
+
+func refresh() -> void:
+	visible = StormDamage.shows(get_tree())
+	set_process(visible)
+	if not visible:
+		_puffs.clear()
 
 ## Puffs a second right now: it comes in gasps, never quite stopping.
 static func rate_at(t: float) -> float:
@@ -64,9 +75,9 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _emit() -> void:
-	var a := PI + _rng.randf_range(-SPREAD, SPREAD)  # out through the outer face
+	var a := PI + OUT + _rng.randf_range(-SPREAD, SPREAD)  # out through the outer face
 	_puffs.append({
-		"at": HOLE_AT + Vector2(-HOLE_RADIUS * 0.5, _rng.randf_range(-4.0, 4.0)),
+		"at": HOLE_AT + Vector2(-HOLE_RADIUS * 0.5, _rng.randf_range(-4.0, 4.0)).rotated(OUT),
 		"v": Vector2.from_angle(a) * _rng.randf_range(SPEED.x, SPEED.y),
 		"age": 0.0,
 		"life": _rng.randf_range(LIFE.x, LIFE.y),
@@ -83,7 +94,7 @@ func _draw() -> void:
 		draw_circle(HOLE_AT, SCORCH_RADIUS * (1.0 - i * 0.28), Color(Colors.SPACE_BG, 0.22))
 	# Hull peeled outward round the rim
 	for p in PETALS:
-		var dir := Vector2.from_angle(p.x)
+		var dir := Vector2.from_angle(p.x + OUT)
 		var root := HOLE_AT + dir * HOLE_RADIUS * 0.8
 		var side := dir.orthogonal() * p.z * 0.5
 		var tip := root + dir * p.y + side * 0.6

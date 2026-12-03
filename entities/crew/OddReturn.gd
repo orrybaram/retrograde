@@ -3,10 +3,11 @@ class_name OddReturn
 
 ## Day 3 of the prologue: Sweep's unknown signal, and the storm. One in Main, in GROUP.
 ##
-## - The unknown signal is the big derelict past Rook (BigDerelict): on DAY_3 it is heard,
-##   pinned and its breach open with no core cold start (BigDerelict.heard_on). The
-##   morning's Foreman line sends the pilot (CrewLines.MORNING), and once the pilot is up the tracker is put on
-##   the derelict (track_odd_return), once a day.
+## - The unknown signal is the big derelict past Rook (BigDerelict). It comes up on DAY_3 once
+##   the pilot has undocked and set out toward Rook (heading_out): it is heard, pinned and its
+##   breach open with no core cold start (BigDerelict.heard_on, Progress.SIGNAL_FOUND), the
+##   Foreman sends the pilot (CrewLines.SIGNAL), and the tracker is put on it
+##   (track_odd_return), once a day.
 ## - The flight out: the shower comes early, over the crew channel, at fractions of the way
 ##   from SR-7 to the derelict (CrewLines.SHOWER_BUILDUP, way_out).
 ## - Inside the derelict (InteriorHost): the crew channel weakens with depth
@@ -29,6 +30,8 @@ const MSG_WAKE := preload("res://entities/Robot/radio/messages/derelict_wake.tre
 ## The tracker on the derelict: its label and arrival radius (px).
 const TRACK_LABEL := "UNKNOWN SIGNAL"
 const TRACK_ARRIVAL := 400.0
+## How much nearer Rook than SR-7 is the pilot has to be to have set out toward it (px).
+const HEADING_OUT := 700.0
 ## The fewest seconds between two storm lines inside (each also waits for the one before
 ## it to finish).
 const STORM_GAP := 2.5
@@ -149,11 +152,16 @@ func _outbound() -> void:
 	var d := BigDerelict.find(get_tree())
 	if ship == null or d == null or not _pilot_flying():
 		return
-	if not _tracked:
-		track_odd_return()
 	var home := get_tree().get_first_node_in_group("space_stations") as Node2D
 	if home == null:
 		return
+	if not _gs().progress.flagged(Progress.SIGNAL_FOUND):
+		var rook := home.get("parent_planet") as Node2D
+		if not heading_out(ship.global_position, home.global_position, rook.global_position if rook else d.global_position):
+			return
+		find_signal()
+	if not _tracked:
+		track_odd_return()
 	var reached := way_out(ship.global_position, home.global_position, d.global_position)
 	if buildup_said < due(CrewLines.SHOWER_BUILDUP, reached) and _chatter_on() \
 			and not RobotRadio.crew_channel.is_active():
@@ -180,6 +188,22 @@ func _end_shower() -> void:
 	if is_instance_valid(shower):
 		shower.queue_free()
 	shower = null
+
+
+## Whether a ship at `at` has set out from SR-7 (`home`) toward Rook (`rook`).
+static func heading_out(at: Vector2, home: Vector2, rook: Vector2) -> bool:
+	return at.distance_to(rook) <= home.distance_to(rook) - HEADING_OUT
+
+
+## The unknown signal comes up: pinned, its breach open, and the Foreman sends the pilot.
+func find_signal() -> void:
+	var gs := _gs()
+	if gs == null or not gs.progress.flag(Progress.SIGNAL_FOUND):
+		return
+	get_tree().call_group("big_derelicts", "restore_heard")
+	if _chatter_on():
+		for line in CrewLines.SIGNAL:
+			RobotRadio.crew(line[0], line[1])
 
 
 ## The tracker on the derelict (the unknown signal), if there is one. Returns whether it did.

@@ -99,7 +99,7 @@ func _station(dead := false) -> SpaceStation:
 
 
 func _port(station: SpaceStation) -> SpacePort:
-	return station.get_node("DockArm/Slide/SpacePort") as SpacePort
+	return station.get_node("PilotPad/SpacePort") as SpacePort
 
 
 func _new_ship() -> Ship:
@@ -324,7 +324,7 @@ func test_the_core_console_offers_rest_then_depart() -> void:
 func test_the_core_console_grays_out_reboot_with_pieces_missing() -> void:
 	var terminal := auto_free(CoreTerminal.new()) as CoreTerminal
 	add_child(terminal)
-	terminal.open(PackedStringArray(["FUEL TANK", "RIGHT WING"]))
+	terminal.open(PackedStringArray(["FUEL TANK", "LOWER WING"]))
 	var reboot: Dictionary = terminal._menu_items[0]
 	assert_str(reboot["label"]).is_equal("REBOOT CORE")
 	assert_bool(reboot["enabled"]).is_false()
@@ -337,10 +337,10 @@ func test_the_core_console_grays_out_reboot_with_pieces_missing() -> void:
 	terminal._selected_index = 0
 	terminal._activate_selection()
 	assert_int(asked[0]).is_equal(0)
-	var text := "\n".join(CoreTerminal.readout(PackedStringArray(["FUEL TANK", "RIGHT WING"])).map(
+	var text := "\n".join(CoreTerminal.readout(PackedStringArray(["FUEL TANK", "LOWER WING"])).map(
 		func(line: Dictionary) -> String: return line["text"]))
 	assert_str(text).contains("FUEL TANK ......... MISSING")
-	assert_str(text).contains("RIGHT WING ........ MISSING")
+	assert_str(text).contains("LOWER WING ........ MISSING")
 	assert_str(text).contains("HULL SECTIONS ..... OPEN")
 
 

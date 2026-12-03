@@ -152,10 +152,9 @@ outer_radius = 2000.0
 density_gradient = 1.814
 
 [node name="SpaceStation" parent="Sun/Veld/Rook" unique_id=1245345729 instance=ExtResource("2")]
-position = Vector2(3165, 0)
+position = Vector2(-6000, 0)
 orbital_distance = 6000.0
-period_days = 3
-initial_angle_degrees = 60.0
+initial_angle_degrees = 180.0
 
 [node name="BigDerelict" parent="Sun/Veld" unique_id=200000021 instance=ExtResource("6_derelict")]
 position = Vector2(29000, 0)

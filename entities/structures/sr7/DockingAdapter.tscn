@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[node name="DockingAdapter" type="Node2D"]
+
+[node name="Hull" type="Polygon2D" parent="."]
+color = Color(0.184, 0.173, 0.145, 1)
+polygon = PackedVector2Array(0, -26, 32, -26, 32, 26, 0, 26)
+
+[node name="D0" type="Line2D" parent="Hull"]
+points = PackedVector2Array(0, -26, 32, -26, 32, 26, 0, 26)
+closed = true
+width = 1.5
+default_color = Color(0.58, 0.545, 0.451, 1)
+
+[node name="D1" type="Polygon2D" parent="Hull"]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(3, -26, 8, -26, 8, 26, 3, 26)
+
+[node name="D2" type="Polygon2D" parent="Hull"]
+color = Color(0.29, 0.275, 0.231, 1)
+polygon = PackedVector2Array(24, -26, 29, -26, 29, 26, 24, 26)
+
+[node name="D3" type="Line2D" parent="Hull"]
+points = PackedVector2Array(16, -26, 16, 26)
+width = 1
+default_color = Color(0.58, 0.545, 0.451, 1)

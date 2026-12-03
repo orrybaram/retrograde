@@ -92,6 +92,9 @@ func test_day_3_arms_and_pins_the_derelict_without_a_cold_start() -> void:
 	assert_bool(d.heard).override_failure_message("day 2: nothing has heard it").is_false()
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
 	await await_idle_frame()
+	assert_bool(d.heard).override_failure_message("not until the pilot sets out").is_false()
+	_odd.find_signal()
+	await await_idle_frame()
 	assert_bool(d.heard).is_true()
 	assert_bool(d.is_breach_armed()).is_true()
 	assert_bool(BigDerelictMinimapTarget.new(d).is_minimap_visible()).override_failure_message("pinned").is_true()
@@ -101,6 +104,7 @@ func test_day_3_arms_and_pins_the_derelict_without_a_cold_start() -> void:
 func test_a_load_on_day_3_has_it_armed() -> void:
 	var d := _derelict()
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_odd.find_signal()
 	d.heard = false
 	d.arm_breach(false)
 	await await_idle_frame()
@@ -116,6 +120,8 @@ func test_days_1_and_2_leave_it_unheard() -> void:
 		_gs.progress.set_stage(stage)
 		assert_bool(BigDerelict.heard_on(_gs.progress)).is_false()
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	assert_bool(BigDerelict.heard_on(_gs.progress)).override_failure_message("not until the pilot sets out").is_false()
+	_odd.find_signal()
 	assert_bool(BigDerelict.heard_on(_gs.progress)).is_true()
 
 
@@ -132,9 +138,15 @@ func test_the_tracker_goes_on_the_derelict() -> void:
 
 func test_the_foreman_sends_the_pilot_on_day_3() -> void:
 	var said := ""
-	for line in CrewLines.MORNING[Progress.Stage.DAY_3]:
+	for line in CrewLines.SIGNAL:
 		said += "%s: %s\n" % line
-	assert_str(said).contains("FOREMAN: Kid, Sweep's got an unknown signal past Rook")
+	assert_str(said).contains("Sweep's got an unknown signal past Rook")
+
+func test_the_signal_waits_for_the_pilot_to_head_for_rook() -> void:
+	var rook := Vector2(6000, 0)
+	assert_bool(OddReturn.heading_out(Vector2.ZERO, Vector2.ZERO, rook)).is_false()
+	assert_bool(OddReturn.heading_out(Vector2(-900, 0), Vector2.ZERO, rook)).is_false()
+	assert_bool(OddReturn.heading_out(Vector2(900, 0), Vector2.ZERO, rook)).is_true()
 
 # --- The flight out ---------------------------------------------------------------
 

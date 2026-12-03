@@ -133,13 +133,15 @@ func test_the_station_surface_follows_the_cut_hull() -> void:
 func test_the_station_s_art_is_solid_past_its_collision() -> void:
 	var station := _station()
 	await get_tree().process_frame
-	var on_crate := station.to_global(Vector2(-100, -437))  # a crate on the deck, above the hull
+	(station.get_node("Visuals/Tower/DorsalArm") as Polygon2D).visible = true
+	station._rebuild_sonar_art()
+	var on_arm := station.to_global(Vector2(-637, -420))  # the folded arm, above the tower's hull
 	var hull := station.get_node("SonarSurface") as SonarSurface
 	var art := station.get_node("SonarArt") as SonarSurface
 	hull.refresh()
 	art.refresh()
-	assert_bool(hull.contains(on_crate)).override_failure_message("the collision stops at the deck").is_false()
-	assert_bool(art.contains(on_crate)).is_true()
+	assert_bool(hull.contains(on_arm)).override_failure_message("the collision stops at the deck").is_false()
+	assert_bool(art.contains(on_arm)).is_true()
 	assert_bool(art.is_in_group(SonarSurface.GROUP)).is_true()
 
 ## Only big things shape a ring: planets, stations, ships. Debris is too small to cut it.
@@ -189,14 +191,14 @@ func test_the_same_scrap_is_found_from_an_open_line() -> void:
 
 func test_scrap_behind_the_station_is_not_found_but_is_from_the_open() -> void:
 	var station := _station()
-	_scrap.global_position = station.to_global(Vector2(300, 15))
+	_scrap.global_position = station.to_global(Vector2(250, 140))
 	await get_tree().process_frame
 	var strength := 3.0
-	var behind := _pulse(station.to_global(Vector2(-450, 15)))
+	var behind := _pulse(station.to_global(Vector2(250, -500)))
 	behind.send(strength)
 	_run(behind, SonarPulse.LIFETIME * strength)
 	assert_bool(_scrap.revealed).override_failure_message("through the hull").is_false()
-	var open := _pulse(station.to_global(Vector2(300, 415)))
+	var open := _pulse(station.to_global(Vector2(250, 500)))
 	open.send(strength)
 	_run(open, SonarPulse.LIFETIME * strength)
 	assert_bool(_scrap.revealed).is_true()
@@ -235,7 +237,7 @@ func test_a_listener_inside_the_hull_hears_the_ring_at_the_hull() -> void:
 	var inside := _listener(station.to_global(Vector2(0, 15)), station)
 	await get_tree().process_frame
 	var strength := 3.0
-	var pulse := _pulse(station.to_global(Vector2(-450, 15)))
+	var pulse := _pulse(station.to_global(Vector2(250, -500)))
 	pulse.send(strength)
 	_run(pulse, SonarPulse.LIFETIME * strength)
 	assert_int(inside.touched).is_equal(1)
@@ -243,19 +245,19 @@ func test_a_listener_inside_the_hull_hears_the_ring_at_the_hull() -> void:
 func test_the_dish_ring_leaves_its_own_station() -> void:
 	var station := _station()
 	await get_tree().process_frame
-	var dish := station.get_node("Visuals/KeelLower/CommDish") as CommDish
-	# Straight up from the dish, through the whole hull
-	var above := _listener(dish.global_position + Vector2(0, -900))
+	var dish := station.get_node("Visuals/Bridge/CommDish") as CommDish
+	# Straight aft from the dish, through the whole hull
+	var aft := _listener(dish.global_position + Vector2(-1950, 0))
 	dish.ping()
 	var ring := dish.get_node("Ping") as SonarPulse
 	ring.set_process(false)
-	_run(ring, SonarPulse.time_to_reach(900.0, CommDish.PING_STRENGTH) + 0.3)
-	assert_int(above.touched).override_failure_message("the dish's own ring").is_equal(1)
+	_run(ring, SonarPulse.time_to_reach(1950.0, CommDish.PING_STRENGTH) + 0.3)
+	assert_int(aft.touched).override_failure_message("the dish's own ring").is_equal(1)
 	# The same ring sent from there by anything else is stopped by the hull
 	var other := _pulse(dish.global_position)
 	other.send(CommDish.PING_STRENGTH)
-	_run(other, SonarPulse.time_to_reach(900.0, CommDish.PING_STRENGTH) + 0.3)
-	assert_int(above.touched).is_equal(1)
+	_run(other, SonarPulse.time_to_reach(1950.0, CommDish.PING_STRENGTH) + 0.3)
+	assert_int(aft.touched).is_equal(1)
 
 # --- far answers ---
 

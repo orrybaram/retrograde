@@ -15,13 +15,15 @@ class_name ShipLog
 const INFO := "info"
 const WARN := "warn"
 const ERR := "err"
+## Something said over the radio (add_comm): source is who, name is the words, no value.
+const COMM := "comm"
 ## Who wrote an entry: the ship's systems, its sonar, SR-7's Mounts, the manual diagnostic.
 const SYS := "SYS"
 const SONAR := "SONR"
 const MOUNT := "MNT"
 const DIAG := "DIAG"
 ## Older entries go past this many.
-const MAX_ENTRIES := 200
+const MAX_ENTRIES := 500
 
 ## Oldest first. Each: {at: float seconds, source, name, value, status}.
 var entries: Array[Dictionary] = []
@@ -37,6 +39,17 @@ func add(at: float, source: String, name: String, value: String, status := INFO)
 		entries.pop_front()
 		seen = maxi(seen - 1, 0)
 	return entry
+
+
+## Files a radio line. The same thing said again straight after (a reminder) isn't repeated.
+func add_comm(at: float, who: String, text: String) -> void:
+	for i in range(entries.size() - 1, -1, -1):
+		var e := entries[i]
+		if e["status"] == COMM:
+			if e["source"] == who and e["name"] == text:
+				return
+			break
+	add(at, who, text, "", COMM)
 
 
 func is_new(index: int) -> bool:

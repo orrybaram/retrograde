@@ -87,12 +87,15 @@ func test_a_load_at_the_drop_point_is_clear_of_the_hull() -> void:
 	for p in outline:
 		assert_bool(Geometry2D.is_point_in_polygon(at * p, hull)).is_false()
 
-func test_the_bay_is_in_the_deck_between_the_turntable_and_the_right_mast() -> void:
-	var deck := (_station.get_node("Visuals/Deck") as Polygon2D).polygon
-	assert_bool(Geometry2D.is_point_in_polygon(Vector2(_claw.bay_left + 1.0, _claw.deck_y + 1.0), deck)).is_true()
-	assert_bool(Geometry2D.is_point_in_polygon(Vector2(_claw.bay_right - 1.0, _claw.deck_y + 1.0), deck)).is_true()
-	assert_float(_claw.bay_left).is_greater(24.0)   # past the turntable
-	assert_float(_claw.bay_right).is_less(168.0)    # short of the right mast
+func test_the_bay_is_the_mouth_of_the_container_under_the_arm() -> void:
+	var box := Freight.bounds(_station.global_transform.affine_inverse() * (_station.get_node("Visuals/Strip/ContainerTop1") as Polygon2D).global_transform * (_station.get_node("Visuals/Strip/ContainerTop1") as Polygon2D).polygon)
+	assert_float(_claw.bay_left).is_greater(box.position.x)
+	assert_float(_claw.bay_right).is_less(box.end.x)
+	assert_float(_claw.deck_y).is_equal_approx(box.position.y, 1.0)
+
+func test_the_arm_reaches_the_smallest_block_on_the_pad() -> void:
+	var wrist := Vector2((_claw.bay_left + _claw.bay_right) * 0.5, _claw.deck_y - 32.0 - _claw.palm)
+	assert_float(wrist.distance_to(_claw.shoulder)).is_less(_claw.upper_length + _claw.fore_length)
 
 func test_the_drop_point_and_the_bay_are_in_the_arms_reach() -> void:
 	var reach := _claw.upper_length + _claw.fore_length
@@ -244,7 +247,8 @@ func test_a_clamped_component_tracks_the_drop_point() -> void:
 
 func test_the_folded_arm_is_what_the_mount_takes() -> void:
 	var m := Mount.for_section(get_tree(), Sections.DORSAL_ARM)
-	var part := (_station.get_node("Visuals/DorsalArm") as Polygon2D).polygon
+	var art := _station.get_node("Visuals/Tower/DorsalArm") as Polygon2D
+	var part := _station.global_transform.affine_inverse() * art.global_transform * art.polygon
 	var outline := PackedVector2Array(Sections.DATA[Sections.DORSAL_ARM]["outline"])
 	# The Section, seated at its Mount, is the part's footprint, a hair smaller (MountTest)
 	var seated := m.transform * outline
