@@ -68,6 +68,7 @@ func on_shown() -> void:
 
 
 func refresh() -> void:
+	_remember()
 	gs = get_tree().get_first_node_in_group("game_state") as GameState
 	for child in _rows.get_children():
 		_rows.remove_child(child)
@@ -120,6 +121,11 @@ func handle_action(action: StringName) -> bool:
 
 func _scroll_by(step: int) -> void:
 	_scroll.scroll_vertical += step
+	_remember()
+
+
+## Where the list sits now, however it got there: the wheel moves it without an action.
+func _remember() -> void:
 	_at = _scroll.scroll_vertical
 	var bar := _scroll.get_v_scroll_bar()
 	_at_end = _at >= int(bar.max_value - bar.page)

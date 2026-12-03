@@ -195,3 +195,21 @@ func test_the_cue_waits_until_it_can_show() -> void:
 	cue.clear_now()
 	assert_bool(cue.is_pending()).is_false()
 	assert_str(LogCue.full_text()).starts_with(LogCue.TEXT)
+
+
+## The wheel moves the list with no action of ours; a line landing after it stays put.
+func test_a_new_line_leaves_a_scrolled_reader_where_they_were() -> void:
+	for i in 60:
+		_gs.ship_log.add(float(i), ShipLog.SYS, "N", str(i), ShipLog.INFO, 1)
+	var tab := _tab()
+	tab.size = Vector2(1100, 500)
+	tab.on_shown()
+	for frame in 3:
+		await get_tree().process_frame
+	assert_int(tab._scroll.scroll_vertical).is_greater(300)
+	tab._scroll.scroll_vertical = 200
+	_gs.ship_log.add(61.0, ShipLog.SYS, "N", "new", ShipLog.INFO, 1)
+	tab.refresh()
+	for frame in 3:
+		await get_tree().process_frame
+	assert_int(tab._scroll.scroll_vertical).is_equal(200)

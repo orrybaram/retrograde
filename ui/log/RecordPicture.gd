@@ -5,25 +5,28 @@ extends Control
 ## outline, or a Body's disc in its own colour. Drawn in a 200 x 150 space.
 
 const PLATE := Vector2(240, 180)
+const SMALL := Vector2(160, 120)
 const SPACE := Vector2(200, 150)
 const DISC := 54.0
 const MOON_DISC := 34.0
 const DIM := 0.35
 
 var _record := {}
+var _plate := PLATE
 
 
-func _init(record: Dictionary) -> void:
+func _init(record: Dictionary, plate := PLATE) -> void:
 	_record = record
-	custom_minimum_size = PLATE
+	_plate = plate
+	custom_minimum_size = plate
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, PLATE), Color(Colors.HULL_DARK, 0.35))
-	draw_rect(Rect2(Vector2.ONE, PLATE - Vector2.ONE * 2.0), Colors.PRIMARY_DIM, false, 2.0)
-	draw_set_transform(Vector2.ZERO, 0.0, PLATE / SPACE)
+	draw_rect(Rect2(Vector2.ZERO, _plate), Color(Colors.HULL_DARK, 0.35))
+	draw_rect(Rect2(Vector2.ONE, _plate - Vector2.ONE * 2.0), Colors.PRIMARY_DIM, false, 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, _plate / SPACE)
 	match _record["section"]:
 		Records.PEOPLE:
 			if _record["key"] == Names.GUIDE:

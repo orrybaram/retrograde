@@ -15,6 +15,8 @@ const LIST_WIDTH := 270.0
 const ROW_HEIGHT := 34.0
 const MOON_INDENT := 22.0
 const LINE_SPACING := 10
+## The most paragraphs that fit under a full-size picture.
+const ROOMY := 2
 
 var gs: GameState = null
 
@@ -139,6 +141,8 @@ func _row(title: String, selected: bool, indented: bool) -> Control:
 
 ## The list keeps the cursor in view, and its section's heading with the first row.
 func _follow_cursor() -> void:
+	if not is_inside_tree():
+		return
 	await get_tree().process_frame
 	if _cursor >= _row_nodes.size() or not is_instance_valid(_row_nodes[_cursor]):
 		return
@@ -153,12 +157,22 @@ func _draw_detail() -> void:
 	if _cursor >= _records.size():
 		return
 	var record := _records[_cursor]
-	_detail.add_child(RecordPicture.new(record))
+	var parts := Records.paragraphs(record, gs)
 	var head := _column(8)
 	head.add_child(TerminalWindow.label(record["title"], TITLE_SIZE, Colors.PRIMARY))
 	head.add_child(TerminalWindow.label(record["sub"], SMALL_SIZE, Colors.HULL_LIGHT))
-	_detail.add_child(head)
-	var parts := Records.paragraphs(record, gs)
+	if parts.size() > ROOMY:
+		# A long Record puts a smaller picture beside its name, so all of it fits the page
+		var top := HBoxContainer.new()
+		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top.add_theme_constant_override("separation", 24)
+		top.add_child(RecordPicture.new(record, RecordPicture.SMALL))
+		head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(head)
+		_detail.add_child(top)
+	else:
+		_detail.add_child(RecordPicture.new(record))
+		_detail.add_child(head)
 	for i in parts.size():
 		var line := TerminalWindow.label(parts[i], TEXT_SIZE, Colors.TEXT if i == 0 else Colors.PRIMARY)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

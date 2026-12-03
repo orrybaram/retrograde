@@ -134,3 +134,20 @@ func test_earning_a_record_keeps_the_cursor_where_it_was() -> void:
 	_gs.progress.mark(Progress.MET_CREW, "DALLA")
 	tab.refresh()
 	assert_str(tab.selected_key()).is_equal(Records.OWN_SHIP)
+
+
+## The page has no key to scroll it, so the longest Record has to fit: the robot's, with every
+## Note it gains.
+func test_every_record_fits_its_page() -> void:
+	_earn_all()
+	for i in 5:
+		_gs.progress.mark(Progress.POWERED_GATES, "gate_%d" % i)
+	var tab := _tab()
+	tab.size = LogUI.WINDOW_SIZE - Vector2(48, 48)
+	_gs.progress.flag(Progress.STORM_HIT)
+	for r in Records.ALL:
+		for frame in 3:
+			await get_tree().process_frame
+		assert_float(tab._detail.get_combined_minimum_size().y).override_failure_message(tab.selected_key()) \
+			.is_less_equal(tab.size.y)
+		tab.handle_action(&"menu_down")
