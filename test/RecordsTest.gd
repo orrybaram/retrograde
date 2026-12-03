@@ -1,0 +1,153 @@
+extends GdUnitTestSuite
+
+## The Log's Records (Records, RecordsTab): what earns each one, what it says before and after
+## the storm, and the one list they sit in.
+
+var _gs: GameState
+
+
+func before_test() -> void:
+	_gs = auto_free(GameState.new()) as GameState
+	_gs.set_process(false)
+	add_child(_gs)
+
+
+func _keys() -> Array:
+	return Records.earned(_gs).map(func(r: Dictionary) -> String: return r["key"])
+
+
+func _record(key: String) -> Dictionary:
+	return Records.ALL.filter(func(r: Dictionary) -> bool: return r["key"] == key)[0]
+
+
+func _earn_all() -> void:
+	for who in CrewChannel.REGULARS:
+		_gs.progress.mark(Progress.MET_CREW, who)
+	_gs.progress.mark(Progress.MET_AUTOMATONS, Names.GUIDE)
+	_gs.progress.mark(Progress.READ_COMPUTERS, BigDerelict.FIRST)
+	_gs.progress.mark(Progress.IDENTIFIED_WRECKS, "hauler_Sun/Veld")
+	for r in Records.ALL:
+		if r["section"] == Records.BODIES:
+			_gs.progress.mark(Progress.VISITED_BODIES, r["key"])
+
+
+func _tab() -> RecordsTab:
+	var tab := auto_free(RecordsTab.new()) as RecordsTab
+	add_child(tab)
+	tab.refresh()
+	return tab
+
+
+func _text(node: Node) -> String:
+	return "\n".join(ShipLogTab._texts(node))
+
+
+func test_a_new_game_holds_only_the_two_ships_it_starts_with() -> void:
+	assert_array(_keys()).is_equal([Records.HOME_SHIP, Records.OWN_SHIP])
+	var text := _text(_tab())
+	assert_str(text).not_contains(Records.PEOPLE).not_contains(Records.BODIES)
+	assert_str(text).not_contains("? ? ?")
+
+
+func test_everything_can_be_earned() -> void:
+	_earn_all()
+	assert_int(_keys().size()).is_equal(Records.ALL.size())
+
+
+func test_a_crew_member_is_met_when_they_speak() -> void:
+	RobotRadio.crew_line_started.emit(RadioLine.crew_line("DALLA", "On me."), {})
+	assert_array(_keys()).contains(["DALLA"]).not_contains(["BEX"])
+
+
+## Roll call's empty slots after the storm say nothing: nobody is met by them.
+func test_an_empty_line_meets_nobody() -> void:
+	RobotRadio.crew_line_started.emit(RadioLine.crew_line("BEX", ""), {})
+	assert_array(_keys()).not_contains(["BEX"])
+
+
+func test_a_save_from_before_met_crew_reads_it_from_the_log() -> void:
+	_gs.ship_log.add_comm(1.0, "OLLO", "Quiet out here today.")
+	assert_array(_keys()).contains(["OLLO"]).not_contains(["DALLA"])
+
+
+func test_the_hauler_needs_seeing_and_naming() -> void:
+	_gs.progress.mark(Progress.IDENTIFIED_WRECKS, "hauler_Sun/Veld")
+	assert_array(_keys()).not_contains([Records.HAULER])
+	_gs.progress.mark(Progress.READ_COMPUTERS, BigDerelict.FIRST)
+	assert_array(_keys()).contains([Records.HAULER, Records.CARRIER])
+
+
+func test_the_storm_line_waits_for_the_pilot_to_be_home() -> void:
+	var dalla := _record("DALLA")
+	assert_bool(Records.has_storm_line(dalla, _gs)).is_false()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.flag(Progress.STORM_HIT)
+	assert_bool(Records.has_storm_line(dalla, _gs)).override_failure_message("still inside the derelict").is_false()
+	_gs.progress.set_stage(Progress.Stage.POST_STORM)
+	assert_bool(Records.has_storm_line(dalla, _gs)).is_true()
+	assert_array(Records.paragraphs(dalla, _gs)).contains([dalla["storm"]])
+
+
+func test_the_robots_later_notes_follow_its_paragraph() -> void:
+	var robot := _record(Names.GUIDE)
+	assert_int(Records.paragraphs(robot, _gs).size()).is_equal(1)
+	_gs.progress.mark(Progress.POWERED_GATES, "Sun/Veld")
+	assert_int(Records.paragraphs(robot, _gs).size()).is_equal(2)
+
+
+## Every Body's key is one the home system really has, or its Record can never be earned.
+func test_every_body_in_the_home_system_has_a_record() -> void:
+	var system := auto_free(load("res://scenes/HomeSystem.tscn").instantiate()) as Node
+	var found: Array = []
+	_collect(system, found)
+	var written := Records.ALL.filter(func(r: Dictionary) -> bool: return r["section"] == Records.BODIES)
+	assert_int(written.size()).is_equal(found.size())
+	for r in written:
+		assert_array(found).contains([r["key"]])
+
+
+func _collect(node: Node, out: Array) -> void:
+	for child in node.get_children():
+		if child is Planet:
+			out.append(child.name if not node is Planet else "%s/%s" % [node.name, child.name])
+		_collect(child, out)
+
+
+func test_blurbs_stay_short() -> void:
+	for r in Records.ALL:
+		assert_int(r["text"].split(" ").size()).override_failure_message(r["key"]).is_less(60)
+
+
+func test_the_cursor_runs_through_every_section_and_wraps() -> void:
+	_earn_all()
+	var tab := _tab()
+	for r in Records.ALL:
+		assert_str(tab.selected_key()).is_equal(r["key"])
+		assert_str(_text(tab._detail)).contains(r["title"])
+		assert_bool(tab.handle_action(&"menu_down")).is_true()
+	assert_str(tab.selected_key()).is_equal("FOREMAN")
+
+
+func test_earning_a_record_keeps_the_cursor_where_it_was() -> void:
+	var tab := _tab()
+	tab.handle_action(&"menu_down")
+	_gs.progress.mark(Progress.MET_CREW, "DALLA")
+	tab.refresh()
+	assert_str(tab.selected_key()).is_equal(Records.OWN_SHIP)
+
+
+## The page has no key to scroll it, so the longest Record has to fit: the robot's, with every
+## Note it gains.
+func test_every_record_fits_its_page() -> void:
+	_earn_all()
+	for i in 5:
+		_gs.progress.mark(Progress.POWERED_GATES, "gate_%d" % i)
+	var tab := _tab()
+	tab.size = LogUI.WINDOW_SIZE - Vector2(48, 48)
+	_gs.progress.flag(Progress.STORM_HIT)
+	for r in Records.ALL:
+		for frame in 3:
+			await get_tree().process_frame
+		assert_float(tab._detail.get_combined_minimum_size().y).override_failure_message(tab.selected_key()) \
+			.is_less_equal(tab.size.y)
+		tab.handle_action(&"menu_down")

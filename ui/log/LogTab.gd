@@ -14,6 +14,15 @@ static func shell_keys() -> String:
 		Controls.label(&"menu_tab_next"), Controls.label(&"open_log"), Controls.label(&"menu_back")]
 
 
+## A thin mustard bar in place of the engine's grey one.
+static func style_scroll(scroll: ScrollContainer) -> void:
+	var bar := scroll.get_v_scroll_bar()
+	bar.custom_minimum_size.x = 4.0
+	for part in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		bar.add_theme_stylebox_override(part, TerminalWindow.box(Colors.PRIMARY_DIM, Color.TRANSPARENT, 0))
+	bar.add_theme_stylebox_override("scroll", TerminalWindow.box(Colors.PRIMARY_GHOST, Color.TRANSPARENT, 0))
+
+
 ## This tab's label in the top-left notch, e.g. "HOLD". A tab is a control, not a
 ## header, so it reads as a plain word — the window adds the `>` when it is selected.
 func tab_title() -> String:

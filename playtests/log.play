@@ -45,7 +45,7 @@ press tab
 frames 2
 assert pt.node("log_ui").active_tab_title() == "RECORDS" "TAB moves to Records"
 screenshot log_records
-assert str(pt.screen_text()["LogUI"]).contains("NOTHING LOGGED YET.") "Records says it is empty"
+assert str(pt.screen_text()["LogUI"]).contains("SRV-7 EREBVS") "Records opens with the home ship"
 assert not str(pt.screen_text()["LogUI"]).contains("? ? ?") "the Log never shows ? ? ?"
 press tab
 frames 2

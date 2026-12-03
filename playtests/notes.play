@@ -25,11 +25,12 @@ assert gs.titan_influence() == 0 "a new game has no Module online"
 press i
 wait_until pt.visible_ui().has("LogUI") 2
 press tab
+press tab
 frames 2
 wait 0.4
 assert pt.node("log_ui").active_tab_title() == "RECORDS" "TAB moves to Records"
-assert str(pt.screen_text()["LogUI"]).contains(Names.GUIDE) "the Guide holds a Record"
-assert str(pt.screen_text()["LogUI"]).contains("WALKED ME THROUGH THE") "and a Note with it"
+assert str(pt.screen_text()["LogUI"]).contains("???") "the robot holds a Record"
+assert str(pt.screen_text()["LogUI"]).contains("Talks in tones") "and a Note with it"
 # A locked Note leaves no placeholder and no count behind it
 assert not str(pt.screen_text()["LogUI"]).contains("IT CHEERED") "the 1-Module Note is absent"
 assert not str(pt.screen_text()["LogUI"]).contains("IT REMEMBE-") "the 3-Module Note is absent"
@@ -62,9 +63,10 @@ wait_until not pt.node("dev_panel").visible 2
 press i
 wait_until pt.visible_ui().has("LogUI") 2
 press tab
+press tab
 frames 2
 wait 0.4
-assert str(pt.screen_text()["LogUI"]).contains("WALKED ME THROUGH THE") "the first Note stays"
+assert str(pt.screen_text()["LogUI"]).contains("Talks in tones") "the first Note stays"
 assert str(pt.screen_text()["LogUI"]).contains("IT CHEERED") "the 1-Module Note appears"
 assert not str(pt.screen_text()["LogUI"]).contains("IT REMEMBE-") "the 3-Module Note is still absent"
 screenshot notes_1_module
@@ -81,6 +83,7 @@ press escape
 wait_until not pt.node("dev_panel").visible 2
 press i
 wait_until pt.visible_ui().has("LogUI") 2
+press tab
 press tab
 frames 2
 wait 0.4
@@ -101,6 +104,7 @@ wait_until not pt.node("dev_panel").visible 2
 press i
 wait_until pt.visible_ui().has("LogUI") 2
 press tab
+press tab
 frames 2
 wait 0.4
 assert str(pt.screen_text()["LogUI"]).contains("IT REMEMBE-") "the 3-Module Note appears"
@@ -120,9 +124,10 @@ wait_until not pt.node("dev_panel").visible 2
 press i
 wait_until pt.visible_ui().has("LogUI") 2
 press tab
+press tab
 frames 2
 wait 0.4
-assert str(pt.screen_text()["LogUI"]).contains("WALKED ME THROUGH THE") "nothing is taken back"
+assert str(pt.screen_text()["LogUI"]).contains("Talks in tones") "nothing is taken back"
 assert str(pt.screen_text()["LogUI"]).contains("IT CHEERED") "nothing is taken back"
 assert str(pt.screen_text()["LogUI"]).contains("IT REMEMBE-") "nothing is taken back"
 assert str(pt.screen_text()["LogUI"]).contains("ALL FIVE LIT") "the 5-Module Note appears"
@@ -137,6 +142,7 @@ reload
 assert gs.titan_influence() == 5 "the powered Gates came back"
 press i
 wait_until pt.visible_ui().has("LogUI") 2
+press tab
 press tab
 frames 2
 wait 0.4
