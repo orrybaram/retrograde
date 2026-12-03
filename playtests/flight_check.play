@@ -1,0 +1,52 @@
+# The prologue's diagnostic is Dalla's: once the ship is off its berth and the morning's talk
+# is done she talks the pilot through thrust, reverse, turning and strafing on the crew
+# channel, with no checklist on screen, and the dashboard powers up when they pass.
+# Run: PLAYTEST_PORT=7871 tools/play.sh playtests/flight_check.play   (frames in .playtest/fc_*.png)
+
+eval main.set("force_boot_log", true)
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval pt.remember("log", pt.node("boot_log"))
+eval pt.remember("ch", get_tree().root.get_node("RobotRadio"))
+wait_until pt.recall("ch").crew_channel.history.size() >= 3 30
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 5
+assert not pt.recall("log").is_running() "the check waits for the morning's talk"
+wait_until pt.recall("log").is_running() 40
+assert not pt.recall("log").visible "no checklist on screen"
+assert not pt.node("hud").dashboard.visible "the dashboard is dark"
+wait_until pt.recall("log").flight_check.is_heard() 15
+assert pt.node("crew_log").visible "her line shows"
+assert pt.recall("ch").crew_channel.current_line().callsign == "DALLA" "and it is Dalla's"
+screenshot fc_00_thrust
+hold thrust 0.3
+wait_until pt.recall("log").flight_check.step == 1 3
+wait_until pt.recall("log").flight_check.is_heard() 15
+screenshot fc_01_reverse
+hold reverse_thrust 0.3
+wait_until pt.recall("log").flight_check.step == 2 3
+wait_until pt.recall("log").flight_check.is_heard() 15
+hold turn_left 0.2
+wait 0.1
+assert pt.recall("log").flight_check.step == 2 "one way is not enough"
+hold turn_right 0.2
+wait_until pt.recall("log").flight_check.step == 3 3
+eval pt.node("crew_log").set("text_size", 26)
+wait_until pt.recall("log").flight_check.is_heard() 15
+wait 0.2
+screenshot fc_02_strafe_26pt
+eval pt.node("crew_log").set("text_size", 18)
+hold strafe_left 0.2
+wait 0.1
+hold strafe_right 0.2
+wait_until not pt.recall("log").is_owed() 3
+assert pt.recall("ch").crew_channel.current_line().text.contains("She flies") "she passes the ship"
+wait_until pt.node("hud").dashboard.visible 3
+wait 2
+screenshot fc_03_pass
+wait_until pt.crew("DALLA").escorting 40
+wait 2
+screenshot fc_04_escort
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

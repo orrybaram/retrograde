@@ -1274,7 +1274,7 @@ static func escort_pair(tree: SceneTree, point: Vector2, radius: float, exclude:
 # --- Escort -------------------------------------------------------------------------------
 
 ## Whether the ship's manual diagnostic (BootLog, group "boot_log") is still owed: the crew
-## keep off the channel and Dalla keeps her berth until it passes. Read through the group,
+## keep off the channel and Dalla, talking the pilot through it, keeps her berth until it passes. Read through the group,
 ## so nothing here names BootLog.
 static func diagnostic_owed(tree: SceneTree) -> bool:
 	var log := tree.get_first_node_in_group(&"boot_log")
