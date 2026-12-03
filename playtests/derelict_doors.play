@@ -59,7 +59,7 @@ wait 0.3
 screenshot doors_3_door2_open
 
 # --- Through both doors ------------------------------------------------------------------
-eval pt.ship_to(Vector2i(23, 6), 0.0)
+eval pt.ship_to(Vector2i(24, 8), 0.0)
 wait 0.2
 down thrust
 wait_until pt.interior_position().x > pt.interior().door(2).rect.end.x 8

@@ -355,8 +355,7 @@ func _bind_ship() -> void:
 	ship.drive.changed.connect(func() -> void: check_fuel(ship.drive.fuel, ship.drive.max_fuel))
 
 func check_fuel(fuel: float, max_fuel: float) -> void:
-	# A docked ship is filling up, not running dry: a relaunched clone comes up on a low
-	# tank at the dock, and that is no moment for the low-fuel briefing.
+	# A docked ship is filling up, not running dry: no moment for the low-fuel briefing.
 	if is_instance_valid(_ship) and _ship.state_machine and _ship.state_machine.current_state is LandedState:
 		return
 	if max_fuel <= 0.0 or Drive.level_for(fuel, max_fuel) == Drive.Level.OK:

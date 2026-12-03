@@ -40,7 +40,7 @@ screenshot day3_02_clear_line
 state
 
 # --- Deep in: the storm, garbled ---
-eval pt.ship_to(Vector2i(30, 6), 0.0)
+eval pt.ship_to(Vector2i(39, 15), 0.0)
 wait_until pt.node("odd_return").storm_said >= 6 90
 wait 2.5
 assert get_tree().root.get_node("RobotRadio").crew_signal < 0.4 "weak deep in"

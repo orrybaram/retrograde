@@ -208,7 +208,7 @@ func relaunch() -> Launch:
 	launch.boots = StationPower.is_powered(_gs)
 	launch.reset = func() -> void:
 		if _ship:
-			_ship.relaunch(_gs)
+			_ship.relaunch()
 		if _gs:
 			_gs.cell.refill()  # the new clone comes up on a full cell
 	launch.restore_world = func() -> void:

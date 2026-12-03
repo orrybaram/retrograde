@@ -31,7 +31,7 @@ expression = &"surprise"
 
 [sub_resource type="Resource" id="line_6"]
 script = ExtResource("2_line")
-text = "Topped your boost up. Half a tank... It's all we've got."
+text = "Your boost charges itself. Slow, but it's all we've got."
 expression = &"happy"
 
 [sub_resource type="Resource" id="line_7"]

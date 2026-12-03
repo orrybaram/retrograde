@@ -5,12 +5,12 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Pilot, your tank is running low! Hear that sputter? Not a good sound."
+text = "Pilot, your boost is running low! Hear that sputter? Not a good sound."
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "Dock at a port to refuel. If you run dry, press {key:action} to send a rescue beacon."
+text = "Ease off and it charges back up, slowly. Plain thrust never runs out."
 expression = &"neutral"
 
 [resource]

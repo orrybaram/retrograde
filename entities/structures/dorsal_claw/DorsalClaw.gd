@@ -70,14 +70,14 @@ signal delivered(component: String)
 @export var sink_depth := 150.0
 
 @export_group("Timing")
-@export var reach_time := 1.0
-@export var swing_time := 1.4
-@export var set_time := 0.8
-@export var open_time := 0.4
-@export var stow_time := 1.1
-@export var sink_time := 1.3
+@export var reach_time := 3.5
+@export var swing_time := 6.0
+@export var set_time := 3.5
+@export var open_time := 1.2
+@export var stow_time := 4.5
+@export var sink_time := 3.0
 ## How long the pad takes to come back up, empty, after taking a load below.
-@export var reset_time := 1.5
+@export var reset_time := 3.0
 
 const JAW_OPEN := 76.0
 const JAW_SHUT := 62.0

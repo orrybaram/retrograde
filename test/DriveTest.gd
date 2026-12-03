@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
 ## The Drive on its own, no scene tree (entities/Ship/Drive.gd): whether
-## the Burn is lit, the cough a low tank gives it, the free half, and clamping. The
+## the Burn is lit, the cough a low tank gives it, the recharge, and clamping. The
 ## Aux is never modelled here, so nothing the Drive does can take ordinary thrust away.
 
 const STEP := 1.0 / 60.0
@@ -58,15 +58,12 @@ func test_resting_puts_the_burn_out() -> void:
 	assert_bool(drive.is_lit()).is_false()
 
 
-func test_the_last_of_the_tank_burns_to_zero_and_says_so() -> void:
+func test_the_last_of_the_tank_burns_to_zero() -> void:
 	var drive := _drive(1.0)
 	drive.burn_rate = 15.0
-	var depleted := [0]
-	drive.depleted.connect(func() -> void: depleted[0] += 1)
 	drive.tick(STEP, true)
 	assert_bool(drive.try_burn(1.0)).is_true()
 	assert_float(drive.fuel).is_equal(0.0)
-	assert_int(depleted[0]).is_equal(1)
 	assert_bool(drive.is_lit()).is_false()
 
 
@@ -159,7 +156,7 @@ func test_resting_ends_a_cough_and_the_warning() -> void:
 	assert_int(drive.level()).is_equal(Drive.Level.CRITICAL)
 
 
-# --- Refuelling and clamping -------------------------------------------------
+# --- Recharging and clamping -------------------------------------------------
 
 func test_writes_clamp_to_the_tank_and_signal() -> void:
 	var drive := _drive(0.0)
@@ -172,33 +169,43 @@ func test_writes_clamp_to_the_tank_and_signal() -> void:
 	assert_int(changed[0]).is_equal(2)
 
 
-func test_refuel_stops_at_the_tank_and_reports_what_it_added() -> void:
-	var drive := _drive(Drive.CAPACITY - 10.0)
-	assert_float(drive.refuel(50.0)).is_equal(10.0)
-	assert_float(drive.fuel).is_equal(Drive.CAPACITY)
-	assert_float(drive.refuel(5.0)).is_equal(0.0)
-
-
-func test_refuel_stops_at_its_target_and_never_drains() -> void:
-	var drive := _drive(10.0)
-	assert_float(drive.refuel(100.0, 30.0)).is_equal(20.0)
-	assert_float(drive.fuel).is_equal(30.0)
-	assert_float(drive.refuel(100.0, 5.0)).is_equal(0.0)
-	assert_float(drive.fuel).is_equal(30.0)
-
-
-func test_the_free_floor_is_half_once_the_core_runs() -> void:
+func test_an_empty_tank_recharges_in_recharge_time_and_stops_full() -> void:
 	var drive := _drive(0.0)
+	drive.recharge(Drive.RECHARGE_TIME * 0.5)
+	assert_float(drive.fuel).is_equal_approx(Drive.CAPACITY * 0.5, 0.01)
+	drive.recharge(Drive.RECHARGE_TIME)
+	assert_float(drive.fuel).is_equal(Drive.CAPACITY)
+
+
+## Holding the boost on a dry tank must not stutter it alight a drop at a time.
+func test_nothing_recharges_while_the_boost_is_tried() -> void:
+	var drive := _drive(0.0)
+	drive.tick(STEP, true)
+	drive.recharge(10.0)
+	assert_float(drive.fuel).is_equal(0.0)
+	drive.tick(STEP, false)
+	drive.recharge(10.0)
+	assert_float(drive.fuel).is_greater(0.0)
+
+
+func test_a_spent_cell_stops_the_recharge_until_it_is_refilled() -> void:
+	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	add_child(ship)
+	ship.set_physics_process(false)
 	var gs := auto_free(GameState.new()) as GameState
-	assert_float(drive.free_floor(null)).is_equal(0.0)
-	assert_float(drive.free_floor(gs)).is_equal(0.0)
-	gs.progress.flag(Progress.CORE_STARTED)
-	assert_float(drive.free_floor(gs)).is_equal(Drive.CAPACITY * Drive.FREE_FRACTION)
-	drive.top_up_to_free_floor(gs)
-	assert_float(drive.fuel).is_equal(Drive.CAPACITY * Drive.FREE_FRACTION)
-	drive.fuel = Drive.CAPACITY * 0.8
-	drive.top_up_to_free_floor(gs)
-	assert_float(drive.fuel).is_equal(Drive.CAPACITY * 0.8)
+	ship.gs = gs
+	ship.drive.fuel = 0.0
+	gs.cell.empty()
+	ship._physics_process(1.0)
+	assert_float(ship.drive.fuel).is_equal(0.0)
+	gs.cell.refill(Cell.BAD_SLEEP)
+	ship._physics_process(1.0)
+	assert_float(ship.drive.fuel).is_greater(0.0)
+	ship.gs = null
+
+
+func test_recharging_is_slower_than_burning() -> void:
+	assert_float(Drive.CAPACITY / Drive.RECHARGE_TIME).is_less(10.5)  # Main.tscn burns 10.5 a second
 
 
 func test_the_infinite_tank_lights_but_never_moves() -> void:

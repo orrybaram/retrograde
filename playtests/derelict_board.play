@@ -31,7 +31,7 @@ hold thrust 1.2
 wait_until pt.in_interior() 6
 assert pt.in_interior() "flying into the breach boards"
 assert pt.state_name() == "BoardedState" "the ship is aboard"
-assert pt.interior().ship_velocity().x > 0.0 "still drifting in, a share of its speed carried"
+assert pt.interior().ship_velocity().y < 0.0 "still drifting in, a share of its speed carried"
 assert pt.big_derelict().is_boarded() "the boarding is marked"
 assert ship.visible and ship.camera.is_current() "the ship is inside, and the camera on it"
 assert pt.interior_position().distance_to(pt.interior().spawn_position()) < 80.0 "at the interior's start"
@@ -52,7 +52,7 @@ wait 0.5
 screenshot derelict_1_inside
 
 # --- The ship flies and pings ----------------------------------------------------------
-eval pt.ship_to(Vector2i(6, 6), 0.0)
+eval pt.ship_to(Vector2i(7, 8), 0.0)
 eval pt.remember("ship_start", pt.interior_position())
 down thrust
 wait_until pt.interior_position().x > pt.recall("ship_start").x + 140.0 6
@@ -75,7 +75,7 @@ assert ship.sonar.ring_count() == 0 "the ring dies out"
 eval pt.ship_to(Vector2i(8, 6), -90.0)
 hold thrust 0.25
 wait 1.0
-assert pt.interior_position().y > 5.0 * 40.0 "the wall stops the ship"
+assert pt.interior_position().y > 4.0 * 40.0 "the wall stops the ship"
 assert pt.in_interior() "and it is still inside"
 
 # Still frozen outside after all that
@@ -84,7 +84,7 @@ assert pt.planet("Rook").global_position == pt.recall("rook") "Rook hasn't moved
 assert gs.cell.left >= pt.recall("cell") - 1.0 "the cell hasn't drained (the ping's own cost aside)"
 
 # --- Out the breach ---------------------------------------------------------------------
-eval pt.ship_to(Vector2i(6, 6), 180.0)
+eval pt.ship_to(Vector2i(5, 11), 90.0)
 hold thrust 0.8
 wait_until not pt.in_interior() 4
 assert not pt.in_interior() "flying back into the breach leaves"

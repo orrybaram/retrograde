@@ -141,7 +141,7 @@ func pilot_grip() -> int:
 	return 2 if ship.pilot.get("want_reverse_thrust") else 1
 
 
-## The pilot's tank is empty.
+## The pilot's boost is spent.
 func pilot_dry() -> bool:
 	var drive: Variant = ship.pilot.get("drive") if ship.pilot and is_instance_valid(ship.pilot) else null
 	return drive != null and float(drive.get("fuel")) <= 0.0

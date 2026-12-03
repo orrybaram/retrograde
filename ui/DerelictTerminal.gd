@@ -28,7 +28,7 @@ signal terminal_closed
 
 ## The names in the logs. Placeholders, all here: the carrier, what it was, the hauler that
 ## took its containers, and where she was headed. UNIT-7's line reads them through `vars`.
-const SHIP_NAME := "TALLOW"
+const SHIP_NAME := Names.DERELICT
 const SHIP_CLASS := "BULK CARRIER"
 const HAULER_NAME := "CALLOW"
 const HAULER_PLANET := "VELD"

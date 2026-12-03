@@ -3,8 +3,8 @@ extends Control
 
 ## The Log: the player's own screen, kept by the ship, not by the Titan. A tabbed
 ## terminal window: the Map tab carries the star chart, then the ship's log (ShipLogTab),
-## which "I" opens on, then the Hold; the Records tab holds one entry per thing the player
-## has reached. Opens and closes
+## which "I" opens on, then the Hold; the Records tab holds what the pilot knows of people,
+## ships and worlds. Opens and closes
 ## with "I", or with "M" straight onto the chart (ESC also closes; see Main).
 ##
 ## No Automaton speaks from inside the Log — it is the player's own instrument, read
@@ -53,9 +53,9 @@ func _ready() -> void:
 	# Live updates while open
 	if gs:
 		gs.stores_changed.connect(_refresh)
-	# A survey landing while the Log is up fills that Body's Record where the player can
-	# see it, without closing and reopening.
-	EventBus.planet_scanned.connect(_refresh)
+	# Records and log lines that land while the Log is up show without reopening it.
+	EventBus.progress_marked.connect(_refresh)
+	EventBus.ship_log_written.connect(_refresh)
 	_connect_ship()
 	# The Log and its chart are instruments too: out in the Void they glitch with the HUD
 	add_child(VoidGlitch.new())

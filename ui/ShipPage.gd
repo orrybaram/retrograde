@@ -25,7 +25,7 @@ func _init() -> void:
 	schematic = ShipSchematic.new()
 	add_child(schematic)
 	add_child(_header("S T A T U S"))
-	_fuel_value = _stat_row("FUEL")
+	_fuel_value = _stat_row("BOOST")
 	var handling_row := _row("HANDLING")
 	_handling = Control.new()
 	_handling.custom_minimum_size = Vector2(0, 12)

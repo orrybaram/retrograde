@@ -59,6 +59,8 @@ static func run(ship: Ship, screen: Object = null, save := Callable()) -> void:
 	if gs:
 		gs.progress.advance_after_rest()
 	Calendar.end_day()
+	if is_instance_valid(ship):
+		ship.drive.fill()  # a night is long enough for a full recharge
 	_persist(ship, save)
 	if main and main.has_method("play_day_beat"):
 		await main.play_day_beat(Calendar.day)

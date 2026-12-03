@@ -183,7 +183,7 @@ func test_a_hard_wall_hit_costs_the_cell_and_a_scrape_does_not() -> void:
 	_host.board(_derelict)
 	_ship.gs = _gs
 	var full := _gs.cell.left
-	# Door 1's corridor is rows 5..7; the ceiling over column 8 is solid wall
+	# The hold's top row is 4; the ceiling over column 8 is solid wall
 	await _ram_ceiling(Vector2i(8, 6), 30.0)
 	assert_float(_gs.cell.left).override_failure_message("a scrape is free").is_equal(full)
 	await _ram_ceiling(Vector2i(8, 6), 160.0)
@@ -212,12 +212,24 @@ func test_momentum_carries_in_and_out_at_a_share_and_turned_with_the_breach() ->
 	assert_float(Vector2.from_angle(InteriorHost.turn_out(PI, _derelict)).dot(_derelict.breach_outward())).is_greater(0.9999)
 
 
+func test_momentum_turns_with_an_interior_entered_from_below() -> void:
+	var into := -_derelict.breach_outward()
+	var v := InteriorHost.carry_into(into * 200.0, _derelict, Vector2.UP)
+	assert_vector(v).is_equal_approx(Vector2(0.0, -200.0 * InteriorHost.CARRY), Vector2.ONE * 0.01)
+	var out := InteriorHost.carry_out(Vector2(0.0, 200.0), _derelict, Vector2.UP)
+	assert_vector(out).is_equal_approx(-into * 200.0 * InteriorHost.CARRY, Vector2.ONE * 0.01)
+	assert_float(InteriorHost.turn_into(into.angle(), _derelict, Vector2.UP)).is_equal_approx(-PI / 2.0, 0.0001)
+	assert_float(Vector2.from_angle(InteriorHost.turn_out(PI / 2.0, _derelict, Vector2.UP)).dot(-into)).is_greater(0.9999)
+
+
 func test_boarding_carries_the_ships_speed_in() -> void:
 	var into := -_derelict.breach_outward()
 	BoardedState.place_ship(_ship, Transform2D(into.angle(), _derelict.breach_position()), into * 150.0)
 	_host.board(_derelict)
-	assert_vector(_ship.linear_velocity).is_equal_approx(Vector2(150.0 * InteriorHost.CARRY, 0.0), Vector2.ONE * 0.01)
-	assert_float(_ship.rotation).is_equal_approx(0.0, 0.0001)
+	# Up through the cargo doors in the hold's floor
+	assert_vector(_host.interior.inward()).is_equal(Vector2.UP)
+	assert_vector(_ship.linear_velocity).is_equal_approx(Vector2(0.0, -150.0 * InteriorHost.CARRY), Vector2.ONE * 0.01)
+	assert_float(_ship.rotation).is_equal_approx(-PI / 2.0, 0.0001)
 
 
 func test_flying_in_fades_out_boards_in_the_dark_and_fades_back() -> void:
