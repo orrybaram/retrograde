@@ -302,10 +302,23 @@ func held_pose(f: Freight, w: Vector2, r: float) -> Transform2D:
 ## How a load is turned on the pad: on end, its free end up in the claw, so that it fits the
 ## container's mouth.
 const SLOT_TURN := -PI * 0.5
+## A load wider across than the mouth (the artifact) goes in upright instead, held from the
+## tower's side.
+const UPRIGHT_TURN := -PI
 
-## The pose a load rests in on the pad, its Lug end down.
+## How `f` is turned on the pad.
+func slot_turn(f: Freight) -> float:
+	return UPRIGHT_TURN if _goes_upright(f) else SLOT_TURN
+
+func _goes_upright(f: Freight) -> bool:
+	return f != null and is_instance_valid(f) and Freight.bounds(f.outline).size.y > bay_right - bay_left
+
+## The pose a load rests in on the pad: its Lug end down, or upright on its end.
 func _slot_pose() -> Transform2D:
-	return Transform2D(SLOT_TURN, Vector2(bay_x(), deck_y - lug_length(piece)))
+	var below := lug_length(piece)
+	if _goes_upright(piece):
+		below = -Freight.bounds(piece.outline).position.y  # turned about, its top is underneath
+	return Transform2D(slot_turn(piece), Vector2(bay_x(), deck_y - below))
 
 ## The wrist's point with a load on the pad.
 func slot_wrist() -> Vector2:

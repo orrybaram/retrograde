@@ -258,7 +258,7 @@ func test_the_arm_puts_the_artifact_in_its_own_container_for_no_pay() -> void:
 	EventBus.artifact_stored.connect(on_stored)
 	var block := _carry_block_at(0, Vector2.ZERO, true)
 	_release()
-	assert_float(claw.slot_wrist().x).is_equal_approx(claw.locker_x, 0.1)
+	assert_float(claw._slot_pose().origin.x).is_equal_approx(claw.locker_x, 0.1)
 	assert_float(claw.slot_wrist().distance_to(claw.shoulder)).is_less(claw.upper_length + claw.fore_length)
 	assert_bool(_intake.wants_open()).override_failure_message("the scrap hatch stays shut").is_false()
 	assert_object(claw.piece).override_failure_message("in the claw").is_same(block)
@@ -293,3 +293,22 @@ func test_a_load_while_the_arm_holds_a_block_leaves_nothing_stuck() -> void:
 	assert_bool(_intake.is_taking()).is_false()
 	assert_bool(_intake.is_arm_busy()).is_false()
 	assert_bool(_intake.wants_open()).is_false()
+
+
+func test_the_artifact_goes_in_upright_and_fits_the_mouth() -> void:
+	var claw := _intake.get("_claw") as DorsalClaw
+	var artifact := ScrapBlock.make_artifact()
+	_world.add_child(artifact)
+	claw.piece = artifact
+	claw._aim(artifact)
+	var pose := claw._slot_pose()
+	var corners := PackedVector2Array()
+	for p in artifact.outline:
+		corners.append(pose * p)
+	var box := Freight.bounds(corners)
+	assert_float(box.position.x).is_greater_equal(claw._left())
+	assert_float(box.end.x).is_less_equal(claw._right())
+	assert_float(box.end.y).override_failure_message("standing on the deck").is_equal_approx(claw.deck_y, 0.5)
+	assert_float(claw.sink_depth).is_greater(box.size.y)
+	assert_float(claw.slot_wrist().distance_to(claw.shoulder)).is_less(claw.upper_length + claw.fore_length)
+	claw.piece = null

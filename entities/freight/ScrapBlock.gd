@@ -38,7 +38,6 @@ const LUG := Vector2(-16, 0)
 ## A load at least this long (px) is big: SR-7's arm takes it, not the beam (ScrapIntake).
 const BIG_LENGTH := 80.0
 const ARTIFACT_LABEL := "ARTIFACT"
-const ARTIFACT_VALUE := 40
 ## Stores this block is worth, delivered.
 var value := 0
 var trophy := false
@@ -74,7 +73,7 @@ static func make(v: int, is_trophy: bool, shape_index := 0) -> ScrapBlock:
 
 ## The artifact (BuriedArtifact): a third of a Gate, towed by its back, heavier than plain scrap. Not yet in the tree.
 static func make_artifact() -> ScrapBlock:
-	var b := make(ARTIFACT_VALUE, false)
+	var b := make(0, false)
 	b.artifact = true
 	b.outline = ScrapArt.third_outline()
 	b.lug_position = ScrapArt.third_back()
