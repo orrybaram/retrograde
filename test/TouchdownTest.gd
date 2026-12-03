@@ -148,13 +148,10 @@ func test_an_empty_tank_still_releases_the_ship_it_just_cannot_climb() -> void:
 	var ship := _landed_ship(planet, ore)
 	var state := ship.state_machine.current_state as PlanetLandedState
 	ship.drive.fuel = 0.0
-	var depleted := [false]
-	ship.drive.depleted.connect(func(): depleted[0] = true)
 	state.lift_off()
 	# Nothing is taken and nothing is faked: with no fuel the engines simply never fire,
 	# so the ship comes straight back down (see landing.play for the stranding it leads to)
 	assert_float(ship.drive.fuel).is_equal(0.0)
-	assert_bool(depleted[0]).is_false()
 	await await_millis(100)
 	assert_str(ship.state_machine.get_current_state_name()).is_equal("FlyingState")
 	assert_float((ship.linear_velocity - planet.linear_velocity).length()).is_less(1.0)

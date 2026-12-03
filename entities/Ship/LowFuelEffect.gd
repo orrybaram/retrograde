@@ -4,7 +4,7 @@ class_name LowFuelEffect
 ## Makes the ship itself signal a low tank. Added by Ship at runtime; draws what its
 ## Drive decides and decides nothing itself.
 ## - Vapor: faint puffs leak from the hull and hang in space behind the ship, at the rate
-##   of the Drive's warning level (only in flight; docking refuels and clears it).
+##   of the Drive's warning level (only in flight; it clears as the tank recharges).
 ## - Backfire: when the Drive coughs (a Burn tried on a low or empty tank), the exhaust
 ##   spits sparks and smoke and the hull jolts. The Drive holds the boost off for the
 ##   cough; ordinary Aux thrust never coughs.

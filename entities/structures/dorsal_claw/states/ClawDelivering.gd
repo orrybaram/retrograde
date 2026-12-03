@@ -15,6 +15,8 @@ var _lead := 0.0
 
 ## The wrist is on the load within this, px.
 const ON_IT := 12.0
+## Further off than this it takes the whole reach_time to come for it; nearer, less.
+const FULL_REACH := 200.0
 
 func enter() -> void:
 	super.enter()
@@ -23,7 +25,8 @@ func enter() -> void:
 	_from = claw.grip_wrist(claw.piece, xf)
 	_wrist_from = claw.wrist
 	_angle_from = claw.claw_angle
-	_lead = claw.reach_time if _wrist_from.distance_to(_from) > ON_IT else 0.0
+	var gap := _wrist_from.distance_to(_from)
+	_lead = claw.reach_time * clampf(gap / FULL_REACH, 0.2, 1.0) if gap > ON_IT else 0.0
 	if _lead <= 0.0:
 		claw.jaw = 1.0
 		claw.wrist = _from

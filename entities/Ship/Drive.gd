@@ -7,7 +7,7 @@ class_name Drive
 ## take it away, so nothing here models it - there is no Aux fuel, meter or cough.
 ##
 ## The **Burn** is the boost, and it is all this class is about: the tank that feeds it,
-## the free half SRV-7 tops it up to, and the cough a low tank gives it. It answers the
+## how the tank slowly fills itself back up, and the cough a low tank gives it. It answers the
 ## one question flight, the boost gauge and the radio all ask - is the Burn lit? - so
 ## they cannot disagree.
 ##
@@ -15,10 +15,8 @@ class_name Drive
 ## `changed`, except `restore`, which a save loads through quietly. The flight states drive it once per physics step: `tick` while flying,
 ## `rest` otherwise, then `try_burn` from the thrust that spends it.
 
-## The tank moved (a burn, a refuel, a save loading, the dev panel).
+## The tank moved (a burn, the recharge, a save loading, the dev panel).
 signal changed
-## A burn just ran the tank dry.
-signal depleted
 ## A cough just cut the Burn. The engine backfires; LowFuelEffect draws it.
 signal coughed
 
@@ -28,9 +26,8 @@ const LOW_RATIO := 0.25
 const CRITICAL_RATIO := 0.10
 ## The ship's tank. Its limits are fixed: nothing is bought.
 const CAPACITY := 150.0
-## What SRV-7 puts in the tank for nothing: once its core is running,
-## every dock and every relaunch tops the tank up to half, never higher.
-const FREE_FRACTION := 0.5
+## Seconds for an empty tank to fill itself back up, wherever the ship is. Nothing is bought.
+const RECHARGE_TIME := 90.0
 ## Seconds between coughs while a Burn is being tried on a low tank. Rare when LOW,
 ## frequent when CRITICAL (and a dry tank is CRITICAL).
 const COUGH_GAP := {Level.LOW: Vector2(1.2, 2.8), Level.CRITICAL: Vector2(0.25, 0.8)}
@@ -127,8 +124,6 @@ func try_burn(dt: float) -> bool:
 	if infinite:
 		return true
 	fuel -= burn_rate * dt
-	if fuel <= 0.0:
-		depleted.emit()
 	return true
 
 ## Loading a save: the tank is put back as it was, clamped, without emitting `changed`.
@@ -137,23 +132,12 @@ func try_burn(dt: float) -> bool:
 func restore(amount: float) -> void:
 	_fuel = clampf(amount, 0.0, max_fuel)
 
-## Add up to `points`, never past `up_to` or the tank, and never draining it. Returns the
-## points actually added.
-func refuel(points: float, up_to := INF) -> float:
-	var target := minf(fuel + maxf(points, 0.0), minf(up_to, max_fuel))
-	if target <= fuel:
-		return 0.0
-	var added := target - fuel
-	fuel = target
-	return added
+## `dt` seconds of the tank slowly filling itself back up. It waits while the boost is held
+## with thrust on, so a dry tank held down stays dry instead of stuttering alight.
+func recharge(dt: float) -> void:
+	if not _attempting and fuel < max_fuel:
+		fuel += max_fuel / RECHARGE_TIME * dt
 
-## The level SRV-7 tops the tank up to, or 0 while its core is cold.
-func free_floor(gs: GameState) -> float:
-	if gs == null or not gs.progress.flagged(Progress.CORE_STARTED):
-		return 0.0
-	return max_fuel * FREE_FRACTION
-
-## Relaunch: SRV-7 tops the tank up to its free half at once. Never drains it.
-func top_up_to_free_floor(gs: GameState) -> void:
-	refuel(INF, free_floor(gs))
-	changed.emit()
+## A full tank at once: a new clone, a night's rest.
+func fill() -> void:
+	fuel = max_fuel

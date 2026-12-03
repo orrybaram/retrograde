@@ -141,9 +141,7 @@ static func verdict(stage: int, blocks: int, is_top: bool, trophy := false) -> S
 static func forecast(days: int) -> Array:
 	if days <= 0:
 		return []
-	if CrewLines.FORECAST.has(days):
-		return [CrewLines.FORECAST[days]]
-	return [[CrewLines.FORECAST_FAR[0], CrewLines.FORECAST_FAR[1].format({"days": days})]]
+	return [CrewLines.FORECAST_NEAR if days == 1 else CrewLines.FORECAST]
 
 
 ## Roll call's lines on `stage` for what `progress` holds, with the shower `shower_days` off,

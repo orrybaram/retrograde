@@ -2,7 +2,7 @@ extends Node2D
 
 ## Root scene controller. Owns the MainGameState enum (MENU / PLAYING / GAME_OVER)
 ## and orchestrates transitions between StartMenu, active gameplay, PauseMenu,
-## and the relaunch after a game over. Connects ship signals (drive.depleted)
+## and the relaunch after a game over. Connects signals
 ## and EventBus events.
 
 enum MainGameState {
@@ -101,10 +101,6 @@ func _ready() -> void:
 	if pause_menu:
 		pause_menu.quit_to_menu.connect(_on_quit_to_menu)
 	
-	# Connect ship signals
-	if ship:
-		ship.drive.depleted.connect(_on_fuel_depleted)
-
 	# The Void ran its clock out
 	VoidZone.consumed.connect(_on_void_consumed)
 	
@@ -213,11 +209,6 @@ func is_waking() -> bool:
 ## Flying, with no game-over call up: the only time the dev panel will open.
 func is_playing() -> bool:
 	return current_game_state == MainGameState.PLAYING
-
-## Running the tank dry no longer takes the ship away. Fuel is only ever spent on the
-## boost, so an empty tank costs the boost and nothing else - ordinary thrust still flies.
-func _on_fuel_depleted() -> void:
-	pass
 
 ## Thirty seconds past the last orbit and the dark has the ship. Nothing explodes
 ## and nothing is left behind, so there's no wreck to salvage — just a beat of

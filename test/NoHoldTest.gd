@@ -20,10 +20,10 @@ func _ship() -> Ship:
 	return ship
 
 
-func test_a_new_ship_has_an_empty_tank() -> void:
+func test_a_new_ship_has_a_full_boost() -> void:
 	var ship := _ship()
 	ship.reset_to_initial_state()
-	assert_float(ship.drive.fuel).is_equal(0.0)
+	assert_float(ship.drive.fuel).is_equal(ship.drive.max_fuel)
 
 
 ## Puts `ship` in range of `node`, revealed, and runs one in-range tick. Returns whether it

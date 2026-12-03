@@ -180,7 +180,7 @@ var _lesson_tail := 0.0
 ## starts once the channel is quiet, or after this long (s). 0: nothing to wait for.
 var _sights_left := 0.0
 var _saying_sights := false
-## Seconds the pilot has pulled at the artifact, and whether they know their tank is dry.
+## Seconds the pilot has pulled at the artifact, and whether they have been told their boost is spent.
 var _strained := 0.0
 var _told_dry := false
 var _let_go := false
@@ -657,8 +657,6 @@ func _teach_artifact(delta: float) -> void:
 			if lesson.pilot_dry() and not _told_dry:
 				_told_dry = true
 				RobotRadio.crew(route.callsign, CrewLines.LESSON["DRY"])
-			elif not lesson.pilot_dry():
-				_told_dry = false
 
 
 ## Her hits, one at a time, until the piece folds into a block.
@@ -1486,8 +1484,9 @@ func _draw() -> void:
 	draw_colored_polygon(_scaled(HULL), Colors.CREAM_SOFT.lerp(_color, 0.35))
 	draw_colored_polygon(_scaled(FLANK), _color.darkened(0.55))
 	draw_colored_polygon(_scaled(STRIPE), _color)
-	# Running light on the stripe: steady in flight, a slow blink docked
-	var lit := phase != Phase.DOCKED or fmod(_clock, 2.0) < 1.0
+	# Running light on the stripe: steady in flight, a slow blink docked, each ship at its own pace
+	var blink := 1.8 + 0.9 * fposmod(route.callsign.hash() * 0.618034, 1.0)
+	var lit := phase != Phase.DOCKED or fmod(_clock, blink) < blink * 0.5
 	if lit:
 		draw_circle(Vector2(-6.0, 3.6) * HULL_SCALE, 1.2, Colors.CREAM)
 

@@ -219,7 +219,7 @@ func test_the_save_holds_the_relaunched_clone_and_the_ledger() -> void:
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
 	assert_bool(cfg.has_section_key("stats", "hull_strength")).is_false()
-	assert_float(cfg.get_value("stats", "fuel")).is_equal(_ship.drive.free_floor(_gs))
+	assert_float(cfg.get_value("stats", "fuel")).is_equal(_ship.drive.max_fuel)
 	assert_int(cfg.get_value("stats", "death_count")).is_equal(3)
 	assert_int(cfg.get_value("stats", "stores")).is_equal(12)
 	assert_float(cfg.get_value("stats", "spawn_position_x")).is_equal_approx(berth.global_position.x, 0.5)
@@ -266,7 +266,7 @@ func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_st
 	assert_bool(_gs.cell.is_depleted()).is_false()
 	assert_bool(_gs.cell.on_reserve()).is_false()
 	assert_int(_gs.stores).is_equal(100 - Economy.TOW_COST)
-	assert_float(_ship.drive.fuel).is_equal(37.0)  # the same clone: its tank, not a new one
+	assert_float(_ship.drive.fuel).is_between(37.0, 45.0)  # the same clone: its tank (recharging), not a new one
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
 	assert_float(_ship.global_position.distance_to(berth.global_position)).is_less(1.0)
 	_assert_reset()
@@ -415,7 +415,7 @@ func test_a_post_storm_new_game_saves_a_fresh_game_adrift_beside_the_station() -
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
 	assert_int(cfg.get_value("stats", "stores")).is_equal(0)
 	assert_int(cfg.get_value("stats", "death_count")).is_equal(0)
-	assert_float(cfg.get_value("stats", "fuel")).is_equal(0.0)
+	assert_float(cfg.get_value("stats", "fuel")).is_equal(_ship.drive.max_fuel)
 	assert_str(cfg.get_value("stats", "docked_at")).is_equal("")
 	var adrift := station.to_global(ShipSpawner.ADRIFT_OFFSET)
 	assert_float(cfg.get_value("stats", "spawn_position_x")).is_equal_approx(adrift.x, 5.0)
@@ -564,7 +564,7 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	assert_int(_gs.death_count).is_equal(4)
 	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_true()
 	assert_bool(_gs.progress.holds(Progress.IDENTIFIED_GATES, "Veld")).is_true()
-	assert_float(_ship.drive.fuel).is_equal(_ship.drive.max_fuel * 0.5)
+	assert_float(_ship.drive.fuel).is_between(_ship.drive.max_fuel * 0.5, _ship.drive.max_fuel * 0.55)  # recharging
 	# Home: nothing clamped, so it comes back docked
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
 	assert_float(_ship.global_position.distance_to(berth.global_position)).is_less(1.0)
@@ -573,7 +573,7 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
 	assert_int(cfg.get_value("stats", "stores")).is_equal(17)
 	assert_int(cfg.get_value("stats", "death_count")).is_equal(4)
-	assert_float(cfg.get_value("stats", "fuel")).is_equal(_ship.drive.max_fuel * 0.5)
+	assert_float(cfg.get_value("stats", "fuel")).is_between(_ship.drive.max_fuel * 0.5, _ship.drive.max_fuel * 0.55)
 	assert_array(Array(cfg.get_value("gates", "identified"))).contains_exactly(["Veld"])
 
 func test_a_resume_brings_the_day_back() -> void:
@@ -761,23 +761,23 @@ func test_a_resume_boots_only_on_a_powered_station_and_only_the_prologue_new_gam
 
 func test_relaunch_resets_every_flight_field_including_the_spin() -> void:
 	_destroy()
-	_ship.relaunch(_gs)
+	_ship.relaunch()
 	_assert_reset()
 	assert_float(_ship.rotation).is_equal(0.0)
 	assert_float(_ship.drift_spin).is_equal(0.0)
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("FlyingState")
 
-func test_relaunch_tops_the_tank_up_to_the_free_half_once_the_core_runs() -> void:
+func test_relaunch_comes_up_on_a_full_tank() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_ship.drive.fuel = 0.0
 	_destroy()
-	_ship.relaunch(_gs)
-	assert_float(_ship.drive.fuel).is_equal(_ship.drive.free_floor(_gs))
+	_ship.relaunch()
+	assert_float(_ship.drive.fuel).is_equal(_ship.drive.max_fuel)
 
 func test_relaunch_lets_go_of_a_load_where_the_ship_was() -> void:
 	var f := Freight.spawn(_world, Vector2(500, 0))
 	_ship.carry(f, true)
-	_ship.relaunch(_gs)
+	_ship.relaunch()
 	assert_bool(_ship.is_carrying()).is_false()
 	assert_bool(is_instance_valid(f)).is_true()
 
@@ -798,7 +798,7 @@ func test_a_ship_taken_by_the_void_and_relaunched_adrift_carries_no_spin_from_be
 	_rough_up()
 	_ship.surrender_to_void()
 	assert_bool(_ship.is_gone()).is_true()
-	_ship.relaunch(_gs)
+	_ship.relaunch()
 	assert_float(_ship.drift_spin).is_equal(0.0)
 	await _spawner.spawn_adrift(station, false)
 	_assert_whole()
