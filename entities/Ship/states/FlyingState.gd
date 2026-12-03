@@ -34,6 +34,9 @@ var _action_armed := false
 var _stick_held_over := false
 ## The piece marked in reach of the clamp (_update_reach), if any.
 var _reach: Freight = null
+## The first flight up to a big derelict (DerelictApproach), while it plays: it has the
+## controls, the camera and the ship's speed.
+var _approach: DerelictApproach = null
 
 func enter() -> void:
 	super.enter()
@@ -56,6 +59,9 @@ func physics_process(delta: float) -> void:
 		return
 	_ground_grace = maxf(_ground_grace - delta, 0.0)
 
+	if _approach_playing():
+		_fly_approach(delta)
+		return
 	if _stick_held_over and not _any_flight_key():
 		_stick_held_over = false
 	# Don't process ship input if any blocking UI is open
@@ -71,6 +77,9 @@ func physics_process(delta: float) -> void:
 		return
 	
 	# Sample input here (physics rate, thread-safe for our purposes)
+	if _begin_approach():
+		_fly_approach(delta)
+		return
 	read_stick(ship)
 	ship.tick_drive(delta)
 	
@@ -166,6 +175,13 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 					continue
 				break
 	
+	# The approach brakes the ship; it never pushes it
+	if _approach_playing():
+		_approach.brake(state.step)
+		state.linear_velocity = state.linear_velocity.limit_length(_approach.speed_limit())
+		state.angular_velocity = 0.0
+		return
+
 	# Handle movement controls
 	var turn := 0.0
 	if ship.want_turn_left:
@@ -493,7 +509,7 @@ func magnet_progress() -> float:
 ## buried one, or the press that coupled on or let go - belongs to that, not the Sweep:
 ## the same as a clamp, where CarryingState takes the key.
 func allows_sonar() -> bool:
-	return _coupled == null and _magnet_target == null and not _tugged
+	return _coupled == null and _magnet_target == null and not _tugged and not _approach_playing()
 
 ## Take hold of a buried piece's Lug: a clunk, and the ship is held off it from here.
 func _couple(f: Freight) -> void:
@@ -621,12 +637,60 @@ func _show_reach(f: Freight) -> void:
 		f.reach_lit = true
 
 func exit() -> void:
+	_end_approach()
 	_show_reach(null)
 	if _magnet_target:
 		_drop_magnet()
 	if _coupled:
 		_decouple()
 	super.exit()
+
+# --- The first sight of a derelict ----------------------------------------------
+
+## Whether flying up to a big derelict shows it here: in open flight, not aboard one.
+func _can_approach() -> bool:
+	return _coupled == null and _magnet_target == null
+
+func _approach_playing() -> bool:
+	return is_instance_valid(_approach) and _approach.is_playing()
+
+## Start the approach if a derelict is due one. Returns whether it did.
+func _begin_approach() -> bool:
+	if not _can_approach() or ship.camera == null:
+		return false
+	var d := DerelictApproach.due(ship.get_tree(), ship.global_position, ship.linear_velocity)
+	if d == null:
+		return false
+	ship.drift_spin = 0.0
+	ship.hold_ping_until_released()
+	_show_reach(null)
+	_approach = DerelictApproach.new()
+	_approach.name = "DerelictApproach"
+	ship.add_child(_approach)
+	_approach.finished.connect(_approach.queue_free)
+	_approach.start(ship.camera, d, ship.linear_velocity.length(), ship.camera_base_offset)
+	return true
+
+## One step of it: no stick, and the engine facing the way the ship is going fires its
+## brakes. The press that skips it belongs to it, and does nothing else.
+func _fly_approach(delta: float) -> void:
+	_action_armed = false
+	ship.hold_ping_until_released()
+	ship.want_turn_left = false
+	ship.want_turn_right = false
+	ship.want_strafe_left = false
+	ship.want_strafe_right = false
+	ship.want_boost = false
+	var ahead := ship.global_transform.x.dot(ship.linear_velocity) >= 0.0
+	ship.want_reverse_thrust = _approach.is_braking() and ahead
+	ship.want_thrust = _approach.is_braking() and not ahead
+	ship.tick_drive(delta)
+	_update_particles()
+
+func _end_approach() -> void:
+	if is_instance_valid(_approach):
+		_approach.stop()
+	_approach = null
 
 func _check_dockable_proximity() -> void:
 	if not is_ship_valid():

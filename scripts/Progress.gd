@@ -47,6 +47,9 @@ const FOUND_SECTIONS := "found_sections"
 ## Big derelicts the ship has boarded through their breach, keyed by BigDerelict.key. A
 ## boarded derelict stops pinging on the minimap.
 const BOARDED_DERELICTS := "boarded_derelicts"
+## Big derelicts the ship has been shown on its first flight up to them (DerelictApproach),
+## keyed by BigDerelict.key.
+const SEEN_DERELICTS := "seen_derelicts"
 ## Doors inside a derelict that have been opened, keyed by the door's id. An open door
 ## stays open.
 const OPENED_DOORS := "opened_doors"
@@ -103,6 +106,7 @@ const KINDS: Array[String] = [
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
 	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND, MET_CREW,
+	SEEN_DERELICTS,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a

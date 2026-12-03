@@ -46,6 +46,10 @@ func exit() -> void:
 func _update_action() -> void:
 	pass
 
+## It is inside one already.
+func _can_approach() -> bool:
+	return false
+
 ## Where a save made aboard puts the ship: outside the breach, or where it is with no
 ## derelict.
 func park() -> Transform2D:
