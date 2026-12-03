@@ -330,3 +330,20 @@ func test_sightings_look_away_during_a_reveal() -> void:
 	reveal._body = null
 	sightings._process(0.0)
 	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()
+
+
+## Dalla's welcome holds the view (linger) until it is said, and never past its limit.
+func test_the_view_lingers_while_it_is_wanted() -> void:
+	var held := PackedFloat64Array()
+	for limit in [0.0, 5.0]:
+		var reveal := _reveal()
+		reveal.linger(func() -> bool: return true, limit)
+		var t := DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME - 0.05
+		var steps := 0
+		reveal._t = t
+		while reveal._t <= DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME and steps < 1000:
+			reveal._advance_clock(0.1)
+			steps += 1
+		held.append(steps * 0.1)
+	assert_float(held[0]).is_less(0.3)
+	assert_float(held[1]).is_between(4.5, 5.5)

@@ -255,7 +255,7 @@ func _fade_to(alpha: float) -> void:
 		_fade.kill()
 	if alpha > 0.0:
 		visible = not _is_held()
-	_fade = create_tween()
+	_fade = create_tween().set_ignore_time_scale()
 	_fade.tween_property(self, "modulate:a", alpha, FADE_TIME)
 	if alpha <= 0.0:
 		_fade.tween_callback(func() -> void:
@@ -263,6 +263,8 @@ func _fade_to(alpha: float) -> void:
 				visible = false)
 
 func _process(delta: float) -> void:
+	if Sightings.revealing(get_tree()) and Engine.time_scale > 0.0:
+		delta /= Engine.time_scale  # talk over a reveal keeps real time
 	_fit_height()
 	if not RobotRadio.crew_channel.is_active():
 		if is_choosing():

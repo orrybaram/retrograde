@@ -83,9 +83,9 @@ const SIGNAL_FOUND := "signal_found"
 ## pilot checked in and nobody answered. Once a save. A single-key kind.
 const EMPTY_ROLL_CALL := "empty_roll_call"
 
-## A trophy block went in at SRV-7's cargo bay on the prologue's DAY_2: that stage's job done
-## (outcome_met). A single-key kind.
-const TROPHY_DELIVERED := "trophy_delivered"
+## A block of good scrap (not debris) went in at SRV-7's cargo bay on the prologue's DAY_2:
+## half that stage's job (outcome_met). A single-key kind, under the name older saves have.
+const SCRAP_DELIVERED := "trophy_delivered"
 
 ## The buried artifact went in at the cargo bay (BuriedArtifact), the other half of DAY_2's
 ## job. A single-key kind.
@@ -98,7 +98,7 @@ const KINDS: Array[String] = [
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
-	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, TROPHY_DELIVERED, ARTIFACT_DELIVERED,
+	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND,
 ]
 
@@ -176,7 +176,7 @@ func set_stage(to: Stage) -> void:
 
 
 ## Whether the pilot has done what the stage they are on asks, so the story can move on:
-## DAY_1 a block delivered, DAY_2 a trophy and the buried artifact
+## DAY_1 a block delivered, DAY_2 good scrap and the buried artifact
 ## delivered. DAY_3's job is the storm, which moves
 ## the story on itself. Days going by never do: the pilot can rest, die or be towed on any.
 func outcome_met() -> bool:
@@ -184,7 +184,7 @@ func outcome_met() -> bool:
 		Stage.DAY_1:
 			return blocks_delivered(Stage.DAY_1) > 0
 		Stage.DAY_2:
-			return flagged(TROPHY_DELIVERED) and flagged(ARTIFACT_DELIVERED)
+			return flagged(SCRAP_DELIVERED) and flagged(ARTIFACT_DELIVERED)
 	return false
 
 
@@ -197,13 +197,13 @@ func advance_after_rest() -> bool:
 	return true
 
 
-## A block is going in at SRV-7's cargo bay (ScrapIntake.seat): a trophy, then the
+## A block is going in at SRV-7's cargo bay (ScrapIntake.seat): good scrap, then the
 ## artifact, on DAY_2 is that stage's job done.
-func record_block(trophy: bool, artifact := false) -> void:
+func record_block(scrap: bool, artifact := false) -> void:
 	if artifact:
 		flag(ARTIFACT_DELIVERED)
-	if trophy and _stage == Stage.DAY_2:
-		flag(TROPHY_DELIVERED)
+	if scrap and _stage == Stage.DAY_2:
+		flag(SCRAP_DELIVERED)
 
 
 ## A ScrapBlock worth `value` was let go of into SRV-7's cargo bay (ScrapIntake.seat): in the

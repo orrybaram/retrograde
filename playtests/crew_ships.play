@@ -53,7 +53,7 @@ wait_until pt.recall("hers").hits_left == 2 25
 screenshot crew_03_dalla_hitting
 wait_until pt.crew("DALLA").lesson.step == 1 15
 assert pt.crew("DALLA").towed_block() != null "it folds into a block"
-assert pt.crew("DALLA").neighbour_scrap().revealed "the pilot's piece is lit"
+assert pt.crew("DALLA").neighbour_scrap().revealed "the pilot's piece is marked"
 assert pt.crew("DALLA").neighbour_scrap().global_position.distance_to(pt.crew("DALLA").global_position) < 500 "and right beside hers"
 assert not pt.crew("DALLA").neighbour_scrap().is_trophy "and plain"
 wait 8
@@ -84,6 +84,8 @@ wait 9
 assert gs.progress.blocks_delivered(0) == 1 "the pilot's block is in"
 assert not pt.crew("DALLA").lesson.is_running() "and the lesson is over"
 assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla") "learned for good"
+wait 4
+assert pt.crew("DALLA").on_own() and pt.crew("DALLA").phase == 2 "Dalla heads back out instead of docking"
 assert gs.progress.stage() == 0 and gs.progress.outcome_met() "the job is done; the story waits for a rest"
 
 # --- The rest of the crew on their own loops: pull the camera back over SRV-7 ---

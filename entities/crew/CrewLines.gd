@@ -26,19 +26,19 @@ const PILOT := "NEW HAND"
 const CHECK_IN_ORDER: Array[String] = ["DALLA", "BEX", "OLLO"]
 
 ## What Dalla says at each step of her lessons (CrewLesson.Step), and when the pilot loses
-## their block (LOST) or is through (CUT_DONE, TROPHY_DONE).
+## their block (LOST) or is through (CUT_DONE, SCRAP_DONE).
 const LESSON := {
-	"BREAK": "Two good pieces here. Watch me first. Hit it, hit it again, till it folds.",
+	"BREAK": "Dead plate. Two slabs of it, easy to start on. Watch me first. Hit it, hit it again, till it folds.",
 	"BREAK_WAIT": "Your turn. Get close, hold {key:action}, let go in the band. Three hits, it folds.",
 	"CLAMP": "There's your block. Now watch. Nose to the lug, and clamp.",
 	"CLAMP_WAIT": "Now you. Nose to the lug, hold {key:action} till she bites.",
 	"TOW": "That's a tow. Follow me home, sprout. Easy on the turns.",
 	"DROP": "Cargo bay. Bring it in over the hatch and let go. The beam does the rest.",
 	"DROP_WAIT": "Mine's in. Now yours. Over the hatch, hold {key:action} to let go.",
-	"PING_WAIT": "There's a trophy round here, hiding dark. Come in close and tap {key:action} to ping.",
-	"TROPHY_WAIT": "See it pulse? That's a trophy. Five hits, big block. All yours, greenhorn.",
+	"PING_WAIT": "There's good scrap round here, hiding dark with the debris. Come in close and tap {key:action} to ping.",
+	"SCRAP_WAIT": "See it light up? That's good scrap. Same three hits, pays a lot better. All yours, greenhorn.",
 	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
-	"CUT_DONE": "And that's the whole job, greenhorn. Break it, clamp it, bring it home.",
+	"CUT_DONE": "And that's the whole job, greenhorn. Break it, clamp it, bring it home. I'm going back out for more. Keep going, long as your battery holds.",
 	"FIND": "See that thing sticking out of the ground? That's no scrap. That's old. Older than any of us.",
 	"GRAB_WAIT": "Go slow, Rook bites back. Nose to the lug, hold {key:action} till she bites.",
 	"STRAIN_WAIT": "You're on. Now back out of there. Hold {key:reverse_thrust}.",
@@ -47,8 +47,8 @@ const LESSON := {
 	"ARTIFACT_DROP": "Too big for the beam. Up by the arm, hold {key:action} to let go. Bex has it.",
 	"DRY": "Tank's dry, sprout. Boost drinks fuel. Dock at the station, they'll fill you up. I'll wait here.",
 	"ARTIFACT_DONE": "Boost burns fuel, so save it for when you need it.",
-	"TROPHY_HOME": "Good haul, greenhorn. Got one more thing to show you, round the back of Rook.",
-	"TROPHY_DONE": "That's how you spot them. Now bring it home like I showed you.",
+	"SCRAP_HOME": "Good haul, greenhorn. Got one more thing to show you, round the back of Rook.",
+	"SCRAP_DONE": "That's how you spot them. Now bring it home like I showed you.",
 }
 
 ## When each prologue day starts (CrewChatter), once the pilot is up.
@@ -63,7 +63,7 @@ const MORNING := {
 		["FOREMAN", "Morning. Tally's back to zero."],
 		["OLLO", "Loser cooks tonight."],
 		["DALLA", "Ollo cooks every night."],
-		["FOREMAN", "Rookie, out with Dalla again. She'll show you how to find a trophy."],
+		["FOREMAN", "Rookie, out with Dalla again. She'll show you how to find the good scrap."],
 		["BEX", "Bring a piece in and you might even beat her, fresh paint."],
 	],
 	Progress.Stage.DAY_3: [
@@ -77,7 +77,7 @@ const MORNING := {
 ## before its job was done): what is still to do.
 const MORNING_AGAIN := {
 	Progress.Stage.DAY_1: [["FOREMAN", "Fresh start, rookie. Still owe the bay your first block. Dalla'll take you out."]],
-	Progress.Stage.DAY_2: [["FOREMAN", "Still no trophy from you, rookie. Stick with Dalla till you land one."]],
+	Progress.Stage.DAY_2: [["FOREMAN", "Still no good scrap from you, rookie. Stick with Dalla till you land some."]],
 	Progress.Stage.DAY_3: [["FOREMAN", "Morning, kid. Head out to Rook and get cutting."]],
 }
 
@@ -90,8 +90,8 @@ const SIGNAL := [
 ## DAY_3's again, once the signal has come up.
 const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Go have a look."]]
 
-## DAY_2's again, once the trophy is in but not the artifact.
-const MORNING_ARTIFACT := [["FOREMAN", "Trophy's in, rookie. Dalla's still got that thing in the ground to show you."]]
+## DAY_2's again, once the good scrap is in but not the artifact.
+const MORNING_ARTIFACT := [["FOREMAN", "Good scrap's in, rookie. Dalla's still got that thing in the ground to show you."]]
 
 ## The artifact has gone into its own container.
 const ARTIFACT_STORED := [
@@ -282,10 +282,10 @@ const VERDICT := {
 		["DALLA", "Again."],
 	],
 	"day2_artifact": [
-		["FOREMAN", "Trophy's in. Still that thing in the ground on Rook, though. Dalla keeps the board tonight."],
+		["FOREMAN", "Good scrap's in. Still that thing in the ground on Rook, though. Dalla keeps the board tonight."],
 	],
 	"day2_short": [
-		["FOREMAN", "Blocks, but no trophy. Dalla takes it. Get one tomorrow, rookie."],
+		["FOREMAN", "Blocks, but no good scrap. Dalla takes it. Get some tomorrow, rookie."],
 	],
 }
 

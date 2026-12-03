@@ -268,7 +268,7 @@ func test_a_rest_moves_the_story_on_only_once_the_job_is_done() -> void:
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_1)
 	assert_bool(_gs.progress.advance_after_rest()).is_true()
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_2)
-	_gs.progress.record_delivery(9)  # a block, but no trophy
+	_gs.progress.record_delivery(9)  # a block, but no good scrap
 	_gs.progress.record_block(false)
 	assert_bool(_gs.progress.advance_after_rest()).is_false()
 	_gs.progress.record_block(true)
@@ -295,7 +295,7 @@ func test_a_rest_with_the_job_undone_stays_put_and_reads_no_forecast() -> void:
 	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_2)
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
-	assert_str(_heard[-1][1]).contains("no trophy")
+	assert_str(_heard[-1][1]).contains("no good scrap")
 
 
 func test_after_the_storm_a_day_leaves_the_stage_alone() -> void:

@@ -595,6 +595,8 @@ func freight_in_reach() -> Freight:
 		var f := node as Freight
 		if f == null or not f.is_loose():
 			continue
+		if f != _magnet_target:
+			f.offer_lug(nose)
 		var d := nose.distance_to(f.lug_global())
 		if d <= Freight.MAGNET_RANGE and d < best_d:
 			best = f

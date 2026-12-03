@@ -35,12 +35,16 @@ const OUTLINES := [
 		Vector2(-8, 9.5), Vector2(-12, 13), Vector2(-15, 10)],
 ]
 const LUG := Vector2(-16, 0)
+## Which way each of a bale's Lugs faces, one to a side. The first is the one it is made with.
+const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]
 ## A load at least this long (px) is big: SRV-7's arm takes it, not the beam (ScrapIntake).
 const BIG_LENGTH := 80.0
 const ARTIFACT_LABEL := "ARTIFACT"
 ## Stores this block is worth, delivered.
 var value := 0
 var trophy := false
+## Cut from dead plating (DebrisNode), not scrap a Sweep found.
+var junk := false
 ## The prologue's buried artifact (BuriedArtifact).
 var artifact := false
 ## Index into OUTLINES.
@@ -101,6 +105,8 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 		return make_artifact()
 	var b := make(int(row.get("scrap_value", 0)), bool(row.get("scrap_trophy", false)),
 		int(row.get("scrap_shape", 0)))
+	b.junk = bool(row.get("scrap_junk", false))
+	b.take_lug(int(row.get("scrap_lug", 0)))
 	for grade in row.get("scrap_cuts", []):
 		b.cuts.append(int(grade))
 	return b
@@ -128,15 +134,53 @@ func _details() -> Array[Node2D]:
 		return out
 	_art_root = ScrapArt.bale(shape, _art_scale(), cuts, _cut_count())
 	out.append(_art_root)
+	for i in LUG_SIDES.size():
+		var bracket := Line2D.new()
+		bracket.points = _bracket(i)
+		bracket.width = 3.0
+		bracket.default_color = Colors.HULL_LIGHT
+		out.append(bracket)
 	return out
 
 ## Scrap wears a bracket; the artifact the plain flange.
 func _lug_shape() -> PackedVector2Array:
-	if artifact:
-		return super._lug_shape()
+	return super._lug_shape() if artifact else _bracket(maxi(LUG_SIDES.find(lug_facing), 0))
+
+## Where the Lug on side `i` (LUG_SIDES) sits.
+func lug_at(i: int) -> Vector2:
+	if i == 0:
+		return LUG * _art_scale()
+	var box := Freight.bounds(outline)
+	var side := LUG_SIDES[i]
+	if side.x > 0.0:
+		return Vector2(box.end.x, 0.0)
+	return Vector2(0.0, box.end.y if side.y > 0.0 else box.position.y)
+
+func _bracket(i: int) -> PackedVector2Array:
 	var k := _art_scale()
-	var x := lug_position.x
-	return PackedVector2Array([Vector2(x + 4 * k, -8 * k), Vector2(x, -8 * k), Vector2(x, 8 * k), Vector2(x + 4 * k, 8 * k)])
+	var side := LUG_SIDES[i]
+	var at := lug_at(i)
+	var across := side.orthogonal() * 8.0 * k
+	var back := -side * 4.0 * k
+	return PackedVector2Array([at + across + back, at + across, at - across, at - across + back])
+
+## The Lug on side `i` is the one a ship takes hold of. The artifact has only its own.
+func take_lug(i: int) -> void:
+	if artifact or i < 0 or i >= LUG_SIDES.size() or lug_facing == LUG_SIDES[i]:
+		return
+	lug_position = lug_at(i)
+	lug_facing = LUG_SIDES[i]
+	_redraw_lug()
+
+## Any of its four sides will do: the Lug nearest `nose`.
+func offer_lug(nose: Vector2) -> void:
+	if artifact:
+		return
+	var best := 0
+	for i in LUG_SIDES.size():
+		if to_global(lug_at(i)).distance_squared_to(nose) < to_global(lug_at(best)).distance_squared_to(nose):
+			best = i
+	take_lug(best)
 
 ## Just felled: the cut faces glow and cool.
 func glow_fresh() -> void:
@@ -176,5 +220,7 @@ func to_row() -> Dictionary:
 	if artifact:
 		row["scrap_artifact"] = true
 	row["scrap_shape"] = shape
+	row["scrap_junk"] = junk
+	row["scrap_lug"] = LUG_SIDES.find(lug_facing)
 	row["scrap_cuts"] = cuts.duplicate()
 	return row

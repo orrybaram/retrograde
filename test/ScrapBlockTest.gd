@@ -110,6 +110,23 @@ func test_a_block_clamps_like_any_freight() -> void:
 	assert_bool(block.is_loose()).is_true()
 
 
+func test_a_block_takes_hold_on_whichever_side_the_nose_comes_to() -> void:
+	for side in ScrapBlock.LUG_SIDES:
+		var block := ScrapBlock.spawn_block(_world, 40, false, 1, Vector2(300, 0), 0.7)
+		block.offer_lug(block.to_global(side * 40.0))
+		assert_vector(block.lug_facing).is_equal(side)
+		var reach := Freight.bounds(block.outline)
+		assert_float(block.lug_position.dot(side)).is_greater(minf(reach.size.x, reach.size.y) * 0.4)
+		# Clamped, that side is on the nose, and still is after a save
+		assert_bool(_ship.carry(block, true)).is_true()
+		assert_vector(block.lug_global()).is_equal_approx(_ship.to_global(Ship.NOSE), Vector2.ONE * 0.1)
+		var again: ScrapBlock = auto_free(ScrapBlock.blank_from_row(block.to_row()))
+		assert_vector(again.lug_facing).is_equal(side)
+		assert_vector(again.lug_position).is_equal_approx(block.lug_position, Vector2.ONE * 0.01)
+		_ship.let_go()
+		block.free()
+
+
 func test_a_loose_block_round_trips_through_a_save() -> void:
 	var block := ScrapBlock.spawn_block(_world, 137, true, 2, Vector2(50, -60), 0.5, Vector2(3, 4))
 	var outline := block.outline
