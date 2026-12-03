@@ -3,11 +3,10 @@ class_name ShipLog
 
 ## The ship's own log: a short printout of what it has learned, one line an entry, newest
 ## last. Each entry is a time (mission time, `GameState.mission_time`), the subsystem that
-## wrote it, and a field in the manual diagnostic's grammar - name, dots, value - with a
-## status, shown only as a coloured dot at the start of the line:
+## wrote it, a name and a value with a status, shown only as a coloured dot, and the day:
 ##
-##   T+00:00  SYS   SRV-7 STATUS ........... CRITICAL   (err)
-##   T+01:40  SONR  SOLAR ARRAY ............ LOCATED   (info)
+##   T+00:00  SYS   SRV-7 STATUS   CRITICAL   (err)
+##   T+01:40  SONR  SOLAR ARRAY    LOCATED    (info)
 ##
 ## The Log's LOG tab lists it (ShipLogTab); the HUD only says it was updated (LogCue).
 ## GameState owns it, writes it (`write_log`) and Save keeps it. This is the model only.
@@ -25,44 +24,38 @@ const DIAG := "DIAG"
 ## Older entries go past this many.
 const MAX_ENTRIES := 500
 
-## Oldest first. Each: {at: float seconds, source, name, value, status}.
+## Oldest first. Each: {at: float seconds, source, name, value, status, day}.
 var entries: Array[Dictionary] = []
-## How many entries the player has had the Log open on (ShipLogTab): the rest are NEW.
-## Not saved; a load counts everything as seen.
-var seen := 0
 
 
-func add(at: float, source: String, name: String, value: String, status := INFO) -> Dictionary:
-	var entry := {"at": at, "source": source, "name": name, "value": value, "status": status}
+## `day` 0 is none known (a save from before days were kept).
+func add(at: float, source: String, name: String, value: String, status := INFO, day := 0) -> Dictionary:
+	var entry := {"at": at, "source": source, "name": name, "value": value, "status": status, "day": day}
 	entries.append(entry)
 	while entries.size() > MAX_ENTRIES:
 		entries.pop_front()
-		seen = maxi(seen - 1, 0)
 	return entry
 
 
 ## Files a radio line. The same thing said again straight after (a reminder) isn't repeated.
-func add_comm(at: float, who: String, text: String) -> void:
+func add_comm(at: float, who: String, text: String, day := 0) -> void:
 	for i in range(entries.size() - 1, -1, -1):
 		var e := entries[i]
 		if e["status"] == COMM:
 			if e["source"] == who and e["name"] == text:
 				return
 			break
-	add(at, who, text, "", COMM)
+	add(at, who, text, "", COMM, day)
 
 
-func is_new(index: int) -> bool:
-	return index >= seen
-
-
-func mark_seen() -> void:
-	seen = entries.size()
+## Whether `who` has said anything the log still holds.
+func has_comm_from(who: String) -> bool:
+	return entries.any(func(e: Dictionary) -> bool:
+		return e["status"] == COMM and e["source"] == who and e["name"] != "")
 
 
 func clear() -> void:
 	entries.clear()
-	seen = 0
 
 
 ## What Save writes: plain dictionaries.
@@ -70,14 +63,13 @@ func to_array() -> Array:
 	return entries.duplicate(true)
 
 
-## A log read back from `saved` (to_array), every entry already seen.
+## A log read back from `saved` (to_array).
 static func from_array(saved: Array) -> ShipLog:
 	var out := ShipLog.new()
 	for e in saved:
 		if e is Dictionary:
 			out.add(float(e.get("at", 0.0)), str(e.get("source", "")), str(e.get("name", "")),
-				str(e.get("value", "")), str(e.get("status", INFO)))
-	out.mark_seen()
+				str(e.get("value", "")), str(e.get("status", INFO)), int(e.get("day", 0)))
 	return out
 
 

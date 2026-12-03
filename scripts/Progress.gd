@@ -91,6 +91,9 @@ const TROPHY_DELIVERED := "trophy_delivered"
 ## job. A single-key kind.
 const ARTIFACT_DELIVERED := "artifact_delivered"
 
+## SRV-7's crew the pilot has heard on the channel, by callsign: each one's Record in the Log.
+const MET_CREW := "met_crew"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -99,7 +102,7 @@ const KINDS: Array[String] = [
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
 	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, TROPHY_DELIVERED, ARTIFACT_DELIVERED,
-	SIGNAL_FOUND,
+	SIGNAL_FOUND, MET_CREW,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a

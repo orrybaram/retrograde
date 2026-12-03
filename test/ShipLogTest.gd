@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 
 ## The ship's log (ShipLog, GameState.write_log): one line an entry, stamped with mission
 ## time, a status dot, saved; what writes to it on a new game, a find and a seating; the LOG
-## tab listing it newest first; and the HUD's one cue that it changed (LogCue).
+## tab listing it oldest first; and the HUD's one cue that it changed (LogCue).
 
 var _gs: GameState
 
@@ -25,23 +25,18 @@ func test_status_is_a_colour_and_nothing_else() -> void:
 	assert_object(ShipLog.status_color(ShipLog.INFO)).is_equal(Colors.TEXT_MUTED)
 
 
-func test_new_until_seen() -> void:
+func test_round_trips_through_a_save() -> void:
 	var log := ShipLog.new()
-	log.add(1.0, ShipLog.SYS, "A", "B")
-	assert_bool(log.is_new(0)).is_true()
-	log.mark_seen()
-	log.add(2.0, ShipLog.SYS, "C", "D")
-	assert_bool(log.is_new(0)).is_false()
-	assert_bool(log.is_new(1)).is_true()
+	log.add(12.5, ShipLog.SONAR, "SOLAR ARRAY", "LOCATED", ShipLog.INFO, 2)
+	log.add(13.0, ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR, 3)
+	assert_array(ShipLog.from_array(log.to_array()).entries).is_equal(log.entries)
 
 
-func test_round_trips_through_a_save_all_seen() -> void:
-	var log := ShipLog.new()
-	log.add(12.5, ShipLog.SONAR, "SOLAR ARRAY", "LOCATED", ShipLog.INFO)
-	log.add(13.0, ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR)
-	var back := ShipLog.from_array(log.to_array())
-	assert_array(back.entries).is_equal(log.entries)
-	assert_bool(back.is_new(1)).is_false()
+func test_a_save_from_before_days_loads_with_none() -> void:
+	var old := [{"at": 5.0, "source": "DALLA", "name": "On me.", "value": "", "status": ShipLog.COMM}]
+	_gs.ship_log = ShipLog.from_array(old)
+	assert_int(_gs.ship_log.entries[0]["day"]).is_equal(0)
+	assert_str("\n".join(_tab().lines())).not_contains("DAY")
 
 
 func test_radio_lines_are_filed_with_no_cue() -> void:
@@ -152,19 +147,41 @@ func test_seating_logs_it_and_the_count() -> void:
 	assert_str(_gs.ship_log.entries[-1]["status"]).is_equal(ShipLog.INFO)
 
 
-func test_the_tab_lists_newest_first_and_marks_new() -> void:
-	_gs.write_log(ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR)
-	_gs.write_log(ShipLog.SONAR, "FUEL TANK", "CONTACT")
+func _tab() -> ShipLogTab:
 	var tab := auto_free(ShipLogTab.new()) as ShipLogTab
 	add_child(tab)
 	tab.refresh()
-	var lines := tab.lines()
-	assert_int(lines.size()).is_equal(2)
-	assert_str(lines[0]).contains("FUEL TANK").contains("CONTACT").ends_with(ShipLogTab.NEW_TAG)
-	assert_str(lines[1]).contains("CRITICAL")
-	tab.on_hidden()
-	tab.refresh()
-	assert_str(tab.lines()[0]).not_contains(ShipLogTab.NEW_TAG)
+	return tab
+
+
+func test_the_tab_reads_oldest_first_under_its_days() -> void:
+	_gs.ship_log.add(1.0, ShipLog.SYS, "A", "ONE", ShipLog.INFO, 1)
+	_gs.ship_log.add(2.0, ShipLog.SYS, "B", "TWO", ShipLog.INFO, 2)
+	var lines := _tab().lines()
+	assert_int(lines.size()).is_equal(4)
+	assert_str(lines[0]).is_equal("DAY 1")
+	assert_str(lines[1]).contains("ONE")
+	assert_str(lines[2]).is_equal("DAY 2")
+	assert_str(lines[3]).contains("TWO")
+
+
+func test_one_speakers_lines_in_a_row_sit_under_one_name() -> void:
+	_gs.ship_log.add_comm(1.0, "BEX", "First.", 1)
+	_gs.ship_log.add_comm(5.0, "BEX", "Second.", 1)
+	_gs.ship_log.add_comm(9.0, "DALLA", "Third.", 1)
+	_gs.ship_log.add_comm(9.0 + ShipLogTab.SPEECH_GAP + 1.0, "DALLA", "Later.", 1)
+	var lines := _tab().lines()
+	assert_int(lines.size()).is_equal(4)
+	assert_str(lines[1]).contains("First.").contains("Second.")
+	assert_str(lines[2]).contains("Third.").not_contains("Later.")
+	assert_str(lines[3]).contains("Later.")
+
+
+func test_an_event_between_lines_breaks_the_speech() -> void:
+	_gs.ship_log.add_comm(1.0, "BEX", "First.", 1)
+	_gs.ship_log.add(2.0, ShipLog.SYS, "ARTIFACT", "STORED", ShipLog.INFO, 1)
+	_gs.ship_log.add_comm(3.0, "BEX", "Second.", 1)
+	assert_int(_tab().lines().size()).is_equal(4)
 
 
 func test_the_cue_waits_until_it_can_show() -> void:

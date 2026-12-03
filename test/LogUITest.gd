@@ -182,27 +182,14 @@ func _map(log_ui: LogUI) -> SystemMap:
 	return (log_ui._tabs[LogUI.MAP_TAB] as MapTab).map
 
 
-## A scan landing while the Log is up fills that Body's Record where the player can see
-## it — no closing and reopening.
-func test_a_scan_fills_the_record_while_the_log_is_open() -> void:
-	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
-	planet.radius = 400.0
-	planet.planet_type = Planet.PlanetType.ICE_GIANT
-	planet.name = "Sonder"
-	planet.planet_name = "Sonder"
-	add_child(planet)
-	_gs.progress.mark(Progress.VISITED_BODIES, planet.save_key())
+## A Record earned while the Log is up shows with no closing and reopening.
+func test_a_record_earned_while_the_log_is_open_is_listed() -> void:
 	var log_ui := _log_in_tree()
-	log_ui.open_log()
-	_press_tab()
-	_press_tab()
-	var records := log_ui._tabs[LogUI.RECORDS_TAB] as RecordsTab
-	assert_str(_text(records)).contains(RecordsTab.NO_SURVEY)
-
-	_gs.mark_planet_scanned(planet.save_key())
-	EventBus.planet_scanned.emit(planet)
-	assert_str(_text(records)).not_contains(RecordsTab.NO_SURVEY)
-	assert_str(_text(records)).contains(PlanetScan.summary_line(planet))
+	log_ui.open_log(LogUI.RECORDS_TAB)
+	var records := log_ui._tabs[LogUI.RECORDS_TAB]
+	assert_str(_text(records)).not_contains("ROOK")
+	_gs.progress.mark(Progress.VISITED_BODIES, "Veld/Rook")
+	assert_str(_text(records)).contains("ROOK")
 
 
 ## Every Label's text under `node`, joined in tree order.

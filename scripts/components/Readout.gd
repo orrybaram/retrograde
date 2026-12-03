@@ -5,7 +5,7 @@ class_name Readout
 ## one under anything that should: when the ship comes within `reach` of this node's position,
 ## the thing is read, every row at once. Only what carries one is read - it is deliberate,
 ## never everything. Nothing shows on screen: it says what it read on EventBus.readout_read,
-## and the read files a Record in the Log.
+## and the ledger keeps it.
 ##
 ## Something `discoverable` (scrap) passes unread until it has been found - the owner's
 ## `is_found()`, a Sweep's doing - and reads up close like anything else after. Finding is
@@ -15,8 +15,8 @@ class_name Readout
 ## (past `reach` + LEAVE_MARGIN) and come back. Of several in reach, only the one nearest the
 ## ship reads; the others wait their turn until they are nearest.
 ##
-## Many things can share one `key` (every piece of scrap is `scrap`): the first read files
-## the Log's Record, and a kind registered with `register_kind` is what that Record shows.
+## Many things can share one `key` (every piece of scrap is `scrap`): the first read is
+## the fact kept. A kind registered with `register_kind` is what it reads as.
 ##
 ## The rows come from the owner (the parent) when it has `readout_rows()` - live state, like a
 ## Mount's EMPTY or SEATED - otherwise from `rows`. A read is a fact in the ledger
@@ -25,7 +25,7 @@ class_name Readout
 ##
 ## Something that is part of the Titan is `undecipherable`, for now: it is read like anything
 ## else, but its heading, title and rows come back as glyph noise in the Titan's purple, the
-## same noise every time, shaped like what it holds. The Log keeps none of it - nothing was
+## same noise every time, shaped like what it holds. Nothing was
 ## learned.
 
 ## How far past `reach` the ship has to go before coming back reads it again, so drifting on

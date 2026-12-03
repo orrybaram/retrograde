@@ -85,11 +85,13 @@ func progress_delivery(value: int) -> void:
 func _log_crew_line(line: RadioLine, vars: Dictionary) -> void:
 	var noise := RandomNumberGenerator.new()  # never RNG.rng
 	ship_log.add_comm(mission_time, line.speaker_name(),
-		CrewChannel.garble(line.display_text(vars), RobotRadio.crew_signal, noise))
+		CrewChannel.garble(line.display_text(vars), RobotRadio.crew_signal, noise), Calendar.day)
+	if line.speaker_name() in CrewChannel.REGULARS and line.text != "":
+		progress.mark(Progress.MET_CREW, line.speaker_name())
 
 func _log_robot_line(line: RadioLine, conversation: RadioConversation) -> void:
 	ship_log.add_comm(mission_time, line.speaker_name(),
-		line.display_text(conversation.vars if conversation else {}))
+		line.display_text(conversation.vars if conversation else {}), Calendar.day)
 
 ## The cell ran low or onto its reserve: the log says so (with the HUD's cue) and the bus
 ## tells the radio (EventBus.cell_level_changed). A refill says nothing.
@@ -104,7 +106,7 @@ func _on_cell_level(level: Cell.Level) -> void:
 ## Write one line to the ship's log, stamped now (EventBus.ship_log_written). `cue` false
 ## writes it silently: no LOG UPDATED on the HUD.
 func write_log(source: String, name: String, value: String, status := ShipLog.INFO, cue := true) -> void:
-	var entry := ship_log.add(mission_time, source, name, value, status)
+	var entry := ship_log.add(mission_time, source, name, value, status, Calendar.day)
 	EventBus.ship_log_written.emit(entry, cue)
 
 ## A new game's first lines, written silently: the station is critical and its Sections are
