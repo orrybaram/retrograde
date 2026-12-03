@@ -43,6 +43,24 @@ func test_its_hull_shapes_a_ring_as_plate() -> void:
 	assert_bool(surface.contains(d.to_global(d.BREACH_RECT.get_center()))).is_false()
 
 
+## The solid outline is one clean polygon, about 2,270 px of hull; the solar panels are only
+## drawn, so the ship flies over them.
+func test_its_outline_is_sound_and_the_panels_are_not_in_it() -> void:
+	var d := _derelict()
+	var hull := PackedVector2Array(BigDerelict.HULL)
+	assert_int(Geometry2D.triangulate_polygon(hull).size()).is_greater(0)
+	assert_int(Geometry2D.decompose_polygon_in_convex(hull).size()).is_greater(0)
+	for a in hull.size():
+		for b in range(a + 2, hull.size()):
+			if a == 0 and b == hull.size() - 1:
+				continue
+			assert_object(Geometry2D.segment_intersects_segment(hull[a], hull[a + 1], hull[b], hull[(b + 1) % hull.size()])).is_null()
+	var surface := d.get_node("SonarSurface") as SonarSurface
+	surface.refresh()
+	for p in TallowArt.PANELS:
+		assert_bool(surface.contains(d.to_global((p[0] as Rect2).get_center()))).is_false()
+
+
 func test_it_rides_out_from_its_planet() -> void:
 	var d := _derelict()
 	assert_float(d.position.length()).is_equal_approx(29000.0, 1.0)

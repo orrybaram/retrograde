@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## The first derelict's doors (Derelict01, the Spine): each door's lock sits behind a grate,
+## The first derelict's doors (Derelict01): each door's lock sits behind a grate,
 ## and the ship opens it by pinging through the grate. Real rings fired in the real interior:
 ## a tap from in front of door 1 opens lock 1; no tap from anywhere the ship can get to opens
 ## lock 2; a ping charged to strength 1.6 (a hold of about 0.9 s) from in front of door 2's
@@ -69,7 +69,7 @@ func _grate_column(n: int) -> int:
 	return _in.cells_of(Interior.LOCKS[n - 1])[0].x
 
 
-func test_the_spine_has_two_doors_each_with_a_lock_behind_a_grate() -> void:
+func test_it_has_two_doors_each_with_a_lock_behind_a_grate() -> void:
 	assert_int(_in.doors.size()).is_equal(2)
 	assert_int(_in.locks.size()).is_equal(2)
 	for n in [1, 2]:
@@ -86,14 +86,14 @@ func test_a_shut_door_and_a_grate_stop_the_ship() -> void:
 	var ship := load("res://entities/Ship/Ship.tscn").instantiate() as Ship
 	add_child(auto_free(ship))
 	ship.collision_mask |= FlyingState.INTERIOR_LAYER
-	BoardedState.place_ship(ship, Transform2D(0.0, _in.cell_center(Vector2i(13, 6))), Vector2(150, 0))
+	BoardedState.place_ship(ship, Transform2D(0.0, _in.cell_center(Vector2i(13, 8))), Vector2(150, 0))
 	for i in 60:
 		await get_tree().physics_frame
 	assert_float(ship.global_position.x).is_less(_in.door(1).rect.position.x)
 	BoardedState.place_ship(ship, Transform2D(-PI / 2.0, _in.cell_center(Vector2i(14, 6))), Vector2(0, -150))
 	for i in 60:
 		await get_tree().physics_frame
-	assert_float(ship.global_position.y).is_greater(5.0 * Interior.TILE)
+	assert_float(ship.global_position.y).is_greater(4.0 * Interior.TILE)
 
 
 func test_a_tap_in_front_of_door_1_opens_lock_1() -> void:

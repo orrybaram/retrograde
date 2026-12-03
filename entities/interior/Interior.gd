@@ -12,7 +12,7 @@ class_name Interior
 ##   `.` deck, open
 ##   `B` the breach: open deck the ship came in by and leaves by (once it has been
 ##       EXIT_ARM_DISTANCE from where it started)
-##   `S` where the ship starts, nose east (+X)
+##   `S` where the ship starts, moving in (inward())
 ##   ` ` nothing: outside the hull, never drawn
 ##   `g` grate: solid to the ship, but a ring goes through at a cost (SonarMaterial.GRATE);
 ##       hatched bars, glowing mustard where a ring crosses
@@ -38,7 +38,8 @@ class_name Interior
 ##
 ## It is all but black inside: the deck, walls and doors are drawn through the lamp shader
 ## (InteriorLamp.gdshader) at AMBIENT, with a faint GLOW_RADIUS glow round the ship, over a
-## black backdrop. Rings, the console's screen and the lock and shaft lights are drawn over
+## black backdrop. A scene can add furniture (InteriorDressing, drawn the same way) and dying
+## emergency lights (EmergencyLight), which throw small red pools on the art. Rings, the console's screen and the lock and shaft lights are drawn over
 ## that at full strength, so the Sweep looks just as it does outside.
 ##
 ## The minimap's beam traces the walls' faces onto the deck (sweep_edges): each edge lights as
@@ -78,6 +79,8 @@ static var OUTSIDE := SonarMaterial.make(INF, 1.0, false)
 const AMBIENT := 0.08
 const GLOW_RADIUS := 60.0
 const GLOW_STRENGTH := 0.45
+## As many as InteriorLamp.gdshader's `lights` holds.
+const MAX_LIGHTS := 8
 
 @export var layout: PackedStringArray = PackedStringArray()
 ## The derelict this is the inside of (BigDerelict.key).
@@ -114,6 +117,8 @@ var _console_fx: Node2D = null
 var _lamp: ShaderMaterial = null
 ## Lock number -> its ShaftLights, nearest the deck first.
 var shaft_lights := {}
+## The scene's emergency lights, the first MAX_LIGHTS of which light the art.
+var _emergency: Array[EmergencyLight] = []
 
 func _init() -> void:
 	# A realm before anything under it enters the tree (SonarSurface.realm)
@@ -145,6 +150,7 @@ func _process(dt: float) -> void:
 	_console_t += dt
 	if _console_fx:
 		_console_fx.queue_redraw()
+	_light_lamps()
 	_lamp.set_shader_parameter("lamp_pos", ship.global_position if _has_ship() else Vector2(-1.0e6, -1.0e6))
 
 ## The confirm key at the console opens its terminal. Only a press nothing over the game
@@ -276,6 +282,15 @@ func spawn_position() -> Vector2:
 func console_position() -> Vector2:
 	var cells := cells_of(CONSOLE)
 	return cell_center(cells[0]) if not cells.is_empty() else Vector2(size_cells()) * TILE
+
+## The way in through the breach (this node's space): from its cells onto the deck. +X with
+## no breach.
+func inward() -> Vector2:
+	for cell in cells_of(BREACH):
+		for side: Vector2i in [Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT]:
+			if is_open(cell + side) and cell_char(cell + side) != BREACH:
+				return Vector2(side)
+	return Vector2.RIGHT
 
 ## How deep in the ship is, 0 to 1: 0 at the start (or further from the console than it),
 ## rising as it nears the console, and 1 on the console's spot. Measured as the crow flies
@@ -564,13 +579,39 @@ func _build_art() -> void:
 	_lamp.set_shader_parameter("lamp_strength", GLOW_STRENGTH)
 	_art.material = _lamp
 	_wall_art.material = _lamp
+	_lamp.set_shader_parameter("light_color", Colors.RUST_RED)
 	add_child(_art)
+	_take_in_scene_pieces()
 	add_child(_wall_art)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(derelict_key)
 	for cell in cells_of(BREACH):
 		for k in 3:
 			_stars.append(cell_rect(cell).position + Vector2(rng.randf_range(3, TILE - 3), rng.randf_range(3, TILE - 3)))
+
+## The dressing in the scene over the deck, through the lamp, and its emergency lights.
+func _take_in_scene_pieces() -> void:
+	for child in get_children():
+		if child is InteriorDressing:
+			child.z_index = -1
+			child.material = _lamp
+			move_child(child, -1)
+		elif child is EmergencyLight:
+			_emergency.append(child)
+	if _emergency.size() > MAX_LIGHTS:
+		push_warning("Interior: only the first %d emergency lights are drawn" % MAX_LIGHTS)
+	_light_lamps()
+
+## The emergency lights as they are now, to the lamp.
+func _light_lamps() -> void:
+	if _emergency.is_empty():
+		return
+	var lights := PackedVector4Array()
+	lights.resize(MAX_LIGHTS)
+	for k in mini(_emergency.size(), MAX_LIGHTS):
+		var l := _emergency[k]
+		lights[k] = Vector4(l.global_position.x, l.global_position.y, l.radius, l.strength * l.brightness())
+	_lamp.set_shader_parameter("lights", lights)
 
 func _draw_art() -> void:
 	var dims := size_cells()
@@ -591,10 +632,12 @@ func _draw_art() -> void:
 	if not breach.is_empty():
 		var top := cell_rect(breach[0])
 		var bottom := cell_rect(breach[breach.size() - 1])
-		var mid := (top.get_center() + bottom.get_center()) * 0.5 + Vector2(TILE, 0)
+		var into := inward()
+		var across := into.orthogonal() * 7.0
+		var mid := (top.get_center() + bottom.get_center()) * 0.5 + into * TILE
 		for i in 2:
-			var x := mid.x + 6.0 - i * 9.0
-			_art.draw_polyline(PackedVector2Array([Vector2(x + 5, mid.y - 7), Vector2(x, mid.y), Vector2(x + 5, mid.y + 7)]),
+			var tip := mid + into * (6.0 - i * 9.0)
+			_art.draw_polyline(PackedVector2Array([tip + into * 5.0 - across, tip, tip + into * 5.0 + across]),
 				Color(Colors.MUSTARD, 0.8 - i * 0.3), 2.0)
 	# The console: a desk against the bulkhead, its screen drawn lit (_draw_console_screen)
 	for cell in cells_of(CONSOLE):

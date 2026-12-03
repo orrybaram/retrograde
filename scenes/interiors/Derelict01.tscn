@@ -1,8 +1,37 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://entities/interior/Interior.gd" id="1_interior"]
+[ext_resource type="Script" path="res://entities/interior/TallowDressing.gd" id="2_dressing"]
+[ext_resource type="Script" path="res://entities/interior/EmergencyLight.gd" id="3_light"]
 
 [node name="Derelict01" type="Node2D" groups=["sonar_realms"]]
 script = ExtResource("1_interior")
-layout = PackedStringArray("##########################################", "####################...###b########......#", "####################...###g########......#", "##############a#####...###g########......#", "##############g#####...###g########......#", "##B.............1...........2............#", "##B..S..........1...........2..........C.#", "##B.............1...........2............#", "########...########################......#", "########...########################......#", "########...########################......#", "########...########################......#", "##########################################")
+layout = PackedStringArray("################################################", "###########################b####################", "##############a############g####################", "##############g#####...####g####################", "###.............####...####g####################", "###.............###............#################", "###.............###............#################", "###..............1..............2....###########", "###..............1..............2....###########", "###..............1..............2....###########", "###.............###............###...###########", "###..S..........###............###...###########", "###.............##################...###########", "####...###########################..........####", "####BBB###########################...........###", "##################################..........C###", "##################################...........###", "##################################..........####", "################################################", "################################################")
 derelict_key = "derelict_01"
+
+[node name="Dressing" type="Node2D" parent="."]
+script = ExtResource("2_dressing")
+
+[node name="EmergencyLight1" type="Node2D" parent="."]
+position = Vector2(620, 176)
+script = ExtResource("3_light")
+
+[node name="EmergencyLight2" type="Node2D" parent="."]
+position = Vector2(860, 180)
+script = ExtResource("3_light")
+
+[node name="EmergencyLight3" type="Node2D" parent="."]
+position = Vector2(1228, 244)
+script = ExtResource("3_light")
+
+[node name="EmergencyLight4" type="Node2D" parent="."]
+position = Vector2(1420, 470)
+script = ExtResource("3_light")
+
+[node name="EmergencyLight5" type="Node2D" parent="."]
+position = Vector2(134, 420)
+script = ExtResource("3_light")
+
+[node name="EmergencyLight6" type="Node2D" parent="."]
+position = Vector2(1735, 540)
+script = ExtResource("3_light")
