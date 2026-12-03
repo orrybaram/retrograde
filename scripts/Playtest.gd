@@ -1268,8 +1268,8 @@ func park_at_derelict(dist := 160.0) -> void:
 	ship.angular_velocity = 0.0
 
 ## The big derelict as it was before anyone boarded it, and the ship parked off its breach,
-## still, nose in, flying: out of it first if aboard; its doors shut, and its boarding and
-## computer marks taken back (Progress.unmark), so the goal, the minimap ping and the
+## still, nose in, flying: out of it first if aboard; its doors shut, and its boarding, first-sight
+## (DerelictApproach) and computer marks taken back (Progress.unmark), so the goal, the minimap ping and the
 ## hauler's pin go back to before; the breach open. The dev panel's DERELICT (RESET).
 func reset_derelict() -> void:
 	var d := big_derelict()
@@ -1283,6 +1283,7 @@ func reset_derelict() -> void:
 			if key.begins_with(d.key + "/"):
 				gs.progress.unmark(Progress.OPENED_DOORS, key)
 		gs.progress.unmark(Progress.BOARDED_DERELICTS, d.key)
+		gs.progress.unmark(Progress.SEEN_DERELICTS, d.key)
 		gs.progress.unmark(Progress.READ_COMPUTERS, d.computer_key())
 	get_tree().call_group("hauler_wrecks", "_restore_heard")
 	d.heard = true
@@ -1290,6 +1291,32 @@ func reset_derelict() -> void:
 	if not ship.is_gone() and ship.state_machine.get_current_state_name() != "FlyingState":
 		ship.state_machine.change_state("FlyingState")
 	park_at_derelict()
+
+## Put the ship `dist` px from the big derelict's middle, out along `degrees` (0 is off the
+## bow), heading straight at it at `speed` px/s.
+func fly_at_derelict(degrees: float, dist := 1700.0, speed := 300.0) -> void:
+	var d := big_derelict()
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if d == null or ship == null:
+		return
+	var out := Vector2.RIGHT.rotated(d.global_rotation + deg_to_rad(degrees))
+	var pos := d.global_position + out * dist
+	var rid := ship.get_rid()
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D((-out).angle(), pos))
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, -out * speed)
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
+	ship.global_position = pos
+	ship.linear_velocity = -out * speed
+
+## Whether the first sight of a derelict (DerelictApproach) is playing.
+func approaching() -> bool:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	return ship != null and ship.has_node("DerelictApproach")
+
+## How far the ship is off the big derelict's hull, px.
+func derelict_gap() -> float:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	return ship.global_position.distance_to(DerelictApproach.nearest_on_hull(big_derelict(), ship.global_position))
 
 ## The InteriorHost (boarding derelicts), or null.
 func interior_host() -> InteriorHost:
