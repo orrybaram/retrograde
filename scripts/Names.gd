@@ -13,6 +13,8 @@ const STATION := "SRV-7"
 ## Its name, and the two together.
 const STATION_NAME := "EREBVS"
 const STATION_FULL := STATION + " " + STATION_NAME
+## The first derelict, a cargo carrier.
+const DERELICT := "TALLOW"
 ## The Guide's designation. Its Record is filed under it in the Log (NPCData.record_key),
 ## so the met-Automatons ledger in a save is keyed by it too.
 const GUIDE := "UNIT-7"

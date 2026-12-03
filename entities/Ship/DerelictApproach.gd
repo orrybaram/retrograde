@@ -35,6 +35,8 @@ const GAUGE_ROOM := 270.0
 const ZOOM_MIN := 0.2
 ## A ship this far off the hull was jumped away (a warp, the dev panel): the scene is over.
 const LOST_GAP := 1500.0
+## No part of the hull is further than this from the derelict's middle, px.
+const HULL_REACH := 1300.0
 ## A press this soon is a ping the pilot was already tapping, not a skip, s.
 const SKIP_GRACE := 0.4
 
@@ -70,7 +72,7 @@ static func due(tree: SceneTree, at: Vector2, velocity: Vector2) -> BigDerelict:
 ## Whether a ship at `at` is closing on `d` and is between MIN_GAP and START_GAP off its hull.
 static func in_reach(d: BigDerelict, at: Vector2, velocity: Vector2) -> bool:
 	# Cheap first: nowhere near it
-	if at.distance_to(d.global_position) > START_GAP * 2.5:
+	if at.distance_to(d.global_position) > START_GAP + HULL_REACH:
 		return false
 	var near := nearest_on_hull(d, at)
 	var gap := at.distance_to(near)
@@ -198,10 +200,11 @@ func _apply() -> void:
 	_camera.offset = offset
 	_camera.zoom = zoom
 
-## The box round `d`'s hull and a ship at `at`, global.
+## The box round `d`, its panels and antenna too, and a ship at `at`, global.
 static func frame_rect(d: BigDerelict, at: Vector2) -> Rect2:
 	var r := Rect2(at, Vector2.ZERO)
-	for p: Vector2 in BigDerelict.HULL:
+	var box := BigDerelict.LOOKS
+	for p: Vector2 in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
 		r = r.expand(d.to_global(p))
 	return r
 

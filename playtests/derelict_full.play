@@ -124,7 +124,7 @@ wait 0.5
 assert not get_tree().root.get_node("RobotRadio").is_active() "UNIT-7 doesn't say it again"
 
 # --- Out the breach -----------------------------------------------------------------------
-eval pt.ship_to(Vector2i(6, 6), 180.0)
+eval pt.ship_to(Vector2i(5, 11), 90.0)
 hold thrust 0.8
 wait_until not pt.in_interior() 4
 assert not pt.in_interior() "out through the breach"

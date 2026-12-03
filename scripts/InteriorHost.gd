@@ -96,30 +96,30 @@ func _on_breach_entered(_ship: Node2D, d: BigDerelict) -> void:
 # --- The way through -----------------------------------------------------------
 
 ## `v` (px/s, world) carried in through `d`'s breach: CARRY of it, turned so that straight in
-## through the breach is the interior's +X, and held to CARRY_MAX. Never back out.
-static func carry_into(v: Vector2, d: BigDerelict) -> Vector2:
+## through the breach is `inward` inside (Interior.inward), and held to CARRY_MAX. Never back out.
+static func carry_into(v: Vector2, d: BigDerelict, inward := Vector2.RIGHT) -> Vector2:
 	var into := (-d.breach_outward()).angle()
 	var c := (v * CARRY).rotated(-into).limit_length(CARRY_MAX)
 	c.x = maxf(c.x, 0.0)
-	return c
+	return c.rotated(inward.angle())
 
 ## `v` (px/s, interior space) carried out through `d`'s breach: CARRY of it, turned so that
-## the interior's -X is straight out of the breach, held to CARRY_MAX, and drifting outward
+## against `inward` is straight out of the breach, held to CARRY_MAX, and drifting outward
 ## at LEAVE_DRIFT at the least.
-static func carry_out(v: Vector2, d: BigDerelict) -> Vector2:
+static func carry_out(v: Vector2, d: BigDerelict, inward := Vector2.RIGHT) -> Vector2:
 	var out := d.breach_outward()
-	var c := (v * CARRY).rotated(out.angle() - PI).limit_length(CARRY_MAX)
+	var c := (v * CARRY).rotated(out.angle() - PI - inward.angle()).limit_length(CARRY_MAX)
 	var along := c.dot(out)
 	if along < LEAVE_DRIFT:
 		c += out * (LEAVE_DRIFT - along)
 	return c
 
 ## The ship's heading carried in (in) or out the same way as its velocity.
-static func turn_into(rotation: float, d: BigDerelict) -> float:
-	return wrapf(rotation - (-d.breach_outward()).angle(), -PI, PI)
+static func turn_into(rotation: float, d: BigDerelict, inward := Vector2.RIGHT) -> float:
+	return wrapf(rotation - (-d.breach_outward()).angle() + inward.angle(), -PI, PI)
 
-static func turn_out(rotation: float, d: BigDerelict) -> float:
-	return wrapf(rotation + d.breach_outward().angle() - PI, -PI, PI)
+static func turn_out(rotation: float, d: BigDerelict, inward := Vector2.RIGHT) -> float:
+	return wrapf(rotation + d.breach_outward().angle() - PI - inward.angle(), -PI, PI)
 
 ## Into `d` smoothly: the screen fades as the ship flies on into the breach, it boards in the
 ## dark, and the inside fades up. Returns whether it started.
@@ -254,8 +254,8 @@ func board(d: BigDerelict) -> bool:
 	if ship.sonar:
 		ship.sonar.enter_realm(interior)
 	ship.hold_ping_until_released()
-	var heading := turn_into(ship.rotation, d)
-	var velocity := carry_into(ship.linear_velocity, d)
+	var heading := turn_into(ship.rotation, d, interior.inward())
+	var velocity := carry_into(ship.linear_velocity, d, interior.inward())
 	BoardedState.place_ship(ship, interior.global_transform * Transform2D(heading, interior.spawn_position()), velocity)
 	_settle_camera(ship)
 	_put_away_hud(true)
@@ -271,6 +271,7 @@ func leave() -> void:
 		return
 	var d := derelict
 	var inside := interior
+	var inward := inside.inward()
 	interior = null
 	derelict = null
 	# Gone from sight and from the step now; freed at the end of the frame. Its walls are in
@@ -292,7 +293,7 @@ func leave() -> void:
 			ship.hold_ping_until_released()
 			if d and is_instance_valid(d):
 				var park := d.breach_park()
-				BoardedState.place_ship(ship, Transform2D(turn_out(heading, d), park.origin), carry_out(velocity, d))
+				BoardedState.place_ship(ship, Transform2D(turn_out(heading, d, inward), park.origin), carry_out(velocity, d, inward))
 		_settle_camera(ship)
 	_put_away_hud(false)
 	left.emit()
