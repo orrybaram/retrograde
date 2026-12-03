@@ -61,7 +61,7 @@ const ESCORT_TRACK_RADIUS := 140.0
 const ESCORT_NEIGHBOUR_REACH := 2200.0
 ## What the tracker calls the pilot's piece once the escort has lit it.
 const NEIGHBOUR_LABEL := "SCRAP"
-const TROPHY_LABEL := "PRIME"
+const TROPHY_LABEL := "TROPHY"
 ## The channel stays hers this long after a lesson's last words (s).
 const LESSON_TAIL := 10.0
 ## The sight lines start this far short of the field (px), and hold the lesson no longer

@@ -203,6 +203,6 @@ func test_scrap_carries_a_discoverable_readout_filed_by_kind() -> void:
 	assert_str(r.key).is_equal("scrap")
 	scrap.is_trophy = true
 	assert_str(r.key).is_equal("scrap_trophy")
-	assert_str(r.title).is_equal("PRIME")
+	assert_str(r.title).is_equal("TROPHY")
 	assert_str(r.rows_now()[1].label).is_equal("HITS")
 	assert_bool(Readout.kind("scrap").is_empty()).override_failure_message("scrap's Record is registered").is_false()

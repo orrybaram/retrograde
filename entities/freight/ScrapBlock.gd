@@ -11,7 +11,7 @@ class_name ScrapBlock
 ## (Freight.from_row turns such a row back into a block).
 
 const LABEL := "SCRAP BLOCK"
-const TROPHY_LABEL := "PRIME BLOCK"
+const TROPHY_LABEL := "TROPHY BLOCK"
 ## A third of the ship (3.0) at most for plain scrap: it tows easily. A trophy drags more.
 const MASS := 1.0
 const TROPHY_MASS := 1.6

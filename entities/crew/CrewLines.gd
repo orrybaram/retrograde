@@ -35,8 +35,8 @@ const LESSON := {
 	"TOW": "That's a tow. Follow me home, sprout. Easy on the turns.",
 	"DROP": "Cargo bay. Bring it in over the hatch and let go. The beam does the rest.",
 	"DROP_WAIT": "Mine's in. Now yours. Over the hatch, hold {key:action} to let go.",
-	"PING_WAIT": "There's prime scrap round here, hiding dark. Come in close and tap {key:action} to ping.",
-	"TROPHY_WAIT": "See it pulse? That's prime. Five hits, big block. All yours, greenhorn.",
+	"PING_WAIT": "There's a trophy round here, hiding dark. Come in close and tap {key:action} to ping.",
+	"TROPHY_WAIT": "See it pulse? That's a trophy. Five hits, big block. All yours, greenhorn.",
 	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
 	"CUT_DONE": "And that's the whole job, greenhorn. Break it, clamp it, bring it home.",
 	"FIND": "See that thing sticking out of the ground? That's no scrap. That's old. Older than any of us.",
@@ -63,7 +63,7 @@ const MORNING := {
 		["FOREMAN", "Morning. Tally's back to zero."],
 		["OLLO", "Loser cooks tonight."],
 		["DALLA", "Ollo cooks every night."],
-		["FOREMAN", "Rookie, out with Dalla again. She'll show you how to find prime scrap."],
+		["FOREMAN", "Rookie, out with Dalla again. She'll show you how to find a trophy."],
 		["BEX", "Bring a piece in and you might even beat her, fresh paint."],
 	],
 	Progress.Stage.DAY_3: [
@@ -77,7 +77,7 @@ const MORNING := {
 ## before its job was done): what is still to do.
 const MORNING_AGAIN := {
 	Progress.Stage.DAY_1: [["FOREMAN", "Fresh start, rookie. Still owe the bay your first block. Dalla'll take you out."]],
-	Progress.Stage.DAY_2: [["FOREMAN", "Still no prime from you, rookie. Stick with Dalla till you land a piece."]],
+	Progress.Stage.DAY_2: [["FOREMAN", "Still no trophy from you, rookie. Stick with Dalla till you land one."]],
 	Progress.Stage.DAY_3: [["FOREMAN", "Morning, kid. Head out to Rook and get cutting."]],
 }
 
@@ -91,7 +91,7 @@ const SIGNAL := [
 const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Go have a look."]]
 
 ## DAY_2's again, once the trophy is in but not the artifact.
-const MORNING_ARTIFACT := [["FOREMAN", "Prime's in, rookie. Dalla's still got that thing in the ground to show you."]]
+const MORNING_ARTIFACT := [["FOREMAN", "Trophy's in, rookie. Dalla's still got that thing in the ground to show you."]]
 
 ## The artifact has gone into its own container.
 const ARTIFACT_STORED := [
@@ -282,10 +282,10 @@ const VERDICT := {
 		["DALLA", "Again."],
 	],
 	"day2_artifact": [
-		["FOREMAN", "Prime's in. Still that thing in the ground on Rook, though. Dalla keeps the board tonight."],
+		["FOREMAN", "Trophy's in. Still that thing in the ground on Rook, though. Dalla keeps the board tonight."],
 	],
 	"day2_short": [
-		["FOREMAN", "Blocks, but no prime. Dalla takes it. Get some tomorrow, rookie."],
+		["FOREMAN", "Blocks, but no trophy. Dalla takes it. Get one tomorrow, rookie."],
 	],
 }
 

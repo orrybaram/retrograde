@@ -180,7 +180,7 @@ func _hides_until_pinged() -> bool:
 func _add_readout() -> void:
 	Readout.register_kind("scrap", "SCRAP", "", "SALVAGE", [
 		ReadoutRow.make("HITS", "%d TO BREAK" % NORMAL_HITS), ReadoutRow.make("YIELD", "MOSTLY SHARDS")])
-	Readout.register_kind("scrap_trophy", "SCRAP", "PRIME", "SALVAGE", [
+	Readout.register_kind("scrap_trophy", "SCRAP", "TROPHY", "SALVAGE", [
 		ReadoutRow.make("HITS", "%d TO BREAK" % TROPHY_HITS), ReadoutRow.make("YIELD", "GEM OR BETTER")])
 	_readout = Readout.new()
 	_readout.name = "Readout"
@@ -195,7 +195,7 @@ func _add_readout() -> void:
 func _sync_readout() -> void:
 	if _readout:
 		_readout.key = "scrap_trophy" if is_trophy else "scrap"
-		_readout.title = "PRIME" if is_trophy else ""
+		_readout.title = "TROPHY" if is_trophy else ""
 
 ## Whether the minimap shows this as a plain debris smudge: until a Sweep finds it.
 func echoes_as_debris() -> bool:
