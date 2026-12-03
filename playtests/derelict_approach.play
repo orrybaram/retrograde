@@ -40,6 +40,7 @@ release_all
 wait 2.0
 assert ship.linear_velocity.length() < 60.0 "down to a drift"
 wait_until ship.camera.zoom.x < 0.8 2
+wait_until ship.get_node("DerelictApproach").clock > 4.0 3
 screenshot approach_2_whole_hull
 wait_until not pt.approaching() 4
 assert absf(ship.camera.zoom.x - 1.2) < 0.01 "the camera is home"

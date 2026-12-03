@@ -119,6 +119,7 @@ func test_the_shot_is_clear_of_the_gauges() -> void:
 	for p: Vector2 in BigDerelict.HULL:
 		var on_screen := (_d.to_global(p) - camera.global_position - camera.offset) * camera.zoom + view * 0.5
 		assert_float(on_screen.x).is_greater(DerelictApproach.GAUGE_ROOM)
+		assert_bool(Rect2(Vector2.ZERO, view).has_point(on_screen)).is_true()
 
 
 func test_a_jump_away_ends_it() -> void:
