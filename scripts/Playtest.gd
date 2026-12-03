@@ -1060,7 +1060,7 @@ func skip_opening() -> void:
 			if child is WakeDrift:
 				child.queue_free()
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
-	# A new game starts with a dry tank; scenarios past the opening start with a full one
+	# Scenarios past the opening start with a full tank
 	ship.drive.fuel = ship.drive.max_fuel
 	var port := node("space_ports") as Node2D
 	warp_to(port.get_dock_position())

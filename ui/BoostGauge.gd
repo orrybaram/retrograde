@@ -111,7 +111,7 @@ static func engine_output(thrusting: bool, boosting: bool, boost_multiplier: flo
 	return boost_multiplier if boosting else 1.0
 
 ## Whether the blink is on its dim half at time `t`. Low fuel blinks, critical blinks
-## faster. A dry tank holds still: a new game starts on one, and a gauge flashing from
+## faster. A dry tank holds still: a gauge flashing from
 ## the first frame is noise.
 static func blink_dim(current: float, max_val: float, t: float) -> bool:
 	var level := Drive.level_for(current, max_val)

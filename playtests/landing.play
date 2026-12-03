@@ -67,7 +67,7 @@ eval pt.set_meta("landed_fuel", ship.drive.fuel)
 eval pt.set_meta("landed_pos", ship.global_position)
 eval pt.set_meta("landed_offset", ship.global_position - pt.planet("Rook").global_position)
 wait 3
-assert ship.drive.fuel == pt.get_meta("landed_fuel") "no fuel burns while landed"
+assert ship.drive.fuel >= pt.get_meta("landed_fuel") "no fuel burns while landed"
 assert ship.global_position.distance_to(pt.get_meta("landed_pos")) < 1 "holds still: nothing orbits in flight"
 assert (ship.global_position - pt.planet("Rook").global_position).distance_to(pt.get_meta("landed_offset")) < 1 "locked to the planet"
 assert pt.altitude("Rook") < 16 "sits on the surface"
@@ -94,6 +94,6 @@ down thrust
 wait_until pt.state_name() == "FlyingState" 5
 wait 1.0
 up thrust
-assert ship.drive.fuel == 2.0 "climbing out spent no fuel"
+assert ship.drive.fuel >= 2.0 "climbing out spent no fuel"
 assert pt.state_name() == "FlyingState" "a near-empty tank still breaks ground"
 state

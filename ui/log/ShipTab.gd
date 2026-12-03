@@ -38,7 +38,7 @@ func tab_title() -> String:
 
 func _build() -> void:
 	add_child(TerminalWindow.header("S Y S T E M S"))
-	var fuel := _gauge_row("FUEL")
+	var fuel := _gauge_row("BOOST")
 	_fuel_gauge = fuel[0]
 	_fuel_value = fuel[1]
 	add_child(fuel[2])

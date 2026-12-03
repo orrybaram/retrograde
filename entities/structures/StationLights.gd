@@ -16,8 +16,9 @@ class_name StationLights
 signal woken
 
 const BEACON_SIZE := 3.0
-## Beacons blink: a short flash every BEACON_PERIOD s.
-const BEACON_PERIOD := 2.0
+## Beacons blink: a short flash, each light on its own period in this range (s), so they
+## drift in and out of step with each other.
+const BEACON_PERIODS := Vector2(1.7, 3.4)
 const BEACON_FLASH := 0.35
 ## Powering up while watched: the first light catches WAKE_DELAY s after the power comes
 ## in. Within a section a light catches every WAKE_STEP s, nearest WAKE_ORIGIN first; the
@@ -145,6 +146,16 @@ static func beacon_list() -> Array:
 		[Vector2(BRIDGE_X + 150, -55), Colors.RUST_RED], [Vector2(BRIDGE_X + 150, 55), Colors.SAGE],
 	]
 
+## How long beacon `i` takes to blink once, s. From a fixed spread, so it is the same light
+## every run and no two share a period (the golden ratio never repeats).
+static func beacon_period(i: int) -> float:
+	return lerpf(BEACON_PERIODS.x, BEACON_PERIODS.y, fposmod((i + 1) * 0.618034, 1.0))
+
+## Whether beacon `i` is in its flash at `clock` s. Each starts somewhere else in its blink.
+static func beacon_flashing(i: int, clock: float) -> bool:
+	var period := beacon_period(i)
+	return fposmod(clock + fposmod((i + 1) * 0.754878, 1.0) * period, period) < BEACON_FLASH
+
 ## Lights on or off. `instant` (a load, a new game) skips the waking flicker.
 func set_lit(on: bool, instant := true) -> void:
 	lit = on
@@ -245,13 +256,12 @@ func _draw() -> void:
 			draw_rect(r, Color(Colors.SUN, 0.9 * g))
 		else:
 			draw_rect(r, Colors.SPACE_BG)
-	var flash := fposmod(_clock, BEACON_PERIOD) < BEACON_FLASH
 	var list := beacon_list()
 	for j in beacons.size():
 		var at := beacons[j]
 		var c: Color = list[j][1] if j < list.size() else Colors.SUN
 		if _showing(windows.size() + j):
-			if flash:
+			if beacon_flashing(j, _clock):
 				draw_circle(at, 14.0, Color(c, 0.1))
 				draw_circle(at, 7.0, Color(c, 0.25))
 			draw_circle(at, BEACON_SIZE, c)

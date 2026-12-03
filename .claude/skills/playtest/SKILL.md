@@ -94,7 +94,7 @@ Release timing is driven with `wait_until pt.staged.timing.progress >= pt.staged
 (also `zone_start`, `zone_end`). Frames land in `.playtest/harvest_*.png`; the transcript logs
 `harvest_hit {grade, gems, final}` and `scrap_delivered {stores}` events. There is no hold and no loose gem (#256).
 
-`playtests/dock.play` redocks with Stores banked and an empty tank: SRV-7 tops the tank up to its free half, then spends the Stores on the tank past half - fuel only, a spent cell isn't bought back (and runs them dry when they are short), and with no Stores leaves a tank above half alone (`.playtest/dock_*.png`).
+`playtests/dock.play` empties the boost tank in flight and on the dock: it fills itself back up slowly (`Drive.recharge`) and the dock spends no Stores; off the dock and near it, its lamps glow (`.playtest/dock_*.png`).
 
 `playtests/hit.play` is a hit with no hull (#205): `ship.take_damage(20)` costs 120 s of cell, shakes, glitches the HUD (`HudGlitch`) and tears the screen (`hull_alarm` group, `_hit`), all shaking off; a low cell alone does none of that; `take_damage(100)` destroys the ship (`.playtest/hit_*.png`). The 0.1 s cooldown runs on the engine clock: clear it with `ship.set("_last_hit_time", -1000000.0)` before a scripted hit. `ship.get("_last_hit_time")` changing is how a scenario tells a hit landed (`-INF` = none since the last reset).
 

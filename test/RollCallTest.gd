@@ -110,15 +110,15 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 	# The tally: the pilot's 14, last
 	assert_str(_heard[5][1]).ends_with("New hand 14.")
 	assert_str(_heard[5][1]).starts_with("Dalla")
-	# The forecast: the shower in two days, nothing to fret
-	assert_str(_heard[-1][1]).contains("two days").contains("Nothing to fret")
+	# The forecast: a shower coming, no word of when, nothing to fret
+	assert_str(_heard[-1][1]).contains("heading our way").contains("Nothing to fret")
 	# Read once, after the verdict and before the forecast; not topped
 	assert_array(_read).is_equal([[Progress.Stage.DAY_1, false]])
 	assert_array(_read_at).is_equal([_heard.size() - 1])
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
 
 
-func test_day_two_with_a_delivery_tops_the_tally_and_forecasts_the_shower_tomorrow() -> void:
+func test_day_two_with_a_delivery_tops_the_tally_and_forecasts_the_shower_close() -> void:
 	_on_day(Progress.Stage.DAY_2)
 	_gs.progress.record_block(true)
 	_gs.progress.record_block(false, true)
@@ -129,7 +129,7 @@ func test_day_two_with_a_delivery_tops_the_tally_and_forecasts_the_shower_tomorr
 	assert_array(calls.slice(0, 5)).is_equal(["FOREMAN", "DALLA", "BEX", "OLLO", "FOREMAN"])
 	assert_str(_heard[5][1]).starts_with("New hand 41.")
 	assert_str(_heard[6][1]).contains("tops the board")
-	assert_str(_heard[-1][1]).contains("tomorrow").contains("close to home")
+	assert_str(_heard[-1][1]).contains("getting close").contains("near home")
 	assert_array(_read).is_equal([[Progress.Stage.DAY_2, true]])
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_true()
 
@@ -268,7 +268,7 @@ func test_a_rest_moves_the_story_on_only_once_the_job_is_done() -> void:
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_1)
 	assert_bool(_gs.progress.advance_after_rest()).is_true()
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_2)
-	_gs.progress.record_delivery(9)  # a block, but no trophy
+	_gs.progress.record_delivery(9)  # a block, but no good scrap
 	_gs.progress.record_block(false)
 	assert_bool(_gs.progress.advance_after_rest()).is_false()
 	_gs.progress.record_block(true)
@@ -295,7 +295,7 @@ func test_a_rest_with_the_job_undone_stays_put_and_reads_no_forecast() -> void:
 	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_2)
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
-	assert_str(_heard[-1][1]).contains("no trophy")
+	assert_str(_heard[-1][1]).contains("no good scrap")
 
 
 func test_after_the_storm_a_day_leaves_the_stage_alone() -> void:
@@ -319,7 +319,7 @@ func test_a_rest_on_day_one_plays_roll_call_and_wakes_on_day_two() -> void:
 	assert_int(Calendar.day).is_equal(2)
 	# The day turned after the whole roll call had been read
 	assert_array(stages).is_equal([[Progress.Stage.DAY_2, 9]])
-	assert_str(_heard[-1][1]).contains("two days")
+	assert_str(_heard[-1][1]).contains("heading our way")
 
 
 func test_a_rest_on_day_three_keeps_day_three_and_plays_nothing() -> void:
@@ -358,6 +358,16 @@ func test_resting_into_day_three_announces_the_shower() -> void:
 	Calendar.end_day()
 	EventBus.sky_event_began.disconnect(on_began)
 	assert_array(began).contains([[Almanac.Event.METEOR_SHOWER, 3]])
+
+
+## The Foreman never says how many days off it is.
+func test_the_forecast_names_no_number_of_days() -> void:
+	for days in [1, 2, 3, 9]:
+		var text: String = RollCall.forecast(days)[0][1]
+		for word in ["day", "tomorrow", "tonight", str(days)]:
+			assert_bool(text.to_lower().contains(word)).override_failure_message(text).is_false()
+	assert_array(RollCall.forecast(0)).is_empty()
+	assert_array(RollCall.forecast(-1)).is_empty()
 
 
 # --- Chatter -------------------------------------------------------------------------

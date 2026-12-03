@@ -17,6 +17,7 @@ func enter() -> void:
 func process(delta: float) -> void:
 	t += delta
 
+## Heavy machinery: no jerk starting or stopping (smootherstep).
 static func ease_io(u: float) -> float:
 	u = clampf(u, 0.0, 1.0)
-	return 2.0 * u * u if u < 0.5 else 1.0 - pow(-2.0 * u + 2.0, 2.0) / 2.0
+	return u * u * u * (u * (u * 6.0 - 15.0) + 10.0)

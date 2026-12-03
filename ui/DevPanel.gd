@@ -911,6 +911,17 @@ func _look_rows() -> Array[Dictionary]:
 				boot_log.text_size = BootLog.DEFAULT_SIZE if direction == 0 else boot_log.text_size + direction
 		))
 
+	var crew_log := get_tree().get_first_node_in_group("crew_log") as CrewLog
+	if crew_log:
+		rows.append(_value_row(
+			"CHAT SIZE",
+			"Font size of the crew's chat, 1pt a step (%d-%d). ENTER puts it back to %d." % [
+				CrewLog.SIZE_LIMIT.x, CrewLog.SIZE_LIMIT.y, CrewLog.DEFAULT_SIZE],
+			func() -> String: return "%dpt" % crew_log.text_size,
+			func(direction: int) -> void:
+				crew_log.text_size = CrewLog.DEFAULT_SIZE if direction == 0 else crew_log.text_size + direction
+		))
+
 	if minimap:
 		rows.append(_value_row(
 			"MINIMAP RANGE",

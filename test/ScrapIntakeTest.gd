@@ -218,18 +218,19 @@ func test_the_hatch_opens_only_with_a_block_near() -> void:
 	assert_bool(_intake.wants_open()).is_false()
 
 
-func test_a_trophy_on_day_two_is_that_days_job_done() -> void:
+func test_good_scrap_on_day_two_is_that_days_job_done() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
 	_gs.progress.record_block(true)
-	assert_bool(_gs.progress.flagged(Progress.TROPHY_DELIVERED)).is_false()
+	assert_bool(_gs.progress.flagged(Progress.SCRAP_DELIVERED)).is_false()
 	_gs.progress.set_stage(Progress.Stage.DAY_2)
 	var plain := ScrapBlock.make(10, false)
+	plain.junk = true
 	_world.add_child(plain)
 	_intake.seat(plain)
 	assert_bool(_gs.progress.outcome_met()).is_false()
-	var trophy := ScrapBlock.make(30, true)
-	_world.add_child(trophy)
-	_intake.seat(trophy)
+	var scrap := ScrapBlock.make(30, false)
+	_world.add_child(scrap)
+	_intake.seat(scrap)
 	assert_bool(_gs.progress.outcome_met()).is_false()
 	var artifact := ScrapBlock.make_artifact()
 	_world.add_child(artifact)
