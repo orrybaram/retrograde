@@ -11,10 +11,8 @@ const PAINT := 0.75
 ## Each line: [words, text size, baseline y]. Centred on the node.
 static func lines() -> Array[Array]:
 	return [
-		[Names.STATION, 24, -114],
-		[Names.STATION_NAME, 20, -84],
-		["SALVAGE AND", 8, -58],
-		["RECOVERY VESSEL", 8, -46],
+		[Names.STATION, 10, -104],
+		[Names.STATION_NAME, 8, -90],
 	]
 
 func _draw() -> void:

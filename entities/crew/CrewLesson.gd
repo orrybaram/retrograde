@@ -5,13 +5,13 @@ class_name CrewLesson
 ## shows a step, then waits until the pilot has done the same; nothing here is on a clock
 ## except a reminder when a step drags on (REMIND_AFTER).
 ##
-##   CUT (day 1):    BREAK (her hits, then the block falls) -> the pilot breaks theirs
+##   CUT (day 1, on debris): BREAK (her hits, then the block falls) -> the pilot breaks theirs
 ##                   CLAMP (the block comes onto her nose)  -> the pilot clamps theirs
 ##                   TOW (she leads home, holding for them)
 ##                   DROP (hers goes in the bay)            -> the pilot's goes in
-##   TROPHY (day 2): PING -> the pilot's ping lights the trophy
-##                   TROPHY -> the pilot breaks it
-##   ARTIFACT (day 2, once a trophy is in): FIND -> GRAB: the pilot clamps onto it
+##   SCRAP (day 2):  PING -> the pilot's ping lights a piece of good scrap
+##                   SCRAP -> the pilot breaks it
+##   ARTIFACT (day 2, once good scrap is in): FIND -> GRAB: the pilot clamps onto it
 ##                   STRAIN -> they back off, and it holds
 ##                   BOOST  -> they boost it out of the ground
 ##                   TOW, DROP -> home to the bay
@@ -22,14 +22,14 @@ class_name CrewLesson
 ## class cycle): `ship` is one.
 
 const CUT := &"cut"
-const TROPHY := &"trophy"
+const SCRAP := &"scrap"
 const ARTIFACT := &"artifact"
 
-enum Step { BREAK, BREAK_WAIT, CLAMP, CLAMP_WAIT, TOW, DROP, DROP_WAIT, PING_WAIT, TROPHY_WAIT,
+enum Step { BREAK, BREAK_WAIT, CLAMP, CLAMP_WAIT, TOW, DROP, DROP_WAIT, PING_WAIT, SCRAP_WAIT,
 	FIND, GRAB_WAIT, STRAIN_WAIT, BOOST_WAIT, ARTIFACT_TOW, ARTIFACT_DROP, DONE }
 
-## Seconds between her hits on the piece, and before the first.
-const HIT_GAP := 2.2
+## Seconds between one of her hits and the beam starting on the next.
+const HIT_GAP := 1.0
 ## Seconds the block takes to come onto her nose.
 const CLAMP_TIME := 1.2
 ## A step waited on this long is said again (s).
@@ -39,7 +39,7 @@ const REMIND_AFTER := 30.0
 const LOST_AFTER := 4.0
 
 ## Steps the pilot's own doing starts: whatever she was still saying is out of date.
-const MOVED_ON := [Step.CLAMP, Step.TOW, Step.TROPHY_WAIT, Step.STRAIN_WAIT, Step.BOOST_WAIT, Step.ARTIFACT_TOW]
+const MOVED_ON := [Step.CLAMP, Step.TOW, Step.SCRAP_WAIT, Step.STRAIN_WAIT, Step.BOOST_WAIT, Step.ARTIFACT_TOW]
 
 var kind := CUT
 var step := Step.DONE
@@ -64,7 +64,7 @@ func _init(of: Node2D, lesson_kind: StringName) -> void:
 func start() -> void:
 	EventBus.harvest_hit.connect(_on_hit)
 	match kind:
-		TROPHY: go(Step.PING_WAIT)
+		SCRAP: go(Step.PING_WAIT)
 		ARTIFACT: go(Step.FIND)
 		_: go(Step.BREAK)
 
@@ -101,7 +101,7 @@ func say(text: String) -> void:
 func _on_hit(node: Node, _grade: HarvestTiming.Grade, _ids: Array[String], final: bool) -> void:
 	if not final or not node is ScrapNode:
 		return
-	if kind != TROPHY or (node as ScrapNode).is_trophy:
+	if kind != SCRAP or not node.is_in_group("debris_nodes"):
 		_broke = true
 
 
@@ -122,7 +122,7 @@ func tick(delta: float) -> void:
 
 ## Waiting on the pilot.
 func is_waiting() -> bool:
-	return retrying or step in [Step.BREAK_WAIT, Step.CLAMP_WAIT, Step.DROP_WAIT, Step.PING_WAIT, Step.TROPHY_WAIT,
+	return retrying or step in [Step.BREAK_WAIT, Step.CLAMP_WAIT, Step.DROP_WAIT, Step.PING_WAIT, Step.SCRAP_WAIT,
 		Step.GRAB_WAIT, Step.STRAIN_WAIT, Step.BOOST_WAIT, Step.ARTIFACT_DROP]
 
 

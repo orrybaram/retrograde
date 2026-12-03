@@ -62,6 +62,10 @@ var _queue: Array[Planet] = []
 var _body: Planet = null
 var _t := 0.0
 var _camera: Camera2D = null
+## What is still being said over the view: it holds out there while this is true (linger),
+## `_linger_left` seconds longer at most.
+var _linger_while := Callable()
+var _linger_left := 0.0
 ## Its own RNG: the scramble's glyphs never move a gameplay roll (RNG.rng).
 var _rng := RandomNumberGenerator.new()
 var _glyph_seed := 0
@@ -121,6 +125,13 @@ func is_revealing() -> bool:
 ## The body being revealed now, or null.
 func current() -> Planet:
 	return _body
+
+
+## Hold the framing while `wanted` returns true, `limit` seconds at most (Dalla welcoming the
+## pilot to Rook, CrewShip).
+func linger(wanted: Callable, limit: float) -> void:
+	_linger_while = wanted
+	_linger_left = limit
 
 
 ## Everything dropped at once, the view back on the ship.
@@ -254,13 +265,23 @@ func _process(dt: float) -> void:
 		_finish()
 		return
 	# dt comes in slowed by our own time scale: the reveal keeps real time
-	_t += dt / Engine.time_scale if Engine.time_scale > 0.0 else dt
+	_advance_clock(dt / Engine.time_scale if Engine.time_scale > 0.0 else dt)
 	if _t >= TOTAL_TIME:
 		_finish()
 		return
 	_frame(ship)
 	_draw_card()
 	_apply_time_scale()
+
+
+## `real_dt` seconds on, held at the end of the hold while something is still being said.
+func _advance_clock(real_dt: float) -> void:
+	var held_at := PULL_TIME + HOLD_TIME
+	var holding := _t <= held_at
+	_t += real_dt
+	_linger_left -= real_dt
+	if holding and _t > held_at and _linger_left > 0.0 and _linger_while.is_valid() and _linger_while.call():
+		_t = held_at
 
 
 func _try_start() -> void:
@@ -359,6 +380,7 @@ func _release_time_scale() -> void:
 func _finish() -> void:
 	_body = null
 	_t = 0.0
+	_linger_while = Callable()
 	_release_time_scale()
 	if _camera and _camera.is_current():
 		var ship := _ship()

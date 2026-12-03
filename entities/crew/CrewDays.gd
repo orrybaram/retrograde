@@ -35,7 +35,7 @@ const DALLA_ROOK: Array[String] = [
 	"Eleven years I've been coming out. Still slow down for it. Don't tell the Foreman.",
 	"Alright. That's your sightseeing. Let's get to work.",
 ]
-const DALLA_TROPHY_DAY := "On me, sprout. Today I show you how to find the good stuff."
+const DALLA_SCRAP_DAY := "On me, sprout. Today I show you how to find the good stuff."
 const DALLA_ARTIFACT := "On me. This one's buried round the back of Rook, so mind the ground."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
 
@@ -62,8 +62,8 @@ static func routes(stage: int) -> Array[CrewRoute]:
 
 
 ## Dalla leading the pilot out to a lesson: waits for them to undock, then out at an easy
-## pace to the ring straight out from SRV-7. Day 1 teaches the whole cut (CrewLesson.CUT),
-## day 2 pinging for a trophy (CrewLesson.TROPHY) and boosting an artifact out of the ground
+## pace to the ring straight out from SRV-7. Day 1 teaches the whole cut on debris (CrewLesson.CUT),
+## day 2 pinging for good scrap (CrewLesson.SCRAP) and boosting an artifact out of the ground
 ## (CrewLesson.ARTIFACT).
 static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
 	var r := _route("DALLA", Vector2(2950.0, -250.0), [OVER_THE_BOW, Vector2(1400.0, -200.0)], 1.5, 30.0)
@@ -76,14 +76,14 @@ static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
 	if lesson == CrewLesson.CUT:
 		r.sight_lines = DALLA_ROOK
 		r.sight_key = &"crew_dalla_rook"
-	if lesson == CrewLesson.TROPHY:
+	if lesson == CrewLesson.SCRAP:
 		r.hover_distance = 150.0
 	return r
 
 
-## Day 2: the trophy, and once the pilot has brought one in, the artifact buried in Rook.
+## Day 2: the good scrap, and once the pilot has brought some in, the artifact buried in Rook.
 static func _dalla_day_2() -> CrewRoute:
-	var r := _dalla_escort(CrewLesson.TROPHY, DALLA_TROPHY_DAY)
+	var r := _dalla_escort(CrewLesson.SCRAP, DALLA_SCRAP_DAY)
 	r.next = _dalla_escort(CrewLesson.ARTIFACT, DALLA_ARTIFACT)
 	r.next.hover_distance = 190.0
 	r.next.via = PackedVector2Array(ROUND_ROOK)

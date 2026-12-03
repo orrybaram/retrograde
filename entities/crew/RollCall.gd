@@ -15,7 +15,7 @@ class_name RollCall
 ##
 ## The tally reads the Stores the pilot delivered that day (Progress.delivered) against
 ## scripted crew numbers derived from it (standings), so it reads as a race: on DAY_1 the
-## pilot comes in last; on DAY_2 a pilot who delivered a trophy and the artifact (Progress.outcome_met) tops it,
+## pilot comes in last; on DAY_2 a pilot who delivered good scrap and the artifact (Progress.outcome_met) tops it,
 ## narrowly, and one who didn't does not. Topping DAY_2 marks Progress.TOPPED_TALLY.
 ##
 ## Only those who fly are on the tally: Dalla, Ollo and the pilot (CrewDays).
@@ -44,7 +44,7 @@ const DAY_2_CHASE := [
 	["DALLA", 1, 0.04],
 	["OLLO", 4, 0.3],
 ]
-## Day 2 without a trophy: the crew's own numbers, at least this far ahead of the pilot.
+## Day 2 without good scrap: the crew's own numbers, at least this far ahead of the pilot.
 const DAY_2_LEAD := 3
 const DAY_2_CREW := [["DALLA", 58], ["OLLO", 44]]
 
@@ -127,11 +127,11 @@ static func tally_text(rows: Array) -> String:
 
 
 ## Which verdict (CrewLines.VERDICT) follows the tally.
-static func verdict(stage: int, blocks: int, is_top: bool, trophy := false) -> String:
+static func verdict(stage: int, blocks: int, is_top: bool, scrap := false) -> String:
 	if stage == Progress.Stage.DAY_2:
 		if is_top:
 			return "day2_top"
-		if trophy:
+		if scrap:
 			return "day2_artifact"
 		return "day2_short" if blocks > 0 else "day2_none"
 	return "day1_last" if blocks > 0 else "day1_none"
@@ -165,7 +165,7 @@ static func script(stage: int, progress: Progress, shower_days: int) -> Dictiona
 		"open": [CrewLines.ROLL_CALL_OPEN[stage]],
 		"check_ins": check_ins,
 		"tally": [["FOREMAN", CrewLines.TALLY_INTRO], ["FOREMAN", tally_text(rows)]],
-		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top, progress.flagged(Progress.TROPHY_DELIVERED))].duplicate(),
+		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top, progress.flagged(Progress.SCRAP_DELIVERED))].duplicate(),
 		"forecast": forecast(shower_days) if done else [],
 		"topped": is_top,
 		"standings": rows,
