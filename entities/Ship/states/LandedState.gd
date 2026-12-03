@@ -14,23 +14,9 @@ var _dialogue = null  # SpacePortDialogue
 var _terminal: CoreTerminal = null
 ## SRV-7 coming alive, watched: holds the controls and the camera while it plays.
 var _cinematic: WakeCinematic = null
-var _refueling := false
-## Where this dock's fill stops: SRV-7's free half (Drive.free_floor).
-var _refuel_target := 0.0
-## Docked at a running SRV-7, it spends Stores on the ship with no menu (issue #137): the tank
-## is topped up past the free half, as far as the Stores allow. (There is no hull to
-## patch: a hit costs the Aux cell, Ship.take_damage.)
-var _topping_up := false
-var _gs: GameState = null
-## Stores spent but not yet taken off the count: a fuel point costs a fraction
-## of a Store per frame, and only whole Stores come off.
-var _owed := 0.0
 ## Woken on the berth in the prologue (spawned there): the shift starts by undocking, so
 ## the port offers nothing - no prompt, and `action` opens no menu - until the ship leaves.
 var _quiet_berth := false
-
-## Seconds for a port to fill an empty tank; the free half takes half of that.
-const REFUEL_TIME := 5.0
 
 ## Docked: `action` is the port's key, not the sonar's.
 func allows_sonar() -> bool:
@@ -76,17 +62,11 @@ func enter() -> void:
 	if ship.camera:
 		ship.camera.zoom_camera_in(Vector2(2.5, 2.5))
 	
-	var gs = ship.get_tree().get_first_node_in_group("game_state") as GameState
 
-	# Space ports: top the tank up to SRV-7's free half; a running one then spends Stores on
-	# the ship. The rings refill when a day starts, not on docking (OrbitalRingSpawner).
+	# A port nobody runs meets nobody (SpacePort.is_open). The rings refill when a day
+	# starts, not on docking (OrbitalRingSpawner).
 	var at_port := locked_dockable.is_in_group("space_ports")
-	# A port nobody runs spends nothing (SpacePort.is_open).
 	var port_open := at_port and _port_is_open()
-	if at_port:
-		_start_refuel(gs)
-		if port_open:
-			_start_service(gs)
 
 	# Auto-save on landing (wait a frame to ensure position is set)
 	await ship.get_tree().process_frame
@@ -116,12 +96,7 @@ func enter() -> void:
 
 func exit() -> void:
 	super.exit()
-	_refueling = false
 	_quiet_berth = false
-	_refuel_target = 0.0
-	_topping_up = false
-	_settle()
-	_gs = null
 	_end_cinematic()
 	_close_core_terminal()
 	# Close dialogue if open
@@ -190,8 +165,6 @@ func physics_process(delta: float) -> void:
 		_exit_to_flying()
 		return
 	
-	_service(delta)
-
 	# Reset camera shake (the wake's cinematic has the camera while it plays)
 	if ship.camera and not _cinematic_playing():
 		ship.camera_shake_time = 0.0
@@ -346,76 +319,6 @@ func _toggle_dialogue() -> void:
 			if spaceport:
 				_dialogue.open_dialogue(spaceport)
 
-## Tops the tank up to SRV-7's free half, if it is below it. A cold SRV-7 gives nothing,
-## and a tank already past half is left alone.
-func _start_refuel(gs: GameState) -> void:
-	_refuel_target = ship.drive.free_floor(gs)
-	_refueling = ship.drive.fuel < _refuel_target
-
-func _refuel(delta: float) -> void:
-	ship.drive.refuel(ship.drive.max_fuel / REFUEL_TIME * delta, _refuel_target)
-	if ship.drive.fuel >= _refuel_target:
-		_refueling = false
-		_autosave()
-
-## One frame of the dock's work: the free half fills first; Stores go to the tank past
-## half once the free fill has stopped.
-func _service(delta: float) -> void:
-	if _refueling:
-		_refuel(delta)
-	elif _topping_up:
-		_top_up(delta)
-
-## Start spending Stores on the tank. With no Stores, or a full tank, nothing happens.
-func _start_service(gs: GameState) -> void:
-	if not is_ship_valid() or gs == null or gs.stores <= 0:
-		return
-	# While the store is open the credits are for it: SRV-7 gives its free half and no more
-	if DockStore.is_open(gs):
-		return
-	_gs = gs
-	_owed = 0.0
-	_topping_up = ship.drive.fuel < ship.drive.max_fuel
-
-func _top_up(delta: float) -> void:
-	var cost := Economy.REFUEL_COST_PER_POINT
-	var drive := ship.drive
-	var points := drive.refuel(minf(drive.max_fuel / REFUEL_TIME * delta, _affordable(cost)))
-	if points > 0.0:
-		_charge(points * cost)
-	if drive.fuel >= drive.max_fuel or _affordable(cost) <= AFFORD_EPSILON:
-		_topping_up = false
-		_finish_service()
-
-## Below this many points, the Stores are spent.
-const AFFORD_EPSILON := 0.0001
-
-## How many points at `cost` each the Stores still cover.
-func _affordable(cost: float) -> float:
-	if _gs == null:
-		return 0.0
-	return maxf(0.0, (float(_gs.stores) - _owed) / cost)
-
-## Run up `amount` Stores; whole Stores come off the count as they add up, so the HUD
-## ticks down while the gauges fill.
-func _charge(amount: float) -> void:
-	_owed += amount
-	var whole := int(floor(_owed))
-	if whole > 0 and _gs:
-		_gs.stores = maxi(0, _gs.stores - whole)
-		_owed -= whole
-
-## Take the last fraction of a Store for what was bought. A fraction never costs a Store
-## the ship could not afford: spending is capped at what the Stores cover.
-func _settle() -> void:
-	if _gs and _owed > AFFORD_EPSILON:
-		_gs.stores = maxi(0, _gs.stores - int(ceil(_owed - AFFORD_EPSILON)))
-	_owed = 0.0
-
-func _finish_service() -> void:
-	_settle()
-	_autosave()
-
 func _autosave() -> void:
 	if not is_ship_valid():
 		return
@@ -522,11 +425,7 @@ func _on_reboot_requested() -> void:
 		return
 	if ship.camera:
 		ship.camera.zoom_camera_in(Vector2(2.5, 2.5))
-	var gs := ship.get_tree().get_first_node_in_group("game_state") as GameState
-	# The first thing a running SRV-7 does for the ship on its dock is the free half
-	_start_refuel(gs)
 	if _port_is_open():
-		_start_service(gs)
 		_show_dock_message()
 
 func _start_cinematic(power: StationPower) -> void:

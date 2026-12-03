@@ -67,7 +67,7 @@ var want_boost := false
 var gs: GameState = null
 ## When the last hit that counted landed (engine seconds); -INF since the last reset.
 var _last_hit_time := -INF
-## The Aux and the Burn: the tank, the free half, the cough, and
+## The Aux and the Burn: the tank, its recharge, the cough, and
 ## whether the boost is lit. Every fuel read and write goes through it.
 var drive := Drive.new()
 ## Dev-panel overrides (ui/DevPanel.gd), off in normal play. Nothing but that panel
@@ -223,6 +223,7 @@ func _physics_process(dt: float) -> void:
 	# The flight states tick the Drive themselves, straight after sampling the stick
 	if not _in_flight():
 		drive.rest()
+	drive.recharge(dt)
 	if gs and _drains_cell():
 		gs.cell.drain(dt * gs.cell_drain_rate())
 	if sonar:
@@ -751,27 +752,25 @@ func _set_overhang() -> void:
 # Nothing outside the ship writes its hull, motion, shake, spin or boost particles to reset
 # it; a new game and a relaunch both come through here (Session runs the rest).
 
-## A new game: the ship as the scene builds it. Stats back to base, tank dry - a
-## new game wakes with no FUEL TANK seated, so fuel is something the
-## player has to go and get.
+## A new game: the ship as the scene builds it. Stats back to base, tank full.
 func reset_to_initial_state() -> void:
 	_fitted = PackedStringArray()
 	FittedParts.clear(self)
 	_set_overhang()
 	_apply_mass(base_mass)
-	drive.fuel = 0.0
+	drive.fill()
 	_reset_flight()
 	if ship_polygon:
 		ship_polygon.visible = true
 
 ## A relaunch after a loss (destroyed, or taken by the Void): the next clone comes up in
 ## this hull. Fitted upgrades persist (the cloning bay prints the ship's spec),
-## and SRV-7 tops the tank up to its free half once its core runs. A
-## load still on the nose stays out here, where the ship was lost.
-func relaunch(state: GameState) -> void:
+## and the tank comes up full. A load still on the nose stays out here, where the ship was
+## lost.
+func relaunch() -> void:
 	let_go()
 	_reset_flight()
-	drive.top_up_to_free_floor(state)
+	drive.fill()
 
 ## SRV-7 is towing this ship home (Session.tow): the same clone, so the tank and the spec
 ## are as they were; only the flight is reset. The load is the tow's to take (let_go first).

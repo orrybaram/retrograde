@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## Tests for transit between powered Gates, and that docking at one gives no fuel.
+## Tests for transit between powered Gates.
 ##
 ## Transit only exists between Modules that are already online, and the Titan carries
 ## the ship itself: the point of these tests is that the trip lands the ship in the
@@ -183,19 +183,3 @@ func test_arriving_never_powers_anything_down_or_up() -> void:
 	assert_bool(there.is_powered()).is_true()
 
 
-# --- No fuel at a Gate ------------------------------------------------------
-
-## Fuel is SRV-7's to give; a Gate's berth leaves the tank as it was,
-## even with SRV-7's core running.
-func test_a_gate_dock_does_not_refuel() -> void:
-	_gs.progress.flag(Progress.CORE_STARTED)
-	var gate := _power(_gate("Veld", 253125.0))
-	var ship := _ship()
-	ship.drive.fuel = 0.0
-	_dock_at(ship, gate)
-	var state := ship.state_machine.current_state as GateDockedState
-	for i in 120:
-		ship.global_position = gate.get_dock_position()
-		state.physics_process(1.0 / 60.0)
-	assert_str(ship.state_machine.get_current_state_name()).is_equal("GateDockedState")
-	assert_float(ship.drive.fuel).is_equal(0.0)

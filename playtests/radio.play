@@ -108,10 +108,9 @@ wait 1
 assert not get_tree().paused "the call closing unpauses"
 assert pt.visible_ui().is_empty() "the closing SPACE doesn't open the dock menu"
 assert gs.death_count == 1 "the loss counts as a death"
-# Dying takes nothing. The relaunch docks at SRV-7, which buys the tank past its free
-# half out of Stores (issue #137): 75 fuel at 2 ST, 150 ST at most
-wait_until ship.drive.fuel == ship.drive.max_fuel 5
-assert gs.stores >= 500 - 150 and gs.stores < 500 "dying costs no Stores; only the tank past half does"
+# Dying takes nothing, and the new clone's boost is full
+assert ship.drive.fuel == ship.drive.max_fuel "the new clone's boost is full"
+assert gs.stores == 500 "dying costs no Stores"
 
 # Closing a pausing call unpauses outside the physics step: unpausing inside it double-adds
 # bodies to the engine's lists, which only printed (#93). Any engine ERROR fails the run.

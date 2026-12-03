@@ -45,8 +45,8 @@ const LESSON := {
 	"BOOST_WAIT": "Feel that? She's dug in. Thrust won't do it. Keep hold of {key:reverse_thrust} and add {key:boost}. That's your boost.",
 	"ARTIFACT_TOW": "Ha! There she comes! Let her settle on your nose, then follow me in. Cargo bay.",
 	"ARTIFACT_DROP": "Too big for the beam. Up by the arm, hold {key:action} to let go. Bex has it.",
-	"DRY": "Tank's dry, sprout. Boost drinks fuel. Dock at the station, they'll fill you up. I'll wait here.",
-	"ARTIFACT_DONE": "Boost burns fuel, so save it for when you need it.",
+	"DRY": "You're out of boost, sprout. Let go and it charges back up. Takes a while. I'll wait.",
+	"ARTIFACT_DONE": "Boost runs out fast and charges slow, so save it for when you need it.",
 	"SCRAP_HOME": "Good haul, greenhorn. Got one more thing to show you, round the back of Rook.",
 	"SCRAP_DONE": "That's how you spot them. Now bring it home like I showed you.",
 }
@@ -299,10 +299,7 @@ const VERDICT := {
 	],
 }
 
-## The forecast that ends roll call, by days until the shower (Almanac.days_until_shower).
-const FORECAST := {
-	2: ["FOREMAN", "Sweep's got a meteor shower due in two days. Nothing to fret. Sleep."],
-	1: ["FOREMAN", "Shower's due tomorrow, late shift. Keep close to home. Sleep."],
-}
-## Any other number of days ({days}).
-const FORECAST_FAR := ["FOREMAN", "Sweep's got a meteor shower due in {days} days. Sleep."]
+## The forecast that ends roll call: the shower is coming (FORECAST), or it is the last night
+## before it (FORECAST_NEAR). Neither says how many days: the pilot's jobs set the pace.
+const FORECAST := ["FOREMAN", "Sweep's got a meteor shower heading our way. Nothing to fret. Sleep."]
+const FORECAST_NEAR := ["FOREMAN", "That shower's getting close. Stay near home. Sleep."]

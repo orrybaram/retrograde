@@ -10,7 +10,7 @@ expression = &"happy"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "Every Gate you power joins the link. Sit in the cradle and the tank fills on the house."
+text = "Every Gate you power joins the link."
 expression = &"neutral"
 
 [sub_resource type="Resource" id="line_3"]

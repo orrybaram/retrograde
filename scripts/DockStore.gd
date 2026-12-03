@@ -3,7 +3,7 @@ class_name DockStore
 ## SRV-7's store (SpacePortDialogue's STORE page): what it sells and how a thing is bought with
 ## credits (GameState.stores). The crew run it, so it is open only in the prologue, before the
 ## storm. It sells only decorations for the berth, never
-## fuel or battery: owned once each, all can be up together (BerthDecoration), and the ledger
+## boost or battery: owned once each, all can be up together (BerthDecoration), and the ledger
 ## keeps them (Progress.BERTH_GIFT).
 
 const ITEMS: Array[Dictionary] = [

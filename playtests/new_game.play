@@ -20,6 +20,6 @@ assert pt.planet("Rook").global_position.distance_to(pt.recall("rook")) < 60.0 "
 assert pt.planet("Veld").global_position.distance_to(pt.recall("veld")) < 60.0 "and Veld"
 assert pt.state_name() == "FlyingState" "adrift outside SRV-7"
 assert ship.global_position.distance_to(pt.node("space_stations").to_global(Vector2(700, 950))) < 40.0 "beside the station, where a new game wakes"
-assert ship.drive.fuel == 0.0 "a new game starts with an empty tank"
+assert ship.drive.fuel == ship.drive.max_fuel "a new game starts with a full boost"
 assert pt.node("hud").get_node_or_null("DashboardAnchor/HBox/RightColumn/CargoRow") == null "no hold, so no cargo readout on the HUD"
 quit

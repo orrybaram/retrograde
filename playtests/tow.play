@@ -23,7 +23,6 @@ hold thrust 0.6
 wait_until pt.state_name() == "FlyingState" 3
 wait 1.5
 eval gs.set("stores", 100)
-# A full tank, so the dock spends none of what the tow leaves on fuel
 eval ship.drive.set("fuel", ship.drive.max_fuel)
 eval pt.remember("day", get_node("/root/Calendar").day)
 eval pt.remember("deaths", gs.death_count)
