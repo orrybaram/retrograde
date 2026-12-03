@@ -30,10 +30,7 @@ const DALLA_ON_ME := "On me, greenhorn. Stay close."
 ## Day 1, coming up on Rook for the first time.
 const DALLA_ROOK: Array[String] = [
 	"There she is. Welcome to Rook, greenhorn. Beautiful, isn't she?",
-	"Desolate. Barren. Cold enough to crack a hull. Not one thing down there ever wanted us here.",
-	"Best view on the whole haul, though. All that junk in the ring, just hanging there catching light.",
-	"Eleven years I've been coming out. Still slow down for it. Don't tell the Foreman.",
-	"Alright. That's your sightseeing. Let's get to work.",
+	"Eleven years I've been coming out. Still slow down for it. Alright, let's get to work.",
 ]
 const DALLA_SCRAP_DAY := "On me, sprout. Today I show you how to find the good stuff."
 const DALLA_ARTIFACT := "On me. This one's buried round the back of Rook, so mind the ground."

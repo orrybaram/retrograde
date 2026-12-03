@@ -188,8 +188,24 @@ func test_nothing_recharges_while_the_boost_is_tried() -> void:
 	assert_float(drive.fuel).is_greater(0.0)
 
 
+func test_a_spent_cell_stops_the_recharge_until_it_is_refilled() -> void:
+	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	add_child(ship)
+	ship.set_physics_process(false)
+	var gs := auto_free(GameState.new()) as GameState
+	ship.gs = gs
+	ship.drive.fuel = 0.0
+	gs.cell.empty()
+	ship._physics_process(1.0)
+	assert_float(ship.drive.fuel).is_equal(0.0)
+	gs.cell.refill(Cell.BAD_SLEEP)
+	ship._physics_process(1.0)
+	assert_float(ship.drive.fuel).is_greater(0.0)
+	ship.gs = null
+
+
 func test_recharging_is_slower_than_burning() -> void:
-	assert_float(Drive.CAPACITY / Drive.RECHARGE_TIME).is_less(6.0)  # Main.tscn burns 6 a second
+	assert_float(Drive.CAPACITY / Drive.RECHARGE_TIME).is_less(10.5)  # Main.tscn burns 10.5 a second
 
 
 func test_the_infinite_tank_lights_but_never_moves() -> void:

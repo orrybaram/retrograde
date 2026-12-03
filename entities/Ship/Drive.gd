@@ -26,7 +26,8 @@ const LOW_RATIO := 0.25
 const CRITICAL_RATIO := 0.10
 ## The ship's tank. Its limits are fixed: nothing is bought.
 const CAPACITY := 150.0
-## Seconds for an empty tank to fill itself back up, wherever the ship is. Nothing is bought.
+## Seconds for an empty tank to fill itself back up, wherever the ship is, while the Aux
+## cell has charge (Ship). Nothing is bought.
 const RECHARGE_TIME := 90.0
 ## Seconds between coughs while a Burn is being tried on a low tank. Rare when LOW,
 ## frequent when CRITICAL (and a dry tank is CRITICAL).

@@ -223,7 +223,8 @@ func _physics_process(dt: float) -> void:
 	# The flight states tick the Drive themselves, straight after sampling the stick
 	if not _in_flight():
 		drive.rest()
-	drive.recharge(dt)
+	if not (gs and gs.cell.is_exhausted()):
+		drive.recharge(dt)  # a spent cell charges nothing: the pilot has to rest
 	if gs and _drains_cell():
 		gs.cell.drain(dt * gs.cell_drain_rate())
 	if sonar:

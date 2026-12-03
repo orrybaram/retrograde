@@ -32,6 +32,9 @@ const TRACK_LABEL := "UNKNOWN SIGNAL"
 const TRACK_ARRIVAL := 400.0
 ## How much nearer Rook than SRV-7 is the pilot has to be to have set out toward it (px).
 const HEADING_OUT := 700.0
+## How thick the shower is (MeteorShower.level) where it first shows, and at the derelict:
+## only glimpses, one every several seconds up to one every two or so.
+const GLIMPSE := Vector2(0.02, 0.07)
 ## The fewest seconds between two storm lines inside (each also waits for the one before
 ## it to finish).
 const STORM_GAP := 2.5
@@ -40,7 +43,7 @@ const SIGNAL_AT_CONSOLE := 0.03
 
 ## How many SHOWER_BUILDUP and STORM lines have been said this day.
 var buildup_said := 0
-## The shower building over the flight out, from the first build-up line until the storm
+## Glimpses of the shower near the derelict, from the first build-up line until the storm
 ## (MeteorShower.start_building): what the crew are looking at.
 var shower: MeteorShower = null
 var storm_said := 0
@@ -171,16 +174,18 @@ func _outbound() -> void:
 	_build_shower(ship, reached)
 
 
-## The sky the crew are talking about: from where the first build-up line is due, a shower
-## starts round the ship and thickens the further out the pilot gets.
+## The sky the crew are talking about: from where the first build-up line is due, close in on
+## the derelict, the odd meteor crosses the view; none any further off.
 func _build_shower(ship: Node2D, reached: float) -> void:
 	var first: float = CrewLines.SHOWER_BUILDUP[0][0]
 	if reached < first:
+		if is_instance_valid(shower):
+			shower.level = 0.0
 		return
-	var lvl := remap(clampf(reached, first, 1.0), first, 1.0, 0.35, 1.0)
+	var lvl := remap(clampf(reached, first, 1.0), first, 1.0, GLIMPSE.x, GLIMPSE.y)
 	if not is_instance_valid(shower):
 		shower = MeteorShower.start_building(ship.get_parent() if ship.get_parent() else self, lvl)
-	shower.level = maxf(shower.level, lvl)
+	shower.level = lvl
 
 
 ## The building shower goes (the storm brings its own, StormAftermath; a new day has none).

@@ -34,12 +34,16 @@ eval pt.crew("DALLA").lesson.set("_broke", true)
 wait 0.5
 assert not pt.crew("DALLA").lesson.is_running() "the cut ends the lesson"
 assert not gs.progress.outcome_met() "but the job is bringing it home"
-# --- The scrap in: Dalla comes back for the pilot and shows them the artifact ---
+# --- She follows the pilot home, never docking ---
+assert pt.crew("DALLA").phase == 12 "following"
+eval pt.warp_to(pt.crew("DALLA").berth_position + Vector2(0, -900))
+wait_until pt.crew("DALLA").global_position.distance_to(ship.global_position) < 250.0 40
+# --- The scrap in: from there she leads on and shows them the artifact ---
 eval gs.progress.record_block(true)
 assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla_scrap") "the scrap is learned for good"
 assert not gs.progress.outcome_met() "the artifact is the other half of the day"
-eval pt.warp_to(pt.crew("DALLA").berth_position + Vector2(0, 500))
-wait_until pt.crew("DALLA").escorting 120
+wait_until pt.crew("DALLA").escorting 60
+assert pt.crew("DALLA").global_position.distance_to(ship.global_position) < 400.0 "from the pilot's side"
 wait_until pt.crew("DALLA").phase == 2 25
 wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").phase == 10 150
 eval pt.remember("art", pt.crew("DALLA").target_scrap())
@@ -70,10 +74,13 @@ wait_until pt.crew("DALLA").phase == 8 4
 wait 2
 screenshot artifact_03_free
 wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").lesson.step == 14 180
+assert pt.crew("DALLA").get("_warned_boost") "warned off the boost on the way"
 eval pt.call("_stage_load", ship.freight, Transform2D((pt.intake().hatch_point() - pt.intake().intake_point(ship.freight)).angle(), pt.intake().intake_point(ship.freight)), pt.call("_station_body", pt.intake()))
 frames 3
 eval pt.remember("paid", gs.stores)
 eval main.set("force_crew_chatter", true)
+wait 0.3
+assert get_tree().root.get_node("RobotRadio").has_seen("crew_artifact_near") "Bex sees it near the arm"
 hold action 1.0
 wait 2.2
 screenshot artifact_04_locker

@@ -305,12 +305,13 @@ func test_resting_on_reserve_gives_three_quarters_and_before_empty_a_full_cell()
 	assert_float(_gs.cell.ratio()).is_equal_approx(Cell.BAD_SLEEP, 0.0001)
 
 
-func test_running_low_and_out_logs_a_warning_and_tells_the_bus() -> void:
+func test_running_low_and_out_tells_the_bus_and_only_out_is_logged() -> void:
 	_gs.cell.set_left(Cell.LENGTH * 0.2)
 	_gs.cell.empty()
 	assert_array(_levels).contains_exactly([Cell.Level.LOW, Cell.Level.RESERVE])
 	var names: Array = _gs.ship_log.entries.map(func(e: Dictionary) -> String: return e["name"])
-	assert_array(names).contains(["CELL", "PILOT"])
+	assert_array(names).contains(["PILOT"])
+	assert_array(names).not_contains(["CELL"])
 
 
 func test_a_new_day_fills_the_cell() -> void:
