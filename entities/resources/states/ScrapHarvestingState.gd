@@ -40,6 +40,7 @@ func process(delta: float) -> void:
 	var timing := scrap_node.timing
 	if Input.is_action_pressed("action"):
 		var grade := timing.hold(delta)
+		Sfx.hold(&"beam", timing.progress)
 		scrap_node.sync_harvest_visual()
 		if grade == HarvestTiming.Grade.OVERLOAD:
 			_hit(grade)

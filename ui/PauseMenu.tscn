@@ -129,6 +129,19 @@ bbcode_enabled = true
 text = "  CONTROLS"
 fit_content = true
 
+[node name="SoundRow" type="HBoxContainer" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="SoundButton" type="RichTextLabel" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/SoundRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_colors/default_color = Color(0.91, 0.757, 0.439, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_indent")
+bbcode_enabled = true
+text = "  SOUND"
+fit_content = true
+
 [node name="Spacer" type="Control" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2

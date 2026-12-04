@@ -22,6 +22,7 @@ static var _stream: AudioStreamWAV
 var _silent := AudioServer.get_driver_name() == "Dummy"
 
 func _ready() -> void:
+	bus = Sfx.BUS
 	volume_db = VOLUME_DB
 	max_polyphony = 2
 

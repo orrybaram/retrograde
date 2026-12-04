@@ -255,20 +255,29 @@ func _drive_sonar() -> void:
 	if down and not _sonar_blocked:
 		if sonar.charging or marking or not sonar.is_recharging():
 			sonar.charging = true
+		if sonar.charging:
+			Sfx.hold(&"ping_charge", sonar_mod(sonar.held()))
 	elif sonar.charging:
 		if down:
 			sonar.cancel()
+			Sfx.play(&"ping_cancel")
 		else:
 			# Near hardware that listens the hold is also a Mark, or the Commit that
 			# carries them all out on this ring
 			var marks: Array[int] = []
 			if marking:
 				marks = resonance.release(sonar.held())
+			Sfx.play(&"ping", sonar_mod(sonar.held()))
 			sonar.fire(marks, not marking)
 			# A ping in free flight costs cell; a Mark tapped into hardware, or a sweep
 			# while landed (the cell holds there), is free
 			if not marking and _drains_cell():
 				_pay_ping()
+
+## A hold of `held` seconds as the 0..1 the ping sounds take: a tap is 0, a hold of two
+## charges' worth (strength 3) or more is 1.
+static func sonar_mod(held: float) -> float:
+	return clampf(held / (SonarPulse.CHARGE_TIME * 2.0), 0.0, 1.0)
 
 ## Sonar resonance: `action` pings from anywhere the ship is free to act. It is not tied
 ## to harvesting; a scrap or a seam in the rings is what makes a ping a harvest. The state

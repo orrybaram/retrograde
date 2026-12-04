@@ -29,6 +29,7 @@ var _silent := AudioServer.get_driver_name() == "Dummy"
 
 func _ready() -> void:
 	_rng.randomize()
+	bus = Sfx.BUS
 	volume_db = VOLUME_DB
 	max_polyphony = 3
 	_blip = tone([BASE_HZ], BLIP_LENGTH)

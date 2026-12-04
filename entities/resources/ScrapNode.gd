@@ -244,6 +244,7 @@ func reveal(animate := true) -> void:
 		_reveal_tween = null
 	var sparkles := get_node_or_null("SparkleParticles") as CanvasItem
 	if animate:
+		Sfx.play(&"scrap_reveal")
 		var echo := SonarEcho.answer(self, Vector2.ZERO, Colors.CREAM, 1)
 		echo.end_radius = REVEAL_ECHO_RADIUS
 		echo.lifetime = REVEAL_ECHO_TIME

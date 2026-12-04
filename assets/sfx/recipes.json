@@ -1,0 +1,23 @@
+{
+ "ping_charge": {
+  "recipe": {"w": "tri", "f": [330], "d": 0.5, "vib": [7, 0.03], "vol": 0.3, "loop": true},
+  "mod": {"pitch": 12}
+ },
+ "ping": {
+  "recipe": {"w": "sin", "f": [1320, 990], "d": 0.7, "a": 0.002, "k": 2.5, "vib": [5, 0.004], "vol": 0.55},
+  "mod": {"pitch": -7}
+ },
+ "ping_cancel": {
+  "recipe": {"w": "tri", "f": [330, 160], "d": 0.12, "vol": 0.3}
+ },
+ "scrap_reveal": {
+  "recipe": {"w": "sq", "duty": 0.125, "f": [1568], "d": 0.04, "arp": [0, 4, 7], "vol": 0.2}
+ },
+ "beam": {
+  "recipe": {"w": "noise", "f": [6000], "d": 0.4, "lp": 0.25, "vol": 0.28, "loop": true},
+  "mod": {"pitch": 19}
+ },
+ "claw_servo": {
+  "recipe": {"w": "tri", "duty": 0.125, "f": [196], "d": 0.055, "vib": [20, 0.02], "lp": 0.88, "vol": 0.11, "loop": true, "bits": 7, "k": 5.5}
+ }
+}
