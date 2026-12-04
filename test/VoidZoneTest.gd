@@ -11,10 +11,10 @@ func _rng(seed_value: int) -> RandomNumberGenerator:
 
 
 func test_void_starts_clear_of_the_home_station() -> void:
-	# Veld orbits at 253125 with e=0.06, Rook rides it at 20000 (e=0.04), and the
+	# Veld orbits at 252893 with e=0.06, Rook rides it at 20000 (e=0.04), and the
 	# home station rides Rook at 6000 — so the dock itself reaches about 295000
 	# from the sun. Start the void any closer and a normal run home ends in it.
-	var station_reach := 253125.0 * 1.06 + 20000.0 * 1.04 + 6000.0
+	var station_reach := 252893.0 * 1.06 + 20000.0 * 1.04 + 6000.0
 	assert_float(VoidZone.EDGE_RADIUS).is_greater(station_reach)
 	assert_float(VoidZone.DEEP_RADIUS).is_greater(VoidZone.EDGE_RADIUS)
 

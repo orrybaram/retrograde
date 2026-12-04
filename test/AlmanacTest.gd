@@ -1,13 +1,12 @@
 extends GdUnitTestSuite
 
 ## The sky's calendar (scripts/Almanac.gd) and the N-body alignment queries it stands on
-## (Calendar.spread_on, all_aligned_on, days_until_all_aligned, cycle_of). The five Sun
-## planets of HomeSystem stand in line on day 1 and every 120 days after (the Grand
-## Alignment), and across the Sun from TERRA-0 60 days later (the Opposition), and on no
-## other day.
+## (Calendar.spread_on, all_aligned_on, days_until_all_aligned, cycle_of), and the
+## retrograde queries (Calendar.is_retrograde, retrograde_window). The five Sun planets of
+## HomeSystem follow Kepler's third law and stand in line once, on Almanac.ALIGNMENT_DAY (the
+## Grand Alignment), in the middle of every pair's retrograde.
 
 const HOME_SYSTEM := "res://scenes/HomeSystem.tscn"
-const CYCLE := 120 * OrbitalMotion.DAY_SLOWDOWN
 
 var _began: Array = []  # [event, day] pairs
 var _system: Node2D = null
@@ -90,7 +89,7 @@ func test_bodies_that_never_line_up_answer_minus_one() -> void:
 # --- The sky over HomeSystem ----------------------------------------------------
 
 const GRAND := Almanac.Event.GRAND_ALIGNMENT
-const OPPOSITION := Almanac.Event.OPPOSITION
+const DAY := Almanac.ALIGNMENT_DAY
 
 
 func _days_of(event: int, last: int) -> Array[int]:
@@ -101,81 +100,103 @@ func _days_of(event: int, last: int) -> Array[int]:
 	return days
 
 
-func test_the_five_planets_stand_in_line_on_day_one() -> void:
+func test_the_five_planets_stand_in_line_on_the_alignment_day() -> void:
 	await _load_home()
 	assert_array(Almanac.line_bodies()).has_size(5)
-	assert_bool(Almanac.happens_on(GRAND, 1)).is_true()
-	assert_float(Calendar.spread_on(Almanac.line_bodies(), 1)).is_less(0.001)
+	assert_bool(Almanac.happens_on(GRAND, DAY)).is_true()
+	assert_float(Calendar.spread_on(Almanac.line_bodies(), DAY)).is_less(0.001)
 
 
-func test_the_grand_alignment_comes_back_every_120_days_and_on_no_day_between() -> void:
+## Once in a game: on no other day as far ahead as the Calendar looks, and no exact cycle.
+func test_the_grand_alignment_happens_on_no_other_day() -> void:
 	await _load_home()
-	assert_int(Calendar.cycle_of(Almanac.line_bodies())).is_equal(CYCLE)
-	assert_array(_days_of(GRAND, 2 * CYCLE + 1)).is_equal([1, 1 + CYCLE, 1 + 2 * CYCLE])
-
-
-## Day 61: four planets back on the line, TERRA-0 exactly across the Sun from them.
-func test_the_opposition_falls_halfway_with_terra_across_the_sun() -> void:
-	await _load_home()
-	var half := 1 + CYCLE / 2
-	assert_array(_days_of(OPPOSITION, 2 * CYCLE + 1)).is_equal([half, half + CYCLE])
 	var bodies := Almanac.line_bodies()
-	assert_float(Calendar.spread_on(bodies.slice(1), half)).is_less(0.001)
-	var terra := Calendar.angle_of(bodies[0], half)
-	var veld := Calendar.angle_of(bodies[4], half)
-	assert_float(absf(angle_difference(terra, veld))).is_equal_approx(PI, 0.001)
+	var days: Array[int] = []
+	for d in range(1, Calendar.MAX_LOOKAHEAD + 1):
+		if Calendar.all_aligned_on(bodies, Almanac.LINE_TOLERANCE, d):
+			days.append(d)
+	assert_array(days).is_equal([DAY])
+	assert_int(Almanac.cycle_length()).is_equal(0)
+
+
+## Kepler's third law: period squared over distance cubed is the same for all five.
+func test_the_periods_follow_keplers_third_law() -> void:
+	await _load_home()
+	var bodies := Almanac.line_bodies()
+	var first: Planet = bodies[0]
+	var k := float(first.period_days) ** 2 / first.orbital_distance ** 3
+	for body: Planet in bodies:
+		var ratio := float(body.period_days) ** 2 / body.orbital_distance ** 3
+		assert_float(ratio / k).is_equal_approx(1.0, 0.001)
+
+
+## A line out from the Sun is the middle of every pair's retrograde. Crom and Veld, the
+## slowest pair, walk backward longest: about four months, the same days from either end.
+func test_crom_and_veld_walk_backward_for_months_around_the_alignment() -> void:
+	await _load_home()
+	var bodies := Almanac.line_bodies()
+	var crom: Node2D = bodies[3]
+	var veld: Node2D = bodies[4]
+	var window := Calendar.retrograde_window(veld, crom, DAY)
+	assert_int(window.x).is_less(DAY)
+	assert_int(window.y).is_greater(DAY)
+	assert_int(window.y - window.x + 1).is_between(110, 125)
+	assert_bool(Calendar.retrograde_window(crom, veld, DAY) == window).is_true()
+	assert_bool(Calendar.is_retrograde(veld, crom, window.x - 1)).is_false()
+	assert_bool(Calendar.is_retrograde(veld, crom, window.y + 1)).is_false()
+	for i in bodies.size():
+		for j in bodies.size():
+			if i != j:
+				assert_bool(Calendar.is_retrograde(bodies[i], bodies[j], DAY)).is_true()
 
 
 func test_an_event_day_has_only_its_own_event() -> void:
 	await _load_home()
-	assert_array(Almanac.events_on(1)).is_equal([GRAND])
-	assert_array(Almanac.events_on(1 + CYCLE / 2)).is_equal([OPPOSITION])
-	assert_array(Almanac.events_on(2)).is_empty()
+	assert_array(Almanac.events_on(DAY)).is_equal([GRAND])
+	assert_array(Almanac.events_on(1)).is_empty()
+	assert_array(Almanac.events_on(DAY + 1)).is_empty()
 
 
-func test_the_forecast_names_the_next_day_of_each() -> void:
+func test_the_forecast_names_the_alignment_day_until_it_has_passed() -> void:
 	await _load_home()
-	assert_int(Almanac.next_day(GRAND, 1)).is_equal(1)
-	assert_int(Almanac.next_day(GRAND, 2)).is_equal(1 + CYCLE)
-	assert_int(Almanac.next_day(OPPOSITION, 2)).is_equal(1 + CYCLE / 2)
-	# Past this cycle's opposition
-	Calendar.restore(CYCLE / 2 + 10)
-	assert_int(Almanac.next_day(GRAND)).is_equal(1 + CYCLE)
-	assert_int(Almanac.next_day(OPPOSITION)).is_equal(1 + CYCLE / 2 + CYCLE)
+	assert_int(Almanac.next_day(GRAND, 1)).is_equal(DAY)
+	assert_int(Almanac.next_day(GRAND, DAY)).is_equal(DAY)
+	assert_int(Almanac.next_day(GRAND, DAY + 1)).is_equal(-1)
+	Calendar.restore(DAY - 10)
+	assert_int(Almanac.next_day(GRAND)).is_equal(DAY)
 
 
-## Day 1 keeps its start: the line points the way Veld already faced, so Veld (and Rook's
-## station with it) is where it was before the periods changed (3.5 + TAU / 55).
-func test_the_line_points_where_veld_always_started() -> void:
+## Day 1 keeps its start: the angles are solved so Veld (and Rook's station with it) is
+## where it was before the periods changed (3.5 + TAU / 55).
+func test_veld_starts_where_it_always_did() -> void:
 	await _load_home()
 	var veld: Object = Almanac.line_bodies()[4]
 	assert_float(Calendar.angle_of(veld, 1)).is_equal_approx(3.5 + TAU / 55.0, 0.001)
 
 
-func test_a_rest_into_an_event_day_announces_it() -> void:
+func test_a_rest_into_the_alignment_day_announces_it() -> void:
 	await _load_home()
 	EventBus.sky_event_began.connect(_on_began)
-	Calendar.set_day(CYCLE / 2)
+	Calendar.set_day(DAY - 2)
+	Calendar.end_day()
 	assert_array(_began).is_empty()
 	Calendar.end_day()
-	assert_array(_began).is_equal([[OPPOSITION, 1 + CYCLE / 2]])
-	Calendar.set_day(CYCLE)
+	assert_array(_began).is_equal([[GRAND, DAY]])
 	Calendar.end_day()
-	Calendar.end_day()
-	assert_array(_began).is_equal([[OPPOSITION, 1 + CYCLE / 2], [GRAND, 1 + CYCLE]])
+	assert_array(_began).is_equal([[GRAND, DAY]])
 
 
 ## A load restores the day without starting one: silent, but the sky still says so.
-func test_loading_onto_an_event_day_is_silent_but_still_true() -> void:
+func test_loading_onto_the_alignment_day_is_silent_but_still_true() -> void:
 	await _load_home()
 	EventBus.sky_event_began.connect(_on_began)
-	Calendar.restore(1 + CYCLE)
+	Calendar.restore(DAY)
 	assert_array(_began).is_empty()
 	assert_bool(Almanac.happens_on(GRAND)).is_true()
 
 
 func test_without_the_home_system_nothing_happens() -> void:
 	assert_array(Almanac.line_bodies()).is_empty()
-	assert_bool(Almanac.happens_on(GRAND, 1)).is_false()
-	assert_array(Almanac.events_on(1)).is_empty()
+	assert_bool(Almanac.happens_on(GRAND, DAY)).is_false()
+	assert_array(Almanac.events_on(DAY)).is_empty()
 	assert_int(Almanac.next_day(GRAND, 1)).is_equal(-1)
