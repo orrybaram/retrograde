@@ -173,6 +173,7 @@ func _build() -> void:
 
 	_typewriter = Typewriter.new()
 	_typewriter.chars_per_second = CHARS_PER_SECOND
+	_typewriter.tick_sound = &""  # the speakers have their own voices
 	_typewriter.setup(_message)
 	add_child(_typewriter)
 

@@ -61,6 +61,8 @@ var _meter: RichTextLabel = null
 var _ready_label: RichTextLabel = null
 var _shown_at := 0.0
 var _elapsed := 0.0
+## Rows stamped [ OK ] so far, so each stamp sounds once.
+var _stamped := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # always process so it works when paused
@@ -71,6 +73,7 @@ func _ready() -> void:
 func show_loading() -> void:
 	_shown_at = Time.get_ticks_msec() / 1000.0
 	_elapsed = 0.0
+	_stamped = 0
 	visible = true
 	_render()
 	_place_title()
@@ -200,6 +203,10 @@ func _render() -> void:
 		else:
 			lines.append(_pending_row(_boot_messages[i]))
 	terminal_label.text = "\n".join(lines)
+	var stamped := mini(running, steps)
+	if stamped > _stamped:
+		_stamped = stamped
+		Sfx.play("ok_stamp")
 
 	var progress := clampf(_elapsed / duration, 0.0, 1.0)
 	_meter.text = _meter_text(progress)

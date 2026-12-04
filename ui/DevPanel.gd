@@ -175,7 +175,7 @@ func open() -> void:
 	visible = true
 	get_tree().paused = true
 	_build_sections()
-	_frame.animate_in()
+	_frame.animate_in(false)  # a debug tool: silent
 
 
 func close() -> void:

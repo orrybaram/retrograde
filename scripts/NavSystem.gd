@@ -28,6 +28,7 @@ func _process(_delta: float) -> void:
 		return
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	if ship and waypoint_reached(player_tracker.target, ship.global_position):
+		Sfx.play("nav_set")
 		clear()
 
 ## A waypoint (a bare point in space, not a body) is done with once the ship is inside

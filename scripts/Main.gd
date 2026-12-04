@@ -144,6 +144,7 @@ func _input(event: InputEvent) -> void:
 		_toggle_system_map()
 	# BACK closes the Log (the chart included)
 	elif event.is_action_pressed(&"menu_back") and log_ui and log_ui.visible:
+		Sfx.play("ui_back")
 		log_ui.close_log()
 		get_viewport().set_input_as_handled()
 
@@ -167,6 +168,7 @@ func _toggle_log() -> void:
 		return
 
 	if log_ui.visible:
+		Sfx.play("ui_back")
 		log_ui.close_log()
 	else:
 		log_ui.open_log()
@@ -184,6 +186,7 @@ func _toggle_system_map() -> void:
 		return
 
 	if log_ui.is_on_map():
+		Sfx.play("ui_back")
 		log_ui.close_log()
 	else:
 		log_ui.open_map()

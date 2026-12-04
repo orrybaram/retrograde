@@ -366,20 +366,24 @@ func _input(event: InputEvent) -> void:
 	match _phase:
 		Phase.PAGE:
 			if action in [&"menu_accept", &"menu_back"]:
+				Sfx.play("ui_select" if action == &"menu_accept" else "ui_back")
 				_show_menu()
 				get_viewport().set_input_as_handled()
 		Phase.MENU:
 			match action:
 				&"menu_up":
 					_move_selection(-1)
+					Sfx.play("ui_move")
 					get_viewport().set_input_as_handled()
 				&"menu_down":
 					_move_selection(1)
+					Sfx.play("ui_move")
 					get_viewport().set_input_as_handled()
 				&"menu_accept":
 					_activate_selection()
 					get_viewport().set_input_as_handled()
 				&"menu_back":
+					Sfx.play("ui_back")
 					close()
 					get_viewport().set_input_as_handled()
 
@@ -395,6 +399,7 @@ func _activate_selection() -> void:
 		return
 	var action: Callable = _menu_items[_selected_index]["action"]
 	if action.is_valid():
+		Sfx.play("ui_select")
 		action.call()
 
 ## Picks the menu row labelled `label` and runs it (for scenarios and tests).
