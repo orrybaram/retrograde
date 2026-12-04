@@ -2,7 +2,8 @@ extends RefCounted
 class_name ArtifactJam
 
 ## The crew channel aboard the TALLOW (day 3, OddReturn): Dalla's radio is clear in there,
-## except near the artifact container. It scrambles as the ship nears it and cuts to NO
+## except near the artifact container. As the ship nears it the odd character flickers into
+## noise (never more than MAX_SHARE of a line: barely there, on purpose), and it cuts to NO
 ## CARRIER right beside it, and stays cut while the container is on the ship's nose aboard.
 ## Back out of the Tallow the channel clears (OddReturn), container or not.
 ##
@@ -22,18 +23,23 @@ const GROUP := &"tallow_artifact"
 const CUT_WITHIN := 120.0
 ## From here in (px) the channel starts to scramble; further off it is clear.
 const SCRAMBLE_FROM := 420.0
+## The most of a line the noise eats on the way in (CrewChannel.scramble_share), just outside
+## CUT_WITHIN: a character or two, so the player half-notices rather than reads static.
+const MAX_SHARE := 0.03
+## The signal that gives MAX_SHARE: the weakest it gets before the cut.
+const FAINTEST := CrewChannel.CLEAR_FROM * (1.0 - MAX_SHARE / CrewChannel.MAX_SCRAMBLE)
 
 
 ## The crew signal (RobotRadio.crew_signal, 0..1) with the ship `distance` px from the
-## container: clear (1) from SCRAMBLE_FROM out, from CrewChannel.CLEAR_FROM down to just
-## above NO CARRIER as it closes in, and 0 (NO CARRIER) within CUT_WITHIN.
+## container: clear (1) from SCRAMBLE_FROM out, from CrewChannel.CLEAR_FROM down to FAINTEST
+## as it closes in, and 0 (NO CARRIER) within CUT_WITHIN.
 static func signal_at(distance: float) -> float:
 	if distance >= SCRAMBLE_FROM:
 		return 1.0
 	if distance <= CUT_WITHIN:
 		return 0.0
 	var t := inverse_lerp(CUT_WITHIN, SCRAMBLE_FROM, distance)
-	return lerpf(CrewChannel.NO_CARRIER_BELOW, CrewChannel.CLEAR_FROM, t)
+	return lerpf(FAINTEST, CrewChannel.CLEAR_FROM, t)
 
 
 ## The artifact container in `tree`, or null.
