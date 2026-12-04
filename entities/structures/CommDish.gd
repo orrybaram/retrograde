@@ -97,6 +97,7 @@ func ping() -> void:
 		_pulse.sweep = false
 		add_child(_pulse)
 	_cooldown = PING_COOLDOWN
+	Sfx.play_at(&"dish_ping", global_position)
 	_pulse.send(PING_STRENGTH, PING_ALPHA, PING_WIDTH, Colors.PRIMARY)
 	# The dish itself lights up and fades back to its own colours (its parts only,
 	# not the ring riding on it)

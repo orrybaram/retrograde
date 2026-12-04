@@ -266,6 +266,7 @@ func _roll_stores(dt: float) -> void:
 	var before := int(_shown_stores)
 	_shown_stores = move_toward(_shown_stores, target, step)
 	if int(_shown_stores) > before:
+		Sfx.play(&"stores_tick")
 		_punch_stores_label()
 
 func _punch_stores_label() -> void:

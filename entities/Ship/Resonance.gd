@@ -67,9 +67,12 @@ func release(held: float) -> Array[int]:
 		var out := marks.duplicate()
 		clear()
 		if not out.is_empty():
+			Sfx.play(&"commit")
 			committed.emit(out)
 		return out
-	marks.append(slot_for(held))
+	var slot := slot_for(held)
+	marks.append(slot)
+	Sfx.play(&"mark", float(slot - 1) / (SLOTS - 1))
 	marks_changed.emit()
 	return []
 
@@ -85,6 +88,7 @@ func tick(delta: float, charging: bool, in_reach: bool) -> void:
 		return
 	_since += delta
 	if _since > CHAIN_WINDOW:
+		Sfx.play(&"lapse")
 		clear()
 
 func clear() -> void:
