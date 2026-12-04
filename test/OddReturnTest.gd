@@ -444,3 +444,20 @@ func test_the_crew_see_a_shower_building_on_the_way_out() -> void:
 	_odd.storm_hits()
 	assert_object(_odd.shower).is_null()
 	assert_bool(building.is_queued_for_deletion()).is_true()
+
+
+## Leaving the derelict any other way than through its breach (a load, a warp or a tow taken
+## aboard, InteriorHost.leave) is no exit: day 3's job is not done by it (#290 review).
+func test_only_an_exit_through_the_breach_ends_day_3() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_odd._was_inside = true
+	_odd._process(0.016)
+	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).override_failure_message("left by a load, not the breach").is_false()
+	_odd._was_inside = true
+	EventBus.ship_respawned.emit()  # a new game, a load, a tow
+	assert_bool(_odd._was_inside).is_false()
+	_odd._was_inside = true
+	_odd._on_boarded(null)
+	_odd._on_left_through_breach()
+	_odd._process(0.016)
+	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_true()

@@ -58,6 +58,10 @@ var deepest := 0.0
 var _since_storm_line := INF
 var _tracked := false
 var _was_inside := false
+## The pilot flew out through the breach (Interior.left_through_breach) since boarding: only
+## that is coming back out. A load, a warp or a tow taken aboard leaves the derelict too
+## (InteriorHost.leave), but is no exit.
+var _through_breach := false
 
 
 static func find(tree: SceneTree) -> OddReturn:
@@ -68,6 +72,25 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	EventBus.prologue_stage_changed.connect(func(_s: int) -> void: restart())
 	EventBus.planets_restored.connect(restart)
+	EventBus.ship_respawned.connect(restart)
+	_listen_host.call_deferred()
+
+
+## Hear each boarding, to tell a real exit through the breach from any other way out.
+func _listen_host() -> void:
+	var host := _host() if is_inside_tree() else null
+	if host and not host.boarded.is_connected(_on_boarded):
+		host.boarded.connect(_on_boarded)
+
+
+func _on_boarded(interior: Interior) -> void:
+	_through_breach = false
+	if interior and not interior.left_through_breach.is_connected(_on_left_through_breach):
+		interior.left_through_breach.connect(_on_left_through_breach)
+
+
+func _on_left_through_breach() -> void:
+	_through_breach = true
 
 
 ## The day starts over (a new game, a load, a warp, the stage moving on): nothing said yet,
@@ -80,6 +103,7 @@ func restart() -> void:
 	_since_storm_line = INF
 	_tracked = false
 	_was_inside = false
+	_through_breach = false
 	var gs := _gs()
 	RobotRadio.crew_signal = 0.0 if gs and gs.progress.flagged(Progress.STORM_HIT) else 1.0
 
@@ -141,11 +165,13 @@ func _process(delta: float) -> void:
 		if storm:
 			inside_tick(host.interior.depth())
 	elif _was_inside:
-		# Back out (before the wake, with the storm on): the channel clears, and day 3's job
-		# is done
+		# Back out (before the wake, with the storm on): the channel clears, and, out through
+		# the breach, day 3's job is done
 		_was_inside = false
 		RobotRadio.crew_signal = 1.0
-		came_out()
+		if _through_breach:
+			_through_breach = false
+			came_out()
 	if not inside:
 		_outbound(storm)
 
