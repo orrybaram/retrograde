@@ -30,6 +30,9 @@
   for the whole project.
 - Visual effects get their own `RandomNumberGenerator`. Gameplay rolls (gem scatter, drops)
   come off the shared `RNG.rng`, so an effect drawing from it changes what the game rolls.
+- Sound effects are recipes in `assets/sfx/recipes.json`, baked at boot by the `Sfx` autoload
+  (the Sound Bench artifact makes them). `Sfx.play(id)` for one-shots; a loop is `Sfx.hold(id)`
+  called every frame it should sound, and it stops itself when the calls stop.
 - All UI sits under the `CanvasLayer/Glow/UI` canvas group. `clip_children` inside it draws as
   a solid white shape; mask with a shader (`ui/minimap/ScopeDisc.gdshader`). Reach panels by
   unique name (`%HUD`), never by path.

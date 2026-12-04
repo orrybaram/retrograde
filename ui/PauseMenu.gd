@@ -8,6 +8,7 @@ signal quit_to_menu
 
 @onready var resume_button: RichTextLabel = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ResumeRow/ResumeButton
 @onready var controls_button: RichTextLabel = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsRow/ControlsButton
+@onready var sound_button: RichTextLabel = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/SoundRow/SoundButton
 @onready var quit_button: RichTextLabel = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/QuitRow/QuitButton
 
 var _selected_index: int = 0
@@ -23,8 +24,10 @@ func _ready() -> void:
 		resume_button.gui_input.connect(_on_item_gui_input.bind(0))
 	if controls_button:
 		controls_button.gui_input.connect(_on_item_gui_input.bind(1))
+	if sound_button:
+		sound_button.gui_input.connect(_on_item_gui_input.bind(2))
 	if quit_button:
-		quit_button.gui_input.connect(_on_item_gui_input.bind(2))
+		quit_button.gui_input.connect(_on_item_gui_input.bind(3))
 
 	# Opened over the menu; while it is up it takes every input first (it is a child).
 	_controls = ControlsUI.new()
@@ -70,6 +73,10 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		&"menu_accept":
 			_activate_selection()
+			get_viewport().set_input_as_handled()
+		&"menu_left", &"menu_right":
+			if _menu_items[_selected_index].get("adjust"):
+				_menu_items[_selected_index]["adjust"].call(1 if Controls.menu_action(event) == &"menu_right" else -1)
 			get_viewport().set_input_as_handled()
 		_:
 			if event.is_action_pressed(&"action"):
@@ -148,6 +155,8 @@ func _build_menu_items() -> void:
 	_menu_items.clear()
 	_menu_items.append({"button": resume_button, "action": _on_resume_pressed, "enabled": true, "label": "RESUME"})
 	_menu_items.append({"button": controls_button, "action": _controls.open, "enabled": true, "label": "CONTROLS"})
+	# Left/right turn it; accept (or a click) steps it up, wrapping from full to silent
+	_menu_items.append({"button": sound_button, "action": _cycle_volume, "adjust": _adjust_volume, "enabled": true, "label": "SOUND"})
 	_menu_items.append({"button": quit_button, "action": _on_quit_pressed, "enabled": true, "label": "QUIT TO MENU"})
 
 func _update_menu_display() -> void:
@@ -160,6 +169,8 @@ func _update_menu_display() -> void:
 		var is_selected = (i == _selected_index)
 		var is_enabled = item["enabled"]
 		var label = item["label"]
+		if item.get("adjust"):
+			label = volume_label()
 
 		if is_selected and is_enabled:
 			button.text = ("[color=#" + Colors.hex(Colors.PRIMARY) + "]>[/color] %s") % label
@@ -167,6 +178,19 @@ func _update_menu_display() -> void:
 			button.text = "  %s" % label
 		else:
 			button.text = ("  [color=#" + Colors.hex(Colors.PRIMARY_DIM) + "]%s[/color]") % label
+
+## The SOUND row: "SOUND  < 60% >" (OFF at 0).
+static func volume_label() -> String:
+	var pct := int(round(Sfx.volume * 100.0))
+	return "SOUND  < %s >" % ("OFF" if pct == 0 else "%d%%" % pct)
+
+func _adjust_volume(dir: int) -> void:
+	Sfx.step_volume(dir)
+	_update_menu_display()
+
+func _cycle_volume() -> void:
+	Sfx.set_volume(0.0 if Sfx.volume >= 1.0 else Sfx.volume + Sfx.VOLUME_STEP)
+	_update_menu_display()
 
 func _on_resume_pressed() -> void:
 	visible = false

@@ -81,6 +81,8 @@ signal delivered(component: String)
 
 const JAW_OPEN := 76.0
 const JAW_SHUT := 62.0
+## The wrist moving faster than this (px/s) runs the servo sound (Sfx claw_servo).
+const SERVO_SPEED := 8.0
 ## How the tracker labels the drop point.
 const TRACK_LABEL := "CRADLE"
 
@@ -158,8 +160,12 @@ func _painter(n: String, f: Callable, parent: Node) -> _Painter:
 func _process(delta: float) -> void:
 	_aim(piece if piece and is_instance_valid(piece) else reachable_load())
 	var s := state_machine.current_state
+	var wrist_was := wrist
 	if s:
 		s.process(delta)
+	# The servo whirs while the arm is actually moving, not while it waits
+	if delta > 0.0 and wrist.distance_to(wrist_was) / delta > SERVO_SPEED:
+		Sfx.hold(&"claw_servo")
 	if piece and is_instance_valid(piece) and not state_machine.current_state is ClawDelivering:
 		piece.position = _slot_pose().origin + Vector2(0, pad_drop)
 	beam = move_toward(beam, 1.0 if beam_on() else 0.0, delta / 0.5)

@@ -82,6 +82,7 @@ var notes: Dictionary = {}  # scratch values a scenario wants to compare later: 
 
 var _held: Dictionary = {}  # keycode -> true
 var _controls_file := ""
+var _audio_file := ""
 var _caption: Label = null
 var _action_message := ""
 var _server: TCPServer
@@ -131,6 +132,10 @@ func _ready() -> void:
 	_controls_file = "%s/controls_%d.cfg" % [SAVE_DIR, OS.get_process_id()]
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_controls_file))
 	Controls.use_save_path(_controls_file)
+	# Nor the player's sound level
+	_audio_file = "%s/audio_%d.cfg" % [SAVE_DIR, OS.get_process_id()]
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_audio_file))
+	Sfx.use_settings_path(_audio_file)
 	EventBus.action_message_changed.connect(func(msg: String): _action_message = msg)
 	EventBus.harvest_hit.connect(func(_s, grade: HarvestTiming.Grade, gems: Array[String], final: bool):
 		last_drops = gems
@@ -240,6 +245,8 @@ func _finish() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_file))
 	if _controls_file != "":
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_controls_file))
+	if _audio_file != "":
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_audio_file))
 	var summary := {"done": true, "ok": failures.is_empty(), "failures": failures, "out_dir": out_dir}
 	_emit(summary)
 	print("PLAYTEST %s" % ("PASSED" if failures.is_empty() else "FAILED"))
