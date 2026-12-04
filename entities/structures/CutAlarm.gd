@@ -78,6 +78,7 @@ func _burst() -> void:
 	var seg: Array = segments[_rng.randi() % segments.size()]
 	var at: Vector2 = seg[0].lerp(seg[1], _rng.randf())
 	var inward: Vector2 = seg[2]
+	Sfx.play_at(&"sparks", to_global(at))
 	for i in _rng.randi_range(BURST_MIN, BURST_MAX):
 		var dir := inward.rotated(_rng.randf_range(-SPRAY, SPRAY))
 		var life := _rng.randf_range(SPARK_LIFE_MIN, SPARK_LIFE_MAX)

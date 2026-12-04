@@ -173,6 +173,7 @@ func _build() -> void:
 
 	_typewriter = Typewriter.new()
 	_typewriter.chars_per_second = CHARS_PER_SECOND
+	_typewriter.tick_sound = &""  # the speakers have their own voices
 	_typewriter.setup(_message)
 	add_child(_typewriter)
 
@@ -222,6 +223,8 @@ func _show_line(line: RadioLine, conv: RadioConversation) -> void:
 	_choice.visible = line.is_confirm()
 	_choice.text = ">  %s" % line.confirm_text(conv.vars)
 	_choice.add_theme_color_override("font_color", Colors.PRIMARY_DIM)
+	if opening:
+		Sfx.play(&"radio_open")
 	_beeper.chirp(line.expression)
 	_update_hint()
 	if opening:
@@ -272,6 +275,8 @@ func _space_continues() -> bool:
 	return _conv.pause_game or _conv.lines.any(func(l: RadioLine) -> bool: return l.is_confirm())
 
 func _close() -> void:
+	if _line:
+		Sfx.play(&"radio_close")
 	_line = null
 	_conv = null
 	_typewriter.show_immediate(_message.text)
@@ -317,6 +322,8 @@ func _process(delta: float) -> void:
 	_typewriter.set_process(not blocked)
 	if blocked:
 		return
+	if _line.garbled:
+		Sfx.hold(&"static", 0.0)
 	if _typewriter.is_typing():
 		_beep_new_chars()
 	else:
@@ -363,6 +370,7 @@ func _input(event: InputEvent) -> void:
 
 ## One press: finish the speech, or else move on (confirm / next line / close).
 func _continue() -> void:
+	Sfx.play(&"advance")
 	if _typewriter.is_typing():
 		_typewriter.skip()
 	elif _line.is_confirm():

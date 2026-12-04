@@ -190,6 +190,7 @@ func set_aboard(on: bool) -> void:
 ## Each piece in turn stutters on: it cuts in and out and tears sideways, catching more
 ## often as it warms, then flares as it holds.
 func _power_up() -> void:
+	Sfx.play("powerup")
 	_settle_pieces()
 	for piece in dashboard_pieces:
 		piece.modulate.a = 0.0

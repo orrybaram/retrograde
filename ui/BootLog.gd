@@ -302,7 +302,13 @@ func _process(dt: float) -> void:
 		checklist.open(BootChecklist.FLIGHT)
 	if ship:
 		_open_sections(ship, dt)
+	var typed_was := checklist.typed_chars
+	var stamped_was := checklist.stamped()
 	checklist.tick(dt)
+	if checklist.typed_chars > typed_was:
+		Sfx.play("type")
+	if checklist.stamped() > stamped_was:
+		Sfx.play("ok_stamp")
 	for section in UNLOCKS:
 		if checklist.is_live(section):
 			ControlLock.unlock(UNLOCKS[section])

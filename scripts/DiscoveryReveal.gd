@@ -291,6 +291,7 @@ func _try_start() -> void:
 		return
 	_body = _queue.pop_front()
 	_t = 0.0
+	Sfx.play("discovery")
 	_glyph_roll = -1
 	var ship := _ship()
 	_camera.enabled = true
@@ -352,6 +353,10 @@ func _draw_card() -> void:
 	if roll != _glyph_roll:
 		_glyph_roll = roll
 		_glyph_seed = _rng.randi()
+		# Ticks while any letter is still scrambling
+		var length := TerminalWindow.spaced(_body.planet_name).length()
+		if name_started(_t, length) > name_settled(_t, length):
+			Sfx.play("glyph")
 	var glyphs := RandomNumberGenerator.new()
 	glyphs.seed = _glyph_seed
 	var title := TerminalWindow.spaced(_body.planet_name)
