@@ -5,7 +5,7 @@ class_name OddReturn
 ## storm. One in Main, in GROUP.
 ##
 ## - The unknown signal is the big derelict past Rook (BigDerelict). It comes up on DAY_3 once
-##   the pilot has undocked and set out toward Rook (heading_out): it is heard, pinned and its
+##   the pilot has undocked and is flying: it is heard, pinned and its
 ##   breach open with no core cold start (BigDerelict.heard_on, Progress.SIGNAL_FOUND), the
 ##   Foreman sends the pilot and Dalla tells them to open the map and set a waypoint on it
 ##   (CrewLines.SIGNAL). The tracker is NOT set for them: the pilot does it on the chart
@@ -54,8 +54,6 @@ const MSG_WAKE := preload("res://entities/Robot/radio/messages/derelict_wake.tre
 ## The tracker on the derelict: its label and arrival radius (px).
 const TRACK_LABEL := "UNKNOWN SIGNAL"
 const TRACK_ARRIVAL := 400.0
-## How much nearer Rook than SRV-7 is the pilot has to be to have set out toward it (px).
-const HEADING_OUT := 700.0
 ## How thick the shower is (MeteorShower.level) where it first shows, and at the derelict:
 ## only glimpses, one every several seconds up to one every two or so.
 const GLIMPSE := Vector2(0.02, 0.07)
@@ -309,9 +307,6 @@ func _outbound(storm: bool) -> void:
 	if home == null:
 		return
 	if not _gs().progress.flagged(Progress.SIGNAL_FOUND):
-		var rook := home.get("parent_planet") as Node2D
-		if not heading_out(ship.global_position, home.global_position, rook.global_position if rook else d.global_position):
-			return
 		find_signal()
 	# With the storm (the dev panel's) the tracker goes on as it used to; plain day 3 leaves it
 	# to the pilot, and only puts it back on a resumed day they had already pinned it
@@ -349,10 +344,6 @@ func _end_shower() -> void:
 	shower = null
 
 
-## Whether a ship at `at` has set out from SRV-7 (`home`) toward Rook (`rook`).
-static func heading_out(at: Vector2, home: Vector2, rook: Vector2) -> bool:
-	return at.distance_to(rook) <= home.distance_to(rook) - HEADING_OUT
-
 
 ## The unknown signal comes up: pinned, its breach open, and the Foreman sends the pilot.
 func find_signal() -> void:
@@ -385,6 +376,8 @@ func _on_target_changed(target: TrackingTarget) -> void:
 		return
 	if not on_signal(target, BigDerelict.find(get_tree())):
 		return
+	# their own waypoint stands: don't swap it for track_odd_return's
+	_tracked = true
 	if gs.progress.flag(Progress.SIGNAL_PINNED) and _chatter_on() and not storm_on(gs.progress):
 		for line in CrewLines.SIGNAL_PINNED:
 			RobotRadio.crew(line[0], line[1])

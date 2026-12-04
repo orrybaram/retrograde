@@ -150,12 +150,6 @@ func test_the_foreman_sends_the_pilot_on_day_3() -> void:
 		said += "%s: %s\n" % line
 	assert_str(said).contains("Sweep's got an unknown signal past Rook")
 
-func test_the_signal_waits_for_the_pilot_to_head_for_rook() -> void:
-	var rook := Vector2(6000, 0)
-	assert_bool(OddReturn.heading_out(Vector2.ZERO, Vector2.ZERO, rook)).is_false()
-	assert_bool(OddReturn.heading_out(Vector2(-900, 0), Vector2.ZERO, rook)).is_false()
-	assert_bool(OddReturn.heading_out(Vector2(900, 0), Vector2.ZERO, rook)).is_true()
-
 # --- The flight out ---------------------------------------------------------------
 
 func test_the_shower_builds_on_the_way_out() -> void:
@@ -484,6 +478,8 @@ func test_the_tracker_waits_for_the_pilot_to_set_a_waypoint_on_the_signal() -> v
 	NavSystem.track(SearchAreaTrackingTarget.new(d, Vector2(1800, -400)))
 	assert_bool(_gs.progress.flagged(Progress.SIGNAL_PINNED)).is_true()
 	assert_array(_crew_heard).contains([[CrewLines.SIGNAL_PINNED[0][0], CrewLines.SIGNAL_PINNED[0][1]]])
+	# Their own waypoint stands: the resumed-day re-track (track_odd_return) doesn't replace it
+	assert_bool(_odd._tracked).override_failure_message("pinning counts as tracked").is_true()
 	NavSystem.clear()
 
 
