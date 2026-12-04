@@ -1,23 +1,315 @@
 {
+ "thrust": {
+  "recipe": {"w": "noise", "f": [900], "d": 0.6, "lp": 0.18, "vol": 0.45, "loop": true},
+  "mod": {"pitch": 7, "vol": 0.8}
+ },
+ "boost": {
+  "recipe": {"w": "noise", "f": [2200], "d": 0.6, "lp": 0.35, "bits": 4, "vol": 0.5, "loop": true},
+  "mod": {"pitch": 5}
+ },
+ "burn_ignite": {
+  "recipe": {"w": "noise", "f": [400,2600], "d": 0.22, "k": 2, "lp": 0.4, "vol": 0.55}
+ },
+ "burn_dry": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [140,90], "d": 0.06, "rep": [2,0.07], "vol": 0.35}
+ },
+ "cough": {
+  "recipe": {"w": "noise", "f": [1400,300], "d": 0.12, "k": 3, "lp": 0.6, "bits": 3, "vol": 0.6}
+ },
+ "jets": {
+  "recipe": {"w": "noise", "f": [5000], "d": 0.4, "lp": 0.08, "vol": 0.25, "loop": true}
+ },
+ "hit": {
+  "recipe": {"w": "noise", "f": [1800,200], "d": 0.28, "k": 2.2, "bits": 3, "lp": 0.7, "vol": 0.65},
+  "mod": {"pitch": -10, "vol": 0.8, "len": 1.2}
+ },
+ "bump": {
+  "recipe": {"w": "tri", "f": [420,260], "d": 0.05, "k": 2, "vol": 0.4}
+ },
+ "hard_land": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [110], "d": 0.09, "rep": [2,0.05], "vol": 0.35}
+ },
+ "explode": {
+  "recipe": {"w": "noise", "f": [1200,60], "d": 1.3, "k": 1.6, "bits": 4, "lp": 0.6, "vol": 0.8}
+ },
+ "cookoff": {
+  "recipe": {"w": "noise", "f": [1600,200], "d": 0.3, "k": 2, "bits": 4, "vol": 0.5}
+ },
+ "respawn": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [262], "d": 0.07, "arp": [0,7,12,19], "vol": 0.3}
+ },
+ "touchdown": {
+  "recipe": {"w": "noise", "f": [700,200], "d": 0.25, "k": 2, "lp": 0.3, "vol": 0.55}
+ },
+ "liftoff": {
+  "recipe": {"w": "noise", "f": [500,2500], "d": 0.4, "a": 0.1, "k": 1.5, "lp": 0.3, "vol": 0.45}
+ },
+ "dock_start": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [523], "d": 0.07, "arp": [0,7], "vol": 0.25}
+ },
+ "dock_clamp": {
+  "recipe": {"w": "noise", "f": [900,250], "d": 0.09, "k": 2, "bits": 3, "rep": [2,0.04], "vol": 0.6}
+ },
+ "undock": {
+  "recipe": {"w": "noise", "f": [4000,1500], "d": 0.35, "k": 1.6, "lp": 0.25, "vol": 0.45}
+ },
+ "gate_transit": {
+  "recipe": {"w": "sq", "duty": 0.125, "f": [1200,60], "d": 0.9, "vib": [14,0.1], "k": 0.8, "vol": 0.35}
+ },
+ "gate_power": {
+  "recipe": {"w": "saw", "f": [55,440], "d": 0.7, "a": 0.02, "k": 0.5, "lp": 0.25, "vol": 0.45}
+ },
+ "board": {
+  "recipe": {"w": "noise", "f": [300,120], "d": 0.5, "a": 0.03, "k": 1.4, "lp": 0.15, "vol": 0.6}
+ },
+ "void_edge": {
+  "recipe": {"w": "sin", "f": [220,110], "d": 0.9, "vib": [3,0.06], "a": 0.1, "vol": 0.5}
+ },
+ "void_drone": {
+  "recipe": {"w": "sin", "f": [55], "d": 2, "vib": [0.5,0.03], "vol": 0.5, "loop": true},
+  "mod": {"pitch": -12, "vol": 1.4}
+ },
+ "consumed": {
+  "recipe": {"w": "tri", "f": [440,30], "d": 2, "k": 0.8, "vib": [6,0.05], "vol": 0.45}
+ },
  "ping_charge": {
-  "recipe": {"w": "tri", "f": [330], "d": 0.5, "vib": [7, 0.03], "vol": 0.3, "loop": true},
+  "recipe": {"w": "tri", "f": [330], "d": 0.5, "vib": [7,0.03], "vol": 0.3, "loop": true},
   "mod": {"pitch": 12}
  },
  "ping": {
-  "recipe": {"w": "sin", "f": [1320, 990], "d": 0.7, "a": 0.002, "k": 2.5, "vib": [5, 0.004], "vol": 0.55},
+  "recipe": {"w": "sin", "f": [1320,990], "d": 0.7, "a": 0.002, "k": 2.5, "vib": [5,0.004], "vol": 0.55},
   "mod": {"pitch": -7}
  },
  "ping_cancel": {
-  "recipe": {"w": "tri", "f": [330, 160], "d": 0.12, "vol": 0.3}
+  "recipe": {"w": "tri", "f": [330,160], "d": 0.12, "vol": 0.3}
+ },
+ "ping_ready": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [1760], "d": 0.02, "vol": 0.12}
+ },
+ "echo": {
+  "recipe": {"w": "sin", "f": [990,880], "d": 0.22, "rep": [2,0.12], "k": 2, "vol": 0.35},
+  "mod": {"vol": 1.2, "len": -0.6}
  },
  "scrap_reveal": {
-  "recipe": {"w": "sq", "duty": 0.125, "f": [1568], "d": 0.04, "arp": [0, 4, 7], "vol": 0.2}
+  "recipe": {"w": "sq", "duty": 0.125, "f": [1568], "d": 0.04, "arp": [0,4,7], "vol": 0.2}
+ },
+ "mark": {
+  "recipe": {"w": "tri", "f": [523], "d": 0.25, "k": 2, "vol": 0.45},
+  "mod": {"pitch": 14}
+ },
+ "commit": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [262], "d": 0.06, "arp": [0,4,7,12,16,19,24], "vol": 0.3}
+ },
+ "lapse": {
+  "recipe": {"w": "sq", "duty": 0.125, "f": [600,200], "d": 0.25, "bits": 3, "vol": 0.2}
+ },
+ "dish_ping": {
+  "recipe": {"w": "sin", "f": [440,330], "d": 1.8, "a": 0.005, "k": 2.2, "vib": [4,0.006], "vol": 0.6}
+ },
+ "section_answer": {
+  "recipe": {"w": "tri", "f": [440], "d": 0.14, "arp": [0,5,12], "k": 1.5, "vol": 0.4}
  },
  "beam": {
   "recipe": {"w": "noise", "f": [6000], "d": 0.4, "lp": 0.25, "vol": 0.28, "loop": true},
   "mod": {"pitch": 19}
  },
+ "early": {
+  "recipe": {"w": "noise", "f": [3000,800], "d": 0.12, "lp": 0.4, "vol": 0.3}
+ },
+ "hit_good": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [880], "d": 0.06, "arp": [0,7], "k": 1.5, "vol": 0.32}
+ },
+ "hit_perfect": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [1047], "d": 0.05, "arp": [0,4,7,12], "k": 1.3, "vol": 0.32}
+ },
+ "hit_late": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [330,300], "d": 0.1, "k": 2, "vol": 0.3}
+ },
+ "overload": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [110], "d": 0.12, "rep": [2,0.04], "vib": [40,0.05], "vol": 0.35}
+ },
+ "felled": {
+  "recipe": {"w": "noise", "f": [1200,300], "d": 0.25, "k": 1.6, "bits": 3, "vol": 0.55},
+  "mod": {"pitch": -5, "len": 0.8}
+ },
+ "tier": {
+  "recipe": {"w": "sq", "duty": 0.125, "f": [1319], "d": 0.04, "arp": [0,5,9,12,17], "vol": 0.2},
+  "mod": {"pitch": 12}
+ },
+ "deplete": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [600,1200], "d": 0.05, "vol": 0.25}
+ },
+ "clamp": {
+  "recipe": {"w": "noise", "f": [1100,150], "d": 0.07, "k": 2, "bits": 3, "rep": [2,0.03], "vol": 0.65},
+  "mod": {"pitch": -7}
+ },
+ "release": {
+  "recipe": {"w": "noise", "f": [3000,1200], "d": 0.18, "k": 1.6, "lp": 0.35, "vol": 0.4}
+ },
+ "magnet": {
+  "recipe": {"w": "tri", "f": [110], "d": 0.5, "vib": [10,0.04], "vol": 0.45, "loop": true},
+  "mod": {"pitch": 12}
+ },
+ "strain": {
+  "recipe": {"w": "saw", "f": [48], "d": 0.6, "vib": [3,0.12], "lp": 0.15, "vol": 0.5, "loop": true},
+  "mod": {"pitch": 8, "vol": 1}
+ },
+ "tear_free": {
+  "recipe": {"w": "noise", "f": [400,2400], "d": 0.35, "k": 1.3, "bits": 3, "vol": 0.6}
+ },
+ "mount_clunk": {
+  "recipe": {"w": "noise", "f": [500,90], "d": 0.22, "k": 2, "bits": 4, "lp": 0.5, "vol": 0.7}
+ },
+ "section_seat": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [392], "d": 0.1, "arp": [0,4,7,12], "hold": 0.3, "vol": 0.3}
+ },
+ "tractor": {
+  "recipe": {"w": "sin", "f": [660,330], "d": 0.8, "vib": [12,0.05], "vol": 0.35, "loop": true}
+ },
+ "deliver": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [988], "d": 0.06, "arp": [0,5], "k": 1.4, "vol": 0.28},
+  "mod": {"pitch": 5, "len": 0.6}
+ },
+ "stores_tick": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [2093], "d": 0.012, "vol": 0.12, "rep": [8,0.04]}
+ },
+ "artifact": {
+  "recipe": {"w": "sin", "f": [311], "d": 0.18, "arp": [0,6,11,14], "k": 0.8, "vib": [5,0.01], "vol": 0.4}
+ },
  "claw_servo": {
-  "recipe": {"w": "tri", "duty": 0.125, "f": [196], "d": 0.055, "vib": [20, 0.02], "lp": 0.88, "vol": 0.11, "loop": true, "bits": 7, "k": 5.5}
+  "recipe": {"w": "tri", "duty": 0.125, "f": [196], "d": 0.055, "vib": [20,0.02], "lp": 0.88, "vol": 0.11, "loop": true, "bits": 7, "k": 5.5}
+ },
+ "claw_grip": {
+  "recipe": {"w": "noise", "f": [2500,600], "d": 0.06, "k": 2, "bits": 3, "vol": 0.5}
+ },
+ "door": {
+  "recipe": {"w": "noise", "f": [2500,900], "d": 0.6, "a": 0.03, "k": 1.2, "lp": 0.25, "vol": 0.45}
+ },
+ "grate_unlock": {
+  "recipe": {"w": "noise", "f": [1500,600], "d": 0.04, "rep": [2,0.09], "bits": 3, "vol": 0.5}
+ },
+ "emergency_buzz": {
+  "recipe": {"w": "saw", "f": [60], "d": 0.5, "lp": 0.12, "vol": 0.2, "loop": true}
+ },
+ "wreck_creak": {
+  "recipe": {"w": "saw", "f": [90,70], "d": 0.7, "vib": [9,0.15], "lp": 0.15, "vol": 0.4}
+ },
+ "sparks": {
+  "recipe": {"w": "noise", "f": [8000], "d": 0.025, "rep": [5,0.03], "bits": 3, "vol": 0.3}
+ },
+ "core_start": {
+  "recipe": {"w": "sq", "duty": 0.125, "f": [40,440], "d": 1.4, "a": 0.05, "k": 0.4, "vib": [12,0.02], "vol": 0.35}
+ },
+ "relay": {
+  "recipe": {"w": "noise", "f": [3000], "d": 0.015, "rep": [2,0.03], "vol": 0.4}
+ },
+ "on_air": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [196], "d": 0.12, "arp": [0,7,12,16,19,24], "hold": 0.4, "vol": 0.28}
+ },
+ "crew_ping": {
+  "recipe": {"w": "sin", "f": [990,880], "d": 0.5, "k": 3, "lp": 0.3, "vol": 0.25}
+ },
+ "crew_cut": {
+  "recipe": {"w": "saw", "f": [200], "d": 0.4, "vib": [30,0.02], "lp": 0.08, "vol": 0.2, "loop": true}
+ },
+ "radio_open": {
+  "recipe": {"w": "noise", "f": [6000], "d": 0.08, "k": 2, "lp": 0.6, "bits": 3, "vol": 0.35}
+ },
+ "radio_close": {
+  "recipe": {"w": "noise", "f": [5000,2000], "d": 0.18, "k": 3, "lp": 0.5, "bits": 3, "vol": 0.3}
+ },
+ "advance": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [1568], "d": 0.02, "vol": 0.18}
+ },
+ "static": {
+  "recipe": {"w": "noise", "f": [7000], "d": 0.5, "bits": 2, "lp": 0.5, "vol": 0.2, "loop": true},
+  "mod": {"vol": -1.6}
+ },
+ "crew_line": {
+  "recipe": {"w": "noise", "f": [4000], "d": 0.06, "k": 2, "lp": 0.4, "vol": 0.3}
+ },
+ "crew_type": {
+  "recipe": {"w": "noise", "f": [2500], "d": 0.008, "rep": [10,0.05], "lp": 0.4, "vol": 0.25}
+ },
+ "tally": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [523], "d": 0.1, "arp": [0,4,7,12,7,12], "hold": 0.3, "vol": 0.28}
+ },
+ "sky_sting": {
+  "recipe": {"w": "tri", "f": [220], "d": 0.3, "arp": [0,3,10,15], "hold": 0.3, "vib": [5,0.01], "vol": 0.45}
+ },
+ "meteor": {
+  "recipe": {"w": "noise", "f": [6000,1200], "d": 0.4, "a": 0.1, "k": 1.5, "lp": 0.2, "vol": 0.3}
+ },
+ "far_flash": {
+  "recipe": {"w": "noise", "f": [300,60], "d": 0.8, "a": 0.02, "k": 1.6, "lp": 0.08, "vol": 0.6}
+ },
+ "storm": {
+  "recipe": {"w": "noise", "f": [180,50], "d": 2.2, "a": 0.08, "k": 1.2, "lp": 0.15, "bits": 4, "vol": 0.75}
+ },
+ "rest": {
+  "recipe": {"w": "tri", "f": [392], "d": 0.22, "arp": [0,-3,-7,-12], "k": 1.2, "vol": 0.4}
+ },
+ "new_day": {
+  "recipe": {"w": "tri", "f": [523], "d": 0.14, "arp": [0,7,12], "k": 1.4, "vol": 0.4}
+ },
+ "cell_low": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [988], "d": 0.08, "rep": [2,0.08], "vol": 0.25}
+ },
+ "cell_refill": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [440], "d": 0.05, "arp": [0,4,7,12], "vol": 0.22}
+ },
+ "tow": {
+  "recipe": {"w": "tri", "f": [330], "d": 0.18, "arp": [0,-2,-5,-9], "vol": 0.4}
+ },
+ "ui_move": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [1760], "d": 0.015, "vol": 0.14}
+ },
+ "ui_select": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [880], "d": 0.04, "arp": [0,7], "vol": 0.2}
+ },
+ "ui_back": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [880], "d": 0.04, "arp": [0,-5], "vol": 0.18}
+ },
+ "ui_deny": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [110], "d": 0.14, "vib": [50,0.04], "vol": 0.25}
+ },
+ "buy": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [1319], "d": 0.05, "arp": [0,5,12], "vol": 0.22}
+ },
+ "fit": {
+  "recipe": {"w": "noise", "f": [2000], "d": 0.02, "rep": [3,0.04], "vol": 0.35}
+ },
+ "panel_in": {
+  "recipe": {"w": "sq", "duty": 0.125, "f": [60,2400], "d": 0.08, "vol": 0.18}
+ },
+ "type": {
+  "recipe": {"w": "noise", "f": [4000], "d": 0.01, "rep": [10,0.04], "vol": 0.22}
+ },
+ "ok_stamp": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [1047], "d": 0.05, "arp": [0,12], "vol": 0.18}
+ },
+ "goal_new": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [660], "d": 0.07, "arp": [0,5,7], "vol": 0.2}
+ },
+ "log_cue": {
+  "recipe": {"w": "noise", "f": [2500], "d": 0.02, "rep": [4,0.03], "lp": 0.5, "vol": 0.3}
+ },
+ "discovery": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [392], "d": 0.09, "arp": [0,7,12,16,19], "hold": 0.2, "vol": 0.25}
+ },
+ "glyph": {
+  "recipe": {"w": "sq", "duty": 0.125, "f": [1600,2400], "d": 0.02, "rep": [8,0.03], "vol": 0.1}
+ },
+ "chart_move": {
+  "recipe": {"w": "sin", "f": [1047], "d": 0.03, "vol": 0.25}
+ },
+ "nav_set": {
+  "recipe": {"w": "sq", "duty": 0.25, "f": [1319], "d": 0.04, "rep": [2,0.03], "vol": 0.18}
+ },
+ "pause": {
+  "recipe": {"w": "sq", "duty": 0.5, "f": [523], "d": 0.05, "arp": [0,-12], "vol": 0.2}
+ },
+ "powerup": {
+  "recipe": {"w": "sq", "duty": 0.125, "f": [50,15000], "d": 0.5, "a": 0.3, "k": 4, "vol": 0.12}
  }
 }
