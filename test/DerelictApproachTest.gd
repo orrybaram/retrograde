@@ -12,9 +12,9 @@ func before_test() -> void:
 	_d = auto_free(load("res://entities/structures/BigDerelict.tscn").instantiate())
 	add_child(_d)
 
-## A point `gap` px straight off the roof of the first hold, global, and the way to the hull from it.
+## A point `gap` px straight off the roof of the stern hold, global, and the way to the hull from it.
 func _off(gap: float) -> Vector2:
-	return _d.to_global(Vector2(-250, -298 - gap))
+	return _d.to_global(Vector2(-250, -TallowArt.HOLD_H - gap))
 
 func _toward(speed: float) -> Vector2:
 	return Vector2.DOWN.rotated(_d.global_rotation) * speed
