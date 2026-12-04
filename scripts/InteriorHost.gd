@@ -137,6 +137,7 @@ func fly_in(d: BigDerelict) -> bool:
 	var ship := _ship()
 	if ship == null or not _can_board(ship):
 		return false
+	Sfx.play(&"board")
 	# Through the hull while the screen goes: the cut never lands on a scrape
 	_stop_fade_in()
 	_ghost(d)

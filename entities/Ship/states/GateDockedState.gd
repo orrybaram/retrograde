@@ -186,6 +186,7 @@ func _on_terminal_closed() -> void:
 func _on_gate_powered(_gate: Gate) -> void:
 	if not is_ship_valid():
 		return
+	Sfx.play(&"gate_power")
 	ship.damage_shake_time = ship.harvest_lockon_shake_duration
 	ship.damage_shake_current_intensity = ship.harvest_lockon_shake_intensity
 	var hud := ship.get_tree().get_first_node_in_group("hud") as Control

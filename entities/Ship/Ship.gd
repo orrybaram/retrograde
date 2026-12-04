@@ -381,6 +381,7 @@ func _on_damaged(amount: float) -> void:
 	if damage_shake_current_intensity < damage_shake_intensity * severity or damage_shake_time <= 0.0:
 		damage_shake_time = damage_shake_duration
 		damage_shake_current_intensity = damage_shake_intensity * severity
+	Sfx.play(&"hit", clampf(amount / FATAL_DAMAGE, 0.0, 1.0))
 	EventBus.ship_damaged.emit(amount, clampf(amount / FATAL_DAMAGE, 0.0, 1.0))
 
 func explode() -> void:

@@ -414,6 +414,7 @@ func reset_game() -> void:
 	# A clone lost mid-diagnostic comes up locked where it left off (BootLog)
 	get_tree().call_group("boot_log", "arm")
 	var session := _session()
+	session.live.connect(func() -> void: Sfx.play(&"respawn"))
 	await session.run(session.relaunch())
 	get_tree().call_group("boot_log", "begin")
 
