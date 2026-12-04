@@ -4,9 +4,10 @@ class_name TallowArt
 ## How the big derelict looks from outside (BigDerelict): MV TALLOW, a long-haul cargo carrier
 ## built by the same hands as EREBVS (flat plates, seams, ringed necks, hazard stripes) and
 ## dead: no lit window, most of its cargo slots empty with their clamps open. Drawn from the
-## side, bow to +X, in the derelict's local px. Stern to bow: engines, the drive section, the
-## first hold with its cargo doors hanging open underneath, the crew section with the bridge
-## cabin hung below it, the second hold, the tapered neck, the front section and its antenna.
+## side, bow to +X, in the derelict's local px. Stern to bow: engines, the drive section, three
+## equal container holds (the middle one's cargo doors hanging open underneath: the way in;
+## the crew cabin hung below the bow one as a sealed pod), the tapered neck, the front section
+## and its antenna.
 ##
 ## Looks only: the solid shape is BigDerelict.HULL. The solar panels are not in it (the ship
 ## flies over them), so they are drawn under everything else.
@@ -26,6 +27,13 @@ const PANELS := [
 	[Rect2(814, -640, 140, 330), true, 0.42], [Rect2(814, 322, 140, 450), false, 0.12],
 ]
 const POST := 92.0
+## The three container holds, stern to bow, each HOLD_W long and HOLD_H either side of the
+## middle; a ringed neck between each.
+const HOLDS := [-588.0, -149.0, 290.0]
+const HOLD_W := 356.0
+const HOLD_H := 236.0
+## The crew cabin's pod, hung under the bow hold, local px (it is in BigDerelict.HULL too).
+const POD := [Vector2(328, 232), Vector2(612, 232), Vector2(604, 258), Vector2(578, 328), Vector2(366, 328), Vector2(342, 294)]
 
 var _rng := RandomNumberGenerator.new()
 
@@ -35,12 +43,12 @@ func _draw() -> void:
 		_panel(p[0], p[1], p[2])
 	_engines()
 	_neck(-690, 100, 196)
-	_neck(-176, 82, 200)
-	_neck(276, 46, 200)
+	_neck(-228, 79, 200)
+	_neck(211, 79, 200)
 	_drive()
-	_first_hold()
-	_crew_section()
-	_second_hold()
+	_stern_hold()
+	_middle_hold()
+	_bow_hold()
 	_front()
 
 # --- The sections --------------------------------------------------------------
@@ -60,60 +68,71 @@ func _drive() -> void:
 	_hazard(Rect2(-900, 200, 180, 8))
 	_paint(Vector2(-930, 20), 24)
 
-func _first_hold() -> void:
-	_plate([Vector2(-560, -232), Vector2(-540, -286), Vector2(-520, -298), Vector2(-236, -298), Vector2(-214, -286), Vector2(-194, -232)], MID)
-	for x: float in [-520.0, -378.0, -236.0]:
-		_seam(x, -296, x, -236)
-	_module(-588, 408, 235)
-	_flange(-592, 256)
-	_flange(-176, 256)
-	_bay(Rect2(-560, -196, 352, 176))
-	_slot(Rect2(-536, -176, 148, 136))
-	_slot(Rect2(-376, -176, 148, 136))
-	_hazard(Rect2(-560, -14, 352, 8))
-	# The open cargo doors, and the dark of the hold above them
-	var mouth := PackedVector2Array([Vector2(-470, 238), Vector2(-470, 140), Vector2(-440, 118), Vector2(-300, 118), Vector2(-270, 140), Vector2(-270, 238)])
+## One of the three container holds, all alike: HOLD_W long from `x`, flanged at both ends.
+func _hold(x: float) -> void:
+	_module(x, HOLD_W, HOLD_H)
+	_flange(x - 4, 256)
+	_flange(x + HOLD_W + 4, 256)
+
+func _stern_hold() -> void:
+	var x: float = HOLDS[0]
+	_hold(x)
+	_bay(Rect2(x + 28, -196, 300, 150))
+	_container(Rect2(x + 46, -178, 136, 114))
+	_slot(Rect2(x + 192, -178, 118, 114))
+	_hazard(Rect2(x + 28, -40, 300, 8))
+	_bay(Rect2(x + 28, 30, 300, 150))
+	_slot(Rect2(x + 46, 48, 264, 114))
+	_hazard(Rect2(x + 28, 186, 300, 8))
+
+## The way in: its cargo doors hang open underneath, the dark of the hold above them.
+func _middle_hold() -> void:
+	var x: float = HOLDS[1]
+	_hold(x)
+	_bay(Rect2(x + 28, -196, 300, 176))
+	_slot(Rect2(x + 46, -176, 128, 136))
+	_slot(Rect2(x + 182, -176, 128, 136))
+	_hazard(Rect2(x + 28, -14, 300, 8))
+	var m := x + HOLD_W / 2.0
+	var mouth := PackedVector2Array([Vector2(m - 100, 238), Vector2(m - 100, 140), Vector2(m - 70, 118), Vector2(m + 70, 118), Vector2(m + 100, 140), Vector2(m + 100, 238)])
 	draw_colored_polygon(mouth, Colors.SPACE)
 	draw_polyline(mouth, LIGHT, 2.0)
-	draw_polyline(PackedVector2Array([Vector2(-456, 232), Vector2(-456, 148), Vector2(-434, 130), Vector2(-306, 130), Vector2(-284, 148), Vector2(-284, 232)]), MID, 3.0)
-	_seam(-456, 180, -284, 180, MID, 2.0)
-	_plate([Vector2(-476, 232), Vector2(-460, 232), Vector2(-496, 322), Vector2(-512, 316)], MID)
-	_plate([Vector2(-264, 232), Vector2(-280, 232), Vector2(-244, 322), Vector2(-228, 316)], MID)
-	_hazard(Rect2(-572, 212, 90, 8))
-	_hazard(Rect2(-260, 212, 72, 8))
+	draw_polyline(PackedVector2Array([Vector2(m - 86, 232), Vector2(m - 86, 148), Vector2(m - 64, 130), Vector2(m + 64, 130), Vector2(m + 86, 148), Vector2(m + 86, 232)]), MID, 3.0)
+	_seam(m - 86, 180, m + 86, 180, MID, 2.0)
+	_plate([Vector2(m - 106, 232), Vector2(m - 90, 232), Vector2(m - 126, 322), Vector2(m - 142, 316)], MID)
+	_plate([Vector2(m + 106, 232), Vector2(m + 90, 232), Vector2(m + 126, 322), Vector2(m + 142, 316)], MID)
+	_hazard(Rect2(x + 16, 212, 52, 8))
+	_hazard(Rect2(x + HOLD_W - 68, 212, 52, 8))
 	for i in 2:
 		var y := 296.0 + i * 16.0
-		draw_polyline(PackedVector2Array([Vector2(-387, y), Vector2(-370, y - 11), Vector2(-353, y)]), Color(Colors.MUSTARD, 0.8 - i * 0.3), 2.5)
+		draw_polyline(PackedVector2Array([Vector2(m - 17, y), Vector2(m, y - 11), Vector2(m + 17, y)]), Color(Colors.MUSTARD, 0.8 - i * 0.3), 2.5)
 
-func _crew_section() -> void:
-	_module(-94, 366, 240)
-	_flange(-96, 262)
-	_flange(274, 256)
-	_windows(Vector2(-50, -120), 20)
-	_windows(Vector2(-50, -60), 14)
-	_paint(Vector2(-18, 90), 24)
-	# The bridge, hung below
-	_plate([Vector2(-80, 240), Vector2(236, 240), Vector2(226, 262), Vector2(196, 336), Vector2(-52, 336), Vector2(-70, 300)], MID)
-	_seam(-66, 290, 214, 290)
-	_seam(40, 243, 40, 333)
-	_seam(130, 243, 130, 333)
-	_windows(Vector2(-30, 262), 12)
-	_plate([Vector2(170, 262), Vector2(214, 262), Vector2(196, 300), Vector2(170, 300)], Colors.SPACE, 1.2)
-	_seam(-20, 336, -20, 440, LIGHT, 2.0)
-	_seam(-28, 388, -12, 388, LIGHT, 2.0)
-	_seam(-32, 419, -8, 419, LIGHT, 2.0)
-	_seam(6, 336, 6, 384, LIGHT, 2.0)
-
-func _second_hold() -> void:
-	_module(324, 324, 222)
-	_flange(322, 240)
-	_flange(650, 240)
-	_bay(Rect2(356, -150, 260, 112))
-	_container(Rect2(412, -136, 148, 84))
-	_hazard(Rect2(356, -32, 260, 8))
-	_bay(Rect2(356, 50, 260, 112))
-	_slot(Rect2(392, 64, 188, 84))
-	_hazard(Rect2(356, 168, 260, 8))
+## The crew cabin hangs under it, a sealed pod: dead windows, its hatch dogged shut.
+func _bow_hold() -> void:
+	var x: float = HOLDS[2]
+	_hold(x)
+	_bay(Rect2(x + 28, -196, 300, 150))
+	_slot(Rect2(x + 46, -178, 264, 114))
+	_hazard(Rect2(x + 28, -40, 300, 8))
+	_bay(Rect2(x + 28, 30, 300, 150))
+	_slot(Rect2(x + 46, 48, 118, 114))
+	_container(Rect2(x + 174, 48, 136, 114))
+	_hazard(Rect2(x + 28, 186, 300, 8))
+	_plate(POD, MID)
+	_seam(x + 56, 286, x + 296, 286)
+	_seam(x + 150, 236, x + 150, 328)
+	_seam(x + 236, 236, x + 236, 328)
+	_windows(Vector2(x + 76, 256), 4)
+	_windows(Vector2(x + 166, 256), 4)
+	# The hatch, sealed: a dark door with its bars across
+	_box(Rect2(x + 252, 294, 34, 30), DARK, 1.5)
+	_seam(x + 252, 304, x + 286, 304, Colors.MUSTARD_DARK, 2.5)
+	_seam(x + 252, 314, x + 286, 314, Colors.MUSTARD_DARK, 2.5)
+	# A whip antenna off its belly
+	_seam(x + 96, 328, x + 96, 432, LIGHT, 2.0)
+	_seam(x + 88, 380, x + 104, 380, LIGHT, 2.0)
+	_seam(x + 84, 411, x + 108, 411, LIGHT, 2.0)
+	_seam(x + 122, 328, x + 122, 376, LIGHT, 2.0)
 
 func _front() -> void:
 	_plate([Vector2(656, -204), Vector2(700, -168), Vector2(700, 168), Vector2(656, 204)], MID)
