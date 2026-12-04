@@ -264,25 +264,18 @@ func test_the_day_rows_step_jump_and_reset_the_calendar() -> void:
 	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
 
 
-## With the home sky loaded: a whole-cycle jump, and a row per sky event that names its
-## next day and jumps to it.
-func test_the_day_rows_jump_a_sky_cycle_and_find_each_sky_event() -> void:
+## With the home sky loaded: a row per sky event that names its next day and jumps to it.
+## No whole-cycle row: the Kepler sky doesn't repeat within Calendar.MAX_LOOKAHEAD.
+func test_the_day_rows_find_the_grand_alignment_and_jump_to_it() -> void:
 	var system := (load("res://scenes/HomeSystem.tscn") as PackedScene).instantiate() as Node2D
 	add_child(system)
 	await get_tree().process_frame
 	Calendar.restore(5)
 	_panel_in_tree()
-	assert_str(_read("DAYS", "DAY +1440")).is_equal("SKY 5 / 1440")
-	_run("DAYS", "DAY +1440", 1)
-	assert_int(Calendar.day).is_equal(1445)
-	_run("DAYS", "DAY +1440", -1)
-	assert_int(Calendar.day).is_equal(5)
-	assert_str(_read("DAYS", "OPPOSITION")).is_equal("DAY 721")
-	_run("DAYS", "OPPOSITION", 0)
-	assert_int(Calendar.day).is_equal(721)
-	assert_str(_read("DAYS", "OPPOSITION")).is_equal("TODAY")
+	assert_str(_read("DAYS", "GRAND ALIGNMENT")).is_equal("DAY %d" % Almanac.ALIGNMENT_DAY)
 	_run("DAYS", "GRAND ALIGNMENT", 1)
-	assert_int(Calendar.day).is_equal(1441)
+	assert_int(Calendar.day).is_equal(Almanac.ALIGNMENT_DAY)
+	assert_str(_read("DAYS", "GRAND ALIGNMENT")).is_equal("TODAY")
 	system.free()
 	Calendar.restore(Calendar.FIRST_DAY)
 

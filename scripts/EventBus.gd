@@ -85,8 +85,8 @@ signal day_started(day: int)
 
 signal sky_event_began(event: int, day: int)
 ## A day started (day_started) on which Almanac.Event `event` happens in the sky (the Grand
-## Alignment, the Opposition). Emitted after day_started, once per event that day. A load
-## or a new game restores the day without it, so day 1's Grand Alignment is silent.
+## Alignment). Emitted after day_started, once per event that day. A load
+## or a new game restores the day without it, so loading onto the alignment day is silent.
 
 signal progress_marked(kind: String, key: String)
 ## A new fact went into a Progress ledger (Progress.mark): `kind` is one of Progress.KINDS.

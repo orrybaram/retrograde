@@ -18,7 +18,7 @@ signal exited()
 ## The dark closed over the ship. Main turns this into a game over.
 signal consumed()
 
-## Where the system stops being a system. Veld's orbit is 253125, but the home
+## Where the system stops being a system. Veld's orbit is 252893, but the home
 ## station rides Rook around it and swings out to roughly 295000 at apoapsis —
 ## the edge has to sit well clear of that, or the dock itself is in the dark.
 const EDGE_RADIUS := 340_000.0

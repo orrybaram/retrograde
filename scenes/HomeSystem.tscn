@@ -29,19 +29,19 @@ planet_type = 3
 planet_role = 5
 orbital_distance = 50000.0
 period_days = 8
-initial_angle = 2.8288
+initial_angle = 0.2173
 eccentricity = 0.01
 
 [node name="Roke" parent="Sun" unique_id=200000002 instance=ExtResource("1")]
-position = Vector2(75000, 0)
+position = Vector2(76028, 0)
 planet_name = "Roke"
 radius = 2800.0
 color = Color(0.45, 0.3, 0.25, 1)
 planet_type = 7
 planet_role = 4
-orbital_distance = 75000.0
-period_days = 12
-initial_angle = 3.0906
+orbital_distance = 76028.0
+period_days = 15
+initial_angle = 5.1348
 eccentricity = 0.04
 
 [node name="Cairn" parent="Sun/Roke" unique_id=200000003 instance=ExtResource("1")]
@@ -65,8 +65,8 @@ planet_type = 1
 planet_role = 3
 collision_radius_ratio = 0.3
 orbital_distance = 112500.0
-period_days = 20
-initial_angle = 3.3001
+period_days = 27
+initial_angle = 1.3494
 eccentricity = 0.03
 
 [node name="Char" parent="Sun/Sonder" unique_id=200000005 instance=ExtResource("1")]
@@ -82,14 +82,14 @@ eccentricity = 0.06
 show_gravity_rings = false
 
 [node name="Crom" parent="Sun" unique_id=200000006 instance=ExtResource("1")]
-position = Vector2(168750, 0)
+position = Vector2(169651, 0)
 planet_name = "Crom"
 radius = 3200.0
 color = Color(0.55, 0.45, 0.35, 1)
 planet_role = 2
-orbital_distance = 168750.0
-period_days = 30
-initial_angle = 3.4048
+orbital_distance = 169651.0
+period_days = 50
+initial_angle = 2.7856
 eccentricity = 0.05
 
 [node name="Dross" parent="Sun/Crom" unique_id=200000007 instance=ExtResource("1")]
@@ -117,15 +117,15 @@ eccentricity = 0.02
 show_gravity_rings = false
 
 [node name="Veld" parent="Sun" unique_id=200000009 instance=ExtResource("1")]
-position = Vector2(253125, 0)
+position = Vector2(252893, 0)
 planet_name = "Veld"
 radius = 2400.0
 color = Color(0.788, 0.455, 0.227, 1)
 planet_type = 6
 planet_role = 1
-orbital_distance = 253125.0
-period_days = 60
-initial_angle = 3.5095
+orbital_distance = 252893.0
+period_days = 91
+initial_angle = 3.5452
 eccentricity = 0.06
 
 [node name="HaulerWreck" type="Node2D" parent="Sun/Veld" unique_id=200000020]

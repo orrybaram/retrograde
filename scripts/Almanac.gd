@@ -5,14 +5,16 @@ extends Node
 ## `happens_on(event, day)` for any day, past or future, and `next_day(event)` for a
 ## forecast.
 ##
-## Both events are made of the five planets that orbit the Sun. Their periods
-## (HomeSystem.tscn: 8, 12, 20, 30, 60, each run OrbitalMotion.DAY_SLOWDOWN = 12 times
-## slower) all divide 1440 days, so the sky repeats every 1440 days, and their angles are set so all five stand on one exact line on day 1. The line
-## points the way Veld already faced on day 1, so the start is where it always was.
-## - GRAND_ALIGNMENT: all five on one line out from the Sun. Day 1, 1441, 2881, ...
-## - OPPOSITION: halfway round the cycle Roke, Sonder, Crom and Veld are back on the line
-##   (half the cycle is whole laps for them) and TERRA-0, seven and a half laps on, stands
-##   exactly across the Sun from them. Day 721, 2161, ...
+## The five planets that orbit the Sun follow Kepler's third law (period squared goes with
+## distance cubed): HomeSystem.tscn periods 8, 15, 27, 50, 91 at 50000, 76028, 112500,
+## 169651, 252893, each run OrbitalMotion.DAY_SLOWDOWN = 12 times slower. Their angles are
+## solved so all five stand on one exact line on ALIGNMENT_DAY, with Veld still where it
+## always started on day 1. The periods share almost nothing, so the exact layout only
+## comes round again after 5,896,800 days: the alignment happens once in a game.
+## - GRAND_ALIGNMENT: all five on one line out from the Sun, on ALIGNMENT_DAY. A line out
+##   from the Sun is each outer planet's closest pass by each inner one, so that day is the
+##   middle of a retrograde for every pair (Calendar.is_retrograde). The longest is Crom and
+##   Veld, each seen from the other: about four months, days 91 to 206.
 ## - METEOR_SHOWER: the shower that ends the prologue, due on the DAY_3 stage (SHOWER_STAGE),
 ##   whatever the calendar says, and only while the story is still in its prologue: not made
 ##   of the planets, and it never comes round again. Roll call reads it as the forecast (RollCall); the storm
@@ -20,12 +22,12 @@ extends Node
 ##
 ## A new game starts on day 1 by restoring the count (Calendar.restore), and a load does the
 ## same, so neither starts a day: `sky_event_began` is only emitted for an event a day turns
-## into (a rest). The first Grand Alignment, on day 1, goes by unannounced. Anything that
-## has to look right on a loaded event day asks `happens_on` when it loads.
+## into (a rest). Anything that has to look right on a loaded event day asks `happens_on`
+## when it loads.
 ##
 ## Names no class, like Calendar: it finds the planets through the "planets" group.
 
-enum Event { GRAND_ALIGNMENT, OPPOSITION, METEOR_SHOWER }
+enum Event { GRAND_ALIGNMENT, METEOR_SHOWER }
 
 ## The bodies in the line, by Planet.save_key() (the Sun is a Planet, so it leads each key).
 const LINE_BODIES: Array[String] = [
@@ -33,6 +35,8 @@ const LINE_BODIES: Array[String] = [
 ## How far off one line, in radians, still counts. The lines are exact by construction; this
 ## only absorbs the rounding in the scene's angles, and is far too tight for any other day.
 const LINE_TOLERANCE := 0.05
+## The one day the five stand in line: HomeSystem.tscn's angles are solved for it.
+const ALIGNMENT_DAY := 150
 const PLANET_GROUP := &"planets"
 ## The prologue stage the meteor shower is due on: Progress.Stage.DAY_3, by its number (this
 ## names no class).
@@ -99,11 +103,15 @@ func next_day(event: Event, from_day: int = -1) -> int:
 	return -1
 
 
-## Days until the sky over HomeSystem repeats (Calendar.cycle_of the line planets): 1440.
-## 0 without the planets.
+## Days until the sky over HomeSystem repeats exactly (Calendar.cycle_of the line planets).
+## 0 without the planets, or when it doesn't repeat within Calendar.MAX_LOOKAHEAD: the
+## Kepler periods only come round together after millions of days.
 func cycle_length() -> int:
 	var bodies := line_bodies()
-	return Calendar.cycle_of(bodies) if not bodies.is_empty() else 0
+	if bodies.is_empty():
+		return 0
+	var cycle := Calendar.cycle_of(bodies)
+	return 0 if cycle >= Calendar.MAX_LOOKAHEAD else cycle
 
 
 ## The name the dev panel and logs use for `event`.
@@ -146,9 +154,6 @@ func _happens(event: Event, bodies: Array, on_day: int) -> bool:
 	match event:
 		Event.GRAND_ALIGNMENT:
 			return Calendar.all_aligned_on(bodies, LINE_TOLERANCE, on_day)
-		Event.OPPOSITION:
-			return Calendar.all_aligned_on(bodies, LINE_TOLERANCE, on_day, true) \
-				and not Calendar.all_aligned_on(bodies, LINE_TOLERANCE, on_day)
 	return false
 
 

@@ -143,6 +143,42 @@ func cycle_of(bodies: Array) -> int:
 	return cycle
 
 
+## Where `body` sits on `on_day`: off its own orbit when it has one, else where it is now.
+func position_of(body: Node2D, on_day: int) -> Vector2:
+	var motion := orbit_of(body)
+	if motion and motion.has_method("position_on"):
+		return motion.position_on(on_day)
+	return body.global_position
+
+
+## The direction, in radians, that `target` is seen in from `observer` on `on_day`.
+func apparent_angle(observer: Node2D, target: Node2D, on_day: int) -> float:
+	return (position_of(target, on_day) - position_of(observer, on_day)).angle()
+
+
+## True when `target`, seen from `observer`, is in retrograde on `on_day`: it slid backward
+## against the stars since the day before. Planets go round the way angles grow
+## (OrbitalMotion), so backward is a falling angle. Either end of a pair sees the same days.
+func is_retrograde(observer: Node2D, target: Node2D, on_day: int) -> bool:
+	return angle_difference(apparent_angle(observer, target, on_day - 1),
+			apparent_angle(observer, target, on_day)) < 0.0
+
+
+## The first and last day of the retrograde that `on_day` falls in, `target` seen from
+## `observer` (is_retrograde). (-1, -1) when it isn't in retrograde that day.
+func retrograde_window(observer: Node2D, target: Node2D, on_day: int) -> Vector2i:
+	if not is_retrograde(observer, target, on_day):
+		return Vector2i(-1, -1)
+	var first := on_day
+	while first > FIRST_DAY + 1 and on_day - first < MAX_LOOKAHEAD \
+			and is_retrograde(observer, target, first - 1):
+		first -= 1
+	var last := on_day
+	while last - on_day < MAX_LOOKAHEAD and is_retrograde(observer, target, last + 1):
+		last += 1
+	return Vector2i(first, last)
+
+
 static func _lcm(x: int, y: int) -> int:
 	var a := x
 	var b := y
