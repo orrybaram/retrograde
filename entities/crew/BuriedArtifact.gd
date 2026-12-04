@@ -18,7 +18,7 @@ const EXPOSED := 34.0
 ## The artifact in the world, or null.
 static func find(tree: SceneTree) -> ScrapBlock:
 	for n in tree.get_nodes_in_group(&"freight"):
-		if n is ScrapBlock and (n as ScrapBlock).artifact and not n.is_queued_for_deletion():
+		if n is ScrapBlock and (n as ScrapBlock).artifact and not (n as ScrapBlock).tallow and not n.is_queued_for_deletion():
 			return n
 	return null
 

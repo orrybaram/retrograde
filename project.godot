@@ -54,6 +54,7 @@ theme/custom_font="uid://bcxox7kvpv6rh"
 2d_physics/layer_10="ship"
 2d_physics/layer_11="loose pieces"
 2d_physics/layer_12="interior"
+2d_physics/layer_13="freight lip"
 
 [physics]
 

@@ -171,7 +171,7 @@ func test_flying_only_boards_from_free_flight() -> void:
 	assert_bool(_host.board(_derelict)).override_failure_message("already aboard").is_false()
 
 
-## Fly the boarded ship from `cell` straight up (-Y) at `speed` into the Spine's ceiling.
+## Fly the boarded ship from `cell` straight up (-Y) at `speed` into the hold's ceiling.
 func _ram_ceiling(cell: Vector2i, speed: float) -> void:
 	var inside := _host.interior
 	BoardedState.place_ship(_ship, inside.global_transform * Transform2D(-PI / 2.0, inside.cell_center(cell)), Vector2(0, -speed))
@@ -183,10 +183,10 @@ func test_a_hard_wall_hit_costs_the_cell_and_a_scrape_does_not() -> void:
 	_host.board(_derelict)
 	_ship.gs = _gs
 	var full := _gs.cell.left
-	# The hold's top row is 4; the ceiling over column 8 is solid wall
-	await _ram_ceiling(Vector2i(8, 6), 30.0)
+	# Hold 1's column 2 is clear floor up to the ceiling (row 0, solid wall)
+	await _ram_ceiling(Vector2i(2, 2), 30.0)
 	assert_float(_gs.cell.left).override_failure_message("a scrape is free").is_equal(full)
-	await _ram_ceiling(Vector2i(8, 6), 160.0)
+	await _ram_ceiling(Vector2i(2, 2), 160.0)
 	assert_float(_gs.cell.left).override_failure_message("a hard hit costs the cell").is_less(full)
 	assert_bool(_ship.is_destroyed()).is_false()
 

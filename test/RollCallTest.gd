@@ -118,7 +118,8 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
 
 
-func test_day_two_with_a_delivery_tops_the_tally_and_forecasts_the_shower_close() -> void:
+## The shower is pushed past day 3 (#291): day 2's forecast no longer says it is close.
+func test_day_two_with_a_delivery_tops_the_tally_and_forecasts_the_shower_still_off() -> void:
 	_on_day(Progress.Stage.DAY_2)
 	_gs.progress.record_block(true)
 	_gs.progress.record_block(false, true)
@@ -129,7 +130,7 @@ func test_day_two_with_a_delivery_tops_the_tally_and_forecasts_the_shower_close(
 	assert_array(calls.slice(0, 5)).is_equal(["FOREMAN", "DALLA", "BEX", "OLLO", "FOREMAN"])
 	assert_str(_heard[5][1]).starts_with("New hand 41.")
 	assert_str(_heard[6][1]).contains("tops the board")
-	assert_str(_heard[-1][1]).contains("getting close").contains("near home")
+	assert_str(_heard[-1][1]).contains("heading our way")
 	assert_array(_read).is_equal([[Progress.Stage.DAY_2, true]])
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_true()
 
@@ -178,8 +179,8 @@ func test_a_hold_after_the_tally_keeps_the_forecast_back_until_released() -> voi
 	assert_str(_heard[-1][0]).is_equal("FOREMAN")
 
 
-func test_no_roll_call_on_day_three_or_after_the_storm() -> void:
-	for stage in [Progress.Stage.DAY_3, Progress.Stage.POST_STORM]:
+func test_no_roll_call_on_day_four_or_after_the_storm() -> void:
+	for stage in [Progress.Stage.DAY_4, Progress.Stage.POST_STORM]:
 		_on_day(stage)
 		await _roll_call()
 	assert_array(_heard).is_empty()
@@ -254,7 +255,7 @@ func test_the_tally_survives_a_save_and_a_load() -> void:
 # --- The days ------------------------------------------------------------------------
 
 func test_days_going_by_never_move_the_prologue_on() -> void:
-	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3]:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
 		_on_day(stage)
 		for i in 4:
 			Calendar.end_day()
@@ -275,7 +276,11 @@ func test_a_rest_moves_the_story_on_only_once_the_job_is_done() -> void:
 	_gs.progress.record_block(false, true)
 	assert_bool(_gs.progress.advance_after_rest()).is_true()
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
-	assert_bool(_gs.progress.advance_after_rest()).is_false()  # the storm moves it on
+	assert_bool(_gs.progress.advance_after_rest()).is_false()
+	assert_bool(_gs.progress.end_day_3()).is_true()
+	assert_bool(_gs.progress.advance_after_rest()).is_true()
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
+	assert_bool(_gs.progress.advance_after_rest()).is_false()  # nothing scripted past it yet
 
 
 func test_a_job_done_days_late_still_counts() -> void:
@@ -284,7 +289,7 @@ func test_a_job_done_days_late_still_counts() -> void:
 		Calendar.end_day()
 	_gs.progress.record_delivery(6)
 	assert_bool(_gs.progress.advance_after_rest()).is_true()
-	assert_int(Almanac.days_until_shower()).is_equal(1)
+	assert_int(Almanac.days_until_shower()).is_equal(Almanac.SHOWER_STAGE - Progress.Stage.DAY_2)
 
 
 func test_a_rest_with_the_job_undone_stays_put_and_reads_no_forecast() -> void:
@@ -322,32 +327,45 @@ func test_a_rest_on_day_one_plays_roll_call_and_wakes_on_day_two() -> void:
 	assert_str(_heard[-1][1]).contains("heading our way")
 
 
-func test_a_rest_on_day_three_keeps_day_three_and_plays_nothing() -> void:
+## Day 3 ends like a normal day (#290): roll call at the rest, and with its job done
+## (Progress.end_day_3) the story wakes on DAY_4. With it undone, it stays on DAY_3.
+func test_a_rest_on_day_three_plays_roll_call_and_moves_on_once_its_job_is_done() -> void:
 	_on_day(Progress.Stage.DAY_3)
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	add_child(ship)
 	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
-	assert_array(_heard).is_empty()
+	assert_str(_heard[0][1]).is_equal(CrewLines.ROLL_CALL_OPEN[Progress.Stage.DAY_3][1])
+	assert_str(_heard[-1][1]).is_equal(CrewLines.VERDICT["day3_none"][-1][1])
+	_heard.clear()
+	_gs.progress.end_day_3()
+	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
+	assert_str(_heard[-2][1]).is_equal(CrewLines.VERDICT["day3_done"][-1][1])
+	assert_str(_heard[-1][1]).override_failure_message("the shower is still a way off after day 3") \
+		.is_not_equal(CrewLines.FORECAST_NEAR[1])
 
 
 # --- The forecast --------------------------------------------------------------------
 
-func test_the_shower_is_due_on_day_three_only_in_the_prologue() -> void:
+## Pushed past day 3 (#291): two stages past DAY_4, day 6 on a run with each job done in a day.
+func test_the_shower_is_due_past_day_three_only_in_the_prologue() -> void:
 	_on_day(Progress.Stage.DAY_1)
-	assert_bool(Almanac.happens_on(Almanac.Event.METEOR_SHOWER, 3)).is_true()
-	assert_bool(Almanac.happens_on(Almanac.Event.METEOR_SHOWER, 2)).is_false()
-	assert_int(Almanac.next_day(Almanac.Event.METEOR_SHOWER)).is_equal(3)
-	assert_int(Almanac.days_until_shower()).is_equal(2)
-	_on_day(Progress.Stage.DAY_2)
-	assert_int(Almanac.days_until_shower()).is_equal(1)
-	_gs.progress.set_stage(Progress.Stage.POST_STORM)
+	assert_bool(Almanac.happens_on(Almanac.Event.METEOR_SHOWER, 6)).is_true()
 	assert_bool(Almanac.happens_on(Almanac.Event.METEOR_SHOWER, 3)).is_false()
+	assert_int(Almanac.next_day(Almanac.Event.METEOR_SHOWER)).is_equal(6)
+	assert_int(Almanac.days_until_shower()).is_equal(5)
+	_on_day(Progress.Stage.DAY_2)
+	assert_int(Almanac.days_until_shower()).is_equal(4)
+	_on_day(Progress.Stage.DAY_3)
+	assert_int(Almanac.days_until_shower()).is_equal(3)
+	_gs.progress.set_stage(Progress.Stage.POST_STORM)
+	assert_bool(Almanac.happens_on(Almanac.Event.METEOR_SHOWER, 6)).is_false()
 	assert_int(Almanac.next_day(Almanac.Event.METEOR_SHOWER, 1)).is_equal(-1)
 	assert_int(Almanac.days_until_shower()).is_equal(-1)
 
 
-func test_resting_into_day_three_announces_the_shower() -> void:
+func test_resting_into_day_three_announces_no_shower() -> void:
 	var began: Array = []
 	var on_began := func(event: int, day: int) -> void: began.append([event, day])
 	EventBus.sky_event_began.connect(on_began)
@@ -357,7 +375,7 @@ func test_resting_into_day_three_announces_the_shower() -> void:
 	_gs.progress.advance_after_rest()
 	Calendar.end_day()
 	EventBus.sky_event_began.disconnect(on_began)
-	assert_array(began).contains([[Almanac.Event.METEOR_SHOWER, 3]])
+	assert_array(began).not_contains([[Almanac.Event.METEOR_SHOWER, 3]])
 
 
 ## The Foreman never says how many days off it is.
@@ -374,7 +392,7 @@ func test_the_forecast_names_no_number_of_days() -> void:
 
 func test_each_prologue_day_has_a_morning_and_delivery_lines_from_the_crew() -> void:
 	var crew := ["FOREMAN", "DALLA", "BEX", "OLLO"]
-	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3]:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
 		assert_bool(CrewLines.MORNING.has(stage)).is_true()
 		for line in CrewLines.MORNING[stage] + CrewLines.DELIVERY[stage] + [CrewLines.FIRST_DELIVERY[stage]]:
 			assert_bool(line[0] in crew).override_failure_message(str(line)).is_true()

@@ -577,6 +577,20 @@ static func clear_all(tree: SceneTree) -> void:
 		f.remove_from_group("freight")  # gone for saves this frame, not just at free
 		f.queue_free()
 
+## Whether the magnet draws the ship onto this piece's Lug rather than the piece onto the
+## nose (a container in a derelict's hold, HoldCrate): the piece holds still.
+func draws_ship_in() -> bool:
+	return false
+
+## Whether, loose, it never budges when pushed (a big can in a hold): only a clamp moves it.
+func stands_fast() -> bool:
+	return false
+
+## Where it goes when the ship lets go of it: `fallback` (the ship's own parent, the world)
+## for any Freight but a hold's container, which goes back into its hold.
+func release_parent(fallback: Node) -> Node:
+	return fallback
+
 ## A nose at `nose` (global) is about to take hold: a piece with more than one Lug turns to
 ## the one it should use (ScrapBlock).
 func offer_lug(_nose: Vector2) -> void:

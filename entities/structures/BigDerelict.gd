@@ -2,7 +2,7 @@ extends RigidBody2D
 class_name BigDerelict
 
 ## A big dead ship out past Rook: MV TALLOW, a long-haul cargo carrier far bigger than any of
-## SRV-7's modules (its looks are TallowArt). The way in, its breach, is the first hold's cargo
+## SRV-7's modules (its looks are TallowArt). The way in, its breach, is the middle hold's cargo
 ## doors, hanging open underneath. It is what answers SRV-7's dish (CommDish.ping, group
 ## `dish_listeners`): once the core has started it is `heard`, and pings on the minimap's
 ## rim (BigDerelictMinimapTarget) until it has been boarded. Its hull is on the scope the
@@ -46,39 +46,44 @@ const PARK_OUT := 24.0
 ## Turned on the spot, degrees.
 @export var heading_degrees := -18.0
 
-## The hull, bow to +X, in local px: about 2270 x 620, the antenna and the solar panels
-## (TallowArt) not in it. The notch underneath, between x = -470 and -270, is the breach: the
-## first hold's cargo doors, hanging open.
+## The hull, bow to +X, in local px: about 2270 x 590, the antenna and the solar panels
+## (TallowArt) not in it. Three equal holds (TallowArt.HOLDS); the notch under the middle one,
+## between x = -71 and 129, is the breach: its cargo doors, hanging open. The crew cabin's
+## sealed pod (TallowArt.POD) hangs under the bow hold.
 const HULL := [
 	Vector2(-1260, -193), Vector2(-1208, -205), Vector2(-1160, -205), Vector2(-1160, -232), Vector2(-1146, -246),
 	Vector2(-704, -246), Vector2(-690, -232), Vector2(-690, -196), Vector2(-600, -196), Vector2(-600, -256),
-	Vector2(-584, -256), Vector2(-584, -235), Vector2(-560, -235), Vector2(-540, -286), Vector2(-520, -298),
-	Vector2(-236, -298), Vector2(-214, -286), Vector2(-194, -235), Vector2(-184, -235), Vector2(-184, -256),
-	Vector2(-168, -256), Vector2(-168, -200), Vector2(-104, -200), Vector2(-104, -262), Vector2(-88, -262),
-	Vector2(-88, -240), Vector2(266, -240), Vector2(266, -256), Vector2(282, -256), Vector2(282, -200),
-	Vector2(314, -200), Vector2(314, -240), Vector2(330, -240), Vector2(330, -222), Vector2(642, -222),
-	Vector2(642, -240), Vector2(658, -240), Vector2(658, -204), Vector2(700, -168), Vector2(798, -168),
+	# The stern hold, a neck, the middle hold, a neck, the bow hold: each flanged both ends
+	Vector2(-584, -256), Vector2(-584, -226), Vector2(-574, -236), Vector2(-246, -236), Vector2(-236, -226),
+	Vector2(-236, -256), Vector2(-220, -256), Vector2(-220, -200), Vector2(-161, -200), Vector2(-161, -256),
+	Vector2(-145, -256), Vector2(-145, -226), Vector2(-135, -236), Vector2(193, -236), Vector2(203, -226),
+	Vector2(203, -256), Vector2(219, -256), Vector2(219, -200), Vector2(278, -200), Vector2(278, -256),
+	Vector2(294, -256), Vector2(294, -226), Vector2(304, -236), Vector2(632, -236), Vector2(642, -226),
+	Vector2(642, -256), Vector2(658, -256), Vector2(658, -204), Vector2(700, -168), Vector2(798, -168),
 	Vector2(798, -218), Vector2(812, -232), Vector2(960, -232), Vector2(974, -218), Vector2(974, -150),
 	Vector2(1008, -150), Vector2(1008, 160), Vector2(974, 160), Vector2(974, 218), Vector2(960, 232),
 	Vector2(812, 232), Vector2(798, 218), Vector2(798, 168), Vector2(700, 168), Vector2(658, 204),
-	Vector2(658, 240), Vector2(642, 240), Vector2(642, 222), Vector2(330, 222), Vector2(330, 240),
-	Vector2(314, 240), Vector2(314, 200), Vector2(282, 200), Vector2(282, 256), Vector2(266, 256),
-	Vector2(266, 240), Vector2(236, 240), Vector2(226, 262), Vector2(196, 336), Vector2(-52, 336),
-	Vector2(-70, 300), Vector2(-80, 240), Vector2(-88, 240), Vector2(-88, 262), Vector2(-104, 262),
-	Vector2(-104, 200), Vector2(-168, 200), Vector2(-168, 256), Vector2(-184, 256), Vector2(-184, 235),
-	# The breach: one door's flap, the hold above, the other's
-	Vector2(-263, 235), Vector2(-228, 316), Vector2(-244, 322), Vector2(-270, 252),
-	Vector2(-270, 140), Vector2(-300, 118), Vector2(-440, 118), Vector2(-470, 140),
-	Vector2(-470, 252), Vector2(-496, 322), Vector2(-512, 316), Vector2(-477, 235),
-	Vector2(-584, 235), Vector2(-584, 256), Vector2(-600, 256), Vector2(-600, 196), Vector2(-690, 196),
-	Vector2(-690, 232), Vector2(-704, 246), Vector2(-1146, 246), Vector2(-1160, 232), Vector2(-1160, 205),
-	Vector2(-1208, 205), Vector2(-1260, 193),
+	Vector2(658, 256), Vector2(642, 256), Vector2(642, 226), Vector2(632, 236),
+	# The cabin pod under the bow hold
+	Vector2(612, 236), Vector2(604, 258), Vector2(578, 328), Vector2(366, 328), Vector2(342, 294),
+	Vector2(329, 236), Vector2(304, 236), Vector2(294, 226), Vector2(294, 256), Vector2(278, 256),
+	Vector2(278, 200), Vector2(219, 200), Vector2(219, 256), Vector2(203, 256), Vector2(203, 226),
+	Vector2(193, 236),
+	# The breach under the middle hold: one door's flap, the hold above, the other's
+	Vector2(136, 236), Vector2(171, 316), Vector2(155, 322), Vector2(129, 252),
+	Vector2(129, 140), Vector2(99, 118), Vector2(-41, 118), Vector2(-71, 140),
+	Vector2(-71, 252), Vector2(-97, 322), Vector2(-113, 316), Vector2(-78, 236),
+	Vector2(-135, 236), Vector2(-145, 226), Vector2(-145, 256), Vector2(-161, 256), Vector2(-161, 200),
+	Vector2(-220, 200), Vector2(-220, 256), Vector2(-236, 256), Vector2(-236, 226), Vector2(-246, 236),
+	Vector2(-574, 236), Vector2(-584, 226), Vector2(-584, 256), Vector2(-600, 256), Vector2(-600, 196),
+	Vector2(-690, 196), Vector2(-690, 232), Vector2(-704, 246), Vector2(-1146, 246), Vector2(-1160, 232),
+	Vector2(-1160, 205), Vector2(-1208, 205), Vector2(-1260, 193),
 ]
 ## The box round everything drawn, the panels and the antenna too, local px.
 const LOOKS := Rect2(-1262, -772, 2570, 1546)
 ## Where the breach is, local: its mouth below the open doors, and the rect the Breach area covers.
-const BREACH_MOUTH := Vector2(-370, 340)
-const BREACH_RECT := Rect2(-450, 135, 160, 75)
+const BREACH_MOUTH := Vector2(29, 340)
+const BREACH_RECT := Rect2(-51, 135, 160, 75)
 
 var parent_planet: Planet = null
 ## SRV-7's dish has reached it: it pings on the minimap until it has been boarded.
@@ -203,14 +208,14 @@ func restore_heard() -> void:
 	arm_breach(heard)
 
 ## Whether a game at `progress` has heard the derelict: SRV-7's core running after the
-## prologue (the dish answered), or the prologue's DAY_3 once Sweep's unknown signal is up
-## (Progress.SIGNAL_FOUND), or any time
+## prologue (the dish answered), or in the prologue once Sweep's unknown signal is up on
+## DAY_3 (Progress.SIGNAL_FOUND, which holds into DAY_4), or any time
 ## after the storm hit (Progress.STORM_HIT): the pilot has been inside, and the wreck the
 ## storm leaves (StormAftermath) has a dead core, so its breach must not close on them
 ## until the cold start. The computer is still to be read then.
 static func heard_on(progress: Progress) -> bool:
 	if progress.flagged(Progress.STORM_HIT) \
-			or (progress.stage() == Progress.Stage.DAY_3 and progress.flagged(Progress.SIGNAL_FOUND)):
+			or (progress.in_prologue() and progress.flagged(Progress.SIGNAL_FOUND)):
 		return true
 	return progress.flagged(Progress.CORE_STARTED) and not progress.in_prologue()
 

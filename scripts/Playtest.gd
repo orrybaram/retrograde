@@ -1282,8 +1282,12 @@ func reset_derelict() -> void:
 		for key in gs.progress.list(Progress.OPENED_DOORS):
 			if key.begins_with(d.key + "/"):
 				gs.progress.unmark(Progress.OPENED_DOORS, key)
+		for key in gs.progress.list(Progress.OPENED_CRATES):
+			if key.begins_with(d.key + "/"):
+				gs.progress.unmark(Progress.OPENED_CRATES, key)
 		gs.progress.unmark(Progress.BOARDED_DERELICTS, d.key)
 		gs.progress.unmark(Progress.SEEN_DERELICTS, d.key)
+		gs.progress.unmark(Progress.ARTIFACT_OUT, d.key)
 		gs.progress.unmark(Progress.READ_COMPUTERS, d.computer_key())
 	get_tree().call_group("hauler_wrecks", "_restore_heard")
 	d.heard = true
@@ -1361,6 +1365,28 @@ func ship_to(cell: Vector2i, turn_deg := 0.0) -> void:
 		return
 	BoardedState.place_ship(ship, inside.global_transform * Transform2D(deg_to_rad(turn_deg), inside.cell_center(cell)))
 
+## The container of the interior the ship is in that was placed with its top-left on `cell`,
+## or null.
+func hold_crate(cell: Vector2i) -> HoldCrate:
+	var inside := interior()
+	if inside == null:
+		return null
+	for c in inside.containers():
+		if c.home_cell == cell:
+			return c
+	return null
+
+## How many credit crates in the interior the ship is in are pinged (`revealed`) or
+## `opened`, as {revealed, opened}.
+func credit_crates() -> Dictionary:
+	var out := {"revealed": 0, "opened": 0}
+	var inside := interior()
+	for c in inside.containers() if inside else ([] as Array[HoldCrate]):
+		if c.kind == HoldCrate.Kind.CREDIT:
+			out["revealed"] += 1 if c.revealed else 0
+			out["opened"] += 1 if c.opened else 0
+	return out
+
 ## Whether door `n` of the interior the ship is in is open (slid up and passable).
 func door_open(n: int) -> bool:
 	var inside := interior()
@@ -1434,6 +1460,54 @@ func stage_at_cradle(id: String, offset := Vector2.ZERO, turn_deg := 0.0) -> voi
 ## SRV-7's scrap intake, where a ScrapBlock is let go of for Stores.
 func intake() -> ScrapIntake:
 	return ScrapIntake.find(get_tree())
+
+## Day 3: a waypoint on the unknown signal, as setting one on the chart's derelict does
+## (OddReturn.on_signal pins it).
+func pin_signal() -> void:
+	var d := big_derelict()
+	if d:
+		NavSystem.track(NodeTrackingTarget.new(d, "UNKNOWN SIGNAL", 400.0))
+
+## Aboard the TALLOW: the artifact can clamped by its east Lug (clamping it first, at rest,
+## if it isn't), carried on end down the middle hold's lane above the breach (column 10, its
+## lower cell on `row`), the ship beside it to the east, nose west. What the tow from the
+## left hold along the band (TallowHoldsTest) ends in, without flying it. Returns the can.
+func artifact_in_lane(row := 8) -> HoldCrate:
+	var inside := interior()
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	var can := ArtifactJam.find_aboard(get_tree()) as HoldCrate
+	if inside == null or ship == null:
+		return null
+	if not ArtifactJam.carried_by(ship):
+		if can == null or ship.is_carrying():
+			return null
+		for i in HoldCrate.LUG_SIDES.size():
+			if HoldCrate.LUG_SIDES[i].rotated(can.global_rotation).dot(Vector2.RIGHT) > 0.9:
+				can.take_lug(i)
+		ship.carry(can, true)
+	can = ship.freight as HoldCrate
+	var mid := inside.to_global((inside.cell_center(Vector2i(10, row - 1)) + inside.cell_center(Vector2i(10, row))) * 0.5)
+	var at := Transform2D(snappedf(can.global_rotation, PI / 2.0), mid)
+	BoardedState.place_ship(ship, at * can.transform.affine_inverse())
+	return can
+
+## The TALLOW's artifact can out in the world (ScrapBlock.tallow), or null.
+func world_artifact() -> ScrapBlock:
+	for node in get_tree().get_nodes_in_group(&"freight"):
+		if node is ScrapBlock and (node as ScrapBlock).tallow:
+			return node
+	return null
+
+## The ship, carrying whatever it carries, put where its load sits `gap` px up off the place
+## the cargo bay takes it (the arm's drop point for a big load), moving with the station.
+func stage_load_at_intake(gap := 0.0) -> void:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if ship == null or not ship.is_carrying():
+		return
+	var block := ship.freight as ScrapBlock
+	var out := (intake().intake_point() - intake().hatch_point()).normalized()
+	var at := Transform2D(block.global_rotation, intake().intake_point(block) + out * gap)
+	_stage_load(block, at, _station_body(intake()))
 
 ## Put the ship, carrying a fresh ScrapBlock worth `value`, where the block's centre sits
 ## `gap` px straight up off the cargo bay's catch point (the intake's point), the ship above

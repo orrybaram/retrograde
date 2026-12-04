@@ -204,3 +204,55 @@ func test_located_it_stays_on_the_chart_for_good() -> void:
 	var marks := Minimap.located_of([t] as Array[MinimapTarget], _gs.progress)
 	assert_int(marks.size()).is_equal(1)
 	assert_str(marks[0]["label"]).is_equal("DERELICT")
+
+
+## Three equal holds side by side, the breach under the middle one, the cabin pod under the
+## bow one; the hull is solid over all of them.
+func test_the_breach_is_under_the_middle_hold_and_the_pod_under_the_bow() -> void:
+	var d := _derelict()
+	var surface := d.get_node("SonarSurface") as SonarSurface
+	surface.refresh()
+	var holds: Array = TallowArt.HOLDS
+	assert_int(holds.size()).is_equal(3)
+	for i in holds.size():
+		var x: float = holds[i]
+		assert_bool(surface.contains(d.to_global(Vector2(x + TallowArt.HOLD_W / 2.0, -120.0)))).is_true()
+		if i > 0:
+			assert_float(x - float(holds[i - 1])).is_equal_approx(float(holds[1]) - float(holds[0]), 0.5)
+	var middle := Vector2(float(holds[1]), float(holds[1]) + TallowArt.HOLD_W)
+	assert_float(d.BREACH_RECT.get_center().x).is_equal_approx((middle.x + middle.y) / 2.0, 1.0)
+	assert_float(d.BREACH_MOUTH.x).is_equal_approx(d.BREACH_RECT.get_center().x, 1.0)
+	assert_bool(d.BREACH_RECT.position.x > middle.x and d.BREACH_RECT.end.x < middle.y).is_true()
+	assert_float(d.BREACH_MOUTH.y).is_greater(TallowArt.HOLD_H)
+	assert_vector(d.breach_area().position).is_equal(d.BREACH_RECT.get_center())
+	# The pod: under the bow hold, below its floor, and solid
+	var pod := Rect2(TallowArt.POD[0], Vector2.ZERO)
+	for p: Vector2 in TallowArt.POD:
+		pod = pod.expand(p)
+	assert_bool(pod.position.x > float(holds[2]) and pod.end.x < float(holds[2]) + TallowArt.HOLD_W).is_true()
+	assert_float(pod.end.y).is_greater(TallowArt.HOLD_H)
+	assert_bool(surface.contains(d.to_global(Vector2(pod.get_center().x, (TallowArt.HOLD_H + pod.end.y) / 2.0)))).is_true()
+
+
+## A ship flying into the armed breach, under the middle hold, emits breach_entered.
+func test_a_ship_in_the_armed_breach_boards() -> void:
+	var d := _derelict()
+	var entered: Array = []
+	d.breach_entered.connect(func(s: Node2D) -> void: entered.append(s))
+	d.arm_breach()
+	var ship: CharacterBody2D = auto_free(CharacterBody2D.new())
+	ship.add_to_group("ship")
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 12.0
+	shape.shape = circle
+	ship.add_child(shape)
+	add_child(ship)
+	ship.global_position = d.breach_position()
+	await await_idle_frame()
+	await get_tree().physics_frame
+	assert_array(entered).is_empty()
+	ship.global_position = d.to_global(d.BREACH_RECT.get_center())
+	for i in 3:
+		await get_tree().physics_frame
+	assert_array(entered).contains([ship])

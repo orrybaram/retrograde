@@ -255,7 +255,7 @@ func test_the_arm_puts_the_artifact_in_its_own_container_for_no_pay() -> void:
 		claw.set(t, 0.05)
 	_gs.stores = 0
 	var stored: Array[bool] = []
-	var on_stored := func() -> void: stored.append(true)
+	var on_stored := func(_tallow: bool) -> void: stored.append(true)
 	EventBus.artifact_stored.connect(on_stored)
 	var block := _carry_block_at(0, Vector2.ZERO, true)
 	_release()
@@ -313,3 +313,33 @@ func test_the_artifact_goes_in_upright_and_fits_the_mouth() -> void:
 	assert_float(claw.sink_depth).is_greater(box.size.y)
 	assert_float(claw.slot_wrist().distance_to(claw.shoulder)).is_less(claw.upper_length + claw.fore_length)
 	claw.piece = null
+
+
+## The TALLOW's artifact can (#295): the arm takes it into the artifact's container for no
+## pay, and its going in is day 3's job done: the next rest moves the story on to DAY_4.
+func test_the_tallow_artifact_can_ends_day_3_at_the_arm() -> void:
+	var claw := _station.get_node("DorsalClaw") as DorsalClaw
+	for t in ["reach_time", "swing_time", "set_time", "open_time", "stow_time", "sink_time", "reset_time"]:
+		claw.set(t, 0.05)
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.stores = 0
+	var stored: Array[bool] = []
+	var on_stored := func(tallow: bool) -> void: stored.append(tallow)
+	EventBus.artifact_stored.connect(on_stored)
+	var can := ScrapBlock.make_tallow_can()
+	_world.add_child(can)
+	assert_bool(_ship.carry(can, true)).is_true()
+	_ship.global_position += _intake.intake_point(can) - can.global_position
+	assert_object(CarryingState.home_for(get_tree(), can)).is_same(_intake)
+	assert_bool(_gs.progress.outcome_met()).is_false()
+	_release()
+	assert_object(claw.piece).override_failure_message("the arm has it").is_same(can)
+	assert_float(claw._slot_pose().origin.x).is_equal_approx(claw.locker_x, 0.1)
+	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_true()
+	await await_millis(900)
+	EventBus.artifact_stored.disconnect(on_stored)
+	assert_array(stored).is_equal([true] as Array[bool])
+	assert_int(_gs.stores).is_equal(0)
+	assert_array(_delivered).is_empty()
+	assert_bool(_gs.progress.advance_after_rest()).is_true()
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)

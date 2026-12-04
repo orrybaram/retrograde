@@ -4,7 +4,7 @@ class_name CrewFleet
 ## SRV-7's crew out on shift in the prologue: one CrewShip per route of the day's roster
 ## (CrewDays.routes). One in Main, in group GROUP; reach it with CrewFleet.find(tree).
 ##
-## The crew fly only while the story is in its prologue, on DAY_1..DAY_3. The fleet is built
+## The crew fly only while the story is in its prologue, on DAY_1..DAY_4. The fleet is built
 ## afresh whenever the game puts the ship in the world (EventBus.ship_respawned: a new game, a
 ## load, a warp, a relaunch or tow), a day starts (SRV-7 has moved on its orbit) or the stage
 ## changes; the storm (Progress.STORM_HIT, OddReturn) and POST_STORM clear it. Each ship is placed from SRV-7 as it stands then:
@@ -80,9 +80,9 @@ func _settle_artifact() -> void:
 		BuriedArtifact.settle(BuriedArtifact.find(get_tree()), _planet(home) as Planet, home.global_position)
 
 
-## Whether the crew fly on `stage`: the prologue's three days.
+## Whether the crew fly on `stage`: every day of the prologue.
 static func flies_on(stage: int) -> bool:
-	return stage == Progress.Stage.DAY_1 or stage == Progress.Stage.DAY_2 or stage == Progress.Stage.DAY_3
+	return stage != Progress.Stage.POST_STORM
 
 
 ## Every ship off, and `routes` (CrewDays.routes(stage) when null) flown from their berths.

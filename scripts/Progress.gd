@@ -53,6 +53,13 @@ const SEEN_DERELICTS := "seen_derelicts"
 ## Doors inside a derelict that have been opened, keyed by the door's id. An open door
 ## stays open.
 const OPENED_DOORS := "opened_doors"
+## Credit crates in a derelict's hold that have been opened and paid out, keyed
+## `<derelict key>/crate_<x>_<y>` (Interior.crate_key). Each pays once.
+const OPENED_CRATES := "opened_crates"
+## Artifact containers towed out of a derelict through its breach (InteriorHost.leave), keyed
+## by BigDerelict.key: from then on it is world Freight (ScrapBlock.tallow, saved with the
+## rest), and the interior never puts it back in its hold.
+const ARTIFACT_OUT := "artifact_out"
 ## Derelict computers whose logs have been read, keyed by BigDerelict.computer_key(). The
 ## first one's NAV LOG names the hauler down on Veld (HaulerWreck.heard).
 const READ_COMPUTERS := "read_computers"
@@ -76,12 +83,24 @@ const TOPPED_TALLY := "topped_tally"
 ## name is from when the Foreman gave one away; saves keep it.
 const BERTH_GIFT := "berth_gift"
 ## The storm hit SRV-7 (OddReturn.storm_hits): the pilot woke the robot at the derelict's
-## console on DAY_3, UNIT-7 is awake from then on, and the crew channel is silent for good.
-## The stage stays DAY_3 until the pilot leaves the derelict (the aftermath sets
-## POST_STORM, StormAftermath). A single-key kind.
+## console, UNIT-7 is awake from then on, and the crew channel is silent for good. The stage
+## stays where it was until the pilot leaves the derelict (the aftermath sets POST_STORM,
+## StormAftermath). A single-key kind.
 const STORM_HIT := "storm_hit"
+## The storm is set to come (OddReturn.storm_on): the shower builds on the way out to the
+## derelict, the crew's STORM lines play inside it, and its console offers WAKE UNIT. Nothing
+## in play marks it yet (day 3 no longer has the storm; it moves later in the story): only
+## the dev panel's STORY: DAY 3 + STORM warp. A single-key kind.
+const STORM_ARMED := "storm_armed"
+## DAY_3's job is done (end_day_3): the next rest plays roll call and moves the story on to
+## DAY_4. A single-key kind.
+const DAY_3_DONE := "day_3_done"
 ## Day 3: Sweep's unknown signal has come up (OddReturn): the pilot set out toward Rook.
 const SIGNAL_FOUND := "signal_found"
+## Day 3: the pilot set a waypoint on the unknown signal on the chart (OddReturn.on_signal).
+## Dalla flies out with them from then on, and a resumed day 3 puts the tracker back on it.
+## A single-key kind.
+const SIGNAL_PINNED := "signal_pinned"
 ## The first rest after the storm played its empty roll call (RollCall.run_empty): the
 ## pilot checked in and nobody answered. Once a save. A single-key kind.
 const EMPTY_ROLL_CALL := "empty_roll_call"
@@ -106,15 +125,18 @@ const KINDS: Array[String] = [
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
 	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND, MET_CREW,
-	SEEN_DERELICTS,
+	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
+	ARTIFACT_OUT,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a
-## crew); the storm at the end of DAY_3 leaves the game POST_STORM, the restore loop. Not a
+## crew); DAY_4 is a routine day with nothing scripted yet; the storm (moved later than day
+## 3, not yet placed) leaves the game POST_STORM, the restore loop. Kept by name, so stages
+## can be added in the middle and old saves still read. Not a
 ## fact like the KINDS: it moves on (set_stage), and is kept in the Store under STAGE as
 ## the stage's name. A ledger with none kept - a save from before the prologue, or a bare
 ## ledger (tests, labs) - is POST_STORM, the game as it was before the prologue.
-enum Stage { DAY_1, DAY_2, DAY_3, POST_STORM }
+enum Stage { DAY_1, DAY_2, DAY_3, DAY_4, POST_STORM }
 ## The Store key the stage is kept under ([progress] prologue_stage in the save file).
 const STAGE := "prologue_stage"
 ## What the pilot delivered at SRV-7's cargo bay on each prologue day, for roll call's tally
@@ -166,7 +188,7 @@ func stage() -> Stage:
 	return _stage
 
 
-## Whether the story is still in its prologue: any stage before POST_STORM.
+## Whether the story is still in its prologue: any stage before POST_STORM (DAY_4 too).
 func in_prologue() -> bool:
 	return _stage != Stage.POST_STORM
 
@@ -184,15 +206,27 @@ func set_stage(to: Stage) -> void:
 
 ## Whether the pilot has done what the stage they are on asks, so the story can move on:
 ## DAY_1 a block delivered, DAY_2 good scrap and the buried artifact
-## delivered. DAY_3's job is the storm, which moves
-## the story on itself. Days going by never do: the pilot can rest, die or be towed on any.
+## delivered, DAY_3 its salvage run ended (end_day_3). DAY_4 has no job yet. Days going by
+## never do: the pilot can rest, die or be towed on any.
 func outcome_met() -> bool:
 	match _stage:
 		Stage.DAY_1:
 			return blocks_delivered(Stage.DAY_1) > 0
 		Stage.DAY_2:
 			return flagged(SCRAP_DELIVERED) and flagged(ARTIFACT_DELIVERED)
+		Stage.DAY_3:
+			return flagged(DAY_3_DONE)
 	return false
+
+
+## Day 3's job is done: the one hook that ends it. The next rest plays roll call and moves
+## the story on to DAY_4 (advance_after_rest). The TALLOW's artifact container going in at
+## SRV-7's cargo bay calls it (ScrapIntake.seat). Only on DAY_3; returns whether this call is
+## what marked it.
+func end_day_3() -> bool:
+	if _stage != Stage.DAY_3:
+		return false
+	return flag(DAY_3_DONE)
 
 
 ## The pilot rested (Rest): with the stage's job done (outcome_met) the story moves on to

@@ -1,5 +1,6 @@
-# The storm's aftermath (#265): day 3, the gift on the berth, the robot woken at the
-# derelict's console. Flying out, a shower's tail streaks past, SRV-7 is the wreck from the
+# The storm's aftermath (#265): day 3 with the storm set to come (the dev panel's STORY: DAY 3
+# + STORM), the gift on the berth, the robot woken aboard the derelict by the dev panel's STORM
+# HITS (the TALLOW has no console since #294; the storm moved later in the story). Flying out, a shower's tail streaks past, SRV-7 is the wreck from the
 # post-storm opening (Sections floating, the wing hanging, the core dead) with the gift adrift
 # by the berth, the stage is POST_STORM and UNIT-7 sends the pilot home. The first rest plays
 # an empty roll call; the cold start after it restores SRV-7 without waking the robot again.
@@ -8,23 +9,19 @@
 eval main.set("new_game_stage", 2)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval gs.progress.flag("storm_armed")
 eval gs.progress.mark("berth_gift", "lights")
 wait 0.3
 assert pt.node("berth_decorations").is_showing() "the string lights on the berth"
 
-# --- The wake, at the console ---
+# --- The wake, aboard: the dev panel's STORM HITS ---
 wait 1.0
 hold thrust 0.6
 wait_until pt.state_name() == "FlyingState" 5
 wait 2.5
 eval pt.board_derelict()
 wait_until pt.in_interior() 3
-eval pt.ship_to(pt.console_cell() + Vector2i(-1, 0), 0.0)
-wait 0.5
-wait_until pt.interior().can_open_terminal() 5
-press enter
-wait_until pt.derelict_terminal().phase() == 2 15
-press enter
+eval pt.node("dev_panel")._storm_hits()
 wait_until gs.progress.flagged("storm_hit") 20
 assert get_tree().root.get_node("RobotRadio").has_seen("first_wake") "first_wake marked seen at the storm"
 eval get_tree().root.get_node("RobotRadio").silence()
@@ -35,7 +32,7 @@ assert gs.progress.stage() == 2 "still day three, aboard"
 eval pt.interior_host().fly_out()
 wait_until not pt.in_interior() 5
 wait 1.2
-assert gs.progress.stage() == 3 "POST_STORM"
+assert gs.progress.stage() == 4 "POST_STORM"
 assert pt.aftermath_state(gs).runs == 1 "the aftermath ran once"
 assert pt.aftermath_state(gs).meteors > 0 "meteors passing"
 assert pt.aftermath_state(gs).seated_sections.is_empty() "every piece off SRV-7"

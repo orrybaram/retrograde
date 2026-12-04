@@ -15,6 +15,8 @@ class_name ScrapIntake
 ##
 ## The artifact is no scrap: it pays nothing, counts toward no tally, and the arm sets it in a
 ## container of its own (DorsalClaw.locker_x). EventBus.artifact_stored fires once it is in.
+## The TALLOW's artifact can (ScrapBlock.tallow) goes the same way, and its going in is day
+## 3's job done (Progress.end_day_3).
 ##
 ## Any other block's `value` is added to GameState.stores and the day's tally at once, and EventBus.scrap_delivered
 ## fires as it disappears (the "+N CR" over the ship and the HUD's count rolling up hang off
@@ -194,6 +196,8 @@ func seat(f: Freight) -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
 		gs.progress.record_block(not block.junk and not block.artifact, block.artifact)
+		if block.tallow:
+			gs.progress.end_day_3()
 		if block.artifact:
 			gs.write_log(ShipLog.SYS, "ARTIFACT", "STORED", ShipLog.INFO, false)
 		else:
@@ -214,6 +218,7 @@ func take_crew(block: ScrapBlock) -> void:
 func _take(block: ScrapBlock, paid: bool) -> void:
 	var value := block.value
 	var artifact := block.artifact
+	var tallow := block.tallow
 	# From here it is the station's: no saves, marks or Sweep answers, no physics
 	block.handled = false
 	block.remove_from_group("freight")
@@ -222,7 +227,7 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 	block.process_mode = Node.PROCESS_MODE_DISABLED
 	_taking.append(block)
 	if _arm_reaches(block):
-		_claw.take_scrap(block, _swallowed.bind(block, value, paid, artifact, false))
+		_claw.take_scrap(block, _swallowed.bind(block, value, paid, artifact, false, tallow))
 		return
 	var from := block.global_position
 	var turn := block.global_rotation
@@ -242,16 +247,16 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 	_beams.append(tween)
 	tween.finished.connect(func() -> void: _beams.erase(tween))
 	tween.tween_method(draw_in, 0.0, 1.0, INTAKE_TIME)
-	tween.tween_callback(_swallowed.bind(block, value, paid, artifact))
+	tween.tween_callback(_swallowed.bind(block, value, paid, artifact, true, tallow))
 
-func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clunk := true) -> void:
+func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clunk := true, tallow := false) -> void:
 	_taking.erase(block)
 	if clunk:
 		Mount.clunk(self, Vector2.ZERO)
 	if is_instance_valid(block):
 		block.queue_free()
 	if artifact:
-		EventBus.artifact_stored.emit()
+		EventBus.artifact_stored.emit(tallow)
 	elif paid:
 		EventBus.scrap_delivered.emit(value)
 

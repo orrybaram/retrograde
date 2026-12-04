@@ -39,7 +39,8 @@ const FREIGHT_TURN_EXPONENT := 0.5
 
 ## Freight clamped to the nose, or null. Set only through the verbs below
 ## (carry, let_go, surrender_to_void, hand_over, discard_freight): non-null exactly while
-## the ship is in CarryingState.
+## the ship is in CarryingState, or aboard a derelict (BoardedState) with a container of
+## its hold clamped (the ship stays in BoardedState then).
 var freight: Freight = null
 var _freight_collider: CollisionPolygon2D = null
 var _turn_ratio := 1.0
@@ -238,6 +239,14 @@ func hold_ping_until_released() -> void:
 	_sonar_blocked = true
 	if sonar and sonar.charging:
 		sonar.cancel()
+
+## The `action` press just taken by something aboard (a credit crate opened, Interior): the
+## rest of it neither charges a ping nor works the magnet, until the key comes up.
+func swallow_action() -> void:
+	hold_ping_until_released()
+	var flying := state_machine.current_state as FlyingState if state_machine else null
+	if flying:
+		flying.disarm_action()
 
 ## `action` held charges a ping, let go sends it. A hold that was ever somewhere a ping
 ## isn't allowed (docked, a menu, a load clamped - including the hold that lets the load
@@ -490,9 +499,13 @@ func is_carrying() -> bool:
 ## Carry `f`: the magnet has it, so clamp it to the nose and fly laden (CarryingState).
 ## The only way into CarryingState. `quiet` skips the clunk (a load put back on the nose
 ## from a save or a scenario). False, doing nothing, if a load is already on or `f` is gone.
+## Aboard a derelict the ship clamps it and stays in BoardedState.
 func carry(f: Freight, quiet := false) -> bool:
 	if is_carrying() or f == null or not is_instance_valid(f) or state_machine == null:
 		return false
+	if is_aboard():
+		_clamp_freight(f, quiet)
+		return is_carrying()
 	var carrying := state_machine.states.get("CarryingState") as CarryingState
 	if carrying == null:
 		return false
@@ -505,6 +518,8 @@ func carry(f: Freight, quiet := false) -> bool:
 func let_go() -> Freight:
 	if not is_carrying():
 		return null
+	if is_aboard():
+		return _release_freight()
 	var f := freight
 	state_machine.change_state("FlyingState")  # leaving CarryingState lets go
 	return f
@@ -520,7 +535,7 @@ func surrender_to_void() -> Freight:
 ## Hand the load, still clamped and out of physics, to `holder` (an abandoned hull), and
 ## fly on unladen. Returns the piece, or null if nothing was clamped.
 func hand_over(holder: Node2D) -> Freight:
-	if not is_carrying() or holder == null:
+	if not is_carrying() or holder == null or is_aboard():
 		return null
 	var f := _hand_freight_to(holder)
 	state_machine.change_state("FlyingState")
@@ -609,7 +624,8 @@ func _clamp_freight(f: Freight, quiet := false) -> void:
 	add_child(_freight_collider)
 	update_mass()
 	linear_velocity = shared
-	NavSystem.track(f.destination())
+	if not is_aboard():  # a container aboard leaves the pilot's waypoint alone
+		NavSystem.track(f.destination())
 	if not quiet:
 		clamp_fx(f)
 
@@ -629,7 +645,7 @@ func _release_freight() -> Freight:
 	var carried := global_transform * f.transform
 	var hull_velocity := _velocity_at(global_position, to_global(center_of_mass))
 	_detach_freight()
-	f.reparent(get_parent(), false)
+	f.reparent(f.release_parent(get_parent()), false)
 	f.global_transform = carried
 	f.process_mode = Node.PROCESS_MODE_INHERIT
 	var forward := (to_global(NOSE) - global_position).normalized()
@@ -640,7 +656,8 @@ func _release_freight() -> Freight:
 	# It was touching the nose: let the two drift apart before they can collide again.
 	f.part_from(self)
 	release_fx(f)
-	NavSystem.track(f.tracking_target())
+	if not is_aboard():
+		NavSystem.track(f.tracking_target())
 	return f
 
 ## The Void takes the ship but never its load: the piece turns up on the same bearing
@@ -795,6 +812,11 @@ func can_be_towed() -> bool:
 ## Flying inside a derelict (BoardedState): the world outside is frozen.
 func is_aboard() -> bool:
 	return state_machine != null and state_machine.current_state is BoardedState
+
+## What the prompt under the ship says aboard (BoardedState.prompt: letting go of a
+## container), or "".
+func aboard_prompt() -> String:
+	return (state_machine.current_state as BoardedState).prompt if is_aboard() else ""
 
 ## Every flight field back to a ship under control: no hit cooldown, at rest, level, no tumble,
 ## no shake, the boost plume as built, flying, and processing again (DestroyedState stops

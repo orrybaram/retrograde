@@ -114,6 +114,22 @@ static func _flecks(root: Node2D, count: int) -> void:
 		_poly(root, [p + Vector2(0, -2.2), p + Vector2(2.2, 0), p + Vector2(0, 2.2), p + Vector2(-2.2, 0)], Colors.PRIMARY)
 
 
+# --- A hold's containers -----------------------------------------------------
+
+## A container's ribs (HoldCrate, and the TALLOW's artifact can out in the world,
+## ScrapBlock.tallow) on `ci`, for a box `size` px centred on its origin: an inset frame,
+## `ribs` panels across its length, and the artifact can's stone `seam` down its middle.
+static func draw_can(ci: CanvasItem, size: Vector2, ribs: int, seam: bool) -> void:
+	var h := size * 0.5
+	var inset := Rect2(-h + Vector2(4, 4), size - Vector2(8, 8))
+	ci.draw_rect(inset, Colors.HULL_DARK, false, 1.0)
+	for k in range(1, ribs):
+		var x := -h.x + size.x * k / ribs
+		ci.draw_line(Vector2(x, inset.position.y), Vector2(x, inset.end.y), Colors.HULL_DARK, 1.0)
+	if seam:
+		ci.draw_line(Vector2(-h.x + 6, 0), Vector2(h.x - 6, 0), STONE_SEAM, 2.0)
+
+
 # --- The artifact ------------------------------------------------------------
 
 ## A third of a Gate, its back (and Lug) to -x, for collision and its dark seams.
