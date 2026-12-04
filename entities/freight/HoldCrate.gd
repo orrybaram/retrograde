@@ -1,0 +1,187 @@
+extends Freight
+class_name HoldCrate
+
+## A container in a derelict's hold (Interior.add_container, place_containers): a small crate
+## one cell square, or a big can two cells long. Each has four Lugs, one mid-side per side,
+## and the ship clamps it by whichever is nearest its nose with the same magnet as any
+## Freight outside (FlyingState), except that aboard the magnet draws the ship onto the Lug
+## (draws_ship_in) and the container holds still.
+##
+## Loose, a small crate can be shoved: nosing into one pushes it, and deck friction
+## (FRICTION) stops it soon after. It never turns on its own, so it stays square to the
+## grid. A big can doesn't move at all unless it is clamped (stands_fast: it is frozen while
+## loose, so ramming it does nothing).
+##
+## It lives on the interior's own physics layer (INTERIOR_LAYER, which an aboard ship meets)
+## and meets the ship, the interior's walls, doors, other containers and the cargo floor's lip
+## (LIP_LAYER, Interior.add_cargo), which stops containers but not the ship. Clamped, it is
+## part of the ship's body, so BoardedState keeps it off the lip and refuses turns into
+## anything solid.
+##
+## It is not in the `freight` group: it is the interior's, not the world's, so the world's
+## saves and the Chart never see it. Aboard, the magnet looks for GROUP instead.
+
+const GROUP := &"hold_crates"
+## The interior's layer (FlyingState.INTERIOR_LAYER) and the cargo floor's lip
+## (FlyingState.LIP_LAYER). Copied, not named: this class must not name the ship's states.
+const INTERIOR_LAYER := 1 << 11
+const LIP_LAYER := 1 << 12
+
+enum Kind { CRATE, CAN, CREDIT, ARTIFACT }
+
+## Deck friction on a shoved crate (per second): its speed falls by this share of itself
+## each second.
+const FRICTION := 4.0
+## Masses: the ship is 3.
+const CRATE_MASS := 1.0
+const CAN_MASS := 2.2
+const ARTIFACT_MASS := 3.0
+## A container is this much (px) shorter and narrower than its cells, so it slides down a
+## lane exactly its width without scraping.
+const GAP := 4.0
+## Which way each Lug faces, one to a side (as ScrapBlock.LUG_SIDES).
+const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]
+
+const LABELS := {
+	Kind.CRATE: "CRATE", Kind.CAN: "CAN", Kind.CREDIT: "CREDIT CRATE", Kind.ARTIFACT: "ARTIFACT CAN",
+}
+
+var kind: Kind = Kind.CRATE
+## Its size, px, long side along local x.
+var size := Vector2(41, 41)
+## Where a released container goes back to (the interior it was in): set as it first
+## enters the tree.
+var hold: Node = null
+## The dark the interior is drawn through (Interior's lamp), or null to draw lit.
+var lamp: Material = null
+
+## A container of `kind` for cells `tile` px square, not yet in the tree. A big one (a can,
+## the artifact) is two cells long along its local x.
+static func make(of_kind: Kind, tile: float) -> HoldCrate:
+	var c := HoldCrate.new()
+	c.kind = of_kind
+	var cells := 2.0 if c.is_big() else 1.0
+	c.size = Vector2(cells * tile - GAP, tile - GAP)
+	var h := c.size * 0.5
+	c.outline = PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
+	c.lug_position = c.lug_at(0)
+	c.lug_facing = LUG_SIDES[0]
+	c.label = LABELS[of_kind]
+	c.mass = c._own_mass()
+	c.edge_color = ScrapArt.STONE_SEAM if of_kind == Kind.ARTIFACT else Colors.HULL_LIGHT
+	return c
+
+func _init() -> void:
+	super._init()
+	gravity_scale = 0.0
+	linear_damp_mode = RigidBody2D.DAMP_MODE_REPLACE
+	linear_damp = FRICTION
+	angular_damp = FRICTION
+	lock_rotation = true
+	freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
+
+func _ready() -> void:
+	super._ready()
+	remove_from_group("freight")
+	add_to_group(GROUP)
+	if hold == null:
+		hold = get_parent()
+	collision_layer = INTERIOR_LAYER
+	# Meeting the ship's layer is what lets the ship shove it (a body is only pushed by what
+	# its mask meets)
+	collision_mask = INTERIOR_LAYER | LIP_LAYER | PieceBody.bit(PieceBody.SHIP_LAYER)
+	freeze = stands_fast()
+	if lamp:
+		_visual.material = lamp
+		for child in _visual.get_children():
+			if child != _reach_line:
+				(child as CanvasItem).use_parent_material = true
+
+func is_big() -> bool:
+	return kind == Kind.CAN or kind == Kind.ARTIFACT
+
+func _own_mass() -> float:
+	match kind:
+		Kind.CAN:
+			return CAN_MASS
+		Kind.ARTIFACT:
+			return ARTIFACT_MASS
+	return CRATE_MASS
+
+## A big can doesn't budge unless it is clamped.
+func stands_fast() -> bool:
+	return is_big()
+
+## Aboard, the magnet draws the ship onto the Lug: the container holds still.
+func draws_ship_in() -> bool:
+	return true
+
+## Let go, it goes back into its hold, not out into the frozen world.
+func release_parent(fallback: Node) -> Node:
+	return hold if hold != null and is_instance_valid(hold) else fallback
+
+## No Void in a hold.
+func _integrate_forces(_state: PhysicsDirectBodyState2D) -> void:
+	pass
+
+## Where the Lug on side `i` (LUG_SIDES) sits: mid-side.
+func lug_at(i: int) -> Vector2:
+	return LUG_SIDES[i] * size * 0.5
+
+## The Lug on side `i` is the one the ship takes hold of.
+func take_lug(i: int) -> void:
+	if i < 0 or i >= LUG_SIDES.size() or lug_facing == LUG_SIDES[i]:
+		return
+	lug_position = lug_at(i)
+	lug_facing = LUG_SIDES[i]
+	_redraw_lug()
+
+## Any of its four sides will do: the Lug nearest `nose`.
+func offer_lug(nose: Vector2) -> void:
+	take_lug(nearest_lug(nose))
+
+## The side (LUG_SIDES) whose Lug is nearest `nose` (global).
+func nearest_lug(nose: Vector2) -> int:
+	var best := 0
+	for i in LUG_SIDES.size():
+		if to_global(lug_at(i)).distance_squared_to(nose) < to_global(lug_at(best)).distance_squared_to(nose):
+			best = i
+	return best
+
+func _lug_shape() -> PackedVector2Array:
+	return _bracket(maxi(LUG_SIDES.find(lug_facing), 0))
+
+func _bracket(i: int) -> PackedVector2Array:
+	var side := LUG_SIDES[i]
+	var at := lug_at(i)
+	var across := side.orthogonal() * 7.0
+	var back := -side * 4.0
+	return PackedVector2Array([at + across + back, at + across, at - across, at - across + back])
+
+## Ribs across it, the other Lugs' brackets, and a credit crate's stencil or the artifact
+## can's seam.
+func _details() -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	var h := size * 0.5
+	var ribs := Node2D.new()
+	ribs.name = "Ribs"
+	ribs.draw.connect(func() -> void:
+		var inset := Rect2(-h + Vector2(4, 4), size - Vector2(8, 8))
+		ribs.draw_rect(inset, Colors.HULL_DARK, false, 1.0)
+		var n := 4 if is_big() else 2
+		for k in range(1, n):
+			var x := -h.x + size.x * k / n
+			ribs.draw_line(Vector2(x, inset.position.y), Vector2(x, inset.end.y), Colors.HULL_DARK, 1.0)
+		if kind == Kind.CREDIT:
+			ribs.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Colors.MUSTARD_DARK)
+			ribs.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Colors.MUSTARD, false, 1.0)
+		elif kind == Kind.ARTIFACT:
+			ribs.draw_line(Vector2(-h.x + 6, 0), Vector2(h.x - 6, 0), ScrapArt.STONE_SEAM, 2.0))
+	out.append(ribs)
+	for i in LUG_SIDES.size():
+		var bracket := Line2D.new()
+		bracket.points = _bracket(i)
+		bracket.width = 2.0
+		bracket.default_color = Colors.HULL_MID
+		out.append(bracket)
+	return out

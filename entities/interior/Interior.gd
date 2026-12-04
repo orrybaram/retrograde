@@ -24,6 +24,11 @@ class_name Interior
 ##   anything else: open deck, kept in `markers` for the pieces built on it
 ##       (_build_pieces). `C` is the console's cell.
 ##
+## A hold's cells may be `tile` px instead of TILE. Its cargo floor (`cargo`, or add_cargo /
+## add_cargo_area) is where containers (HoldCrate: add_container, place_containers) may
+## move: a lip (LIP_LAYER) fences it off from ship-only floor, stopping containers but not
+## the ship, and the deck paints it. Clamping a container is BoardedState's.
+##
 ## Pieces go in through markers: a letter in the layout and a node built on its cells in
 ## _build_pieces (its own StaticBody2D on INTERIOR_LAYER with a SonarSurface of its own
 ## material). Cells and positions: cells_of(), cell_rect(), cell_center().
@@ -49,6 +54,7 @@ class_name Interior
 signal left_through_breach
 
 ## Sized so the ship (about 22 x 18 px) has room: a corridor three cells wide is 120 px.
+## The default `tile`.
 const TILE := 40.0
 const WALL := "#"
 const DECK := "."
@@ -67,6 +73,11 @@ const EXIT_ARM_DISTANCE := 120.0
 const CONSOLE_REACH := 60.0
 const CONSOLE_STILL := 30.0
 const INTERIOR_LAYER := FlyingState.INTERIOR_LAYER
+## The cargo floor's lip: containers meet it, the ship doesn't (add_cargo).
+const LIP_LAYER := FlyingState.LIP_LAYER
+const CARGO := "="
+## How deep (px) the lip's collision runs into the ship-only floor past the cargo floor's edge.
+const LIP_DEPTH := 4.0
 ## How far past the grid the solid frame round it runs (px): further than any charge a
 ## player will hold (a ring's reach is SonarPulse.END_RADIUS per strength).
 const FRAME := 12000.0
@@ -83,6 +94,11 @@ const GLOW_STRENGTH := 0.45
 const MAX_LIGHTS := 8
 
 @export var layout: PackedStringArray = PackedStringArray()
+## The size of a cell (px): TILE, or a hold's 45.
+@export var tile := TILE
+## The cargo floor, a grid over `layout` (same rows and columns): CARGO marks a cell of it,
+## anything else is not. See add_cargo.
+@export var cargo: PackedStringArray = PackedStringArray()
 ## The derelict this is the inside of (BigDerelict.key).
 @export var derelict_key := ""
 
@@ -115,6 +131,9 @@ var _console_t := 0.0
 var _console_fx: Node2D = null
 ## The dark the art and the doors are drawn through (InteriorLamp.gdshader).
 var _lamp: ShaderMaterial = null
+## The cargo floor's cells (Vector2i -> true), and its lip (add_cargo).
+var _cargo := {}
+var lip: StaticBody2D = null
 ## Lock number -> its ShaftLights, nearest the deck first.
 var shaft_lights := {}
 ## The scene's emergency lights, the first MAX_LIGHTS of which light the art.
@@ -131,6 +150,7 @@ func _ready() -> void:
 	_build_art()
 	_build_walls()
 	_build_pieces()
+	_build_cargo()
 	_build_console_fx()
 
 func _physics_process(_dt: float) -> void:
@@ -144,7 +164,11 @@ func _physics_process(_dt: float) -> void:
 		prompt = ""
 		left_through_breach.emit()
 		return
-	prompt = EventBus.key_prompt("action", "TERMINAL") if can_open_terminal() else ""
+	prompt = EventBus.key_prompt("action", "TERMINAL") if can_open_terminal() else _ship_prompt()
+
+## What the ship has to say for itself aboard (Ship.aboard_prompt: letting go of a container).
+func _ship_prompt() -> String:
+	return str(ship.call("aboard_prompt")) if ship.has_method("aboard_prompt") else ""
 
 func _process(dt: float) -> void:
 	_console_t += dt
@@ -235,13 +259,13 @@ func cell_char(cell: Vector2i) -> String:
 
 ## The cell under `local` (this node's space).
 func cell_of(local: Vector2) -> Vector2i:
-	return Vector2i(floori(local.x / TILE), floori(local.y / TILE))
+	return Vector2i(floori(local.x / tile), floori(local.y / tile))
 
 func cell_rect(cell: Vector2i) -> Rect2:
-	return Rect2(Vector2(cell) * TILE, Vector2(TILE, TILE))
+	return Rect2(Vector2(cell) * tile, Vector2(tile, tile))
 
 func cell_center(cell: Vector2i) -> Vector2:
-	return (Vector2(cell) + Vector2(0.5, 0.5)) * TILE
+	return (Vector2(cell) + Vector2(0.5, 0.5)) * tile
 
 ## Every cell carrying `letter`, row by row.
 func cells_of(letter: String) -> Array[Vector2i]:
@@ -281,7 +305,7 @@ func spawn_position() -> Vector2:
 ## The console's spot, the centre of the `C` cell (this node's space), or the far end.
 func console_position() -> Vector2:
 	var cells := cells_of(CONSOLE)
-	return cell_center(cells[0]) if not cells.is_empty() else Vector2(size_cells()) * TILE
+	return cell_center(cells[0]) if not cells.is_empty() else Vector2(size_cells()) * tile
 
 ## The way in through the breach (this node's space): from its cells onto the deck. +X with
 ## no breach.
@@ -368,12 +392,12 @@ func _build_walls() -> void:
 	_build_frame()
 	var i := 0
 	for r in wall_rects(layout):
-		add_wall_piece(walls, Rect2(Vector2(r.position) * TILE, Vector2(r.size) * TILE), "Wall%d" % i)
+		add_wall_piece(walls, Rect2(Vector2(r.position) * tile, Vector2(r.size) * tile), "Wall%d" % i)
 		i += 1
 
 ## Four slabs round the grid, a SonarSurface and no body: the ship never gets there.
 func _build_frame() -> void:
-	var box := Rect2(Vector2.ZERO, Vector2(size_cells()) * TILE)
+	var box := Rect2(Vector2.ZERO, Vector2(size_cells()) * tile)
 	var outer := box.grow(FRAME)
 	var slabs: Array[PackedVector2Array] = []
 	for r: Rect2 in [
@@ -430,7 +454,7 @@ func _build_grates() -> void:
 	add_child(grates)
 	var i := 0
 	for r in rects:
-		add_wall_piece(grates, Rect2(Vector2(r.position) * TILE, Vector2(r.size) * TILE), "Grate%d" % i, SonarMaterial.GRATE)
+		add_wall_piece(grates, Rect2(Vector2(r.position) * tile, Vector2(r.size) * tile), "Grate%d" % i, SonarMaterial.GRATE)
 		i += 1
 	for glow in grates.find_children("SonarGlow", "SonarGlow", true, false):
 		(glow as SonarGlow).touch_color = Colors.MUSTARD
@@ -522,6 +546,154 @@ func _open_what_was_opened() -> void:
 func _game_state() -> GameState:
 	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null
 
+# --- The hold: cargo floor, its lip, and containers ------------------------------
+
+## Make `cells` cargo floor (adding to what already is). Containers (HoldCrate) move only on
+## the cargo floor: every edge of it onto open deck that isn't cargo floor (ship-only floor,
+## a door, the breach) gets a low lip, a body on LIP_LAYER that stops containers and that the
+## ship flies over. Edges onto walls, grates and locks need none. The deck shows the cargo
+## floor painted and the lip as a rail.
+func add_cargo(cells: Array[Vector2i]) -> void:
+	for c in cells:
+		_cargo[c] = true
+	_build_lip()
+	if _art:
+		_art.queue_redraw()
+	if _wall_art:
+		_wall_art.queue_redraw()
+
+## A hold laid out as the puzzle workbench does: a `size` grid of cells whose top-left is
+## `origin`, all of it cargo floor but `ship_only` (cells relative to `origin`).
+func add_cargo_area(origin: Vector2i, size: Vector2i, ship_only: Array[Vector2i] = []) -> void:
+	var cells: Array[Vector2i] = []
+	for y in size.y:
+		for x in size.x:
+			if not ship_only.has(Vector2i(x, y)):
+				cells.append(origin + Vector2i(x, y))
+	add_cargo(cells)
+
+func is_cargo(cell: Vector2i) -> bool:
+	return _cargo.has(cell)
+
+## The lip, as rectangles (this node's space): LIP_DEPTH deep, on the far side of every
+## cargo floor edge that needs one, merged into runs.
+func lip_rects() -> Array[Rect2]:
+	var runs := {}  # [side index, line] -> along indices
+	var sides: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+	for c: Vector2i in _cargo:
+		for k in sides.size():
+			var near: Vector2i = c + sides[k]
+			if is_cargo(near) or not is_open(near):
+				continue
+			var line := c.x if k < 2 else c.y
+			var along := c.y if k < 2 else c.x
+			var key := Vector2i(k, line)
+			if not runs.has(key):
+				runs[key] = []
+			runs[key].append(along)
+	var out: Array[Rect2] = []
+	for key: Vector2i in runs:
+		var at: Array = runs[key]
+		at.sort()
+		var start: int = at[0]
+		for i in range(1, at.size() + 1):
+			if i < at.size() and at[i] == at[i - 1] + 1:
+				continue
+			out.append(_lip_rect(sides[key.x], key.y, start, at[i - 1]))
+			if i < at.size():
+				start = at[i]
+	return out
+
+## The lip on side `side` of the cells `from`..`to` along line `line`.
+func _lip_rect(side: Vector2i, line: int, from: int, to: int) -> Rect2:
+	var length := (to - from + 1) * tile
+	match side:
+		Vector2i.LEFT:
+			return Rect2(Vector2(line * tile - LIP_DEPTH, from * tile), Vector2(LIP_DEPTH, length))
+		Vector2i.RIGHT:
+			return Rect2(Vector2((line + 1) * tile, from * tile), Vector2(LIP_DEPTH, length))
+		Vector2i.UP:
+			return Rect2(Vector2(from * tile, line * tile - LIP_DEPTH), Vector2(length, LIP_DEPTH))
+	return Rect2(Vector2(from * tile, (line + 1) * tile), Vector2(length, LIP_DEPTH))
+
+func _build_cargo() -> void:
+	var cells: Array[Vector2i] = []
+	for y in cargo.size():
+		for x in cargo[y].length():
+			if cargo[y][x] == CARGO:
+				cells.append(Vector2i(x, y))
+	if not cells.is_empty():
+		add_cargo(cells)
+
+func _build_lip() -> void:
+	if lip == null:
+		lip = StaticBody2D.new()
+		lip.name = "Lip"
+		lip.collision_layer = LIP_LAYER
+		lip.collision_mask = 0
+		add_child(lip)
+	for child in lip.get_children():
+		lip.remove_child(child)
+		child.queue_free()
+	var i := 0
+	for r in lip_rects():
+		var shape := RectangleShape2D.new()
+		shape.size = r.size
+		var cs := CollisionShape2D.new()
+		cs.name = "Lip%d" % i
+		cs.shape = shape
+		cs.position = r.get_center()
+		lip.add_child(cs)
+		i += 1
+
+## A container of `kind` (HoldCrate.Kind) on `cells`: one cell for a crate, two side by
+## side (or one above the other) for a big can. Returns it. Once the interior is in the tree.
+func add_container(kind: HoldCrate.Kind, cells: Array[Vector2i]) -> HoldCrate:
+	var c := HoldCrate.make(kind, tile)
+	c.lamp = _lamp
+	c.name = "Container"
+	var r := _cells_rect(cells)
+	c.position = r.get_center()
+	if r.size.y > r.size.x:
+		c.rotation = PI / 2.0
+	add_child(c, true)
+	return c
+
+## Containers from rows as the puzzle workbench writes them, the top-left at `origin`:
+## `s` a crate, `c` a credit crate, `X` the artifact can (two cells), any other capital
+## letter a big can (its two cells), anything else nothing. Returns the crates in reading
+## order, then the cans in the order their letters first appear. Call it once the interior
+## is in the tree (the containers are drawn through its lamp).
+func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO) -> Array[HoldCrate]:
+	var cans := {}
+	var order: Array[String] = []
+	var out: Array[HoldCrate] = []
+	for y in rows.size():
+		for x in rows[y].length():
+			var ch := rows[y][x]
+			var cell := origin + Vector2i(x, y)
+			if ch == "s" or ch == "c":
+				out.append(add_container(HoldCrate.Kind.CREDIT if ch == "c" else HoldCrate.Kind.CRATE, [cell]))
+			elif ch >= "A" and ch <= "Z":
+				if not cans.has(ch):
+					cans[ch] = []
+					order.append(ch)
+				cans[ch].append(cell)
+	for ch in order:
+		var kind := HoldCrate.Kind.ARTIFACT if ch == "X" else HoldCrate.Kind.CAN
+		var cells: Array[Vector2i] = []
+		cells.assign(cans[ch])
+		out.append(add_container(kind, cells))
+	return out
+
+## Every container in here, clamped ones aside.
+func containers() -> Array[HoldCrate]:
+	var out: Array[HoldCrate] = []
+	for child in get_children():
+		if child is HoldCrate:
+			out.append(child)
+	return out
+
 # --- Looks ---------------------------------------------------------------------
 
 # --- The minimap (aboard) -----------------------------------------------------
@@ -545,8 +717,8 @@ func sweep_edges() -> PackedVector2Array:
 					var near := cell + side
 					if not is_open(near) or _is_solid(near):
 						continue
-					var face := mid + Vector2(side) * TILE * 0.5
-					var along := Vector2(side).orthogonal() * TILE * 0.5
+					var face := mid + Vector2(side) * tile * 0.5
+					var along := Vector2(side).orthogonal() * tile * 0.5
 					_sweep_edges.append(global_position + face - along)
 					_sweep_edges.append(global_position + face + along)
 	return _sweep_edges
@@ -570,7 +742,7 @@ func _build_art() -> void:
 	backdrop.name = "Backdrop"
 	backdrop.z_index = -2
 	backdrop.draw.connect(func() -> void:
-		backdrop.draw_rect(Rect2(Vector2.ZERO, Vector2(size_cells()) * TILE).grow(FRAME), Color.BLACK))
+		backdrop.draw_rect(Rect2(Vector2.ZERO, Vector2(size_cells()) * tile).grow(FRAME), Color.BLACK))
 	add_child(backdrop)
 	_lamp = ShaderMaterial.new()
 	_lamp.shader = preload("res://entities/interior/InteriorLamp.gdshader")
@@ -587,7 +759,7 @@ func _build_art() -> void:
 	rng.seed = hash(derelict_key)
 	for cell in cells_of(BREACH):
 		for k in 3:
-			_stars.append(cell_rect(cell).position + Vector2(rng.randf_range(3, TILE - 3), rng.randf_range(3, TILE - 3)))
+			_stars.append(cell_rect(cell).position + Vector2(rng.randf_range(3, tile - 3), rng.randf_range(3, tile - 3)))
 
 ## The dressing in the scene over the deck, through the lamp, and its emergency lights.
 func _take_in_scene_pieces() -> void:
@@ -625,6 +797,8 @@ func _draw_art() -> void:
 			elif is_open(cell):
 				_art.draw_rect(r, Colors.NEBULA_HAZE)
 				_art.draw_rect(r.grow(-1.0), Colors.HULL_DARK, false, 1.0)
+				if is_cargo(cell):
+					_draw_cargo_cell(cell, r)
 	# Through the breach: space, a few stars, and the hazard chevrons pointing out
 	for p in _stars:
 		_art.draw_circle(p, 0.8, Colors.CREAM_SOFT)
@@ -634,7 +808,7 @@ func _draw_art() -> void:
 		var bottom := cell_rect(breach[breach.size() - 1])
 		var into := inward()
 		var across := into.orthogonal() * 7.0
-		var mid := (top.get_center() + bottom.get_center()) * 0.5 + into * TILE
+		var mid := (top.get_center() + bottom.get_center()) * 0.5 + into * tile
 		for i in 2:
 			var tip := mid + into * (6.0 - i * 9.0)
 			_art.draw_polyline(PackedVector2Array([tip + into * 5.0 - across, tip, tip + into * 5.0 + across]),
@@ -642,13 +816,14 @@ func _draw_art() -> void:
 	# The console: a desk against the bulkhead, its screen drawn lit (_draw_console_screen)
 	for cell in cells_of(CONSOLE):
 		var r := cell_rect(cell)
-		var desk := Rect2(r.position + Vector2(5, 3), Vector2(TILE - 8, TILE - 6))
+		var desk := Rect2(r.position + Vector2(5, 3), Vector2(tile - 8, tile - 6))
 		_art.draw_rect(desk, Colors.HULL_MID)
 		_art.draw_rect(desk, Colors.HULL_LIGHT, false, 1.0)
 		_art.draw_line(desk.position + Vector2(2, desk.size.y - 4), desk.end - Vector2(2, 4), Colors.HULL_DARK, 1.0)
 
-## The bulkheads, grates and lock housings, and the walls' faces onto the deck.
+## The bulkheads, grates and lock housings, the walls' faces onto the deck, and the lip.
 func _draw_walls() -> void:
+	_draw_lip()
 	var dims := size_cells()
 	for y in dims.y:
 		for x in dims.x:
@@ -669,9 +844,30 @@ func _draw_walls() -> void:
 			var r := cell_rect(cell)
 			for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 				if is_open(cell + side):
-					var a := r.get_center() + Vector2(side) * TILE * 0.5 + Vector2(side).orthogonal() * TILE * 0.5
-					var b := r.get_center() + Vector2(side) * TILE * 0.5 - Vector2(side).orthogonal() * TILE * 0.5
+					var a := r.get_center() + Vector2(side) * tile * 0.5 + Vector2(side).orthogonal() * tile * 0.5
+					var b := r.get_center() + Vector2(side) * tile * 0.5 - Vector2(side).orthogonal() * tile * 0.5
 					_wall_art.draw_line(a, b, Colors.HULL_LIGHT, 2.0)
+
+## A cargo floor cell: a faint tread, and a painted line along each of its edges where the
+## cargo floor ends.
+func _draw_cargo_cell(cell: Vector2i, r: Rect2) -> void:
+	_art.draw_rect(r.grow(-3.0), Colors.HULL_DARK)
+	for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if is_cargo(cell + side):
+			continue
+		var inset := r.grow(-3.5)
+		var mid := inset.get_center() + Vector2(side) * inset.size * 0.5
+		var along := Vector2(side).orthogonal() * inset.size * 0.5
+		_art.draw_line(mid - along, mid + along, Color(Colors.MUSTARD, 0.55), 1.5)
+
+## The lip: a low rail along the cargo floor's edge, lit on its top.
+func _draw_lip() -> void:
+	for r in lip_rects():
+		_wall_art.draw_rect(r, Colors.HULL_MID)
+		var top := r.size.x > r.size.y
+		var a := r.position
+		var b := Vector2(r.end.x, r.position.y) if top else Vector2(r.position.x, r.end.y)
+		_wall_art.draw_line(a, b, Colors.HULL_LIGHT, 1.0)
 
 ## The console's screen, on the last of the aux power, with a slow cursor. Over the art and
 ## under the ship.
@@ -686,7 +882,7 @@ func _build_console_fx() -> void:
 func _draw_console_screen() -> void:
 	for cell in cells_of(CONSOLE):
 		var r := cell_rect(cell)
-		var screen := Rect2(r.position + Vector2(8, 6), Vector2(TILE - 14, TILE - 16))
+		var screen := Rect2(r.position + Vector2(8, 6), Vector2(tile - 14, tile - 16))
 		var glow := 0.75 + 0.25 * sin(_console_t * TAU * 0.4)
 		_console_fx.draw_rect(screen.grow(2.0), Color(Colors.PRIMARY, 0.12 * glow))
 		_console_fx.draw_rect(screen, Color(Colors.PRIMARY_DIM, 0.9))

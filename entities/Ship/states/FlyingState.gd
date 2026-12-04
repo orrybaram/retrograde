@@ -22,6 +22,9 @@ const FREIGHT_KNOCK_SCALE := 0.5
 ## Physics layer of a derelict interior's walls, doors, grates and locks (project layer 12,
 ## "interior"). The ship's body meets it only while aboard (BoardedState).
 const INTERIOR_LAYER := 1 << 11
+## Physics layer of the lip round a hold's cargo floor (project layer 13, "freight lip",
+## Interior.add_cargo): containers (HoldCrate) meet it, the ship's body never does.
+const LIP_LAYER := 1 << 12
 
 var _state_enter_time: float = 0.0
 var _touchdown_pending := false
@@ -44,6 +47,7 @@ func enter() -> void:
 	_touchdown_pending = false
 	_action_armed = false
 	_magnet_target = null
+	_seating = null
 	# _ground_grace is deliberately left alone: PlanetLandedState sets it on the way out,
 	# before this runs.
 
@@ -211,6 +215,8 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 
 	if _coupled and is_instance_valid(_coupled):
 		_hold_coupled(state)
+	elif _magnet_target and is_instance_valid(_magnet_target) and _magnet_target.draws_ship_in():
+		_draw_onto_lug(state, _magnet_target)
 
 ## Whether `collider` is part of a derelict's interior (a wall, door, grate or lock): still,
 ## and hit like any other hull.
@@ -474,6 +480,8 @@ func _update_magnet() -> void:
 		return
 	if _magnet_target and not is_instance_valid(_magnet_target):
 		_magnet_target = null
+	if _seating:
+		return  # the clamp lands at the end of this step (_seat_on)
 	var nose := ship.to_global(Ship.NOSE)
 	if _magnet_target and (not (holding or _magnet_locked) or not Freight.in_reach(nose, _magnet_target.lug_global(), Freight.MAGNET_HOLD_RANGE)):
 		_drop_magnet()
@@ -490,12 +498,48 @@ func _update_magnet() -> void:
 			return
 		_magnet_target = near
 		near.add_collision_exception_with(ship)
+	if _magnet_target.draws_ship_in():
+		return  # integrate_forces draws the ship onto the Lug (_draw_onto_lug)
 	var pose := ship.global_transform * Freight.clamped_pose(_magnet_target.lug_position, _magnet_target.lug_facing, Ship.NOSE)
 	if _magnet_target.magnet_step(pose, ship.linear_velocity):
 		var f := _magnet_target
 		_magnet_target = null
 		_magnet_locked = false
 		ship.carry(f)
+
+## Where the ship sits with `f` clamped by its current Lug: f's own transform, as the
+## ship's global transform. The magnet draws the ship here when the piece holds still.
+static func ship_pose_on(f: Freight) -> Transform2D:
+	return f.global_transform * Freight.clamped_pose(f.lug_position, f.lug_facing, Ship.NOSE).affine_inverse()
+
+## One physics step of the magnet drawing the ship onto `f`'s Lug (Freight.draws_ship_in):
+## the ship closes on its pose there and turns into it; seated, it is put exactly on it and
+## clamps, so the piece never jumps.
+func _draw_onto_lug(state: PhysicsDirectBodyState2D, f: Freight) -> void:
+	var pose := ship_pose_on(f)
+	var gap := pose.origin - state.transform.origin
+	var turn := angle_difference(state.transform.get_rotation(), pose.get_rotation())
+	if Freight.is_seated(gap, turn):
+		state.transform = pose
+		state.linear_velocity = Vector2.ZERO
+		state.angular_velocity = 0.0
+		_magnet_target = null
+		_magnet_locked = false
+		_seating = f
+		_seat_on.call_deferred(f)
+		return
+	var pull := Freight.magnet_motion(gap, turn)
+	state.linear_velocity = pull[0]
+	state.angular_velocity = pull[1]
+
+## Seated on a Lug this step; the clamp lands once the physics step is done.
+var _seating: Freight = null
+
+func _seat_on(f: Freight) -> void:
+	_seating = null
+	if is_ship_valid() and is_instance_valid(f) and f.is_loose():
+		ship.carry(f)
+		_action_armed = false  # the hold that clamped is not the start of a release
 
 ## How far the magnet has drawn a piece in, 0 to 1: the Lug's gap to the nose against the
 ## magnet's reach. 0 with nothing in its pull (the manual check's CLAMP row, BootLog).
@@ -596,8 +640,9 @@ func _drop_magnet() -> void:
 	_magnet_locked = false
 	if not is_instance_valid(f):
 		return
-	f.linear_velocity = ship.linear_velocity
-	f.angular_velocity = 0.0
+	if not f.draws_ship_in():  # a piece the ship was being drawn onto never moved
+		f.linear_velocity = ship.linear_velocity
+		f.angular_velocity = 0.0
 	ship.get_tree().create_timer(0.6).timeout.connect(func() -> void:
 		if is_instance_valid(f) and is_instance_valid(ship):
 			f.remove_collision_exception_with(ship))
@@ -607,7 +652,7 @@ func freight_in_reach() -> Freight:
 	var nose := ship.to_global(Ship.NOSE)
 	var best: Freight = null
 	var best_d := INF
-	for node in ship.get_tree().get_nodes_in_group("freight"):
+	for node in _magnet_candidates():
 		var f := node as Freight
 		if f == null or not f.is_loose():
 			continue
@@ -618,6 +663,10 @@ func freight_in_reach() -> Freight:
 			best = f
 			best_d = d
 	return best
+
+## What the magnet can take here: the world's Freight.
+func _magnet_candidates() -> Array[Node]:
+	return ship.get_tree().get_nodes_in_group("freight")
 
 ## Mark the piece the clamp would take now (Freight.reach_lit) - only while the clamp is the
 ## pilot's to use and nothing is already in its pull.
