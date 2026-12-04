@@ -108,7 +108,7 @@ func run(launch: Launch) -> void:
 ## (Progress.Stage). A new game opens on the prologue, DAY_1: SRV-7 whole and running
 ## (GameState.make_station_intact), its core started with no cold start, so UNIT-7 stays
 ## asleep; the ship docked at the station's port, and the boot terminal covers the spawn.
-## DAY_2 and DAY_3 (the dev panel's warps) are the same on that day of the calendar.
+## DAY_2 to DAY_4 (the dev panel's warps) are the same on that day of the calendar.
 ## POST_STORM is the game as it opened before the prologue (the station wrecked, see
 ## GameState.wreck_station): the ship adrift outside SRV-7 with its dock's arm still in, SRV-7
 ## dark, so nothing boots and the dark covers the spawn. Either way the planets are

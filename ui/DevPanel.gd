@@ -783,6 +783,10 @@ func _warp_rows() -> Array[Dictionary]:
 			STORY_WARPS[stage][0], STORY_WARPS[stage][1],
 			func() -> void: _warp_to_stage(stage)
 		))
+	rows.append(_action_row(
+		STORM_WARP[0], STORM_WARP[1],
+		func() -> void: _warp_to_storm()
+	))
 	if _ship() == null:
 		return rows
 
@@ -841,16 +845,28 @@ func _warp_rows() -> Array[Dictionary]:
 const STORY_WARPS := {
 	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SRV-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % "the robot"],
 	Progress.Stage.DAY_2: ["STORY: DAY 2", "A new game on the prologue's second day (calendar day 2): SRV-7 whole and lit, the ship docked. Everything earned is lost."],
-	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SRV-7 whole and lit, the ship docked, the unknown signal (the derelict past Rook) pinned, tracked and open. Everything earned is lost."],
+	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SRV-7 whole and lit, the ship docked. The unknown signal (the derelict past Rook) comes up once the pilot heads out. No storm. Everything earned is lost."],
+	Progress.Stage.DAY_4: ["STORY: DAY 4", "A new game on the prologue's fourth day (calendar day 4), a routine shift with nothing scripted yet: SRV-7 whole and lit, the ship docked. Everything earned is lost."],
 	Progress.Stage.POST_STORM: ["STORY: POST-STORM", "A new game after the storm, the restore loop: SRV-7 wrecked and dark, the ship adrift beside it. Everything earned is lost."],
 }
+
+## The storm's warp: day 3 as it was before the storm moved later in the story.
+const STORM_WARP := ["STORY: DAY 3 + STORM", "A new game on day 3 with the storm set to come (Progress.STORM_ARMED): the shower builds on the way out to the derelict, the crew's storm lines play inside, and its console's WAKE UNIT hits the storm. Coming out runs the aftermath. Everything earned is lost."]
 
 ## A new game at `stage`, through Main (Main.start_game), without the manual diagnostic.
 func _warp_to_stage(stage: Progress.Stage) -> void:
 	close()
 	var main := get_tree().get_first_node_in_group("main")
 	if main and main.has_method("start_game"):
-		main.start_game(stage, false)
+		await main.start_game(stage, false)
+
+
+## A new game on DAY_3 with the storm set to come (OddReturn.storm_on).
+func _warp_to_storm() -> void:
+	await _warp_to_stage(Progress.Stage.DAY_3)
+	var state := get_tree().get_first_node_in_group("game_state") as GameState
+	if state:
+		state.progress.flag(Progress.STORM_ARMED)
 
 
 ## Close first: the tree has to be running for the physics server to take the new

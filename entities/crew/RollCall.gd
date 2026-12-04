@@ -1,7 +1,7 @@
 extends RefCounted
 class_name RollCall
 
-## Roll call at rest in the prologue's first two days, on the crew channel. The pilot asks to
+## Roll call at rest in the prologue's first three days, on the crew channel. The pilot asks to
 ## REST at SRV-7; before the dark comes down (Rest.run) the Foreman calls the crew home
 ## (CrewFleet.recall_all), and the chatter log plays:
 ##
@@ -9,8 +9,9 @@ class_name RollCall
 ##   -> the Foreman's own check-in and the tally -> his verdict
 ##   -> EventBus.tally_read(stage, topped), and any hold -> the forecast
 ##
-## The rest waits for it to finish, so the pilot sees it all in the berth. DAY_3 has none (its
-## night is the storm). After the storm, the first rest plays it once more, empty (run_empty):
+## The rest waits for it to finish, so the pilot sees it all in the berth. DAY_3 ends like the
+## others (its job, Progress.end_day_3). DAY_4, a routine day with nothing scripted yet, has
+## none. After the storm, the first rest plays it once more, empty (run_empty):
 ## the crew slots go by with nobody in them. Nothing after that.
 ##
 ## The tally reads the Stores the pilot delivered that day (Progress.delivered) against
@@ -68,9 +69,9 @@ const ROBOT_SLACK := 4.0
 static var _holds := {}
 
 
-## Whether a rest on prologue `stage` (Progress.Stage) plays a roll call: DAY_1 and DAY_2.
+## Whether a rest on prologue `stage` (Progress.Stage) plays a roll call: DAY_1 to DAY_3.
 static func plays_on(stage: int) -> bool:
-	return stage == Progress.Stage.DAY_1 or stage == Progress.Stage.DAY_2
+	return stage == Progress.Stage.DAY_1 or stage == Progress.Stage.DAY_2 or stage == Progress.Stage.DAY_3
 
 
 ## Holds the roll call after the tally (EventBus.tally_read) until release(`reason`): the
@@ -126,8 +127,11 @@ static func tally_text(rows: Array) -> String:
 	return ". ".join(parts) + "."
 
 
-## Which verdict (CrewLines.VERDICT) follows the tally.
-static func verdict(stage: int, blocks: int, is_top: bool, scrap := false) -> String:
+## Which verdict (CrewLines.VERDICT) follows the tally. On DAY_3 `done` is the day's job
+## (Progress.DAY_3_DONE).
+static func verdict(stage: int, blocks: int, is_top: bool, scrap := false, done := false) -> String:
+	if stage == Progress.Stage.DAY_3:
+		return "day3_done" if done else "day3_none"
 	if stage == Progress.Stage.DAY_2:
 		if is_top:
 			return "day2_top"
@@ -163,7 +167,7 @@ static func script(stage: int, progress: Progress, shower_days: int) -> Dictiona
 		"open": [CrewLines.ROLL_CALL_OPEN[stage]],
 		"check_ins": check_ins,
 		"tally": [["FOREMAN", CrewLines.TALLY_INTRO], ["FOREMAN", tally_text(rows)]],
-		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top, progress.flagged(Progress.SCRAP_DELIVERED))].duplicate(),
+		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top, progress.flagged(Progress.SCRAP_DELIVERED), done)].duplicate(),
 		"forecast": forecast(shower_days) if done else [],
 		"topped": is_top,
 		"standings": rows,

@@ -63,7 +63,8 @@ const FLIGHT_CHECK := {
 	"PASS": "She flies. Dash is coming up now.",
 }
 
-## When each prologue day starts (CrewChatter), once the pilot is up.
+## When each prologue day starts (CrewChatter), once the pilot is up. DAY_4 is a routine
+## shift with nothing scripted yet.
 const MORNING := {
 	Progress.Stage.DAY_1: [
 		["FOREMAN", "Morning, crew. Shift's open."],
@@ -82,6 +83,9 @@ const MORNING := {
 		["FOREMAN", "Morning. Shower's coming through late. We'll all be in long before it."],
 		["FOREMAN", "Kid, you know the job now. Head out to Rook and get cutting."],
 		["OLLO", "Cut close to home today, the rest of you."],
+	],
+	Progress.Stage.DAY_4: [
+		["FOREMAN", "Morning, crew. Shift's open. Usual fields."],
 	],
 }
 
@@ -183,6 +187,7 @@ const FIRST_DELIVERY := {
 	Progress.Stage.DAY_1: ["FOREMAN", "Bay's got your first block, rookie. Good. Now do it again."],
 	Progress.Stage.DAY_2: ["BEX", "Fresh paint's on the board. Watch your back, Dalla."],
 	Progress.Stage.DAY_3: ["FOREMAN", "Block in. Keep them coming, but keep them close."],
+	Progress.Stage.DAY_4: ["FOREMAN", "Block in. Good start, kid."],
 }
 
 ## Any later delivery, taken in turn (CrewChatter rate-limits them).
@@ -202,6 +207,10 @@ const DELIVERY := {
 		["OLLO", "Sky's gone a funny colour out past the ring. Pretty, though."],
 		["DALLA", "Nice one. Don't wander."],
 		["BEX", "Another block. Somebody wants off cooking."],
+	],
+	Progress.Stage.DAY_4: [
+		["DALLA", "Clean tow. You're getting the hang of it."],
+		["BEX", "Got it. Keep them coming."],
 	],
 }
 
@@ -268,6 +277,7 @@ const PINGED := {
 const ROLL_CALL_OPEN := {
 	Progress.Stage.DAY_1: ["FOREMAN", "That's the shift. Bring it in. Roll call."],
 	Progress.Stage.DAY_2: ["FOREMAN", "Shift's done. Everyone home. Roll call."],
+	Progress.Stage.DAY_3: ["FOREMAN", "That's the shift. Everyone in. Roll call."],
 }
 
 ## Each check-in, per callsign: name, pad (or post, for Bex, who works
@@ -282,6 +292,11 @@ const CHECK_IN := {
 		"DALLA": "Dalla. Galley pad. Home.",
 		"BEX": "Bex. Tower. Arm's stowed. Somebody owes me dinner.",
 		"OLLO": "Ollo. Med bay pad. Home, and sore.",
+	},
+	Progress.Stage.DAY_3: {
+		"DALLA": "Dalla. Galley pad. Home.",
+		"BEX": "Bex. Tower. Arm's stowed.",
+		"OLLO": "Ollo. Med bay pad. Home.",
 	},
 }
 
@@ -310,6 +325,12 @@ const VERDICT := {
 	],
 	"day2_short": [
 		["FOREMAN", "Blocks, but no good scrap. Dalla takes it. Get some tomorrow, rookie."],
+	],
+	"day3_done": [
+		["FOREMAN", "And the kid went and had a look at that signal. Good work. Get some sleep."],
+	],
+	"day3_none": [
+		["FOREMAN", "That signal's still sitting out past Rook, kid. Go have a look tomorrow."],
 	],
 }
 

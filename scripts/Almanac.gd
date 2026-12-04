@@ -17,8 +17,9 @@ extends Node
 ##   Veld, each seen from the other: about four months, days 91 to 206.
 ## - METEOR_SHOWER: the shower that ends the prologue, due on the DAY_3 stage (SHOWER_STAGE),
 ##   whatever the calendar says, and only while the story is still in its prologue: not made
-##   of the planets, and it never comes round again. Roll call reads it as the forecast (RollCall); the storm
-##   ticket brings the shower itself.
+##   of the planets, and it never comes round again. Roll call reads it as the forecast (RollCall).
+##   Day 3 no longer has the storm (#290), so this forecast is stale until the storm is
+##   placed later in the story.
 ##
 ## A new game starts on day 1 by restoring the count (Calendar.restore), and a load does the
 ## same, so neither starts a day: `sky_event_began` is only emitted for an event a day turns

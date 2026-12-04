@@ -11,7 +11,8 @@ class_name DerelictTerminal
 ## minimap marker (HaulerWreck), the goal moves on (Objectives), and UNIT-7 says so on the
 ## radio (MSG_NAV_LOG, show-once). Read again, it marks and says nothing.
 ##
-## On the prologue's DAY_3, before the storm (OddReturn.wake_pending), the robot is here,
+## On the prologue's DAY_3 with the storm set to come, before it hits (OddReturn.wake_pending:
+## not plain day 3 any more, only the dev panel's storm warp), the robot is here,
 ## dormant: the boot log names it (WAKE_BOOT_LINE) and the menu is only WAKE UNIT and
 ## DISCONNECT, the last of the aux power going to the unit. WAKE UNIT types its page, closes
 ## the terminal, and the robot waking is the storm hitting (OddReturn.storm_hits). The logs

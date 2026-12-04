@@ -5,7 +5,7 @@ class_name StormAftermath
 ## (OddReturn.storm_hits) and the prologue is over. One in Main, in GROUP.
 ##
 ## When the pilot flies out (InteriorHost.left) with the storm hit (Progress.STORM_HIT) and
-## the stage still DAY_3 (`due`), it all lands at once (run):
+## the story still in its prologue (`due`), it all lands at once (run):
 ##
 ##   wreck_station -> SpaceStation.refresh_all -> the gift's debris -> set_stage(POST_STORM)
 ##     -> the ship log -> the tracker home -> the shower passing -> the robot on the radio
@@ -56,11 +56,10 @@ static func find(tree: SceneTree) -> StormAftermath:
 	return tree.get_first_node_in_group(GROUP) as StormAftermath
 
 
-## Whether a game at `progress` is owed its aftermath: the storm hit and the stage not yet
-## moved on past DAY_3.
+## Whether a game at `progress` is owed its aftermath: the storm hit and the story still in
+## its prologue (the stage not yet POST_STORM).
 static func due(progress: Progress) -> bool:
-	return progress != null and progress.flagged(Progress.STORM_HIT) \
-		and progress.stage() == Progress.Stage.DAY_3
+	return progress != null and progress.flagged(Progress.STORM_HIT) and progress.in_prologue()
 
 
 func _ready() -> void:

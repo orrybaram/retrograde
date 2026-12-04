@@ -178,8 +178,8 @@ func test_a_hold_after_the_tally_keeps_the_forecast_back_until_released() -> voi
 	assert_str(_heard[-1][0]).is_equal("FOREMAN")
 
 
-func test_no_roll_call_on_day_three_or_after_the_storm() -> void:
-	for stage in [Progress.Stage.DAY_3, Progress.Stage.POST_STORM]:
+func test_no_roll_call_on_day_four_or_after_the_storm() -> void:
+	for stage in [Progress.Stage.DAY_4, Progress.Stage.POST_STORM]:
 		_on_day(stage)
 		await _roll_call()
 	assert_array(_heard).is_empty()
@@ -254,7 +254,7 @@ func test_the_tally_survives_a_save_and_a_load() -> void:
 # --- The days ------------------------------------------------------------------------
 
 func test_days_going_by_never_move_the_prologue_on() -> void:
-	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3]:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
 		_on_day(stage)
 		for i in 4:
 			Calendar.end_day()
@@ -275,7 +275,11 @@ func test_a_rest_moves_the_story_on_only_once_the_job_is_done() -> void:
 	_gs.progress.record_block(false, true)
 	assert_bool(_gs.progress.advance_after_rest()).is_true()
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
-	assert_bool(_gs.progress.advance_after_rest()).is_false()  # the storm moves it on
+	assert_bool(_gs.progress.advance_after_rest()).is_false()
+	assert_bool(_gs.progress.end_day_3()).is_true()
+	assert_bool(_gs.progress.advance_after_rest()).is_true()
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
+	assert_bool(_gs.progress.advance_after_rest()).is_false()  # nothing scripted past it yet
 
 
 func test_a_job_done_days_late_still_counts() -> void:
@@ -322,13 +326,23 @@ func test_a_rest_on_day_one_plays_roll_call_and_wakes_on_day_two() -> void:
 	assert_str(_heard[-1][1]).contains("heading our way")
 
 
-func test_a_rest_on_day_three_keeps_day_three_and_plays_nothing() -> void:
+## Day 3 ends like a normal day (#290): roll call at the rest, and with its job done
+## (Progress.end_day_3) the story wakes on DAY_4. With it undone, it stays on DAY_3.
+func test_a_rest_on_day_three_plays_roll_call_and_moves_on_once_its_job_is_done() -> void:
 	_on_day(Progress.Stage.DAY_3)
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	add_child(ship)
 	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
-	assert_array(_heard).is_empty()
+	assert_str(_heard[0][1]).is_equal(CrewLines.ROLL_CALL_OPEN[Progress.Stage.DAY_3][1])
+	assert_str(_heard[-1][1]).is_equal(CrewLines.VERDICT["day3_none"][-1][1])
+	_heard.clear()
+	_gs.progress.end_day_3()
+	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
+	assert_str(_heard[-1][1]).is_equal(CrewLines.VERDICT["day3_done"][-1][1])
+	assert_bool(_heard.any(func(l: Array) -> bool: return "shower" in str(l[1]))) \
+		.override_failure_message("no shower forecast on day 3").is_false()
 
 
 # --- The forecast --------------------------------------------------------------------
@@ -374,7 +388,7 @@ func test_the_forecast_names_no_number_of_days() -> void:
 
 func test_each_prologue_day_has_a_morning_and_delivery_lines_from_the_crew() -> void:
 	var crew := ["FOREMAN", "DALLA", "BEX", "OLLO"]
-	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3]:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
 		assert_bool(CrewLines.MORNING.has(stage)).is_true()
 		for line in CrewLines.MORNING[stage] + CrewLines.DELIVERY[stage] + [CrewLines.FIRST_DELIVERY[stage]]:
 			assert_bool(line[0] in crew).override_failure_message(str(line)).is_true()

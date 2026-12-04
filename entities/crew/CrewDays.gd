@@ -37,7 +37,8 @@ const DALLA_ARTIFACT := "On me. This one's buried round the back of Rook, so min
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
 
 
-## The roster for prologue `stage` (Progress.Stage); empty outside DAY_1..DAY_3.
+## The roster for prologue `stage` (Progress.Stage); empty outside DAY_1..DAY_4. DAY_4 is a
+## routine shift, nothing scripted: Dalla and Ollo out cutting.
 static func routes(stage: int) -> Array[CrewRoute]:
 	match stage:
 		Progress.Stage.DAY_1:
@@ -54,6 +55,11 @@ static func routes(stage: int) -> Array[CrewRoute]:
 			return [
 				_route("DALLA", Vector2(3150.0, 900.0), [OVER_THE_BOW, Vector2(1500.0, 700.0)], 3.0, 16.0),
 				_route("OLLO", Vector2(2750.0, -1200.0), [Vector2(1200.0, -800.0)], 1.0, 15.0),
+			]
+		Progress.Stage.DAY_4:
+			return [
+				_route("DALLA", Vector2(3000.0, -900.0), [Vector2(1300.0, -600.0)], 2.0, 16.0),
+				_route("OLLO", Vector2(3100.0, 1100.0), [OVER_THE_BOW, Vector2(1500.0, 900.0)], 4.0, 14.0),
 			]
 	return []
 

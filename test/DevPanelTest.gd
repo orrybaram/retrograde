@@ -239,7 +239,7 @@ func test_sections_are_empty_without_a_ship() -> void:
 	assert_array(_panel._ship_rows()).is_empty()
 	# Only the story warps, which start a new game rather than move the ship
 	assert_array(_panel._warp_rows().map(func(r: Dictionary) -> String: return r["label"])) \
-		.contains_exactly(["STORY: DAY 1", "STORY: DAY 2", "STORY: DAY 3", "STORY: POST-STORM"])
+		.contains_exactly(["STORY: DAY 1", "STORY: DAY 2", "STORY: DAY 3", "STORY: DAY 4", "STORY: POST-STORM", "STORY: DAY 3 + STORM"])
 
 
 ## It only opens during play, so it can't pause over the start menu.
@@ -332,6 +332,7 @@ func test_the_story_warps_start_a_new_game_at_their_stage() -> void:
 		"STORY: DAY 1": Progress.Stage.DAY_1,
 		"STORY: DAY 2": Progress.Stage.DAY_2,
 		"STORY: DAY 3": Progress.Stage.DAY_3,
+		"STORY: DAY 4": Progress.Stage.DAY_4,
 		"STORY: POST-STORM": Progress.Stage.POST_STORM,
 	}
 	for label in warps:
@@ -345,4 +346,21 @@ func test_the_story_warps_start_a_new_game_at_their_stage() -> void:
 		assert_bool(_gs.station_whole()).override_failure_message(label).is_equal(prologue)
 		assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).override_failure_message(label).is_equal(prologue)
 		assert_bool(RobotRadio.guide_awake).is_false()
+		assert_bool(OddReturn.storm_on(_gs.progress)).override_failure_message(label).is_false()
+	Calendar.restore(Calendar.FIRST_DAY)
+
+
+## Day 3 no longer has the storm (#290): its own warp starts day 3 with the storm set to come,
+## so the shower, the storm lines, the wake and the aftermath can still be played.
+func test_the_storm_warp_starts_day_3_with_the_storm_on() -> void:
+	var main := _main()
+	_panel_in_tree()
+	_run("WARP", "STORY: DAY 3 + STORM", 0)
+	for i in 6:
+		await await_idle_frame()
+	assert_array(main.get("asked").back()).is_equal([Progress.Stage.DAY_3, false])
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
+	assert_bool(_gs.progress.flagged(Progress.STORM_ARMED)).is_true()
+	assert_bool(OddReturn.storm_on(_gs.progress)).is_true()
+	assert_bool(OddReturn.wake_pending(_gs.progress)).is_true()
 	Calendar.restore(Calendar.FIRST_DAY)

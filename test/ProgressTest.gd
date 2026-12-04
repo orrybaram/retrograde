@@ -315,3 +315,20 @@ func test_the_stage_in_the_save_file() -> void:
 	assert_array(Array(cfg.get_value("progress", Progress.STAGE))).is_equal(["DAY_3"])
 	assert_int(Progress.new(Progress.FileStore.new(SAVE_FILE)).resumed().stage()).is_equal(Progress.Stage.DAY_3)
 	assert_int(Progress.stage_named(PackedStringArray(["DAY_9"]))).is_equal(Progress.Stage.POST_STORM)
+
+
+## DAY_4 sits between DAY_3 and POST_STORM (#290). Stages are kept by name, so a save from
+## before it still reads its own stage, POST_STORM included, and DAY_3's job done survives a
+## continue.
+func test_day_4_is_added_without_moving_older_saves() -> void:
+	assert_int(Progress.stage_named(PackedStringArray(["POST_STORM"]))).is_equal(Progress.Stage.POST_STORM)
+	assert_int(Progress.stage_named(PackedStringArray(["DAY_3"]))).is_equal(Progress.Stage.DAY_3)
+	var store := Progress.MemoryStore.new()
+	var ledger := Progress.new(store)
+	ledger.set_stage(Progress.Stage.DAY_3)
+	assert_bool(ledger.end_day_3()).is_true()
+	var resumed := Progress.new(store).resumed()
+	assert_bool(resumed.outcome_met()).is_true()
+	assert_bool(resumed.advance_after_rest()).is_true()
+	assert_int(Progress.new(store).resumed().stage()).is_equal(Progress.Stage.DAY_4)
+	assert_bool(resumed.end_day_3()).override_failure_message("only on DAY_3").is_false()

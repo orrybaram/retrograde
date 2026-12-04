@@ -1,13 +1,19 @@
 extends Node
 class_name OddReturn
 
-## Day 3 of the prologue: Sweep's unknown signal, and the storm. One in Main, in GROUP.
+## Day 3 of the prologue: Sweep's unknown signal, and (only when it is set to come) the
+## storm. One in Main, in GROUP.
 ##
 ## - The unknown signal is the big derelict past Rook (BigDerelict). It comes up on DAY_3 once
 ##   the pilot has undocked and set out toward Rook (heading_out): it is heard, pinned and its
 ##   breach open with no core cold start (BigDerelict.heard_on, Progress.SIGNAL_FOUND), the
 ##   Foreman sends the pilot (CrewLines.SIGNAL), and the tracker is put on it
-##   (track_odd_return), once a day.
+##   (track_odd_return), once a day. Coming back out of the derelict on DAY_3 ends the day's
+##   job (Progress.end_day_3): the next rest plays roll call and moves on to DAY_4.
+##
+## The storm no longer comes on day 3 (it moves later in the story). Everything below runs
+## only while it is set to come (storm_on: Progress.STORM_ARMED, which only the dev panel's
+## STORY: DAY 3 + STORM warp marks for now):
 ## - The flight out: the shower comes early, over the crew channel, at fractions of the way
 ##   from SRV-7 to the derelict (CrewLines.SHOWER_BUILDUP, way_out).
 ## - Inside the derelict (InteriorHost): the crew channel weakens with depth
@@ -83,10 +89,17 @@ static func running_on(progress: Progress) -> bool:
 	return progress.stage() == Progress.Stage.DAY_3 and not progress.flagged(Progress.STORM_HIT)
 
 
+## Whether the storm's story runs (the shower building, the STORM lines, the channel fading
+## inside, the wake): day 3's story with the storm set to come (Progress.STORM_ARMED). Plain
+## DAY_3 has none of it.
+static func storm_on(progress: Progress) -> bool:
+	return running_on(progress) and progress.flagged(Progress.STORM_ARMED)
+
+
 ## Whether waking the robot at the derelict's console is still to come (DerelictTerminal
-## offers WAKE UNIT): the same as running_on.
+## offers WAKE UNIT): only with the storm on (storm_on).
 static func wake_pending(progress: Progress) -> bool:
-	return running_on(progress)
+	return storm_on(progress)
 
 
 ## The crew channel's signal at `depth` inside the derelict (0 at the breach, 1 at the
@@ -118,19 +131,30 @@ func _process(delta: float) -> void:
 	var gs := _gs()
 	if gs == null or not running_on(gs.progress):
 		return
+	var storm := storm_on(gs.progress)
 	var host := _host()
 	var inside := host != null and host.is_inside() and host.interior != null
 	if is_instance_valid(shower):
 		shower.visible = not inside  # the sky is outside; the hull is all there is in here
 	if inside:
 		_was_inside = true
-		inside_tick(host.interior.depth())
+		if storm:
+			inside_tick(host.interior.depth())
 	elif _was_inside:
-		# Back out before the wake: the channel clears
+		# Back out (before the wake, with the storm on): the channel clears, and day 3's job
+		# is done
 		_was_inside = false
 		RobotRadio.crew_signal = 1.0
+		came_out()
 	if not inside:
-		_outbound()
+		_outbound(storm)
+
+
+## The pilot came back out of the derelict on DAY_3: the day's job is done
+## (Progress.end_day_3). Returns whether this is what ended it.
+func came_out() -> bool:
+	var gs := _gs()
+	return gs != null and gs.progress.end_day_3()
 
 
 ## One frame inside the derelict at `depth`: the channel fades with it, and the next storm
@@ -148,9 +172,9 @@ func inside_tick(depth: float) -> void:
 	RobotRadio.crew(line[1], line[2])
 
 
-## Out in the world: the tracker on the derelict once the pilot is up, and the shower's
-## build-up as the pilot gets further out.
-func _outbound() -> void:
+## Out in the world: the tracker on the derelict once the pilot is up, and with the storm on
+## (`storm`), the shower's build-up as the pilot gets further out.
+func _outbound(storm: bool) -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	var d := BigDerelict.find(get_tree())
 	if ship == null or d == null or not _pilot_flying():
@@ -165,6 +189,8 @@ func _outbound() -> void:
 		find_signal()
 	if not _tracked:
 		track_odd_return()
+	if not storm:
+		return
 	var reached := way_out(ship.global_position, home.global_position, d.global_position)
 	if buildup_said < due(CrewLines.SHOWER_BUILDUP, reached) and _chatter_on() \
 			and not RobotRadio.crew_channel.is_active():

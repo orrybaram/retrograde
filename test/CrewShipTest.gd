@@ -607,7 +607,7 @@ func test_fleet_flies_only_in_the_prologue_days() -> void:
 	var fleet := _fleet(gs)
 	fleet.sync()
 	assert_array(fleet.ships()).is_empty()
-	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3]:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
 		gs.progress.set_stage(stage)
 		fleet.sync()
 		assert_int(fleet.ships().size()).is_equal(CrewDays.routes(stage).size())
@@ -648,6 +648,9 @@ func test_dalla_leads_on_days_one_and_two_and_the_rest_fly_their_own_loops() -> 
 			assert_str(String(r.lesson)).is_equal(String(CrewLesson.SCRAP))
 	for r in CrewDays.routes(Progress.Stage.DAY_3):
 		assert_bool(r.escort).is_false()
+	for r in CrewDays.routes(Progress.Stage.DAY_4):
+		assert_bool(r.escort).is_false()
+	assert_int(CrewDays.routes(Progress.Stage.DAY_4).size()).is_equal(2)
 	assert_array(CrewDays.routes(Progress.Stage.POST_STORM)).is_empty()
 
 

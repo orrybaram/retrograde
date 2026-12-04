@@ -203,14 +203,14 @@ func restore_heard() -> void:
 	arm_breach(heard)
 
 ## Whether a game at `progress` has heard the derelict: SRV-7's core running after the
-## prologue (the dish answered), or the prologue's DAY_3 once Sweep's unknown signal is up
-## (Progress.SIGNAL_FOUND), or any time
+## prologue (the dish answered), or in the prologue once Sweep's unknown signal is up on
+## DAY_3 (Progress.SIGNAL_FOUND, which holds into DAY_4), or any time
 ## after the storm hit (Progress.STORM_HIT): the pilot has been inside, and the wreck the
 ## storm leaves (StormAftermath) has a dead core, so its breach must not close on them
 ## until the cold start. The computer is still to be read then.
 static func heard_on(progress: Progress) -> bool:
 	if progress.flagged(Progress.STORM_HIT) \
-			or (progress.stage() == Progress.Stage.DAY_3 and progress.flagged(Progress.SIGNAL_FOUND)):
+			or (progress.in_prologue() and progress.flagged(Progress.SIGNAL_FOUND)):
 		return true
 	return progress.flagged(Progress.CORE_STARTED) and not progress.in_prologue()
 

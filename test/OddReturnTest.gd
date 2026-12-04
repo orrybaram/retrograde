@@ -1,10 +1,11 @@
 extends GdUnitTestSuite
 
 ## Day 3 of the prologue (#264): Sweep's unknown signal is the big derelict, heard, pinned and
-## open on DAY_3 with no cold start; inside it the crew channel fades with depth while the
-## storm plays over it, a line at a time; waking the robot at the console is the storm
-## hitting: Progress.STORM_HIT, UNIT-7 awake, the crew channel cut for good, the crew gone.
-## The post-storm derelict flow is as it was.
+## open on DAY_3 with no cold start. Coming back out of it ends day 3 into DAY_4 (#290).
+## With the storm set to come (Progress.STORM_ARMED, no longer plain day 3's), inside it the
+## crew channel fades with depth while the storm plays over it, a line at a time; waking the
+## robot at the console is the storm hitting: Progress.STORM_HIT, UNIT-7 awake, the crew
+## channel cut for good, the crew gone. The post-storm derelict flow is as it was.
 
 const SAVE_FILE := "user://odd_return_test_save.cfg"
 const LAYOUT := [
@@ -69,6 +70,13 @@ func _interior() -> Interior:
 	i.derelict_key = "test"
 	add_child(auto_free(i))
 	return i
+
+
+## Day 3 with the storm set to come (the dev panel's STORY: DAY 3 + STORM): plain DAY_3 has
+## no storm now (#290).
+func _storm_day() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.flag(Progress.STORM_ARMED)
 
 
 ## Every crew line on air, moved on at once.
@@ -183,7 +191,7 @@ func test_the_signal_falls_with_depth() -> void:
 
 
 func test_storm_lines_play_in_turn_as_the_pilot_goes_deeper() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_storm_day()
 	_odd.inside_tick(0.0)
 	assert_int(_crew_heard.size()).override_failure_message("the first line at the breach").is_equal(1)
 	_odd.inside_tick(0.0)
@@ -220,7 +228,7 @@ func test_storm_lines_garble_deep_in() -> void:
 # --- The wake ---------------------------------------------------------------------------
 
 func test_the_wake_is_the_storm_hitting() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_storm_day()
 	RobotRadio.crew("DALLA", "New hand? New hand, where are you.")
 	assert_bool(RobotRadio.crew_channel.is_active()).is_true()
 	assert_bool(_odd.storm_hits()).is_true()
@@ -239,7 +247,7 @@ func test_the_wake_is_the_storm_hitting() -> void:
 
 
 func test_after_the_wake_the_crew_stay_silent() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_storm_day()
 	var chatter: CrewChatter = auto_free(CrewChatter.new())
 	chatter.set_process(false)
 	add_child(chatter)
@@ -267,6 +275,52 @@ func test_after_the_wake_the_crew_stay_silent() -> void:
 	assert_bool(RobotRadio.crew_off).is_true()
 
 
+## Day 3 no longer has the storm (#290): no shower, no storm lines, no wake at the console,
+## and the channel stays clear inside.
+func test_plain_day_3_has_no_storm() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	assert_bool(OddReturn.running_on(_gs.progress)).override_failure_message("the signal still runs").is_true()
+	assert_bool(OddReturn.storm_on(_gs.progress)).is_false()
+	assert_bool(OddReturn.wake_pending(_gs.progress)).is_false()
+	assert_bool(_odd.storm_hits()).is_false()
+	assert_bool(_gs.progress.flagged(Progress.STORM_HIT)).is_false()
+	assert_int(_hits[0]).is_equal(0)
+	# The flight out: no build-up and no shower
+	_odd._outbound(false)
+	assert_object(_odd.shower).is_null()
+	assert_array(get_tree().get_nodes_in_group(MeteorShower.GROUP)).is_empty()
+	assert_int(_odd.buildup_said).is_equal(0)
+	var t: DerelictTerminal = auto_free(DerelictTerminal.new())
+	add_child(t)
+	assert_bool(t.wake_pending()).override_failure_message("no WAKE UNIT at the console").is_false()
+	# Day 4 has none either
+	_gs.progress.set_stage(Progress.Stage.DAY_4)
+	assert_bool(OddReturn.storm_on(_gs.progress)).is_false()
+	assert_bool(_odd.storm_hits()).is_false()
+	assert_array(_crew_heard.filter(func(l: Array) -> bool: return CrewLines.STORM.any(func(s: Array) -> bool: return s[2] == l[1]) \
+		or CrewLines.SHOWER_BUILDUP.any(func(s: Array) -> bool: return s[2] == l[1]))).is_empty()
+
+
+## Coming back out of the derelict on DAY_3 is the day's job (Progress.end_day_3): the next
+## rest moves the story on to DAY_4.
+func test_coming_out_of_the_derelict_ends_day_3_into_day_4() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	assert_bool(_odd.came_out()).override_failure_message("not on day 2").is_false()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	assert_bool(_gs.progress.outcome_met()).is_false()
+	assert_bool(_gs.progress.advance_after_rest()).is_false()
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
+	assert_bool(_odd.came_out()).is_true()
+	assert_bool(_odd.came_out()).override_failure_message("once").is_false()
+	assert_bool(_gs.progress.outcome_met()).is_true()
+	assert_bool(_gs.progress.advance_after_rest()).is_true()
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
+	# DAY_4 has no job yet: rests never move it on
+	assert_bool(_gs.progress.advance_after_rest()).is_false()
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
+	assert_bool(_gs.progress.in_prologue()).is_true()
+
+
 func test_not_before_day_3() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_2)
 	assert_bool(_odd.storm_hits()).is_false()
@@ -277,7 +331,7 @@ func test_not_before_day_3() -> void:
 
 
 func test_the_console_wakes_the_unit_on_day_3() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_storm_day()
 	var t: DerelictTerminal = auto_free(DerelictTerminal.new())
 	add_child(t)
 	t.open(BigDerelict.FIRST)
@@ -350,7 +404,7 @@ func test_the_post_storm_derelict_flow_is_unchanged_for_old_saves() -> void:
 ## the core runs again, the ladder skips FIND_DISH and sends the pilot back for the computer.
 func test_after_the_day_3_wake_the_ladder_goes_back_for_the_computer() -> void:
 	var d := _derelict()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_storm_day()
 	_gs.make_station_intact()
 	d.mark_boarded()
 	_odd.storm_hits()
@@ -366,7 +420,7 @@ func test_after_the_day_3_wake_the_ladder_goes_back_for_the_computer() -> void:
 
 
 func test_the_crew_see_a_shower_building_on_the_way_out() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_storm_day()
 	var ship := auto_free(Node2D.new()) as Node2D
 	add_child(ship)
 	var first: float = CrewLines.SHOWER_BUILDUP[0][0]
