@@ -35,6 +35,12 @@ class_name CrewShip
 ## With another lesson to give the same day (CrewRoute.next) it doesn't dock in between: it
 ## follows the pilot home with their block (FOLLOWING) and leads on from there.
 ##
+## A flank route (CrewRoute.flank, day 3's Dalla) does none of that by itself: it stays docked
+## until the day's script (OddReturn) sends it. flank_to(goal) flies at the pilot's side
+## (flank_point), the pilot leading, holding back while they fall behind; hold_at(point,
+## facing) holds station there (outside a derelict's breach); go_home() flies back to the
+## berth.
+##
 ## Commands for the day's script: recall() (home and stay docked: roll call), release()
 ## (back to the loop), send_away(point) (fly off and be gone).
 ##
@@ -50,7 +56,8 @@ signal escort_done
 ## send_away() reached its point; the ship frees itself right after.
 signal gone_away
 
-enum Phase { DOCKED, LEAVING, OUTBOUND, CUTTING, INBOUND, TURNING, BERTHING, AWAY, TOWING, UNLOADING, TEACHING, STANDING_OFF, FOLLOWING }
+enum Phase { DOCKED, LEAVING, OUTBOUND, CUTTING, INBOUND, TURNING, BERTHING, AWAY, TOWING, UNLOADING, TEACHING, STANDING_OFF, FOLLOWING,
+	FLANKING, HOLDING }
 
 ## The escort holds when the pilot is this far off (px)...
 const ESCORT_LAG := 650.0
@@ -93,6 +100,12 @@ const LESSON_UNSEEN := 1300.0
 const FOLLOW_GAP := 160.0
 const FOLLOW_SPEED := 700.0
 const FOLLOW_ACCEL := 320.0
+## Flanking (flank_to): how far off the pilot's side it flies (px), and how much further from
+## the goal than itself the pilot may drop before it holds back for them.
+const FLANK_SIDE := 140.0
+const FLANK_SLACK := 60.0
+## Holding station (hold_at): within this of the spot it stops and turns to face.
+const HOLD_SETTLE := 6.0
 ## How long into the artifact's tow she warns the pilot off leaning on the boost (s).
 const BOOST_WARN_AFTER := 5.0
 ## The beat between the pilot undocking and the escort moving off (s).
@@ -217,6 +230,14 @@ var _since_lag_line := INF
 var _clock := 0.0
 var _color := Colors.CREAM_SOFT
 var _minimap_target: MinimapTarget = null
+## Where flank_to is taking the pilot (a derelict, SRV-7), or null.
+var flank_goal: Node2D = null
+## Holding back for a pilot who fell behind on a flank.
+var flank_waiting := false
+var _hold_point := Vector2.ZERO
+var _hold_facing := 0.0
+## Where the pilot was last frame on a flank (NAN: not yet), for keeping pace with them.
+var _pilot_was := Vector2(NAN, NAN)
 
 ## Effects only (pings, bob): never RNG.rng.
 var _fx := RandomNumberGenerator.new()
@@ -406,6 +427,10 @@ func advance(delta: float) -> void:
 			_teaching(delta)
 		Phase.FOLLOWING:
 			_following(delta)
+		Phase.FLANKING:
+			_flanking(delta)
+		Phase.HOLDING:
+			_holding(delta)
 		Phase.STANDING_OFF:
 			if _fly(delta, route.speed * 0.6, true):
 				if lesson and lesson.is_running():
@@ -445,6 +470,8 @@ func _docked(delta: float) -> void:
 			_start_escort()
 			_undock()
 		return
+	if route.flank:
+		return  # out only when the day's script sends it (flank_to)
 	if route.runs > 0 and runs_done >= route.runs:
 		return
 	_wait -= delta
@@ -497,6 +524,13 @@ func _set_out() -> void:
 		return
 	if _next_owed():
 		_set_phase(Phase.FOLLOWING)
+		return
+	if route.flank:
+		if flank_goal and is_instance_valid(flank_goal):
+			_set_phase(Phase.FLANKING)
+		else:
+			_leg([exit_position, berth_position])
+			_set_phase(Phase.BERTHING)
 		return
 	_fly_out(exit_position, Vector2.from_angle(berth_rotation))
 
@@ -599,6 +633,121 @@ func _draw_up_neighbour(spot: Vector2) -> void:
 		if pilot.global_position.distance_to(at) < LESSON_UNSEEN:
 			return
 	piece.global_position = spot
+
+
+# --- Flank ------------------------------------------------------------------------------
+
+## Where a flanking ship wants to be (world): FLANK_SIDE off the pilot's side (at `pilot_at`)
+## as they head for `goal`, on the side the ship is already on (`from`). The pilot leads, so it
+## never wants to be nearer the goal than they are: while the pilot is more than FLANK_SLACK
+## further from the goal than the ship is (fallen behind, or turned back), it holds where it is
+## (`from`).
+static func flank_point(from: Vector2, pilot_at: Vector2, goal: Vector2) -> Vector2:
+	if pilot_at.distance_to(goal) > from.distance_to(goal) + FLANK_SLACK:
+		return from
+	var ahead := pilot_at.direction_to(goal) if pilot_at.distance_to(goal) > 1.0 else Vector2.RIGHT
+	var side := ahead.orthogonal()
+	if (from - pilot_at).dot(side) < 0.0:
+		side = -side
+	return pilot_at + side * FLANK_SIDE
+
+
+## Fly at the pilot's side to `goal` (flank_point), out of the berth first if docked. Again
+## with the same goal does nothing.
+func flank_to(goal: Node2D) -> void:
+	if goal == null or (phase == Phase.FLANKING and flank_goal == goal):
+		return
+	flank_goal = goal
+	flank_waiting = false
+	_pilot_was = Vector2(NAN, NAN)
+	match phase:
+		Phase.DOCKED:
+			recalled = false
+			_undock()
+		Phase.LEAVING:
+			pass  # _set_out takes it from the exit
+		_:
+			_set_phase(Phase.FLANKING)
+
+
+## Hold station at `point` (world), nose to `facing`, flying there (or put there at once
+## with `now`, e.g. frozen with the world while the pilot is aboard).
+func hold_at(point: Vector2, facing: float, now := false) -> void:
+	_hold_point = point
+	_hold_facing = facing
+	flank_goal = null
+	flank_waiting = false
+	if now:
+		global_position = point
+		rotation = facing
+		_velocity = Vector2.ZERO
+		_speed = 0.0
+	recalled = false
+	_set_phase(Phase.HOLDING)
+
+
+## Back to the berth from a flank or a hold (no runs after: a flank route waits docked).
+func go_home() -> void:
+	flank_goal = null
+	flank_waiting = false
+	if phase == Phase.FLANKING or phase == Phase.HOLDING:
+		_head_home()
+
+
+## Whether it is out flanking or holding for the day's script.
+func is_flanking() -> bool:
+	return phase == Phase.FLANKING
+
+
+func is_holding() -> bool:
+	return phase == Phase.HOLDING
+
+
+## The hold spot (hold_at).
+func hold_point() -> Vector2:
+	return _hold_point
+
+
+func _flanking(delta: float) -> void:
+	if pilot == null or not is_instance_valid(pilot) or flank_goal == null or not is_instance_valid(flank_goal):
+		go_home()
+		return
+	var goal := flank_goal.global_position
+	var want := flank_point(global_position, pilot.global_position, goal)
+	var holding_back := want == global_position
+	if holding_back and not flank_waiting and pilot.global_position.distance_to(global_position) > ESCORT_LAG:
+		flank_waiting = true
+		if route.escort_lag_line != "" and _since_lag_line > ESCORT_LAG_LINE_GAP:
+			_since_lag_line = 0.0
+			RobotRadio.crew(route.callsign, route.escort_lag_line)
+	elif not holding_back:
+		flank_waiting = false
+	var face := (goal - global_position) if holding_back else Vector2.ZERO
+	# Keep the pilot's own pace, not only close the gap, so she sits beside them, not behind
+	var pace := Vector2.ZERO
+	if not holding_back and not is_nan(_pilot_was.x):
+		pace = (pilot.global_position - _pilot_was) / delta
+	_pilot_was = pilot.global_position
+	_steer(want, delta, FOLLOW_SPEED, face, pace)
+
+
+func _holding(delta: float) -> void:
+	if _steer(_hold_point, delta, route.speed, Vector2.ZERO):
+		rotation = lerp_angle(rotation, _hold_facing, 1.0 - exp(-TURN_RATE * delta))
+
+
+## Toward `point` at up to `top` px/s, easing in, on top of `pace` (what it keeps up with). Faces the way it goes, or `face` when set
+## and it is all but still. True once settled there.
+func _steer(point: Vector2, delta: float, top: float, face: Vector2, pace := Vector2.ZERO) -> bool:
+	var gap := point - global_position
+	var want := (pace + gap.normalized() * clampf(gap.length() * 1.2, 0.0, top)).limit_length(top)
+	_velocity = _velocity.move_toward(want, FOLLOW_ACCEL * delta)
+	global_position += _velocity * delta
+	_speed = _velocity.length()
+	var way := _velocity if _speed > MIN_SPEED else face
+	if way != Vector2.ZERO:
+		rotation = lerp_angle(rotation, way.angle(), 1.0 - exp(-TURN_RATE * delta))
+	return gap.length() <= HOLD_SETTLE and _speed <= MIN_SPEED
 
 
 # --- Lesson -----------------------------------------------------------------------------
@@ -1233,7 +1382,8 @@ func recall() -> void:
 		escorting = false
 		_untrack()
 	match phase:
-		Phase.OUTBOUND, Phase.CUTTING, Phase.TEACHING, Phase.TOWING, Phase.UNLOADING, Phase.STANDING_OFF, Phase.FOLLOWING:
+		Phase.OUTBOUND, Phase.CUTTING, Phase.TEACHING, Phase.TOWING, Phase.UNLOADING, Phase.STANDING_OFF, Phase.FOLLOWING, \
+				Phase.FLANKING, Phase.HOLDING:
 			_drop_tow()
 			if _unloaded or phase == Phase.UNLOADING:
 				_leave_bay()
@@ -1633,7 +1783,8 @@ func _draw_meter() -> void:
 func _tick_engine(delta: float) -> void:
 	if _thruster == null:
 		return
-	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING, Phase.STANDING_OFF, Phase.FOLLOWING] and _speed > 4.0
+	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING, Phase.STANDING_OFF, Phase.FOLLOWING,
+		Phase.FLANKING, Phase.HOLDING] and _speed > 4.0
 	_thruster.emitting = moving
 	if moving:
 		var back := Vector2.RIGHT if phase == Phase.BERTHING and _velocity.dot(Vector2.from_angle(rotation)) < 0.0 else Vector2.LEFT

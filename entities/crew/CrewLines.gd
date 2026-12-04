@@ -15,8 +15,10 @@ class_name CrewLines
 ## Day 1's morning sends the pilot after Dalla; her escort lines (CrewDays: "On me,
 ## greenhorn.") take it from there once the pilot undocks, so the morning only gets them ready.
 ## Day 3 sends the pilot (SIGNAL) to Sweep's unknown signal (the big derelict past Rook,
-## OddReturn): the shower builds over the channel on the way out (SHOWER_BUILDUP), turns
-## deadly while the pilot is inside (STORM), and the channel dies when the robot wakes.
+## OddReturn): Dalla teaches them to put a waypoint on it, flies out at their side, and keeps
+## watch outside while they are aboard (DALLA_ABOARD). With the storm set to come (the dev
+## panel's), the shower builds over the channel on the way out (SHOWER_BUILDUP), turns deadly
+## while the pilot is inside (STORM), and the channel dies when the robot wakes.
 
 ## The pilot's callsign on the crew channel: what the crew call them.
 ## The pilot never speaks: this is only how the others name them.
@@ -80,7 +82,7 @@ const MORNING := {
 		["BEX", "Bring a piece in and you might even beat her, fresh paint."],
 	],
 	Progress.Stage.DAY_3: [
-		["FOREMAN", "Morning. Shower's coming through late. We'll all be in long before it."],
+		["FOREMAN", "Morning. Quiet sky for once. Let's keep it that way."],
 		["FOREMAN", "Kid, you know the job now. Head out to Rook and get cutting."],
 		["OLLO", "Cut close to home today, the rest of you."],
 	],
@@ -98,13 +100,48 @@ const MORNING_AGAIN := {
 }
 
 ## Day 3, once the pilot has set out toward Rook: the unknown signal comes up (OddReturn).
+## The pilot is told to set the waypoint themselves (the tracker is not set for them).
 const SIGNAL := [
-	["FOREMAN", "Kid, hold on. Sweep's got an unknown signal past Rook. Go have a look, back before the shower."],
+	["FOREMAN", "Kid, hold on. Sweep's got an unknown signal past Rook. Go have a look. Dalla, go with them."],
 	["DALLA", "Top of the board gets the curiosity run. Course they do."],
+	["DALLA", "Your lead this time, sprout. Open your map, {key:open_map}, and find that signal."],
+	["DALLA", "Park the mark on it and hit {key:chart_track}. That's a waypoint. Set it and I'm on your wing."],
 	["BEX", "Probably nothing. Famous last words."],
 ]
+## The signal is up and the pilot still has no waypoint on it: one now and then (OddReturn).
+const SIGNAL_REMIND := [
+	["DALLA", "Still sat on my pad, sprout. Map's {key:open_map}. Find the signal, {key:chart_track}."],
+	["FOREMAN", "Kid, that signal's on your map. Put a waypoint on it. Dalla's waiting on you."],
+	["DALLA", "No waypoint, no wingman. {key:open_map}, sprout."],
+]
+## The pilot put a waypoint on the signal: Dalla comes out at their side.
+const SIGNAL_PINNED := [
+	["DALLA", "There's your heading. You lead, sprout. I'm coming up on your wing."],
+]
 ## DAY_3's again, once the signal has come up.
-const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Go have a look."]]
+const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Pin it on your map and go have a look."]]
+
+## Dalla holding outside the derelict's breach while the pilot is aboard, one now and then by
+## time aboard (OddReturn.aboard_tick).
+const DALLA_ABOARD := [
+	["DALLA", "I'm parked by the doors, sprout. Nothing out here but me and the dark."],
+	["DALLA", "Still reading you clear. Take it slow in there, mind the walls."],
+	["DALLA", "Old long-hauler, this. My uncle crewed one like her. Smelled of coolant and socks, he said."],
+	["DALLA", "Anything in there worth the trip? Holler if you get stuck."],
+]
+## The left hold's door opening, heard through the hull (OddReturn.left_door_opened).
+const DALLA_LEFT_DOOR := [
+	["DALLA", "Heard a door go from out here. Whole hull rang with it. Easy, sprout."],
+]
+## Coming back out through the breach with the artifact container on the nose.
+const DALLA_QUIET := [
+	["DALLA", "There you are. You went quiet in there, sprout. Had me talking to myself."],
+	["DALLA", "And what's that on your nose? ...Alright. Bring it home. I'm on your wing."],
+]
+## Coming back out through the breach without it.
+const DALLA_BACK_OUT := [
+	["DALLA", "There you are, sprout. Let's get you home. I'm on your wing."],
+]
 
 ## DAY_2's again, once the good scrap is in but not the artifact.
 const MORNING_ARTIFACT := [["FOREMAN", "Good scrap's in, rookie. Dalla's still got that thing in the ground to show you."]]

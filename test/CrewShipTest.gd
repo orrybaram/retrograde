@@ -648,6 +648,7 @@ func test_dalla_leads_on_days_one_and_two_and_the_rest_fly_their_own_loops() -> 
 			assert_str(String(r.lesson)).is_equal(String(CrewLesson.SCRAP))
 	for r in CrewDays.routes(Progress.Stage.DAY_3):
 		assert_bool(r.escort).is_false()
+		assert_bool(r.flank).is_equal(r.callsign == "DALLA")
 	for r in CrewDays.routes(Progress.Stage.DAY_4):
 		assert_bool(r.escort).is_false()
 	assert_int(CrewDays.routes(Progress.Stage.DAY_4).size()).is_equal(2)
@@ -840,3 +841,50 @@ func test_the_artifact_stays_put_until_boosted_and_survives_a_save_row() -> void
 	auto_free(again)
 	assert_bool(again.artifact).is_true()
 	assert_bool(piece.pull(2.667, BuriedArtifact.PULL_TIME + 0.1)).is_true()  # the Burn
+
+
+## Day 3 (#291): a flank route stays docked until sent; flank_to flies it at the pilot's side,
+## the pilot leading, and it holds back for a pilot who falls behind.
+func test_a_flank_route_waits_docked_then_flies_at_the_pilots_side() -> void:
+	var r := CrewDays.routes(Progress.Stage.DAY_3)[0]
+	r = r.duplicate()
+	r.berth = Vector2.ZERO
+	var s := _ship(r)
+	var pilot := auto_free(Node2D.new()) as Node2D
+	add_child(pilot)
+	s.pilot = pilot
+	pilot.global_position = Vector2(300, 0)
+	for i in 600:
+		s.advance(STEP)
+	assert_int(s.phase).override_failure_message("waits for the day's script").is_equal(CrewShip.Phase.DOCKED)
+	var goal := auto_free(Node2D.new()) as Node2D
+	add_child(goal)
+	goal.global_position = Vector2(8000, 0)
+	s.flank_to(goal)
+	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.FLANKING, 30.0)).is_true()
+	# The pilot leads out; she keeps to their side
+	for i in 900:
+		pilot.global_position += Vector2(120.0 * STEP, 0.0)
+		s.advance(STEP)
+	assert_float(s.global_position.distance_to(pilot.global_position)).is_between(CrewShip.FLANK_SIDE - 30.0, CrewShip.FLANK_SIDE + 30.0)
+	assert_float(absf(s.global_position.x - pilot.global_position.x)).override_failure_message("alongside, not ahead").is_less(40.0)
+	# The pilot turns back: she holds where she is
+	var held := s.global_position
+	for i in 300:
+		pilot.global_position -= Vector2(200.0 * STEP, 0.0)
+		s.advance(STEP)
+	assert_float(s.global_position.distance_to(held)).is_less(60.0)
+	assert_bool(s.flank_waiting).is_true()
+	s.go_home()
+	assert_int(s.phase).is_equal(CrewShip.Phase.INBOUND)
+
+
+func test_flank_point_is_beside_the_pilot_and_never_ahead_of_them() -> void:
+	var goal := Vector2(1000, 0)
+	var p := CrewShip.flank_point(Vector2(0, 200), Vector2(0, 0), goal)
+	assert_vector(p).is_equal_approx(Vector2(0, CrewShip.FLANK_SIDE), Vector2(0.01, 0.01))
+	p = CrewShip.flank_point(Vector2(0, -50), Vector2(0, 0), goal)
+	assert_vector(p).is_equal_approx(Vector2(0, -CrewShip.FLANK_SIDE), Vector2(0.01, 0.01))
+	# Pilot fallen back past the slack: she holds
+	var from := Vector2(500, 100)
+	assert_vector(CrewShip.flank_point(from, Vector2(100, 0), goal)).is_equal(from)

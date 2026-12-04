@@ -90,6 +90,10 @@ const STORM_ARMED := "storm_armed"
 const DAY_3_DONE := "day_3_done"
 ## Day 3: Sweep's unknown signal has come up (OddReturn): the pilot set out toward Rook.
 const SIGNAL_FOUND := "signal_found"
+## Day 3: the pilot set a waypoint on the unknown signal on the chart (OddReturn.on_signal).
+## Dalla flies out with them from then on, and a resumed day 3 puts the tracker back on it.
+## A single-key kind.
+const SIGNAL_PINNED := "signal_pinned"
 ## The first rest after the storm played its empty roll call (RollCall.run_empty): the
 ## pilot checked in and nobody answered. Once a save. A single-key kind.
 const EMPTY_ROLL_CALL := "empty_roll_call"
@@ -114,7 +118,7 @@ const KINDS: Array[String] = [
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
 	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND, MET_CREW,
-	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE,
+	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a

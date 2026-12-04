@@ -66,6 +66,9 @@ class_name CrewRoute
 @export var next: CrewRoute = null
 ## Said when it pulls up to wait for a pilot who has fallen behind (at most once a lag).
 @export var escort_lag_line := ""
+## Flies at the pilot's side instead of cutting (day 3, OddReturn): it stays docked until the
+## day's script sends it (CrewShip.flank_to, hold_at, go_home).
+@export var flank := false
 
 
 ## The show-once flag (RobotRadio.has_seen) an escort sets when it is done: a lesson once the

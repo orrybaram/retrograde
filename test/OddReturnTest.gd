@@ -461,3 +461,102 @@ func test_only_an_exit_through_the_breach_ends_day_3() -> void:
 	_odd._on_left_through_breach()
 	_odd._process(0.016)
 	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_true()
+
+
+# --- Day 3's signal lesson (#291) -------------------------------------------------------
+
+## The tracker is the pilot's to set: the signal coming up sets none, and only a waypoint on
+## it pins it (Progress.SIGNAL_PINNED), with Dalla's word.
+func test_the_tracker_waits_for_the_pilot_to_set_a_waypoint_on_the_signal() -> void:
+	var d := _derelict()
+	NavSystem.clear()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_odd.find_signal()
+	assert_object(NavSystem.get_target()).override_failure_message("not set for them").is_null()
+	assert_bool(_gs.progress.flagged(Progress.SIGNAL_PINNED)).is_false()
+	assert_str(str(CrewLines.SIGNAL)).contains("{key:open_map}")
+	_drain()
+	_crew_heard.clear()
+	# A waypoint somewhere else pins nothing
+	NavSystem.track_point(d.global_position + Vector2(OddReturn.PIN_REACH * 3.0, 0.0))
+	assert_bool(_gs.progress.flagged(Progress.SIGNAL_PINNED)).is_false()
+	# A `???` waypoint on its search area does
+	NavSystem.track(SearchAreaTrackingTarget.new(d, Vector2(1800, -400)))
+	assert_bool(_gs.progress.flagged(Progress.SIGNAL_PINNED)).is_true()
+	assert_array(_crew_heard).contains([[CrewLines.SIGNAL_PINNED[0][0], CrewLines.SIGNAL_PINNED[0][1]]])
+	NavSystem.clear()
+
+
+func test_a_waypoint_is_on_the_signal_on_it_or_near_it() -> void:
+	var d := _derelict()
+	assert_bool(OddReturn.on_signal(null, d)).is_false()
+	assert_bool(OddReturn.on_signal(NodeTrackingTarget.new(d, "X"), d)).is_true()
+	assert_bool(OddReturn.on_signal(NodeTrackingTarget.new(_odd_node(), "X"), d)).is_false()
+	assert_bool(OddReturn.on_signal(SearchAreaTrackingTarget.new(d, Vector2(2200, 0)), d)).is_true()
+	assert_bool(OddReturn.on_signal(PointTrackingTarget.new(d.global_position + Vector2(500, 0)), d)).is_true()
+	assert_bool(OddReturn.on_signal(PointTrackingTarget.new(d.global_position + Vector2(9000, 0)), d)).is_false()
+
+
+func _odd_node() -> Node2D:
+	var n := auto_free(Node2D.new()) as Node2D
+	add_child(n)
+	return n
+
+
+## Dalla's day, from where things stand: on her pad until the waypoint is set, then at the
+## pilot's side; holding at the breach near it and while they are aboard; home with them after.
+func test_the_waypoint_sends_dalla_out_and_she_holds_at_the_breach() -> void:
+	var T := OddReturn.DallaTask
+	# (pinned, flying, aboard, near_breach, homeward, near_home)
+	assert_int(OddReturn.dalla_task(false, true, false, false, false, false)).is_equal(T.BERTH)
+	assert_int(OddReturn.dalla_task(true, true, false, false, false, false)).is_equal(T.FLANK_OUT)
+	assert_int(OddReturn.dalla_task(true, false, false, false, false, true)).override_failure_message("docked: home").is_equal(T.BERTH)
+	assert_int(OddReturn.dalla_task(true, true, false, true, false, false)).is_equal(T.HOLD)
+	assert_int(OddReturn.dalla_task(true, false, true, true, false, false)).override_failure_message("aboard: hold").is_equal(T.HOLD)
+	assert_int(OddReturn.dalla_task(true, true, false, true, true, false)).is_equal(T.FLANK_HOME)
+	assert_int(OddReturn.dalla_task(true, true, false, false, true, true)).is_equal(T.BERTH)
+
+
+## Her hold spot is outside the hull, off the breach's mouth and clear of the way in.
+func test_dalla_holds_outside_the_breach() -> void:
+	var d := _derelict()
+	await await_idle_frame()
+	var spot := OddReturn.hold_spot(d.breach_position(), d.breach_outward())
+	var mouth := d.breach_position()
+	assert_float(spot.distance_to(mouth)).is_between(OddReturn.HOLD_OUT, OddReturn.HOLD_OUT + OddReturn.HOLD_ASIDE)
+	assert_float((spot - mouth).dot(d.breach_outward())).is_greater(OddReturn.HOLD_OUT - 1.0)
+	assert_bool(Geometry2D.is_point_in_polygon(d.to_local(spot), PackedVector2Array(BigDerelict.HULL))).is_false()
+	# A flank ship told to hold there flies there and stays
+	var r := CrewDays.routes(Progress.Stage.DAY_3)[0]
+	assert_str(r.callsign).is_equal("DALLA")
+	assert_bool(r.flank).is_true()
+	var s := CrewShip.make(r, spot + Vector2(-600, 300), 0.0, Transform2D.IDENTITY)
+	add_child(auto_free(s))
+	s.set_process(false)
+	s.hold_at(spot, (mouth - spot).angle())
+	for i in 1200:
+		s.advance(1.0 / 30.0)
+	assert_int(s.phase).is_equal(CrewShip.Phase.HOLDING)
+	assert_float(s.global_position.distance_to(spot)).is_less(CrewShip.HOLD_SETTLE + 1.0)
+
+
+## Aboard, the radio is clear but for the artifact container (ArtifactJam), and Dalla chats
+## now and then by time aboard; back out it clears.
+func test_aboard_dalla_is_clear_but_cut_beside_the_container() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	var ship := _odd_node()
+	ship.global_position = Vector2(2000, 0)
+	_odd.aboard_tick(0.1, ship)
+	assert_float(RobotRadio.crew_signal).is_equal(1.0)
+	var box := _odd_node()
+	box.add_to_group(ArtifactJam.GROUP)
+	ship.global_position = Vector2(60, 0)
+	_odd.aboard_tick(0.1, ship)
+	assert_float(RobotRadio.crew_signal).is_equal(0.0)
+	ship.global_position = Vector2(2000, 0)
+	_odd.aboard_tick(OddReturn.ABOARD_FIRST, ship)
+	assert_float(RobotRadio.crew_signal).is_equal(1.0)
+	assert_int(_odd.aboard_said).is_equal(1)
+	assert_array(_crew_heard).contains([[CrewLines.DALLA_ABOARD[0][0], CrewLines.DALLA_ABOARD[0][1]]])
+	assert_bool(_odd.left_door_opened()).is_true()
+	assert_bool(_odd.left_door_opened()).override_failure_message("once").is_false()

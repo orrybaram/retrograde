@@ -35,6 +35,8 @@ const DALLA_ROOK: Array[String] = [
 const DALLA_SCRAP_DAY := "On me, sprout. Today I show you how to find the good stuff."
 const DALLA_ARTIFACT := "On me. This one's buried round the back of Rook, so mind the ground."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
+## Day 3, flanking a pilot who has turned back or wandered off (OddReturn sends her).
+const DALLA_FLANK_WAIT := "Signal's the other way, sprout. I'll sit here till you're done sightseeing."
 
 
 ## The roster for prologue `stage` (Progress.Stage); empty outside DAY_1..DAY_4. DAY_4 is a
@@ -53,7 +55,7 @@ static func routes(stage: int) -> Array[CrewRoute]:
 			]
 		Progress.Stage.DAY_3:
 			return [
-				_route("DALLA", Vector2(3150.0, 900.0), [OVER_THE_BOW, Vector2(1500.0, 700.0)], 3.0, 16.0),
+				_dalla_flank(),
 				_route("OLLO", Vector2(2750.0, -1200.0), [Vector2(1200.0, -800.0)], 1.0, 15.0),
 			]
 		Progress.Stage.DAY_4:
@@ -81,6 +83,17 @@ static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
 		r.sight_key = &"crew_dalla_rook"
 	if lesson == CrewLesson.SCRAP:
 		r.hover_distance = 150.0
+	return r
+
+
+## Day 3: Dalla goes out with the pilot to the unknown signal (OddReturn sends her once they
+## have put a waypoint on it): at their side, holding at the derelict's breach while they are
+## aboard, and home with them after. Docked until then.
+static func _dalla_flank() -> CrewRoute:
+	var r := _route("DALLA", Vector2(3150.0, 900.0), [OVER_THE_BOW, Vector2(1500.0, 700.0)], 0.0, 16.0)
+	r.flank = true
+	r.speed = 220.0
+	r.escort_lag_line = DALLA_FLANK_WAIT
 	return r
 
 

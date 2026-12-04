@@ -15,11 +15,12 @@ extends Node
 ##   from the Sun is each outer planet's closest pass by each inner one, so that day is the
 ##   middle of a retrograde for every pair (Calendar.is_retrograde). The longest is Crom and
 ##   Veld, each seen from the other: about four months, days 91 to 206.
-## - METEOR_SHOWER: the shower that ends the prologue, due on the DAY_3 stage (SHOWER_STAGE),
-##   whatever the calendar says, and only while the story is still in its prologue: not made
-##   of the planets, and it never comes round again. Roll call reads it as the forecast (RollCall).
-##   Day 3 no longer has the storm (#290), so this forecast is stale until the storm is
-##   placed later in the story.
+## - METEOR_SHOWER: the shower that ends the prologue, due SHOWER_STAGE stages in (two past
+##   DAY_4: day 6 if the pilot does each stage's job in a day), whatever the calendar says, and
+##   only while the story is still in its prologue: not made of the planets, and it never comes
+##   round again. Roll call reads it as the forecast (RollCall). The storm left day 3 (#290)
+##   and has no stage of its own yet, so it is a later, unplaced day: while the story sits on
+##   DAY_4 it stays two days off.
 ##
 ## A new game starts on day 1 by restoring the count (Calendar.restore), and a load does the
 ## same, so neither starts a day: `sky_event_began` is only emitted for an event a day turns
@@ -39,9 +40,9 @@ const LINE_TOLERANCE := 0.05
 ## The one day the five stand in line: HomeSystem.tscn's angles are solved for it.
 const ALIGNMENT_DAY := 150
 const PLANET_GROUP := &"planets"
-## The prologue stage the meteor shower is due on: Progress.Stage.DAY_3, by its number (this
-## names no class).
-const SHOWER_STAGE := 2
+## The prologue stage the meteor shower is due on, by its number (this names no class): two
+## past Progress.Stage.DAY_4 (3), a stage not written yet.
+const SHOWER_STAGE := 5
 
 ## Test seam: when set, answers whether the story is in its prologue instead of the
 ## GameState's ledger (found by group: this autoload names no class).
