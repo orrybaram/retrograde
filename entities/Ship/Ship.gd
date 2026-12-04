@@ -240,6 +240,14 @@ func hold_ping_until_released() -> void:
 	if sonar and sonar.charging:
 		sonar.cancel()
 
+## The `action` press just taken by something aboard (a credit crate opened, Interior): the
+## rest of it neither charges a ping nor works the magnet, until the key comes up.
+func swallow_action() -> void:
+	hold_ping_until_released()
+	var flying := state_machine.current_state as FlyingState if state_machine else null
+	if flying:
+		flying.disarm_action()
+
 ## `action` held charges a ping, let go sends it. A hold that was ever somewhere a ping
 ## isn't allowed (docked, a menu, a load clamped - including the hold that lets the load
 ## go) belongs to that, not the sonar: any charge is dropped, and the rest of the hold is

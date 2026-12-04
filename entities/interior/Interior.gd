@@ -12,7 +12,7 @@ class_name Interior
 ##   `.` deck, open
 ##   `B` the breach: open deck the ship came in by and leaves by (once it has been
 ##       EXIT_ARM_DISTANCE from where it started)
-##   `S` where the ship starts, moving in (inward())
+##   `S` where the ship starts, moving in (inward()): the middle of its cells
 ##   ` ` nothing: outside the hull, never drawn
 ##   `g` grate: solid to the ship, but a ring goes through at a cost (SonarMaterial.GRATE);
 ##       hatched bars, glowing mustard where a ring crosses
@@ -28,6 +28,19 @@ class_name Interior
 ## add_cargo_area) is where containers (HoldCrate: add_container, place_containers) may
 ## move: a lip (LIP_LAYER) fences it off from ship-only floor, stopping containers but not
 ## the ship, and the deck paints it. Clamping a container is BoardedState's.
+##
+## A hold can come straight from the hold puzzle workbench: a HoldLayout child (its JSON's
+## rows, ship-only cells and cargo doors, at an origin in this grid) makes its cargo floor and
+## places its containers as the interior is built. A container on ship-only floor is
+## decoration (HoldCrate.fixed). Containers are not saved: a reload puts them back where the
+## layout has them.
+##
+## Credit crates (HoldCrate CREDIT): parked beside a shut one (within CRATE_REACH of its box,
+## no faster than CONSOLE_STILL, nothing clamped) the prompt says OPEN and the confirm key
+## (`action`, SPACE) opens it: it pays HoldCrate.CREDIT_VALUE into Stores, once, marked in
+## Progress OPENED_CRATES (crate_key()). That press is the crate's alone: the ship's ping
+## charge and its magnet ignore it until the key comes up (Ship.swallow_action), so it never
+## fights the clamp. Opened crates start open on the next load.
 ##
 ## Pieces go in through markers: a letter in the layout and a node built on its cells in
 ## _build_pieces (its own StaticBody2D on INTERIOR_LAYER with a SonarSurface of its own
@@ -92,6 +105,10 @@ const GLOW_RADIUS := 60.0
 const GLOW_STRENGTH := 0.45
 ## As many as InteriorLamp.gdshader's `lights` holds.
 const MAX_LIGHTS := 8
+## How bright the cargo floor's luminous edge paint is, drawn over the dark (0 to 1).
+const CARGO_GLOW := 0.3
+## How near (px, ship's middle to the crate's box) the ship has to be to open a credit crate.
+const CRATE_REACH := 30.0
 
 @export var layout: PackedStringArray = PackedStringArray()
 ## The size of a cell (px): TILE, or a hold's 45.
@@ -101,6 +118,9 @@ const MAX_LIGHTS := 8
 @export var cargo: PackedStringArray = PackedStringArray()
 ## The derelict this is the inside of (BigDerelict.key).
 @export var derelict_key := ""
+## The door whose opening the crew outside hears (OddReturn.left_door_opened), when its
+## lock opens it: 0 for none.
+@export var crew_door := 0
 
 ## The ship flying in here (set by the host as it boards), or null.
 var ship: Node2D = null
@@ -120,6 +140,8 @@ var _exit_armed := false
 var _left := false
 var _art: Node2D = null
 var _wall_art: Node2D = null
+## The cargo floor's painted edge, faintly luminous: drawn over the dark, not through it.
+var _cargo_paint: Node2D = null
 ## What the minimap's beam finds (sweep_edges), built on first ask and again when a door
 ## opens.
 var _sweep_edges := PackedVector2Array()
@@ -151,6 +173,7 @@ func _ready() -> void:
 	_build_walls()
 	_build_pieces()
 	_build_cargo()
+	_build_holds()
 	_build_console_fx()
 
 func _physics_process(_dt: float) -> void:
@@ -164,7 +187,12 @@ func _physics_process(_dt: float) -> void:
 		prompt = ""
 		left_through_breach.emit()
 		return
-	prompt = EventBus.key_prompt("action", "TERMINAL") if can_open_terminal() else _ship_prompt()
+	if can_open_terminal():
+		prompt = EventBus.key_prompt("action", "TERMINAL")
+	elif credit_crate_at_hand():
+		prompt = EventBus.key_prompt("action", "OPEN")
+	else:
+		prompt = _ship_prompt()
 
 ## What the ship has to say for itself aboard (Ship.aboard_prompt: letting go of a container).
 func _ship_prompt() -> String:
@@ -182,6 +210,12 @@ func _process(dt: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if (event.is_action_pressed(&"action") or event.is_action_pressed(&"menu_accept")) and not event.is_echo() and can_open_terminal():
 		if open_terminal():
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"action") and not event.is_echo():
+		var crate := credit_crate_at_hand()
+		if crate and open_credit_crate(crate):
+			if ship.has_method("swallow_action"):
+				ship.call("swallow_action")
 			get_viewport().set_input_as_handled()
 
 func _exit_tree() -> void:
@@ -378,7 +412,9 @@ func _find_markers() -> void:
 				markers[c] = []
 			markers[c].append(Vector2i(x, y))
 	var starts: Array = markers.get(START, [])
-	_spawn = cell_center(starts[0]) if not starts.is_empty() else Vector2.ZERO
+	_spawn = Vector2.ZERO
+	for c: Vector2i in starts:
+		_spawn += cell_center(c) / starts.size()
 
 # --- Building ------------------------------------------------------------------
 
@@ -531,6 +567,14 @@ func _on_lock_heard(n: int) -> void:
 	var gs := _game_state()
 	if gs:
 		gs.progress.mark(Progress.OPENED_DOORS, door_key(n))
+	if n == crew_door and doors.has(n) and not (doors[n] as Door).opened.is_connected(_tell_the_crew):
+		(doors[n] as Door).opened.connect(_tell_the_crew, CONNECT_ONE_SHOT)
+
+## The crew door slid open: the crew outside hear it (OddReturn, by group: no class names).
+func _tell_the_crew() -> void:
+	var odd := get_tree().get_first_node_in_group(&"odd_return") if is_inside_tree() else null
+	if odd and odd.has_method("left_door_opened"):
+		odd.call("left_door_opened")
 
 ## Doors already marked open (a load, a second boarding) start open, their locks lit.
 func _open_what_was_opened() -> void:
@@ -561,6 +605,8 @@ func add_cargo(cells: Array[Vector2i]) -> void:
 		_art.queue_redraw()
 	if _wall_art:
 		_wall_art.queue_redraw()
+	if _cargo_paint:
+		_cargo_paint.queue_redraw()
 
 ## A hold laid out as the puzzle workbench does: a `size` grid of cells whose top-left is
 ## `origin`, all of it cargo floor but `ship_only` (cells relative to `origin`).
@@ -648,9 +694,14 @@ func _build_lip() -> void:
 
 ## A container of `kind` (HoldCrate.Kind) on `cells`: one cell for a crate, two side by
 ## side (or one above the other) for a big can. Returns it. Once the interior is in the tree.
-func add_container(kind: HoldCrate.Kind, cells: Array[Vector2i]) -> HoldCrate:
+## `fixed` makes it decoration (HoldCrate.fixed).
+func add_container(kind: HoldCrate.Kind, cells: Array[Vector2i], fixed := false) -> HoldCrate:
 	var c := HoldCrate.make(kind, tile)
 	c.lamp = _lamp
+	c.fixed = fixed
+	c.home_cell = cells[0]
+	for cell in cells:
+		c.home_cell = c.home_cell.min(cell)
 	c.name = "Container"
 	var r := _cells_rect(cells)
 	c.position = r.get_center()
@@ -661,7 +712,8 @@ func add_container(kind: HoldCrate.Kind, cells: Array[Vector2i]) -> HoldCrate:
 
 ## Containers from rows as the puzzle workbench writes them, the top-left at `origin`:
 ## `s` a crate, `c` a credit crate, `X` the artifact can (two cells), any other capital
-## letter a big can (its two cells), anything else nothing. Returns the crates in reading
+## letter a big can (its two cells), anything else nothing. Once there is cargo floor, a
+## container with a cell off it is decoration (fixed). Returns the crates in reading
 ## order, then the cans in the order their letters first appear. Call it once the interior
 ## is in the tree (the containers are drawn through its lamp).
 func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO) -> Array[HoldCrate]:
@@ -673,7 +725,7 @@ func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO) -> Array
 			var ch := rows[y][x]
 			var cell := origin + Vector2i(x, y)
 			if ch == "s" or ch == "c":
-				out.append(add_container(HoldCrate.Kind.CREDIT if ch == "c" else HoldCrate.Kind.CRATE, [cell]))
+				out.append(add_container(HoldCrate.Kind.CREDIT if ch == "c" else HoldCrate.Kind.CRATE, [cell], _off_cargo([cell])))
 			elif ch >= "A" and ch <= "Z":
 				if not cans.has(ch):
 					cans[ch] = []
@@ -683,8 +735,99 @@ func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO) -> Array
 		var kind := HoldCrate.Kind.ARTIFACT if ch == "X" else HoldCrate.Kind.CAN
 		var cells: Array[Vector2i] = []
 		cells.assign(cans[ch])
-		out.append(add_container(kind, cells))
+		out.append(add_container(kind, cells, _off_cargo(cells)))
 	return out
+
+## Whether any of `cells` is off the cargo floor (with any cargo floor at all).
+func _off_cargo(cells: Array[Vector2i]) -> bool:
+	if _cargo.is_empty():
+		return false
+	for c in cells:
+		if not is_cargo(c):
+			return true
+	return false
+
+## The HoldLayout children: all their cargo floor, then their containers, then credit crates
+## already opened (Progress OPENED_CRATES) shown open.
+func _build_holds() -> void:
+	var all := holds()
+	if all.is_empty():
+		return
+	var cells: Array[Vector2i] = []
+	for h in all:
+		cells.append_array(h.cargo_cells())
+	add_cargo(cells)
+	for h in all:
+		place_containers(h.rows, h.origin)
+	var gs := _game_state()
+	for c in containers():
+		if c.kind == HoldCrate.Kind.CREDIT and gs and gs.progress.holds(Progress.OPENED_CRATES, crate_key(c)):
+			c.set_opened(true)
+
+## The HoldLayout children, in scene order.
+func holds() -> Array[HoldLayout]:
+	var out: Array[HoldLayout] = []
+	for child in get_children():
+		if child is HoldLayout:
+			out.append(child)
+	return out
+
+## The containers of the HoldLayout `hold`, by where they were placed.
+func containers_in(hold: HoldLayout) -> Array[HoldCrate]:
+	var out: Array[HoldCrate] = []
+	for c in containers():
+		if hold.has_cell(c.home_cell):
+			out.append(c)
+	return out
+
+# --- Credit crates ---------------------------------------------------------------
+
+## A credit crate's Progress key (OPENED_CRATES): `<derelict_key>/crate_<x>_<y>`, by the
+## cell it was placed on.
+func crate_key(c: HoldCrate) -> String:
+	return "%s/crate_%d_%d" % [derelict_key, c.home_cell.x, c.home_cell.y]
+
+## The shut credit crate the ship is parked beside (CRATE_REACH, CONSOLE_STILL, nothing on its
+## nose), or null.
+func credit_crate_at_hand() -> HoldCrate:
+	if not _has_ship() or _left or ship_velocity().length() > CONSOLE_STILL:
+		return null
+	if ship.has_method("is_carrying") and ship.call("is_carrying"):
+		return null
+	if FlyingState.ui_blocks_input(get_tree()):
+		return null
+	var best: HoldCrate = null
+	var best_d := CRATE_REACH
+	for c in containers():
+		if not c.can_open():
+			continue
+		var d := crate_distance(c, ship.global_position)
+		if d <= best_d:
+			best = c
+			best_d = d
+	return best
+
+## How far `global` is from crate `c`'s box (px; 0 on or in it).
+static func crate_distance(c: HoldCrate, global: Vector2) -> float:
+	var local := c.to_local(global)
+	var h := c.size * 0.5
+	return (local - local.clamp(-h, h)).length()
+
+## Open credit crate `c`: it pays HoldCrate.CREDIT_VALUE into Stores (shown over the ship),
+## marked opened for good. False if it isn't a shut credit crate.
+func open_credit_crate(c: HoldCrate) -> bool:
+	if c == null or not c.can_open():
+		return false
+	c.set_opened(true)
+	c.punch()
+	var gs := _game_state()
+	if gs:
+		gs.stores += HoldCrate.CREDIT_VALUE
+		gs.progress.mark(Progress.OPENED_CRATES, crate_key(c))
+	var rm := get_tree().get_first_node_in_group("resource_manager") if is_inside_tree() else null
+	if rm and _has_ship():
+		rm.call("show_gain_indicator", HoldCrate.CREDIT_VALUE, ship.global_position, "CR", Colors.PRIMARY, "ST")
+	return true
 
 ## Every container in here, clamped ones aside.
 func containers() -> Array[HoldCrate]:
@@ -755,6 +898,11 @@ func _build_art() -> void:
 	add_child(_art)
 	_take_in_scene_pieces()
 	add_child(_wall_art)
+	_cargo_paint = Node2D.new()
+	_cargo_paint.name = "CargoPaint"
+	_cargo_paint.z_index = -1
+	_cargo_paint.draw.connect(_draw_cargo_paint)
+	add_child(_cargo_paint)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(derelict_key)
 	for cell in cells_of(BREACH):
@@ -859,6 +1007,23 @@ func _draw_cargo_cell(cell: Vector2i, r: Rect2) -> void:
 		var mid := inset.get_center() + Vector2(side) * inset.size * 0.5
 		var along := Vector2(side).orthogonal() * inset.size * 0.5
 		_art.draw_line(mid - along, mid + along, Color(Colors.MUSTARD, 0.55), 1.5)
+
+## The cargo floor's edge paint, luminous (CARGO_GLOW): it reads in the dark, faintly, so the
+## pilot can see where containers may go without lighting the hold.
+func _draw_cargo_paint() -> void:
+	var c := Color(Colors.MUSTARD, CARGO_GLOW)
+	for cell: Vector2i in _cargo:
+		var inset := cell_rect(cell).grow(-3.5)
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if is_cargo(cell + side) or not is_open(cell + side):
+				continue
+			var mid := inset.get_center() + Vector2(side) * inset.size * 0.5
+			var along := Vector2(side).orthogonal() * inset.size * 0.5
+			_cargo_paint.draw_line(mid - along, mid + along, c, 1.5)
+			# Hazard ticks across the line, on the cargo side
+			for k in 3:
+				var at := mid - along + along * (0.5 + k) * 2.0 / 3.0
+				_cargo_paint.draw_line(at, at - Vector2(side) * 4.0, c, 1.0)
 
 ## The lip: a low rail along the cargo floor's edge, lit on its top.
 func _draw_lip() -> void:

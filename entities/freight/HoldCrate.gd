@@ -18,6 +18,15 @@ class_name HoldCrate
 ## part of the ship's body, so BoardedState keeps it off the lip and refuses turns into
 ## anything solid.
 ##
+## A container placed on ship-only floor (Interior.place_containers) is decoration: `fixed`,
+## frozen for good, and out of the magnet's GROUP, so it never moves.
+##
+## A credit crate (CREDIT) answers a ping like any container, and its contents show as credits
+## (`revealed`: a CREDIT_VALUE CR tag over it, drawn at full strength as a trophy shows
+## outside). Parked by one, the confirm key opens it (Interior.open_credit_crate) and it pays
+## CREDIT_VALUE into Stores, once (`opened`). The artifact can (ARTIFACT) is in
+## ArtifactJam.GROUP, which is what scrambles the crew channel near it.
+##
 ## It is not in the `freight` group: it is the interior's, not the world's, so the world's
 ## saves and the Chart never see it. Aboard, the magnet looks for GROUP instead.
 
@@ -42,6 +51,11 @@ const GAP := 4.0
 ## Which way each Lug faces, one to a side (as ScrapBlock.LUG_SIDES).
 const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]
 
+## What a credit crate pays into Stores, opened (about one trophy block's worth).
+const CREDIT_VALUE := 120
+## Decoration, and a credit crate's tag, by group.
+const FIXED_GROUP := &"hold_fixtures"
+
 const LABELS := {
 	Kind.CRATE: "CRATE", Kind.CAN: "CAN", Kind.CREDIT: "CREDIT CRATE", Kind.ARTIFACT: "ARTIFACT CAN",
 }
@@ -54,6 +68,16 @@ var size := Vector2(41, 41)
 var hold: Node = null
 ## The dark the interior is drawn through (Interior's lamp), or null to draw lit.
 var lamp: Material = null
+## Decoration on ship-only floor: never moves, and the magnet never takes it.
+var fixed := false
+## Its top-left cell where the hold placed it (Interior.add_container): the key a credit
+## crate's opening is saved under.
+var home_cell := Vector2i.ZERO
+## A credit crate pinged: its contents show.
+var revealed := false
+## A credit crate opened and paid out.
+var opened := false
+var _tag: Node2D = null
 
 ## A container of `kind` for cells `tile` px square, not yet in the tree. A big one (a can,
 ## the artifact) is two cells long along its local x.
@@ -83,7 +107,9 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	remove_from_group("freight")
-	add_to_group(GROUP)
+	add_to_group(FIXED_GROUP if fixed else GROUP)
+	if kind == Kind.ARTIFACT:
+		add_to_group(ArtifactJam.GROUP)
 	if hold == null:
 		hold = get_parent()
 	collision_layer = INTERIOR_LAYER
@@ -91,6 +117,12 @@ func _ready() -> void:
 	# its mask meets)
 	collision_mask = INTERIOR_LAYER | LIP_LAYER | PieceBody.bit(PieceBody.SHIP_LAYER)
 	freeze = stands_fast()
+	if kind == Kind.CREDIT:
+		_tag = Node2D.new()
+		_tag.name = "Contents"
+		_tag.z_index = 2
+		_tag.draw.connect(_draw_tag)
+		add_child(_tag)
 	if lamp:
 		_visual.material = lamp
 		for child in _visual.get_children():
@@ -110,7 +142,48 @@ func _own_mass() -> float:
 
 ## A big can doesn't budge unless it is clamped.
 func stands_fast() -> bool:
-	return is_big()
+	return is_big() or fixed
+
+## A credit crate, still shut: what the confirm key beside it would open.
+func can_open() -> bool:
+	return kind == Kind.CREDIT and not opened
+
+## A ping reached it: a credit crate's contents show from now on (not saved: a reload
+## shows them again at the next ping).
+func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
+	super.on_sonar_touched(strength, clarity)
+	if kind == Kind.CREDIT and not revealed:
+		revealed = true
+		_redraw_contents()
+
+## Open (a credit crate): its lid off, empty. `opened` is all; paying is the interior's.
+func set_opened(value := true) -> void:
+	opened = value
+	_redraw_contents()
+
+func _redraw_contents() -> void:
+	if _tag:
+		_tag.queue_redraw()
+	for child in _visual.get_children() if _visual else []:
+		(child as CanvasItem).queue_redraw()
+
+const _TAG_FONT := preload("res://assets/fonts/kongtext.ttf")
+
+## Over the lamp, at full strength: a pinged credit crate's worth, or OPEN once it's paid.
+func _draw_tag() -> void:
+	if not (revealed or opened):
+		return
+	var words := "OPEN" if opened else "%d CR" % CREDIT_VALUE
+	var colour := Colors.HULL_LIGHT if opened else Colors.MUSTARD
+	var font_size := 8
+	var width := _TAG_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var at := Vector2(-width * 0.5, -size.y * 0.5 - 5.0)
+	if not opened:
+		_tag.draw_rect(Rect2(at + Vector2(-3, -9), Vector2(width + 6, 12)), Color(Colors.SPACE, 0.7))
+	_tag.draw_string(_TAG_FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
+	if revealed and not opened:
+		# The stencil glows through the dark
+		_tag.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Color(Colors.MUSTARD, 0.55), false, 1.5)
 
 ## Aboard, the magnet draws the ship onto the Lug: the container holds still.
 func draws_ship_in() -> bool:
@@ -172,7 +245,11 @@ func _details() -> Array[Node2D]:
 		for k in range(1, n):
 			var x := -h.x + size.x * k / n
 			ribs.draw_line(Vector2(x, inset.position.y), Vector2(x, inset.end.y), Colors.HULL_DARK, 1.0)
-		if kind == Kind.CREDIT:
+		if kind == Kind.CREDIT and opened:
+			# Lid off: the dark inside, the lid leant on its edge
+			ribs.draw_rect(Rect2(-h + Vector2(6, 6), size - Vector2(12, 12)), Colors.SPACE)
+			ribs.draw_line(Vector2(-h.x + 3, h.y - 3), Vector2(h.x - 8, -h.y + 3), Colors.HULL_LIGHT, 1.5)
+		elif kind == Kind.CREDIT:
 			ribs.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Colors.MUSTARD_DARK)
 			ribs.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Colors.MUSTARD, false, 1.0)
 		elif kind == Kind.ARTIFACT:

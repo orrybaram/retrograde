@@ -1282,6 +1282,9 @@ func reset_derelict() -> void:
 		for key in gs.progress.list(Progress.OPENED_DOORS):
 			if key.begins_with(d.key + "/"):
 				gs.progress.unmark(Progress.OPENED_DOORS, key)
+		for key in gs.progress.list(Progress.OPENED_CRATES):
+			if key.begins_with(d.key + "/"):
+				gs.progress.unmark(Progress.OPENED_CRATES, key)
 		gs.progress.unmark(Progress.BOARDED_DERELICTS, d.key)
 		gs.progress.unmark(Progress.SEEN_DERELICTS, d.key)
 		gs.progress.unmark(Progress.READ_COMPUTERS, d.computer_key())
@@ -1360,6 +1363,28 @@ func ship_to(cell: Vector2i, turn_deg := 0.0) -> void:
 	if inside == null or ship == null:
 		return
 	BoardedState.place_ship(ship, inside.global_transform * Transform2D(deg_to_rad(turn_deg), inside.cell_center(cell)))
+
+## The container of the interior the ship is in that was placed with its top-left on `cell`,
+## or null.
+func hold_crate(cell: Vector2i) -> HoldCrate:
+	var inside := interior()
+	if inside == null:
+		return null
+	for c in inside.containers():
+		if c.home_cell == cell:
+			return c
+	return null
+
+## How many credit crates in the interior the ship is in are pinged (`revealed`) or
+## `opened`, as {revealed, opened}.
+func credit_crates() -> Dictionary:
+	var out := {"revealed": 0, "opened": 0}
+	var inside := interior()
+	for c in inside.containers() if inside else ([] as Array[HoldCrate]):
+		if c.kind == HoldCrate.Kind.CREDIT:
+			out["revealed"] += 1 if c.revealed else 0
+			out["opened"] += 1 if c.opened else 0
+	return out
 
 ## Whether door `n` of the interior the ship is in is open (slid up and passable).
 func door_open(n: int) -> bool:

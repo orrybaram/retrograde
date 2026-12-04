@@ -464,6 +464,10 @@ var _latched := false
 ## with the same clunk as any clamp and is held there, rigid, until it lets go.
 const COUPLE_GAIN := 9.0
 
+## The `action` key held now is not for the magnet (or a release) until it comes up.
+func disarm_action() -> void:
+	_action_armed = false
+
 func _update_magnet() -> void:
 	var holding := _action_armed and Input.is_action_pressed("action") and not EventBus.is_harvest_available() \
 		and ControlLock.allows(ControlLock.CLAMP)

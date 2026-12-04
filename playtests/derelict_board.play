@@ -52,12 +52,12 @@ wait 0.5
 screenshot derelict_1_inside
 
 # --- The ship flies and pings ----------------------------------------------------------
-eval pt.ship_to(Vector2i(7, 8), 0.0)
+eval pt.ship_to(Vector2i(8, 4), 0.0)
 eval pt.remember("ship_start", pt.interior_position())
 down thrust
 wait_until pt.interior_position().x > pt.recall("ship_start").x + 140.0 6
 up thrust
-assert pt.interior_position().x > pt.recall("ship_start").x + 40.0 "thrust flies the ship along the corridor"
+assert pt.interior_position().x > pt.recall("ship_start").x + 40.0 "thrust flies the ship along the hold"
 assert pt.interior().is_exit_armed() "far enough from the start for the breach to let it out"
 hold reverse_thrust 1.5
 wait 0.5
@@ -72,10 +72,10 @@ screenshot derelict_3_ring_walls
 wait 0.3
 assert ship.sonar.ring_count() == 0 "the ring dies out"
 # Gently up into the corridor's ceiling: it stops there, and a nudge costs nothing
-eval pt.ship_to(Vector2i(8, 6), -90.0)
+eval pt.ship_to(Vector2i(2, 3), -90.0)
 hold thrust 0.25
 wait 1.0
-assert pt.interior_position().y > 4.0 * 40.0 "the wall stops the ship"
+assert pt.interior_position().y > 1.0 * 45.0 "the wall stops the ship"
 assert pt.in_interior() "and it is still inside"
 
 # Still frozen outside after all that
@@ -84,7 +84,7 @@ assert pt.planet("Rook").global_position == pt.recall("rook") "Rook hasn't moved
 assert gs.cell.left >= pt.recall("cell") - 1.0 "the cell hasn't drained (the ping's own cost aside)"
 
 # --- Out the breach ---------------------------------------------------------------------
-eval pt.ship_to(Vector2i(5, 11), 90.0)
+eval pt.ship_to(Vector2i(10, 7), 90.0)
 hold thrust 0.8
 wait_until not pt.in_interior() 4
 assert not pt.in_interior() "flying back into the breach leaves"

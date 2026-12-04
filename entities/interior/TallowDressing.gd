@@ -1,87 +1,74 @@
 extends InteriorDressing
 class_name TallowDressing
 
-## MV TALLOW's rooms (Derelict01), put to bed by a crew that had time: the hold's rack empty
-## with its straps coiled, bunks stripped, lockers shut, the bridge's chairs under covers.
+## MV TALLOW's three cargo holds (Derelict01, 45 px cells), put to bed by a crew that had
+## time: each hold's number stencilled on its ship-only floor, hazard sills across the
+## doorways and the cargo doors, tie-down rails on the bulkheads, and under the bow-side hold
+## the crew cabin no one can get into, its bunks stripped, seen only through the floor grate.
 
 const FONT := preload("res://assets/fonts/kongtext.ttf")
+const T := 45.0
 const DARK := Colors.HULL_DARK
 const MID := Colors.HULL_MID
 const LIGHT := Colors.HULL_LIGHT
 const STRAP := Colors.MUSTARD_DARK
+## Each hold's top-left cell, left to right (as the scene's HoldLayouts).
+const HOLDS: Array[Vector2i] = [Vector2i(1, 1), Vector2i(8, 1), Vector2i(15, 1)]
 
 func _draw() -> void:
-	_hold()
-	_crew_rooms()
-	_shaft()
-	_bridge()
+	_stencil("1", HOLDS[0] + Vector2i(0, 0), Vector2(0.5, 1.4))
+	_stencil("2", HOLDS[1] + Vector2i(1, 2), Vector2(0.4, 0.8))
+	_stencil("3", HOLDS[2] + Vector2i(0, 2), Vector2(0.3, 0.8))
+	for h in HOLDS:
+		_rails(h)
+	# Sills: the left door, the open doorway on the right, the cargo doors underneath
+	_sill(Rect2(Vector2(7, 4) * T, Vector2(T, 2 * T)), true)
+	_sill(Rect2(Vector2(14, 4) * T, Vector2(T, 2 * T)), true)
+	_sill(Rect2(Vector2(10, 8) * T + Vector2(0, T - 8), Vector2(2 * T, 8)), false)
+	_cabin()
 
-func _hold() -> void:
-	_floor(120, 160, 520)
-	_floor(280, 640, 520)
-	_pipe(120, 560, 170)
-	for i in 3:
-		var x := 304.0 + i * 104.0
-		_line(x, 212, x, 512, LIGHT, 4.0)
-		_line(x, 212, x, 512, DARK, 1.5)
-		if i == 2:
-			continue
-		_line(x, 390, x + 104, 390, MID, 3.0)
-		_line(x, 505, x + 104, 505, LIGHT, 4.0)
-		_box(Rect2(x + 12, 494, 14, 10), MID, 1.0)
-		_box(Rect2(x + 78, 494, 14, 10), MID, 1.0)
-		draw_arc(Vector2(x + 52, 222), 9.0, 0, TAU, 16, STRAP, 2.0)
-		draw_arc(Vector2(x + 52, 222), 5.0, 0, TAU, 12, STRAP, 2.0)
-	# The one container left behind
-	_box(Rect2(418, 404, 84, 100), DARK.lerp(MID, 0.4))
-	for i in 6:
-		_line(428 + i * 12, 408, 428 + i * 12, 500)
-	draw_rect(Rect2(468, 416, 24, 12), Colors.ORANGE)
-	_sign("HOLD 1", Vector2(526, 420))
+## A hold's number painted big on its floor, with HOLD over it, at `cell` + `offset` cells.
+func _stencil(n: String, cell: Vector2i, offset: Vector2) -> void:
+	var at := (Vector2(cell) + offset) * T
+	draw_string(FONT, at + Vector2(0, -26), "HOLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Colors.MUSTARD_PALE, 0.7))
+	draw_string(FONT, at, n, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(Colors.MUSTARD_PALE, 0.55))
 
-func _crew_rooms() -> void:
-	_floor(760, 1240, 480)
-	_pipe(1120, 1240, 212)
-	_sign("CREW", Vector2(776, 252))
-	# The lookout
-	_box(Rect2(808, 128, 104, 40), Colors.SPACE, 2.0)
-	for p: Vector2 in [Vector2(820, 146), Vector2(850, 152), Vector2(884, 140)]:
-		draw_circle(p, 1.0, Colors.CREAM)
+## Tie-down rails along the hold's top bulkhead, a strap ring every other cell.
+func _rails(origin: Vector2i) -> void:
+	var top := Vector2(origin) * T
+	_line(top.x + 4, top.y + 4, top.x + 6 * T - 4, top.y + 4, LIGHT, 2.0)
 	for k in 3:
-		_box(Rect2(768, 292 + k * 56, 96, 26), DARK)
-		draw_rect(Rect2(772, 304 + k * 56, 88, 10), MID)
-	for k in 4:
-		_box(Rect2(890 + k * 34, 360, 30, 112), MID)
-		_line(914 + k * 34, 410, 914 + k * 34, 422, LIGHT, 2.0)
-	# The table, its stools, and the galley wall
-	draw_rect(Rect2(1060, 420, 110, 8), LIGHT)
-	_box(Rect2(1110, 428, 10, 44), MID, 1.0)
-	_box(Rect2(1040, 444, 16, 28), MID)
-	_box(Rect2(1176, 444, 16, 28), MID)
-	_box(Rect2(1176, 300, 36, 90), MID)
-	_box(Rect2(1182, 308, 24, 24), Colors.SPACE)
-	_box(Rect2(1182, 340, 24, 40), DARK)
+		var c := Vector2(top.x + (k * 2 + 1) * T, top.y + 9)
+		draw_arc(c, 4.0, 0, TAU, 10, STRAP, 1.5)
 
-func _shaft() -> void:
-	_line(1372, 290, 1372, 500, LIGHT, 2.0)
-	_line(1396, 290, 1396, 500, LIGHT, 2.0)
-	for k in 6:
-		_line(1372, 300 + k * 36, 1396, 300 + k * 36, LIGHT, 3.0)
+## Hazard chevrons across a sill (`across` true: a doorway in a side bulkhead).
+func _sill(r: Rect2, across: bool) -> void:
+	var w := 8.0
+	var band := Rect2(r.get_center().x - w * 0.5, r.position.y, w, r.size.y) if across else r
+	draw_rect(band, DARK)
+	var step := 10.0
+	var length := band.size.y if across else band.size.x
+	var k := 0.0
+	while k < length:
+		var a := band.position + (Vector2(0, k) if across else Vector2(k, 0))
+		var b := a + (Vector2(w, 5) if across else Vector2(5, w))
+		draw_line(a, b, Colors.MUSTARD_DARK, 2.0)
+		k += step
 
-func _bridge() -> void:
-	_floor(1360, 1760, 720)
-	_pipe(1480, 1720, 526)
-	_sign("BRIDGE", Vector2(1372, 560))
-	_box(Rect2(1490, 552, 230, 44), Colors.SPACE, 2.0)
-	for i in range(1, 4):
-		_line(1490 + i * 57, 552, 1490 + i * 57, 596, LIGHT, 2.0)
-	for x: float in [1440.0, 1570.0]:
-		draw_rect(Rect2(x, 648, 64, 10), LIGHT)
-		_box(Rect2(x + 6, 658, 52, 52), MID)
-		_box(Rect2(x + 10, 626, 44, 22), Colors.SPACE)
-		# Its chair, under a cover
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 46, 710), Vector2(x - 41, 654), Vector2(x - 20, 654), Vector2(x - 4, 710)]), Color(Colors.MUSTARD_PALE, 0.6))
-		_line(x - 32, 660, x - 36, 708, MID, 1.5)
+## The crew cabin under hold 3 (cells 16-19, rows 10-11): two stripped bunks, a locker, a
+## stool, and the cable to the switch (the switch itself is the GrateLock).
+func _cabin() -> void:
+	var o := Vector2(16, 10) * T
+	_box(Rect2(o + Vector2(4, 4), Vector2(78, 14)), MID)
+	_box(Rect2(o + Vector2(4, 22), Vector2(78, 14)), MID)
+	draw_rect(Rect2(o + Vector2(8, 7), Vector2(18, 8)), Color(Colors.MUSTARD_PALE, 0.5))
+	_box(Rect2(o + Vector2(146, 4), Vector2(30, 40)), DARK)
+	_line(o.x + 168, o.y + 20, o.x + 168, o.y + 30, LIGHT, 2.0)
+	_box(Rect2(o + Vector2(12, 60), Vector2(16, 16)), MID, 1.0)
+	draw_string(FONT, o + Vector2(96, 16), "CREW", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Colors.MUSTARD_PALE, 0.6))
+	# Cable from the bunks' panel to the switch
+	_line(o.x + 82, o.y + 30, o.x + 112, o.y + 30, STRAP, 1.5)
+	_line(o.x + 112, o.y + 30, o.x + 112, o.y + 52, STRAP, 1.5)
 
 # --- Pieces ---------------------------------------------------------------------
 
@@ -91,20 +78,3 @@ func _line(x0: float, y0: float, x1: float, y1: float, color := DARK, width := 1
 func _box(r: Rect2, fill: Color, width := 1.5) -> void:
 	draw_rect(r, fill)
 	draw_rect(r, LIGHT, false, width)
-
-func _floor(x0: float, x1: float, y: float) -> void:
-	var x := x0
-	while x < x1:
-		draw_rect(Rect2(x, y - 8, 18, 6), DARK)
-		draw_rect(Rect2(x, y - 8, 18, 6), MID, false, 1.0)
-		x += 20.0
-
-func _pipe(x0: float, x1: float, y: float) -> void:
-	_box(Rect2(x0, y, x1 - x0, 7), MID, 1.0)
-	var x := x0 + 30.0
-	while x < x1 - 10.0:
-		_box(Rect2(x, y - 3, 8, 13), DARK, 1.0)
-		x += 90.0
-
-func _sign(words: String, at: Vector2) -> void:
-	draw_string(FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Colors.MUSTARD_PALE)

@@ -53,6 +53,9 @@ const SEEN_DERELICTS := "seen_derelicts"
 ## Doors inside a derelict that have been opened, keyed by the door's id. An open door
 ## stays open.
 const OPENED_DOORS := "opened_doors"
+## Credit crates in a derelict's hold that have been opened and paid out, keyed
+## `<derelict key>/crate_<x>_<y>` (Interior.crate_key). Each pays once.
+const OPENED_CRATES := "opened_crates"
 ## Derelict computers whose logs have been read, keyed by BigDerelict.computer_key(). The
 ## first one's NAV LOG names the hauler down on Veld (HaulerWreck.heard).
 const READ_COMPUTERS := "read_computers"
@@ -118,7 +121,7 @@ const KINDS: Array[String] = [
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
 	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND, MET_CREW,
-	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED,
+	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a
