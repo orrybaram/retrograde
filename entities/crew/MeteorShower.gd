@@ -42,6 +42,8 @@ const ROCK_SIZE_MAX := 6.0
 ## Far-off flashes: how many a second at the start (thinning as the meteors do), how long
 ## each lasts (s) and how big it grows (px).
 const FLASH_RATE := 0.35
+## At most one streak sound (meteor) in this many seconds.
+const STREAK_SOUND_GAP := 0.3
 const FLASH_TIME := 0.5
 const FLASH_RADIUS := 26.0
 ## Trail segments drawn per meteor, fading toward the tail.
@@ -65,6 +67,8 @@ var spawned := 0
 var _rng := RandomNumberGenerator.new()
 var _owed := 0.0
 var _flash_owed := 0.0
+## Seconds until a streak may sound again: at the peak they come faster than they can be heard.
+var _streak_sound_in := 0.0
 ## Where the shower centres when there is no ship (tests).
 var _centre := Vector2.ZERO
 ## A building shower (start_building): its rate is `level` of BUILD_RATE, set by whoever
@@ -133,6 +137,7 @@ func _process(delta: float) -> void:
 ## One step of `delta` seconds: new meteors and flashes as the rate says, the rest moved on.
 func step(delta: float) -> void:
 	age += delta
+	_streak_sound_in -= delta
 	var centre := _ship_position()
 	var rate := BUILD_RATE * clampf(level, 0.0, 1.0) if building else rate_at(age)
 	_owed += rate * delta
@@ -162,6 +167,9 @@ func _spawn_meteor(centre: Vector2) -> void:
 	var rock := spawned % ROCK_EVERY == ROCK_EVERY - 1
 	var pick := _rng.randi() % HEADS.size()
 	spawned += 1
+	if _streak_sound_in <= 0.0:
+		_streak_sound_in = STREAK_SOUND_GAP
+		Sfx.play_at(&"meteor", to_global(through))
 	meteors.append({
 		"pos": through - heading * travel * 0.5,
 		"vel": heading * speed * (0.6 if rock else 1.0),
@@ -180,6 +188,7 @@ func _spawn_meteor(centre: Vector2) -> void:
 func _spawn_flash(centre: Vector2) -> void:
 	var at := centre + Vector2(_rng.randf_range(-0.5, 0.5) * FIELD.x, _rng.randf_range(-0.5, 0.5) * FIELD.y)
 	flashes.append({"pos": at, "left": FLASH_TIME, "color": HEADS[_rng.randi() % HEADS.size()]})
+	Sfx.play_at(&"far_flash", to_global(at))
 
 
 func _ship_position() -> Vector2:

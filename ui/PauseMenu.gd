@@ -67,9 +67,11 @@ func _input(event: InputEvent) -> void:
 	match Controls.menu_action(event):
 		&"menu_up":
 			_move_selection(-1)
+			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_down":
 			_move_selection(1)
+			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_accept":
 			_activate_selection()
@@ -121,6 +123,7 @@ func _show_pause_menu() -> void:
 	get_tree().paused = true
 	_selected_index = 0
 	_update_menu_display()
+	Sfx.play("pause")
 
 func _move_selection(direction: int) -> void:
 	if _menu_items.is_empty():
@@ -143,6 +146,9 @@ func _activate_selection() -> void:
 	if _selected_index >= 0 and _selected_index < _menu_items.size():
 		var item = _menu_items[_selected_index]
 		if item["enabled"] and item["action"]:
+			# RESUME sounds its own close, SOUND its new level
+			if item["action"] != _on_resume_pressed and not item.get("adjust"):
+				Sfx.play("ui_select")
 			item["action"].call()
 
 func _on_item_gui_input(event: InputEvent, index: int) -> void:
@@ -187,13 +193,16 @@ static func volume_label() -> String:
 func _adjust_volume(dir: int) -> void:
 	Sfx.step_volume(dir)
 	_update_menu_display()
+	Sfx.play("ui_move")  # heard at the new level
 
 func _cycle_volume() -> void:
 	Sfx.set_volume(0.0 if Sfx.volume >= 1.0 else Sfx.volume + Sfx.VOLUME_STEP)
 	_update_menu_display()
+	Sfx.play("ui_move")  # heard at the new level
 
 func _on_resume_pressed() -> void:
 	visible = false
+	Sfx.play("ui_back")
 	# A pausing radio transmission keeps the game held until it's done.
 	if not RobotRadio.is_pausing():
 		get_tree().paused = false

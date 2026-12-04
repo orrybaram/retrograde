@@ -144,6 +144,7 @@ func cold_start() -> void:
 	await get_tree().create_timer(SEAT_TIME, false).timeout
 	Mount.clunk(self)
 	await get_tree().create_timer(CYCLE_DELAY, false).timeout
+	Sfx.play(&"core_start")
 	var catch := create_tween()
 	catch.tween_property(self, "_lit", 1.0, CATCH_TIME)
 	await catch.finished

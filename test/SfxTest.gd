@@ -2,13 +2,58 @@ extends GdUnitTestSuite
 
 ## Sfx (scripts/Sfx.gd): recipes from the Sound Bench bake into the streams the game plays.
 
-## Every id the game calls; each needs a recipe in assets/sfx/recipes.json.
-const WIRED := [&"ping_charge", &"ping", &"ping_cancel", &"scrap_reveal", &"beam", &"claw_servo"]
+## A sound id written as a string on a line that calls Sfx (`&"explode" if .. else &"cookoff"` too).
+const ID := "&?\"([a-z_]+)\""
 
 
-func test_every_wired_sound_has_a_recipe() -> void:
-	for id in WIRED:
-		assert_bool(Sfx.has(id)).override_failure_message("no recipe for %s" % id).is_true()
+## Every id the game's scripts hand to Sfx, as {id: "res://path"}.
+func _called_ids() -> Dictionary:
+	var re := RegEx.create_from_string(ID)
+	var ids := {}
+	var dirs := ["res://entities", "res://scripts", "res://ui"]
+	while not dirs.is_empty():
+		var dir: String = dirs.pop_back()
+		for sub in DirAccess.get_directories_at(dir):
+			dirs.append(dir.path_join(sub))
+		for file in DirAccess.get_files_at(dir):
+			if file.ends_with(".gd"):
+				var path := dir.path_join(file)
+				for line in FileAccess.get_file_as_string(path).split("\n"):
+					var at := maxi(line.find("Sfx.play"), maxi(line.find("Sfx.hold"), line.find("tick_sound")))
+					if at != -1:
+						var found := re.search_all(line.substr(at))
+						for i in found.size():
+							# The first is the id; later ones may be a condition's input action
+							# (`Sfx.play("ui_select" if action == &"menu_accept" else "ui_back")`).
+							var id := found[i].get_string(1)
+							if i == 0 or not InputMap.has_action(id):
+								ids[id] = path
+	return ids
+
+
+func test_every_sound_the_game_plays_has_a_recipe() -> void:
+	var ids := _called_ids()
+	assert_int(ids.size()).is_greater(50)
+	for id in ids:
+		assert_bool(Sfx.has(StringName(id))).override_failure_message("%s plays %s, which has no recipe" % [ids[id], id]).is_true()
+
+
+func test_every_recipe_is_played_somewhere() -> void:
+	var ids := _called_ids()
+	var recipes: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data
+	for id in recipes:
+		assert_bool(ids.has(id)).override_failure_message("recipe %s is never played" % id).is_true()
+
+
+func test_a_len_mod_stretches_the_note() -> void:
+	var r := {w = "sq", f = [440], d = 0.2}
+	var mod := {len = 1.0, pitch = 12}
+	var short := Sfx.modulate(r, mod, 0.0)
+	var long := Sfx.modulate(r, mod, 1.0)
+	assert_float(short.d).is_equal_approx(0.1, 0.0001)
+	assert_float(long.d).is_equal_approx(0.3, 0.0001)
+	assert_float(float(long.f[0])).is_equal_approx(440.0 * sqrt(2.0), 0.01)
+	assert_float(float(r.d)).is_equal(0.2)
 
 
 func test_one_note_lasts_its_length() -> void:

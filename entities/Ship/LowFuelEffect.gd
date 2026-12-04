@@ -53,6 +53,7 @@ func _emit_vapor(delta: float) -> void:
 		})
 
 func _backfire() -> void:
+	Sfx.play(&"cough")
 	_jolt = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)).normalized() * JOLT
 	if _ship.damage_shake_time <= 0.0:
 		_ship.damage_shake_time = 0.18

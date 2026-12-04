@@ -320,11 +320,39 @@ func _ground_contact(state: PhysicsDirectBodyState2D, planet: Planet, contact_ve
 		Touchdown.Result.HARD:
 			ship.take_damage(Touchdown.hard_damage(rel.length(), ship.crash_damage_multiplier))
 			state.linear_velocity = Touchdown.bounce_velocity(rel, up, planet.linear_velocity)
+			Sfx.play(&"hard_land")
 			EventBus.action_message_changed.emit("TOO FAST TO LAND")
 	return true
 
+## Last step's Burn, lit or tried dry, so its ignite and its dry click sound once per try.
+var _burn_was_lit := false
+var _burn_was_dry := false
+
+## The engines heard, from the same wants the plumes show: thrust (pitched by the Aux
+## ceiling), the Burn layered on it (by fuel left), and the side jets.
+func _sound_engines() -> void:
+	var thrusting := ship.want_thrust or ship.want_reverse_thrust
+	var lit := thrusting and _boosting()
+	var dry := thrusting and ship.want_boost and ship.drive.fuel <= 0.0
+	if thrusting:
+		var ceiling := ship.effective_thrust() / ship.thrust_power if ship.thrust_power > 0.0 else 1.0
+		Sfx.hold(&"thrust", clampf(inverse_lerp(Cell.FLOOR, 1.0, ceiling), 0.0, 1.0))
+	if lit:
+		Sfx.hold(&"boost", ship.drive.fuel / ship.drive.max_fuel if ship.drive.max_fuel > 0.0 else 0.0)
+		if not _burn_was_lit:
+			Sfx.play(&"burn_ignite")
+	if dry and not _burn_was_dry:
+		Sfx.play(&"burn_dry")
+	_burn_was_lit = lit
+	_burn_was_dry = dry
+	if ship.want_turn_left or ship.want_turn_right or strafe_axis(ship) != 0.0:
+		Sfx.hold(&"jets")
+
 func _update_particles() -> void:
-	if not is_ship_valid() or not ship.thruster_particles or not ship.boost_particles:
+	if not is_ship_valid():
+		return
+	_sound_engines()
+	if not ship.thruster_particles or not ship.boost_particles:
 		return
 	
 	# Determine if we're thrusting (forward or reverse)
@@ -502,6 +530,7 @@ func _update_magnet() -> void:
 			return
 		_magnet_target = near
 		near.add_collision_exception_with(ship)
+	Sfx.hold(&"magnet", 1.0 - clampf(nose.distance_to(_magnet_target.lug_global()) / Freight.MAGNET_RANGE, 0.0, 1.0))
 	if _magnet_target.draws_ship_in():
 		return  # integrate_forces draws the ship onto the Lug (_draw_onto_lug)
 	var pose := ship.global_transform * Freight.clamped_pose(_magnet_target.lug_position, _magnet_target.lug_facing, Ship.NOSE)

@@ -255,6 +255,7 @@ func _section_answers(f: Freight) -> void:
 	f.flash_released()  # the Lug glints as it answers
 	get_tree().create_timer(gap / CALL_SPEED, false).timeout.connect(func() -> void:
 		_calling = false
+		Sfx.play(&"section_answer")
 		var gs := get_tree().get_first_node_in_group("game_state") as GameState
 		if gs:
 			gs.find_section(section, "LOCATED"))
@@ -344,6 +345,7 @@ func seat(f: Freight) -> void:
 		Mount.clunk(self)
 		f.queue_free()
 		_show_seated(true)
+		Sfx.play(&"section_seat")
 		EventBus.section_seated.emit(section))
 
 func is_seating() -> bool:
@@ -452,6 +454,7 @@ static func clunk(at: Node2D, offset := Vector2.ZERO) -> void:
 	var station := at.get_parent() as RigidBody2D
 	var velocity := station.linear_velocity if station else Vector2.ZERO
 	var point := at.to_global(offset)
+	Sfx.play_at(&"mount_clunk", point)
 	ClampFX.burst(parent, point, velocity, CLUNK_BURST, CLUNK_DENSITY)
 	HarvestJuice.ring(parent, point, Color(Colors.CREAM, Ship.CLAMP_RING_ALPHA), 70.0, velocity)
 	HarvestJuice.ring(parent, point, Color(Colors.PRIMARY, Ship.CLAMP_RING_ALPHA), 120.0, velocity)

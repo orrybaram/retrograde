@@ -90,9 +90,11 @@ func handle_action(action: StringName) -> bool:
 	match action:
 		&"menu_up":
 			_move_cursor(-1)
+			Sfx.play("ui_move")
 			return true
 		&"menu_down":
 			_move_cursor(1)
+			Sfx.play("ui_move")
 			return true
 	return false
 

@@ -18,6 +18,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	Sfx.hold_at(&"emergency_buzz", self)
 	queue_redraw()
 
 ## 0 to 1.
