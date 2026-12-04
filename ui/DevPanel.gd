@@ -787,6 +787,7 @@ func _warp_rows() -> Array[Dictionary]:
 		STORM_WARP[0], STORM_WARP[1],
 		func() -> void: _warp_to_storm()
 	))
+	rows.append(_action_row(STORM_HITS[0], STORM_HITS[1], _storm_hits))
 	if _ship() == null:
 		return rows
 
@@ -851,7 +852,9 @@ const STORY_WARPS := {
 }
 
 ## The storm's warp: day 3 as it was before the storm moved later in the story.
-const STORM_WARP := ["STORY: DAY 3 + STORM", "A new game on day 3 with the storm set to come (Progress.STORM_ARMED): the shower builds on the way out to the derelict, the crew's storm lines play inside, and its console's WAKE UNIT hits the storm. Coming out runs the aftermath. Everything earned is lost."]
+const STORM_WARP := ["STORY: DAY 3 + STORM", "A new game on day 3 with the storm set to come (Progress.STORM_ARMED): the shower builds on the way out to the derelict and the crew's storm lines play inside. The TALLOW has no console now: STORM HITS (below) is the wake. Coming out after it runs the aftermath. Everything earned is lost."]
+## The wake, now the derelict has no console to give WAKE UNIT: the storm hits at once.
+const STORM_HITS := ["STORM HITS", "With the storm set to come (STORY: DAY 3 + STORM), the storm hits now, as WAKE UNIT at the old console did (OddReturn.storm_hits): the robot wakes, the crew channel cuts for good, the crew are gone. Use it aboard the derelict: flying out then runs the aftermath. Does nothing without the storm armed."]
 
 ## A new game at `stage`, through Main (Main.start_game), without the manual diagnostic.
 func _warp_to_stage(stage: Progress.Stage) -> void:
@@ -867,6 +870,13 @@ func _warp_to_storm() -> void:
 	var state := get_tree().get_first_node_in_group("game_state") as GameState
 	if state:
 		state.progress.flag(Progress.STORM_ARMED)
+
+
+## The storm hits now (OddReturn.storm_hits), if it is set to come. Returns whether it hit.
+func _storm_hits() -> bool:
+	close()
+	var odd := OddReturn.find(get_tree())
+	return odd != null and odd.storm_hits()
 
 
 ## Close first: the tree has to be running for the physics server to take the new

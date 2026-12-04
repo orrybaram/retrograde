@@ -239,7 +239,7 @@ func test_sections_are_empty_without_a_ship() -> void:
 	assert_array(_panel._ship_rows()).is_empty()
 	# Only the story warps, which start a new game rather than move the ship
 	assert_array(_panel._warp_rows().map(func(r: Dictionary) -> String: return r["label"])) \
-		.contains_exactly(["STORY: DAY 1", "STORY: DAY 2", "STORY: DAY 3", "STORY: DAY 4", "STORY: POST-STORM", "STORY: DAY 3 + STORM"])
+		.contains_exactly(["STORY: DAY 1", "STORY: DAY 2", "STORY: DAY 3", "STORY: DAY 4", "STORY: POST-STORM", "STORY: DAY 3 + STORM", "STORM HITS"])
 
 
 ## It only opens during play, so it can't pause over the start menu.
@@ -364,3 +364,22 @@ func test_the_storm_warp_starts_day_3_with_the_storm_on() -> void:
 	assert_bool(OddReturn.storm_on(_gs.progress)).is_true()
 	assert_bool(OddReturn.wake_pending(_gs.progress)).is_true()
 	Calendar.restore(Calendar.FIRST_DAY)
+
+
+## The TALLOW has no console now (#294): STORM HITS is the wake, only with the storm armed.
+func test_storm_hits_is_the_wake_with_the_storm_armed() -> void:
+	RobotRadio.reset()
+	var odd := auto_free(OddReturn.new()) as OddReturn
+	odd.set_process(false)
+	add_child(odd)
+	_panel_in_tree()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_run("WARP", "STORM HITS", 0)
+	assert_bool(_gs.progress.flagged(Progress.STORM_HIT)).override_failure_message("plain day 3: no storm").is_false()
+	_gs.progress.flag(Progress.STORM_ARMED)
+	_run("WARP", "STORM HITS", 0)
+	assert_bool(_gs.progress.flagged(Progress.STORM_HIT)).is_true()
+	assert_bool(RobotRadio.crew_off).is_true()
+	assert_bool(StormAftermath.due(_gs.progress)).override_failure_message("flying out runs the aftermath").is_true()
+	RobotRadio.reset()
+	RobotRadio.guide_awake = false
