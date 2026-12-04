@@ -190,6 +190,7 @@ func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 	if not _lug_line:
 		return
 	EventBus.freight_answered.emit()
+	Sfx.play(&"echo", clarity)
 	if section != "":
 		var gs := get_tree().get_first_node_in_group("game_state") as GameState
 		if gs:

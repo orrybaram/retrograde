@@ -79,6 +79,8 @@ var charging := false:
 var _held := 0.0
 ## Seconds of recharge left (0: ready).
 var _recharge := 0.0
+## Sound "ping_ready" as the recharge ends: the player's own Sweep only (Ship turns it on).
+var chimes_ready := false
 ## Live rings (SonarRing: age, lifetime, radius, color, ...).
 var _rings: Array[SonarRing] = []
 ## The realm this pulse rings in when it isn't the one it sits in: the ship's, while it flies
@@ -123,6 +125,8 @@ func _process(delta: float) -> void:
 	if _recharge > 0.0:
 		_recharge = maxf(_recharge - delta, 0.0)
 		queue_redraw()
+		if _recharge <= 0.0 and chimes_ready:
+			Sfx.play(&"ping_ready")
 	if _rings.is_empty():
 		return
 	var surfaces := active_surfaces(get_tree(), realm())

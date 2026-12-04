@@ -164,6 +164,7 @@ func _ready() -> void:
 
 	sonar = SonarPulse.new()
 	sonar.name = "SonarPulse"
+	sonar.chimes_ready = true
 	add_child(sonar)
 	resonance = Resonance.new()
 	resonance.name = "Resonance"

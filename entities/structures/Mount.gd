@@ -255,6 +255,7 @@ func _section_answers(f: Freight) -> void:
 	f.flash_released()  # the Lug glints as it answers
 	get_tree().create_timer(gap / CALL_SPEED, false).timeout.connect(func() -> void:
 		_calling = false
+		Sfx.play(&"section_answer")
 		var gs := get_tree().get_first_node_in_group("game_state") as GameState
 		if gs:
 			gs.find_section(section, "LOCATED"))
