@@ -137,7 +137,9 @@ func _tick_stray(delta: float) -> void:
 	if gs == null or not _crew_talk(gs) or not _pilot_up():
 		return
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
-	if ship:
+	# Aboard a derelict the ship flies the interior's own space: its position says nothing
+	# about how far out it is, and the pilot is where the job is
+	if ship and not (ship.has_method("is_aboard") and ship.call("is_aboard")):
 		stray_tick(distance_out(ship.global_position), delta)
 
 

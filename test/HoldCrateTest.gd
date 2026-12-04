@@ -269,3 +269,16 @@ func test_leaving_with_a_load_on_lets_go_of_it() -> void:
 	_ship.state_machine.change_state("FlyingState")
 	assert_bool(_ship.is_carrying()).is_false()
 	assert_object(crate.get_parent()).is_same(_interior)
+
+
+## With a load on and no turn held, the ship settles square to the hold, so a can that just
+## fits a doorway goes through straight (BoardedState.squared_spin).
+func test_a_laden_ship_settles_square_to_the_hold() -> void:
+	var step := 1.0 / 60.0
+	assert_float(BoardedState.squared_spin(0.0, step)).is_equal(0.0)
+	assert_float(BoardedState.squared_spin(PI / 2.0, step)).is_equal_approx(0.0, 0.001)
+	assert_float(BoardedState.squared_spin(0.1, step)).is_less(0.0)  # tilted on: eases back
+	assert_float(BoardedState.squared_spin(PI / 2.0 - 0.1, step)).is_greater(0.0)
+	assert_float(BoardedState.squared_spin(-PI + 0.05, step)).is_less(0.0)
+	# It never overshoots in one step
+	assert_float(absf(BoardedState.squared_spin(0.2, step) * step)).is_less_equal(0.2)

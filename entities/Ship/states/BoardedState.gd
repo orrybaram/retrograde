@@ -109,10 +109,22 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		return
 	var f := ship.freight
 	var space := state.get_space_state()
+	if not (ship.want_turn_left or ship.want_turn_right):
+		state.angular_velocity = squared_spin(state.transform.get_rotation(), state.step)
 	if state.angular_velocity != 0.0 and turn_blocked(space, f, state.transform, turned(state, state.angular_velocity * state.step)):
 		state.angular_velocity = 0.0
 	state.linear_velocity = kept_off_lip(space, f, state.transform, state.linear_velocity, state.step)
 	state.linear_velocity = state.linear_velocity.limit_length(LADEN_SPEED)
+
+## With a load on and no turn held, the ship settles square to the hold (the nearest quarter
+## turn), so a can that just fits a doorway or a lane goes through straight instead of tilted.
+## The spin that gets it there over a few steps (SQUARE_RATE per second of what's left).
+const SQUARE_RATE := 10.0
+static func squared_spin(rotation: float, step: float) -> float:
+	var off := wrapf(rotation, -PI / 4.0, PI / 4.0)
+	if absf(off) < 0.001:
+		return 0.0
+	return -off * minf(SQUARE_RATE, 0.5 / maxf(step, 0.0001))
 
 ## The body's transform turned by `angle` about its centre of mass, as the step would turn it.
 static func turned(state: PhysicsDirectBodyState2D, angle: float) -> Transform2D:
