@@ -4,7 +4,9 @@ class_name DerelictApproach
 ## The first flight up to a big derelict, watched (issue #281). FlyingState takes the
 ## controls away and limits the ship to speed_limit(), which comes down to DRIFT over a set
 ## distance however fast it came in. Meanwhile the camera creeps back until the whole hull
-## and the ship are in shot, then comes home.
+## and the ship are in shot, and its name decodes across the top of the screen on the
+## discovery reveal's card (RevealCard, TitleDecode): DERELICT, MV TALLOW, > SIGNAL SOURCE.
+## It holds on the shot a while (HOLD_TIME), then the card fades as the camera comes home.
 ##
 ## It starts with the ship closing on a hull between START_GAP and MIN_GAP off it (in_reach):
 ## a ship put down nearer than that (a load, coming back out of the breach) never sets it off.
@@ -23,10 +25,14 @@ const BRAKED_GAP := 350.0
 const BRAKE_TIME_MAX := 3.0
 ## The speed the ship is left with, px/s. A ship already slower keeps its own.
 const DRIFT := 40.0
-## The camera creeps out over OUT_TIME s and home over RETURN_TIME s (SKIP_RETURN_TIME
-## when skipped).
+## Over the hold the drift eases down to this, px/s, so the longer look doesn't carry the
+## ship into the hull.
+const SETTLE := 8.0
+## The camera creeps out over OUT_TIME s, holds the shot HOLD_TIME s, and comes home over
+## RETURN_TIME s (SKIP_RETURN_TIME when skipped).
 const OUT_TIME := 4.2
-const RETURN_TIME := 0.8
+const HOLD_TIME := 2.6
+const RETURN_TIME := 1.1
 const SKIP_RETURN_TIME := 0.4
 ## The shot: the hull and the ship, with this border.
 const FRAME_MARGIN := 1.1
@@ -39,6 +45,10 @@ const LOST_GAP := 1500.0
 const HULL_REACH := 1300.0
 ## A press this soon is a ping the pilot was already tapping, not a skip, s.
 const SKIP_GRACE := 0.4
+## The title card starts this far in, so its name has settled as the camera gets out, s.
+const CARD_START := 2.4
+const CARD_KIND := "DERELICT"
+const CARD_LINE := "> SIGNAL SOURCE"
 
 var skipped := false
 ## Seconds since it began.
@@ -56,6 +66,9 @@ var _weight := 0.0
 var _return_from := 1.0
 var _return_clock := -1.0
 var _done := false
+## The card's own generator for its scramble (never RNG.rng), and its [roll, seed].
+var _rng := RandomNumberGenerator.new()
+var _glyph_state := []
 
 ## The derelict a ship at `at` moving at `velocity` should be shown now, or null.
 static func due(tree: SceneTree, at: Vector2, velocity: Vector2) -> BigDerelict:
@@ -105,6 +118,8 @@ func start(camera: ShipCamera, derelict: BigDerelict, speed: float, home_offset 
 	_derelict = derelict
 	_home_offset = home_offset
 	_from_speed = speed
+	add_to_group("derelict_approach")
+	_rng.randomize()
 	if _camera:
 		# A zoom still easing (just undocked, a harvest just done) has its end as home
 		if _camera.zoom_tween:
@@ -121,11 +136,13 @@ func is_playing() -> bool:
 	return not _done
 
 func is_braking() -> bool:
-	return speed_limit() > DRIFT
+	return _from_speed - _decel * _brake_clock > DRIFT
 
-## The fastest the ship may go now, px/s.
+## The fastest the ship may go now, px/s: braked down to DRIFT, then easing to SETTLE over
+## the hold.
 func speed_limit() -> float:
-	return maxf(DRIFT, _from_speed - _decel * _brake_clock)
+	var settled := clampf((clock - OUT_TIME) / HOLD_TIME, 0.0, 1.0)
+	return maxf(lerpf(DRIFT, SETTLE, settled), _from_speed - _decel * _brake_clock)
 
 ## One physics step of braking.
 func brake(dt: float) -> void:
@@ -151,6 +168,7 @@ func stop() -> void:
 		EventBus.action_message_changed.emit("")
 	_weight = 0.0
 	_apply()
+	_hide_card()
 	_done = true
 	finished.emit()
 
@@ -173,15 +191,73 @@ func _process(delta: float) -> void:
 	clock += delta
 	if _return_clock < 0.0:
 		_weight = smoothstep(0.0, 1.0, minf(1.0, clock / OUT_TIME))
-		if clock >= OUT_TIME:
+		if clock >= OUT_TIME + HOLD_TIME:
 			_begin_return()
 	else:
 		_return_clock += delta
 		var time := SKIP_RETURN_TIME if skipped else RETURN_TIME
 		_weight = _return_from * (1.0 - smoothstep(0.0, 1.0, minf(1.0, _return_clock / time)))
 	_apply()
+	_draw_card()
 	if _return_clock >= 0.0 and _weight <= 0.0 and not is_braking():
 		stop()
+
+## How opaque the card is now: up from CARD_START, fading out as the camera turns for home
+## (faster on a skip).
+func card_alpha() -> float:
+	if clock < CARD_START:
+		return 0.0
+	if _return_clock < 0.0:
+		return 1.0
+	var fade := SKIP_RETURN_TIME if skipped else TitleDecode.FADE_TIME
+	return clampf(1.0 - _return_clock / fade, 0.0, 1.0)
+
+## The card's lines as they read now: [kind, name, line under it].
+func card_lines() -> Array:
+	var t := clock - CARD_START
+	var title := TerminalWindow.spaced("MV " + Names.DERELICT)
+	return [
+		CARD_KIND if t >= TitleDecode.KIND_DELAY else "",
+		TitleDecode.name_at(title, t, TitleDecode.glyphs(t, _rng, _glyph_state)),
+		CARD_LINE.left(TitleDecode.chart_typed(t, CARD_LINE.length())),
+	]
+
+func _draw_card() -> void:
+	var card := _card()
+	if card == null:
+		return
+	var alpha := card_alpha()
+	if alpha <= 0.0:
+		card.hide_card()
+		return
+	var lines := card_lines()
+	card.show_card(lines[0], lines[1], lines[2], CARD_LINE.length(), alpha)
+
+func _hide_card() -> void:
+	var card := _card()
+	if card:
+		card.hide_card()
+
+func _card() -> RevealCard:
+	if not is_inside_tree():
+		return null
+	return get_tree().get_first_node_in_group("reveal_card") as RevealCard
+
+## Whether a tracker on `target` was after derelict `d` (it, a `???` on it, a waypoint at it)
+## and a ship at `at` has got there: within START_GAP of its hull. The waypoint is done
+## with then (NavSystem); a point on the hull would never be reached by the ship itself.
+static func reached(d: BigDerelict, target: TrackingTarget, at: Vector2) -> bool:
+	if d == null or target == null or not is_instance_valid(d):
+		return false
+	if target is NodeTrackingTarget:
+		if (target as NodeTrackingTarget).node != d:
+			return false
+	elif target is SearchAreaTrackingTarget and (target as SearchAreaTrackingTarget).node == d:
+		pass
+	elif target.get_position().distance_to(nearest_on_hull(d, target.get_position())) > START_GAP:
+		return false
+	return at.distance_to(d.global_position) <= START_GAP + HULL_REACH \
+		and at.distance_to(nearest_on_hull(d, at)) <= START_GAP
 
 ## Put the camera where `_weight` says, between the ship and the whole shot.
 func _apply() -> void:
