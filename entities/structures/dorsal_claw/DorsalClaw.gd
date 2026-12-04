@@ -232,6 +232,7 @@ func take_scrap(f: Freight, done: Callable) -> void:
 
 func _grab(f: Freight) -> void:
 	piece = f
+	Sfx.play_at(&"claw_grip", f.global_position)
 	_aim(f)
 	f.reparent(_well, true)
 	# Freight draws a layer up (Freight._ready), which would lift it out of the well's clip

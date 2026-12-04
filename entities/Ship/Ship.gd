@@ -714,6 +714,7 @@ func release_fx(f: Freight) -> void:
 	HarvestJuice.ring(get_parent(), nose, Color(Colors.CREAM, CLAMP_RING_ALPHA), 50.0, linear_velocity)
 	f.punch(0.1)
 	f.flash_released()
+	Sfx.play(&"release")
 	damage_shake_time = RELEASE_SHAKE_DURATION
 	damage_shake_current_intensity = RELEASE_SHAKE_INTENSITY
 
@@ -732,6 +733,7 @@ func clamp_fx(f: Freight, hitstop := true) -> void:
 		HarvestJuice.hitstop(get_tree(), CLAMP_HITSTOP)
 	f.punch(0.14)
 	f.flash_clamped()
+	Sfx.play(&"clamp", clampf((f.mass - 1.0) / 2.0, 0.0, 1.0))  # mass 1 (a block) to 3 (the heaviest)
 	damage_shake_time = CLAMP_SHAKE_DURATION
 	damage_shake_current_intensity = CLAMP_SHAKE_INTENSITY
 

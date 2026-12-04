@@ -502,6 +502,7 @@ func _update_magnet() -> void:
 			return
 		_magnet_target = near
 		near.add_collision_exception_with(ship)
+	Sfx.hold(&"magnet", 1.0 - clampf(nose.distance_to(_magnet_target.lug_global()) / Freight.MAGNET_RANGE, 0.0, 1.0))
 	if _magnet_target.draws_ship_in():
 		return  # integrate_forces draws the ship onto the Lug (_draw_onto_lug)
 	var pose := ship.global_transform * Freight.clamped_pose(_magnet_target.lug_position, _magnet_target.lug_facing, Ship.NOSE)

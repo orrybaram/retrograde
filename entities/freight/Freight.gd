@@ -355,6 +355,8 @@ func strain_of(force: float) -> float:
 func strain(amount: float, dt := 0.0, ship: Ship = null) -> void:
 	if not _visual:
 		return
+	if amount > 0.05:
+		Sfx.hold(&"strain", amount)
 	var k := amount * amount * 1.8
 	var t := Time.get_ticks_msec() / 1000.0
 	_visual.position = Vector2(sin(t * 91.0), cos(t * 77.0)) * k if amount > 0.05 else Vector2.ZERO
@@ -376,6 +378,7 @@ func break_free(ship: Ship) -> void:
 		return
 	buried = false
 	pull_progress = 0.0
+	Sfx.play(&"tear_free")
 	if _visual:
 		_visual.position = Vector2.ZERO
 	var planet := lodged_in
