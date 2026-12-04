@@ -538,6 +538,10 @@ var _seating: Freight = null
 func _seat_on(f: Freight) -> void:
 	_seating = null
 	if is_ship_valid() and is_instance_valid(f) and f.is_loose():
+		# The ship left the hold this same frame (fly_out, leave): a hold's container
+		# (draws_ship_in) is clamped only aboard, and nothing else is
+		if ship.is_aboard() != f.draws_ship_in():
+			return
 		ship.carry(f)
 		_action_armed = false  # the hold that clamped is not the start of a release
 
