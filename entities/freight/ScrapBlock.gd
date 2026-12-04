@@ -10,6 +10,13 @@ class_name ScrapBlock
 ## Saved like any Freight; its row carries `scrap_value`, `scrap_trophy` and `scrap_shape`
 ## (Freight.from_row turns such a row back into a block), and `scrap_cuts`.
 ## Drawn by ScrapArt: the bale shows how clean its cuts were, and they glow while fresh.
+##
+## The TALLOW's artifact can (`tallow`, make_tallow_can) is one too, once it is towed out
+## through the derelict's breach (InteriorHost.leave): an artifact (`artifact`: no pay, the
+## arm puts it in the artifact's own container, ScrapIntake), drawn as the hold's container
+## it was (ScrapArt.draw_can), a Lug on each side as it had aboard, and in the artifact group
+## (TALLOW_GROUP) as it was aboard, which is what Dalla's lines key off (ArtifactJam). Its row
+## carries `scrap_tallow`.
 
 const LABEL := "SCRAP BLOCK"
 const TROPHY_LABEL := "TROPHY BLOCK"
@@ -40,13 +47,22 @@ const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vect
 ## A load at least this long (px) is big: SRV-7's arm takes it, not the beam (ScrapIntake).
 const BIG_LENGTH := 80.0
 const ARTIFACT_LABEL := "ARTIFACT"
+## The TALLOW's artifact can, as it was in the hold (HoldCrate's ARTIFACT: two 45 px cells
+## less HoldCrate.GAP, and its mass; copied, so a block never names the hold's containers).
+const TALLOW_SIZE := Vector2(86, 41)
+const TALLOW_MASS := 3.0
+const TALLOW_LABEL := "ARTIFACT CAN"
+## ArtifactJam.GROUP (by name: a block is loaded early, before the crew's classes).
+const TALLOW_GROUP := &"tallow_artifact"
 ## Stores this block is worth, delivered.
 var value := 0
 var trophy := false
 ## Cut from dead plating (DebrisNode), not scrap a Sweep found.
 var junk := false
-## The prologue's buried artifact (BuriedArtifact).
+## The prologue's buried artifact (BuriedArtifact), or the TALLOW's (`tallow`).
 var artifact := false
+## The TALLOW's artifact can, out of the derelict (make_tallow_can).
+var tallow := false
 ## Index into OUTLINES.
 var shape := 0
 ## The grade of each cut (HarvestTiming.Grade), in order. Empty for a crew ship's block.
@@ -88,6 +104,27 @@ static func make_artifact() -> ScrapBlock:
 	b.art = "artifact"
 	return b
 
+## The TALLOW's artifact can, out in the world, held by the Lug on side `lug_side`
+## (LUG_SIDES). Not yet in the tree.
+static func make_tallow_can(lug_side := 0) -> ScrapBlock:
+	var b := make(0, false)
+	b.artifact = true
+	b.tallow = true
+	var h := TALLOW_SIZE * 0.5
+	b.outline = PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
+	b.edge_color = ScrapArt.STONE_SEAM
+	b.mass = TALLOW_MASS
+	b.label = TALLOW_LABEL
+	b.art = ""
+	b.lug_position = b.lug_at(0)
+	b.take_lug(lug_side)
+	return b
+
+func _ready() -> void:
+	super._ready()
+	if tallow:
+		add_to_group(TALLOW_GROUP)
+
 ## Spawn a block worth `v` into `world` at `pos`, turned to `rot`, moving at `velocity`.
 static func spawn_block(world: Node, v: int, is_trophy: bool, shape_index: int, pos: Vector2,
 		rot := 0.0, velocity := Vector2.ZERO, cut_grades: Array[int] = []) -> ScrapBlock:
@@ -101,6 +138,8 @@ static func spawn_block(world: Node, v: int, is_trophy: bool, shape_index: int, 
 
 ## A saved block's row, back as a blank block (Freight.from_row fills in the rest).
 static func blank_from_row(row: Dictionary) -> ScrapBlock:
+	if bool(row.get("scrap_tallow", false)):
+		return make_tallow_can(int(row.get("scrap_lug", 0)))
 	if bool(row.get("scrap_artifact", false)):
 		return make_artifact()
 	var b := make(int(row.get("scrap_value", 0)), bool(row.get("scrap_trophy", false)),
@@ -125,6 +164,18 @@ func _cut_count() -> int:
 
 func _details() -> Array[Node2D]:
 	var out: Array[Node2D] = []
+	if tallow:
+		var ribs := Node2D.new()
+		ribs.name = "Ribs"
+		ribs.draw.connect(func() -> void: ScrapArt.draw_can(ribs, TALLOW_SIZE, 4, true))
+		out.append(ribs)
+		for i in LUG_SIDES.size():
+			var bracket := Line2D.new()
+			bracket.points = _bracket(i)
+			bracket.width = 2.0
+			bracket.default_color = Colors.HULL_MID
+			out.append(bracket)
+		return out
 	if artifact:
 		_art_root = ScrapArt.third()
 		out.append(_art_root)
@@ -142,12 +193,18 @@ func _details() -> Array[Node2D]:
 		out.append(bracket)
 	return out
 
-## Scrap wears a bracket; the artifact the plain flange.
+## Scrap and the TALLOW's can wear a bracket; the buried artifact the plain flange.
 func _lug_shape() -> PackedVector2Array:
-	return super._lug_shape() if artifact else _bracket(maxi(LUG_SIDES.find(lug_facing), 0))
+	return super._lug_shape() if _one_lug() else _bracket(maxi(LUG_SIDES.find(lug_facing), 0))
+
+## The buried artifact has only its own Lug; the TALLOW's can has four, as it had aboard.
+func _one_lug() -> bool:
+	return artifact and not tallow
 
 ## Where the Lug on side `i` (LUG_SIDES) sits.
 func lug_at(i: int) -> Vector2:
+	if tallow:
+		return LUG_SIDES[i] * TALLOW_SIZE * 0.5
 	if i == 0:
 		return LUG * _art_scale()
 	var box := Freight.bounds(outline)
@@ -166,7 +223,7 @@ func _bracket(i: int) -> PackedVector2Array:
 
 ## The Lug on side `i` is the one a ship takes hold of. The artifact has only its own.
 func take_lug(i: int) -> void:
-	if artifact or i < 0 or i >= LUG_SIDES.size() or lug_facing == LUG_SIDES[i]:
+	if _one_lug() or i < 0 or i >= LUG_SIDES.size() or lug_facing == LUG_SIDES[i]:
 		return
 	lug_position = lug_at(i)
 	lug_facing = LUG_SIDES[i]
@@ -174,7 +231,7 @@ func take_lug(i: int) -> void:
 
 ## Any of its four sides will do: the Lug nearest `nose`.
 func offer_lug(nose: Vector2) -> void:
-	if artifact:
+	if _one_lug():
 		return
 	var best := 0
 	for i in LUG_SIDES.size():
@@ -219,6 +276,8 @@ func to_row() -> Dictionary:
 	row["scrap_trophy"] = trophy
 	if artifact:
 		row["scrap_artifact"] = true
+	if tallow:
+		row["scrap_tallow"] = true
 	row["scrap_shape"] = shape
 	row["scrap_junk"] = junk
 	row["scrap_lug"] = LUG_SIDES.find(lug_facing)

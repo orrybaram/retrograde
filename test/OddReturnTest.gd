@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 
 ## Day 3 of the prologue (#264): Sweep's unknown signal is the big derelict, heard, pinned and
-## open on DAY_3 with no cold start. Coming back out of it ends day 3 into DAY_4 (#290).
+## open on DAY_3 with no cold start. Day 3 ends into DAY_4 once its job is done (#290): the
+## artifact container delivered (#295), not coming back out.
 ## With the storm set to come (Progress.STORM_ARMED, no longer plain day 3's), inside it the
 ## crew channel fades with depth while the storm plays over it, a line at a time; waking the
 ## robot at the console is the storm hitting: Progress.STORM_HIT, UNIT-7 awake, the crew
@@ -295,17 +296,17 @@ func test_plain_day_3_has_no_storm() -> void:
 		or CrewLines.SHOWER_BUILDUP.any(func(s: Array) -> bool: return s[2] == l[1]))).is_empty()
 
 
-## Coming back out of the derelict on DAY_3 is the day's job (Progress.end_day_3): the next
+## Day 3's job done (Progress.end_day_3: the artifact container delivered, ScrapIntake) the next
 ## rest moves the story on to DAY_4.
-func test_coming_out_of_the_derelict_ends_day_3_into_day_4() -> void:
+func test_day_3_done_moves_on_into_day_4() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_2)
-	assert_bool(_odd.came_out()).override_failure_message("not on day 2").is_false()
+	assert_bool(_gs.progress.end_day_3()).override_failure_message("not on day 2").is_false()
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
 	assert_bool(_gs.progress.outcome_met()).is_false()
 	assert_bool(_gs.progress.advance_after_rest()).is_false()
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
-	assert_bool(_odd.came_out()).is_true()
-	assert_bool(_odd.came_out()).override_failure_message("once").is_false()
+	assert_bool(_gs.progress.end_day_3()).is_true()
+	assert_bool(_gs.progress.end_day_3()).override_failure_message("once").is_false()
 	assert_bool(_gs.progress.outcome_met()).is_true()
 	assert_bool(_gs.progress.advance_after_rest()).is_true()
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
@@ -440,13 +441,14 @@ func test_the_crew_see_a_shower_building_on_the_way_out() -> void:
 	assert_bool(building.is_queued_for_deletion()).is_true()
 
 
-## Leaving the derelict any other way than through its breach (a load, a warp or a tow taken
-## aboard, InteriorHost.leave) is no exit: day 3's job is not done by it (#290 review).
-func test_only_an_exit_through_the_breach_ends_day_3() -> void:
+## Only an exit through the breach is coming back out (Dalla's word): leaving any other way
+## (a load, a warp or a tow taken aboard, InteriorHost.leave) says nothing. Neither ends day 3:
+## that waits for the artifact container at the cargo bay (#295).
+func test_dalla_hears_only_an_exit_through_the_breach_and_it_does_not_end_day_3() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
 	_odd._was_inside = true
 	_odd._process(0.016)
-	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).override_failure_message("left by a load, not the breach").is_false()
+	assert_array(_crew_heard).override_failure_message("left by a load, not the breach").is_empty()
 	_odd._was_inside = true
 	EventBus.ship_respawned.emit()  # a new game, a load, a tow
 	assert_bool(_odd._was_inside).is_false()
@@ -454,7 +456,10 @@ func test_only_an_exit_through_the_breach_ends_day_3() -> void:
 	_odd._on_boarded(null)
 	_odd._on_left_through_breach()
 	_odd._process(0.016)
-	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_true()
+	_drain()
+	assert_array(_crew_heard).contains([[CrewLines.DALLA_BACK_OUT[0][0], CrewLines.DALLA_BACK_OUT[0][1]]])
+	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_false()
+	assert_bool(_gs.progress.outcome_met()).is_false()
 
 
 # --- Day 3's signal lesson (#291) -------------------------------------------------------

@@ -24,6 +24,14 @@ class_name InteriorHost
 ## flight at breach_park(), nose out (breach_outward). Anything that brings a clone up
 ## (Session.run: a new game, a load, a relaunch, a tow) leaves first, the same way.
 ##
+## Any container still clamped on the way out goes back into its hold (BoardedState.exit),
+## except the artifact can (ArtifactJam.GROUP) towed out through the breach: it comes out
+## into the world on the ship's nose as Freight (ScrapBlock.make_tallow_can, by the same
+## Lug), the ship parked nose straight out so the load clears the hull, and the ship flies
+## on laden (CarryingState) to tow it home like any large load. From then it is the world's
+## (saved with the rest of the Freight), and Progress ARTIFACT_OUT keeps the interior from
+## putting it back in its hold.
+##
 ## The way in and out is smooth (fly_in, fly_out): the screen fades to black over FADE_OUT
 ## while the ship flies on (it passes through the hull or the walls meanwhile, so the cut
 ## never lands on a crash), the switch happens in the dark, and it fades back over FADE_IN
@@ -157,7 +165,7 @@ func fly_out() -> bool:
 	_transit = _fade_to(1.0, FADE_OUT)
 	_transit.tween_callback(func() -> void:
 		_switching = true
-		leave()
+		leave(true)
 		_switching = false
 		_arrive())
 	return true
@@ -224,7 +232,7 @@ func _can_board(ship: Ship) -> bool:
 	if ship.state_machine == null or not ship.state_machine.has_state("BoardedState"):
 		return false
 	var current := ship.state_machine.current_state
-	return current is FlyingState and not current is BoardedState
+	return current is FlyingState and not current is BoardedState and not current is CarryingState
 
 ## Board `d`: freeze the world, load the inside, fly the ship in. Only a ship out flying
 ## free boards (not carrying, not gone, not already aboard); returns whether it did.
@@ -264,7 +272,9 @@ func board(d: BigDerelict) -> bool:
 
 ## Out through the breach at once: the inside freed, the world back as it was, the ship
 ## flying on outside the breach (carry_out, turn_out). Nothing happens when not aboard.
-func leave() -> void:
+## `through_breach`: the ship flew out (fly_out), so the artifact can on its nose comes
+## out with it (bring_out_artifact); any other way out (a load, a warp) leaves it aboard.
+func leave(through_breach := false) -> void:
 	if not _switching:
 		_clear_fade()
 	if interior == null:
@@ -286,6 +296,7 @@ func leave() -> void:
 	if ship:
 		var heading := ship.rotation
 		var velocity := ship.linear_velocity
+		var lug := _take_artifact(ship) if through_breach and d and is_instance_valid(d) else -1
 		if ship.sonar:
 			ship.sonar.enter_realm(null)
 		if ship.state_machine and ship.state_machine.current_state is BoardedState:
@@ -293,10 +304,40 @@ func leave() -> void:
 			ship.hold_ping_until_released()
 			if d and is_instance_valid(d):
 				var park := d.breach_park()
-				BoardedState.place_ship(ship, Transform2D(turn_out(heading, d, inward), park.origin), carry_out(velocity, d, inward))
+				var turn := park.get_rotation() if lug >= 0 else turn_out(heading, d, inward)
+				BoardedState.place_ship(ship, Transform2D(turn, park.origin), carry_out(velocity, d, inward))
+				if lug >= 0:
+					bring_out_artifact(ship, d, lug)
 		_settle_camera(ship)
 	_put_away_hud(false)
 	left.emit()
+
+## The artifact can on `ship`'s nose aboard (ArtifactJam.GROUP), taken off it and freed
+## (it stays in the hold that is going): which Lug it was held by (HoldCrate.LUG_SIDES), or
+## -1 with no artifact on the nose.
+func _take_artifact(ship: Ship) -> int:
+	if not ArtifactJam.carried_by(ship) or not ship.freight is HoldCrate:
+		return -1
+	var can := ship.freight as HoldCrate
+	var lug := maxi(HoldCrate.LUG_SIDES.find(can.lug_facing), 0)
+	ship.discard_freight()
+	can.remove_from_group(ArtifactJam.GROUP)
+	can.queue_free()
+	return lug
+
+## The artifact can out of `d` with `ship`: world Freight (ScrapBlock.make_tallow_can, held by
+## Lug `lug`) clamped on its nose, the ship laden (CarryingState) and the tracker on the cargo
+## bay; marked out of the derelict for good (Progress.ARTIFACT_OUT). Returns the can.
+func bring_out_artifact(ship: Ship, d: BigDerelict, lug := 0) -> ScrapBlock:
+	var can := ScrapBlock.make_tallow_can(lug)
+	ship.get_parent().add_child(can)
+	can.global_transform = ship.global_transform * Freight.clamped_pose(can.lug_position, can.lug_facing, Ship.NOSE)
+	can.linear_velocity = ship.linear_velocity
+	ship.carry(can, true)
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if gs and d:
+		gs.progress.mark(Progress.ARTIFACT_OUT, d.key)
+	return can
 
 ## The ship's camera on the ship at once, not panning across from where it was.
 func _settle_camera(ship: Ship) -> void:

@@ -1,8 +1,11 @@
-# Day 3 of the prologue (#264): the Foreman sends the pilot to Sweep's unknown signal - the big
-# derelict past Rook, heard, pinned, tracked and its breach open with no cold start. Inside,
-# the crew channel fades with depth while the shower turns deadly over it (a clear line at
-# the breach, garbled ones deep in), and waking the robot at the console is the storm
-# hitting: STORM_HIT, UNIT-7 on the radio with its face, the crew channel silent for good.
+# Day 3 of the prologue (#289): no shower and no storm. Undocked, the Foreman reports the
+# unknown signal (the TALLOW past Rook, heard and open with no cold start) and Dalla tells the
+# pilot to set a waypoint on it: the tracker is not set for them. With it set she flies on
+# their wing. Aboard (she holds outside the breach), a ring through the right hold's grate
+# opens the left door, the artifact can is clamped and towed out through the breach (the
+# tow along the band is TallowHoldsTest's; here it is put in the lane), and it comes out on
+# the nose as world Freight. Dalla: "you went quiet in there". Home, the arm takes it, the crew
+# react to the second artifact, and the rest's roll call ends day 3 into DAY_4.
 # Run: tools/play.sh --out "$PWD/.playtest/day3" playtests/day3.play   (frames day3_*.png)
 
 eval main.set("new_game_stage", 2)
@@ -10,68 +13,102 @@ eval main.set("force_crew_chatter", true)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert gs.progress.stage() == 2 "day three"
-assert not get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 asleep"
 assert not pt.derelict().heard "no signal yet"
 
-# --- The morning: the Foreman sends the pilot, the tracker points the way ---
+# --- The morning, then the signal once out flying ---
 wait_until pt.node("crew_log").row_texts().size() > 0 30
-assert pt.node("crew_log").row_texts().size() > 0 "the morning on the crew channel"
-screenshot day3_01_morning
-# The first berth of a day woken on offers no menu: thrust undocks (LandedState._quiet_berth)
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
-wait 0.5
-assert not pt.derelict().heard "nor just off the berth"
-eval pt.warp_to(pt.node("space_stations").global_position.move_toward(pt.node("space_stations").parent_planet.global_position, 1100.0))
-wait 0.5
-assert pt.derelict().heard and pt.derelict().is_breach_armed() "the unknown signal: heard and open, no cold start"
-assert pt.derelict()._minimap_target.is_minimap_visible() "and pinned"
-assert pt.snapshot().get("tracking", {}).get("label", "") == "UNKNOWN SIGNAL" "the tracker on the derelict"
-state
-
-# --- Inside: a clear line at the breach ---
+wait_until pt.derelict().heard 10
+assert pt.derelict().is_breach_armed() "the unknown signal: heard and open, no cold start"
+assert not gs.progress.flagged("signal_pinned") "the tracker is the pilot's to set"
+assert pt.snapshot().get("tracking", {}).get("label", "") != "UNKNOWN SIGNAL" "not set for them"
+wait_until str(pt.node("crew_log").row_texts()).contains("waypoint") 60
+assert get_tree().root.get_node("RobotRadio").crew_channel.history.size() >= 3 "the Foreman and Dalla on the channel"
+screenshot day3_01_signal
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
-eval pt.board_derelict()
-wait_until pt.in_interior() 3
-wait_until get_tree().root.get_node("RobotRadio").crew_channel.is_active() 8
-wait 2.5
-assert get_tree().root.get_node("RobotRadio").crew_signal > 0.9 "clear at the breach"
-screenshot day3_02_clear_line
-state
 
-# --- Deep in: the storm, garbled ---
-eval pt.ship_to(Vector2i(39, 15), 0.0)
-wait_until pt.node("odd_return").storm_said >= 6 90
-wait 2.5
-assert get_tree().root.get_node("RobotRadio").crew_signal < 0.4 "weak deep in"
-screenshot day3_03_garbled_line
-state
+# --- A waypoint on it: Dalla on the pilot's wing ---
+eval pt.pin_signal()
+wait 0.3
+assert gs.progress.flagged("signal_pinned") "pinned"
+wait_until pt.crew("DALLA").is_flanking() 30
+assert pt.crew("DALLA").is_flanking() "Dalla flies out with the pilot"
+assert pt.node("meteor_showers") == null "no shower on day 3"
 
-# --- The console: wake the unit ---
-eval pt.ship_to(pt.console_cell() + Vector2i(-1, 0), 0.0)
+# --- Into the TALLOW: Dalla holds outside ---
+eval pt.park_at_derelict(120.0)
+wait 0.3
+hold thrust 1.2
+wait_until pt.in_interior() 6
+assert pt.in_interior() "boarded through the breach"
 wait 0.5
-wait_until pt.interior().can_open_terminal() 5
+assert pt.crew("DALLA").is_holding() "Dalla holds outside the breach"
+
+# --- The right hold: a ring through the grate opens the left door ---
+eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
+eval pt.ship_to(Vector2i(17, 8), 90.0)
+wait 0.5
+hold action 0.1
+wait_until pt.door_open(1) 4
+assert pt.door_open(1) "the left door opens"
+
+# --- The left hold: the artifact can, clamped; the channel cuts beside it ---
+eval pt.hold_crate(Vector2i(4, 4)).set("global_position", pt.interior().to_global(pt.interior().cell_center(Vector2i(4, 3))))
+eval pt.hold_crate(Vector2i(3, 5)).set("global_position", pt.interior().to_global(pt.interior().cell_center(Vector2i(3, 6))))
+eval pt.ship_to(Vector2i(3, 4), 180.0)
+wait 0.5
+assert get_tree().root.get_node("RobotRadio").crew_signal < 0.5 "scrambled near the container"
+eval pt.artifact_in_lane()
+wait 0.3
+assert ship.freight != null and ship.freight.is_in_group("tallow_artifact") "the artifact can on the nose"
+assert get_tree().root.get_node("RobotRadio").crew_signal == 0.0 "NO CARRIER while it is on the nose"
+screenshot day3_02_in_the_lane
+
+# --- Out through the breach with it ---
+eval get_tree().root.get_node("RobotRadio").silence()
+hold strafe_left 2.0
+wait_until not pt.in_interior() 6
+assert not pt.in_interior() "out through the breach"
+wait 0.5
+assert pt.state_name() == "CarryingState" "towing"
+assert pt.world_artifact() != null and ship.freight == pt.world_artifact() "the can on the nose, out in the world"
+assert gs.progress.holds("artifact_out", "derelict_01") "out of the TALLOW for good"
+assert get_tree().root.get_node("RobotRadio").crew_signal == 1.0 "the channel clear outside"
+wait_until str(pt.node("crew_log").row_texts()).contains("went quiet") 20
+wait 2.0
+screenshot day3_03_out_with_the_can
+assert pt.crew("DALLA").global_position.distance_to(ship.global_position) < 700.0 "Dalla near"
+
+# --- Saved and reloaded mid-tow: still on the nose ---
+eval pt.save_now()
+reload
+wait 0.5
+assert pt.world_artifact() != null and ship.freight == pt.world_artifact() "still clamped after a load"
+
+# --- Home: the arm takes it, the crew react, day 3 is done ---
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.stage_load_at_intake()
+frames 3
+hold action 1.0
+wait_until gs.progress.flagged("day_3_done") 5
+assert gs.progress.flagged("day_3_done") "day 3's job done at the bay"
+wait_until str(pt.node("crew_log").row_texts()).contains("just one") 30
+wait_until not pt.node("crew_log").is_typing() 5
+screenshot day3_04_delivered
+assert pt.world_artifact() == null "in the artifact's container"
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+
+# --- Rest: roll call, then DAY_4 ---
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait 0.3
+press up 2
+assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
 press enter
-wait_until pt.derelict_terminal().phase() == 2 15
-assert pt.derelict_terminal().shown_text().contains("DORMANT") "the unit, dormant"
-screenshot day3_04_terminal
-press enter
-wait_until gs.progress.flagged("storm_hit") 20
-wait 2.5
-assert get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 awake"
-assert pt.node("radio_panel").visible "the robot's panel, face and all"
-assert not get_tree().root.get_node("RobotRadio").crew_channel.is_active() "the crew channel is silent"
-assert get_tree().root.get_node("RobotRadio").crew_channel.history.is_empty() "its log empty"
-assert pt.crew_ships().is_empty() "the crew are gone"
-assert gs.progress.stage() == 2 "still day three, aboard"
-screenshot day3_05_wake
-state
-eval get_tree().root.get_node("RobotRadio").crew("DALLA", "Anyone?")
-assert not get_tree().root.get_node("RobotRadio").crew_channel.is_active() "a crew line after the wake plays nothing"
-# The robot's own words, a few lines on
-press space
-wait 0.6
-press space
-wait 2.5
-assert get_tree().root.get_node("RobotRadio").current_line().text.contains("real") "Oh, hello. You're real."
-screenshot day3_06_wake_hello
+wait_until gs.progress.stage() == 3 120
+assert gs.progress.stage() == 3 "DAY_4"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

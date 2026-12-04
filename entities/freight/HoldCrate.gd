@@ -239,21 +239,14 @@ func _details() -> Array[Node2D]:
 	var ribs := Node2D.new()
 	ribs.name = "Ribs"
 	ribs.draw.connect(func() -> void:
-		var inset := Rect2(-h + Vector2(4, 4), size - Vector2(8, 8))
-		ribs.draw_rect(inset, Colors.HULL_DARK, false, 1.0)
-		var n := 4 if is_big() else 2
-		for k in range(1, n):
-			var x := -h.x + size.x * k / n
-			ribs.draw_line(Vector2(x, inset.position.y), Vector2(x, inset.end.y), Colors.HULL_DARK, 1.0)
+		ScrapArt.draw_can(ribs, size, 4 if is_big() else 2, kind == Kind.ARTIFACT)
 		if kind == Kind.CREDIT and opened:
 			# Lid off: the dark inside, the lid leant on its edge
 			ribs.draw_rect(Rect2(-h + Vector2(6, 6), size - Vector2(12, 12)), Colors.SPACE)
 			ribs.draw_line(Vector2(-h.x + 3, h.y - 3), Vector2(h.x - 8, -h.y + 3), Colors.HULL_LIGHT, 1.5)
 		elif kind == Kind.CREDIT:
 			ribs.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Colors.MUSTARD_DARK)
-			ribs.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Colors.MUSTARD, false, 1.0)
-		elif kind == Kind.ARTIFACT:
-			ribs.draw_line(Vector2(-h.x + 6, 0), Vector2(h.x - 6, 0), ScrapArt.STONE_SEAM, 2.0))
+			ribs.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Colors.MUSTARD, false, 1.0))
 	out.append(ribs)
 	for i in LUG_SIDES.size():
 		var bracket := Line2D.new()

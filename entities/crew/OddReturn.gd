@@ -17,8 +17,8 @@ class_name OddReturn
 ##   then flies at the pilot's side, the pilot leading (CrewShip.flank_to). Near the breach,
 ##   and all the while the pilot is aboard, she holds outside it (hold_spot, from
 ##   BigDerelict.breach_position: CrewShip.hold_at). Once the pilot is headed home (the day's
-##   job done, or the artifact container on their nose) she flanks them back to SRV-7 and
-##   docks. Each frame decides what she does from where things stand (dalla_task), so a load,
+##   job done, or the artifact container out of the Tallow: Progress.ARTIFACT_OUT) she flanks
+##   them back to SRV-7 and docks. Each frame decides what she does from where things stand (dalla_task), so a load,
 ##   a death or a rest picks it up again from her berth.
 ## - Aboard (no storm), her radio is clear except near the artifact container (ArtifactJam:
 ##   scrambled, then NO CARRIER right beside it and while it is on the nose). She chats now and
@@ -26,8 +26,9 @@ class_name OddReturn
 ##   node isn't), reacts to the left door opening (left_door_opened: the interior calls it), and
 ##   to the pilot coming back out through the breach, with the container (DALLA_QUIET, "you
 ##   went quiet in there") or without (DALLA_BACK_OUT). Out of the Tallow the channel clears.
-## - Coming back out of the derelict on DAY_3 ends the day's job (Progress.end_day_3) for now:
-##   the next rest plays roll call and moves on to DAY_4.
+## - Day 3's job ends when the artifact container goes in at SRV-7's cargo bay
+##   (ScrapIntake.seat: Progress.end_day_3), not on coming out: the next rest plays roll call
+##   and moves on to DAY_4.
 ##
 ## The storm no longer comes on day 3 (it moves later in the story). Everything below runs
 ## only while it is set to come (storm_on: Progress.STORM_ARMED, which only the dev panel's
@@ -220,27 +221,19 @@ func _process(delta: float) -> void:
 		else:
 			aboard_tick(delta, host.interior.ship)
 	elif _was_inside:
-		# Back out: the channel clears, and, out through the breach, day 3's job is done
+		# Back out: the channel clears, and, out through the breach, Dalla says so
 		_was_inside = false
 		RobotRadio.crew_signal = 1.0
 		if _through_breach:
 			_through_breach = false
 			if not storm:
 				_say_came_out()
-			came_out()
 	if not inside:
 		_outbound(storm)
 		if not storm:
 			_remind(delta)
 	if not storm:
 		_direct_dalla(inside)
-
-
-## The pilot came back out of the derelict on DAY_3: the day's job is done
-## (Progress.end_day_3). Returns whether this is what ended it.
-func came_out() -> bool:
-	var gs := _gs()
-	return gs != null and gs.progress.end_day_3()
 
 
 ## One frame aboard on plain DAY_3 (`delta` s, `ship` the pilot's): Dalla's radio by how near
@@ -310,7 +303,7 @@ func _outbound(storm: bool) -> void:
 		find_signal()
 	# With the storm (the dev panel's) the tracker goes on as it used to; plain day 3 leaves it
 	# to the pilot, and only puts it back on a resumed day they had already pinned it
-	if not _tracked and (storm or _gs().progress.flagged(Progress.SIGNAL_PINNED)) and not _gs().progress.flagged(Progress.DAY_3_DONE):
+	if not _tracked and (storm or _gs().progress.flagged(Progress.SIGNAL_PINNED)) and not _homeward(d):
 		track_odd_return()
 	if not storm:
 		return
@@ -439,7 +432,7 @@ func _direct_dalla(aboard: bool) -> void:
 	var home := get_tree().get_first_node_in_group("space_stations") as Node2D
 	var at := ship.global_position if ship else d.global_position
 	var reach := HOLD_LEAVE if dalla.is_holding() else HOLD_RANGE
-	var homeward := gs.progress.flagged(Progress.DAY_3_DONE) or ArtifactJam.carried_by(ship)
+	var homeward := _homeward(d) or ArtifactJam.carried_by(ship)
 	var near_home := home != null and at.distance_to(home.global_position) <= HOME_REACH
 	var task := dalla_task(gs.progress.flagged(Progress.SIGNAL_PINNED), _pilot_flying(), aboard,
 		at.distance_to(d.breach_position()) <= reach, homeward, near_home)
@@ -458,6 +451,15 @@ func _direct_dalla(aboard: bool) -> void:
 			if not dalla.is_holding() or aboard:
 				var spot := hold_spot(d.breach_position(), d.breach_outward())
 				dalla.hold_at(spot, (d.breach_position() - spot).angle(), aboard)
+
+
+## Whether the pilot is done at derelict `d` today: day 3's job done, or its artifact
+## container out of it (Progress.ARTIFACT_OUT: on the nose, or let go somewhere outside).
+func _homeward(d: BigDerelict) -> bool:
+	var gs := _gs()
+	if gs == null:
+		return false
+	return gs.progress.flagged(Progress.DAY_3_DONE) or (d != null and gs.progress.holds(Progress.ARTIFACT_OUT, d.key))
 
 
 ## The tracker on the derelict (the unknown signal), if there is one. Returns whether it did.

@@ -56,6 +56,10 @@ const OPENED_DOORS := "opened_doors"
 ## Credit crates in a derelict's hold that have been opened and paid out, keyed
 ## `<derelict key>/crate_<x>_<y>` (Interior.crate_key). Each pays once.
 const OPENED_CRATES := "opened_crates"
+## Artifact containers towed out of a derelict through its breach (InteriorHost.leave), keyed
+## by BigDerelict.key: from then on it is world Freight (ScrapBlock.tallow, saved with the
+## rest), and the interior never puts it back in its hold.
+const ARTIFACT_OUT := "artifact_out"
 ## Derelict computers whose logs have been read, keyed by BigDerelict.computer_key(). The
 ## first one's NAV LOG names the hauler down on Veld (HaulerWreck.heard).
 const READ_COMPUTERS := "read_computers"
@@ -122,6 +126,7 @@ const KINDS: Array[String] = [
 	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
+	ARTIFACT_OUT,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a
@@ -215,10 +220,9 @@ func outcome_met() -> bool:
 
 
 ## Day 3's job is done: the one hook that ends it. The next rest plays roll call and moves
-## the story on to DAY_4 (advance_after_rest). For now OddReturn calls it when the pilot
-## comes back out of the derelict they boarded on DAY_3; the artifact container delivered
-## to SRV-7's bay (#295) is meant to call it instead. Only on DAY_3; returns whether this
-## call is what marked it.
+## the story on to DAY_4 (advance_after_rest). The TALLOW's artifact container going in at
+## SRV-7's cargo bay calls it (ScrapIntake.seat). Only on DAY_3; returns whether this call is
+## what marked it.
 func end_day_3() -> bool:
 	if _stage != Stage.DAY_3:
 		return false

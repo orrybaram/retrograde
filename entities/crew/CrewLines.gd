@@ -140,7 +140,7 @@ const DALLA_QUIET := [
 ]
 ## Coming back out through the breach without it.
 const DALLA_BACK_OUT := [
-	["DALLA", "There you are, sprout. Let's get you home. I'm on your wing."],
+	["DALLA", "There you are, sprout. Came out empty? Go on back in when you're ready. I'll keep watch."],
 ]
 
 ## DAY_2's again, once the good scrap is in but not the artifact.
@@ -159,6 +159,16 @@ const ARTIFACT_STORED := [
 	["FOREMAN", "Good. No pay on that one, kid. Can't price it when nobody knows what it is."],
 	["BEX", "It hummed when I set it down. Tell me somebody else heard that."],
 	["DALLA", "Nobody heard anything, Bex. Leave it shut."],
+]
+
+## The TALLOW's artifact can has gone into the artifact's container beside the first: the
+## second one, which pays off Bex's "Nobody buries just one of something" (ARTIFACT_NEAR).
+const SECOND_ARTIFACT := [
+	["BEX", "Same lines as the first. Kept in a can, out on a dead hauler. Told you. Nobody buries just one."],
+	["FOREMAN", "Two's a pattern, kid. I don't like patterns I didn't draw."],
+	["DALLA", "Sprout towed it all the way home without a word. Least we can do is not drop it."],
+	["BEX", "They're humming. Both of them. Together this time."],
+	["FOREMAN", "Lock it up next to the other one, Bex. That's the shift. Everybody in."],
 ]
 
 ## Watching the battery (the cell): what the pilot is told once, after their first delivery,

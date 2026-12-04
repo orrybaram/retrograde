@@ -715,8 +715,9 @@ func add_container(kind: HoldCrate.Kind, cells: Array[Vector2i], fixed := false)
 ## letter a big can (its two cells), anything else nothing. Once there is cargo floor, a
 ## container with a cell off it is decoration (fixed). Returns the crates in reading
 ## order, then the cans in the order their letters first appear. Call it once the interior
-## is in the tree (the containers are drawn through its lamp).
-func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO) -> Array[HoldCrate]:
+## is in the tree (the containers are drawn through its lamp). `artifact_out`: the artifact
+## can has been towed out (Progress.ARTIFACT_OUT), so `X` is left empty.
+func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO, artifact_out := false) -> Array[HoldCrate]:
 	var cans := {}
 	var order: Array[String] = []
 	var out: Array[HoldCrate] = []
@@ -726,6 +727,8 @@ func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO) -> Array
 			var cell := origin + Vector2i(x, y)
 			if ch == "s" or ch == "c":
 				out.append(add_container(HoldCrate.Kind.CREDIT if ch == "c" else HoldCrate.Kind.CRATE, [cell], _off_cargo([cell])))
+			elif ch == "X" and artifact_out:
+				continue
 			elif ch >= "A" and ch <= "Z":
 				if not cans.has(ch):
 					cans[ch] = []
@@ -747,8 +750,9 @@ func _off_cargo(cells: Array[Vector2i]) -> bool:
 			return true
 	return false
 
-## The HoldLayout children: all their cargo floor, then their containers, then credit crates
-## already opened (Progress OPENED_CRATES) shown open.
+## The HoldLayout children: all their cargo floor, then their containers (but the artifact
+## can once it is out of here, Progress ARTIFACT_OUT), then credit crates already opened
+## (Progress OPENED_CRATES) shown open.
 func _build_holds() -> void:
 	var all := holds()
 	if all.is_empty():
@@ -757,9 +761,10 @@ func _build_holds() -> void:
 	for h in all:
 		cells.append_array(h.cargo_cells())
 	add_cargo(cells)
-	for h in all:
-		place_containers(h.rows, h.origin)
 	var gs := _game_state()
+	var out := gs != null and gs.progress.holds(Progress.ARTIFACT_OUT, derelict_key)
+	for h in all:
+		place_containers(h.rows, h.origin, out)
 	for c in containers():
 		if c.kind == HoldCrate.Kind.CREDIT and gs and gs.progress.holds(Progress.OPENED_CRATES, crate_key(c)):
 			c.set_opened(true)

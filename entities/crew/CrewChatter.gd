@@ -291,7 +291,7 @@ func _tick_battery() -> void:
 func _tick_artifact() -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	var held: Variant = ship.get("freight") if ship else null
-	if not is_instance_valid(held) or not held is ScrapBlock or not (held as ScrapBlock).artifact:
+	if not is_instance_valid(held) or not held is ScrapBlock or not (held as ScrapBlock).artifact or (held as ScrapBlock).tallow:
 		return
 	var block := held as ScrapBlock
 	var gs := _gs()
@@ -321,11 +321,12 @@ func _crew_talk(gs: GameState) -> bool:
 
 
 ## A block went in at the port (after GameState counted it toward the tally).
-## The artifact is in its container: the crew talk about it.
-func _on_artifact_stored() -> void:
+## The artifact is in its container: the crew talk about it. The TALLOW's (`tallow`) is the
+## second one (CrewLines.SECOND_ARTIFACT).
+func _on_artifact_stored(tallow := false) -> void:
 	if _stage() == Progress.Stage.POST_STORM or Rest.is_resting() or not enabled():
 		return
-	for line in CrewLines.ARTIFACT_STORED:
+	for line in CrewLines.SECOND_ARTIFACT if tallow else CrewLines.ARTIFACT_STORED:
 		RobotRadio.crew(line[0], line[1])
 	_since_reaction = 0.0
 
