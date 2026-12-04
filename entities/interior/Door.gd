@@ -45,6 +45,7 @@ func open(animate := true) -> void:
 		_set_slide(1.0)
 		_clear()
 		return
+	Sfx.play(&"door")
 	_tween = create_tween()
 	_tween.tween_method(_set_slide, 0.0, 1.0, SLIDE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_callback(_clear)

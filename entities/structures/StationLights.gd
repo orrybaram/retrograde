@@ -210,7 +210,10 @@ func is_waking() -> bool:
 func _process(delta: float) -> void:
 	_clock += delta
 	for i in _delays.size():
+		var was := _delays[i]
 		_delays[i] -= delta
+		if was > 0.0 and _delays[i] <= 0.0:
+			Sfx.play(&"relay")
 	if _waking and not is_waking():
 		_waking = false
 		woken.emit()

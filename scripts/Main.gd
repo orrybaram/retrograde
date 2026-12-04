@@ -81,6 +81,9 @@ func _ready() -> void:
 	reveal.name = "DiscoveryReveal"
 	add_child(reveal)
 	sightings.body_sighted.connect(reveal.on_body_sighted)
+	# The sky's stings: neither signal fires on a load or a new game
+	EventBus.sky_event_began.connect(_on_sky_event_began)
+	EventBus.storm_hit.connect(_on_storm_hit)
 	# The crew's talk through the prologue's days
 	var chatter := CrewChatter.new()
 	chatter.name = "CrewChatter"
@@ -288,6 +291,12 @@ func _fade_to_black(duration: float) -> void:
 	await tween.finished
 
 ## Types the new day over the dark, holds it, and takes it down (Rest.run).
+func _on_sky_event_began(_event: int, _day: int) -> void:
+	Sfx.play(&"sky_sting")
+
+func _on_storm_hit() -> void:
+	Sfx.play(&"storm")
+
 func play_day_beat(day: int) -> void:
 	if _day_beat:
 		await _day_beat.play(day)
@@ -371,6 +380,7 @@ func tow_home() -> void:
 	current_game_state = MainGameState.GAME_OVER  # no pause menu, no drain, nothing else
 	RobotRadio.silence()
 	get_tree().paused = true
+	Sfx.play(&"tow")
 	await _fade_to_black(TOW_FADE)
 	clear_screen_effects()
 	get_tree().call_group("boot_log", "arm")

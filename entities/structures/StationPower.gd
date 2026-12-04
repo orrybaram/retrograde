@@ -67,6 +67,7 @@ func _wake(l: StationLights, d: CommDish) -> void:
 	if d:
 		d.limp = false
 		await d.settled
+		Sfx.play(&"on_air")
 		on_air.emit()
 		await get_tree().create_timer(PING_WATCH, false).timeout
 		if not powered:

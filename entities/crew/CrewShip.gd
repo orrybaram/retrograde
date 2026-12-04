@@ -367,6 +367,8 @@ func _register_minimap() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+	if is_cutting():
+		Sfx.hold_at(&"crew_cut", self)
 
 
 ## One step of the ship's day (`delta` seconds). _process runs it; tests step it by hand.
@@ -1812,11 +1814,13 @@ func exhaust_power() -> float:
 	return clampf(_speed / FULL_EXHAUST_SPEED, 0.0, 1.0)
 
 
-## One Sweep ring off the hull, as the pilot sends: seen, not heard (`_sonar.heard` off).
+## One Sweep ring off the hull, as the pilot sends: its echoes aren't heard (`_sonar.heard`
+## off), only the far ping itself.
 func ping() -> void:
 	_ping_in = _fx.randf_range(PING_GAP.x, PING_GAP.y)
 	if _sonar and _sonar.is_inside_tree():
 		_sonar.send(PING_STRENGTH)
+		Sfx.play_at(&"crew_ping", global_position)
 
 
 ## How many rings it has in the air (tests).
