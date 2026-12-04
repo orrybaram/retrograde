@@ -47,9 +47,11 @@ func sonar_point() -> Vector2:
 func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
 	if _heard:
 		return
+	var ship := get_tree().get_first_node_in_group("ship") as Node2D
+	if ship and boxed_in(ship):
+		return
 	_heard = true
 	if glow:
-		var ship := get_tree().get_first_node_in_group("ship") as Node2D
 		glow.trace_from(ship.global_position if ship else sonar_point())
 	_open_in = OPEN_DELAY
 	queue_redraw()
@@ -72,3 +74,23 @@ func _draw() -> void:
 		draw_circle(c, LIGHT_RADIUS, Colors.MUSTARD)
 	else:
 		draw_circle(c, LIGHT_RADIUS, Color(Colors.RUST_RED, UNLIT_ALPHA))
+
+
+## Whether a hold container (HoldCrate) stands between the ship and the lock: a ring that
+## gets round it doesn't count, so whatever sits on the pit over a grate has to be moved first.
+## Walls, grates and doors are passed over here: they are the ring's business (SonarMaterial).
+func boxed_in(ship: Node2D) -> bool:
+	var space := get_world_2d().direct_space_state
+	var q := PhysicsRayQueryParameters2D.create(ship.global_position, sonar_point(), collision_layer)
+	var skip: Array[RID] = [get_rid()]
+	if ship is CollisionObject2D:
+		skip.append((ship as CollisionObject2D).get_rid())
+	for _i in 32:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return false
+		if hit.collider is HoldCrate:
+			return true
+		skip.append(hit.rid)
+	return false

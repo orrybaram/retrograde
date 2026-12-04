@@ -264,3 +264,17 @@ func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 	var bottom := _in.cell_of(_in.to_local(artifact.global_position) + Vector2(0, _in.tile * 0.5))
 	assert_int(bottom.y).override_failure_message("reached %s" % bottom).is_equal(9)
 	assert_int(bottom.x).is_equal(10)
+
+
+## The right hold's puzzle can't be skipped: a ring from anywhere with can A still over the
+## pit doesn't reach the cabin switch (GrateLock.boxed_in); from the pit under it, it does.
+func test_can_a_must_come_off_the_pit_before_the_switch_hears_a_ring() -> void:
+	var lock := _in.locks.values()[0] as GrateLock
+	await _board(Vector2i(17, 3))
+	assert_bool(lock.boxed_in(_ship)).override_failure_message("can A is in the way").is_true()
+	lock.on_sonar_touched(3.0)
+	assert_bool(lock.is_heard()).is_false()
+	await _board(Vector2i(17, 8))
+	assert_bool(lock.boxed_in(_ship)).override_failure_message("nothing between the pit and the switch").is_false()
+	lock.on_sonar_touched(1.0)
+	assert_bool(lock.is_heard()).is_true()
