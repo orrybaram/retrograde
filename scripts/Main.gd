@@ -82,7 +82,6 @@ func _ready() -> void:
 	add_child(reveal)
 	sightings.body_sighted.connect(reveal.on_body_sighted)
 	# The sky's stings: neither signal fires on a load or a new game
-	EventBus.sky_event_began.connect(_on_sky_event_began)
 	EventBus.storm_hit.connect(_on_storm_hit)
 	# The crew's talk through the prologue's days
 	var chatter := CrewChatter.new()
@@ -293,13 +292,10 @@ func _fade_to_black(duration: float) -> void:
 	tween.tween_property(_fade_rect, "color:a", 1.0, duration)
 	await tween.finished
 
-## Types the new day over the dark, holds it, and takes it down (Rest.run).
-func _on_sky_event_began(_event: int, _day: int) -> void:
-	Sfx.play(&"sky_sting")
-
 func _on_storm_hit() -> void:
 	Sfx.play(&"storm")
 
+## Types the new day over the dark, holds it, and takes it down (Rest.run).
 func play_day_beat(day: int) -> void:
 	if _day_beat:
 		await _day_beat.play(day)

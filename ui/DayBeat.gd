@@ -58,7 +58,6 @@ func text() -> String:
 func play(day: int) -> void:
 	var line := "[center]%s[/center]" % day_text(day)
 	visible = true
-	Sfx.play(&"new_day")
 	_typer.type_text(line)
 	while _typer.is_typing():
 		await get_tree().process_frame
