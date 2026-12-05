@@ -56,8 +56,13 @@ const FAINT_GARBLE_PERIOD := 0.7
 const SIGNAL_STEP := 0.1
 
 ## The crew_type recipe is itself a run of clicks this long, so it is replayed at this
-## rate while a line types rather than per character (which would stack up).
+## rate while a line types rather than per character (which would stack up). It is the
+## voice of anyone without one of their own in VOICE_EVERY.
 const TYPE_SOUND_EVERY := 0.55
+## Each crew member's voice, the way UNIT-7 has its blips: a short note of their own
+## (voice_<name>, played in _speak), sounded every this many seconds while their line types,
+## a little off pitch each time so it lilts.
+const VOICE_EVERY := {"FOREMAN": 0.11, "DALLA": 0.08, "BEX": 0.06, "OLLO": 0.12}
 
 ## Font size of the rows.
 var text_size := DEFAULT_SIZE:
@@ -275,6 +280,21 @@ func _show_typed() -> void:
 	var row := r["row"] as RichTextLabel
 	row.visible_characters = -1 if not _typing else (r["who"] as String).length() + 2 + int(_shown)
 
+## One note of `who`'s voice as their line types (crew_type for anyone without one).
+func _speak(who: String) -> void:
+	var lilt := _rng.randf()
+	match who:
+		"FOREMAN":
+			Sfx.play(&"voice_foreman", lilt)
+		"DALLA":
+			Sfx.play(&"voice_dalla", lilt)
+		"BEX":
+			Sfx.play(&"voice_bex", lilt)
+		"OLLO":
+			Sfx.play(&"voice_ollo", lilt)
+		_:
+			Sfx.play(&"crew_type")
+
 func _message_length() -> int:
 	return (_row_nodes.back()["msg"] as String).length() if not _row_nodes.is_empty() else 0
 
@@ -377,8 +397,9 @@ func _process(delta: float) -> void:
 		_shown += delta * CHARS_PER_SECOND
 		_type_sound_left -= delta
 		if _type_sound_left <= 0.0:
-			_type_sound_left = TYPE_SOUND_EVERY
-			Sfx.play(&"crew_type")
+			var who: String = _row_nodes.back()["who"]
+			_type_sound_left = VOICE_EVERY.get(who, TYPE_SOUND_EVERY)
+			_speak(who)
 		if _shown >= _message_length():
 			_typing = false
 			var entry: Dictionary = RobotRadio.crew_channel.current

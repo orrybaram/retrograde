@@ -1,0 +1,38 @@
+# Cutting scrap never also pings: `action` by a scrap in harvest range is the beam's, so a cut
+# hold charges no ping and its release sends no ring.
+# Run: tools/play.sh --headless playtests/cut_no_ping.play
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+# The controls and scrap tutorials pause the game; this scenario isn't about them
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
+# A new game opens adrift outside SRV-7. This scenario is not about
+# the opening: skip it, and start docked at a running station.
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- A: three PERFECT hits break a normal node (with burst frames) ---
+stage_harvest 40 plain
+assert pt.staged.hits_left == 3 "normal scrap takes 3 hits"
+down action
+wait 0.4
+assert not ship.sonar.charging "a cut hold doesn't charge a ping"
+wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
+up action
+wait 0.5
+assert ship.sonar.ring_count() == 0 "releasing a cut sends no ping"
+assert pt.staged.hits_left == 2 "first hit lands"
+down action
+wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
+up action
+wait 0.5
+assert ship.sonar.ring_count() == 0 "second cut sends no ping either"
+assert pt.staged.hits_left == 1 "second hit lands"
