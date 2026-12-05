@@ -190,6 +190,7 @@ func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 	if not _lug_line:
 		return
 	EventBus.freight_answered.emit()
+	Sfx.play(&"echo", clarity)
 	if section != "":
 		var gs := get_tree().get_first_node_in_group("game_state") as GameState
 		if gs:
@@ -253,13 +254,13 @@ func flash_clamped() -> void:
 		_clamp_flash.kill()
 	if _lug_glow:
 		_lug_glow.kill()
-	_body.color = Sections.body_color(art).lerp(Colors.PRIMARY, 0.65)
+	_body.color = body_tint().lerp(Colors.PRIMARY, 0.65)
 	_edge.default_color = Colors.CREAM
 	_edge.width = 2.0
 	_lug_line.default_color = Colors.CREAM
 	_lug_line.width = 5.5
 	_clamp_flash = _visual.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	_clamp_flash.tween_property(_body, "color", Sections.body_color(art), CLAMP_FLASH_TIME)
+	_clamp_flash.tween_property(_body, "color", body_tint(), CLAMP_FLASH_TIME)
 	_clamp_flash.tween_property(_edge, "default_color", edge_color, CLAMP_FLASH_TIME)
 	_clamp_flash.tween_property(_edge, "width", 1.0, CLAMP_FLASH_TIME)
 	_clamp_flash.tween_property(_lug_line, "default_color", Colors.HULL_LIGHT, CLAMP_FLASH_TIME * 1.4)
@@ -355,6 +356,8 @@ func strain_of(force: float) -> float:
 func strain(amount: float, dt := 0.0, ship: Ship = null) -> void:
 	if not _visual:
 		return
+	if amount > 0.05:
+		Sfx.hold(&"strain", amount)
 	var k := amount * amount * 1.8
 	var t := Time.get_ticks_msec() / 1000.0
 	_visual.position = Vector2(sin(t * 91.0), cos(t * 77.0)) * k if amount > 0.05 else Vector2.ZERO
@@ -376,6 +379,7 @@ func break_free(ship: Ship) -> void:
 		return
 	buried = false
 	pull_progress = 0.0
+	Sfx.play(&"tear_free")
 	if _visual:
 		_visual.position = Vector2.ZERO
 	var planet := lodged_in
@@ -582,7 +586,7 @@ static func clear_all(tree: SceneTree) -> void:
 func draws_ship_in() -> bool:
 	return false
 
-## Whether, loose, it never budges when pushed (a big can in a hold): only a clamp moves it.
+## Whether, loose, it never budges when pushed (a container in a hold): only a clamp moves it.
 func stands_fast() -> bool:
 	return false
 
@@ -678,12 +682,16 @@ func _lug_shape() -> PackedVector2Array:
 	var across := lug_facing.orthogonal().normalized()
 	return PackedVector2Array([lug_position + across * 8.0, lug_position - across * 8.0])
 
+## The colour its body is filled with (Sections.body_color by its art).
+func body_tint() -> Color:
+	return Sections.body_color(art)
+
 func _build_visual() -> Node2D:
 	var root := Node2D.new()
 	root.name = "Visual"
 	var body := Polygon2D.new()
 	body.polygon = outline
-	body.color = Sections.body_color(art)
+	body.color = body_tint()
 	root.add_child(body)
 	_body = body
 	for detail in _details():

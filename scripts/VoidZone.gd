@@ -98,6 +98,10 @@ func _process(delta: float) -> void:
 	var was_inside := _inside
 	_inside = inside_at(distance, was_inside)
 
+	if _inside:
+		Sfx.hold(&"void_drone", depth)
+	if _inside != was_inside:
+		Sfx.play(&"void_edge")
 	if _inside and not was_inside:
 		entered.emit()
 		if _edge_warning == null:

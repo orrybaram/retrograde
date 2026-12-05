@@ -61,6 +61,26 @@ func test_its_outline_is_sound_and_the_panels_are_not_in_it() -> void:
 		assert_bool(surface.contains(d.to_global((p[0] as Rect2).get_center()))).is_false()
 
 
+## Containers drift by the hull, one of them empty: solid plates the Sweep shapes, clear of
+## the hull and well clear of the breach's mouth.
+func test_containers_drift_beside_it_clear_of_the_hull_and_breach() -> void:
+	var d := _derelict()
+	var hull := PackedVector2Array(BigDerelict.HULL)
+	assert_int(TallowArt.FLOTSAM.size()).is_greater_equal(3)
+	assert_int(TallowArt.FLOTSAM.filter(func(f: Array) -> bool: return f[3]).size()).is_equal(1)
+	for i in TallowArt.FLOTSAM.size():
+		var f: Array = TallowArt.FLOTSAM[i]
+		var outline := TallowArt.flotsam_outline(f[0], f[1], f[2])
+		assert_array(Geometry2D.intersect_polygons(outline, hull)).override_failure_message("container %d is off the hull" % i).is_empty()
+		for p in outline:
+			assert_float(p.distance_to(BigDerelict.BREACH_MOUTH)).is_greater(180.0)
+		var can := d.get_node("Flotsam%d" % i) as CollisionPolygon2D
+		assert_object(can).is_not_null()
+		var surface := d.get_node("FlotsamSonar%d" % i) as SonarSurface
+		surface.refresh()
+		assert_bool(surface.contains(d.to_global(f[0]))).is_true()
+
+
 func test_it_rides_out_from_its_planet() -> void:
 	var d := _derelict()
 	assert_float(d.position.length()).is_equal_approx(29000.0, 1.0)

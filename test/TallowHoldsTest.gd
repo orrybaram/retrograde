@@ -28,7 +28,7 @@ func after_test() -> void:
 	if _ship and is_instance_valid(_ship):
 		_ship.free()
 	_ship = null
-	for a in ["action", "thrust", "reverse_thrust", "turn_left", "turn_right"]:
+	for a in ["action", "thrust", "reverse_thrust", "turn_left", "turn_right", "strafe_left", "strafe_right"]:
 		Input.action_release(a)
 	NavSystem.track_home()
 
@@ -165,12 +165,19 @@ func test_boarding_lands_in_the_middle_hold_over_the_breach() -> void:
 		assert_bool(middle.has_cell(b + Vector2i.UP)).is_true()
 
 
-func test_a_credit_crate_shows_its_worth_when_pinged() -> void:
+func test_a_credit_crate_glows_when_pinged_until_opened() -> void:
 	var crate := _hold_crate_at(Vector2i(3, 7))  # the left hold's, on the floor
 	assert_int(crate.kind).is_equal(HoldCrate.Kind.CREDIT)
 	assert_bool(crate.revealed).is_false()
+	var glow := crate.get_node("Glow") as CrateGlow
+	assert_bool(glow.is_lit()).is_false()
 	crate.on_sonar_touched(1.0, 1.0)
 	assert_bool(crate.revealed).is_true()
+	assert_bool(glow.is_lit()).is_true()
+	glow._process(CrateGlow.FADE)
+	assert_float(glow.amount()).is_equal(1.0)
+	crate.set_opened()
+	assert_bool(glow.is_lit()).is_false()
 	# Plain crates have nothing to show
 	var plain := _hold_crate_at(Vector2i(4, 4))
 	plain.on_sonar_touched(1.0, 1.0)
@@ -213,6 +220,67 @@ func test_a_crate_needs_the_ship_parked_beside_it() -> void:
 	assert_object(_in.credit_crate_at_hand()).override_failure_message("not while moving").is_null()
 
 
+## The middle hold's credit crate is boxed in: a crate on its left, cans right and below.
+## Off its corner, past the crate beside it, it won't open; with that crate pulled down
+## out of the way, parked where it was, it will.
+func test_a_boxed_in_credit_crate_needs_its_neighbour_moved() -> void:
+	var credit := _hold_crate_at(Vector2i(9, 1))
+	assert_int(credit.kind).is_equal(HoldCrate.Kind.CREDIT)
+	var neighbour := _hold_crate_at(Vector2i(8, 1))
+	assert_int(neighbour.kind).is_equal(HoldCrate.Kind.CRATE)
+	# Tucked into the corner below the neighbour, as close as the ship gets
+	await _board(Vector2i(8, 2), 0.0)
+	_ship.global_position = _in.to_global(_in.cell_rect(Vector2i(8, 2)).position + Vector2(_in.tile - 12, 11))
+	assert_float(Interior.crate_distance(credit, _ship.global_position)).is_less(Interior.CRATE_REACH)
+	assert_object(_in.credit_crate_at_hand()).override_failure_message("not past its neighbour").is_null()
+	neighbour.global_position = _in.to_global(_in.cell_center(Vector2i(8, 4)))
+	await _board(Vector2i(8, 1), 0.0)
+	assert_object(_in.credit_crate_at_hand()).is_same(credit)
+
+
+## Movable containers are a shade lighter than decoration, and cargo floor lighter than
+## ship-only floor, so both read in the dark.
+func test_what_moves_reads_lighter_than_what_doesnt() -> void:
+	var movable := _hold_crate_at(Vector2i(4, 4))
+	var fixed: HoldCrate = null
+	for c in _in.get_tree().get_nodes_in_group(HoldCrate.FIXED_GROUP):
+		fixed = c
+	assert_bool(movable.fixed).is_false()
+	assert_object(fixed).is_not_null()
+	assert_float(movable.body_tint().get_luminance()).is_greater(fixed.body_tint().get_luminance())
+	assert_float(Interior.CARGO_FLOOR.get_luminance()).is_greater(Colors.NEBULA_HAZE.get_luminance())
+
+
+## The hold's work lights go to the lamp with their own colour. The artifact can is an older
+## make (rounded, its own grey) and quiet until a ring reaches it: then it tears, with a soft
+## purple pool on the deck, and both die away.
+func test_work_lights_and_the_artifact_can_answering_a_ping() -> void:
+	var artifact: HoldCrate = ArtifactJam.find(get_tree())
+	assert_int(artifact.outline.size()).is_greater(4)
+	assert_object(artifact.body_tint()).is_equal(ScrapArt.OLD_CAN)
+	var lamp := _in.get_node("Art").material as ShaderMaterial
+	var purple := Vector3(HoldCrate.GLOW.r, HoldCrate.GLOW.g, HoldCrate.GLOW.b)
+	_in._light_lamps()
+	var colors: PackedVector3Array = lamp.get_shader_parameter("light_colors")
+	var works := 0
+	for c in colors:
+		if c.is_equal_approx(Vector3(0.95, 0.9, 0.78)):
+			works += 1
+	assert_int(works).is_equal(3)
+	assert_bool(colors.has(purple)).override_failure_message("no glow until pinged").is_false()
+	assert_bool(artifact.tear().is_tearing()).is_false()
+	artifact.on_sonar_touched(1.0, 1.0)
+	assert_bool(artifact.tear().is_tearing()).is_true()
+	_in._light_lamps()
+	colors = lamp.get_shader_parameter("light_colors")
+	var lights: PackedVector4Array = lamp.get_shader_parameter("lights")
+	assert_bool(colors.has(purple)).is_true()
+	assert_vector(Vector2(lights[colors.find(purple)].x, lights[colors.find(purple)].y)).is_equal(artifact.global_position)
+	artifact.tear()._process(ArtifactTear.TEAR + 0.1)
+	assert_bool(artifact.tear().is_tearing()).is_false()
+	assert_object(artifact.glow_light()).is_equal(Vector4.ZERO)
+
+
 func _press() -> InputEventAction:
 	var e := InputEventAction.new()
 	e.action = &"action"
@@ -221,8 +289,10 @@ func _press() -> InputEventAction:
 
 
 ## The left hold's 3 moves, the crates put aside by hand, then the artifact can clamped by
-## its right Lug and towed out through the (opened) left door, along the middle hold's band
-## and down its lane to the breach: every step on cargo floor.
+## its right Lug and pulled out through the (opened) left door, along the middle hold's band;
+## let go, clamped again by its bottom Lug and pulled down the lane, the ship backing into
+## the breach first (Interior.left_through_breach) with it still on the nose: every step
+## on cargo floor, and each leg straight along the Lug it is held by.
 func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 	_in.door(1).open(false)
 	var artifact: HoldCrate = ArtifactJam.find(get_tree())
@@ -231,20 +301,8 @@ func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 	_hold_crate_at(Vector2i(3, 5)).global_position = _in.to_global(_in.cell_center(Vector2i(3, 6)))
 	await get_tree().physics_frame
 	# Move 3: clamp its right Lug and pull it east
-	var side := 2  # LUG_SIDES[2] is +x of the can's own frame (on end: rotated)
-	for i in HoldCrate.LUG_SIDES.size():
-		if HoldCrate.LUG_SIDES[i].rotated(artifact.rotation).dot(Vector2.RIGHT) > 0.9:
-			side = i
 	await _board(Vector2i(3, 4), PI)
-	var lug := artifact.to_global(artifact.lug_at(side))
-	BoardedState.place_ship(_ship, Transform2D(PI, lug + Vector2(14, 0) - Ship.NOSE.rotated(PI)))
-	Input.action_press("action")
-	for i in 120:
-		await get_tree().physics_frame
-		if _ship.is_carrying():
-			break
-	Input.action_release("action")
-	assert_object(_ship.freight).is_same(artifact)
+	await _clamp_by(artifact, Vector2.RIGHT)
 	# East to the middle hold's lane (column 10)
 	var lane_x := _in.to_global(_in.cell_center(Vector2i(10, 4))).x
 	for i in 600:
@@ -254,16 +312,48 @@ func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 		_ship.linear_velocity = Vector2(minf(90.0, (lane_x - at) * 4.0 + 10.0), 0)
 		await get_tree().physics_frame
 	assert_float(artifact.global_position.x).is_equal_approx(lane_x, 3.0)
-	# Down the lane to the breach
-	var breach_y := _in.to_global(_in.cell_center(Vector2i(10, 9))).y
+	# Held by its right Lug it won't go down: let go and take its bottom Lug
+	var held_y := artifact.global_position.y
+	_ship.linear_velocity = Vector2.ZERO
+	Input.action_press("strafe_left")
+	for i in 40:
+		await get_tree().physics_frame
+	Input.action_release("strafe_left")
+	assert_float(artifact.global_position.y).is_equal_approx(held_y, 1.0)
+	_ship.let_go()
+	await _clamp_by(artifact, Vector2.DOWN)
+	# Pulled down the lane, the ship backing out first: into the breach, still laden
+	var left := [false]
+	_in.left_through_breach.connect(func() -> void: left[0] = true)
 	for i in 600:
-		if artifact.global_position.y >= breach_y - _in.tile * 0.5:
+		if left[0]:
 			break
 		_ship.linear_velocity = Vector2(0, 90.0)
 		await get_tree().physics_frame
-	var bottom := _in.cell_of(_in.to_local(artifact.global_position) + Vector2(0, _in.tile * 0.5))
-	assert_int(bottom.y).override_failure_message("reached %s" % bottom).is_equal(9)
-	assert_int(bottom.x).is_equal(10)
+	assert_bool(left[0]).override_failure_message("never reached the breach").is_true()
+	assert_object(_ship.freight).is_same(artifact)
+	assert_float(artifact.global_position.x).is_equal_approx(lane_x, 3.0)
+
+
+## The ship parked off container `c`'s Lug on its `side` (global), nose facing it, held there
+## until the magnet clamps it.
+func _clamp_by(c: HoldCrate, side: Vector2) -> void:
+	var i := 0  # LUG_SIDES is the can's own frame (on end: rotated)
+	for k in HoldCrate.LUG_SIDES.size():
+		if HoldCrate.LUG_SIDES[k].rotated(c.rotation).dot(side) > 0.9:
+			i = k
+	var turn := (-side).angle()
+	var lug := c.to_global(c.lug_at(i))
+	BoardedState.place_ship(_ship, Transform2D(turn, lug + side * 14.0 - Ship.NOSE.rotated(turn)))
+	Input.action_release("action")
+	await get_tree().physics_frame
+	Input.action_press("action")
+	for k in 120:
+		await get_tree().physics_frame
+		if _ship.is_carrying():
+			break
+	Input.action_release("action")
+	assert_object(_ship.freight).is_same(c)
 
 
 ## The right hold's puzzle can't be skipped: a ring from anywhere with can A still over the

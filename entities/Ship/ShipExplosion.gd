@@ -238,6 +238,7 @@ func _fire(blast: Blast) -> void:
 	var big := blast.size >= MAIN_BLAST_SIZE * 0.6
 	var k := blast.size / MAIN_BLAST_SIZE
 
+	Sfx.play(&"explode" if blast.at == 0.0 else &"cookoff")
 	if blast.at == 0.0:
 		_add_ring(blast.pos, 0.0, 0.9, 320.0, 6.0, Colors.CREAM, 0.6)
 		_add_ring(blast.pos, 0.12, 1.4, 520.0, 2.0, Colors.PRIMARY, 0.3)

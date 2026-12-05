@@ -319,6 +319,23 @@ func test_a_powered_dish_answers_a_sweep_with_the_same_ping() -> void:
 	assert_int(dish.get_node("Ping").ring_count()).is_equal(before + 1)
 
 
+func test_the_dish_keeps_quiet_in_the_prologue() -> void:
+	# Its great ring reaches the prologue's fields and would light the scrap the pilot is
+	# being taught to ping for (day 2)
+	var gs := auto_free(GameState.new()) as GameState
+	gs.add_to_group("game_state")
+	add_child(gs)
+	gs.progress.set_stage(Progress.Stage.DAY_2)
+	var dish := _powered_dish()
+	dish._process(CommDish.PING_COOLDOWN + 0.1)
+	var before: int = dish.get_node("Ping").ring_count()
+	dish.on_sonar_touched()
+	assert_int(dish.get_node("Ping").ring_count()).is_equal(before)
+	gs.progress.set_stage(Progress.Stage.POST_STORM)
+	dish.on_sonar_touched()
+	assert_int(dish.get_node("Ping").ring_count()).is_equal(before + 1)
+
+
 func test_a_dead_dish_answers_nothing() -> void:
 	var holder: Node2D = auto_free(Node2D.new())
 	add_child(holder)

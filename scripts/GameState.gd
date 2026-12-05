@@ -96,6 +96,7 @@ func _log_robot_line(line: RadioLine, conversation: RadioConversation) -> void:
 ## The cell ran low or onto its reserve: the bus tells the radio
 ## (EventBus.cell_level_changed), and the log has the reserve (with the HUD's cue). A refill says nothing.
 func _on_cell_level(level: Cell.Level) -> void:
+	Sfx.play(&"cell_low" if level > cell.was else &"cell_refill")
 	match level:
 		Cell.Level.RESERVE:
 			write_log(ShipLog.SYS, "PILOT", "EXHAUSTED - REST", ShipLog.ERR)

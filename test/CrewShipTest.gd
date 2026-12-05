@@ -714,6 +714,26 @@ func test_it_flies_on_the_pilots_own_thruster_particles() -> void:
 	assert_object(thruster.process_material).is_not_same(CrewShip.THRUSTER_MATERIAL)
 
 
+func test_the_main_jet_burns_only_while_the_speed_changes() -> void:
+	var s := _ship(_route(Vector2(3000, 0), PackedVector2Array()))
+	var thruster := s.get_node("ThrusterParticles") as GPUParticles2D
+	var jet := thruster.process_material as ParticleProcessMaterial
+	# Speeding up out of the berth: the jet blows out the tail
+	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND and s.speed() > 60.0, 30.0)).is_true()
+	assert_bool(thruster.emitting).is_true()
+	assert_float(jet.direction.x).is_less(0.0)
+	# At cruise it coasts dark
+	var last := [s.speed()]
+	var steady := func() -> bool:
+		var held: bool = s.speed() > 100.0 and absf(s.speed() - last[0]) < 0.001
+		last[0] = s.speed()
+		return held and not thruster.emitting
+	assert_bool(_run(s, steady, 60.0)).is_true()
+	# Braking for the field: the jet blows out the nose
+	assert_bool(_run(s, func() -> bool: return thruster.emitting, 60.0)).is_true()
+	assert_float(jet.direction.x).is_greater(0.0)
+
+
 func test_over_the_field_it_pings_and_the_ring_finds_nothing() -> void:
 	var s := _ship(_route())
 	var ear: _Listener = auto_free(_Listener.new())
@@ -866,8 +886,9 @@ func test_a_flank_route_waits_docked_then_flies_at_the_pilots_side() -> void:
 	for i in 900:
 		pilot.global_position += Vector2(120.0 * STEP, 0.0)
 		s.advance(STEP)
-	assert_float(s.global_position.distance_to(pilot.global_position)).is_between(CrewShip.FLANK_SIDE - 30.0, CrewShip.FLANK_SIDE + 30.0)
-	assert_float(absf(s.global_position.x - pilot.global_position.x)).override_failure_message("alongside, not ahead").is_less(40.0)
+	var wide := CrewShip.FLANK_WANDER_SIDE + 30.0
+	assert_float(s.global_position.distance_to(pilot.global_position)).is_between(CrewShip.FLANK_SIDE - wide, CrewShip.FLANK_SIDE + wide)
+	assert_float(absf(s.global_position.x - pilot.global_position.x)).override_failure_message("alongside, not ahead").is_less(CrewShip.FLANK_WANDER_AHEAD + 40.0)
 	# The pilot turns back: she holds where she is
 	var held := s.global_position
 	for i in 300:
@@ -877,6 +898,38 @@ func test_a_flank_route_waits_docked_then_flies_at_the_pilots_side() -> void:
 	assert_bool(s.flank_waiting).is_true()
 	s.go_home()
 	assert_int(s.phase).is_equal(CrewShip.Phase.INBOUND)
+
+
+## On a wing, not bolted to it: over a long straight run her place beside the pilot drifts,
+## in and out and fore and aft, never sitting still.
+func test_a_flank_drifts_about_the_pilots_side() -> void:
+	var r := CrewDays.routes(Progress.Stage.DAY_3)[0]
+	r = r.duplicate()
+	r.berth = Vector2.ZERO
+	var s := _ship(r)
+	var pilot := auto_free(Node2D.new()) as Node2D
+	add_child(pilot)
+	s.pilot = pilot
+	pilot.global_position = Vector2(300, 0)
+	var goal := auto_free(Node2D.new()) as Node2D
+	add_child(goal)
+	goal.global_position = Vector2(80000, 0)
+	s.flank_to(goal)
+	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.FLANKING, 30.0)).is_true()
+	for i in 600:
+		pilot.global_position += Vector2(120.0 * STEP, 0.0)
+		s.advance(STEP)
+	var out := Vector2(INF, -INF)
+	var along := Vector2(INF, -INF)
+	for i in 3000:
+		pilot.global_position += Vector2(120.0 * STEP, 0.0)
+		s.advance(STEP)
+		var d := s.global_position - pilot.global_position
+		out = Vector2(minf(out.x, absf(d.y)), maxf(out.y, absf(d.y)))
+		along = Vector2(minf(along.x, d.x), maxf(along.y, d.x))
+	assert_float(out.y - out.x).override_failure_message("drifts in and out").is_greater(25.0)
+	assert_float(along.y - along.x).override_failure_message("drifts fore and aft").is_greater(25.0)
+	assert_float(out.x).override_failure_message("never on top of the pilot").is_greater(60.0)
 
 
 func test_flank_point_is_beside_the_pilot_and_never_ahead_of_them() -> void:

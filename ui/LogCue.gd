@@ -86,6 +86,7 @@ func _process(dt: float) -> void:
 	if _pending:
 		_pending = false
 		_age = 0.0
+		Sfx.play("log_cue")
 	if _age < 0.0:
 		visible = false
 		return

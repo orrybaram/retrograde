@@ -116,9 +116,9 @@ static func _flecks(root: Node2D, count: int) -> void:
 
 # --- A hold's containers -----------------------------------------------------
 
-## A container's ribs (HoldCrate, and the TALLOW's artifact can out in the world,
-## ScrapBlock.tallow) on `ci`, for a box `size` px centred on its origin: an inset frame,
-## `ribs` panels across its length, and the artifact can's stone `seam` down its middle.
+## A hold container's ribs (HoldCrate) on `ci`, for a box `size` px centred on its origin: an
+## inset frame, `ribs` panels across its length, and a stone `seam` down its middle. (The
+## artifact can is an older make: draw_old_can.)
 static func draw_can(ci: CanvasItem, size: Vector2, ribs: int, seam: bool) -> void:
 	var h := size * 0.5
 	var inset := Rect2(-h + Vector2(4, 4), size - Vector2(8, 8))
@@ -128,6 +128,48 @@ static func draw_can(ci: CanvasItem, size: Vector2, ribs: int, seam: bool) -> vo
 		ci.draw_line(Vector2(x, inset.position.y), Vector2(x, inset.end.y), Colors.HULL_DARK, 1.0)
 	if seam:
 		ci.draw_line(Vector2(-h.x + 6, 0), Vector2(h.x - 6, 0), STONE_SEAM, 2.0)
+
+
+# --- The TALLOW's artifact can -----------------------------------------------
+
+## Not a TALLOW can: an older make, rounded at the ends and a duller grey, marked with a
+## serial no one uses now and a small broken ring (the Gates' shape, if you know it).
+const OLD_CAN := Color(0.333, 0.322, 0.290)
+const OLD_CAN_RIB := Color(0.239, 0.227, 0.200)
+const OLD_CAN_PAINT := Color(0.863, 0.839, 0.769)
+const OLD_CAN_CORNER := 9.0
+const OLD_CAN_SERIAL := "KV-0417"
+const OLD_CAN_LOT := "LOT 9 / 2"
+const _FONT := preload("res://assets/fonts/kongtext.ttf")
+
+## The old can's outline, `size` px round its origin, its corners rounded.
+static func old_can_outline(size: Vector2) -> PackedVector2Array:
+	var h := size * 0.5
+	var r := minf(OLD_CAN_CORNER, minf(h.x, h.y))
+	var out := PackedVector2Array()
+	var corners := [Vector2(h.x - r, h.y - r), Vector2(-h.x + r, h.y - r), Vector2(-h.x + r, -h.y + r), Vector2(h.x - r, -h.y + r)]
+	for i in 4:
+		for k in 5:
+			var a := (i + k / 4.0) * PI * 0.5
+			out.append(corners[i] + Vector2(cos(a), sin(a)) * r)
+	return out
+
+## Its panels and markings on `ci`, `size` px round its origin, long side along x: ribs
+## across it, the ring sigil a third of the way along and the serial stencilled down its
+## length, all in faded paint that the lamp darkens like the rest of it.
+static func draw_old_can(ci: CanvasItem, size: Vector2) -> void:
+	var h := size * 0.5
+	for k in range(1, 5):
+		var x := -h.x + size.x * k / 5.0
+		ci.draw_line(Vector2(x, -h.y + 5), Vector2(x, h.y - 5), OLD_CAN_RIB, 1.0)
+	var paint := Color(OLD_CAN_PAINT, 0.6)
+	var ring := Vector2(-h.x + size.x * 0.3, 4.0)
+	ci.draw_arc(ring, 6.0, PI * 0.35 - PI * 0.5, PI * 2.15 - PI * 0.5, 16, paint, 1.6)
+	ci.draw_rect(Rect2(ring + Vector2(-1, -9), Vector2(2, 2)), paint)
+	var width := _FONT.get_string_size(OLD_CAN_SERIAL, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+	ci.draw_string(_FONT, Vector2(-width * 0.5, -h.y + 13), OLD_CAN_SERIAL, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(OLD_CAN_PAINT, 0.5))
+	width = _FONT.get_string_size(OLD_CAN_LOT, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x
+	ci.draw_string(_FONT, Vector2(-width * 0.5, -h.y + 19), OLD_CAN_LOT, HORIZONTAL_ALIGNMENT_LEFT, -1, 4, Color(OLD_CAN_PAINT, 0.35))
 
 
 # --- The artifact ------------------------------------------------------------

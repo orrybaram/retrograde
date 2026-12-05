@@ -32,6 +32,15 @@ const POST := 92.0
 const HOLDS := [-588.0, -149.0, 290.0]
 const HOLD_W := 356.0
 const HOLD_H := 236.0
+## Containers adrift by the hull, left by whoever picked it over first: [centre, size, turn
+## (degrees), empty]. The empty one has its doors swung open and nothing inside. They are solid
+## (BigDerelict builds them a plate each from flotsam_outline()), held still like the hull.
+const FLOTSAM := [
+	[Vector2(-340, 440), Vector2(190, 136), 14.0, true],
+	[Vector2(-590, 400), Vector2(130, 104), -32.0, false],
+	[Vector2(-420, -370), Vector2(184, 136), -8.0, false],
+	[Vector2(440, -385), Vector2(184, 136), 21.0, false],
+]
 ## The crew cabin's pod, hung under the bow hold, local px (it is in BigDerelict.HULL too).
 const POD := [Vector2(328, 232), Vector2(612, 232), Vector2(604, 258), Vector2(578, 328), Vector2(366, 328), Vector2(342, 294)]
 
@@ -50,6 +59,8 @@ func _draw() -> void:
 	_middle_hold()
 	_bow_hold()
 	_front()
+	for f in FLOTSAM:
+		_adrift(f[0], f[1], f[2], f[3])
 
 # --- The sections --------------------------------------------------------------
 
@@ -151,6 +162,39 @@ func _front() -> void:
 	_box(Rect2(974, -150, 34, 310), DARK)
 	_seam(991, -146, 991, 156, MID, 5.0)
 	_box(Rect2(1008, -70, 26, 52), MID, 1.5)
+
+# --- Adrift --------------------------------------------------------------------
+
+## A drifting container's corners, local px: `size` round `centre`, turned `turn` degrees.
+static func flotsam_outline(centre: Vector2, size: Vector2, turn: float) -> PackedVector2Array:
+	var h := size * 0.5
+	var t := Transform2D(deg_to_rad(turn), centre)
+	return t * PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
+
+## A container adrift: sealed, or `empty`: its far end's doors swung open on the dark inside,
+## the ribs on its back wall showing and nothing in it but a loose strap.
+func _adrift(centre: Vector2, size: Vector2, turn: float, empty: bool) -> void:
+	draw_set_transform(centre, deg_to_rad(turn))
+	var r := Rect2(-size * 0.5, size)
+	if not empty:
+		_container(r)
+	else:
+		var wall := 9.0
+		_box(r, DARK.lerp(MID, 0.5), 1.5)
+		var inside := Rect2(r.position + Vector2(wall, wall), r.size - Vector2(wall, 2.0 * wall))
+		draw_rect(inside, Colors.SPACE)
+		var x := inside.position.x + 14.0
+		while x < inside.end.x - 6.0:
+			_seam(x, inside.position.y + 3, x, inside.end.y - 3, Color(MID, 0.7), 1.0)
+			x += 13.0
+		# The doors, hinged top and bottom of the open end, swung out
+		var e := r.end.x
+		_plate([Vector2(e, r.position.y), Vector2(e + 44, r.position.y - 40), Vector2(e + 54, r.position.y - 30), Vector2(e + 8, r.position.y + 12)], MID, 1.5)
+		_plate([Vector2(e, r.end.y), Vector2(e + 58, r.end.y + 18), Vector2(e + 54, r.end.y + 32), Vector2(e - 4, r.end.y + 12)], MID, 1.5)
+		draw_polyline(PackedVector2Array([Vector2(inside.position.x + 30, inside.end.y - 4), Vector2(inside.position.x + 60, inside.end.y - 18),
+			Vector2(e - 10, inside.end.y - 10), Vector2(e + 26, inside.end.y - 30)]), Colors.MUSTARD_DARK, 2.0)
+		draw_rect(Rect2(r.position.x + 10, r.position.y + 2, 22, 6), Color(Colors.ORANGE, 0.5))
+	draw_set_transform(Vector2.ZERO)
 
 # --- What they are made of -----------------------------------------------------
 

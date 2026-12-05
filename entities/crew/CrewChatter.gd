@@ -18,8 +18,8 @@ class_name CrewChatter
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
 ## warning as the cell runs LOW and onto RESERVE.
 ## The artifact: Bex on it as the pilot brings it near the arm, and the crew once it is stored.
-## Straying: yelled at each STRAY_STEPS further from SRV-7 (day 3: from SRV-7 or the derelict,
-## whichever is nearer), and every STRAY_AGAIN while out past the last.
+## Straying: yelled at once, the first time out past STRAY_AT from SRV-7 (day 3: from SRV-7
+## or the derelict, whichever is nearer), and never again (show-once STRAY_KEY).
 ## Towed home (Main.tow_home calls on_towed): the crew's TOWED for how far out the ship died
 ## (TowReach), before the morning.
 ## Roll call at rest is RollCall's. Nothing after the prologue.
@@ -29,12 +29,10 @@ class_name CrewChatter
 
 const GROUP := &"crew_chatter"
 ## The show-once flag (RobotRadio.has_seen) of the battery tip.
-## How far from home each STRAY line goes off (px): the ring's far edge is about 9600.
-const STRAY_STEPS: Array[float] = [11000.0, 14000.0, 17000.0]
-## Back within this it all starts over.
-const STRAY_CLEAR := 10000.0
-## Seconds between yells while still out past the last step.
-const STRAY_AGAIN := 20.0
+## How far from home the STRAY yell goes off (px): the ring's far edge is about 9600.
+const STRAY_AT := 11000.0
+## The show-once flag of the STRAY yell.
+const STRAY_KEY := &"crew_stray_yell"
 ## The show-once flag of Bex on the artifact, and how near the arm it is when Bex sees it (px).
 const ARTIFACT_KEY := &"crew_artifact_near"
 const ARTIFACT_SIGHT := 600.0
@@ -60,10 +58,6 @@ var battery_owed := false
 var towed_owed := false
 var towed_reach := TowReach.Reach.MID
 var _tows := [0, 0, 0]
-## How many STRAY_STEPS the pilot has been yelled at for, this time out.
-var stray_step := 0
-var _since_stray := 0.0
-var _stray_flip := false
 var _since_reaction := INF
 ## Stage -> how many of its DELIVERY lines have been said.
 var _said := {}
@@ -94,7 +88,7 @@ func _process(delta: float) -> void:
 	_since_reaction += delta
 	if battery_owed:
 		_tick_battery()
-	_tick_stray(delta)
+	_tick_stray()
 	_tick_artifact()
 	if morning_owed < 0 and not towed_owed:
 		_tick_idle(delta)
@@ -137,7 +131,7 @@ func play_towed() -> void:
 	_tows[towed_reach] += 1
 
 
-func _tick_stray(delta: float) -> void:
+func _tick_stray() -> void:
 	var gs := _gs()
 	if gs == null or not _crew_talk(gs) or not _pilot_up():
 		return
@@ -145,7 +139,7 @@ func _tick_stray(delta: float) -> void:
 	# Aboard a derelict the ship flies the interior's own space: its position says nothing
 	# about how far out it is, and the pilot is where the job is
 	if ship and not (ship.has_method("is_aboard") and ship.call("is_aboard")):
-		stray_tick(distance_out(ship.global_position), delta)
+		stray_tick(distance_out(ship.global_position))
 
 
 ## How far from home a ship at `at` is: on day 3 the way out to the derelict is the job.
@@ -161,30 +155,15 @@ func distance_out(at: Vector2) -> float:
 	return out
 
 
-## One step at `out` px from home.
-func stray_tick(out: float, delta: float) -> void:
-	_since_stray += delta
-	if out < STRAY_CLEAR:
-		stray_step = 0
+## The pilot `out` px from home: the yell, the first time ever out past STRAY_AT.
+func stray_tick(out: float) -> void:
+	if out < STRAY_AT or RobotRadio.has_seen(STRAY_KEY):
 		return
-	var reached := 0
-	for at in STRAY_STEPS:
-		reached += 1 if out >= at else 0
-	var again := reached == STRAY_STEPS.size() and _since_stray >= STRAY_AGAIN
-	if reached <= stray_step and not again:
-		return
-	if RobotRadio.crew_channel.is_active() and reached <= stray_step:
-		return
-	var lines: Array = CrewLines.STRAY[mini(reached - 1, CrewLines.STRAY.size() - 1)]
-	if reached <= stray_step:
-		_stray_flip = not _stray_flip
-		lines = CrewLines.STRAY[-1 if _stray_flip else -2]
-	stray_step = reached
-	_since_stray = 0.0
+	RobotRadio.mark_seen(STRAY_KEY)
 	if CrewShip.lesson_running(get_tree()):
 		RobotRadio.crew("DALLA", CrewLines.STRAY_LESSON)
 		return
-	for line in lines:
+	for line in CrewLines.STRAY:
 		RobotRadio.crew(line[0], line[1])
 
 
@@ -239,7 +218,8 @@ func _tick_idle(delta: float) -> void:
 
 
 ## Whether idle talk can play now: in the prologue (a day with IDLE lines, the storm not
-## hit, day 3's shower not yet building), the pilot up, the channel quiet, and crew out.
+## hit, day 3's shower not yet building, nor the pilot out at day 3's derelict), the pilot up,
+## the channel quiet, and crew out.
 func idle_open() -> bool:
 	var stage := _stage()
 	if not CrewLines.IDLE.has(stage) or not enabled() or not _pilot_up():
@@ -251,6 +231,9 @@ func idle_open() -> bool:
 		return false
 	var odd := get_tree().get_first_node_in_group(&"odd_return")
 	if stage == Progress.Stage.DAY_3 and odd and int(odd.get("buildup_said")) > 0:
+		return false
+	# Out at the derelict (or aboard), the channel is Dalla's (OddReturn.holds_channel)
+	if stage == Progress.Stage.DAY_3 and odd and odd.call("holds_channel"):
 		return false
 	if RobotRadio.crew_off or RobotRadio.crew_channel.is_active():
 		return false

@@ -34,6 +34,7 @@ func enter() -> void:
 		ore = null
 		_exit_to_flying.call_deferred()
 		return
+	Sfx.play(&"touchdown")
 
 	var planet := ore.planet
 	_start_offset = ship.global_position - planet.global_position
@@ -95,6 +96,7 @@ func day_anchor() -> Node2D:
 ## ordinary thruster fuel, and running the tank dry on the way up strands them.
 func lift_off() -> void:
 	_launching = true
+	Sfx.play(&"liftoff")
 	ship.thruster_particles.emitting = true
 
 func integrate_forces(state: PhysicsDirectBodyState2D) -> void:

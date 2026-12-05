@@ -54,6 +54,7 @@ func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
 	if glow:
 		glow.trace_from(ship.global_position if ship else sonar_point())
 	_open_in = OPEN_DELAY
+	Sfx.play(&"grate_unlock")
 	queue_redraw()
 	heard.emit()
 

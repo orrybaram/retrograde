@@ -8,8 +8,8 @@ enum Reach { NEAR, MID, FAR }
 
 ## Inside this of SRV-7 (px) the ship was all but home: the bay in sight.
 const NEAR := 2500.0
-## Past this the ship was out beyond the ring, where the crew yell at strays
-## (CrewChatter.STRAY_CLEAR).
+## Past this the ship was out beyond the ring (its far edge is about 9600), near where the
+## crew yell at strays (CrewChatter.STRAY_AT).
 const FAR := 10000.0
 
 

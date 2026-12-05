@@ -35,8 +35,9 @@ class_name Interior
 ## decoration (HoldCrate.fixed). Containers are not saved: a reload puts them back where the
 ## layout has them.
 ##
-## Credit crates (HoldCrate CREDIT): parked beside a shut one (within CRATE_REACH of its box,
-## no faster than CONSOLE_STILL, nothing clamped) the prompt says OPEN and the confirm key
+## Credit crates (HoldCrate CREDIT): parked square beside a shut one (off one of its sides,
+## not its corners, and within CRATE_REACH of its box, so a crate boxed in by others has to
+## have one moved out of the way first; no faster than CONSOLE_STILL, nothing clamped) the prompt says OPEN and the confirm key
 ## (`action`, SPACE) opens it: it pays HoldCrate.CREDIT_VALUE into Stores, once, marked in
 ## Progress OPENED_CRATES (crate_key()). That press is the crate's alone: the ship's ping
 ## charge and its magnet ignore it until the key comes up (Ship.swallow_action), so it never
@@ -54,11 +55,13 @@ class_name Interior
 ## confirm key opens the DerelictTerminal (%DerelictTerminal, group `derelict_terminal`) on
 ## computer_key(). While it is open the ship takes no input (FlyingState.ui_blocks_input).
 ##
-## It is all but black inside: the deck, walls and doors are drawn through the lamp shader
-## (InteriorLamp.gdshader) at AMBIENT, with a faint GLOW_RADIUS glow round the ship, over a
-## black backdrop. A scene can add furniture (InteriorDressing, drawn the same way) and dying
-## emergency lights (EmergencyLight), which throw small red pools on the art. Rings, the console's screen and the lock and shaft lights are drawn over
-## that at full strength, so the Sweep looks just as it does outside.
+## It is dark inside: the deck, walls and doors are drawn through the lamp shader
+## (InteriorLamp.gdshader) at AMBIENT, with a GLOW_RADIUS glow round the ship, over a black
+## backdrop. A scene can add furniture (InteriorDressing, drawn the same way) and lights
+## (EmergencyLight: dying red ones on the walls, steady work lights), which throw pools of
+## their colour on the art; the artifact can glows too (HoldCrate.glow_light). Cargo floor is
+## a shade lighter (CARGO_FLOOR). Rings, the console's screen and the lock and shaft lights
+## are drawn over that at full strength, so the Sweep looks just as it does outside.
 ##
 ## The minimap's beam traces the walls' faces onto the deck (sweep_edges): each edge lights as
 ## the beam crosses it and fades, so the scope draws the corridors as a line outline.
@@ -100,15 +103,19 @@ const FRAME := 12000.0
 static var OUTSIDE := SonarMaterial.make(INF, 1.0, false)
 ## The dark (InteriorLamp.gdshader): how bright the interior is with nothing lighting it, and
 ## the faint glow round the ship (px, and how bright at its heart).
-const AMBIENT := 0.08
-const GLOW_RADIUS := 60.0
-const GLOW_STRENGTH := 0.45
+const AMBIENT := 0.13
+const GLOW_RADIUS := 140.0
+const GLOW_STRENGTH := 0.55
 ## As many as InteriorLamp.gdshader's `lights` holds.
-const MAX_LIGHTS := 8
+const MAX_LIGHTS := 12
 ## How bright the cargo floor's luminous edge paint is, drawn over the dark (0 to 1).
-const CARGO_GLOW := 0.3
+const CARGO_GLOW := 0.1
+## The cargo floor's deck, a shade lighter than ship-only floor so the two read apart.
+const CARGO_FLOOR := Color(0.25, 0.236, 0.196)
 ## How near (px, ship's middle to the crate's box) the ship has to be to open a credit crate.
-const CRATE_REACH := 30.0
+const CRATE_REACH := 26.0
+## Seconds between hull creaks aboard (min, max).
+const CREAK_GAP := Vector2(8.0, 20.0)
 
 @export var layout: PackedStringArray = PackedStringArray()
 ## The size of a cell (px): TILE, or a hold's 45.
@@ -160,6 +167,9 @@ var lip: StaticBody2D = null
 var shaft_lights := {}
 ## The scene's emergency lights, the first MAX_LIGHTS of which light the art.
 var _emergency: Array[EmergencyLight] = []
+## The hull creaking now and then while the ship is aboard: its own rolls, never RNG.rng.
+var _creak_rng := RandomNumberGenerator.new()
+var _creak_in := 0.0
 
 func _init() -> void:
 	# A realm before anything under it enters the tree (SonarSurface.realm)
@@ -203,7 +213,19 @@ func _process(dt: float) -> void:
 	if _console_fx:
 		_console_fx.queue_redraw()
 	_light_lamps()
+	_creak(dt)
 	_lamp.set_shader_parameter("lamp_pos", ship.global_position if _has_ship() else Vector2(-1.0e6, -1.0e6))
+
+## A hull creak every CREAK_GAP seconds or so while the ship is aboard.
+func _creak(dt: float) -> void:
+	if not _has_ship() or _left:
+		return
+	if _creak_in <= 0.0:
+		_creak_in = _creak_rng.randf_range(CREAK_GAP.x, CREAK_GAP.y)
+		return
+	_creak_in -= dt
+	if _creak_in <= 0.0:
+		Sfx.play(&"wreck_creak")
 
 ## The confirm key at the console opens its terminal. Only a press nothing over the game
 ## took (a radio line on air, a menu).
@@ -792,8 +814,8 @@ func containers_in(hold: HoldLayout) -> Array[HoldCrate]:
 func crate_key(c: HoldCrate) -> String:
 	return "%s/crate_%d_%d" % [derelict_key, c.home_cell.x, c.home_cell.y]
 
-## The shut credit crate the ship is parked beside (CRATE_REACH, CONSOLE_STILL, nothing on its
-## nose), or null.
+## The shut credit crate the ship is parked square beside (is_square_beside, CRATE_REACH,
+## CONSOLE_STILL, nothing on its nose), or null.
 func credit_crate_at_hand() -> HoldCrate:
 	if not _has_ship() or _left or ship_velocity().length() > CONSOLE_STILL:
 		return null
@@ -807,7 +829,7 @@ func credit_crate_at_hand() -> HoldCrate:
 		if not c.can_open():
 			continue
 		var d := crate_distance(c, ship.global_position)
-		if d <= best_d:
+		if d <= best_d and is_square_beside(c, ship.global_position):
 			best = c
 			best_d = d
 	return best
@@ -817,6 +839,13 @@ static func crate_distance(c: HoldCrate, global: Vector2) -> float:
 	var local := c.to_local(global)
 	var h := c.size * 0.5
 	return (local - local.clamp(-h, h)).length()
+
+## Whether `global` is off one of crate `c`'s sides, not off a corner: within its box's
+## span along one axis. From a corner the ship would be reaching past whatever sits beside it.
+static func is_square_beside(c: HoldCrate, global: Vector2) -> bool:
+	var local := c.to_local(global)
+	var h := c.size * 0.5
+	return absf(local.x) <= h.x or absf(local.y) <= h.y
 
 ## Open credit crate `c`: it pays HoldCrate.CREDIT_VALUE into Stores (shown over the ship),
 ## marked opened for good. False if it isn't a shut credit crate.
@@ -899,7 +928,6 @@ func _build_art() -> void:
 	_lamp.set_shader_parameter("lamp_strength", GLOW_STRENGTH)
 	_art.material = _lamp
 	_wall_art.material = _lamp
-	_lamp.set_shader_parameter("light_color", Colors.RUST_RED)
 	add_child(_art)
 	_take_in_scene_pieces()
 	add_child(_wall_art)
@@ -927,16 +955,28 @@ func _take_in_scene_pieces() -> void:
 		push_warning("Interior: only the first %d emergency lights are drawn" % MAX_LIGHTS)
 	_light_lamps()
 
-## The emergency lights as they are now, to the lamp.
+## The lights as they are now, to the lamp: the scene's EmergencyLights, then the artifact
+## can's glow (HoldCrate.glow_light) wherever it is, clamped on the ship's nose too.
 func _light_lamps() -> void:
-	if _emergency.is_empty():
-		return
 	var lights := PackedVector4Array()
+	var colors := PackedVector3Array()
 	lights.resize(MAX_LIGHTS)
-	for k in mini(_emergency.size(), MAX_LIGHTS):
-		var l := _emergency[k]
+	colors.resize(MAX_LIGHTS)
+	var k := 0
+	for l in _emergency:
+		if k >= MAX_LIGHTS:
+			break
 		lights[k] = Vector4(l.global_position.x, l.global_position.y, l.radius, l.strength * l.brightness())
+		colors[k] = Vector3(l.color.r, l.color.g, l.color.b)
+		k += 1
+	if is_inside_tree():
+		for n in get_tree().get_nodes_in_group(ArtifactJam.GROUP):
+			if k < MAX_LIGHTS and n is HoldCrate and (n as HoldCrate).glow_light() != Vector4.ZERO:
+				lights[k] = (n as HoldCrate).glow_light()
+				colors[k] = Vector3(HoldCrate.GLOW.r, HoldCrate.GLOW.g, HoldCrate.GLOW.b)
+				k += 1
 	_lamp.set_shader_parameter("lights", lights)
+	_lamp.set_shader_parameter("light_colors", colors)
 
 func _draw_art() -> void:
 	var dims := size_cells()
@@ -1004,7 +1044,8 @@ func _draw_walls() -> void:
 ## A cargo floor cell: a faint tread, and a painted line along each of its edges where the
 ## cargo floor ends.
 func _draw_cargo_cell(cell: Vector2i, r: Rect2) -> void:
-	_art.draw_rect(r.grow(-3.0), Colors.HULL_DARK)
+	_art.draw_rect(r, CARGO_FLOOR)
+	_art.draw_rect(r.grow(-3.0), CARGO_FLOOR.darkened(0.12))
 	for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 		if is_cargo(cell + side):
 			continue

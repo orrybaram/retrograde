@@ -1,6 +1,7 @@
 # The first flight up to the big derelict (#281): the controls go, the ship is braked to a
-# drift however fast it came in, the camera creeps back until the whole hull is in shot and
-# comes home. It skips, and it plays once a save.
+# drift however fast it came in, the camera creeps back until the whole hull is in shot, its
+# title card (DERELICT / MV TALLOW) holds over it, and it comes home. A waypoint on it clears on
+# arrival. It skips, and it plays once a save.
 # Run: PLAYTEST_PORT=7796 tools/play.sh playtests/derelict_approach.play   (.playtest/approach_*.png)
 
 press enter
@@ -24,9 +25,13 @@ wait 0.5
 assert not pt.approaching() "parked by the breach: no scene"
 
 # --- At cruise, onto the flank ---
+eval pt.pin_signal()
 eval pt.fly_at_derelict(-75.0)
 eval pt.remember("cell", gs.cell.left)
+assert get_node("/root/NavSystem").get_target() != null "a waypoint on it, flying in"
 wait_until pt.approaching() 6
+wait_until get_node("/root/NavSystem").get_target() == null 0.5
+assert get_node("/root/NavSystem").get_target() == null "arrived: the waypoint is done with"
 assert pt.derelict_gap() > 700.0 "it starts well off the hull"
 screenshot approach_0_start
 down thrust
@@ -40,9 +45,13 @@ release_all
 wait 2.0
 assert ship.linear_velocity.length() < 60.0 "down to a drift"
 wait_until ship.camera.zoom.x < 0.8 2
-wait_until ship.get_node("DerelictApproach").clock > 4.0 3
+wait_until ship.get_node("DerelictApproach").clock > 5.0 3
+assert get_tree().get_first_node_in_group("reveal_card").text().contains("T A L L O W") "the title card names it"
 screenshot approach_2_whole_hull
+wait_until ship.get_node("DerelictApproach").clock > 6.0 3
+assert ship.camera.zoom.x < 0.8 "still holding the shot"
 wait_until not pt.approaching() 4
+assert not get_tree().get_first_node_in_group("reveal_card").is_showing() "the card is down"
 assert absf(ship.camera.zoom.x - 1.2) < 0.01 "the camera is home"
 assert ship.camera.offset.length() < 3.0 "and on the ship"
 assert pt.derelict_gap() > 150.0 "short of the hull"
@@ -86,14 +95,14 @@ assert absf(ship.camera.zoom.x - 1.2) < 0.01 "the camera is home"
 eval gs.progress.unmark("seen_derelicts", pt.derelict().key)
 eval pt.fly_at_derelict(180.0, 2200.0, 500.0)
 wait_until pt.approaching() 6
-wait_until not pt.approaching() 8
+wait_until not pt.approaching() 10
 assert pt.derelict_gap() > 150.0 and ship.linear_velocity.length() < 60.0 "from astern"
 eval gs.progress.unmark("seen_derelicts", pt.derelict().key)
 eval pt.fly_at_derelict(90.0, 1700.0, 500.0)
 wait_until pt.approaching() 6
-wait 4.0
+wait 5.0
 screenshot approach_4_far_flank
-wait_until not pt.approaching() 4
+wait_until not pt.approaching() 5
 assert pt.derelict_gap() > 150.0 and ship.linear_velocity.length() < 60.0 "onto the far flank"
 
 # --- Ended early: the ship is jumped away ---

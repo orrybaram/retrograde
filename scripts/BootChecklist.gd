@@ -114,6 +114,8 @@ var _rows: Array[Dictionary] = []
 var _used := {}
 var _open := {}
 var _done := {}  # check id -> when it stamped
+## Characters typed by tick() so far (BootLog ticks a key sound off it).
+var typed_chars := 0
 var _cleared := {}
 var _contact := false
 var _nav := false
@@ -239,6 +241,11 @@ func is_done(check_id: String) -> bool:
 	return _done.has(check_id)
 
 
+## How many checks have stamped [ OK ].
+func stamped() -> int:
+	return _done.size()
+
+
 ## Done and gone from the log.
 func is_cleared(section: String) -> bool:
 	return _cleared.has(section)
@@ -260,7 +267,9 @@ func tick(dt: float) -> void:
 		row["reached"] = true  # typing has got this far down
 		var length := _text_of(row).length()
 		if row["shown"] < length:
+			var was := int(row["shown"])
 			row["shown"] = minf(row["shown"] + TYPE_RATE * dt, length)
+			typed_chars += int(row["shown"]) - was
 			break
 	for row in _rows:
 		if row["kind"] != Kind.CHECK or _done.has(row["check"]["id"]):

@@ -104,6 +104,13 @@ const FOLLOW_ACCEL := 320.0
 ## the goal than itself the pilot may drop before it holds back for them.
 const FLANK_SIDE := 140.0
 const FLANK_SLACK := 60.0
+## Flying a wing, not bolted to one: how far her spot wanders off flank_point across the
+## pilot's line (px) and along it (px, kept under FLANK_SLACK so a drift ahead never reads
+## as falling behind), and how fast she takes up a change in the pilot's pace (1/s): a turn
+## or a burn leaves her lagging a beat before she closes up.
+const FLANK_WANDER_SIDE := 45.0
+const FLANK_WANDER_AHEAD := 50.0
+const FLANK_PACE_EASE := 1.1
 ## Holding station (hold_at): within this of the spot it stops and turns to face.
 const HOLD_SETTLE := 6.0
 ## How long into the artifact's tow she warns the pilot off leaning on the boost (s).
@@ -149,6 +156,10 @@ const PING_GAP := Vector2(14.0, 32.0)
 const PING_STRENGTH := 1.0
 ## The side thrusters fire while the nose comes round faster than this (rad/s).
 const SIDE_THRUST_TURN := 0.35
+## The main jet fires only while the speed changes faster than this (px/s²), and keeps
+## burning THRUST_LINGER seconds after, so a ship at cruise or at rest coasts dark.
+const THRUST_CHANGE := 12.0
+const THRUST_LINGER := 0.15
 ## The fewest seconds between two crew replies to the pilot's pings (any ship).
 const PING_REPLY_GAP := 12.0
 const THRUSTER_MATERIAL := preload("res://entities/Ship/fx/ThrusterMaterial.tres")
@@ -238,6 +249,11 @@ var _hold_point := Vector2.ZERO
 var _hold_facing := 0.0
 ## Where the pilot was last frame on a flank (NAN: not yet), for keeping pace with them.
 var _pilot_was := Vector2(NAN, NAN)
+## The pilot's pace as she has taken it up (eased, FLANK_PACE_EASE).
+var _pace_kept := Vector2.ZERO
+## The wander's own clock and phases on this flank (flank_wander).
+var _wander_t := 0.0
+var _wander_phase := Vector4.ZERO
 
 ## Effects only (pings, bob): never RNG.rng.
 var _fx := RandomNumberGenerator.new()
@@ -249,6 +265,10 @@ var _arc_in := 0.0
 var _sonar: SonarPulse
 var _ping_in := 0.0
 var _last_rotation := 0.0
+var _last_speed := 0.0
+## Seconds the main jet keeps burning, and which way it pushes (1 forward, -1 back, ship frame).
+var _burn_left := 0.0
+var _burn_push := 1.0
 var _pings_answered := 0
 ## When the crew last answered a ping (msec): one reply per PING_REPLY_GAP from them all.
 static var _last_reply_msec := -1
@@ -367,6 +387,8 @@ func _register_minimap() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+	if is_cutting():
+		Sfx.hold_at(&"crew_cut", self)
 
 
 ## One step of the ship's day (`delta` seconds). _process runs it; tests step it by hand.
@@ -652,6 +674,15 @@ static func flank_point(from: Vector2, pilot_at: Vector2, goal: Vector2) -> Vect
 	return pilot_at + side * FLANK_SIDE
 
 
+## How far a flanking ship's spot has wandered at time `t` (s) for the rolled `phase`:
+## x along the pilot's heading, y out from their side (px). Two slow sines each, at rates
+## that never line up, so the drift never settles into a visible loop.
+static func flank_wander(t: float, phase: Vector4) -> Vector2:
+	var ahead := 0.65 * sin(t * 0.29 + phase.x) + 0.35 * sin(t * 0.77 + phase.y)
+	var out := 0.6 * sin(t * 0.21 + phase.z) + 0.4 * sin(t * 0.67 + phase.w)
+	return Vector2(ahead * FLANK_WANDER_AHEAD, out * FLANK_WANDER_SIDE)
+
+
 ## Fly at the pilot's side to `goal` (flank_point), out of the berth first if docked. Again
 ## with the same goal does nothing.
 func flank_to(goal: Node2D) -> void:
@@ -660,6 +691,9 @@ func flank_to(goal: Node2D) -> void:
 	flank_goal = goal
 	flank_waiting = false
 	_pilot_was = Vector2(NAN, NAN)
+	_pace_kept = Vector2.ZERO
+	_wander_t = 0.0
+	_wander_phase = Vector4(_fx.randf() * TAU, _fx.randf() * TAU, _fx.randf() * TAU, _fx.randf() * TAU)
 	match phase:
 		Phase.DOCKED:
 			recalled = false
@@ -723,12 +757,21 @@ func _flanking(delta: float) -> void:
 	elif not holding_back:
 		flank_waiting = false
 	var face := (goal - global_position) if holding_back else Vector2.ZERO
-	# Keep the pilot's own pace, not only close the gap, so she sits beside them, not behind
-	var pace := Vector2.ZERO
-	if not holding_back and not is_nan(_pilot_was.x):
-		pace = (pilot.global_position - _pilot_was) / delta
+	# Keep the pilot's own pace, not only close the gap, so she sits beside them, not behind;
+	# eased, so she answers their turns a beat late
+	var seen := Vector2.ZERO
+	if not holding_back and not is_nan(_pilot_was.x) and delta > 0.0:
+		seen = (pilot.global_position - _pilot_was) / delta
 	_pilot_was = pilot.global_position
-	_steer(want, delta, FOLLOW_SPEED, face, pace)
+	_pace_kept = Vector2.ZERO if holding_back else _pace_kept.lerp(seen, 1.0 - exp(-FLANK_PACE_EASE * delta))
+	if not holding_back:
+		_wander_t += delta
+		var at := pilot.global_position
+		var ahead := at.direction_to(goal) if at.distance_to(goal) > 1.0 else Vector2.RIGHT
+		var side := (want - at).normalized()
+		var w := flank_wander(_wander_t, _wander_phase)
+		want += ahead * w.x + side * w.y
+	_steer(want, delta, FOLLOW_SPEED, face, _pace_kept)
 
 
 func _holding(delta: float) -> void:
@@ -1778,19 +1821,31 @@ func _draw_meter() -> void:
 	_meter.draw_rect(rect, Colors.UI_BORDER, false, 1.0)
 
 
-## The main thruster while it is under way (backwards into the berth: the reverse jet, as
-## the pilot's), and a side jet while the nose swings round.
+## The main thruster while the ship speeds up or slows down (out the nose when the push is
+## backwards, as the pilot's reverse jet), dark at a steady speed; a side jet while the nose
+## swings round.
 func _tick_engine(delta: float) -> void:
 	if _thruster == null:
 		return
-	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING, Phase.STANDING_OFF, Phase.FOLLOWING,
-		Phase.FLANKING, Phase.HOLDING] and _speed > 4.0
-	_thruster.emitting = moving
-	if moving:
-		var back := Vector2.RIGHT if phase == Phase.BERTHING and _velocity.dot(Vector2.from_angle(rotation)) < 0.0 else Vector2.LEFT
+	var change := (_speed - _last_speed) / delta if delta > 0.0 else 0.0
+	_last_speed = _speed
+	var under_way := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING, Phase.STANDING_OFF, Phase.FOLLOWING,
+		Phase.FLANKING, Phase.HOLDING]
+	if under_way and absf(change) > THRUST_CHANGE:
+		# Speeding up pushes along the way it moves, braking against it; in the ship's frame
+		# that is forward or back depending on whether it flies nose first.
+		var nose_first := _velocity.dot(Vector2.from_angle(rotation)) >= 0.0
+		_burn_push = signf(change) * (1.0 if nose_first else -1.0)
+		_burn_left = THRUST_LINGER
+	else:
+		_burn_left = maxf(_burn_left - delta, 0.0)
+	var burning := under_way and _burn_left > 0.0
+	_thruster.emitting = burning
+	if burning:
+		var back := Vector2.LEFT if _burn_push > 0.0 else Vector2.RIGHT
 		var jet := _thruster.process_material as ParticleProcessMaterial
 		jet.direction = Vector3(back.x, back.y, 0.0)
-		var power := exhaust_power()
+		var power := maxf(exhaust_power(), 0.35)
 		_thruster.amount_ratio = lerpf(0.25, 1.0, power)
 		jet.initial_velocity_min = THRUSTER_MATERIAL.initial_velocity_min * power
 		jet.initial_velocity_max = THRUSTER_MATERIAL.initial_velocity_max * power
@@ -1812,11 +1867,13 @@ func exhaust_power() -> float:
 	return clampf(_speed / FULL_EXHAUST_SPEED, 0.0, 1.0)
 
 
-## One Sweep ring off the hull, as the pilot sends: seen, not heard (`_sonar.heard` off).
+## One Sweep ring off the hull, as the pilot sends: its echoes aren't heard (`_sonar.heard`
+## off), only the far ping itself.
 func ping() -> void:
 	_ping_in = _fx.randf_range(PING_GAP.x, PING_GAP.y)
 	if _sonar and _sonar.is_inside_tree():
 		_sonar.send(PING_STRENGTH)
+		Sfx.play_at(&"crew_ping", global_position)
 
 
 ## How many rings it has in the air (tests).

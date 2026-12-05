@@ -12,11 +12,6 @@ func test_reach_bands_by_distance_from_home() -> void:
 	assert_int(TowReach.of(50000.0)).is_equal(TowReach.Reach.FAR)
 
 
-## The far edge is where the crew start yelling at strays.
-func test_far_is_where_straying_starts() -> void:
-	assert_float(TowReach.FAR).is_equal(CrewChatter.STRAY_CLEAR)
-
-
 func test_unit_7_has_its_own_word_for_each_reach() -> void:
 	var near := RobotRadio.towed_message(TowReach.Reach.NEAR)
 	var mid := RobotRadio.towed_message(TowReach.Reach.MID)

@@ -93,14 +93,17 @@ func _input(event: InputEvent) -> void:
 	match Controls.menu_action(event):
 		&"menu_up":
 			_move_selection(-1)
+			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_down":
 			_move_selection(1)
+			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_accept":
 			_activate_selection()
 			get_viewport().set_input_as_handled()
 		&"menu_back":
+			Sfx.play("ui_back")
 			if _page != "hub":
 				_show_page("hub")
 			else:
@@ -138,6 +141,9 @@ func _activate_selection() -> void:
 	if _selected_index >= 0 and _selected_index < _menu_items.size():
 		var item = _menu_items[_selected_index]
 		if item["enabled"] and item["action"]:
+			# A store row sounds its buy (or the refusal), a FIT row the fitting
+			if not item.has("store") and not item.has("fit"):
+				Sfx.play("ui_select")
 			item["action"].call()
 
 func open_dialogue(target_spaceport: SpacePort) -> void:
@@ -283,8 +289,10 @@ func _store_rows() -> void:
 func _buy(id: String) -> void:
 	var why := DockStore.buy(gs, id)
 	if why != "":
+		Sfx.play("ui_deny")
 		_store_page.say("", why)
 		return
+	Sfx.play("buy")
 	var it := DockStore.item(id)
 	_store_page.say(it["who"], it["says"])
 	purchased.emit()
@@ -311,8 +319,8 @@ func _cradle() -> Cradle:
 
 func _fit(id: String) -> void:
 	var cradle := _cradle()
-	if cradle:
-		cradle.fit(id)
+	if cradle and cradle.fit(id) != "":
+		Sfx.play("fit")
 	_update_hub_display()
 
 func _stow(id: String) -> void:
