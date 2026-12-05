@@ -165,12 +165,19 @@ func test_boarding_lands_in_the_middle_hold_over_the_breach() -> void:
 		assert_bool(middle.has_cell(b + Vector2i.UP)).is_true()
 
 
-func test_a_credit_crate_shows_its_worth_when_pinged() -> void:
+func test_a_credit_crate_glows_when_pinged_until_opened() -> void:
 	var crate := _hold_crate_at(Vector2i(3, 7))  # the left hold's, on the floor
 	assert_int(crate.kind).is_equal(HoldCrate.Kind.CREDIT)
 	assert_bool(crate.revealed).is_false()
+	var glow := crate.get_node("Glow") as CrateGlow
+	assert_bool(glow.is_lit()).is_false()
 	crate.on_sonar_touched(1.0, 1.0)
 	assert_bool(crate.revealed).is_true()
+	assert_bool(glow.is_lit()).is_true()
+	glow._process(CrateGlow.FADE)
+	assert_float(glow.amount()).is_equal(1.0)
+	crate.set_opened()
+	assert_bool(glow.is_lit()).is_false()
 	# Plain crates have nothing to show
 	var plain := _hold_crate_at(Vector2i(4, 4))
 	plain.on_sonar_touched(1.0, 1.0)

@@ -21,9 +21,9 @@ class_name HoldCrate
 ## A container placed on ship-only floor (Interior.place_containers) is decoration: `fixed`,
 ## frozen for good, and out of the magnet's GROUP, so it never moves.
 ##
-## A credit crate (CREDIT) answers a ping like any container, and its contents show as credits
-## (`revealed`: a CREDIT_VALUE CR tag over it, drawn at full strength as a trophy shows
-## outside). Parked by one, the confirm key opens it (Interior.open_credit_crate) and it pays
+## A credit crate (CREDIT) answers a ping like any container, and from then on it is marked
+## (`revealed`: the whole crate glows a faint yellow through the dark, CrateGlow) until it is
+## opened. Parked by one, the confirm key opens it (Interior.open_credit_crate) and it pays
 ## CREDIT_VALUE into Stores, once (`opened`). The artifact can (ARTIFACT) is in
 ## ArtifactJam.GROUP, which is what scrambles the crew channel near it. It is not a TALLOW
 ## can: an older make, rounded at the ends, with a serial and a ring sigil on its lid
@@ -91,6 +91,7 @@ var revealed := false
 ## A credit crate opened and paid out.
 var opened := false
 var _tag: Node2D = null
+var _glow: CrateGlow = null
 var _tear: ArtifactTear = null
 
 ## A container of `kind` for cells `tile` px square, not yet in the tree. A big one (a can,
@@ -141,6 +142,11 @@ func _ready() -> void:
 		_tag.z_index = 2
 		_tag.draw.connect(_draw_tag)
 		add_child(_tag)
+		_glow = CrateGlow.new()
+		_glow.name = "Glow"
+		_glow.size = size
+		_glow.z_index = 1
+		add_child(_glow)
 	if kind == Kind.ARTIFACT:
 		_tear = ArtifactTear.new()
 		_tear.name = "Tear"
@@ -191,7 +197,7 @@ func stands_fast() -> bool:
 func can_open() -> bool:
 	return kind == Kind.CREDIT and not opened
 
-## A ping reached it: a credit crate's contents show from now on (not saved: a reload
+## A ping reached it: a credit crate glows from now on until it is opened (not saved: a reload
 ## shows them again at the next ping).
 func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 	super.on_sonar_touched(strength, clarity)
@@ -207,6 +213,8 @@ func set_opened(value := true) -> void:
 	_redraw_contents()
 
 func _redraw_contents() -> void:
+	if _glow:
+		_glow.set_lit(revealed and not opened)
 	if _tag:
 		_tag.queue_redraw()
 	for child in _visual.get_children() if _visual else []:
@@ -214,21 +222,15 @@ func _redraw_contents() -> void:
 
 const _TAG_FONT := preload("res://assets/fonts/kongtext.ttf")
 
-## Over the lamp, at full strength: a pinged credit crate's worth, or OPEN once it's paid.
+## Over the lamp, at full strength: OPEN once a credit crate is paid out.
 func _draw_tag() -> void:
-	if not (revealed or opened):
+	if not opened:
 		return
-	var words := "OPEN" if opened else "%d CR" % CREDIT_VALUE
-	var colour := Colors.HULL_LIGHT if opened else Colors.MUSTARD
+	var words := "OPEN"
 	var font_size := 8
 	var width := _TAG_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var at := Vector2(-width * 0.5, -size.y * 0.5 - 5.0)
-	if not opened:
-		_tag.draw_rect(Rect2(at + Vector2(-3, -9), Vector2(width + 6, 12)), Color(Colors.SPACE, 0.7))
-	_tag.draw_string(_TAG_FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
-	if revealed and not opened:
-		# The stencil glows through the dark
-		_tag.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Color(Colors.MUSTARD, 0.55), false, 1.5)
+	_tag.draw_string(_TAG_FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Colors.HULL_LIGHT)
 
 ## Aboard, the magnet draws the ship onto the Lug: the container holds still.
 func draws_ship_in() -> bool:
