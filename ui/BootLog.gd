@@ -61,6 +61,10 @@ const BOOST_LOCK: Array[StringName] = [&"boost"]
 const FLIGHT_CHECK_LOCK: Array[StringName] = [&"thrust", &"reverse_thrust", &"turn_left",
 	&"turn_right", &"strafe_left", &"strafe_right", &"boost",
 	ControlLock.SWEEP, ControlLock.CLAMP, ControlLock.RELEASE]
+## The locked controls whose press gets a word from Dalla (FlightCheck.reach): the stick and
+## the boost. The action key is left out: one key carries several uses (ControlLock).
+const FLIGHT_CHECK_REACH: Array[StringName] = [&"thrust", &"reverse_thrust", &"turn_left",
+	&"turn_right", &"strafe_left", &"strafe_right", &"boost"]
 
 var checklist: BootChecklist = null
 ## The prologue's run, and the step a ship lost during it picks up from.
@@ -180,6 +184,8 @@ func _tick_flight_check(dt: float) -> void:
 		return
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	_read_stick(ship, flight_check.use)
+	if _reaching_locked():
+		flight_check.reach()
 	var log := get_tree().get_first_node_in_group(&"crew_log")
 	flight_check.tick(dt, log != null and log.call("is_typing"))
 	if flight_check.is_done():
@@ -187,6 +193,14 @@ func _tick_flight_check(dt: float) -> void:
 		stop()
 	else:
 		_lock_flight_check()
+
+
+## The pilot is holding a flight control or the boost that the check still has locked.
+func _reaching_locked() -> bool:
+	for id in FLIGHT_CHECK_REACH:
+		if Input.is_action_pressed(id) and not ControlLock.allows(id):
+			return true
+	return false
 
 
 ## Everything locked but the controls Dalla has asked for so far.

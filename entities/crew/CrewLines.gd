@@ -76,6 +76,14 @@ const FLIGHT_CHECK_NUDGE := {
 	"strafe_left": "Other side too, {key:strafe_left}.",
 	"strafe_right": "Other side too, {key:strafe_right}.",
 }
+## Dalla when the pilot works a control she hasn't asked for yet (FlightCheck.reach): it is
+## locked, so she says what to do instead.
+const FLIGHT_CHECK_EAGER := {
+	"THRUST": "Easy. One thing at a time. Just thrust for now, {key:thrust}.",
+	"REVERSE": "Not yet. Back her up first, {key:reverse_thrust}.",
+	"TURN": "Hold that. Just the nose for now, {key:turn_left} and {key:turn_right}.",
+	"STRAFE": "Sideways, rookie. {key:strafe_left} and {key:strafe_right}.",
+}
 
 ## When each prologue day starts (CrewChatter), once the pilot is up. DAY_4 is a routine
 ## shift with nothing scripted yet.

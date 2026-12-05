@@ -2,7 +2,7 @@
 # is done she talks the pilot through thrust, reverse, turning and strafing on the crew
 # channel, with no checklist on screen, and the dashboard powers up when they pass. The stick
 # is locked through it but for what she has asked for so far, and a step left undone gets a
-# nudge naming what is still to do.
+# nudge naming what is still to do; working a locked control gets a word from her too.
 # Run: PLAYTEST_PORT=7871 tools/play.sh playtests/flight_check.play   (frames in .playtest/fc_*.png)
 
 eval main.set("force_boot_log", true)
@@ -24,6 +24,9 @@ eval pt.remember("heading", ship.rotation)
 hold turn_left 0.4
 assert absf(angle_difference(ship.rotation, pt.recall("heading"))) < 0.02 "turning is locked until she asks for it"
 assert pt.recall("log").flight_check.step == 0 "and does nothing for the step"
+wait_until pt.recall("ch").crew_channel.current_line().text.contains("Just thrust") 3
+wait 1.5
+screenshot fc_00_eager
 assert pt.node("crew_log").visible "her line shows"
 assert pt.recall("ch").crew_channel.current_line().callsign == "DALLA" "and it is Dalla's"
 screenshot fc_00_thrust
@@ -38,6 +41,7 @@ hold turn_left 0.2
 wait 0.1
 assert pt.recall("log").flight_check.step == 2 "one way is not enough"
 wait_until pt.recall("ch").crew_channel.current_line().text.contains("Now the other") 20
+wait 1.5
 screenshot fc_02_nudge
 hold turn_right 0.2
 wait_until pt.recall("log").flight_check.step == 3 3

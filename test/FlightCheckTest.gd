@@ -99,3 +99,37 @@ func test_only_the_controls_she_has_asked_for_are_open() -> void:
 func test_the_whole_stick_is_open_once_she_passes_the_ship() -> void:
 	var c := FlightCheck.new(FlightCheck.STEPS.size())
 	assert_int(c.open_controls().size()).is_equal(6)
+
+
+func test_working_a_locked_control_gets_a_word_once_she_has_asked() -> void:
+	var c := FlightCheck.new(1)
+	c.start()
+	c.reach()  # she is still on her line: nothing
+	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.FLIGHT_CHECK["REVERSE"])
+	c.tick(0.1, false)  # typed out: heard, still on air
+	c.reach()
+	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.FLIGHT_CHECK_EAGER["REVERSE"])
+
+
+func test_she_does_not_talk_over_the_rest_of_the_crew() -> void:
+	var c := FlightCheck.new()
+	c.start()
+	c.tick(0.1, false)
+	RobotRadio.crew_advance()
+	RobotRadio.crew("BEX", "Go easy on them.")
+	c.reach()
+	assert_str(RobotRadio.crew_channel.current_line().callsign).is_equal("BEX")
+
+
+func test_she_does_not_repeat_the_telling_off_straight_away() -> void:
+	var c := FlightCheck.new()
+	c.start()
+	c.tick(0.1, false)
+	RobotRadio.crew_advance()
+	c.reach()
+	RobotRadio.crew_advance()
+	c.reach()
+	assert_bool(RobotRadio.crew_channel.is_active()).is_false()
+	c.tick(FlightCheck.EAGER_GAP, false)
+	c.reach()
+	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.FLIGHT_CHECK_EAGER["THRUST"])

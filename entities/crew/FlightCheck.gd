@@ -8,6 +8,7 @@ class_name FlightCheck
 ## done (REMIND_AFTER, CrewLines.FLIGHT_CHECK_NUDGE). The rest of the stick stays locked: only
 ## the controls she has asked for so far work (open_controls). It is the model only: BootLog
 ## feeds it the controls in use, applies the locks, and ends the diagnostic when it is done.
+## A pilot working a control she hasn't asked for yet hears about it (reach, EAGER_GAP).
 
 const WHO := "DALLA"
 ## Each step: the CrewLines.FLIGHT_CHECK line, and the marks (BootChecklist) it wants, all of them.
@@ -19,12 +20,15 @@ const STEPS := [
 ]
 ## Seconds of quiet before she nudges the pilot about a step not done yet.
 const REMIND_AFTER := 12.0
+## Seconds before she will tell the pilot off again for working a locked control.
+const EAGER_GAP := 6.0
 
 ## The step being asked for; STEPS.size() once all are done.
 var step := 0
 var _used := {}
 var _heard := false
 var _quiet := 0.0
+var _since_eager := EAGER_GAP
 
 
 ## From `from_step`: a lost ship picks up where it left off.
@@ -51,10 +55,26 @@ func use(mark: StringName) -> void:
 		_used[mark] = true
 
 
+## The pilot is working a control that is still locked. Once she has asked for this step she
+## says what to do instead, breaking off her own line but never someone else's, no more than
+## once per EAGER_GAP.
+func reach() -> void:
+	if is_done() or not _heard or _since_eager < EAGER_GAP:
+		return
+	var channel := RobotRadio.crew_channel
+	if channel.is_active() and channel.current_line().callsign != WHO:
+		return
+	_since_eager = 0.0
+	_quiet = 0.0
+	RobotRadio.crew_cut(WHO)
+	RobotRadio.crew(WHO, CrewLines.FLIGHT_CHECK_EAGER[STEPS[step]["line"]])
+
+
 ## `typing`: the chatter log is still typing the line on air.
 func tick(delta: float, typing: bool) -> void:
 	if is_done():
 		return
+	_since_eager += delta
 	var channel := RobotRadio.crew_channel
 	if not channel.is_active():
 		_heard = true
