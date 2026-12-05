@@ -20,7 +20,8 @@ class_name CrewChatter
 ## The artifact: Bex on it as the pilot brings it near the arm, and the crew once it is stored.
 ## Straying: yelled at once, the first time out past STRAY_AT from SRV-7 (day 3: from SRV-7
 ## or the derelict, whichever is nearer), and never again (show-once STRAY_KEY).
-## Towed home (Main.tow_home calls on_towed): the crew's TOWED, before the morning.
+## Towed home (Main.tow_home calls on_towed): the crew's TOWED for how far out the ship died
+## (TowReach), before the morning.
 ## Roll call at rest is RollCall's. Nothing after the prologue.
 ##
 ## The playtest driver runs scenarios without it unless they ask (Main.force_crew_chatter),
@@ -52,9 +53,11 @@ var _again := false
 var _up_for := 0.0
 ## The battery tip is owed.
 var battery_owed := false
-## A tow's ribbing is owed, and how many the crew have given (this session).
+## A tow's ribbing is owed, for a ship that died this far out, and how many the crew have
+## given at each reach (this session).
 var towed_owed := false
-var _tows := 0
+var towed_reach := TowReach.Reach.MID
+var _tows := [0, 0, 0]
 var _since_reaction := INF
 ## Stage -> how many of its DELIVERY lines have been said.
 var _said := {}
@@ -109,10 +112,11 @@ func enabled() -> bool:
 	return main != null and bool(main.get("force_crew_chatter"))
 
 
-## SRV-7 has the ship in tow: they hear about it once they are up.
-func on_towed() -> void:
+## SRV-7 has the ship in tow from `reach` out: they hear about it once they are up.
+func on_towed(reach: TowReach.Reach = TowReach.Reach.MID) -> void:
 	var gs := _gs()
 	towed_owed = gs != null and _crew_talk(gs)
+	towed_reach = reach
 	_up_for = 0.0
 
 
@@ -121,9 +125,10 @@ func play_towed() -> void:
 	var gs := _gs()
 	if gs == null or not _crew_talk(gs):
 		return
-	for line in CrewLines.TOWED[_tows % CrewLines.TOWED.size()]:
+	var pool: Array = CrewLines.TOWED[towed_reach]
+	for line in pool[_tows[towed_reach] % pool.size()]:
 		RobotRadio.crew(line[0], line[1])
-	_tows += 1
+	_tows[towed_reach] += 1
 
 
 func _tick_stray() -> void:

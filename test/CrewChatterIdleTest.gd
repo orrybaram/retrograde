@@ -105,12 +105,26 @@ func test_a_tow_gets_the_pilot_an_earful_and_the_next_a_different_one() -> void:
 	assert_bool(_chatter.towed_owed).is_true()
 	_chatter.play_towed()
 	_drain()
-	assert_array(_heard).is_equal(CrewLines.TOWED[0])
+	assert_array(_heard).is_equal(CrewLines.TOWED[TowReach.Reach.MID][0])
 	_heard.clear()
 	_chatter.on_towed()
 	_chatter.play_towed()
 	_drain()
-	assert_array(_heard).is_equal(CrewLines.TOWED[1])
+	assert_array(_heard).is_equal(CrewLines.TOWED[TowReach.Reach.MID][1])
+
+
+## Dead in sight of the bay, out in the ring and past it: each its own earful, each going
+## round its own lines.
+func test_the_earful_is_for_how_far_out_the_ship_died() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_1)
+	# [reach, which of its exchanges]: a far tow doesn't move the near lines on
+	for step in [[TowReach.Reach.NEAR, 0], [TowReach.Reach.FAR, 0], [TowReach.Reach.NEAR, 1]]:
+		_heard.clear()
+		_chatter.on_towed(step[0])
+		_chatter.play_towed()
+		_drain()
+		assert_array(_heard).is_equal(CrewLines.TOWED[step[0]][step[1]])
+	assert_array(CrewLines.TOWED[TowReach.Reach.NEAR][0]).is_not_equal(CrewLines.TOWED[TowReach.Reach.FAR][0])
 
 
 func test_nobody_is_left_to_rib_or_yell_after_the_storm() -> void:
