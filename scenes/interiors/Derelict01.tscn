@@ -62,3 +62,30 @@ script = ExtResource("3_light")
 [node name="EmergencyLight6" type="Node2D" parent="."]
 position = Vector2(860, 500)
 script = ExtResource("3_light")
+
+[node name="WorkLight1" type="Node2D" parent="."]
+position = Vector2(180, 200)
+script = ExtResource("3_light")
+radius = 230.0
+strength = 0.25
+color = Color(0.95, 0.9, 0.78, 1)
+flicker = false
+bar = false
+
+[node name="WorkLight2" type="Node2D" parent="."]
+position = Vector2(495, 200)
+script = ExtResource("3_light")
+radius = 230.0
+strength = 0.25
+color = Color(0.95, 0.9, 0.78, 1)
+flicker = false
+bar = false
+
+[node name="WorkLight3" type="Node2D" parent="."]
+position = Vector2(810, 200)
+script = ExtResource("3_light")
+radius = 230.0
+strength = 0.25
+color = Color(0.95, 0.9, 0.78, 1)
+flicker = false
+bar = false

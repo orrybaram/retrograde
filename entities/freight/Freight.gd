@@ -253,13 +253,13 @@ func flash_clamped() -> void:
 		_clamp_flash.kill()
 	if _lug_glow:
 		_lug_glow.kill()
-	_body.color = Sections.body_color(art).lerp(Colors.PRIMARY, 0.65)
+	_body.color = body_tint().lerp(Colors.PRIMARY, 0.65)
 	_edge.default_color = Colors.CREAM
 	_edge.width = 2.0
 	_lug_line.default_color = Colors.CREAM
 	_lug_line.width = 5.5
 	_clamp_flash = _visual.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	_clamp_flash.tween_property(_body, "color", Sections.body_color(art), CLAMP_FLASH_TIME)
+	_clamp_flash.tween_property(_body, "color", body_tint(), CLAMP_FLASH_TIME)
 	_clamp_flash.tween_property(_edge, "default_color", edge_color, CLAMP_FLASH_TIME)
 	_clamp_flash.tween_property(_edge, "width", 1.0, CLAMP_FLASH_TIME)
 	_clamp_flash.tween_property(_lug_line, "default_color", Colors.HULL_LIGHT, CLAMP_FLASH_TIME * 1.4)
@@ -678,12 +678,16 @@ func _lug_shape() -> PackedVector2Array:
 	var across := lug_facing.orthogonal().normalized()
 	return PackedVector2Array([lug_position + across * 8.0, lug_position - across * 8.0])
 
+## The colour its body is filled with (Sections.body_color by its art).
+func body_tint() -> Color:
+	return Sections.body_color(art)
+
 func _build_visual() -> Node2D:
 	var root := Node2D.new()
 	root.name = "Visual"
 	var body := Polygon2D.new()
 	body.polygon = outline
-	body.color = Sections.body_color(art)
+	body.color = body_tint()
 	root.add_child(body)
 	_body = body
 	for detail in _details():

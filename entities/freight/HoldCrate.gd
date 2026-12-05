@@ -25,7 +25,12 @@ class_name HoldCrate
 ## (`revealed`: a CREDIT_VALUE CR tag over it, drawn at full strength as a trophy shows
 ## outside). Parked by one, the confirm key opens it (Interior.open_credit_crate) and it pays
 ## CREDIT_VALUE into Stores, once (`opened`). The artifact can (ARTIFACT) is in
-## ArtifactJam.GROUP, which is what scrambles the crew channel near it.
+## ArtifactJam.GROUP, which is what scrambles the crew channel near it. It glows: light leaks
+## from its seams (ArtifactGlow) and throws a GLOW pool on the deck (glow_light, which the
+## interior's lamp reads), and a ring reaching it breaks the dark round it into static.
+##
+## Containers that can be moved are a shade lighter than decoration (body_tint), so the
+## pilot can tell them apart in the dark.
 ##
 ## It is not in the `freight` group: it is the interior's, not the world's, so the world's
 ## saves and the Chart never see it. Aboard, the magnet looks for GROUP instead.
@@ -56,6 +61,11 @@ const CREDIT_VALUE := 120
 ## Decoration, and a credit crate's tag, by group.
 const FIXED_GROUP := &"hold_fixtures"
 
+## The artifact can's light: its colour, and its pool on the deck (px, how bright).
+const GLOW := Colors.PURPLE
+const GLOW_RADIUS := 95.0
+const GLOW_STRENGTH := 0.55
+
 const LABELS := {
 	Kind.CRATE: "CRATE", Kind.CAN: "CAN", Kind.CREDIT: "CREDIT CRATE", Kind.ARTIFACT: "ARTIFACT CAN",
 }
@@ -78,6 +88,7 @@ var revealed := false
 ## A credit crate opened and paid out.
 var opened := false
 var _tag: Node2D = null
+var _glow: ArtifactGlow = null
 
 ## A container of `kind` for cells `tile` px square, not yet in the tree. A big one (a can,
 ## the artifact) is two cells long along its local x.
@@ -105,6 +116,8 @@ func _init() -> void:
 	freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
 
 func _ready() -> void:
+	if fixed:
+		edge_color = Colors.HULL_MID
 	super._ready()
 	remove_from_group("freight")
 	add_to_group(FIXED_GROUP if fixed else GROUP)
@@ -123,11 +136,35 @@ func _ready() -> void:
 		_tag.z_index = 2
 		_tag.draw.connect(_draw_tag)
 		add_child(_tag)
+	if kind == Kind.ARTIFACT:
+		_glow = ArtifactGlow.new()
+		_glow.name = "Glow"
+		_glow.size = size
+		_glow.color = GLOW
+		add_child(_glow)
 	if lamp:
 		_visual.material = lamp
 		for child in _visual.get_children():
 			if child != _reach_line:
 				(child as CanvasItem).use_parent_material = true
+
+## Movable containers a shade lighter than decoration.
+func body_tint() -> Color:
+	if fixed:
+		return Colors.HULL_DARK.lerp(Colors.HULL_MID, 0.45)
+	return Colors.HULL_MID.lerp(Colors.HULL_LIGHT, 0.3)
+
+## The artifact can's pool of light on the deck for the interior's lamp: global x, y, radius
+## and how bright (its glow's breath and stutter), or zero for any other container.
+func glow_light() -> Vector4:
+	if _glow == null or not is_inside_tree():
+		return Vector4.ZERO
+	var at := global_position
+	return Vector4(at.x, at.y, GLOW_RADIUS, GLOW_STRENGTH * _glow.light_factor())
+
+## Its seam light (ArtifactGlow), or null for any other container.
+func glow() -> ArtifactGlow:
+	return _glow
 
 func is_big() -> bool:
 	return kind == Kind.CAN or kind == Kind.ARTIFACT
@@ -152,6 +189,8 @@ func can_open() -> bool:
 ## shows them again at the next ping).
 func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 	super.on_sonar_touched(strength, clarity)
+	if _glow:
+		_glow.burst()
 	if kind == Kind.CREDIT and not revealed:
 		revealed = true
 		_redraw_contents()

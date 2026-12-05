@@ -231,6 +231,44 @@ func test_a_boxed_in_credit_crate_needs_its_neighbour_moved() -> void:
 	assert_object(_in.credit_crate_at_hand()).is_same(credit)
 
 
+## Movable containers are a shade lighter than decoration, and cargo floor lighter than
+## ship-only floor, so both read in the dark.
+func test_what_moves_reads_lighter_than_what_doesnt() -> void:
+	var movable := _hold_crate_at(Vector2i(4, 4))
+	var fixed: HoldCrate = null
+	for c in _in.get_tree().get_nodes_in_group(HoldCrate.FIXED_GROUP):
+		fixed = c
+	assert_bool(movable.fixed).is_false()
+	assert_object(fixed).is_not_null()
+	assert_float(movable.body_tint().get_luminance()).is_greater(fixed.body_tint().get_luminance())
+	assert_float(Interior.CARGO_FLOOR.get_luminance()).is_greater(Colors.NEBULA_HAZE.get_luminance())
+
+
+## The hold's work lights and the artifact can's purple pool go to the lamp with their own
+## colours; a ring reaching the can sets off its static, which dies away.
+func test_the_lamp_gets_work_lights_and_the_artifact_glow() -> void:
+	var artifact: HoldCrate = ArtifactJam.find(get_tree())
+	assert_object(artifact.glow()).is_not_null()
+	assert_float(artifact.glow_light().z).is_equal(HoldCrate.GLOW_RADIUS)
+	_in._light_lamps()
+	var lamp := _in.get_node("Art").material as ShaderMaterial
+	var lights: PackedVector4Array = lamp.get_shader_parameter("lights")
+	var colors: PackedVector3Array = lamp.get_shader_parameter("light_colors")
+	var purple := Vector3(HoldCrate.GLOW.r, HoldCrate.GLOW.g, HoldCrate.GLOW.b)
+	assert_bool(colors.has(purple)).is_true()
+	assert_vector(Vector2(lights[colors.find(purple)].x, lights[colors.find(purple)].y)).is_equal(artifact.global_position)
+	var works := 0
+	for c in colors:
+		if c.is_equal_approx(Vector3(0.95, 0.9, 0.78)):
+			works += 1
+	assert_int(works).is_equal(3)
+	assert_bool(artifact.glow().is_bursting()).is_false()
+	artifact.on_sonar_touched(1.0, 1.0)
+	assert_bool(artifact.glow().is_bursting()).is_true()
+	artifact.glow()._process(ArtifactGlow.BURST + 0.1)
+	assert_bool(artifact.glow().is_bursting()).is_false()
+
+
 func _press() -> InputEventAction:
 	var e := InputEventAction.new()
 	e.action = &"action"
