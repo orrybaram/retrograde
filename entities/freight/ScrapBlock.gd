@@ -14,7 +14,7 @@ class_name ScrapBlock
 ## The TALLOW's artifact can (`tallow`, make_tallow_can) is one too, once it is towed out
 ## through the derelict's breach (InteriorHost.leave): an artifact (`artifact`: no pay, the
 ## arm puts it in the artifact's own container, ScrapIntake), drawn as the hold's container
-## it was (ScrapArt.draw_can), a Lug on each side as it had aboard, and in the artifact group
+## it was (the old make: ScrapArt.old_can_outline, draw_old_can), a Lug on each side as it had aboard, and in the artifact group
 ## (TALLOW_GROUP) as it was aboard, which is what Dalla's lines key off (ArtifactJam). Its row
 ## carries `scrap_tallow`.
 
@@ -110,8 +110,7 @@ static func make_tallow_can(lug_side := 0) -> ScrapBlock:
 	var b := make(0, false)
 	b.artifact = true
 	b.tallow = true
-	var h := TALLOW_SIZE * 0.5
-	b.outline = PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
+	b.outline = ScrapArt.old_can_outline(TALLOW_SIZE)
 	b.edge_color = ScrapArt.STONE_SEAM
 	b.mass = TALLOW_MASS
 	b.label = TALLOW_LABEL
@@ -162,12 +161,16 @@ func _art_scale() -> float:
 func _cut_count() -> int:
 	return TROPHY_CUTS if trophy else CUTS
 
+## The TALLOW's artifact can keeps its own old grey out here too.
+func body_tint() -> Color:
+	return ScrapArt.OLD_CAN if tallow else super.body_tint()
+
 func _details() -> Array[Node2D]:
 	var out: Array[Node2D] = []
 	if tallow:
 		var ribs := Node2D.new()
 		ribs.name = "Ribs"
-		ribs.draw.connect(func() -> void: ScrapArt.draw_can(ribs, TALLOW_SIZE, 4, true))
+		ribs.draw.connect(func() -> void: ScrapArt.draw_old_can(ribs, TALLOW_SIZE))
 		out.append(ribs)
 		for i in LUG_SIDES.size():
 			var bracket := Line2D.new()
