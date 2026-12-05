@@ -84,27 +84,19 @@ func test_none_after_the_prologue() -> void:
 
 # --- Looking after the pilot ----------------------------------------------------------------
 
-func test_the_crew_yell_once_for_each_step_further_out_and_start_over_back_home() -> void:
+func test_the_crew_yell_at_a_stray_pilot_once_and_never_again() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
-	_chatter.stray_tick(9000.0, 1.0)
+	_chatter.stray_tick(CrewChatter.STRAY_AT - 100.0)
 	assert_array(_heard).is_empty()
-	_chatter.stray_tick(11500.0, 1.0)
-	_chatter.stray_tick(11600.0, 1.0)
+	_chatter.stray_tick(CrewChatter.STRAY_AT + 500.0)
 	_drain()
-	assert_int(_heard.size()).is_equal(1)
-	_chatter.stray_tick(14500.0, 1.0)
+	assert_array(_heard).is_equal(CrewLines.STRAY)
+	# Further out, still out there, and out again after a trip home: nothing more
+	_chatter.stray_tick(CrewChatter.STRAY_AT * 2.0)
+	_chatter.stray_tick(5000.0)
+	_chatter.stray_tick(CrewChatter.STRAY_AT + 500.0)
 	_drain()
-	assert_int(_heard.size()).is_equal(3)
-	_chatter.stray_tick(17500.0, 1.0)
-	_drain()
-	assert_int(_heard.size()).is_equal(4)
-	_chatter.stray_tick(17500.0, CrewChatter.STRAY_AGAIN)  # still out there
-	_drain()
-	assert_int(_heard.size()).is_equal(5)
-	_chatter.stray_tick(5000.0, 1.0)
-	_chatter.stray_tick(11500.0, 1.0)
-	_drain()
-	assert_array(_heard[-1]).is_equal(CrewLines.STRAY[0][0])
+	assert_array(_heard).is_equal(CrewLines.STRAY)
 
 
 func test_a_tow_gets_the_pilot_an_earful_and_the_next_a_different_one() -> void:

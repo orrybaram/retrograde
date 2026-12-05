@@ -77,10 +77,22 @@ func test_a_stronger_ring_reaches_what_an_ordinary_one_cannot() -> void:
 
 func test_free_states_allow_sonar_and_tied_up_states_refuse_it() -> void:
 	var states: Dictionary = _ship.state_machine.states
-	for free in ["FlyingState", "HarvestingState", "PlanetLandedState"]:
+	for free in ["FlyingState", "PlanetLandedState"]:
 		assert_bool((states[free] as ShipState).allows_sonar()).override_failure_message(free).is_true()
-	for busy in ["LandedState", "GateDockedState", "DestroyedState", "ConsumedState", "CarryingState"]:
+	for busy in ["LandedState", "GateDockedState", "DestroyedState", "ConsumedState", "CarryingState",
+			"HarvestingState"]:
 		assert_bool((states[busy] as ShipState).allows_sonar()).override_failure_message(busy).is_false()
+
+## `action` by a scrap in harvest range starts a cut, so the same press never also pings.
+func test_a_press_that_cuts_scrap_never_also_pings() -> void:
+	# Straight into the bus's registry: its signals would wake the radio's scrap tutorial,
+	# which pauses the game for every test after this one
+	var scrap := auto_free(ScrapNode.new()) as ScrapNode
+	EventBus._harvestable_nodes[scrap] = true
+	var flying := _ship.state_machine.states["FlyingState"] as ShipState
+	assert_bool(flying.allows_sonar()).is_false()
+	EventBus._harvestable_nodes.erase(scrap)
+	assert_bool(flying.allows_sonar()).is_true()
 
 func test_a_state_that_refuses_sonar_keeps_the_key_from_it() -> void:
 	_enter_busy()

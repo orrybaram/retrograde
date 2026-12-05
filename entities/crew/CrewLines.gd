@@ -180,14 +180,9 @@ const BATTERY_TIP := [
 const BATTERY_LOW := "Battery's getting low, rookie. Start heading in. Dock and rest."
 const BATTERY_SPENT := "You're spent, kid. You're on reserve now. Get in and rest, before we have to tow you."
 
-## The pilot straying far from home: one step of these each time they get further out
-## (CrewChatter.STRAY_STEPS), and the last over again while they stay out there.
+## The pilot straying far from home: said once, the first time out (CrewChatter.STRAY_AT).
 const STRAY := [
-	[["FOREMAN", "Rookie, where are you going? Work's back here. Turn around."]],
-	[["FOREMAN", "HEY! I said turn around! There's nothing out there but a slow death!"],
-		["BEX", "They're really doing it. Fresh paint, get BACK here!"]],
-	[["FOREMAN", "TURN THAT SHIP AROUND! NOW! Nobody's coming that far to scrape you up!"]],
-	[["DALLA", "Sprout! HOME! Quit playing and burn for the station!"]],
+	["FOREMAN", "Rookie, where are you going? Work's back here. Turn around."],
 ]
 ## The same, while a lesson is Dalla's: nobody else is on the channel.
 const STRAY_LESSON := "SPROUT! Wrong way! Get back here, NOW!"

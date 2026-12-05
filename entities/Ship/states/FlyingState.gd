@@ -329,7 +329,8 @@ var _burn_was_lit := false
 var _burn_was_dry := false
 
 ## The engines heard, from the same wants the plumes show: thrust (pitched by the Aux
-## ceiling), the Burn layered on it (by fuel left), and the side jets.
+## ceiling), the Burn layered on it (by fuel left), the turning jets, and the strafe jets
+## (a higher hiss). Thrust and the Burn are a low rumble, as heard from the cockpit.
 func _sound_engines() -> void:
 	var thrusting := ship.want_thrust or ship.want_reverse_thrust
 	var lit := thrusting and _boosting()
@@ -345,8 +346,10 @@ func _sound_engines() -> void:
 		Sfx.play(&"burn_dry")
 	_burn_was_lit = lit
 	_burn_was_dry = dry
-	if ship.want_turn_left or ship.want_turn_right or strafe_axis(ship) != 0.0:
+	if ship.want_turn_left or ship.want_turn_right:
 		Sfx.hold(&"jets")
+	if strafe_axis(ship) != 0.0:
+		Sfx.hold(&"strafe")
 
 func _update_particles() -> void:
 	if not is_ship_valid():
@@ -588,9 +591,11 @@ func magnet_progress() -> float:
 
 ## A hold of `action` that is working the magnet - pulling a piece in, coupled onto a
 ## buried one, or the press that coupled on or let go - belongs to that, not the Sweep:
-## the same as a clamp, where CarryingState takes the key.
+## the same as a clamp, where CarryingState takes the key. So does one that starts a cut, by a
+## scrap in harvest range: cutting never also pings.
 func allows_sonar() -> bool:
-	return _coupled == null and _magnet_target == null and not _tugged and not _approach_playing()
+	return _coupled == null and _magnet_target == null and not _tugged and not _approach_playing() \
+			and not EventBus.is_harvest_available()
 
 ## Take hold of a buried piece's Lug: a clunk, and the ship is held off it from here.
 func _couple(f: Freight) -> void:

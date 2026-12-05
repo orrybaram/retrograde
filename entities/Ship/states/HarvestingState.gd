@@ -53,6 +53,10 @@ func focus_on(scrap: ScrapNode) -> void:
 func is_locked() -> bool:
 	return _locked
 
+## `action` here is the cutting beam's: a hold that cuts never also charges a ping.
+func allows_sonar() -> bool:
+	return false
+
 func physics_process(delta: float) -> void:
 	if not is_ship_valid():
 		return
