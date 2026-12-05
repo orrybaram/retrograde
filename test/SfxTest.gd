@@ -91,6 +91,80 @@ func test_the_same_recipe_bakes_the_same_sound() -> void:
 	assert_array(Array(Sfx.samples(r))).is_equal(Array(Sfx.samples(r)))
 
 
+func _energy(s: PackedFloat32Array, from := 0, to := -1) -> float:
+	var e := 0.0
+	for i in range(from, s.size() if to < 0 else mini(to, s.size())):
+		e += s[i] * s[i]
+	return e
+
+
+func test_layers_start_at_their_offset_and_add_up() -> void:
+	var a := {w = "sq", f = [440], d = 0.1, vol = 0.2}
+	var b := {w = "tri", f = [220], d = 0.1, vol = 0.2, at = 0.05}
+	var s := Sfx.mix({layers = [a, b]})
+	var at := int(0.05 * Sfx.MIX_RATE)
+	var sa := Sfx.samples(a)
+	var sb := Sfx.samples(b)
+	assert_int(s.size()).is_less_equal(at + sb.size())
+	assert_float(s[10]).is_equal_approx(sa[10], 0.0001)
+	assert_float(s[at + 10]).is_equal_approx(sa[at + 10] + sb[10], 0.0001)
+
+
+func test_an_echo_repeats_quieter_after_its_delay() -> void:
+	var click := {w = "sq", f = [880], d = 0.02, vol = 0.5}
+	var dry := Sfx.mix({layers = [click]})
+	var wet := Sfx.mix({layers = [click], echo = [0.1, 0.5, 0.5, 0.5]})
+	var delay := int(0.1 * Sfx.MIX_RATE)
+	assert_int(wet.size()).is_greater(delay + dry.size())
+	var first := _energy(wet, delay, delay + dry.size())
+	assert_float(first).is_greater(0.0)
+	assert_float(first).is_less(_energy(dry))
+
+
+func test_only_voices_with_a_send_feed_the_reverb() -> void:
+	var thunk := {w = "tri", f = [120, 38], d = 0.1, vol = 0.5}
+	var unsent := Sfx.mix({layers = [thunk], verb = [1.8, 0.86, 0.3, 1.8]})
+	assert_int(unsent.size()).is_less_equal(int(0.1 * Sfx.MIX_RATE))
+	thunk.send = 1.0
+	var sent := Sfx.mix({layers = [thunk], verb = [1.8, 0.86, 0.3, 1.8]})
+	assert_int(sent.size()).is_greater(Sfx.MIX_RATE)
+	assert_float(_energy(sent, int(0.5 * Sfx.MIX_RATE))).is_greater(0.01)
+
+
+func test_a_crossfaded_loop_is_seamless_and_keeps_its_length() -> void:
+	var hum := {w = "noise", f = [900], lp = 0.035, vol = 0.3, loop = true, d = 1.0}
+	var plain := Sfx.samples(hum)
+	var s := Sfx.mix({layers = [hum], xf = 0.05})
+	assert_int(s.size()).is_equal(int(1.0 * Sfx.MIX_RATE))
+	assert_float(absf(s[s.size() - 1] - s[0])).is_less(absf(plain[plain.size() - 1] - plain[0]))
+
+
+func test_a_layered_tail_is_trimmed_where_it_falls_silent() -> void:
+	var s := Sfx.mix({layers = [{w = "sin", f = [440], d = 0.1, vol = 0.5}], echo = [0.2, 0.3, 0.5, 0.5]})
+	assert_float(absf(s[s.size() - 1])).is_greater_equal(Sfx.SILENCE)
+	assert_int(s.size()).is_less(Sfx.MIX_RATE * 3)
+
+
+func test_a_stronger_ping_rings_longer_but_keeps_its_pitch_on_the_player() -> void:
+	var entry: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data.ping
+	var sound := Sfx._layered(entry)
+	assert_int(sound.steps.size()).is_equal(Sfx.MOD_STEPS)
+	assert_bool(sound.pitched).is_true()
+	assert_int(sound.steps[-1].data.size()).is_greater(sound.steps[0].data.size())
+
+
+## Energy of each sound at mod 0.5 as the Layering Lab renders it (its mix(), same recipes),
+## so the game plays what was picked there. The noise rolls differ (the lab's seed multiply runs
+## in floating point and loses bits), so the knock, mostly a short noise burst, gets 20%.
+func test_layered_sounds_match_the_layering_lab() -> void:
+	var data: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data
+	var lab := {ping = 892.4383, ping_charge = 190.0139, echo = 15.0425}
+	for id in lab:
+		var e := _energy(Sfx.mix(data[id]))
+		var tolerance := 0.2 if id == "echo" else 0.01
+		assert_float(e).override_failure_message("%s: %f, lab %f" % [id, e, lab[id]]).is_equal_approx(lab[id], lab[id] * tolerance)
+
+
 func test_headless_plays_nothing() -> void:
 	# The Dummy driver never retires a playback, so nothing may start one
 	Sfx.hold(&"beam", 0.5)
