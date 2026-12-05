@@ -217,12 +217,6 @@
  "grate_unlock": {
   "recipe": {"w": "noise", "f": [1500,600], "d": 0.04, "rep": [2,0.09], "bits": 3, "vol": 0.5}
  },
- "emergency_buzz": {
-  "recipe": {"w": "saw", "f": [60], "d": 0.5, "lp": 0.12, "vol": 0.2, "loop": true}
- },
- "wreck_creak": {
-  "recipe": {"w": "saw", "f": [90,70], "d": 0.7, "vib": [9,0.15], "lp": 0.15, "vol": 0.4}
- },
  "sparks": {
   "recipe": {"w": "noise", "f": [8000], "d": 0.025, "rep": [5,0.03], "bits": 3, "vol": 0.3}
  },
