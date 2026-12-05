@@ -131,6 +131,40 @@ func test_only_voices_with_a_send_feed_the_reverb() -> void:
 	assert_float(_energy(sent, int(0.5 * Sfx.MIX_RATE))).is_greater(0.01)
 
 
+## A swept lowpass opens and shuts across the note: the middle of a saw comes through brighter
+## (more sample-to-sample change) than its ends.
+func test_a_swept_lowpass_opens_then_shuts() -> void:
+	var s := Sfx.samples({w = "saw", f = [110], d = 1.0, lp = [0.01, 0.4, 0.01], hold = 1.0, vol = 0.5})
+	var third := s.size() / 3
+	assert_float(_brightness(s, third, 2 * third)).is_greater(_brightness(s, 0, third) * 1.4)
+	assert_float(_brightness(s, third, 2 * third)).is_greater(_brightness(s, 2 * third, s.size()) * 1.4)
+
+
+func _brightness(s: PackedFloat32Array, from: int, to: int) -> float:
+	var e := 0.0
+	for i in range(from + 1, to):
+		e += absf(s[i] - s[i - 1])
+	return e
+
+
+func test_a_saturated_mix_rounds_off_instead_of_clipping() -> void:
+	var loud := {layers = [{w = "sin", f = [220], d = 0.2, vol = 1.0, hold = 1.0}], gain = 3.0}
+	var hard := Sfx.mix(loud)
+	loud.sat = true
+	var soft := Sfx.mix(loud)
+	var clipped := func(s: PackedFloat32Array) -> int: return Array(s).filter(func(x): return absf(x) >= 1.0).size()
+	assert_int(clipped.call(hard)).is_greater(100)
+	assert_int(clipped.call(soft)).is_equal(0)
+
+
+func test_max_lets_a_reverb_tail_run_past_four_seconds() -> void:
+	var swell := {w = "tri", f = [65], d = 2.5, vol = 0.5, hold = 0.5, send = 1.0}
+	var short := Sfx.mix({layers = [swell], verb = [2.8, 0.9, 0.2, 2.0]})
+	var long := Sfx.mix({layers = [swell], verb = [2.8, 0.9, 0.2, 2.0], max = 6.5})
+	assert_int(short.size()).is_less_equal(4 * Sfx.MIX_RATE)
+	assert_int(long.size()).is_greater(5 * Sfx.MIX_RATE)
+
+
 func test_a_crossfaded_loop_is_seamless_and_keeps_its_length() -> void:
 	var hum := {w = "noise", f = [900], lp = 0.035, vol = 0.3, loop = true, d = 1.0}
 	var plain := Sfx.samples(hum)
@@ -159,11 +193,21 @@ func test_a_stronger_ping_rings_longer_at_the_same_pitch() -> void:
 ## in floating point and loses bits), so the knock, mostly a short noise burst, gets 20%.
 func test_layered_sounds_match_the_layering_lab() -> void:
 	var data: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data
-	var lab := {ping = 892.4383, ping_charge = 190.0139, echo = 15.0425}
+	var lab := {ping = 892.4383, ping_charge = 190.0139, echo = 15.0425, discovery = 7322.0582, mystery = 7965.9515}
 	for id in lab:
 		var e := _energy(Sfx.mix(data[id]))
 		var tolerance := 0.2 if id == "echo" else 0.01
 		assert_float(e).override_failure_message("%s: %f, lab %f" % [id, e, lab[id]]).is_equal_approx(lab[id], lab[id] * tolerance)
+
+
+## Layered sounds bake on a worker so boot doesn't wait on them, and arrive a frame after.
+func test_layered_sounds_bake_off_the_main_thread_and_arrive() -> void:
+	assert_bool(Sfx.has(&"mystery")).is_true()
+	Sfx.wait_for_bake()
+	await await_idle_frame()
+	assert_bool(Sfx._sounds.has(&"mystery")).is_true()
+	assert_bool(Sfx._sounds.has(&"discovery")).is_true()
+	assert_bool(Sfx._sounds.has(&"ping")).is_true()
 
 
 func test_headless_plays_nothing() -> void:

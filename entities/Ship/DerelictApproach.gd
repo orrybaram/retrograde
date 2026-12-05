@@ -239,7 +239,7 @@ func _draw_card() -> void:
 	# glyph draw while the name is still scrambling
 	if not _card_up:
 		_card_up = true
-		Sfx.play("discovery")
+		Sfx.play("mystery")
 	var rolled: Variant = _glyph_state[0] if not _glyph_state.is_empty() else null
 	var lines := card_lines()
 	var t := clock - CARD_START
