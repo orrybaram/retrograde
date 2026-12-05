@@ -7,10 +7,10 @@ class_name HoldCrate
 ## Freight outside (FlyingState), except that aboard the magnet draws the ship onto the Lug
 ## (draws_ship_in) and the container holds still.
 ##
-## Loose, a small crate can be shoved: nosing into one pushes it, and deck friction
-## (FRICTION) stops it soon after. It never turns on its own, so it stays square to the
-## grid. A big can doesn't move at all unless it is clamped (stands_fast: it is frozen while
-## loose, so ramming it does nothing).
+## Loose, no container moves at all, small crate or big can: only a clamp moves it
+## (stands_fast: it is frozen while loose, so ramming it does nothing). Clamped, it goes only
+## straight along the Lug it is held by, pushed or pulled (BoardedState), so it stays square
+## to the grid: to move it the other way, let go and take another Lug.
 ##
 ## It lives on the interior's own physics layer (INTERIOR_LAYER, which an aboard ship meets)
 ## and meets the ship, the interior's walls, doors, other containers and the cargo floor's lip
@@ -45,8 +45,8 @@ const LIP_LAYER := 1 << 12
 
 enum Kind { CRATE, CAN, CREDIT, ARTIFACT }
 
-## Deck friction on a shoved crate (per second): its speed falls by this share of itself
-## each second.
+## Damping on a container's own motion (per second). It is frozen whenever it is loose, so
+## this only settles it in the moment it is let go.
 const FRICTION := 4.0
 ## Masses: the ship is 3.
 const CRATE_MASS := 1.0
@@ -131,8 +131,6 @@ func _ready() -> void:
 	if hold == null:
 		hold = get_parent()
 	collision_layer = INTERIOR_LAYER
-	# Meeting the ship's layer is what lets the ship shove it (a body is only pushed by what
-	# its mask meets)
 	collision_mask = INTERIOR_LAYER | LIP_LAYER | PieceBody.bit(PieceBody.SHIP_LAYER)
 	freeze = stands_fast()
 	if kind == Kind.CREDIT:
@@ -183,9 +181,9 @@ func _own_mass() -> float:
 			return ARTIFACT_MASS
 	return CRATE_MASS
 
-## A big can doesn't budge unless it is clamped.
+## No container budges unless it is clamped.
 func stands_fast() -> bool:
-	return is_big() or fixed
+	return true
 
 ## A credit crate, still shut: what the confirm key beside it would open.
 func can_open() -> bool:

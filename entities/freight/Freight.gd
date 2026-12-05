@@ -586,7 +586,7 @@ static func clear_all(tree: SceneTree) -> void:
 func draws_ship_in() -> bool:
 	return false
 
-## Whether, loose, it never budges when pushed (a big can in a hold): only a clamp moves it.
+## Whether, loose, it never budges when pushed (a container in a hold): only a clamp moves it.
 func stands_fast() -> bool:
 	return false
 
