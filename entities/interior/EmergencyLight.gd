@@ -14,6 +14,11 @@ class_name EmergencyLight
 @export var flicker := true
 ## Draws its red bar on the wall.
 @export var bar := true
+## A door's light (its digit in the interior's layout; 0 for none): red while the door is
+## shut, SIGNAL_GREEN from the moment it starts to open. The interior hands it the door.
+@export var door := 0
+
+var door_node: Door = null
 
 var _t := 0.0
 
@@ -38,7 +43,14 @@ func brightness() -> float:
 		b *= 0.3
 	return b
 
+## Its colour now: green once its door is opening, else its own.
+func current_color() -> Color:
+	if door_node and door_node.is_opening():
+		return Colors.SIGNAL_GREEN
+	return color
+
 func _draw() -> void:
 	if not bar:
 		return
-	draw_rect(Rect2(-6, -2, 12, 4), Color(Colors.RUST_RED, 0.35 + 0.65 * brightness()))
+	var c := Colors.SIGNAL_GREEN if door_node and door_node.is_opening() else Colors.RUST_RED
+	draw_rect(Rect2(-6, -2, 12, 4), Color(c, 0.35 + 0.65 * brightness()))
