@@ -381,6 +381,10 @@ func _process(delta: float) -> void:
 	advance(delta)
 	if is_cutting():
 		Sfx.hold_at(&"crew_cut", self)
+	# A faint engine hum while the main thruster burns, rising a little with speed; heard
+	# only near the ship (hold_at fades it with distance).
+	if _thruster and _thruster.emitting:
+		Sfx.hold_at(&"crew_hum", self, clampf(_speed / FULL_EXHAUST_SPEED, 0.0, 1.0))
 
 
 ## One step of the ship's day (`delta` seconds). _process runs it; tests step it by hand.

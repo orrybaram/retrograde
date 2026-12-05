@@ -241,6 +241,11 @@
  "crew_cut": {
   "recipe": {"w": "saw", "f": [200], "d": 0.4, "vib": [30,0.02], "lp": 0.08, "vol": 0.2, "loop": true}
  },
+ "crew_hum": {
+  "layers": [{"w": "tri", "f": [55], "d": 1.2, "vib": [2,0.03], "vol": 0.5, "loop": true}, {"w": "sq", "f": [110], "d": 1.2, "lp": 0.03, "vol": 0.25, "loop": true}],
+  "xf": 0.15, "gain": 0.12,
+  "mod": {"pitch": 3, "vol": 0.6}
+ },
  "radio_open": {
   "recipe": {"w": "noise", "f": [6000], "d": 0.08, "k": 2, "lp": 0.6, "bits": 3, "vol": 0.35}
  },
