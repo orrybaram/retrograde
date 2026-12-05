@@ -103,15 +103,21 @@ const FRAME := 12000.0
 static var OUTSIDE := SonarMaterial.make(INF, 1.0, false)
 ## The dark (InteriorLamp.gdshader): how bright the interior is with nothing lighting it, and
 ## the faint glow round the ship (px, and how bright at its heart).
-const AMBIENT := 0.13
+const AMBIENT := 0.26
 const GLOW_RADIUS := 140.0
 const GLOW_STRENGTH := 0.55
 ## As many as InteriorLamp.gdshader's `lights` holds.
 const MAX_LIGHTS := 12
 ## How bright the cargo floor's luminous edge paint is, drawn over the dark (0 to 1).
 const CARGO_GLOW := 0.1
-## The cargo floor's deck, a shade lighter than ship-only floor so the two read apart.
-const CARGO_FLOOR := Color(0.25, 0.236, 0.196)
+## The value ladder, darkest to lightest, so deck, cargo floor and bulkhead read apart in the
+## dark: the deck and its cell lines, the cargo floor a step up, the bulkheads, and their
+## faces onto the deck.
+const DECK_FILL := Color(0.098, 0.090, 0.071) # #191712
+const DECK_LINE := Color(0.133, 0.122, 0.098) # #221F19
+const CARGO_FLOOR := Color(0.235, 0.220, 0.176) # #3C382D
+const WALL_FILL := Color(0.361, 0.337, 0.278) # #5C5647
+const WALL_EDGE := Color(0.761, 0.718, 0.588) # #C2B796
 ## How near (px, ship's middle to the crate's box) the ship has to be to open a credit crate.
 const CRATE_REACH := 26.0
 ## Seconds between hull creaks aboard (min, max).
@@ -184,6 +190,7 @@ func _ready() -> void:
 	_build_art()
 	_build_walls()
 	_build_pieces()
+	_hook_scene_pieces()
 	_build_cargo()
 	_build_holds()
 	_build_console_fx()
@@ -549,6 +556,7 @@ func _build_lock(n: int, cell: Vector2i, d: Door) -> void:
 	l.name = "Lock%d" % n
 	l.rect = cell_rect(cell)
 	l.door = d
+	l.lamp = _lamp
 	l.collision_layer = INTERIOR_LAYER
 	l.collision_mask = 0
 	add_child(l)
@@ -557,6 +565,20 @@ func _build_lock(n: int, cell: Vector2i, d: Door) -> void:
 	l.heard.connect(_on_lock_heard.bind(n))
 	locks[n] = l
 	_build_shaft_lights(n, cell, l)
+
+## The scene's door lights (EmergencyLight.door) get their doors, and its conduits
+## (Conduit) their locks, the lamp, and the wall to run in.
+func _hook_scene_pieces() -> void:
+	for l in _emergency:
+		if l.door > 0:
+			l.door_node = door(l.door)
+	for child in get_children():
+		if child is Conduit:
+			var c := child as Conduit
+			c.z_index = -1
+			c.attach(locks.get(c.door) as GrateLock, _lamp, func(p: Vector2) -> bool:
+				var ch := cell_char(cell_of(p))
+				return ch == WALL or LOCKS.contains(ch))
 
 ## A light on every grate cell of the shaft in front of lock `n` (at `cell`), when it is more
 ## than one grate deep.
@@ -968,7 +990,8 @@ func _take_in_scene_pieces() -> void:
 		push_warning("Interior: only the first %d emergency lights are drawn" % MAX_LIGHTS)
 	_light_lamps()
 
-## The lights as they are now, to the lamp: the scene's EmergencyLights, then the artifact
+## The lights as they are now, to the lamp: the scene's EmergencyLights, the locks' beacons,
+## then the artifact
 ## can's glow (HoldCrate.glow_light) wherever it is, clamped on the ship's nose too.
 func _light_lamps() -> void:
 	var lights := PackedVector4Array()
@@ -980,7 +1003,17 @@ func _light_lamps() -> void:
 		if k >= MAX_LIGHTS:
 			break
 		lights[k] = Vector4(l.global_position.x, l.global_position.y, l.radius, l.strength * l.brightness())
-		colors[k] = Vector3(l.color.r, l.color.g, l.color.b)
+		var c := l.current_color()
+		colors[k] = Vector3(c.r, c.g, c.b)
+		k += 1
+	# Each lock's beacon (GrateLock.beacon_light): red strobing, green once heard
+	for n in locks:
+		if k >= MAX_LIGHTS:
+			break
+		var lock := locks[n] as GrateLock
+		var bc := lock.beacon_color()
+		lights[k] = lock.beacon_light()
+		colors[k] = Vector3(bc.r, bc.g, bc.b)
 		k += 1
 	if is_inside_tree():
 		for n in get_tree().get_nodes_in_group(ArtifactJam.GROUP):
@@ -1001,8 +1034,8 @@ func _draw_art() -> void:
 			if c == BREACH:
 				_art.draw_rect(r, Colors.SPACE)
 			elif is_open(cell):
-				_art.draw_rect(r, Colors.NEBULA_HAZE)
-				_art.draw_rect(r.grow(-1.0), Colors.HULL_DARK, false, 1.0)
+				_art.draw_rect(r, DECK_FILL)
+				_art.draw_rect(r.grow(-1.0), DECK_LINE, false, 1.0)
 				if is_cargo(cell):
 					_draw_cargo_cell(cell, r)
 	# Through the breach: space, a few stars, and the hazard chevrons pointing out
@@ -1039,9 +1072,9 @@ func _draw_walls() -> void:
 			if c == GRATE:
 				_draw_grate(r)
 			elif LOCKS.contains(c):
-				_wall_art.draw_rect(r, Colors.HULL_MID)
+				_wall_art.draw_rect(r, WALL_FILL)
 			elif c == WALL and _touches_open(cell):
-				_wall_art.draw_rect(r, Colors.HULL_MID)
+				_wall_art.draw_rect(r, WALL_FILL)
 	for y in dims.y:
 		for x in dims.x:
 			var cell := Vector2i(x, y)
@@ -1052,7 +1085,7 @@ func _draw_walls() -> void:
 				if is_open(cell + side):
 					var a := r.get_center() + Vector2(side) * tile * 0.5 + Vector2(side).orthogonal() * tile * 0.5
 					var b := r.get_center() + Vector2(side) * tile * 0.5 - Vector2(side).orthogonal() * tile * 0.5
-					_wall_art.draw_line(a, b, Colors.HULL_LIGHT, 2.0)
+					_wall_art.draw_line(a, b, WALL_EDGE, 2.0)
 
 ## A cargo floor cell: a faint tread, and a painted line along each of its edges where the
 ## cargo floor ends.

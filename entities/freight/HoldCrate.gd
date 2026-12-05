@@ -66,6 +66,11 @@ const FIXED_GROUP := &"hold_fixtures"
 ## The artifact can's soft glow as it tears: its colour, and its pool on the deck (px, how
 ## bright at the ping).
 const GLOW := Colors.PURPLE
+## Fixed containers sit low on the value ladder, just over the deck; movable ones high, with a
+## pale rim (MOVABLE_EDGE), so what can be shoved stands out in the dark (Interior.DECK).
+const FIXED_TINT := Color(0.188, 0.173, 0.145)   # #302C25
+const MOVABLE_TINT := Color(0.522, 0.490, 0.400) # #857D66
+const MOVABLE_EDGE := Color(0.824, 0.780, 0.651) # #D2C7A6
 const GLOW_RADIUS := 90.0
 const GLOW_STRENGTH := 0.45
 
@@ -109,7 +114,7 @@ static func make(of_kind: Kind, tile: float) -> HoldCrate:
 	c.lug_facing = LUG_SIDES[0]
 	c.label = LABELS[of_kind]
 	c.mass = c._own_mass()
-	c.edge_color = ScrapArt.STONE_SEAM if of_kind == Kind.ARTIFACT else Colors.HULL_LIGHT
+	c.edge_color = ScrapArt.STONE_SEAM if of_kind == Kind.ARTIFACT else MOVABLE_EDGE
 	return c
 
 func _init() -> void:
@@ -161,8 +166,8 @@ func body_tint() -> Color:
 	if kind == Kind.ARTIFACT:
 		return ScrapArt.OLD_CAN
 	if fixed:
-		return Colors.HULL_DARK.lerp(Colors.HULL_MID, 0.45)
-	return Colors.HULL_MID.lerp(Colors.HULL_LIGHT, 0.3)
+		return FIXED_TINT
+	return MOVABLE_TINT
 
 ## The artifact can's soft glow on the deck for the interior's lamp while it tears: global
 ## x, y, radius and how bright (fading with the tear), or zero otherwise.

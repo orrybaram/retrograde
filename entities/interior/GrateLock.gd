@@ -10,21 +10,37 @@ class_name GrateLock
 ## tile; a deeper run needs a charged ping.
 ##
 ## Heard, it shows the white touch where the ring met it (its own SonarGlow), then the mustard
-## found trace with the FoundChime (SonarGlow.trace_from), and its light comes on; OPEN_DELAY
+## found trace with the FoundChime (SonarGlow.trace_from), its lever flips up and its beacon
+## goes from a red strobe to steady green; OPEN_DELAY
 ## later its door opens (Door.open). `heard` goes out at once, so the interior can mark the
 ## door open in Progress before the leaf has moved.
 
 signal heard
 
 const OPEN_DELAY := 0.9
-## The lock's light: its radius, and how bright it is unlit.
-const LIGHT_RADIUS := 2.5
-const UNLIT_ALPHA := 0.35
+## The breaker panel on the wall (drawn through the interior's lamp, `lamp`): its size, and
+## the lever's travel, down while locked and up once heard.
+const PANEL := Vector2(24, 32)
+const PANEL_FILL := Color(0.165, 0.153, 0.129)  # #2A2721
+const PANEL_EDGE := Color(0.541, 0.502, 0.408)  # #8A8068
+const LEVER := Color(0.702, 0.659, 0.533)       # #B3A888
+## The beacon: a lamp on the panel that strobes red on a BEAT (a sharp flash and a slow fall,
+## never quite out) and throws a pool of red up past the panel (beacon_light, through the
+## grate above it), steady SIGNAL_GREEN once heard.
+const BEAT := 1.6
+const BEACON_OFFSET := Vector2(0, -30)
+const BEACON_RADIUS := 110.0
+const BEACON_STRENGTH := 0.95
+const HEARD_STRENGTH := 0.6
 
 var door: Door = null
 ## The lock's cell, as a rect in the interior's space (this body sits at the interior's origin).
 var rect := Rect2()
 var glow: SonarGlow = null
+## The interior's lamp, for the panel (Interior hands it over before this enters the tree).
+var lamp: Material = null
+var _panel: Node2D = null
+var _t := 0.0
 var _heard := false
 ## Seconds until the door opens (-1: not counting).
 var _open_in := -1.0
@@ -32,6 +48,12 @@ var _open_in := -1.0
 func _ready() -> void:
 	add_to_group("sonar_listeners")
 	add_to_group("grate_locks")
+	_panel = Node2D.new()
+	_panel.name = "Panel"
+	_panel.material = lamp
+	_panel.show_behind_parent = true
+	_panel.draw.connect(_draw_panel)
+	add_child(_panel)
 
 func is_heard() -> bool:
 	return _heard
@@ -39,7 +61,7 @@ func is_heard() -> bool:
 ## Already open (a load past it): lit, nothing to wait for.
 func set_heard_quietly() -> void:
 	_heard = true
-	queue_redraw()
+	_redraw()
 
 func sonar_point() -> Vector2:
 	return to_global(rect.get_center())
@@ -55,10 +77,12 @@ func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
 		glow.trace_from(ship.global_position if ship else sonar_point())
 	_open_in = OPEN_DELAY
 	Sfx.play(&"grate_unlock")
-	queue_redraw()
+	_redraw()
 	heard.emit()
 
 func _process(delta: float) -> void:
+	_t += delta
+	queue_redraw()
 	if _open_in < 0.0:
 		return
 	_open_in -= delta
@@ -67,15 +91,46 @@ func _process(delta: float) -> void:
 		if door:
 			door.open()
 
+func _redraw() -> void:
+	queue_redraw()
+	if _panel:
+		_panel.queue_redraw()
+
+## The beacon's strength now, 0 to 1: a flash on each BEAT falling away, steady once heard.
+func beacon() -> float:
+	if _heard:
+		return 1.0
+	return 0.25 + 0.75 * exp(-fmod(_t, BEAT) / BEAT * 7.0)
+
+func beacon_color() -> Color:
+	return Colors.SIGNAL_GREEN if _heard else Colors.RUST_RED
+
+## The beacon's pool for the interior's lamp: global x, y, radius and how bright.
+func beacon_light() -> Vector4:
+	var at := to_global(rect.get_center() + BEACON_OFFSET)
+	return Vector4(at.x, at.y, BEACON_RADIUS, HEARD_STRENGTH if _heard else BEACON_STRENGTH * beacon())
+
+## The panel and its lever, lit by the lamp like the wall it is on.
+func _draw_panel() -> void:
+	var c := rect.get_center()
+	var box := Rect2(c - PANEL * 0.5, PANEL)
+	_panel.draw_rect(box, PANEL_FILL)
+	_panel.draw_rect(box, PANEL_EDGE, false, 2.0)
+	_panel.draw_rect(Rect2(c.x - 2, box.position.y + 10, 4, 16), Colors.SPACE)
+	var lever := Rect2(c.x - 6, box.position.y + (11.0 if _heard else 21.0), 12, 5)
+	_panel.draw_rect(lever, LEVER)
+	_panel.draw_rect(lever, Colors.CREAM_SOFT, false, 1.0)
+
+## The beacon's lamp and a faint rim round the panel, over the dark.
 func _draw() -> void:
 	var c := rect.get_center()
-	draw_rect(Rect2(c - Vector2(6, 6), Vector2(12, 12)), Color(Colors.HULL_LIGHT, 0.5), false, 1.0)
-	if _heard:
-		draw_circle(c, LIGHT_RADIUS * 2.2, Color(Colors.MUSTARD, 0.2))
-		draw_circle(c, LIGHT_RADIUS, Colors.MUSTARD)
-	else:
-		draw_circle(c, LIGHT_RADIUS, Color(Colors.RUST_RED, UNLIT_ALPHA))
-
+	var box := Rect2(c - PANEL * 0.5, PANEL).grow(0.5)
+	draw_rect(box, Color(Colors.HULL_LIGHT, 0.3), false, 1.0)
+	var b := beacon()
+	var col := beacon_color()
+	var lamp_at := Vector2(c.x, box.position.y + 5.0)
+	draw_circle(lamp_at, 9.0, Color(col, 0.18 * b))
+	draw_rect(Rect2(lamp_at - Vector2(3, 2), Vector2(6, 4)), Color(col, b))
 
 ## Whether a hold container (HoldCrate) stands between the ship and the lock: a ring that
 ## gets round it doesn't count, so whatever sits on the pit over a grate has to be moved first.

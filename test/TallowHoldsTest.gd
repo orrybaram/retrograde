@@ -368,3 +368,39 @@ func test_can_a_must_come_off_the_pit_before_the_switch_hears_a_ring() -> void:
 	assert_bool(lock.boxed_in(_ship)).override_failure_message("nothing between the pit and the switch").is_false()
 	lock.on_sonar_touched(1.0)
 	assert_bool(lock.is_heard()).is_true()
+
+
+## Red marks what matters: one light in the crew cabin by the switch, one over the shut door.
+## The door's light and the switch's beacon go green once the switch hears a ring.
+func test_the_door_light_and_the_switch_beacon_go_green_when_the_switch_is_heard() -> void:
+	var lock := _in.lock(1)
+	var door_light := _in.get_node("DoorLight") as EmergencyLight
+	assert_object(door_light.door_node).is_same(_in.door(1))
+	assert_object(door_light.current_color()).is_equal(Colors.RUST_RED)
+	assert_object(lock.beacon_color()).is_equal(Colors.RUST_RED)
+	assert_int(_in.find_children("*", "EmergencyLight", false, false).filter(
+		func(l: EmergencyLight) -> bool: return l.color == Colors.RUST_RED and l.bar).size()).is_equal(2)
+	lock.set_heard_quietly()
+	assert_object(lock.beacon_color()).is_equal(Colors.SIGNAL_GREEN)
+	assert_float(lock.beacon()).is_equal(1.0)
+	_in.door(1).open(false)
+	assert_object(door_light.current_color()).is_equal(Colors.SIGNAL_GREEN)
+
+
+## The conduit from the switch to the left door shows only inside the walls, reaches from the
+## switch to the door, and sends a pulse down when the switch hears a ring.
+func test_the_conduit_runs_in_the_walls_from_the_switch_to_the_door() -> void:
+	var conduit := _in.get_node("Conduit1") as Conduit
+	assert_object(conduit.lock).is_same(_in.lock(1))
+	assert_bool(conduit.runs.is_empty()).is_false()
+	for r in conduit.runs:
+		for p in [r[0], r[1], (r[0] + r[1]) * 0.5]:
+			var c := _in.cell_char(_in.cell_of(p))
+			assert_bool(c == Interior.WALL or Interior.LOCKS.contains(c)).override_failure_message("%s is on %s" % [p, c]).is_true()
+	assert_object(_in.cell_of(conduit.points[0])).is_equal(_in.cells_of("a")[0])
+	var end := _in.cell_of(conduit.points[conduit.points.size() - 1])
+	assert_object(end).is_equal(_in.cells_of("1").back() + Vector2i.DOWN)
+	assert_bool(conduit.is_pulsing()).is_false()
+	await _board(Vector2i(17, 8))
+	_in.lock(1).on_sonar_touched(1.0)
+	assert_bool(conduit.is_pulsing()).is_true()
