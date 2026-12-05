@@ -733,9 +733,14 @@ func exit() -> void:
 
 # --- The first sight of a derelict ----------------------------------------------
 
-## Whether flying up to a big derelict shows it here: in open flight, not aboard one.
+## Whether flying up to a big derelict shows it here: in open flight, not aboard one, and
+## not under a discovery reveal.
 func _can_approach() -> bool:
-	return _coupled == null and _magnet_target == null
+	if _coupled != null or _magnet_target != null:
+		return false
+	# A discovery reveal (DiscoveryReveal) has the screen and the title card: wait for it
+	var reveal := ship.get_tree().get_first_node_in_group("discovery_reveal")
+	return reveal == null or not reveal.call("is_revealing")
 
 func _approach_playing() -> bool:
 	return is_instance_valid(_approach) and _approach.is_playing()
