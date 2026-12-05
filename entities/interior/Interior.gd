@@ -858,6 +858,7 @@ func open_credit_crate(c: HoldCrate) -> bool:
 	if gs:
 		gs.stores += HoldCrate.CREDIT_VALUE
 		gs.progress.mark(Progress.OPENED_CRATES, crate_key(c))
+		EventBus.credits_gained.emit(HoldCrate.CREDIT_VALUE, c.get_global_transform_with_canvas().origin)
 	var rm := get_tree().get_first_node_in_group("resource_manager") if is_inside_tree() else null
 	if rm and _has_ship():
 		rm.call("show_gain_indicator", HoldCrate.CREDIT_VALUE, ship.global_position, "CR", Colors.PRIMARY, "ST")

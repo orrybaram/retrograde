@@ -199,8 +199,15 @@
   "recipe": {"w": "sq", "duty": 0.5, "f": [988], "d": 0.06, "arp": [0,5], "k": 1.4, "vol": 0.28},
   "mod": {"pitch": 5, "len": 0.6}
  },
- "stores_tick": {
-  "recipe": {"w": "sq", "duty": 0.5, "f": [2093], "d": 0.012, "vol": 0.12, "rep": [8,0.04]}
+ "credit_burst": {
+  "recipe": {"w": "noise", "f": [2200,600], "d": 0.16, "k": 1.2, "vol": 0.12}
+ },
+ "credit_land": {
+  "recipe": {"w": "sq", "duty": 0.125, "f": [1318,1760], "d": 0.04, "k": 1.6, "vol": 0.13},
+  "mod": {"pitch": 12}
+ },
+ "credit_done": {
+  "recipe": {"w": "sq", "duty": 0.125, "f": [1047], "d": 0.055, "arp": [0,4,7,12], "k": 1.2, "vol": 0.2}
  },
  "artifact": {
   "recipe": {"w": "sin", "f": [311], "d": 0.18, "arp": [0,6,11,14], "k": 0.8, "vib": [5,0.01], "vol": 0.4}
