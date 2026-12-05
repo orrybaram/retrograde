@@ -7,6 +7,9 @@ class_name Typewriter
 signal typing_finished
 
 @export var chars_per_second: float = 60.0
+## The Sfx id ticked per character typed; empty for a voice with sounds of its own (the
+## radio's speakers blip through RobotBeeper).
+@export var tick_sound: StringName = &"type"
 
 var _target: RichTextLabel = null
 var _full_text: String = ""
@@ -70,6 +73,8 @@ func _process(delta: float) -> void:
 		_timer -= interval
 		_visible_chars += 1
 		_target.visible_characters = _visible_chars
+		if tick_sound != &"":
+			Sfx.play(tick_sound)
 
 		if _visible_chars >= _target.get_total_character_count():
 			_is_typing = false

@@ -51,6 +51,7 @@ static func run(ship: Ship, screen: Object = null, save := Callable()) -> void:
 		return  # a new game or a load cut it off
 	var main: Object = screen if screen else tree.get_first_node_in_group("main")
 	if main and main.has_method("_fade_to_black"):
+		Sfx.play(&"rest")
 		await main._fade_to_black(FADE_OUT)
 	if main:
 		await tree.create_timer(DARK_HOLD, true, false, true).timeout

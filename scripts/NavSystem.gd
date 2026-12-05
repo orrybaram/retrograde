@@ -29,6 +29,7 @@ func _process(_delta: float) -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	if ship and (waypoint_reached(player_tracker.target, ship.global_position)
 			or derelict_reached(player_tracker.target, ship.global_position)):
+		Sfx.play("nav_set")
 		clear()
 
 ## A waypoint on a big derelict is done with once the ship is up close to its hull

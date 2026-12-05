@@ -69,6 +69,8 @@ var _done := false
 ## The card's own generator for its scramble (never RNG.rng), and its [roll, seed].
 var _rng := RandomNumberGenerator.new()
 var _glyph_state := []
+## Whether the card has come up yet (its sting has played).
+var _card_up := false
 
 ## The derelict a ship at `at` moving at `velocity` should be shown now, or null.
 static func due(tree: SceneTree, at: Vector2, velocity: Vector2) -> BigDerelict:
@@ -212,13 +214,16 @@ func card_alpha() -> float:
 	var fade := SKIP_RETURN_TIME if skipped else TitleDecode.FADE_TIME
 	return clampf(1.0 - _return_clock / fade, 0.0, 1.0)
 
+## The card's name, letter-spaced.
+static func card_title() -> String:
+	return TerminalWindow.spaced("MV " + Names.DERELICT)
+
 ## The card's lines as they read now: [kind, name, line under it].
 func card_lines() -> Array:
 	var t := clock - CARD_START
-	var title := TerminalWindow.spaced("MV " + Names.DERELICT)
 	return [
 		CARD_KIND if t >= TitleDecode.KIND_DELAY else "",
-		TitleDecode.name_at(title, t, TitleDecode.glyphs(t, _rng, _glyph_state)),
+		TitleDecode.name_at(card_title(), t, TitleDecode.glyphs(t, _rng, _glyph_state)),
 		CARD_LINE.left(TitleDecode.chart_typed(t, CARD_LINE.length())),
 	]
 
@@ -230,7 +235,17 @@ func _draw_card() -> void:
 	if alpha <= 0.0:
 		card.hide_card()
 		return
+	# The discovery reveal's sounds: its sting as the card comes up, a tick on each new
+	# glyph draw while the name is still scrambling
+	if not _card_up:
+		_card_up = true
+		Sfx.play("discovery")
+	var rolled: Variant = _glyph_state[0] if not _glyph_state.is_empty() else null
 	var lines := card_lines()
+	var t := clock - CARD_START
+	var length := card_title().length()
+	if _glyph_state[0] != rolled and TitleDecode.name_started(t, length) > TitleDecode.name_settled(t, length):
+		Sfx.play("glyph")
 	card.show_card(lines[0], lines[1], lines[2], CARD_LINE.length(), alpha)
 
 func _hide_card() -> void:

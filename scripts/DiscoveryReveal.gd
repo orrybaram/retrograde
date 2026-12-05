@@ -276,6 +276,7 @@ func _try_start() -> void:
 	_body = _queue.pop_front()
 	_t = 0.0
 	_glyph_state.clear()
+	Sfx.play("discovery")
 	var ship := _ship()
 	_camera.enabled = true
 	_frame(ship)
@@ -335,7 +336,13 @@ func _draw_card() -> void:
 	var card := _card()
 	if card == null:
 		return
+	var rolled: Variant = _glyph_state[0] if not _glyph_state.is_empty() else null
 	var glyphs := TitleDecode.glyphs(_t, _rng, _glyph_state)
+	# A new glyph draw ticks while any letter is still scrambling
+	if _glyph_state[0] != rolled:
+		var length := TerminalWindow.spaced(_body.planet_name).length()
+		if name_started(_t, length) > name_settled(_t, length):
+			Sfx.play("glyph")
 	var title := TerminalWindow.spaced(_body.planet_name)
 	var chart := chart_line()
 	card.show_card(

@@ -530,6 +530,8 @@ func fell(world: Node, ship: Ship = null) -> ScrapBlock:
 		global_position, global_rotation, get_orbital_velocity(), cut_grades)
 	block.junk = is_in_group("debris_nodes")
 	block.glow_fresh()
+	# A crew ship fells scrap too, so it is heard from where it breaks
+	Sfx.play_at(&"felled", global_position, 1.0 if is_trophy else clampf(block_value / 100.0, 0.0, 1.0))
 	if ship and is_instance_valid(ship):
 		block.part_from(ship, 1.0)
 	if body:
@@ -567,6 +569,7 @@ func fell_by_crew(world: Node) -> ScrapBlock:
 	return block
 
 func _pop_and_deplete() -> void:
+	Sfx.play_at(&"deplete", global_position)
 	var visual = _find_visual_node()
 	if visual:
 		var pop_tween = create_tween()

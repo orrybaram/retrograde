@@ -118,6 +118,8 @@ func _take(goal: Dictionary) -> void:
 		_new_t = -1.0
 		_finished = was if visible and was != "" else ""
 		_stamp_t = 0.0
+		if _finished != "":
+			Sfx.play("ok_stamp")
 		_line.text = PREFIX + goal["text"]
 		_detail.text = goal["detail"]
 		_line.visible_characters = 0
@@ -153,6 +155,8 @@ func _animate(delta: float) -> void:
 	_detail.visible = typed and _detail.text != ""
 	_detail.visible_characters = maxi(0, head - _line.text.length())
 	if typed and _new_t >= 0.0:
+		if _new_t == 0.0:
+			Sfx.play("goal_new")  # NEW's first frame up
 		_new_t += delta
 	_tag.visible = typed and is_new() and fmod(_new_t * NEW_HZ, 1.0) < 0.65
 
