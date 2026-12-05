@@ -114,6 +114,8 @@ const CARGO_GLOW := 0.1
 const CARGO_FLOOR := Color(0.25, 0.236, 0.196)
 ## How near (px, ship's middle to the crate's box) the ship has to be to open a credit crate.
 const CRATE_REACH := 26.0
+## Seconds between hull creaks aboard (min, max).
+const CREAK_GAP := Vector2(8.0, 20.0)
 
 @export var layout: PackedStringArray = PackedStringArray()
 ## The size of a cell (px): TILE, or a hold's 45.
@@ -165,6 +167,11 @@ var lip: StaticBody2D = null
 var shaft_lights := {}
 ## The scene's emergency lights, the first MAX_LIGHTS of which light the art.
 var _emergency: Array[EmergencyLight] = []
+## The hull creaking now and then while the ship is aboard: its own rolls, never RNG.rng.
+var _creak_rng := RandomNumberGenerator.new()
+var _creak_in := 0.0
+## Which of the four creaks sounds next: they take turns, from a rolled start.
+var _creak_next := -1
 
 func _init() -> void:
 	# A realm before anything under it enters the tree (SonarSurface.realm)
@@ -208,7 +215,29 @@ func _process(dt: float) -> void:
 	if _console_fx:
 		_console_fx.queue_redraw()
 	_light_lamps()
+	_creak(dt)
 	_lamp.set_shader_parameter("lamp_pos", ship.global_position if _has_ship() else Vector2(-1.0e6, -1.0e6))
+
+## A faint hull sound every CREAK_GAP seconds or so while the ship is aboard, the four
+## taking turns (a far groan, settling ticks, a slow strain, a distant pop). Otherwise it's
+## dead quiet in a wreck.
+func _creak(dt: float) -> void:
+	if not _has_ship() or _left:
+		return
+	if _creak_in <= 0.0:
+		_creak_in = _creak_rng.randf_range(CREAK_GAP.x, CREAK_GAP.y)
+		return
+	_creak_in -= dt
+	if _creak_in > 0.0:
+		return
+	if _creak_next < 0:
+		_creak_next = _creak_rng.randi_range(0, 3)
+	match _creak_next:
+		0: Sfx.play(&"creak_groan")
+		1: Sfx.play(&"creak_ticks")
+		2: Sfx.play(&"creak_strain")
+		_: Sfx.play(&"creak_pop")
+	_creak_next = (_creak_next + 1) % 4
 
 ## The confirm key at the console opens its terminal. Only a press nothing over the game
 ## took (a radio line on air, a menu).
