@@ -239,7 +239,8 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 	var draw_in := func(t: float) -> void:
 		if not is_instance_valid(block):
 			return
-		Sfx.hold_at(&"tractor", self)
+		# The hum climbs as the block comes in (the recipe's mod: pitch and level)
+		Sfx.hold_at(&"tractor", self, t)
 		var e := t * t * (3.0 - 2.0 * t)
 		block.global_position = from.lerp(hatch_point(), e)
 		block.global_rotation = lerp_angle(turn, level, minf(t * 1.6, 1.0))
