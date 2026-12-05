@@ -561,3 +561,45 @@ func test_aboard_dalla_is_clear_but_cut_beside_the_container() -> void:
 	assert_array(_crew_heard).contains([[CrewLines.DALLA_ABOARD[0][0], CrewLines.DALLA_ABOARD[0][1]]])
 	assert_bool(_odd.left_door_opened()).is_true()
 	assert_bool(_odd.left_door_opened()).override_failure_message("once").is_false()
+
+
+## Coming up on the TALLOW the first time, Dalla says what it is: on the approach shot
+## (SEEN_DERELICTS newly marked) or near the breach, once, and not after a load that finds it
+## already seen, nor once it has been boarded.
+func test_dalla_names_the_derelict_on_first_sight() -> void:
+	var d := _derelict()
+	await await_idle_frame()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	var far := d.global_position + Vector2(OddReturn.QUIET_RANGE * 2.0, 0.0)
+	assert_bool(_odd.arrive_tick(far, d)).override_failure_message("far off, unseen").is_false()
+	_gs.progress.mark(Progress.SEEN_DERELICTS, d.key)  # the approach shot starts
+	assert_bool(_odd.arrive_tick(far, d)).is_true()
+	_drain()
+	assert_array(_crew_heard).contains([[CrewLines.DALLA_ARRIVED[0][0], CrewLines.DALLA_ARRIVED[0][1]]])
+	assert_str(CrewLines.DALLA_ARRIVED[0][0]).is_equal("DALLA")
+	assert_bool(_odd.arrive_tick(d.breach_position(), d)).override_failure_message("once").is_false()
+	# A load that finds it seen: nothing until the pilot is at the breach
+	_odd.restart()
+	assert_bool(_odd.arrive_tick(far, d)).is_false()
+	assert_bool(_odd.arrive_tick(d.breach_position(), d)).is_true()
+	# Boarded already: never
+	_odd.restart()
+	d.mark_boarded()
+	assert_bool(_odd.arrive_tick(d.breach_position(), d)).is_false()
+
+
+## Near the derelict or aboard on plain DAY_3, idle crew talk keeps off the channel, so the
+## first word out there is Dalla's; the Bex line that named Veld no longer does.
+func test_idle_talk_keeps_off_the_channel_at_the_derelict() -> void:
+	var d := _derelict()
+	await await_idle_frame()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	var ship := _odd_node()
+	ship.add_to_group("ship")
+	ship.global_position = d.global_position + Vector2(OddReturn.QUIET_RANGE * 2.0, 0.0)
+	assert_bool(_odd.holds_channel()).is_false()
+	ship.global_position = d.global_position + Vector2(OddReturn.QUIET_RANGE * 0.5, 0.0)
+	assert_bool(_odd.holds_channel()).is_true()
+	_gs.progress.flag(Progress.DAY_3_DONE)
+	assert_bool(_odd.holds_channel()).override_failure_message("headed home").is_false()
+	assert_str(str(CrewLines.IDLE[Progress.Stage.DAY_3])).not_contains("Veld")

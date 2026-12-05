@@ -213,7 +213,8 @@ func _tick_idle(delta: float) -> void:
 
 
 ## Whether idle talk can play now: in the prologue (a day with IDLE lines, the storm not
-## hit, day 3's shower not yet building), the pilot up, the channel quiet, and crew out.
+## hit, day 3's shower not yet building, nor the pilot out at day 3's derelict), the pilot up,
+## the channel quiet, and crew out.
 func idle_open() -> bool:
 	var stage := _stage()
 	if not CrewLines.IDLE.has(stage) or not enabled() or not _pilot_up():
@@ -225,6 +226,9 @@ func idle_open() -> bool:
 		return false
 	var odd := get_tree().get_first_node_in_group(&"odd_return")
 	if stage == Progress.Stage.DAY_3 and odd and int(odd.get("buildup_said")) > 0:
+		return false
+	# Out at the derelict (or aboard), the channel is Dalla's (OddReturn.holds_channel)
+	if stage == Progress.Stage.DAY_3 and odd and odd.call("holds_channel"):
 		return false
 	if RobotRadio.crew_off or RobotRadio.crew_channel.is_active():
 		return false
