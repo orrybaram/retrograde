@@ -28,7 +28,7 @@ func after_test() -> void:
 	if _ship and is_instance_valid(_ship):
 		_ship.free()
 	_ship = null
-	for a in ["action", "thrust", "reverse_thrust", "turn_left", "turn_right"]:
+	for a in ["action", "thrust", "reverse_thrust", "turn_left", "turn_right", "strafe_left", "strafe_right"]:
 		Input.action_release(a)
 	NavSystem.track_home()
 
@@ -165,12 +165,19 @@ func test_boarding_lands_in_the_middle_hold_over_the_breach() -> void:
 		assert_bool(middle.has_cell(b + Vector2i.UP)).is_true()
 
 
-func test_a_credit_crate_shows_its_worth_when_pinged() -> void:
+func test_a_credit_crate_glows_when_pinged_until_opened() -> void:
 	var crate := _hold_crate_at(Vector2i(3, 7))  # the left hold's, on the floor
 	assert_int(crate.kind).is_equal(HoldCrate.Kind.CREDIT)
 	assert_bool(crate.revealed).is_false()
+	var glow := crate.get_node("Glow") as CrateGlow
+	assert_bool(glow.is_lit()).is_false()
 	crate.on_sonar_touched(1.0, 1.0)
 	assert_bool(crate.revealed).is_true()
+	assert_bool(glow.is_lit()).is_true()
+	glow._process(CrateGlow.FADE)
+	assert_float(glow.amount()).is_equal(1.0)
+	crate.set_opened()
+	assert_bool(glow.is_lit()).is_false()
 	# Plain crates have nothing to show
 	var plain := _hold_crate_at(Vector2i(4, 4))
 	plain.on_sonar_touched(1.0, 1.0)
@@ -214,8 +221,8 @@ func test_a_crate_needs_the_ship_parked_beside_it() -> void:
 
 
 ## The middle hold's credit crate is boxed in: a crate on its left, cans right and below.
-## Off its corner, past the crate beside it, it won't open; with that crate shoved down
-## the lane, parked where it was, it will.
+## Off its corner, past the crate beside it, it won't open; with that crate pulled down
+## out of the way, parked where it was, it will.
 func test_a_boxed_in_credit_crate_needs_its_neighbour_moved() -> void:
 	var credit := _hold_crate_at(Vector2i(9, 1))
 	assert_int(credit.kind).is_equal(HoldCrate.Kind.CREDIT)
@@ -282,8 +289,10 @@ func _press() -> InputEventAction:
 
 
 ## The left hold's 3 moves, the crates put aside by hand, then the artifact can clamped by
-## its right Lug and towed out through the (opened) left door, along the middle hold's band
-## and down its lane to the breach: every step on cargo floor.
+## its right Lug and pulled out through the (opened) left door, along the middle hold's band;
+## let go, clamped again by its bottom Lug and pulled down the lane, the ship backing into
+## the breach first (Interior.left_through_breach) with it still on the nose: every step
+## on cargo floor, and each leg straight along the Lug it is held by.
 func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 	_in.door(1).open(false)
 	var artifact: HoldCrate = ArtifactJam.find(get_tree())
@@ -292,20 +301,8 @@ func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 	_hold_crate_at(Vector2i(3, 5)).global_position = _in.to_global(_in.cell_center(Vector2i(3, 6)))
 	await get_tree().physics_frame
 	# Move 3: clamp its right Lug and pull it east
-	var side := 2  # LUG_SIDES[2] is +x of the can's own frame (on end: rotated)
-	for i in HoldCrate.LUG_SIDES.size():
-		if HoldCrate.LUG_SIDES[i].rotated(artifact.rotation).dot(Vector2.RIGHT) > 0.9:
-			side = i
 	await _board(Vector2i(3, 4), PI)
-	var lug := artifact.to_global(artifact.lug_at(side))
-	BoardedState.place_ship(_ship, Transform2D(PI, lug + Vector2(14, 0) - Ship.NOSE.rotated(PI)))
-	Input.action_press("action")
-	for i in 120:
-		await get_tree().physics_frame
-		if _ship.is_carrying():
-			break
-	Input.action_release("action")
-	assert_object(_ship.freight).is_same(artifact)
+	await _clamp_by(artifact, Vector2.RIGHT)
 	# East to the middle hold's lane (column 10)
 	var lane_x := _in.to_global(_in.cell_center(Vector2i(10, 4))).x
 	for i in 600:
@@ -315,16 +312,48 @@ func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 		_ship.linear_velocity = Vector2(minf(90.0, (lane_x - at) * 4.0 + 10.0), 0)
 		await get_tree().physics_frame
 	assert_float(artifact.global_position.x).is_equal_approx(lane_x, 3.0)
-	# Down the lane to the breach
-	var breach_y := _in.to_global(_in.cell_center(Vector2i(10, 9))).y
+	# Held by its right Lug it won't go down: let go and take its bottom Lug
+	var held_y := artifact.global_position.y
+	_ship.linear_velocity = Vector2.ZERO
+	Input.action_press("strafe_left")
+	for i in 40:
+		await get_tree().physics_frame
+	Input.action_release("strafe_left")
+	assert_float(artifact.global_position.y).is_equal_approx(held_y, 1.0)
+	_ship.let_go()
+	await _clamp_by(artifact, Vector2.DOWN)
+	# Pulled down the lane, the ship backing out first: into the breach, still laden
+	var left := [false]
+	_in.left_through_breach.connect(func() -> void: left[0] = true)
 	for i in 600:
-		if artifact.global_position.y >= breach_y - _in.tile * 0.5:
+		if left[0]:
 			break
 		_ship.linear_velocity = Vector2(0, 90.0)
 		await get_tree().physics_frame
-	var bottom := _in.cell_of(_in.to_local(artifact.global_position) + Vector2(0, _in.tile * 0.5))
-	assert_int(bottom.y).override_failure_message("reached %s" % bottom).is_equal(9)
-	assert_int(bottom.x).is_equal(10)
+	assert_bool(left[0]).override_failure_message("never reached the breach").is_true()
+	assert_object(_ship.freight).is_same(artifact)
+	assert_float(artifact.global_position.x).is_equal_approx(lane_x, 3.0)
+
+
+## The ship parked off container `c`'s Lug on its `side` (global), nose facing it, held there
+## until the magnet clamps it.
+func _clamp_by(c: HoldCrate, side: Vector2) -> void:
+	var i := 0  # LUG_SIDES is the can's own frame (on end: rotated)
+	for k in HoldCrate.LUG_SIDES.size():
+		if HoldCrate.LUG_SIDES[k].rotated(c.rotation).dot(side) > 0.9:
+			i = k
+	var turn := (-side).angle()
+	var lug := c.to_global(c.lug_at(i))
+	BoardedState.place_ship(_ship, Transform2D(turn, lug + side * 14.0 - Ship.NOSE.rotated(turn)))
+	Input.action_release("action")
+	await get_tree().physics_frame
+	Input.action_press("action")
+	for k in 120:
+		await get_tree().physics_frame
+		if _ship.is_carrying():
+			break
+	Input.action_release("action")
+	assert_object(_ship.freight).is_same(c)
 
 
 ## The right hold's puzzle can't be skipped: a ring from anywhere with can A still over the
@@ -339,3 +368,39 @@ func test_can_a_must_come_off_the_pit_before_the_switch_hears_a_ring() -> void:
 	assert_bool(lock.boxed_in(_ship)).override_failure_message("nothing between the pit and the switch").is_false()
 	lock.on_sonar_touched(1.0)
 	assert_bool(lock.is_heard()).is_true()
+
+
+## Red marks what matters: one light in the crew cabin by the switch, one over the shut door.
+## The door's light and the switch's beacon go green once the switch hears a ring.
+func test_the_door_light_and_the_switch_beacon_go_green_when_the_switch_is_heard() -> void:
+	var lock := _in.lock(1)
+	var door_light := _in.get_node("DoorLight") as EmergencyLight
+	assert_object(door_light.door_node).is_same(_in.door(1))
+	assert_object(door_light.current_color()).is_equal(Colors.RUST_RED)
+	assert_object(lock.beacon_color()).is_equal(Colors.RUST_RED)
+	assert_int(_in.find_children("*", "EmergencyLight", false, false).filter(
+		func(l: EmergencyLight) -> bool: return l.color == Colors.RUST_RED and l.bar).size()).is_equal(2)
+	lock.set_heard_quietly()
+	assert_object(lock.beacon_color()).is_equal(Colors.SIGNAL_GREEN)
+	assert_float(lock.beacon()).is_equal(1.0)
+	_in.door(1).open(false)
+	assert_object(door_light.current_color()).is_equal(Colors.SIGNAL_GREEN)
+
+
+## The conduit from the switch to the left door shows only inside the walls, reaches from the
+## switch to the door, and sends a pulse down when the switch hears a ring.
+func test_the_conduit_runs_in_the_walls_from_the_switch_to_the_door() -> void:
+	var conduit := _in.get_node("Conduit1") as Conduit
+	assert_object(conduit.lock).is_same(_in.lock(1))
+	assert_bool(conduit.runs.is_empty()).is_false()
+	for r in conduit.runs:
+		for p in [r[0], r[1], (r[0] + r[1]) * 0.5]:
+			var c := _in.cell_char(_in.cell_of(p))
+			assert_bool(c == Interior.WALL or Interior.LOCKS.contains(c)).override_failure_message("%s is on %s" % [p, c]).is_true()
+	assert_object(_in.cell_of(conduit.points[0])).is_equal(_in.cells_of("a")[0])
+	var end := _in.cell_of(conduit.points[conduit.points.size() - 1])
+	assert_object(end).is_equal(_in.cells_of("1").back() + Vector2i.DOWN)
+	assert_bool(conduit.is_pulsing()).is_false()
+	await _board(Vector2i(17, 8))
+	_in.lock(1).on_sonar_touched(1.0)
+	assert_bool(conduit.is_pulsing()).is_true()

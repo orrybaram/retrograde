@@ -26,6 +26,10 @@ class_name OddReturn
 ##   node isn't), reacts to the left door opening (left_door_opened: the interior calls it), and
 ##   to the pilot coming back out through the breach, with the container (DALLA_QUIET, "you
 ##   went quiet in there") or without (DALLA_BACK_OUT). Out of the Tallow the channel clears.
+## - Coming up on it the first time (arrive_tick: its approach shot starting,
+##   DerelictApproach marking Progress.SEEN_DERELICTS, or near the breach before it was ever
+##   boarded), Dalla says what it is (CrewLines.DALLA_ARRIVED). Near it or aboard, idle crew
+##   talk keeps off the channel (holds_channel, CrewChatter.idle_open), so hers is the first word.
 ## - Day 3's job ends when the artifact container goes in at SRV-7's cargo bay
 ##   (ScrapIntake.seat: Progress.end_day_3), not on coming out: the next rest plays roll call
 ##   and moves on to DAY_4.
@@ -81,6 +85,9 @@ const HOME_REACH := 1400.0
 ## Aboard: seconds before her first line, and between lines.
 const ABOARD_FIRST := 15.0
 const ABOARD_GAP := 40.0
+## Idle crew talk keeps off the channel with the pilot this near the derelict (px from its
+## middle, holds_channel): well before the approach shot (DerelictApproach.START_GAP off the hull).
+const QUIET_RANGE := 4500.0
 
 ## What Dalla does on day 3 (dalla_task).
 enum DallaTask { BERTH, FLANK_OUT, HOLD, FLANK_HOME }
@@ -107,6 +114,11 @@ var _remind_in := REMIND_AFTER
 var aboard_said := 0
 var _aboard_time := 0.0
 var _door_said := false
+## Dalla's said what the derelict is (DALLA_ARRIVED) this day, and whether it was already seen
+## (Progress.SEEN_DERELICTS) last frame: -1 not yet looked, so a load that finds it seen isn't
+## the first sight.
+var arrived_said := false
+var _seen_was := -1
 ## Dalla has brought the pilot home this day: she stays on her pad.
 var _escorted_home := false
 
@@ -157,6 +169,8 @@ func restart() -> void:
 	aboard_said = 0
 	_aboard_time = 0.0
 	_door_said = false
+	arrived_said = false
+	_seen_was = -1
 	_escorted_home = false
 	var gs := _gs()
 	RobotRadio.crew_signal = 0.0 if gs and gs.progress.flagged(Progress.STORM_HIT) else 1.0
@@ -232,6 +246,10 @@ func _process(delta: float) -> void:
 		_outbound(storm)
 		if not storm:
 			_remind(delta)
+			var ship := _pilot()
+			var d := BigDerelict.find(get_tree())
+			if ship and d and _pilot_flying():
+				arrive_tick(ship.global_position, d)
 	if not storm:
 		_direct_dalla(inside)
 
@@ -248,6 +266,42 @@ func aboard_tick(delta: float, ship: Node2D) -> void:
 	var line: Array = CrewLines.DALLA_ABOARD[aboard_said]
 	aboard_said += 1
 	RobotRadio.crew(line[0], line[1])
+
+
+## One frame out flying on plain DAY_3, the pilot at `at`: the first sight of derelict `d`
+## (its approach shot just starting: Progress.SEEN_DERELICTS newly marked, or the pilot near
+## the breach) has Dalla say what it is, once a day, and never once it has been boarded or the
+## pilot is headed home. Returns whether she said it.
+func arrive_tick(at: Vector2, d: BigDerelict) -> bool:
+	var gs := _gs()
+	var seen := gs.progress.holds(Progress.SEEN_DERELICTS, d.key)
+	var first_sight := _seen_was == 0 and seen
+	_seen_was = int(seen)
+	if arrived_said or d.is_boarded() or _homeward(d):
+		return false
+	if not first_sight and at.distance_to(d.breach_position()) > HOLD_RANGE:
+		return false
+	arrived_said = true
+	if _chatter_on():
+		for line in CrewLines.DALLA_ARRIVED:
+			RobotRadio.crew(line[0], line[1])
+	return true
+
+
+## Whether day 3's derelict keeps idle crew talk off the channel (CrewChatter.idle_open): plain
+## DAY_3, not yet headed home, and the pilot aboard or within QUIET_RANGE of it.
+func holds_channel() -> bool:
+	var gs := _gs()
+	if gs == null or not running_on(gs.progress) or storm_on(gs.progress):
+		return false
+	var d := BigDerelict.find(get_tree())
+	if d == null or _homeward(d):
+		return false
+	var host := _host()
+	if host != null and host.is_inside():
+		return true
+	var ship := _pilot()
+	return ship != null and ship.global_position.distance_to(d.global_position) <= QUIET_RANGE
 
 
 ## The hook for the TALLOW's interior (#294): call it when the left hold's door opens. Dalla,

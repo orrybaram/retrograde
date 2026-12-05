@@ -21,7 +21,9 @@ extends Node
 ## An entry with "layers" in place of "recipe" is a layered sound from the Layering Lab artifact:
 ## several voices mixed into one stream, with an echo and a reverb (mix()). It is baked once
 ## like any other, so it costs nothing extra to play. Its pitch and vol mods stay on the player;
-## len and echo mods are baked at MOD_STEPS points.
+## len and echo mods are baked at MOD_STEPS points. Layered sounds are the slow ones to bake (a
+## long reverb tail is seconds of samples through four combs), so they bake on a worker thread
+## and each one plays as soon as it is ready; until then play() of it is silent.
 ##
 ## Everything plays on the SFX bus, which is made here if the bus layout has none. The robot's
 ## blips and the found chime play there too. Its level is the pause menu's SOUND row
@@ -47,8 +49,14 @@ const MOD_STEPS := 5
 ## hold a shared voice for seconds of silence.
 const SILENCE := 0.001
 
-## id -> {stream: AudioStreamWAV, mod: Dictionary}
+## id -> {stream: AudioStreamWAV, mod: Dictionary}, once baked
 var _sounds := {}
+## Every id with a recipe, baked or still baking.
+var _known := {}
+## The worker baking the layered sounds, or -1.
+var _bake_task := -1
+## Bumped by each load_recipes, so a bake from an earlier load lands nowhere.
+var _bake_gen := 0
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
 var _voices_2d: Array[AudioStreamPlayer2D] = []
@@ -90,13 +98,22 @@ func _process(_delta: float) -> void:
 
 ## A voice still playing at quit leaks its playback.
 func _exit_tree() -> void:
+	wait_for_bake()
 	for p in _voices + _voices_2d:
 		p.stop()
 	for loop in _loops.values():
 		loop.player.stop()
 
+## Whether `id` has a recipe (it may still be baking).
 func has(id: StringName) -> bool:
-	return _sounds.has(id)
+	return _known.has(id)
+
+## Block until the layered sounds are baked and installed.
+func wait_for_bake() -> void:
+	if _bake_task == -1:
+		return
+	WorkerThreadPool.wait_for_task_completion(_bake_task)
+	_bake_task = -1
 
 func play(id: StringName, mod := 0.5) -> void:
 	if _silent or not _sounds.has(id):
@@ -168,17 +185,22 @@ func is_holding(id: StringName) -> bool:
 	return _loops.has(id)
 
 func load_recipes(path: String) -> void:
+	wait_for_bake()
 	_sounds.clear()
+	_known.clear()
+	_bake_gen += 1
 	var json := load(path) as JSON
 	var data = json.data if json else null
 	if not data is Dictionary:
 		push_error("Sfx: can't read %s" % path)
 		return
+	var layered := {}
 	for id in data:
 		var entry: Dictionary = data[id]
 		var mod: Dictionary = entry.get("mod", {})
+		_known[StringName(id)] = true
 		if entry.has("layers"):
-			_sounds[StringName(id)] = _layered(entry)
+			layered[StringName(id)] = entry
 			continue
 		var sound := {stream = bake(entry.recipe), mod = mod}
 		if mod.has("len") and not bool(entry.recipe.get("loop", false)):
@@ -187,6 +209,17 @@ func load_recipes(path: String) -> void:
 				steps.append(bake(modulate(entry.recipe, mod, float(i) / (MOD_STEPS - 1))))
 			sound.steps = steps
 		_sounds[StringName(id)] = sound
+	if not layered.is_empty():
+		_bake_task = WorkerThreadPool.add_task(_bake_layered.bind(layered, _bake_gen), false, "Sfx layered bake")
+
+## On the worker: bake each layered entry and hand it to the main thread as it finishes.
+func _bake_layered(layered: Dictionary, gen: int) -> void:
+	for id in layered:
+		_install.call_deferred(id, _layered(layered[id]), gen)
+
+func _install(id: StringName, sound: Dictionary, gen: int) -> void:
+	if gen == _bake_gen:
+		_sounds[id] = sound
 
 ## A layered entry baked: one stream, or MOD_STEPS of them if its len or echo follows the mod.
 ## Unlike a recipe's steps these leave pitch on the player (`pitched`), as the lab plays them.
@@ -277,7 +310,8 @@ func _ensure_bus() -> void:
 ##   f     [start Hz, end Hz], an exponential slide across each note
 ##   d     seconds per note;  a  attack seconds;  k  decay curve;  hold  share held at full first
 ##   vib   [rate Hz, depth as a share of pitch];  arp  semitone steps, one note each
-##   rep   [count, gap seconds];  bits  crush to this many bits;  lp  one-pole lowpass (1 open)
+##   rep   [count, gap seconds];  bits  crush to this many bits;  lp  one-pole lowpass (1 open),
+##         or a list of points swept across each note (open then shut is the "bwow")
 ##   vol   0..1;  loop  flat envelope, and the stream loops
 static func samples(r: Dictionary) -> PackedFloat32Array:
 	var notes: Array = r.get("arp", [0])
@@ -301,7 +335,7 @@ static func samples(r: Dictionary) -> PackedFloat32Array:
 	var f0 := float(f[0])
 	var f1 := float(f[1]) if f.size() > 1 else f0
 	var levels := pow(2.0, float(r.bits) - 1.0) if float(r.get("bits", 0)) > 0.0 else 0.0
-	var lp := float(r.get("lp", 1.0))
+	var lp: Variant = r.get("lp", 1.0)
 	var vol := float(r.get("vol", 0.5))
 	var looped := bool(r.get("loop", false))
 	var wave := String(r.w)
@@ -340,11 +374,23 @@ static func samples(r: Dictionary) -> PackedFloat32Array:
 				s *= env
 				if levels > 0.0:
 					s = round(s * levels) / levels
-				y += lp * (s - y)
+				y += _lp_at(lp, p) * (s - y)
 				out[o] = y * vol
 				o += 1
 		o += gap_n
 	return out
+
+## The lowpass `lp` at `p` (0..1) through a note: a number holds still; a list of points is
+## swept, evenly spaced and eased between in log space.
+static func _lp_at(lp: Variant, p: float) -> float:
+	if not lp is Array:
+		return float(lp)
+	var pts: Array = lp
+	if pts.size() < 2:
+		return float(pts[0])
+	var x := p * (pts.size() - 1)
+	var i := mini(int(floor(x)), pts.size() - 2)
+	return float(pts[i]) * pow(float(pts[i + 1]) / float(pts[i]), x - i)
 
 ## A layered sound (the Layering Lab's mix(), line for line, plus the tail trim). Each voice in
 ## `layers` is a samples() recipe started `at` seconds in; then, in order:
@@ -354,6 +400,8 @@ static func samples(r: Dictionary) -> PackedFloat32Array:
 ##         only by voices with a `send` (0..1), so the thunk blooms while the ping stays clear.
 ##   xf    for a loop: render this much longer and crossfade the overlap over the start.
 ##   gain  one level for the whole mix.
+##   sat   soft-clip (tanh) at the end in place of the hard clamp, so a loud mix rounds off.
+##   max   seconds the echo and reverb tails may run to (default 4; the echo alone stops at 3).
 ## `v` is the mod point (0..1) for len and echo; pitch and vol are the player's.
 static func mix(sound: Dictionary, v := 0.5) -> PackedFloat32Array:
 	var mod: Dictionary = sound.get("mod", {})
@@ -376,14 +424,14 @@ static func mix(sound: Dictionary, v := 0.5) -> PackedFloat32Array:
 	if not echo.is_empty():
 		e_fb = minf(0.85, float(echo[1]) * (1.0 + float(mod.get("echo", 0.0)) * shift))
 		var taps := ceili(log(0.01 / float(echo[3])) / log(e_fb))
-		n = mini(n + int(floor(float(echo[0]) * MIX_RATE * taps)), MIX_RATE * 3)
+		n = mini(n + int(floor(float(echo[0]) * MIX_RATE * taps)), int(floor(MIX_RATE * maxf(3.0, float(sound.get("max", 0.0))))))
 		e_delay = maxi(1, int(floor(float(echo[0]) * MIX_RATE)))
 	var verb: Array = sound.get("verb", [])
 	var combs: Array[int] = []
 	if not verb.is_empty() and layers.any(func(l): return float(l.get("send", 0.0)) > 0.0):
 		for t in [0.0297, 0.0371, 0.0411, 0.0437]:
 			combs.append(int(floor(t * float(verb[0]) * MIX_RATE)))
-		n = mini(n + int(floor(combs[3] * log(0.001) / log(float(verb[1])))), MIX_RATE * 4)
+		n = mini(n + int(floor(combs[3] * log(0.001) / log(float(verb[1])))), int(floor(MIX_RATE * float(sound.get("max", 4.0)))))
 	var out := PackedFloat32Array()
 	out.resize(n)
 	for li in bufs.size():
@@ -445,8 +493,9 @@ static func mix(sound: Dictionary, v := 0.5) -> PackedFloat32Array:
 			folded[i] = out[i] * (float(i) / x) + out[m + i] * (1.0 - float(i) / x) if i < x else out[i]
 		out = folded
 	var gain := float(sound.get("gain", 1.0))
+	var sat := bool(sound.get("sat", false))
 	for i in out.size():
-		out[i] = clampf(out[i] * gain, -1.0, 1.0)
+		out[i] = tanh(out[i] * gain) if sat else clampf(out[i] * gain, -1.0, 1.0)
 	if xf <= 0.0 and not layers.any(func(l): return bool(l.get("loop", false))):
 		var end := out.size()
 		while end > 1 and absf(out[end - 1]) < SILENCE:

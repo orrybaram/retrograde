@@ -387,7 +387,8 @@ func _process(delta: float) -> void:
 			or (_garble_left <= 0.0 and CrewChannel.scramble_share(sig) > 0.0):
 		_garble_left = garble_period(sig)
 		_rescramble()
-	if CrewChannel.scramble_share(RobotRadio.crew_signal) > 0.0:
+	# Aboard a derelict it is dead quiet: the rows still garble, but no hiss
+	if CrewChannel.scramble_share(RobotRadio.crew_signal) > 0.0 and not Sightings.aboard(get_tree()):
 		Sfx.hold(&"static", RobotRadio.crew_signal)
 	# Sounded as the line shows, not as it arrives: it may have waited out UNIT-7
 	if not _line_heard:

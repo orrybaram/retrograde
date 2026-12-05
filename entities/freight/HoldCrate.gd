@@ -7,10 +7,10 @@ class_name HoldCrate
 ## Freight outside (FlyingState), except that aboard the magnet draws the ship onto the Lug
 ## (draws_ship_in) and the container holds still.
 ##
-## Loose, a small crate can be shoved: nosing into one pushes it, and deck friction
-## (FRICTION) stops it soon after. It never turns on its own, so it stays square to the
-## grid. A big can doesn't move at all unless it is clamped (stands_fast: it is frozen while
-## loose, so ramming it does nothing).
+## Loose, no container moves at all, small crate or big can: only a clamp moves it
+## (stands_fast: it is frozen while loose, so ramming it does nothing). Clamped, it goes only
+## straight along the Lug it is held by, pushed or pulled (BoardedState), so it stays square
+## to the grid: to move it the other way, let go and take another Lug.
 ##
 ## It lives on the interior's own physics layer (INTERIOR_LAYER, which an aboard ship meets)
 ## and meets the ship, the interior's walls, doors, other containers and the cargo floor's lip
@@ -21,9 +21,9 @@ class_name HoldCrate
 ## A container placed on ship-only floor (Interior.place_containers) is decoration: `fixed`,
 ## frozen for good, and out of the magnet's GROUP, so it never moves.
 ##
-## A credit crate (CREDIT) answers a ping like any container, and its contents show as credits
-## (`revealed`: a CREDIT_VALUE CR tag over it, drawn at full strength as a trophy shows
-## outside). Parked by one, the confirm key opens it (Interior.open_credit_crate) and it pays
+## A credit crate (CREDIT) answers a ping like any container, and from then on it is marked
+## (`revealed`: the whole crate glows a faint yellow through the dark, CrateGlow) until it is
+## opened. Parked by one, the confirm key opens it (Interior.open_credit_crate) and it pays
 ## CREDIT_VALUE into Stores, once (`opened`). The artifact can (ARTIFACT) is in
 ## ArtifactJam.GROUP, which is what scrambles the crew channel near it. It is not a TALLOW
 ## can: an older make, rounded at the ends, with a serial and a ring sigil on its lid
@@ -45,8 +45,8 @@ const LIP_LAYER := 1 << 12
 
 enum Kind { CRATE, CAN, CREDIT, ARTIFACT }
 
-## Deck friction on a shoved crate (per second): its speed falls by this share of itself
-## each second.
+## Damping on a container's own motion (per second). It is frozen whenever it is loose, so
+## this only settles it in the moment it is let go.
 const FRICTION := 4.0
 ## Masses: the ship is 3.
 const CRATE_MASS := 1.0
@@ -66,6 +66,11 @@ const FIXED_GROUP := &"hold_fixtures"
 ## The artifact can's soft glow as it tears: its colour, and its pool on the deck (px, how
 ## bright at the ping).
 const GLOW := Colors.PURPLE
+## Fixed containers sit low on the value ladder, just over the deck; movable ones high, with a
+## pale rim (MOVABLE_EDGE), so what can be shoved stands out in the dark (Interior.DECK).
+const FIXED_TINT := Color(0.188, 0.173, 0.145)   # #302C25
+const MOVABLE_TINT := Color(0.522, 0.490, 0.400) # #857D66
+const MOVABLE_EDGE := Color(0.824, 0.780, 0.651) # #D2C7A6
 const GLOW_RADIUS := 90.0
 const GLOW_STRENGTH := 0.45
 
@@ -91,6 +96,7 @@ var revealed := false
 ## A credit crate opened and paid out.
 var opened := false
 var _tag: Node2D = null
+var _glow: CrateGlow = null
 var _tear: ArtifactTear = null
 
 ## A container of `kind` for cells `tile` px square, not yet in the tree. A big one (a can,
@@ -108,7 +114,7 @@ static func make(of_kind: Kind, tile: float) -> HoldCrate:
 	c.lug_facing = LUG_SIDES[0]
 	c.label = LABELS[of_kind]
 	c.mass = c._own_mass()
-	c.edge_color = ScrapArt.STONE_SEAM if of_kind == Kind.ARTIFACT else Colors.HULL_LIGHT
+	c.edge_color = ScrapArt.STONE_SEAM if of_kind == Kind.ARTIFACT else MOVABLE_EDGE
 	return c
 
 func _init() -> void:
@@ -131,8 +137,6 @@ func _ready() -> void:
 	if hold == null:
 		hold = get_parent()
 	collision_layer = INTERIOR_LAYER
-	# Meeting the ship's layer is what lets the ship shove it (a body is only pushed by what
-	# its mask meets)
 	collision_mask = INTERIOR_LAYER | LIP_LAYER | PieceBody.bit(PieceBody.SHIP_LAYER)
 	freeze = stands_fast()
 	if kind == Kind.CREDIT:
@@ -141,6 +145,11 @@ func _ready() -> void:
 		_tag.z_index = 2
 		_tag.draw.connect(_draw_tag)
 		add_child(_tag)
+		_glow = CrateGlow.new()
+		_glow.name = "Glow"
+		_glow.size = size
+		_glow.z_index = 1
+		add_child(_glow)
 	if kind == Kind.ARTIFACT:
 		_tear = ArtifactTear.new()
 		_tear.name = "Tear"
@@ -157,8 +166,8 @@ func body_tint() -> Color:
 	if kind == Kind.ARTIFACT:
 		return ScrapArt.OLD_CAN
 	if fixed:
-		return Colors.HULL_DARK.lerp(Colors.HULL_MID, 0.45)
-	return Colors.HULL_MID.lerp(Colors.HULL_LIGHT, 0.3)
+		return FIXED_TINT
+	return MOVABLE_TINT
 
 ## The artifact can's soft glow on the deck for the interior's lamp while it tears: global
 ## x, y, radius and how bright (fading with the tear), or zero otherwise.
@@ -183,15 +192,15 @@ func _own_mass() -> float:
 			return ARTIFACT_MASS
 	return CRATE_MASS
 
-## A big can doesn't budge unless it is clamped.
+## No container budges unless it is clamped.
 func stands_fast() -> bool:
-	return is_big() or fixed
+	return true
 
 ## A credit crate, still shut: what the confirm key beside it would open.
 func can_open() -> bool:
 	return kind == Kind.CREDIT and not opened
 
-## A ping reached it: a credit crate's contents show from now on (not saved: a reload
+## A ping reached it: a credit crate glows from now on until it is opened (not saved: a reload
 ## shows them again at the next ping).
 func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 	super.on_sonar_touched(strength, clarity)
@@ -207,6 +216,8 @@ func set_opened(value := true) -> void:
 	_redraw_contents()
 
 func _redraw_contents() -> void:
+	if _glow:
+		_glow.set_lit(revealed and not opened)
 	if _tag:
 		_tag.queue_redraw()
 	for child in _visual.get_children() if _visual else []:
@@ -214,21 +225,15 @@ func _redraw_contents() -> void:
 
 const _TAG_FONT := preload("res://assets/fonts/kongtext.ttf")
 
-## Over the lamp, at full strength: a pinged credit crate's worth, or OPEN once it's paid.
+## Over the lamp, at full strength: OPEN once a credit crate is paid out.
 func _draw_tag() -> void:
-	if not (revealed or opened):
+	if not opened:
 		return
-	var words := "OPEN" if opened else "%d CR" % CREDIT_VALUE
-	var colour := Colors.HULL_LIGHT if opened else Colors.MUSTARD
+	var words := "OPEN"
 	var font_size := 8
 	var width := _TAG_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var at := Vector2(-width * 0.5, -size.y * 0.5 - 5.0)
-	if not opened:
-		_tag.draw_rect(Rect2(at + Vector2(-3, -9), Vector2(width + 6, 12)), Color(Colors.SPACE, 0.7))
-	_tag.draw_string(_TAG_FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
-	if revealed and not opened:
-		# The stencil glows through the dark
-		_tag.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Color(Colors.MUSTARD, 0.55), false, 1.5)
+	_tag.draw_string(_TAG_FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Colors.HULL_LIGHT)
 
 ## Aboard, the magnet draws the ship onto the Lug: the container holds still.
 func draws_ship_in() -> bool:

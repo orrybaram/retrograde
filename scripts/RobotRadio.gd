@@ -40,8 +40,11 @@ const MSG_VOID_CONSUMED := preload("res://entities/Robot/radio/messages/void_con
 ## The cell running low, then onto its reserve (Cell). Each time, not once: every day has one.
 const MSG_SHIFT_LOW := preload("res://entities/Robot/radio/messages/shift_low.tres")
 const MSG_SHIFT_EMPTY := preload("res://entities/Robot/radio/messages/shift_empty.tres")
-## The reserve ran out and SRV-7 towed the ship home (Main.tow_home).
+## The reserve ran out and SRV-7 towed the ship home (Main.tow_home): one for each
+## TowReach.Reach, in its order (towed_message).
 const MSG_TOWED := preload("res://entities/Robot/radio/messages/towed.tres")
+const MSG_TOWED_NEAR := preload("res://entities/Robot/radio/messages/towed_near.tres")
+const MSG_TOWED_FAR := preload("res://entities/Robot/radio/messages/towed_far.tres")
 ## SRV-7's core caught after the storm (CoreHousing.cold_start): UNIT-7 has been awake since
 ## the derelict, so this, not MSG_WAKE.
 const MSG_CORE_RESTORED := preload("res://entities/Robot/radio/messages/core_restored.tres")
@@ -87,6 +90,15 @@ func _ready() -> void:
 	EventBus.ship_respawned.connect(_bind_ship)
 	EventBus.cell_level_changed.connect(check_cell)
 	EventBus.scrap_delivered.connect(func(_v: int) -> void: check_scrap_delivered())
+
+## UNIT-7's word on a tow from `reach` out (Main.tow_home).
+static func towed_message(reach: TowReach.Reach) -> RadioConversation:
+	match reach:
+		TowReach.Reach.NEAR:
+			return MSG_TOWED_NEAR
+		TowReach.Reach.FAR:
+			return MSG_TOWED_FAR
+	return MSG_TOWED
 
 ## Queues a conversation. Show-once conversations already seen are dropped, and so is
 ## everything while UNIT-7 is still off.

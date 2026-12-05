@@ -1,7 +1,7 @@
 # MV TALLOW's three holds (#294): boarding lands in the middle hold; the left door is locked
 # and the right doorway open; a tap over the right hold's floor grate reaches the switch in
 # the crew cabin under it and opens the left door; the left hold's credit crate answers a
-# ping with its worth and SPACE beside it pays once. The door and the crate stay that way
+# ping with a faint yellow glow and SPACE beside it pays once. The door and the crate stay that way
 # through a save and a reload.
 # Run: PLAYTEST_PORT=7796 tools/play.sh playtests/tallow_holds.play   (.playtest/tallow_*.png)
 
@@ -48,10 +48,12 @@ eval pt.ship_to(Vector2i(5, 6), 90.0)
 wait 0.5
 hold action 0.1
 wait 1.2
-assert pt.credit_crates()["revealed"] == 1 "the ping shows the credit crate's worth"
+assert pt.credit_crates()["revealed"] == 1 "the ping lights the credit crate"
 eval pt.ship_to(Vector2i(2, 7), 0.0)
 wait 0.5
 screenshot tallow_3_left
+wait 2.0
+screenshot tallow_3b_left_glow
 eval pt.remember("stores", gs.stores)
 assert get_tree().get_first_node_in_group("indicator_manager").prompt_text().contains("OPEN") "parked by it: OPEN"
 press action

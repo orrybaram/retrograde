@@ -11,8 +11,9 @@ class_name BoardedState
 ## (FlyingState._draw_onto_lug) and clamps it (Ship.carry). The ship stays in this state
 ## laden; holding `action` for CarryingState.RELEASE_HOLD lets go. Laden:
 ## - it is held to LADEN_SPEED;
-## - a turn that would swing the load into a wall, a door, a pillar or a big can is refused
-##   (the ship doesn't turn), so in a lane it moves straight;
+## - it moves only straight along the Lug it holds, pushing or pulling the load: no turn and
+##   no strafe, and it is held to the line it clamped on (LANE_GAIN), so the load stays square
+##   to the grid. To move a load the other way, let go and take another of its Lugs;
 ## - the load is kept off the cargo floor's lip (LIP_LAYER), which the ship's own body never
 ##   meets: what would carry the load into it is taken off the ship's velocity.
 ## Leaving the derelict with a load on lets go of it first (into its hold).
@@ -30,14 +31,19 @@ class_name BoardedState
 const CONTAINER_GROUP := &"hold_crates"
 ## Top speed with a container clamped (px/s).
 const LADEN_SPEED := 140.0
-## A load is judged this much (px) bigger every way when a turn is tried, so in a lane its
-## own cell's width (HoldCrate.GAP narrower than it) it can't turn at all.
-const TURN_REACH := 1.5
+## Laden, how hard the ship is drawn back onto the line it clamped on (per second of
+## offset), and the fastest it is drawn (px/s).
+const LANE_GAIN := 8.0
+const LANE_SPEED := 40.0
 
 var derelict: BigDerelict = null
 var _staged: BigDerelict = null
 var _mask_before := 0
 var _release_held := 0.0
+## The load the ship is held to a line for, and where that line is: the ship's offset across
+## its heading (global px) when it clamped.
+var _lane_load: Freight = null
+var _lane := 0.0
 ## What the prompt under the ship says aboard (the interior shows it: Ship.aboard_prompt).
 var prompt := ""
 
@@ -50,6 +56,7 @@ func enter() -> void:
 	derelict = _staged
 	_staged = null
 	_release_held = 0.0
+	_lane_load = null
 	prompt = ""
 	if not is_ship_valid():
 		return
@@ -65,6 +72,7 @@ func exit() -> void:
 			ship._release_freight()
 		ship.collision_mask = _mask_before
 	derelict = null
+	_lane_load = null
 	prompt = ""
 	super.exit()
 
@@ -108,16 +116,25 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	if not is_ship_valid() or not ship.is_carrying():
 		return
 	var f := ship.freight
-	var space := state.get_space_state()
-	if not (ship.want_turn_left or ship.want_turn_right):
-		state.angular_velocity = squared_spin(state.transform.get_rotation(), state.step)
-	if state.angular_velocity != 0.0 and turn_blocked(space, f, state.transform, turned(state, state.angular_velocity * state.step)):
-		state.angular_velocity = 0.0
-	state.linear_velocity = kept_off_lip(space, f, state.transform, state.linear_velocity, state.step)
+	var rotation := state.transform.get_rotation()
+	var axis := Vector2.RIGHT.rotated(snappedf(rotation, PI / 2.0))
+	if _lane_load != f:
+		_lane_load = f
+		_lane = state.transform.origin.dot(axis.orthogonal())
+	state.angular_velocity = squared_spin(rotation, state.step)
+	state.linear_velocity = on_lane(state.linear_velocity, state.transform.origin, axis, _lane)
+	state.linear_velocity = kept_off_lip(state.get_space_state(), f, state.transform, state.linear_velocity, state.step)
 	state.linear_velocity = state.linear_velocity.limit_length(LADEN_SPEED)
 
-## With a load on and no turn held, the ship settles square to the hold (the nearest quarter
-## turn), so a can that just fits a doorway or a lane goes through straight instead of tilted.
+## `velocity` for a laden ship at `at` heading along `axis` (a quarter turn): only what goes
+## along `axis` kept (a push or a pull), plus a draw back onto the line `lane` across it.
+static func on_lane(velocity: Vector2, at: Vector2, axis: Vector2, lane: float) -> Vector2:
+	var across := axis.orthogonal()
+	var off := at.dot(across) - lane
+	return axis * velocity.dot(axis) + across * clampf(-off * LANE_GAIN, -LANE_SPEED, LANE_SPEED)
+
+## With a load on, the ship holds square to the hold (the nearest quarter turn) whatever is
+## held, so the load goes straight down a lane or through a doorway instead of tilted.
 ## The spin that gets it there over a few steps (SQUARE_RATE per second of what's left).
 const SQUARE_RATE := 10.0
 static func squared_spin(rotation: float, step: float) -> float:
@@ -125,11 +142,6 @@ static func squared_spin(rotation: float, step: float) -> float:
 	if absf(off) < 0.001:
 		return 0.0
 	return -off * minf(SQUARE_RATE, 0.5 / maxf(step, 0.0001))
-
-## The body's transform turned by `angle` about its centre of mass, as the step would turn it.
-static func turned(state: PhysicsDirectBodyState2D, angle: float) -> Transform2D:
-	var com := state.transform * state.center_of_mass_local
-	return Transform2D(angle, com) * Transform2D(0.0, -com) * state.transform
 
 ## A query for load `f`'s box (shrunk by `margin`) with the ship at `ship_xform`.
 func _load_query(f: Freight, ship_xform: Transform2D, margin: float, mask: int) -> PhysicsShapeQueryParameters2D:
@@ -142,35 +154,6 @@ func _load_query(f: Freight, ship_xform: Transform2D, margin: float, mask: int) 
 	q.collision_mask = mask
 	q.exclude = [ship.get_rid()]
 	return q
-
-## Whether turning the ship from `now` to `next` would swing load `f` (judged TURN_REACH
-## bigger) further into a wall, a door, the lip or a big can (Freight.stands_fast): such a
-## turn is refused. A turn that eases it out is not, and a small crate it would knock aside
-## doesn't count.
-func turn_blocked(space: PhysicsDirectSpaceState2D, f: Freight, now: Transform2D, next: Transform2D) -> bool:
-	var q := _load_query(f, next, -TURN_REACH, INTERIOR_LAYER | LIP_LAYER)
-	var exclude: Array[RID] = [ship.get_rid()]
-	var blocked := false
-	for hit in space.intersect_shape(q, 16):
-		var body: Object = hit.get("collider")
-		if body is StaticBody2D or (body is Freight and (body as Freight).stands_fast()):
-			blocked = true
-		else:
-			exclude.append(hit.get("rid"))
-	if not blocked:
-		return false
-	q.exclude = exclude
-	var deeper := _depth(space, q)
-	q.transform = _load_query(f, now, -TURN_REACH, 0).transform
-	return deeper > _depth(space, q) + 0.01
-
-## How deep a query's shape sits in what it overlaps (px).
-static func _depth(space: PhysicsDirectSpaceState2D, q: PhysicsShapeQueryParameters2D) -> float:
-	var pts := space.collide_shape(q, 32)
-	var d := 0.0
-	for i in range(0, pts.size() - 1, 2):
-		d = maxf(d, pts[i].distance_to(pts[i + 1]))
-	return d
 
 ## `velocity` with whatever would carry load `f` into the lip this step taken off.
 func kept_off_lip(space: PhysicsDirectSpaceState2D, f: Freight, ship_xform: Transform2D,

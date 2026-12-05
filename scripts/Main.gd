@@ -82,7 +82,6 @@ func _ready() -> void:
 	add_child(reveal)
 	sightings.body_sighted.connect(reveal.on_body_sighted)
 	# The sky's stings: neither signal fires on a load or a new game
-	EventBus.sky_event_began.connect(_on_sky_event_began)
 	EventBus.storm_hit.connect(_on_storm_hit)
 	# The crew's talk through the prologue's days
 	var chatter := CrewChatter.new()
@@ -293,13 +292,10 @@ func _fade_to_black(duration: float) -> void:
 	tween.tween_property(_fade_rect, "color:a", 1.0, duration)
 	await tween.finished
 
-## Types the new day over the dark, holds it, and takes it down (Rest.run).
-func _on_sky_event_began(_event: int, _day: int) -> void:
-	Sfx.play(&"sky_sting")
-
 func _on_storm_hit() -> void:
 	Sfx.play(&"storm")
 
+## Types the new day over the dark, holds it, and takes it down (Rest.run).
 func play_day_beat(day: int) -> void:
 	if _day_beat:
 		await _day_beat.play(day)
@@ -375,11 +371,13 @@ func load_game() -> void:
 ## The reserve ran out: the world fades as SRV-7 takes the ship over, and it is towed home
 ## (Session.tow) on the next day. Nothing is lost but the Stores the tow costs; once the ship
 ## is in, UNIT-7 says so. The tree is held still through the fade, so nothing can hit the
-## ship on the line, and the ship takes no hits until it is home (Ship.tow_reset).
+## ship on the line, and the ship takes no hits until it is home (Ship.tow_reset). The crew
+## and UNIT-7 each say it their own way for how far out the ship died (TowReach).
 func tow_home() -> void:
 	if game_over_pending:
 		return
 	game_over_pending = true
+	var reach := TowReach.from_home(get_tree(), ship.global_position) if ship else TowReach.Reach.MID
 	current_game_state = MainGameState.GAME_OVER  # no pause menu, no drain, nothing else
 	RobotRadio.silence()
 	get_tree().paused = true
@@ -387,14 +385,14 @@ func tow_home() -> void:
 	await _fade_to_black(TOW_FADE)
 	clear_screen_effects()
 	get_tree().call_group("boot_log", "arm")
-	get_tree().call_group("crew_chatter", "on_towed")
+	get_tree().call_group("crew_chatter", "on_towed", reach)
 	var session := _session()
 	await session.run(session.tow())
 	if ship:
 		ship.tow_done()
 	game_over_pending = false
 	get_tree().call_group("boot_log", "begin")
-	RobotRadio.request(RobotRadio.MSG_TOWED)
+	RobotRadio.request(RobotRadio.towed_message(reach))
 
 func _cell_depleted() -> bool:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState

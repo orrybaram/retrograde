@@ -2,7 +2,7 @@ extends Control
 
 ## In-game HUD: boost gauge and the Aux cell (CellGauge) around the minimap, the day in
 ## the top-left corner, speed (inside the minimap),
-## Stores, the robot's radio panel and the cue that the ship's
+## Stores (gains fly in as CreditChips), the robot's radio panel and the cue that the ship's
 ## log has a new line (LogCue). Subscribes to ship signals. (Action prompts live in
 ## IndicatorManager.)
 ## The ship's manual diagnostic (BootLog) takes the dashboard's corner while a new game owes
@@ -59,11 +59,8 @@ var _power_rng := RandomNumberGenerator.new()
 
 var gs: Node = null
 var ship: Ship = null
-var _shown_stores := 0.0  # rolls toward gs.stores so a delivery counts up
-## Seconds left of counting the shown Stores up after a scrap block went in at the port.
-var _rolling := 0.0
-const ROLL_TIME := 1.2
-var _stores_punch_tween: Tween = null
+## Credits gained fly into the Stores readout as chips; the readout leaves out what's in the air.
+var credit_chips: CreditChips = null
 
 func _ready() -> void:
 	add_to_group("hud")
@@ -111,12 +108,13 @@ func _ready() -> void:
 	add_child(glitch)
 	# Auto-fit dashboard to its content
 	_fit_dashboard.call_deferred()
-	if gs:
-		_shown_stores = gs.stores
+	credit_chips = CreditChips.new()
+	credit_chips.label = stores_label
+	add_child(credit_chips)
 	_update_labels()
 	if ship:
 		ship.drive.changed.connect(_update_labels)
-	EventBus.scrap_delivered.connect(func(_value: int) -> void: _rolling = ROLL_TIME)
+	EventBus.credits_gained.connect(credit_chips.launch)
 
 ## `DAY NNN` in the top-left corner, in the HUD's lettering.
 func _build_day_label() -> void:
@@ -160,7 +158,6 @@ func _apply_dashboard_scale() -> void:
 func _process(dt: float) -> void:
 	_cede_corner()
 	_power_up_step(dt)
-	_roll_stores(dt)
 	_update_labels()
 
 ## Dark while the diagnostic has the corner. Back when it lets go: powered up a piece at a
@@ -252,31 +249,6 @@ func dashboard_settled() -> bool:
 			return false
 	return true
 
-## Just after a scrap block went in at the port, tick the shown Stores count up toward
-## `gs.stores`; otherwise (loads, a Gate powering up) snap to it.
-func _roll_stores(dt: float) -> void:
-	if gs == null:
-		return
-	var target := float(gs.stores)
-	_rolling = maxf(_rolling - dt, 0.0)
-	if _rolling <= 0.0 or target < _shown_stores:
-		_shown_stores = target
-		return
-	var step := maxf(absf(target - _shown_stores) * 10.0, 40.0) * dt
-	var before := int(_shown_stores)
-	_shown_stores = move_toward(_shown_stores, target, step)
-	if int(_shown_stores) > before:
-		Sfx.play(&"stores_tick")
-		_punch_stores_label()
-
-func _punch_stores_label() -> void:
-	if not stores_label or (_stores_punch_tween and _stores_punch_tween.is_running()):
-		return
-	stores_label.pivot_offset = stores_label.size / 2.0
-	_stores_punch_tween = create_tween()
-	_stores_punch_tween.tween_property(stores_label, "scale", Vector2(1.15, 1.15), 0.05)
-	_stores_punch_tween.tween_property(stores_label, "scale", Vector2.ONE, 0.1)
-
 func _update_labels() -> void:
 	if gs == null: return
 	var cell: Cell = gs.cell
@@ -286,7 +258,7 @@ func _update_labels() -> void:
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 	day_label.visible = dashboard.visible
-	stores_label.text = "%d CR" % int(_shown_stores)
+	stores_label.text = "%d CR" % maxi(0, gs.stores - credit_chips.unlanded())
 
 	if ship and is_instance_valid(ship):
 		if ship.is_locked_to_planet() or ship.is_landed_on_planet():

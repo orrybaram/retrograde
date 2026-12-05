@@ -64,6 +64,26 @@ const FLIGHT_CHECK := {
 	"STRAFE": "Last one. Slide sideways, {key:strafe_left} and {key:strafe_right}. Both sides.",
 	"PASS": "She flies. Dash is coming up now.",
 }
+## Dalla's nudges when a flight check step drags on (FlightCheck.REMIND_AFTER): by the step
+## with nothing done yet, or by the one control of a two-sided step still to do.
+const FLIGHT_CHECK_NUDGE := {
+	"THRUST": "Still waiting on that thrust, greenhorn. {key:thrust}.",
+	"REVERSE": "Haven't seen you back her up yet. {key:reverse_thrust}.",
+	"TURN": "Nose hasn't moved, rookie. {key:turn_left} and {key:turn_right}.",
+	"STRAFE": "No sideways yet. {key:strafe_left} and {key:strafe_right}.",
+	"turn_left": "That's one way. Now the other, {key:turn_left}.",
+	"turn_right": "That's one way. Now the other, {key:turn_right}.",
+	"strafe_left": "Other side too, {key:strafe_left}.",
+	"strafe_right": "Other side too, {key:strafe_right}.",
+}
+## Dalla when the pilot works a control she hasn't asked for yet (FlightCheck.reach): it is
+## locked, so she says what to do instead.
+const FLIGHT_CHECK_EAGER := {
+	"THRUST": "Easy. One thing at a time. Just thrust for now, {key:thrust}.",
+	"REVERSE": "Not yet. Back her up first, {key:reverse_thrust}.",
+	"TURN": "Hold that. Just the nose for now, {key:turn_left} and {key:turn_right}.",
+	"STRAFE": "Sideways, rookie. {key:strafe_left} and {key:strafe_right}.",
+}
 
 ## When each prologue day starts (CrewChatter), once the pilot is up. DAY_4 is a routine
 ## shift with nothing scripted yet.
@@ -120,6 +140,17 @@ const SIGNAL_PINNED := [
 ]
 ## DAY_3's again, once the signal has come up.
 const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Pin it on your map and go have a look."]]
+
+## The pilot coming up on the derelict for the first time (OddReturn.arrive_tick): the signal
+## is a ship. Dalla says it first, whatever else the crew were on about; idle talk keeps off
+## the channel out there (OddReturn.holds_channel), so nothing gets in ahead of her.
+const DALLA_ARRIVED := [
+	["DALLA", "Sprout. Ease off. You seeing this?"],
+	["DALLA", "That's no rock. That's a ship. A big one. MV TALLOW, says the paint on her."],
+	["DALLA", "Long-hauler, and dead as they come. No lights, no beacon. Nobody's flown her in years."],
+	["FOREMAN", "A whole hauler, past Rook, and nobody's filed it. Careful, kid."],
+	["DALLA", "Her hold doors are hanging open underneath. That's your way in. I'll keep watch out here."],
+]
 
 ## Dalla holding outside the derelict's breach while the pilot is aboard, one now and then by
 ## time aboard (OddReturn.aboard_tick).
@@ -187,17 +218,43 @@ const STRAY := [
 ## The same, while a lesson is Dalla's: nobody else is on the channel.
 const STRAY_LESSON := "SPROUT! Wrong way! Get back here, NOW!"
 
-## Towed home: the crew let the pilot hear about it. One of these each tow, in turn.
+## Towed home: the crew let the pilot hear about it, by how far out the ship died
+## (TowReach.Reach: NEAR, MID, FAR, in that order). One exchange each tow, in turn.
 const TOWED := [
-	[["FOREMAN", "Look who's up. Ran your battery flat, and we had to drag your ass home."],
-		["DALLA", "Two hours on a tow line, greenhorn. Two hours. My dinner's cold."],
-		["BEX", "You snored the whole way. On an open channel."],
-		["FOREMAN", "Tow's coming out of your credits. Next time, watch the battery."]],
-	[["FOREMAN", "Again? We rescued your ass AGAIN?"],
-		["OLLO", "I'm painting TOW ME on your hull, tenderfoot. Big letters."],
-		["DALLA", "You owe me a dinner. Two, now."]],
-	[["BEX", "New shift rule: somebody always keeps a tow line warm for fresh paint."],
-		["FOREMAN", "Not funny. Kid, every time we haul your ass in, nobody's cutting. Come home before you're spent."]],
+	# NEAR: dead in sight of the bay
+	[
+		[["FOREMAN", "You died in the DRIVEWAY, rookie. I could see you from the window."],
+			["OLLO", "I didn't even need the tow line. Gave you a shove with the arm."],
+			["BEX", "Little more juice and you'd have coasted in. So close. So embarrassing."]],
+		[["DALLA", "Sprout. You were RIGHT THERE. You could've waved."],
+			["FOREMAN", "Cut it that fine again and I'm docking it from your credits twice."]],
+		[["BEX", "Parked it out front again, huh? Want us to put out a mat?"],
+			["FOREMAN", "Home's no good to you if you can't reach it. Leave yourself a margin."]],
+	],
+	# MID: out in the ring, an ordinary haul
+	[
+		[["FOREMAN", "Look who's up. Ran your battery flat, and we had to drag your ass home."],
+			["DALLA", "Two hours on a tow line, greenhorn. Two hours. My dinner's cold."],
+			["BEX", "You snored the whole way. On an open channel."],
+			["FOREMAN", "Tow's coming out of your credits. Next time, watch the battery."]],
+		[["FOREMAN", "Again? We rescued your ass AGAIN?"],
+			["OLLO", "I'm painting TOW ME on your hull, tenderfoot. Big letters."],
+			["DALLA", "You owe me a dinner. Two, now."]],
+		[["BEX", "New shift rule: somebody always keeps a tow line warm for fresh paint."],
+			["FOREMAN", "Not funny. Kid, every time we haul your ass in, nobody's cutting. Come home before you're spent."]],
+	],
+	# FAR: past the ring, where they'd been told to turn around
+	[
+		[["FOREMAN", "Do you know how far out you were? Do you? We had to go past the ring to get you."],
+			["DALLA", "Half a shift's charge on the hauler, Sprout. Just getting there."],
+			["BEX", "I watched your dot the whole way out. Kept waiting for it to turn around."],
+			["FOREMAN", "We told you to turn around. Next time we might not come."]],
+		[["OLLO", "Took us so long to find you, I thought we'd be towing back a museum piece."],
+			["FOREMAN", "You go out that far again, you go with a full cell and a reason. Got it?"]],
+		[["DALLA", "Sprout, I lost the tow line on my scope twice out there. TWICE."],
+			["BEX", "Foreman wouldn't let anyone talk for the whole run back. It was awful."],
+			["FOREMAN", "Because I was writing your incident report in my head. Stay in the ring."]],
+	],
 ]
 
 ## Day 3, the flight out to the unknown signal: the shower comes early, and the crew go from
@@ -289,7 +346,7 @@ const IDLE := {
 		[["OLLO", "Quiet out here today. Nice."]],
 		[["OLLO", "That thing in the locked can. Is it meant to glow?"],
 			["BEX", "Stop looking at it, Ollo."]],
-		[["BEX", "Sky's doing something funny over Veld. Anyone else seeing that?"],
+		[["BEX", "Sky's doing something funny out past Rook. Anyone else seeing that?"],
 			["FOREMAN", "Keep your eyes on the arm, Bex."]],
 		[["DALLA", "Don't love the light today. Can't say why."]],
 	],
