@@ -1853,7 +1853,7 @@ func ping() -> void:
 	_ping_in = _fx.randf_range(PING_GAP.x, PING_GAP.y)
 	if _sonar and _sonar.is_inside_tree():
 		_sonar.send(PING_STRENGTH)
-		Sfx.play_at(&"crew_ping", global_position)
+		Sfx.play_at(&"ping", global_position, 0.0)  # the pilot's own ping, as a tap sounds
 
 
 ## How many rings it has in the air (tests).

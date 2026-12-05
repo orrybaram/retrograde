@@ -145,11 +145,12 @@ func test_a_layered_tail_is_trimmed_where_it_falls_silent() -> void:
 	assert_int(s.size()).is_less(Sfx.MIX_RATE * 3)
 
 
-func test_a_stronger_ping_rings_longer_but_keeps_its_pitch_on_the_player() -> void:
+## A longer hold changes how long the ping rings, never its note.
+func test_a_stronger_ping_rings_longer_at_the_same_pitch() -> void:
 	var entry: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data.ping
+	assert_bool((entry.mod as Dictionary).has("pitch")).is_false()
 	var sound := Sfx._layered(entry)
 	assert_int(sound.steps.size()).is_equal(Sfx.MOD_STEPS)
-	assert_bool(sound.pitched).is_true()
 	assert_int(sound.steps[-1].data.size()).is_greater(sound.steps[0].data.size())
 
 
@@ -171,7 +172,7 @@ func test_headless_plays_nothing() -> void:
 	assert_bool(Sfx.is_holding(&"beam")).is_false()
 
 
-func test_a_ping_sounds_lower_the_longer_it_was_held() -> void:
+func test_a_ping_takes_the_hold_as_0_to_1() -> void:
 	assert_float(Ship.sonar_mod(0.0)).is_equal(0.0)
 	assert_float(Ship.sonar_mod(SonarPulse.CHARGE_TIME)).is_equal_approx(0.5, 0.001)
 	assert_float(Ship.sonar_mod(60.0)).is_equal(1.0)
