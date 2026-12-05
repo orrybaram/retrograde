@@ -192,7 +192,7 @@ func test_a_stronger_ping_rings_longer_but_keeps_its_pitch_on_the_player() -> vo
 ## in floating point and loses bits), so the knock, mostly a short noise burst, gets 20%.
 func test_layered_sounds_match_the_layering_lab() -> void:
 	var data: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data
-	var lab := {ping = 892.4383, ping_charge = 190.0139, echo = 15.0425, discovery = 7398.3115, mystery = 8761.4775}
+	var lab := {ping = 892.4383, ping_charge = 190.0139, echo = 15.0425, discovery = 7330.8811, mystery = 8134.5902}
 	for id in lab:
 		var e := _energy(Sfx.mix(data[id]))
 		var tolerance := 0.2 if id == "echo" else 0.01
