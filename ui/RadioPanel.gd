@@ -322,7 +322,7 @@ func _process(delta: float) -> void:
 	_typewriter.set_process(not blocked)
 	if blocked:
 		return
-	if _line.garbled:
+	if _line.garbled and not Sightings.aboard(get_tree()):  # dead quiet aboard a derelict
 		Sfx.hold(&"static", 0.0)
 	if _typewriter.is_typing():
 		_beep_new_chars()

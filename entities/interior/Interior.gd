@@ -170,6 +170,8 @@ var _emergency: Array[EmergencyLight] = []
 ## The hull creaking now and then while the ship is aboard: its own rolls, never RNG.rng.
 var _creak_rng := RandomNumberGenerator.new()
 var _creak_in := 0.0
+## Which of the four creaks sounds next: they take turns, from a rolled start.
+var _creak_next := -1
 
 func _init() -> void:
 	# A realm before anything under it enters the tree (SonarSurface.realm)
@@ -216,7 +218,9 @@ func _process(dt: float) -> void:
 	_creak(dt)
 	_lamp.set_shader_parameter("lamp_pos", ship.global_position if _has_ship() else Vector2(-1.0e6, -1.0e6))
 
-## A hull creak every CREAK_GAP seconds or so while the ship is aboard.
+## A faint hull sound every CREAK_GAP seconds or so while the ship is aboard, the four
+## taking turns (a far groan, settling ticks, a slow strain, a distant pop). Otherwise it's
+## dead quiet in a wreck.
 func _creak(dt: float) -> void:
 	if not _has_ship() or _left:
 		return
@@ -224,8 +228,16 @@ func _creak(dt: float) -> void:
 		_creak_in = _creak_rng.randf_range(CREAK_GAP.x, CREAK_GAP.y)
 		return
 	_creak_in -= dt
-	if _creak_in <= 0.0:
-		Sfx.play(&"wreck_creak")
+	if _creak_in > 0.0:
+		return
+	if _creak_next < 0:
+		_creak_next = _creak_rng.randi_range(0, 3)
+	match _creak_next:
+		0: Sfx.play(&"creak_groan")
+		1: Sfx.play(&"creak_ticks")
+		2: Sfx.play(&"creak_strain")
+		_: Sfx.play(&"creak_pop")
+	_creak_next = (_creak_next + 1) % 4
 
 ## The confirm key at the console opens its terminal. Only a press nothing over the game
 ## took (a radio line on air, a menu).
