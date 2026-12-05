@@ -51,6 +51,8 @@ const MASS_FLOOR := 0.08
 const DAMAGE_SPEED_THRESHOLD: float = 150.0
 const DAMAGE_PER_SPEED: float = 0.50
 const COLLISION_SLOWDOWN: float = 0.3
+## The knock speed (px/s) that gets the deepest, loudest bump; slower knocks thunk lighter.
+const BUMP_FULL_SPEED: float = 300.0
 
 var _orbital_motion = null
 var _rotation_speed: float = 0.0
@@ -168,7 +170,8 @@ func _follow_body() -> void:
 	body.velocity_before_step = v
 	if not body.knocked and v.length_squared() > PieceBody.KNOCKED_SPEED * PieceBody.KNOCKED_SPEED:
 		body.knock()
-		Sfx.play_at(&"bump", body.global_position)  # heard where it happened: pieces knock each other too
+		# Heard where it happened (pieces knock each other too); a harder knock thunks deeper.
+		Sfx.play_at(&"bump", body.global_position, clampf(v.length() / BUMP_FULL_SPEED, 0.0, 1.0))
 
 # Bodiless nodes only (DerelictShip): the collision area's polygon bounces and dents what
 # hits it. Per shape, so a knock on Freight clamped to the ship bounces the ship without
