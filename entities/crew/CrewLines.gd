@@ -192,17 +192,43 @@ const STRAY := [
 ## The same, while a lesson is Dalla's: nobody else is on the channel.
 const STRAY_LESSON := "SPROUT! Wrong way! Get back here, NOW!"
 
-## Towed home: the crew let the pilot hear about it. One of these each tow, in turn.
+## Towed home: the crew let the pilot hear about it, by how far out the ship died
+## (TowReach.Reach: NEAR, MID, FAR, in that order). One exchange each tow, in turn.
 const TOWED := [
-	[["FOREMAN", "Look who's up. Ran your battery flat, and we had to drag your ass home."],
-		["DALLA", "Two hours on a tow line, greenhorn. Two hours. My dinner's cold."],
-		["BEX", "You snored the whole way. On an open channel."],
-		["FOREMAN", "Tow's coming out of your credits. Next time, watch the battery."]],
-	[["FOREMAN", "Again? We rescued your ass AGAIN?"],
-		["OLLO", "I'm painting TOW ME on your hull, tenderfoot. Big letters."],
-		["DALLA", "You owe me a dinner. Two, now."]],
-	[["BEX", "New shift rule: somebody always keeps a tow line warm for fresh paint."],
-		["FOREMAN", "Not funny. Kid, every time we haul your ass in, nobody's cutting. Come home before you're spent."]],
+	# NEAR: dead in sight of the bay
+	[
+		[["FOREMAN", "You died in the DRIVEWAY, rookie. I could see you from the window."],
+			["OLLO", "I didn't even need the tow line. Gave you a shove with the arm."],
+			["BEX", "Little more juice and you'd have coasted in. So close. So embarrassing."]],
+		[["DALLA", "Sprout. You were RIGHT THERE. You could've waved."],
+			["FOREMAN", "Cut it that fine again and I'm docking it from your credits twice."]],
+		[["BEX", "Parked it out front again, huh? Want us to put out a mat?"],
+			["FOREMAN", "Home's no good to you if you can't reach it. Leave yourself a margin."]],
+	],
+	# MID: out in the ring, an ordinary haul
+	[
+		[["FOREMAN", "Look who's up. Ran your battery flat, and we had to drag your ass home."],
+			["DALLA", "Two hours on a tow line, greenhorn. Two hours. My dinner's cold."],
+			["BEX", "You snored the whole way. On an open channel."],
+			["FOREMAN", "Tow's coming out of your credits. Next time, watch the battery."]],
+		[["FOREMAN", "Again? We rescued your ass AGAIN?"],
+			["OLLO", "I'm painting TOW ME on your hull, tenderfoot. Big letters."],
+			["DALLA", "You owe me a dinner. Two, now."]],
+		[["BEX", "New shift rule: somebody always keeps a tow line warm for fresh paint."],
+			["FOREMAN", "Not funny. Kid, every time we haul your ass in, nobody's cutting. Come home before you're spent."]],
+	],
+	# FAR: past the ring, where they'd been told to turn around
+	[
+		[["FOREMAN", "Do you know how far out you were? Do you? We had to go past the ring to get you."],
+			["DALLA", "Half a shift's charge on the hauler, Sprout. Just getting there."],
+			["BEX", "I watched your dot the whole way out. Kept waiting for it to turn around."],
+			["FOREMAN", "We told you. Nothing out there but a slow death. Next time we might not come."]],
+		[["OLLO", "Took us so long to find you, I thought we'd be towing back a museum piece."],
+			["FOREMAN", "You go out that far again, you go with a full cell and a reason. Got it?"]],
+		[["DALLA", "Sprout, I lost the tow line on my scope twice out there. TWICE."],
+			["BEX", "Foreman wouldn't let anyone talk for the whole run back. It was awful."],
+			["FOREMAN", "Because I was writing your incident report in my head. Stay in the ring."]],
+	],
 ]
 
 ## Day 3, the flight out to the unknown signal: the shower comes early, and the crew go from

@@ -3,7 +3,8 @@
 [ext_resource type="Script" path="res://entities/Robot/radio/RadioConversation.gd" id="1_conv"]
 [ext_resource type="Script" path="res://entities/Robot/radio/RadioLine.gd" id="2_line"]
 
-; The reserve ran out and SRV-7 reeled the ship in (Session.tow). Short, and in the moment.
+; The reserve ran out in the ring (TowReach.MID) and SRV-7 reeled the ship in (Session.tow).
+; Short, and in the moment. Nearer and further have their own (towed_near, towed_far).
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")

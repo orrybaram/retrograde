@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RadioConversation" format=3]
+
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioConversation.gd" id="1_conv"]
+[ext_resource type="Script" path="res://entities/Robot/radio/RadioLine.gd" id="2_line"]
+
+; The reserve ran out past the ring (TowReach.FAR): a long haul, and UNIT-7 was worried.
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+text = "There you are. You were a long way out, pilot. It took the hauler hours to reach you. The tow came out of your credits."
+expression = &"worried"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+text = "Out past the ring the cell runs dry before you know it. Stay where we can reach you."
+expression = &"worried"
+
+[resource]
+script = ExtResource("1_conv")
+id = &"towed_far"
+priority = 2
+once = false
+pause_game = false
+lines = Array[ExtResource("2_line")]([SubResource("line_1"), SubResource("line_2")])
