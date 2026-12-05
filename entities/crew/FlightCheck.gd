@@ -4,8 +4,10 @@ class_name FlightCheck
 ## The prologue's flight check, talked through by Dalla on the crew channel: one control at
 ## a time, she asks for it and waits until the pilot has done it. Each step counts only what
 ## is pressed once her line has been heard (typed out), so nobody passes a step they haven't
-## been asked for yet. A step that drags on is said again (REMIND_AFTER). It is the model
-## only: BootLog feeds it the controls in use and ends the diagnostic when it is done.
+## been asked for yet. A step that drags on gets a nudge naming what the pilot still hasn't
+## done (REMIND_AFTER, CrewLines.FLIGHT_CHECK_NUDGE). The rest of the stick stays locked: only
+## the controls she has asked for so far work (open_controls). It is the model only: BootLog
+## feeds it the controls in use, applies the locks, and ends the diagnostic when it is done.
 
 const WHO := "DALLA"
 ## Each step: the CrewLines.FLIGHT_CHECK line, and the marks (BootChecklist) it wants, all of them.
@@ -15,7 +17,7 @@ const STEPS := [
 	{"line": "TURN", "marks": [BootChecklist.TURN_LEFT, BootChecklist.TURN_RIGHT]},
 	{"line": "STRAFE", "marks": [BootChecklist.STRAFE_LEFT, BootChecklist.STRAFE_RIGHT]},
 ]
-## Seconds of quiet before a step is said again.
+## Seconds of quiet before she nudges the pilot about a step not done yet.
 const REMIND_AFTER := 12.0
 
 ## The step being asked for; STEPS.size() once all are done.
@@ -65,7 +67,30 @@ func tick(delta: float, typing: bool) -> void:
 		_next()
 	elif _quiet >= REMIND_AFTER:
 		_quiet = 0.0
-		RobotRadio.crew(WHO, _line())
+		RobotRadio.crew(WHO, nudge())
+
+
+## What she says when the step drags on: the one control of a two-sided step still to do,
+## or the step's own nudge when nothing of it is done yet.
+func nudge() -> String:
+	var missing: Array = []
+	for mark in STEPS[step]["marks"]:
+		if not _used.has(mark):
+			missing.append(mark)
+	if missing.size() == 1 and STEPS[step]["marks"].size() > 1:
+		return CrewLines.FLIGHT_CHECK_NUDGE[String(missing[0])]
+	return CrewLines.FLIGHT_CHECK_NUDGE[STEPS[step]["line"]]
+
+
+## The flight controls (BootChecklist marks, which are their Controls ids) she has asked
+## for so far: every earlier step's, and this one's once her line has been heard. All of
+## them once the check is done.
+func open_controls() -> Array[StringName]:
+	var open: Array[StringName] = []
+	for i in mini(step + (1 if _heard else 0), STEPS.size()):
+		for mark in STEPS[i]["marks"]:
+			open.append(mark)
+	return open
 
 
 func _passed() -> bool:

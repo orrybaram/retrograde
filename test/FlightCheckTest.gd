@@ -52,12 +52,50 @@ func test_turning_needs_both_ways() -> void:
 	assert_int(c.step).is_equal(3)
 
 
-func test_a_step_passes_after_her_line_has_gone_and_is_said_again_if_it_drags() -> void:
+func test_a_step_passes_after_her_line_has_gone_and_she_nudges_if_it_drags() -> void:
 	var c := FlightCheck.new()
 	c.start()
 	RobotRadio.crew_advance()
 	c.tick(FlightCheck.REMIND_AFTER, false)
-	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.FLIGHT_CHECK["THRUST"])
+	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.FLIGHT_CHECK_NUDGE["THRUST"])
 	RobotRadio.crew_advance()
 	_do(c, [BootChecklist.THRUST])
 	assert_int(c.step).is_equal(1)
+
+
+func test_a_half_done_step_gets_a_nudge_for_the_side_still_to_do() -> void:
+	var c := FlightCheck.new(2)
+	c.start()
+	c.tick(0.1, false)
+	_do(c, [BootChecklist.TURN_LEFT])
+	RobotRadio.crew_advance()
+	c.tick(FlightCheck.REMIND_AFTER, false)
+	assert_int(c.step).is_equal(2)
+	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.FLIGHT_CHECK_NUDGE["turn_right"])
+
+
+func test_every_step_has_a_nudge() -> void:
+	for s in FlightCheck.STEPS:
+		assert_bool(CrewLines.FLIGHT_CHECK_NUDGE.has(s["line"])).is_true()
+		if s["marks"].size() > 1:
+			for mark in s["marks"]:
+				assert_bool(CrewLines.FLIGHT_CHECK_NUDGE.has(String(mark))).is_true()
+
+
+func test_only_the_controls_she_has_asked_for_are_open() -> void:
+	var c := FlightCheck.new()
+	c.start()
+	assert_array(c.open_controls()).is_empty()
+	c.tick(0.1, true)  # still typing
+	assert_array(c.open_controls()).is_empty()
+	c.tick(0.1, false)
+	assert_array(c.open_controls()).contains_exactly([BootChecklist.THRUST])
+	_do(c, [BootChecklist.THRUST])
+	assert_array(c.open_controls()).contains_exactly([BootChecklist.THRUST])
+	c.tick(0.1, false)
+	assert_array(c.open_controls()).contains_exactly([BootChecklist.THRUST, BootChecklist.REVERSE])
+
+
+func test_the_whole_stick_is_open_once_she_passes_the_ship() -> void:
+	var c := FlightCheck.new(FlightCheck.STEPS.size())
+	assert_int(c.open_controls().size()).is_equal(6)

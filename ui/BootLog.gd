@@ -17,8 +17,9 @@ class_name BootLog
 ##
 ## In the prologue (prepare(true)) nothing types here: Dalla talks the pilot through the
 ## flight controls on the crew channel instead (FlightCheck). It waits for the ship to undock
-## and the morning's talk to finish, and locks nothing (the pilot flew off the berth to
-## get here). The dashboard is dark from the first frame, as in the full run, and powers up
+## and the morning's talk to finish (the pilot flies off the berth freely), then locks the
+## whole stick (FLIGHT_CHECK_LOCK) and hands each control back as she asks for it; the rest,
+## boost and the action key included, come back when she passes the ship. The dashboard is dark from the first frame, as in the full run, and powers up
 ## once she passes it. One thing at a time: until then the rest of the crew keep quiet and
 ## Dalla keeps her berth (CrewShip.diagnostic_owed).
 ##
@@ -55,6 +56,11 @@ const UNLOCKS := {
 }
 ## Held through the whole diagnostic: no section hands it back, only completing does.
 const BOOST_LOCK: Array[StringName] = [&"boost"]
+## Held through the prologue's flight check, less what Dalla has asked for so far
+## (FlightCheck.open_controls).
+const FLIGHT_CHECK_LOCK: Array[StringName] = [&"thrust", &"reverse_thrust", &"turn_left",
+	&"turn_right", &"strafe_left", &"strafe_right", &"boost",
+	ControlLock.SWEEP, ControlLock.CLAMP, ControlLock.RELEASE]
 
 var checklist: BootChecklist = null
 ## The prologue's run, and the step a ship lost during it picks up from.
@@ -114,7 +120,7 @@ func _ready() -> void:
 
 ## A new game owes a diagnostic from its first frame: nothing passed yet, and every
 ## control locked through the wake, before the log starts typing (begin). `prologue_run`
-## makes it the prologue's short run, which locks nothing.
+## makes it the prologue's short run, which locks nothing until Dalla's check starts.
 func prepare(prologue_run := false) -> void:
 	_passed.clear()
 	_check_step = 0
@@ -166,6 +172,7 @@ func _start_flight_check() -> void:
 	_awaiting_undock = false
 	flight_check = FlightCheck.new(_check_step)
 	flight_check.start()
+	_lock_flight_check()
 
 
 func _tick_flight_check(dt: float) -> void:
@@ -178,6 +185,14 @@ func _tick_flight_check(dt: float) -> void:
 	if flight_check.is_done():
 		_log_pass()
 		stop()
+	else:
+		_lock_flight_check()
+
+
+## Everything locked but the controls Dalla has asked for so far.
+func _lock_flight_check() -> void:
+	ControlLock.lock(FLIGHT_CHECK_LOCK)
+	ControlLock.unlock(flight_check.open_controls())
 
 
 ## Nobody is talking and no morning or tow ribbing is still to be said.
