@@ -206,7 +206,7 @@
   "recipe": {"w": "sin", "f": [311], "d": 0.18, "arp": [0,6,11,14], "k": 0.8, "vib": [5,0.01], "vol": 0.4}
  },
  "claw_servo": {
-  "recipe": {"w": "tri", "duty": 0.125, "f": [196], "d": 0.055, "vib": [20,0.02], "lp": 0.88, "vol": 0.11, "loop": true, "bits": 7, "k": 5.5}
+  "recipe": {"w": "sin", "f": [64], "d": 0.5, "vib": [8, 0.06], "bits": 6, "lp": 0.5, "vol": 0.3, "loop": true}
  },
  "claw_grip": {
   "recipe": {"w": "noise", "f": [2500,600], "d": 0.06, "k": 2, "bits": 3, "vol": 0.5}
