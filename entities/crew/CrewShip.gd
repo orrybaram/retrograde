@@ -156,6 +156,10 @@ const PING_GAP := Vector2(14.0, 32.0)
 const PING_STRENGTH := 1.0
 ## The side thrusters fire while the nose comes round faster than this (rad/s).
 const SIDE_THRUST_TURN := 0.35
+## The main jet fires only while the speed changes faster than this (px/s²), and keeps
+## burning THRUST_LINGER seconds after, so a ship at cruise or at rest coasts dark.
+const THRUST_CHANGE := 12.0
+const THRUST_LINGER := 0.15
 ## The fewest seconds between two crew replies to the pilot's pings (any ship).
 const PING_REPLY_GAP := 12.0
 const THRUSTER_MATERIAL := preload("res://entities/Ship/fx/ThrusterMaterial.tres")
@@ -261,6 +265,10 @@ var _arc_in := 0.0
 var _sonar: SonarPulse
 var _ping_in := 0.0
 var _last_rotation := 0.0
+var _last_speed := 0.0
+## Seconds the main jet keeps burning, and which way it pushes (1 forward, -1 back, ship frame).
+var _burn_left := 0.0
+var _burn_push := 1.0
 var _pings_answered := 0
 ## When the crew last answered a ping (msec): one reply per PING_REPLY_GAP from them all.
 static var _last_reply_msec := -1
@@ -1813,19 +1821,31 @@ func _draw_meter() -> void:
 	_meter.draw_rect(rect, Colors.UI_BORDER, false, 1.0)
 
 
-## The main thruster while it is under way (backwards into the berth: the reverse jet, as
-## the pilot's), and a side jet while the nose swings round.
+## The main thruster while the ship speeds up or slows down (out the nose when the push is
+## backwards, as the pilot's reverse jet), dark at a steady speed; a side jet while the nose
+## swings round.
 func _tick_engine(delta: float) -> void:
 	if _thruster == null:
 		return
-	var moving := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING, Phase.STANDING_OFF, Phase.FOLLOWING,
-		Phase.FLANKING, Phase.HOLDING] and _speed > 4.0
-	_thruster.emitting = moving
-	if moving:
-		var back := Vector2.RIGHT if phase == Phase.BERTHING and _velocity.dot(Vector2.from_angle(rotation)) < 0.0 else Vector2.LEFT
+	var change := (_speed - _last_speed) / delta if delta > 0.0 else 0.0
+	_last_speed = _speed
+	var under_way := phase in [Phase.LEAVING, Phase.OUTBOUND, Phase.INBOUND, Phase.BERTHING, Phase.AWAY, Phase.TOWING, Phase.STANDING_OFF, Phase.FOLLOWING,
+		Phase.FLANKING, Phase.HOLDING]
+	if under_way and absf(change) > THRUST_CHANGE:
+		# Speeding up pushes along the way it moves, braking against it; in the ship's frame
+		# that is forward or back depending on whether it flies nose first.
+		var nose_first := _velocity.dot(Vector2.from_angle(rotation)) >= 0.0
+		_burn_push = signf(change) * (1.0 if nose_first else -1.0)
+		_burn_left = THRUST_LINGER
+	else:
+		_burn_left = maxf(_burn_left - delta, 0.0)
+	var burning := under_way and _burn_left > 0.0
+	_thruster.emitting = burning
+	if burning:
+		var back := Vector2.LEFT if _burn_push > 0.0 else Vector2.RIGHT
 		var jet := _thruster.process_material as ParticleProcessMaterial
 		jet.direction = Vector3(back.x, back.y, 0.0)
-		var power := exhaust_power()
+		var power := maxf(exhaust_power(), 0.35)
 		_thruster.amount_ratio = lerpf(0.25, 1.0, power)
 		jet.initial_velocity_min = THRUSTER_MATERIAL.initial_velocity_min * power
 		jet.initial_velocity_max = THRUSTER_MATERIAL.initial_velocity_max * power
