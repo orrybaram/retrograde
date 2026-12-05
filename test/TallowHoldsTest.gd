@@ -244,29 +244,34 @@ func test_what_moves_reads_lighter_than_what_doesnt() -> void:
 	assert_float(Interior.CARGO_FLOOR.get_luminance()).is_greater(Colors.NEBULA_HAZE.get_luminance())
 
 
-## The hold's work lights and the artifact can's purple pool go to the lamp with their own
-## colours; a ring reaching the can sets off its static, which dies away.
-func test_the_lamp_gets_work_lights_and_the_artifact_glow() -> void:
+## The hold's work lights go to the lamp with their own colour. The artifact can is an older
+## make (rounded, its own grey) and quiet until a ring reaches it: then it tears, with a soft
+## purple pool on the deck, and both die away.
+func test_work_lights_and_the_artifact_can_answering_a_ping() -> void:
 	var artifact: HoldCrate = ArtifactJam.find(get_tree())
-	assert_object(artifact.glow()).is_not_null()
-	assert_float(artifact.glow_light().z).is_equal(HoldCrate.GLOW_RADIUS)
-	_in._light_lamps()
+	assert_int(artifact.outline.size()).is_greater(4)
+	assert_object(artifact.body_tint()).is_equal(ScrapArt.OLD_CAN)
 	var lamp := _in.get_node("Art").material as ShaderMaterial
-	var lights: PackedVector4Array = lamp.get_shader_parameter("lights")
-	var colors: PackedVector3Array = lamp.get_shader_parameter("light_colors")
 	var purple := Vector3(HoldCrate.GLOW.r, HoldCrate.GLOW.g, HoldCrate.GLOW.b)
-	assert_bool(colors.has(purple)).is_true()
-	assert_vector(Vector2(lights[colors.find(purple)].x, lights[colors.find(purple)].y)).is_equal(artifact.global_position)
+	_in._light_lamps()
+	var colors: PackedVector3Array = lamp.get_shader_parameter("light_colors")
 	var works := 0
 	for c in colors:
 		if c.is_equal_approx(Vector3(0.95, 0.9, 0.78)):
 			works += 1
 	assert_int(works).is_equal(3)
-	assert_bool(artifact.glow().is_bursting()).is_false()
+	assert_bool(colors.has(purple)).override_failure_message("no glow until pinged").is_false()
+	assert_bool(artifact.tear().is_tearing()).is_false()
 	artifact.on_sonar_touched(1.0, 1.0)
-	assert_bool(artifact.glow().is_bursting()).is_true()
-	artifact.glow()._process(ArtifactGlow.BURST + 0.1)
-	assert_bool(artifact.glow().is_bursting()).is_false()
+	assert_bool(artifact.tear().is_tearing()).is_true()
+	_in._light_lamps()
+	colors = lamp.get_shader_parameter("light_colors")
+	var lights: PackedVector4Array = lamp.get_shader_parameter("lights")
+	assert_bool(colors.has(purple)).is_true()
+	assert_vector(Vector2(lights[colors.find(purple)].x, lights[colors.find(purple)].y)).is_equal(artifact.global_position)
+	artifact.tear()._process(ArtifactTear.TEAR + 0.1)
+	assert_bool(artifact.tear().is_tearing()).is_false()
+	assert_object(artifact.glow_light()).is_equal(Vector4.ZERO)
 
 
 func _press() -> InputEventAction:
