@@ -53,6 +53,8 @@ var _body: Control = null
 var _elapsed := 0.0
 var _playing := false
 var _done := false
+## Characters typed as of the last render, so each new one ticks.
+var _shown_len := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # the game is paused at the menu
@@ -64,6 +66,7 @@ func _ready() -> void:
 func play() -> void:
 	_elapsed = 0.0
 	_done = false
+	_shown_len = 0
 	_playing = true
 	visible = true
 	_fit()
@@ -235,6 +238,10 @@ static func text_at(elapsed: float) -> String:
 
 func _render() -> void:
 	var shown := text_at(_elapsed)
+	# A skip lands past the typing and stays quiet
+	if shown.length() > _shown_len and _is_typing(_elapsed):
+		Sfx.play("type")
+	_shown_len = shown.length()
 	var rest := SEPARATOR.join(LINES).substr(shown.length())
 	# The cursor is solid while it types and blinks while it waits, like a real one.
 	var lit := _is_typing(_elapsed) or fmod(_elapsed * CURSOR_HZ, 1.0) < 0.55

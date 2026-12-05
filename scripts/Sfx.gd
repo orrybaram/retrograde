@@ -11,9 +11,12 @@ extends Node
 ## - hold(id, mod) for a loop, called every frame it should keep sounding. A loop nobody has
 ##   held for HOLD_GRACE seconds stops on its own, so a caller never has to remember to turn
 ##   one off (pause, a state change, a freed node).
+## play_at(id, position) and hold_at(id, source) are the same, heard from a place in the world
+## (sparks at a cut, a crew ship pinging): they fade with distance from the camera.
 ## `mod` is 0..1 and means whatever the recipe's "mod" says (ping strength, beam progress):
 ## it shifts the pitch by up to mod.pitch semitones and the level by mod.vol, both around
-## 0.5, the bench slider's resting point.
+## 0.5, the bench slider's resting point. A recipe whose mod also has "len" (the bench
+## stretches the note) is baked at MOD_STEPS points instead, and play picks the nearest.
 ##
 ## Everything plays on the SFX bus, which is made here if the bus layout has none. The robot's
 ## blips and the found chime play there too. Its level is the pause menu's SOUND row
@@ -30,13 +33,20 @@ const VOICES := 8
 const MIN_GAP := 0.05
 ## A loop not held for this long stops.
 const HOLD_GRACE := 0.12
+## Positional one-shot voices, and how far (px) a positional sound carries.
+const VOICES_2D := 8
+const HEAR_DISTANCE := 1600.0
+## A "len" recipe is baked at this many mod points, 0 to 1.
+const MOD_STEPS := 5
 
 ## id -> {stream: AudioStreamWAV, mod: Dictionary}
 var _sounds := {}
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
+var _voices_2d: Array[AudioStreamPlayer2D] = []
+var _next_voice_2d := 0
 var _last_played := {}
-## id -> {player: AudioStreamPlayer, held_at: float}
+## id (or id#source for hold_at) -> {player: AudioStreamPlayer or 2D, held_at: float}
 var _loops := {}
 const DEFAULT_SETTINGS_PATH := "user://audio.cfg"
 ## One press of left/right on the SOUND row.
@@ -57,6 +67,10 @@ func _ready() -> void:
 		p.bus = BUS
 		add_child(p)
 		_voices.append(p)
+	for i in VOICES_2D:
+		var p := _make_2d()
+		add_child(p)
+		_voices_2d.append(p)
 
 func _process(_delta: float) -> void:
 	var now := _now()
@@ -68,7 +82,7 @@ func _process(_delta: float) -> void:
 
 ## A voice still playing at quit leaks its playback.
 func _exit_tree() -> void:
-	for p in _voices:
+	for p in _voices + _voices_2d:
 		p.stop()
 	for loop in _loops.values():
 		loop.player.stop()
@@ -91,17 +105,55 @@ func play(id: StringName, mod := 0.5) -> void:
 func hold(id: StringName, mod := 0.5) -> void:
 	if _silent or not _sounds.has(id):
 		return
-	var loop: Dictionary = _loops.get(id, {})
+	_hold(id, id, null, mod)
+
+## A one-shot heard from `at` in the world.
+func play_at(id: StringName, at: Vector2, mod := 0.5) -> void:
+	if _silent or not _sounds.has(id):
+		return
+	var now := _now()
+	if now - float(_last_played.get(id, -1.0)) < MIN_GAP:
+		return
+	_last_played[id] = now
+	var p := _voices_2d[_next_voice_2d]
+	_next_voice_2d = (_next_voice_2d + 1) % _voices_2d.size()
+	p.global_position = at
+	_apply(p, id, mod)
+	p.play()
+
+## A loop that follows `source`, one per source (two crew ships cutting are two loops).
+func hold_at(id: StringName, source: Node2D, mod := 0.5) -> void:
+	if _silent or not _sounds.has(id) or not is_instance_valid(source):
+		return
+	_hold(StringName("%s#%d" % [id, source.get_instance_id()]), id, source, mod)
+
+func _hold(key: StringName, id: StringName, source: Node2D, mod: float) -> void:
+	var loop: Dictionary = _loops.get(key, {})
 	if loop.is_empty():
-		var p := AudioStreamPlayer.new()
-		p.bus = BUS
+		var p: Node
+		if source:
+			p = _make_2d()
+		else:
+			p = AudioStreamPlayer.new()
+			p.bus = BUS
 		add_child(p)
 		loop = {player = p, held_at = 0.0}
-		_loops[id] = loop
+		_loops[key] = loop
 		_apply(p, id, mod)
+		if source:
+			p.global_position = source.global_position
 		p.play()
 	loop.held_at = _now()
+	if source:
+		loop.player.global_position = source.global_position
 	_apply(loop.player, id, mod)
+
+func _make_2d() -> AudioStreamPlayer2D:
+	var p := AudioStreamPlayer2D.new()
+	p.bus = BUS
+	p.max_distance = HEAR_DISTANCE
+	p.attenuation = 1.5
+	return p
 
 ## Whether `id` is looping right now (held within HOLD_GRACE).
 func is_holding(id: StringName) -> bool:
@@ -116,10 +168,38 @@ func load_recipes(path: String) -> void:
 		return
 	for id in data:
 		var entry: Dictionary = data[id]
-		_sounds[StringName(id)] = {stream = bake(entry.recipe), mod = entry.get("mod", {})}
+		var mod: Dictionary = entry.get("mod", {})
+		var sound := {stream = bake(entry.recipe), mod = mod}
+		if mod.has("len") and not bool(entry.recipe.get("loop", false)):
+			var steps: Array[AudioStreamWAV] = []
+			for i in MOD_STEPS:
+				steps.append(bake(modulate(entry.recipe, mod, float(i) / (MOD_STEPS - 1))))
+			sound.steps = steps
+		_sounds[StringName(id)] = sound
 
-func _apply(p: AudioStreamPlayer, id: StringName, mod: float) -> void:
+## The bench's modulate(): the recipe as the mod slider at `v` (0..1) would play it.
+static func modulate(r: Dictionary, mod: Dictionary, v: float) -> Dictionary:
+	var c := r.duplicate(true)
+	var shift := clampf(v, 0.0, 1.0) - 0.5
+	if mod.has("pitch"):
+		var m := pow(2.0, float(mod.pitch) * shift / 12.0)
+		c.f = (r.f as Array).map(func(x): return float(x) * m)
+	if mod.has("len"):
+		c.d = float(r.d) * (1.0 + float(mod.len) * shift)
+	if mod.has("vol"):
+		c.vol = float(r.get("vol", 0.5)) * (1.0 + float(mod.vol) * shift)
+	return c
+
+## `p` is an AudioStreamPlayer or AudioStreamPlayer2D.
+func _apply(p: Node, id: StringName, mod: float) -> void:
 	var sound: Dictionary = _sounds[id]
+	if sound.has("steps"):
+		var step: AudioStreamWAV = sound.steps[roundi(clampf(mod, 0.0, 1.0) * (MOD_STEPS - 1))]
+		if p.stream != step:
+			p.stream = step
+		p.pitch_scale = 1.0
+		p.volume_db = BASE_DB
+		return
 	if p.stream != sound.stream:
 		p.stream = sound.stream
 	var shift := clampf(mod, 0.0, 1.0) - 0.5

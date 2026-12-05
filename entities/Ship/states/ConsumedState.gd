@@ -18,6 +18,7 @@ func enter() -> void:
 
 	if not is_ship_valid():
 		return
+	Sfx.play(&"consumed")
 
 	for particles in [ship.thruster_particles, ship.boost_particles, ship.side_thruster_particles]:
 		if particles:

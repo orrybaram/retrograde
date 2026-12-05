@@ -168,6 +168,7 @@ func _follow_body() -> void:
 	body.velocity_before_step = v
 	if not body.knocked and v.length_squared() > PieceBody.KNOCKED_SPEED * PieceBody.KNOCKED_SPEED:
 		body.knock()
+		Sfx.play_at(&"bump", body.global_position)  # heard where it happened: pieces knock each other too
 
 # Bodiless nodes only (DerelictShip): the collision area's polygon bounces and dents what
 # hits it. Per shape, so a knock on Freight clamped to the ship bounces the ship without

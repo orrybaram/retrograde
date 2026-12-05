@@ -56,6 +56,8 @@ const LEAF_DEPTH := 8.0
 const BEAM_HEIGHT := 190.0
 ## The group a crew ship's towed block is in while it is on the crew ship's nose.
 const CREW_TOW := &"crew_tow"
+## A delivery worth this much (or more) is the big haul the "deliver" sound rises to.
+const DELIVER_BIG_HAUL := 100.0
 ## What the tracker calls the port while a block is clamped.
 const TRACK_LABEL := "CARGO BAY"
 
@@ -237,6 +239,7 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 	var draw_in := func(t: float) -> void:
 		if not is_instance_valid(block):
 			return
+		Sfx.hold_at(&"tractor", self)
 		var e := t * t * (3.0 - 2.0 * t)
 		block.global_position = from.lerp(hatch_point(), e)
 		block.global_rotation = lerp_angle(turn, level, minf(t * 1.6, 1.0))
@@ -256,8 +259,10 @@ func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clun
 	if is_instance_valid(block):
 		block.queue_free()
 	if artifact:
+		Sfx.play(&"artifact")
 		EventBus.artifact_stored.emit(tallow)
 	elif paid:
+		Sfx.play(&"deliver", clampf(value / DELIVER_BIG_HAUL, 0.0, 1.0))
 		EventBus.scrap_delivered.emit(value)
 
 ## Stores are already paid for a block on its way in: if the station goes, or a load or a new

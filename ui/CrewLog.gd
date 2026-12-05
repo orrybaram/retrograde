@@ -55,6 +55,10 @@ const FAINT_GARBLE_PERIOD := 0.7
 ## A signal change smaller than this waits for the next re-roll.
 const SIGNAL_STEP := 0.1
 
+## The crew_type recipe is itself a run of clicks this long, so it is replayed at this
+## rate while a line types rather than per character (which would stack up).
+const TYPE_SOUND_EVERY := 0.55
+
 ## Font size of the rows.
 var text_size := DEFAULT_SIZE:
 	set(value):
@@ -72,6 +76,8 @@ var _typing := false
 var _hold_left := 0.0
 var _garble_left := 0.0
 var _last_signal := 1.0  # the signal the rows were last garbled at
+var _line_heard := false  # the newest line's crew_line sound has played
+var _type_sound_left := 0.0
 var _fade: Tween
 ## The log's own generator. Never RNG.rng — that one rolls gameplay.
 var _rng := RandomNumberGenerator.new()
@@ -92,6 +98,7 @@ func _ready() -> void:
 	RobotRadio.crew_ended.connect(_on_quiet)
 	if RobotRadio.crew_channel.is_active():
 		_on_line(RobotRadio.crew_channel.current_line(), RobotRadio.crew_channel.current_vars())
+		_line_heard = true  # already on air when the log was built
 
 ## Whether the newest line is still typing out.
 func is_typing() -> bool:
@@ -287,6 +294,8 @@ func _fit_height() -> void:
 func _on_line(_line: RadioLine, _vars: Dictionary) -> void:
 	_shown = 0.0
 	_typing = true
+	_line_heard = false
+	_type_sound_left = 0.0
 	_hold_left = 0.0
 	_garble_left = garble_period(RobotRadio.crew_signal)
 	_rebuild_rows()
@@ -358,8 +367,18 @@ func _process(delta: float) -> void:
 			or (_garble_left <= 0.0 and CrewChannel.scramble_share(sig) > 0.0):
 		_garble_left = garble_period(sig)
 		_rescramble()
+	if CrewChannel.scramble_share(RobotRadio.crew_signal) > 0.0:
+		Sfx.hold(&"static", RobotRadio.crew_signal)
+	# Sounded as the line shows, not as it arrives: it may have waited out UNIT-7
+	if not _line_heard:
+		_line_heard = true
+		Sfx.play(&"crew_line")
 	if _typing:
 		_shown += delta * CHARS_PER_SECOND
+		_type_sound_left -= delta
+		if _type_sound_left <= 0.0:
+			_type_sound_left = TYPE_SOUND_EVERY
+			Sfx.play(&"crew_type")
 		if _shown >= _message_length():
 			_typing = false
 			var entry: Dictionary = RobotRadio.crew_channel.current

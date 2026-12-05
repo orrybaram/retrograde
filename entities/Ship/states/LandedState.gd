@@ -17,6 +17,8 @@ var _cinematic: WakeCinematic = null
 ## Woken on the berth in the prologue (spawned there): the shift starts by undocking, so
 ## the port offers nothing - no prompt, and `action` opens no menu - until the ship leaves.
 var _quiet_berth := false
+## The glide in is under way and the clamps have yet to seat (no clunk on an instant dock).
+var _clamp_pending := false
 
 ## Docked: `action` is the port's key, not the sonar's.
 func allows_sonar() -> bool:
@@ -51,6 +53,8 @@ func enter() -> void:
 		_initial_ship_rotation = ship.rotation
 	else:
 		# Normal dock: animate from current position
+		Sfx.play(&"dock_start")
+		_clamp_pending = true
 		_docking_start_time = Time.get_ticks_msec() / 1000.0
 		_initial_ship_position = ship.global_position
 		_initial_ship_rotation = ship.rotation
@@ -97,6 +101,7 @@ func enter() -> void:
 func exit() -> void:
 	super.exit()
 	_quiet_berth = false
+	_clamp_pending = false
 	_end_cinematic()
 	_close_core_terminal()
 	# Close dialogue if open
@@ -162,6 +167,7 @@ func physics_process(delta: float) -> void:
 	# Don't allow takeoff if any UI is open (dialogue, terminal)
 	var is_ui_blocking = (_dialogue and _dialogue.visible) or _is_terminal_open() or Rest.is_resting() or _cinematic_playing()
 	if (ship.want_thrust or ship.want_reverse_thrust) and not is_ui_blocking:
+		Sfx.play(&"undock")
 		_exit_to_flying()
 		return
 	
@@ -230,6 +236,9 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state.transform.y = Vector2(-sin_r, cos_r)
 	else:
 		# Animation complete - use rigid locking
+		if _clamp_pending:
+			_clamp_pending = false
+			Sfx.play(&"dock_clamp")
 		state.transform.origin = desired_pos
 		var cos_r = cos(target_rotation)
 		var sin_r = sin(target_rotation)

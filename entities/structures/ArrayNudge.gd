@@ -165,6 +165,7 @@ func lock() -> void:
 		Mount.clunk(self)
 		if alarm:
 			alarm.active = false
+		Sfx.play(&"section_seat")
 		EventBus.section_seated.emit(section))
 
 ## On the station, not the wing, so it stays put while the wing turns: the hinge's torn

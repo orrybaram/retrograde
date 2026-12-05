@@ -189,17 +189,24 @@ func _input(event: InputEvent) -> void:
 	match Controls.menu_action(event):
 		&"menu_up":
 			_move_row(-1)
+			Sfx.play("ui_move")
 		&"menu_down":
 			_move_row(1)
+			Sfx.play("ui_move")
 		&"menu_left":
 			_move_col(-1)
+			Sfx.play("ui_move")
 		&"menu_right":
 			_move_col(1)
+			Sfx.play("ui_move")
 		&"menu_accept":
+			Sfx.play("ui_select")
 			_activate()
 		&"menu_clear":
+			Sfx.play("ui_select")
 			_clear()
 		&"menu_back":
+			Sfx.play("ui_back")
 			close()
 
 

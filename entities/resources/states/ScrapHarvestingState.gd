@@ -48,6 +48,7 @@ func process(delta: float) -> void:
 
 	var grade := timing.release()
 	if grade == HarvestTiming.Grade.EARLY:
+		Sfx.play(&"early")
 		scrap_node._state_machine.change_state("ScrapInRangeState")
 	else:
 		_hit(grade)
@@ -62,6 +63,7 @@ func _hit(grade: HarvestTiming.Grade) -> void:
 	scrap_node.block_value += scrap_node.cut_value(drops)
 
 	EventBus.harvest_hit.emit(scrap_node, grade, drops, final)
+	_hit_sound(grade, GemData.best_of(drops))
 	HarvestJuice.play(ship, scrap_node, grade, GemData.best_of(drops), final)
 
 	if final:
@@ -74,3 +76,18 @@ func _hit(grade: HarvestTiming.Grade) -> void:
 	scrap_node.timing = HarvestTiming.new(null, scrap_node.is_trophy)
 	scrap_node.sync_harvest_visual()
 	scrap_node._state_machine.change_state("ScrapInRangeState")
+
+## The grade's own sound, and the tier sting over it when a gem, crystal or artifact drops.
+static func _hit_sound(grade: HarvestTiming.Grade, best: String) -> void:
+	match grade:
+		HarvestTiming.Grade.GOOD:
+			Sfx.play(&"hit_good")
+		HarvestTiming.Grade.PERFECT:
+			Sfx.play(&"hit_perfect")
+		HarvestTiming.Grade.LATE:
+			Sfx.play(&"hit_late")
+		HarvestTiming.Grade.OVERLOAD:
+			Sfx.play(&"overload")
+	var tier := GemData.tier_of(best)
+	if tier > GemData.Tier.SHARD:
+		Sfx.play(&"tier", float(tier) / GemData.Tier.ARTIFACT)

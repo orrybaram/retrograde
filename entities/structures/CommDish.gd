@@ -62,10 +62,17 @@ func sonar_point() -> Vector2:
 	return global_position
 
 ## Pinged with the power on and the dish up on the Sun, it answers with the same great
-## ping it came back on the air with. Dead, or still swinging up, it says nothing.
+## ping it came back on the air with. Dead, or still swinging up, it says nothing. In the
+## prologue it keeps quiet too: its ring reaches the crew's fields in Rook's ring and would
+## light the scrap the pilot is meant to find with their own ping (day 2's lesson).
 func on_sonar_touched(_strength := 1.0) -> void:
-	if can_answer():
+	if can_answer() and not _in_prologue():
 		ping()
+
+func _in_prologue() -> bool:
+	var gs := get_tree().get_first_node_in_group(&"game_state") if is_inside_tree() else null
+	var progress: Progress = gs.get("progress") if gs else null
+	return progress != null and progress.in_prologue()
 
 func can_answer() -> bool:
 	return not limp and not _waking and _settled and _cooldown <= 0.0
@@ -97,6 +104,7 @@ func ping() -> void:
 		_pulse.sweep = false
 		add_child(_pulse)
 	_cooldown = PING_COOLDOWN
+	Sfx.play_at(&"dish_ping", global_position)
 	_pulse.send(PING_STRENGTH, PING_ALPHA, PING_WIDTH, Colors.PRIMARY)
 	# The dish itself lights up and fades back to its own colours (its parts only,
 	# not the ring riding on it)
