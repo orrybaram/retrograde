@@ -213,6 +213,24 @@ func test_a_crate_needs_the_ship_parked_beside_it() -> void:
 	assert_object(_in.credit_crate_at_hand()).override_failure_message("not while moving").is_null()
 
 
+## The middle hold's credit crate is boxed in: a crate on its left, cans right and below.
+## Off its corner, past the crate beside it, it won't open; with that crate shoved down
+## the lane, parked where it was, it will.
+func test_a_boxed_in_credit_crate_needs_its_neighbour_moved() -> void:
+	var credit := _hold_crate_at(Vector2i(9, 1))
+	assert_int(credit.kind).is_equal(HoldCrate.Kind.CREDIT)
+	var neighbour := _hold_crate_at(Vector2i(8, 1))
+	assert_int(neighbour.kind).is_equal(HoldCrate.Kind.CRATE)
+	# Tucked into the corner below the neighbour, as close as the ship gets
+	await _board(Vector2i(8, 2), 0.0)
+	_ship.global_position = _in.to_global(_in.cell_rect(Vector2i(8, 2)).position + Vector2(_in.tile - 12, 11))
+	assert_float(Interior.crate_distance(credit, _ship.global_position)).is_less(Interior.CRATE_REACH)
+	assert_object(_in.credit_crate_at_hand()).override_failure_message("not past its neighbour").is_null()
+	neighbour.global_position = _in.to_global(_in.cell_center(Vector2i(8, 4)))
+	await _board(Vector2i(8, 1), 0.0)
+	assert_object(_in.credit_crate_at_hand()).is_same(credit)
+
+
 func _press() -> InputEventAction:
 	var e := InputEventAction.new()
 	e.action = &"action"

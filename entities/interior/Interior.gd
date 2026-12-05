@@ -35,8 +35,9 @@ class_name Interior
 ## decoration (HoldCrate.fixed). Containers are not saved: a reload puts them back where the
 ## layout has them.
 ##
-## Credit crates (HoldCrate CREDIT): parked beside a shut one (within CRATE_REACH of its box,
-## no faster than CONSOLE_STILL, nothing clamped) the prompt says OPEN and the confirm key
+## Credit crates (HoldCrate CREDIT): parked square beside a shut one (off one of its sides,
+## not its corners, and within CRATE_REACH of its box, so a crate boxed in by others has to
+## have one moved out of the way first; no faster than CONSOLE_STILL, nothing clamped) the prompt says OPEN and the confirm key
 ## (`action`, SPACE) opens it: it pays HoldCrate.CREDIT_VALUE into Stores, once, marked in
 ## Progress OPENED_CRATES (crate_key()). That press is the crate's alone: the ship's ping
 ## charge and its magnet ignore it until the key comes up (Ship.swallow_action), so it never
@@ -108,7 +109,7 @@ const MAX_LIGHTS := 8
 ## How bright the cargo floor's luminous edge paint is, drawn over the dark (0 to 1).
 const CARGO_GLOW := 0.3
 ## How near (px, ship's middle to the crate's box) the ship has to be to open a credit crate.
-const CRATE_REACH := 30.0
+const CRATE_REACH := 26.0
 
 @export var layout: PackedStringArray = PackedStringArray()
 ## The size of a cell (px): TILE, or a hold's 45.
@@ -792,8 +793,8 @@ func containers_in(hold: HoldLayout) -> Array[HoldCrate]:
 func crate_key(c: HoldCrate) -> String:
 	return "%s/crate_%d_%d" % [derelict_key, c.home_cell.x, c.home_cell.y]
 
-## The shut credit crate the ship is parked beside (CRATE_REACH, CONSOLE_STILL, nothing on its
-## nose), or null.
+## The shut credit crate the ship is parked square beside (is_square_beside, CRATE_REACH,
+## CONSOLE_STILL, nothing on its nose), or null.
 func credit_crate_at_hand() -> HoldCrate:
 	if not _has_ship() or _left or ship_velocity().length() > CONSOLE_STILL:
 		return null
@@ -807,7 +808,7 @@ func credit_crate_at_hand() -> HoldCrate:
 		if not c.can_open():
 			continue
 		var d := crate_distance(c, ship.global_position)
-		if d <= best_d:
+		if d <= best_d and is_square_beside(c, ship.global_position):
 			best = c
 			best_d = d
 	return best
@@ -817,6 +818,13 @@ static func crate_distance(c: HoldCrate, global: Vector2) -> float:
 	var local := c.to_local(global)
 	var h := c.size * 0.5
 	return (local - local.clamp(-h, h)).length()
+
+## Whether `global` is off one of crate `c`'s sides, not off a corner: within its box's
+## span along one axis. From a corner the ship would be reaching past whatever sits beside it.
+static func is_square_beside(c: HoldCrate, global: Vector2) -> bool:
+	var local := c.to_local(global)
+	var h := c.size * 0.5
+	return absf(local.x) <= h.x or absf(local.y) <= h.y
 
 ## Open credit crate `c`: it pays HoldCrate.CREDIT_VALUE into Stores (shown over the ship),
 ## marked opened for good. False if it isn't a shut credit crate.

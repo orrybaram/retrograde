@@ -10,7 +10,9 @@ class_name BigDerelict
 ## flies into it blind. Its solar panels are only drawn: not solid, not on the scope.
 ##
 ## Its hull is a PLATE outline (SonarSurface on the hull's collision): it shapes a Sweep
-## ring like the station does. The breach is a gap in that outline.
+## ring like the station does. The breach is a gap in that outline. A few containers drift
+## beside it (TallowArt.FLOTSAM), one of them empty, so it reads as already picked over: each
+## is a plate of its own, held still with the hull.
 ##
 ## Rides Veld's system on the line out through Rook (`geosync_with`, as a Gate holds its
 ## moon): always on Rook's far side from Veld, a short flight from SRV-7's orbit. Like every
@@ -119,6 +121,14 @@ func _build_hull() -> void:
 	hull.polygon = PackedVector2Array(HULL)
 	add_child(hull)
 	SonarSurface.attach(self, hull, SonarSurface.Preset.PLATE)
+	# The containers adrift beside it (TallowArt.FLOTSAM): solid plates of their own
+	for i in TallowArt.FLOTSAM.size():
+		var f: Array = TallowArt.FLOTSAM[i]
+		var can := CollisionPolygon2D.new()
+		can.name = "Flotsam%d" % i
+		can.polygon = TallowArt.flotsam_outline(f[0], f[1], f[2])
+		add_child(can)
+		SonarSurface.attach(self, can, SonarSurface.Preset.PLATE).name = "FlotsamSonar%d" % i
 
 func _build_art() -> void:
 	var art := TallowArt.new()
