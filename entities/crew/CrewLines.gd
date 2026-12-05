@@ -141,6 +141,17 @@ const SIGNAL_PINNED := [
 ## DAY_3's again, once the signal has come up.
 const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Pin it on your map and go have a look."]]
 
+## The pilot coming up on the derelict for the first time (OddReturn.arrive_tick): the signal
+## is a ship. Dalla says it first, whatever else the crew were on about; idle talk keeps off
+## the channel out there (OddReturn.holds_channel), so nothing gets in ahead of her.
+const DALLA_ARRIVED := [
+	["DALLA", "Sprout. Ease off. You seeing this?"],
+	["DALLA", "That's no rock. That's a ship. A big one. MV TALLOW, says the paint on her."],
+	["DALLA", "Long-hauler, and dead as they come. No lights, no beacon. Nobody's flown her in years."],
+	["FOREMAN", "A whole hauler, past Rook, and nobody's filed it. Careful, kid."],
+	["DALLA", "Her hold doors are hanging open underneath. That's your way in. I'll keep watch out here."],
+]
+
 ## Dalla holding outside the derelict's breach while the pilot is aboard, one now and then by
 ## time aboard (OddReturn.aboard_tick).
 const DALLA_ABOARD := [
@@ -309,7 +320,7 @@ const IDLE := {
 		[["OLLO", "Quiet out here today. Nice."]],
 		[["OLLO", "That thing in the locked can. Is it meant to glow?"],
 			["BEX", "Stop looking at it, Ollo."]],
-		[["BEX", "Sky's doing something funny over Veld. Anyone else seeing that?"],
+		[["BEX", "Sky's doing something funny out past Rook. Anyone else seeing that?"],
 			["FOREMAN", "Keep your eyes on the arm, Bex."]],
 		[["DALLA", "Don't love the light today. Can't say why."]],
 	],
