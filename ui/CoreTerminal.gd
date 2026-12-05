@@ -219,14 +219,17 @@ func _input(event: InputEvent) -> void:
 	match action:
 		&"menu_up":
 			_move_selection(-1)
+			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_down":
 			_move_selection(1)
+			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_accept":
 			_activate_selection()
 			get_viewport().set_input_as_handled()
 		&"menu_back":
+			Sfx.play("ui_back")
 			close()
 			get_viewport().set_input_as_handled()
 
@@ -249,6 +252,7 @@ func _activate_selection() -> void:
 	var item := _menu_items[_selected_index]
 	var action: Callable = item["action"]
 	if item["enabled"] and action.is_valid():
+		Sfx.play("ui_select")
 		action.call()
 
 # --- Reboot ------------------------------------------------------------------

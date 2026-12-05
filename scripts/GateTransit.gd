@@ -63,6 +63,7 @@ static func run(ship: Ship, destination: Gate) -> void:
 		return
 	var tree := ship.get_tree()
 	var main := tree.get_first_node_in_group("main")
+	Sfx.play(&"gate_transit")
 	if main and main.has_method("_black_out"):
 		main._black_out()
 	await tree.create_timer(BLACK_HOLD, true, false, true).timeout

@@ -2,7 +2,7 @@ extends Node2D
 class_name EmergencyLight
 
 ## A light in a derelict: by default a dying emergency light on the wall, a small red bar
-## that breathes slowly and now and then drops out, and the pool of light it throws on the
+## that breathes slowly, now and then drops out and buzzes (Sfx emergency_buzz), and the pool of light it throws on the
 ## dark art round it (Interior hands it to InteriorLamp.gdshader). A work light is the same
 ## with its own colour, steady, and no bar. Place it in the interior's scene.
 
@@ -24,7 +24,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	# The dying wall light buzzes; a work light is steady and quiet
 	if bar:
+		Sfx.hold_at(&"emergency_buzz", self)
 		queue_redraw()
 
 ## 0 to 1.

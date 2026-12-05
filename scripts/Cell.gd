@@ -44,6 +44,8 @@ var left := LENGTH
 ## Seconds of reserve left (all of it until the cell is empty).
 var reserve := RESERVE
 var _level := Level.OK
+## The level before the last step (level_changed): a higher one was a refill.
+var was := Level.OK
 var _depleted := false
 
 
@@ -157,5 +159,6 @@ func set_left(seconds: float) -> void:
 func _announce() -> void:
 	var now := level_for(left)
 	if now != _level:
+		was = _level
 		_level = now
 		level_changed.emit(now)

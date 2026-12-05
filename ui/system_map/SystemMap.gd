@@ -229,6 +229,7 @@ func handle_action(action: StringName) -> bool:
 		# Hand whatever the mark is sitting on to the nav system
 		&"menu_accept", &"chart_track":
 			_set_tracking_point()
+			Sfx.play("nav_set")
 		# Drop the tracking point. Nothing is tracked until the player picks again.
 		&"menu_clear":
 			NavSystem.clear()
@@ -248,6 +249,7 @@ func _poll_actions() -> void:
 		_zoom_out()
 	# Recenter on the ship, bringing the mark back with the view
 	if Input.is_action_just_pressed(&"chart_center"):
+		Sfx.play("chart_move")
 		_center_on_player()
 		_reset_cursor()
 
@@ -328,7 +330,10 @@ func _zoom_out() -> void:
 ## closes in on what they are looking at instead of being yanked to the ship.
 func _zoom_to(level: float) -> void:
 	var anchor := _map_pos(cursor_world)
+	var was := zoom_level
 	zoom_level = clamp(level, min_zoom_level, max_zoom_level)
+	if not is_equal_approx(zoom_level, was):
+		Sfx.play("chart_move")
 	_calculate_scale()
 	if is_equal_approx(zoom_level, min_zoom_level):
 		# Fully zoomed out always frames the whole system.

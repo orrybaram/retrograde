@@ -140,8 +140,10 @@ func set_hint(text: String) -> void:
 	_hint.text = text
 
 
-## Fade in with a short upward slide.
-func animate_in() -> void:
+## Fade in with a short upward slide, and a CRT click unless `sound` is false.
+func animate_in(sound := true) -> void:
+	if sound:
+		Sfx.play("panel_in")
 	if _fade and _fade.is_valid():
 		_fade.kill()
 	modulate.a = 0.0

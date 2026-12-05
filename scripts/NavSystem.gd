@@ -5,7 +5,7 @@ extends Node
 ## **Nothing is tracked until the player asks for it.** There is no fallback to home base:
 ## a tracker that always points somewhere is a marker the player never chose, and it parks
 ## a label over whatever it is aimed at (it sat on SRV-7's core). Reaching a waypoint clears
-## it, and so does dropping it from the chart. Home is still a target the player can pick -
+## it (a derelict: getting up to its hull), and so does dropping it from the chart. Home is still a target the player can pick -
 ## it is just never the one they get by default.
 ##
 ##   NavSystem.track_point(pos, "WAYPOINT")
@@ -27,8 +27,19 @@ func _process(_delta: float) -> void:
 	if not player_tracker.has_target():
 		return
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
-	if ship and waypoint_reached(player_tracker.target, ship.global_position):
+	if ship and (waypoint_reached(player_tracker.target, ship.global_position)
+			or derelict_reached(player_tracker.target, ship.global_position)):
+		Sfx.play("nav_set")
 		clear()
+
+## A waypoint on a big derelict is done with once the ship is up close to its hull
+## (DerelictApproach.reached): the ship never gets to the middle of a hull, nor onto a
+## point on it.
+func derelict_reached(target: TrackingTarget, ship_position: Vector2) -> bool:
+	for node in get_tree().get_nodes_in_group("big_derelicts"):
+		if DerelictApproach.reached(node as BigDerelict, target, ship_position):
+			return true
+	return false
 
 ## A waypoint (a bare point in space, not a body) is done with once the ship is inside
 ## its arrival radius. Bodies, stations and Freight stay tracked until something else is.

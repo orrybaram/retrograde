@@ -47,9 +47,11 @@ func _input(event: InputEvent) -> void:
 	match Controls.menu_action(event):
 		&"menu_up":
 			_move_selection(-1)
+			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_down":
 			_move_selection(1)
+			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_accept":
 			_activate_selection()
@@ -84,6 +86,7 @@ func _activate_selection() -> void:
 	if _selected_index >= 0 and _selected_index < _menu_items.size():
 		var item = _menu_items[_selected_index]
 		if item["enabled"] and item["action"]:
+			Sfx.play("ui_select")
 			item["action"].call()
 
 func _on_item_gui_input(event: InputEvent, index: int) -> void:

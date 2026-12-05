@@ -27,21 +27,17 @@ const HOLD_TIME := 2.6
 const RETURN_TIME := 1.1
 const TOTAL_TIME := PULL_TIME + HOLD_TIME + RETURN_TIME
 
-## The kind line ("PLANET", "MOON OF ROKE") comes up this far in.
-const KIND_DELAY := 0.25
-## The name starts decoding this far in, one letter every 1/NAME_RATE seconds, each one
-## cycling random glyphs for SCRAMBLE_TIME before it settles.
-const NAME_DELAY := 0.45
-const NAME_RATE := 14.0
-const SCRAMBLE_TIME := 0.3
-## How often a scrambling letter changes glyph.
-const SCRAMBLE_ROLL := 0.05
-const SCRAMBLE_GLYPHS := "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+=/<>"
-## `> ADDED TO CHART  [M]` types in from here, at TYPE_RATE characters a second.
-const CHART_DELAY := 1.6
-const TYPE_RATE := 40.0
+## The card's words come up on TitleDecode's timings (shared with DerelictApproach).
+const KIND_DELAY := TitleDecode.KIND_DELAY
+const NAME_DELAY := TitleDecode.NAME_DELAY
+const NAME_RATE := TitleDecode.NAME_RATE
+const SCRAMBLE_TIME := TitleDecode.SCRAMBLE_TIME
+const SCRAMBLE_ROLL := TitleDecode.SCRAMBLE_ROLL
+const SCRAMBLE_GLYPHS := TitleDecode.SCRAMBLE_GLYPHS
+const CHART_DELAY := TitleDecode.CHART_DELAY
+const TYPE_RATE := TitleDecode.TYPE_RATE
 ## The card fades over this long, starting as the camera turns for home.
-const FADE_TIME := 0.5
+const FADE_TIME := TitleDecode.FADE_TIME
 
 ## Game time while the reveal plays, as a fraction of real time: the world barely moves.
 const SLOW_SCALE := 0.01
@@ -68,8 +64,7 @@ var _linger_while := Callable()
 var _linger_left := 0.0
 ## Its own RNG: the scramble's glyphs never move a gameplay roll (RNG.rng).
 var _rng := RandomNumberGenerator.new()
-var _glyph_seed := 0
-var _glyph_roll := -1
+var _glyph_state := []
 ## Engine.time_scale from before the reveal took it over (-1 when it hasn't).
 var _base_time_scale := -1.0
 
@@ -174,33 +169,22 @@ static func card_alpha(t: float) -> float:
 
 ## Letters of the name that have begun to show `t` seconds in (settled or scrambling).
 static func name_started(t: float, length: int) -> int:
-	if t < NAME_DELAY:
-		return 0
-	return mini(length, int((t - NAME_DELAY) * NAME_RATE) + 1)
+	return TitleDecode.name_started(t, length)
 
 
 ## Letters of the name that have settled `t` seconds in.
 static func name_settled(t: float, length: int) -> int:
-	return name_started(t - SCRAMBLE_TIME, length)
+	return TitleDecode.name_settled(t, length)
 
 
-## The name as it reads `t` seconds in: settled letters, then the scrambling ones drawn
-## from `rng`. Spaces settle at once.
+## The name as it reads `t` seconds in (TitleDecode.name_at).
 static func name_at(text: String, t: float, rng: RandomNumberGenerator) -> String:
-	var started := name_started(t, text.length())
-	var settled := name_settled(t, text.length())
-	var out := text.left(settled)
-	for i in range(settled, started):
-		var c := text[i]
-		out += c if c == " " else SCRAMBLE_GLYPHS[rng.randi_range(0, SCRAMBLE_GLYPHS.length() - 1)]
-	return out
+	return TitleDecode.name_at(text, t, rng)
 
 
 ## Characters of the chart line typed `t` seconds in.
 static func chart_typed(t: float, length: int) -> int:
-	if t < CHART_DELAY:
-		return 0
-	return mini(length, int((t - CHART_DELAY) * TYPE_RATE))
+	return TitleDecode.chart_typed(t, length)
 
 
 static func _ease(x: float) -> float:
@@ -291,7 +275,8 @@ func _try_start() -> void:
 		return
 	_body = _queue.pop_front()
 	_t = 0.0
-	_glyph_roll = -1
+	_glyph_state.clear()
+	Sfx.play("discovery")
 	var ship := _ship()
 	_camera.enabled = true
 	_frame(ship)
@@ -312,6 +297,10 @@ func _can_start() -> bool:
 		if main.has_method("is_playing") and not main.is_playing():
 			return false
 		if main.has_method("is_waking") and main.is_waking():
+			return false
+	# The first sight of a derelict (DerelictApproach) has the camera and the card
+	for approach in tree.get_nodes_in_group("derelict_approach"):
+		if approach.call("is_playing"):
 			return false
 	var ship := _ship()
 	if ship == null or ship.is_destroyed() or ship.camera == null or not ship.camera.is_current():
@@ -347,13 +336,13 @@ func _draw_card() -> void:
 	var card := _card()
 	if card == null:
 		return
-	# A new glyph draw every SCRAMBLE_ROLL, so the scramble flickers at a steady pace
-	var roll := int(_t / SCRAMBLE_ROLL)
-	if roll != _glyph_roll:
-		_glyph_roll = roll
-		_glyph_seed = _rng.randi()
-	var glyphs := RandomNumberGenerator.new()
-	glyphs.seed = _glyph_seed
+	var rolled: Variant = _glyph_state[0] if not _glyph_state.is_empty() else null
+	var glyphs := TitleDecode.glyphs(_t, _rng, _glyph_state)
+	# A new glyph draw ticks while any letter is still scrambling
+	if _glyph_state[0] != rolled:
+		var length := TerminalWindow.spaced(_body.planet_name).length()
+		if name_started(_t, length) > name_settled(_t, length):
+			Sfx.play("glyph")
 	var title := TerminalWindow.spaced(_body.planet_name)
 	var chart := chart_line()
 	card.show_card(

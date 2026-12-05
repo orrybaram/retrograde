@@ -72,6 +72,7 @@ func open_log(tab := LOG_TAB) -> void:
 func open_map() -> void:
 	if visible:
 		_show_tab(MAP_TAB)
+		Sfx.play("ui_move")
 	else:
 		open_log(MAP_TAB)
 
@@ -172,6 +173,7 @@ func _input(event: InputEvent) -> void:
 	if action == &"menu_tab_prev" or action == &"menu_tab_next":
 		if not event.is_echo():
 			_cycle_tab(-1 if action == &"menu_tab_prev" else 1)
+			Sfx.play("ui_move")
 		get_viewport().set_input_as_handled()
 		return
 	# Everything else is the active tab's to take. An action it takes can change what its
