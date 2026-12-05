@@ -64,6 +64,26 @@ const FLIGHT_CHECK := {
 	"STRAFE": "Last one. Slide sideways, {key:strafe_left} and {key:strafe_right}. Both sides.",
 	"PASS": "She flies. Dash is coming up now.",
 }
+## Dalla's nudges when a flight check step drags on (FlightCheck.REMIND_AFTER): by the step
+## with nothing done yet, or by the one control of a two-sided step still to do.
+const FLIGHT_CHECK_NUDGE := {
+	"THRUST": "Still waiting on that thrust, greenhorn. {key:thrust}.",
+	"REVERSE": "Haven't seen you back her up yet. {key:reverse_thrust}.",
+	"TURN": "Nose hasn't moved, rookie. {key:turn_left} and {key:turn_right}.",
+	"STRAFE": "No sideways yet. {key:strafe_left} and {key:strafe_right}.",
+	"turn_left": "That's one way. Now the other, {key:turn_left}.",
+	"turn_right": "That's one way. Now the other, {key:turn_right}.",
+	"strafe_left": "Other side too, {key:strafe_left}.",
+	"strafe_right": "Other side too, {key:strafe_right}.",
+}
+## Dalla when the pilot works a control she hasn't asked for yet (FlightCheck.reach): it is
+## locked, so she says what to do instead.
+const FLIGHT_CHECK_EAGER := {
+	"THRUST": "Easy. One thing at a time. Just thrust for now, {key:thrust}.",
+	"REVERSE": "Not yet. Back her up first, {key:reverse_thrust}.",
+	"TURN": "Hold that. Just the nose for now, {key:turn_left} and {key:turn_right}.",
+	"STRAFE": "Sideways, rookie. {key:strafe_left} and {key:strafe_right}.",
+}
 
 ## When each prologue day starts (CrewChatter), once the pilot is up. DAY_4 is a routine
 ## shift with nothing scripted yet.
