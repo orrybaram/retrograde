@@ -714,6 +714,26 @@ func test_it_flies_on_the_pilots_own_thruster_particles() -> void:
 	assert_object(thruster.process_material).is_not_same(CrewShip.THRUSTER_MATERIAL)
 
 
+func test_the_main_jet_burns_only_while_the_speed_changes() -> void:
+	var s := _ship(_route(Vector2(3000, 0), PackedVector2Array()))
+	var thruster := s.get_node("ThrusterParticles") as GPUParticles2D
+	var jet := thruster.process_material as ParticleProcessMaterial
+	# Speeding up out of the berth: the jet blows out the tail
+	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND and s.speed() > 60.0, 30.0)).is_true()
+	assert_bool(thruster.emitting).is_true()
+	assert_float(jet.direction.x).is_less(0.0)
+	# At cruise it coasts dark
+	var last := [s.speed()]
+	var steady := func() -> bool:
+		var held: bool = s.speed() > 100.0 and absf(s.speed() - last[0]) < 0.001
+		last[0] = s.speed()
+		return held and not thruster.emitting
+	assert_bool(_run(s, steady, 60.0)).is_true()
+	# Braking for the field: the jet blows out the nose
+	assert_bool(_run(s, func() -> bool: return thruster.emitting, 60.0)).is_true()
+	assert_float(jet.direction.x).is_greater(0.0)
+
+
 func test_over_the_field_it_pings_and_the_ring_finds_nothing() -> void:
 	var s := _ship(_route())
 	var ear: _Listener = auto_free(_Listener.new())
