@@ -205,6 +205,7 @@ func seat(f: Freight) -> void:
 		else:
 			gs.stores += block.value
 			gs.progress_delivery(block.value)
+			EventBus.credits_gained.emit(block.value, block.get_global_transform_with_canvas().origin)
 	_take(block, true)
 	if gs:
 		Save.save_delivery(gs.stores, get_tree())

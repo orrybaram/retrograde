@@ -1,0 +1,24 @@
+# Credits gained fly into the HUD's Stores readout as chips (ui/CreditChips.gd): a block let go
+# at SRV-7's cargo bay is paid at once, but the readout holds it back until the chips land,
+# then reads the new total.
+# Run: tools/play.sh playtests/credit_chips.play   (frames land in .playtest/chips_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+wait_until pt.node("hud").dashboard_settled() 10
+assert pt.node("hud").stores_label.text == "0 CR" "fresh game: no Stores"
+eval pt.stage_at_intake(120)
+frames 3
+hold action 1.0
+wait_until gs.stores == 120 2
+assert pt.node("hud").credit_chips.unlanded() > 0 "paid, but still in the air"
+assert pt.node("hud").stores_label.text != "120 CR" "the readout waits for the chips"
+burst chips 12 0.1
+wait_until pt.node("hud").credit_chips.unlanded() == 0 5
+frames 2
+assert pt.node("hud").stores_label.text == "120 CR" "every chip in"
