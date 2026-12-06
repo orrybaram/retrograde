@@ -117,7 +117,7 @@ static func _line(a: Vector2, b: Vector2, color: Color, width: float) -> Line2D:
 ## the dull metal between its sheets, the artifact its seams, the rest hull.
 static func body_color(art: String) -> Color:
 	match art:
-		"array": return Colors.NEBULA
+		"array": return Colors.SOLAR_CELL
 		"scrap": return ScrapArt.SHADE
 		"artifact": return ScrapArt.STONE_SEAM
 	return Colors.HULL_MID
