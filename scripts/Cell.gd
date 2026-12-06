@@ -163,11 +163,10 @@ func set_capacity(seconds: float) -> void:
 	if is_equal_approx(seconds, capacity):
 		return
 	jumps += 1
-	var grown := maxf(seconds - capacity, 0.0)
+	# A cell already run onto its reserve stays there: a bigger cell waits for the next refill
+	var grown := maxf(seconds - capacity, 0.0) if left > 0.0 else 0.0
 	capacity = seconds
 	left = clampf(left + grown, 0.0, capacity)
-	if left > 0.0:
-		reserve = RESERVE
 	_level = level_for(left, capacity)
 	_depleted = left <= 0.0 and reserve <= 0.0
 
