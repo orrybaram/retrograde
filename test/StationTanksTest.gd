@@ -120,6 +120,26 @@ func test_the_containers_fill_in_order() -> void:
 	assert_int(ContainerLamps.fill(7, 99)).is_equal(ContainerLamps.Fill.FULL)
 
 
+func _locker() -> ContainerLamps:
+	return _station.find_child("Lamps", true, false) as ContainerLamps
+
+
+func test_the_artifact_locker_is_dark_until_pinged() -> void:
+	var gs: GameState = auto_free(GameState.new())
+	add_child(gs)
+	var lamps := _locker()
+	lamps.on_sonar_touched()
+	assert_bool(lamps.is_tearing()).override_failure_message("empty, it has nothing to answer with").is_false()
+	gs.progress.flag(Progress.ARTIFACT_DELIVERED)
+	lamps._process(0.0)
+	assert_bool(lamps.is_tearing()).override_failure_message("stored, it stays dark").is_false()
+	assert_bool(lamps.is_in_group("sonar_listeners")).is_true()
+	lamps.on_sonar_touched()
+	assert_bool(lamps.is_tearing()).override_failure_message("a ping makes it tear").is_true()
+	var tear := lamps.get_node("Tear") as ArtifactTear
+	tear._process(ArtifactTear.TEAR + 0.1)
+	assert_bool(lamps.is_tearing()).override_failure_message("and it goes dark again").is_false()
+
 func test_the_blocks_banked_survive_a_load_and_count_after_the_storm() -> void:
 	var store := Progress.MemoryStore.new()
 	var ledger := Progress.new(store)
