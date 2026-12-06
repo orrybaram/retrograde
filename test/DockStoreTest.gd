@@ -24,7 +24,7 @@ func before_test() -> void:
 	_dialogue = load("res://ui/SpacePortDialogue.tscn").instantiate() as SpacePortDialogue
 	add_child(_dialogue)
 	_ship.drive.fuel = _ship.drive.max_fuel * 0.5
-	_gs.stores = 500
+	_gs.stores = 2000
 
 
 func after_test() -> void:
@@ -70,8 +70,8 @@ func test_it_sells_exactly_the_boost_rig_and_the_big_cell() -> void:
 	assert_str(DockStore.item(Gear.BOOST)["text"]).contains("Tears loose what thrust can't")
 
 
-func test_the_big_cell_costs_more_than_the_boost() -> void:
-	assert_int(_cost(Gear.CELL)).is_greater(_cost(Gear.BOOST))
+func test_the_boost_costs_more_than_the_big_cell() -> void:
+	assert_int(_cost(Gear.BOOST)).is_greater(_cost(Gear.CELL))
 
 
 # --- Buying ------------------------------------------------------------------------------
@@ -83,7 +83,7 @@ func test_buying_spends_credits_and_marks_the_gear_owned() -> void:
 	EventBus.gear_fitted.connect(on_fit)
 	assert_str(DockStore.buy(_gs, Gear.BOOST)).is_empty()
 	EventBus.gear_fitted.disconnect(on_fit)
-	assert_int(_gs.stores).is_equal(500 - _cost(Gear.BOOST))
+	assert_int(_gs.stores).is_equal(2000 - _cost(Gear.BOOST))
 	assert_bool(_gs.progress.holds(Progress.OWNED_GEAR, Gear.BOOST)).is_true()
 	assert_bool(DockStore.owns(_gs, Gear.BOOST)).is_true()
 	assert_bool(DockStore.owns(_gs, Gear.CELL)).is_false()
@@ -141,7 +141,7 @@ func test_the_page_puts_the_fitters_line_on_the_channel_once() -> void:
 func test_one_is_never_paid_for_twice() -> void:
 	DockStore.buy(_gs, Gear.BOOST)
 	assert_str(DockStore.buy(_gs, Gear.BOOST)).contains("own")
-	assert_int(_gs.stores).is_equal(500 - _cost(Gear.BOOST))
+	assert_int(_gs.stores).is_equal(2000 - _cost(Gear.BOOST))
 
 
 func test_too_few_credits_buys_nothing() -> void:
@@ -153,7 +153,7 @@ func test_too_few_credits_buys_nothing() -> void:
 
 func test_the_store_sells_nothing_else() -> void:
 	assert_str(DockStore.buy(_gs, "lights")).is_not_empty()
-	assert_int(_gs.stores).is_equal(500)
+	assert_int(_gs.stores).is_equal(2000)
 
 
 # --- Store hours -------------------------------------------------------------------------
@@ -162,7 +162,7 @@ func test_it_is_closed_on_day_1_until_the_first_block_is_in() -> void:
 	var gs := auto_free(GameState.new()) as GameState
 	gs.progress.set_stage(Progress.Stage.DAY_1)
 	assert_bool(DockStore.is_open(gs)).is_false()
-	gs.stores = 500
+	gs.stores = 2000
 	assert_str(DockStore.buy(gs, Gear.BOOST)).is_equal("The store is closed.")
 	gs.progress.record_delivery(30)
 	assert_bool(DockStore.is_open(gs)).is_true()
