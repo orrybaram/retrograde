@@ -4,7 +4,11 @@ extends GdUnitTestSuite
 
 
 func test_it_names_the_system() -> void:
-	assert_str(IntroScreen.LINES[0]).contains("KSD-78")
+	assert_str(" ".join(IntroScreen.LINES)).contains("KSD-78")
+
+
+func test_it_names_the_ship() -> void:
+	assert_str(IntroScreen.LINES[0]).contains(Names.STATION_FULL)
 
 
 func test_it_stays_short() -> void:

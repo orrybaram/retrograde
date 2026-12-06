@@ -63,6 +63,11 @@ var _shown_at := 0.0
 var _elapsed := 0.0
 ## Rows stamped [ OK ] so far, so each stamp sounds once.
 var _stamped := 0
+## The running row and how many of its dots are out, so each new dot ticks.
+var _dot_row := -1
+var _dots := 0
+## Wobbles each dot tick's pitch. The screen's own, so the shared RNG.rng's rolls stay put.
+var _tick_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # always process so it works when paused
@@ -74,7 +79,10 @@ func show_loading() -> void:
 	_shown_at = Time.get_ticks_msec() / 1000.0
 	_elapsed = 0.0
 	_stamped = 0
+	_dot_row = -1
+	_dots = 0
 	visible = true
+	Sfx.play("boot_on")
 	_render()
 	_place_title()
 
@@ -206,11 +214,29 @@ func _render() -> void:
 	var stamped := mini(running, steps)
 	if stamped > _stamped:
 		_stamped = stamped
-		Sfx.play("ok_stamp")
+		Sfx.play("boot_ok")
+	_tick_dots(running, sub)
 
 	var progress := clampf(_elapsed / duration, 0.0, 1.0)
 	_meter.text = _meter_text(progress)
 	_stamp_ready(progress >= 1.0)
+
+## Each dot written out ticks; Sfx's own gap between plays turns the run into chatter.
+func _tick_dots(running: int, sub: float) -> void:
+	if running >= _boot_messages.size():
+		return
+	var dots := _dots_out(_boot_messages[running], sub)
+	if running != _dot_row:
+		_dot_row = running
+		_dots = 0
+	if dots > _dots:
+		Sfx.play("boot_dots", _tick_rng.randf())
+	_dots = dots
+
+## How many dots of `message`'s row are out, `sub` (0..1) of the way through its check.
+static func _dots_out(message: String, sub: float) -> int:
+	var room := maxi(DOT_COLUMN - message.length(), 0)
+	return clampi(int(sub * room), 0, room)
 
 ## The board is done: it says so, with the cursor left blinking after it. Like every
 ## other blink here it's painted out rather than removed, so no row ever changes height.
@@ -237,8 +263,7 @@ func _done_row(message: String) -> String:
 ## Dots write out behind the cursor as the check runs, like the line is being typed.
 func _running_row(message: String, sub: float) -> String:
 	var head := message.to_upper()
-	var room := maxi(DOT_COLUMN - head.length(), 0)
-	var dots := clampi(int(sub * room), 0, room)
+	var dots := _dots_out(head, sub)
 	return "%s%s%s" % [
 		_tint(head, Colors.PRIMARY),
 		_tint(".".repeat(dots), _ink(DOT_INK)),
