@@ -4,7 +4,7 @@ class_name FlightCheck
 ## The prologue's flight check, talked through by Dalla on the crew channel: one control at
 ## a time, she asks for it and waits until the pilot has done it. Each step counts only what
 ## is pressed once her line has been heard (typed out), so nobody passes a step they haven't
-## been asked for yet. A step that drags on gets a nudge naming what the pilot still hasn't
+## been asked for yet. The first, the thrust, is what takes the ship off its berth. A step that drags on gets a nudge naming what the pilot still hasn't
 ## done (REMIND_AFTER, CrewLines.FLIGHT_CHECK_NUDGE). The rest of the stick stays locked: only
 ## the controls she has asked for so far work (open_controls). It is the model only: BootLog
 ## feeds it the controls in use, applies the locks, and ends the diagnostic when it is done.
