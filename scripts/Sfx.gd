@@ -38,8 +38,16 @@ const BASE_DB := -4.4
 const VOICES := 8
 ## The same one-shot again this soon is dropped (a ring revealing ten scraps at once).
 const MIN_GAP := 0.05
-## A loop not held for this long stops.
+## A loop not held for this long fades out.
 const HOLD_GRACE := 0.12
+## Seconds a loop takes to fade in when first held, and out once let go. Starting or stopping
+## a stream mid-wave is a step in the signal, heard as a click: every tap of thrust made two.
+## Held again while fading out, a loop fades back in from where it is, without restarting.
+const LOOP_FADE_IN := 0.03
+const LOOP_FADE_OUT := 0.08
+## A looped recipe is baked this much longer and its overlap crossfaded over the start (as a
+## layered sound's xf), so its end runs into its start without a snap every cycle.
+const LOOP_XF := 0.04
 ## Positional one-shot voices, and how far (px) a positional sound carries.
 const VOICES_2D := 8
 const HEAR_DISTANCE := 1600.0
@@ -62,7 +70,8 @@ var _next_voice := 0
 var _voices_2d: Array[AudioStreamPlayer2D] = []
 var _next_voice_2d := 0
 var _last_played := {}
-## id (or id#source for hold_at) -> {player: AudioStreamPlayer or 2D, held_at: float}
+## id (or id#source for hold_at) -> {player: AudioStreamPlayer or 2D, held_at: float,
+## gain: 0..1 through its fades, mod: the last mod it was held at}
 var _loops := {}
 const DEFAULT_SETTINGS_PATH := "user://audio.cfg"
 ## One press of left/right on the SOUND row.
@@ -88,13 +97,20 @@ func _ready() -> void:
 		add_child(p)
 		_voices_2d.append(p)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var now := _now()
-	for id in _loops.keys():
-		var loop: Dictionary = _loops[id]
+	for key in _loops.keys():
+		var loop: Dictionary = _loops[key]
 		if now - loop.held_at > HOLD_GRACE:
-			loop.player.stop()
-			_loops.erase(id)
+			loop.gain = maxf(0.0, loop.gain - delta / LOOP_FADE_OUT)
+			if loop.gain <= 0.0:
+				loop.player.stop()
+				loop.player.queue_free()
+				_loops.erase(key)
+				continue
+		else:
+			loop.gain = minf(1.0, loop.gain + delta / LOOP_FADE_IN)
+		_apply(loop.player, loop.id, loop.mod, loop.gain)
 
 ## A voice still playing at quit leaks its playback.
 func _exit_tree() -> void:
@@ -122,8 +138,8 @@ func play(id: StringName, mod := 0.5) -> void:
 	if now - float(_last_played.get(id, -1.0)) < MIN_GAP:
 		return
 	_last_played[id] = now
-	var p := _voices[_next_voice]
-	_next_voice = (_next_voice + 1) % _voices.size()
+	var p: AudioStreamPlayer = _free_voice(_voices, _next_voice)
+	_next_voice = (_voices.find(p) + 1) % _voices.size()
 	_apply(p, id, mod)
 	p.play()
 
@@ -140,8 +156,8 @@ func play_at(id: StringName, at: Vector2, mod := 0.5) -> void:
 	if now - float(_last_played.get(id, -1.0)) < MIN_GAP:
 		return
 	_last_played[id] = now
-	var p := _voices_2d[_next_voice_2d]
-	_next_voice_2d = (_next_voice_2d + 1) % _voices_2d.size()
+	var p: AudioStreamPlayer2D = _free_voice(_voices_2d, _next_voice_2d)
+	_next_voice_2d = (_voices_2d.find(p) + 1) % _voices_2d.size()
 	p.global_position = at
 	_apply(p, id, mod)
 	p.play()
@@ -151,6 +167,15 @@ func hold_at(id: StringName, source: Node2D, mod := 0.5) -> void:
 	if _silent or not _sounds.has(id) or not is_instance_valid(source):
 		return
 	_hold(StringName("%s#%d" % [id, source.get_instance_id()]), id, source, mod)
+
+## The first voice from `start` on that isn't playing, so a one-shot only cuts another off
+## (a click) when all of them are busy; then the one at `start`, the longest-playing.
+func _free_voice(voices: Array, start: int) -> Node:
+	for i in voices.size():
+		var p: Node = voices[(start + i) % voices.size()]
+		if not p.playing:
+			return p
+	return voices[start]
 
 func _hold(key: StringName, id: StringName, source: Node2D, mod: float) -> void:
 	var loop: Dictionary = _loops.get(key, {})
@@ -162,16 +187,17 @@ func _hold(key: StringName, id: StringName, source: Node2D, mod: float) -> void:
 			p = AudioStreamPlayer.new()
 			p.bus = BUS
 		add_child(p)
-		loop = {player = p, held_at = 0.0}
+		loop = {player = p, id = id, held_at = 0.0, gain = 0.0, mod = mod}
 		_loops[key] = loop
-		_apply(p, id, mod)
+		_apply(p, id, mod, 0.0)
 		if source:
 			p.global_position = source.global_position
 		p.play()
 	loop.held_at = _now()
+	loop.mod = mod
 	if source:
 		loop.player.global_position = source.global_position
-	_apply(loop.player, id, mod)
+	_apply(loop.player, id, mod, loop.gain)
 
 func _make_2d() -> AudioStreamPlayer2D:
 	var p := AudioStreamPlayer2D.new()
@@ -180,9 +206,9 @@ func _make_2d() -> AudioStreamPlayer2D:
 	p.attenuation = 1.5
 	return p
 
-## Whether `id` is looping right now (held within HOLD_GRACE).
+## Whether `id` is looping right now (held within HOLD_GRACE; not fading out).
 func is_holding(id: StringName) -> bool:
-	return _loops.has(id)
+	return _loops.has(id) and _now() - float(_loops[id].held_at) <= HOLD_GRACE
 
 func load_recipes(path: String) -> void:
 	wait_for_bake()
@@ -246,8 +272,8 @@ static func modulate(r: Dictionary, mod: Dictionary, v: float) -> Dictionary:
 		c.vol = float(r.get("vol", 0.5)) * (1.0 + float(mod.vol) * shift)
 	return c
 
-## `p` is an AudioStreamPlayer or AudioStreamPlayer2D.
-func _apply(p: Node, id: StringName, mod: float) -> void:
+## `p` is an AudioStreamPlayer or AudioStreamPlayer2D; `gain` (0..1) is a loop's fade.
+func _apply(p: Node, id: StringName, mod: float, gain := 1.0) -> void:
 	var sound: Dictionary = _sounds[id]
 	var stream: AudioStreamWAV = sound.stream
 	if sound.has("steps"):
@@ -257,12 +283,12 @@ func _apply(p: Node, id: StringName, mod: float) -> void:
 	if sound.has("steps") and not sound.get("pitched", false):
 		# A recipe's steps have the pitch and level baked in
 		p.pitch_scale = 1.0
-		p.volume_db = BASE_DB
+		p.volume_db = BASE_DB + linear_to_db(maxf(gain, 0.0001))
 		return
 	var shift := clampf(mod, 0.0, 1.0) - 0.5
 	p.pitch_scale = pow(2.0, float(sound.mod.get("pitch", 0.0)) * shift / 12.0)
 	var level := maxf(1.0 + float(sound.mod.get("vol", 0.0)) * shift, 0.01)
-	p.volume_db = BASE_DB + linear_to_db(level)
+	p.volume_db = BASE_DB + linear_to_db(maxf(level * gain, 0.0001))
 
 ## Set the SFX level (clamped 0..1, rounded to a hundredth so steps add up) and remember it.
 func set_volume(value: float, save := true) -> void:
@@ -297,13 +323,21 @@ func load_settings() -> void:
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
+## The SFX bus, with a limiter at its end: thrust, the Burn, the jets and a beam all at once
+## add up past full scale, and a clipped sum crackles.
 func _ensure_bus() -> void:
-	if AudioServer.get_bus_index(BUS) != -1:
-		return
-	AudioServer.add_bus()
-	var i := AudioServer.bus_count - 1
-	AudioServer.set_bus_name(i, BUS)
-	AudioServer.set_bus_send(i, &"Master")
+	var i := AudioServer.get_bus_index(BUS)
+	if i == -1:
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, BUS)
+		AudioServer.set_bus_send(i, &"Master")
+	for e in AudioServer.get_bus_effect_count(i):
+		if AudioServer.get_bus_effect(i, e) is AudioEffectHardLimiter:
+			return
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -0.5
+	AudioServer.add_bus_effect(i, limiter)
 
 ## One recipe as 16-bit samples. The fields, as the Sound Bench defines them:
 ##   w     wave: "sq" (pulse, `duty`), "tri", "saw", "sin", "noise" (sample-and-hold, NES-style)
@@ -485,13 +519,7 @@ static func mix(sound: Dictionary, v := 0.5) -> PackedFloat32Array:
 		for i in n:
 			out[i] += tail[i] * level
 	if xf > 0.0:
-		var x := int(floor(xf * MIX_RATE))
-		var m := n - x
-		var folded := PackedFloat32Array()
-		folded.resize(m)
-		for i in m:
-			folded[i] = out[i] * (float(i) / x) + out[m + i] * (1.0 - float(i) / x) if i < x else out[i]
-		out = folded
+		out = _fold(out, int(floor(xf * MIX_RATE)))
 	var gain := float(sound.get("gain", 1.0))
 	var sat := bool(sound.get("sat", false))
 	for i in out.size():
@@ -503,8 +531,22 @@ static func mix(sound: Dictionary, v := 0.5) -> PackedFloat32Array:
 		out.resize(end)
 	return out
 
+## The last `x` samples crossfaded over the first `x`, `x` shorter: played on a loop, the end
+## runs on into the start.
+static func _fold(out: PackedFloat32Array, x: int) -> PackedFloat32Array:
+	var m := out.size() - x
+	var folded := PackedFloat32Array()
+	folded.resize(m)
+	for i in m:
+		folded[i] = out[i] * (float(i) / x) + out[m + i] * (1.0 - float(i) / x) if i < x else out[i]
+	return folded
+
 static func bake(r: Dictionary) -> AudioStreamWAV:
-	return _wav(samples(r), bool(r.get("loop", false)))
+	if not bool(r.get("loop", false)):
+		return _wav(samples(r), false)
+	var longer := r.duplicate()
+	longer.d = float(r.d) + LOOP_XF
+	return _wav(_fold(samples(longer), int(floor(LOOP_XF * MIX_RATE))), true)
 
 static func _wav(s: PackedFloat32Array, looped: bool) -> AudioStreamWAV:
 	var data := PackedByteArray()
