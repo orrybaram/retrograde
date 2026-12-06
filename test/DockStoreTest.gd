@@ -156,6 +156,30 @@ func test_an_old_save_past_day_2_owns_the_boost_and_past_day_3_the_cell() -> voi
 			assert_bool(Gear.owns(_resumed_at(stage), id)).is_true()
 
 
+## A new game keeps gear in the ledger alone: a pilot who reaches DAY_3 or DAY_4 without
+## buying still has to buy, and the store still sells it to them.
+func test_a_new_game_past_day_2_still_has_to_buy_its_gear() -> void:
+	var p := Progress.new()
+	p.set_stage(Progress.Stage.DAY_1)
+	Gear.start(p)
+	for stage in [Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
+		p.set_stage(stage)
+		for id in Gear.ALL:
+			assert_bool(Gear.owns(p, id)).is_false()
+	assert_bool(Gear.owns(p.resumed(), Gear.BOOST)).is_false()
+
+
+## A new game warped past where gear was needed is given it, and can take it back off.
+func test_a_new_game_started_past_day_3_is_given_the_gear_it_skipped() -> void:
+	var p := Progress.new()
+	p.set_stage(Progress.Stage.DAY_4)
+	Gear.start(p)
+	for id in Gear.ALL:
+		assert_bool(Gear.owns(p, id)).is_true()
+	p.unmark(Progress.OWNED_GEAR, Gear.BOOST)
+	assert_bool(Gear.owns(p, Gear.BOOST)).is_false()
+
+
 ## A bare ledger (tests, labs) is POST_STORM: it owns everything, as the game was before the store.
 func test_a_bare_ledger_owns_all_gear() -> void:
 	for id in Gear.ALL:

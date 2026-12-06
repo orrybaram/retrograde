@@ -116,6 +116,9 @@ const MET_CREW := "met_crew"
 ## Ship gear bought at SRV-7's store (DockStore), keyed by Gear id. Ask Gear.owns, not this:
 ## an old save past the day a piece was needed counts it owned without it being here.
 const OWNED_GEAR := "owned_gear"
+## This save keeps its gear in OWNED_GEAR alone (a new game since the store sold gear): the
+## stage never stands in for a purchase (Gear.by_stage). A single-key kind.
+const GEAR_KEPT := "gear_kept"
 
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
@@ -127,7 +130,7 @@ const KINDS: Array[String] = [
 	STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
-	ARTIFACT_OUT, OWNED_GEAR,
+	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a
