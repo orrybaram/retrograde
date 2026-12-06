@@ -28,7 +28,10 @@ class_name RollCall
 
 ## Longest the roll call waits for the crew to fly home before the check-ins (s). Anyone still
 ## out then is put in their berth: nobody checks in from anywhere else.
-const RECALL_WAIT := 30.0
+const RECALL_WAIT := 15.0
+## Roll call's lines stay up this share of a line's usual read time (RadioLine.read_scale):
+## short call-and-answer lines, read at a glance.
+const READ_PACE := 0.65
 ## Slack on top of the lines' own time before a wait for the channel gives up (s): a channel
 ## nothing plays out (no chatter log) must never hold the rest forever.
 const QUIET_SLACK := 6.0
@@ -254,7 +257,7 @@ static func run_empty(tree: SceneTree, alive := Callable()) -> void:
 
 static func _say(lines: Array) -> void:
 	for line in lines:
-		RobotRadio.crew(line[0], line[1])
+		RobotRadio.crew(line[0], line[1], {}, READ_PACE)
 
 
 ## Waits for the crew channel to go quiet (its lines' read time plus QUIET_SLACK at most).
