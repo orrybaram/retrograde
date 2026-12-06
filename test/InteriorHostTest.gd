@@ -179,7 +179,7 @@ func _ram_ceiling(cell: Vector2i, speed: float) -> void:
 		await get_tree().physics_frame
 
 
-func test_a_hard_wall_hit_costs_the_cell_and_a_scrape_does_not() -> void:
+func test_wall_hits_aboard_cost_nothing() -> void:
 	_host.board(_derelict)
 	_ship.gs = _gs
 	var full := _gs.cell.left
@@ -187,7 +187,7 @@ func test_a_hard_wall_hit_costs_the_cell_and_a_scrape_does_not() -> void:
 	await _ram_ceiling(Vector2i(2, 2), 30.0)
 	assert_float(_gs.cell.left).override_failure_message("a scrape is free").is_equal(full)
 	await _ram_ceiling(Vector2i(2, 2), 160.0)
-	assert_float(_gs.cell.left).override_failure_message("a hard hit costs the cell").is_less(full)
+	assert_float(_gs.cell.left).override_failure_message("a hard hit is free too").is_equal(full)
 	assert_bool(_ship.is_destroyed()).is_false()
 
 
