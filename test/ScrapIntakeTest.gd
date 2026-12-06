@@ -13,6 +13,7 @@ var _station: SpaceStation
 var _intake: ScrapIntake
 var _ship: Ship
 var _delivered: Array[int] = []
+var _shown: Array[int] = []
 var _was_active: bool
 var _was_file: String
 
@@ -35,13 +36,16 @@ func before_test() -> void:
 	Playtest.active = true
 	Playtest._save_file = SAVE_FILE
 	_delivered.clear()
+	_shown.clear()
 	EventBus.scrap_delivered.connect(_on_delivered)
+	EventBus.credits_gained.connect(_on_credits)
 	await get_tree().process_frame
 	_intake = ScrapIntake.find(get_tree())
 
 
 func after_test() -> void:
 	EventBus.scrap_delivered.disconnect(_on_delivered)
+	EventBus.credits_gained.disconnect(_on_credits)
 	Freight.clear_all(get_tree())
 	NavSystem.track_home()
 	Playtest.active = _was_active
@@ -53,6 +57,10 @@ func after_test() -> void:
 
 func _on_delivered(value: int) -> void:
 	_delivered.append(value)
+
+
+func _on_credits(amount: int, _at: Vector2) -> void:
+	_shown.append(amount)
 
 
 ## The ship carrying a block worth `value`, placed so the block's centre is `off` px from
@@ -122,12 +130,17 @@ func test_a_block_let_go_at_the_port_pays_its_value_and_is_freed() -> void:
 	assert_int(cfg.load(SAVE_FILE)).is_equal(OK)
 	assert_int(cfg.get_value("stats", "stores")).override_failure_message("in the save at once").is_equal(55)
 	assert_array(cfg.get_value("wreck", "freight")).override_failure_message("never back loose").is_empty()
+	# Paid, but not shown until it is in: the HUD holds it back
+	assert_array(_shown).override_failure_message("no credits shown on release").is_empty()
+	assert_int(ScrapIntake.owed_in(get_tree())).is_equal(40)
 	for i in 60:  # the arm swings it over and sets it down
 		if not is_instance_valid(block):
 			break
 		await await_millis(100)
 	assert_bool(is_instance_valid(block)).override_failure_message("taken in and freed").is_false()
 	assert_array(_delivered).contains_exactly([40])
+	assert_array(_shown).override_failure_message("shown once, as it went in").contains_exactly([40])
+	assert_int(ScrapIntake.owed_in(get_tree())).is_equal(0)
 	assert_int(_gs.stores).is_equal(55)
 
 
