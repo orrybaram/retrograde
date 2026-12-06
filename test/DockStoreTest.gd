@@ -90,6 +90,54 @@ func test_buying_spends_credits_and_marks_the_gear_owned() -> void:
 	assert_array(fitted).is_equal([Gear.BOOST])
 
 
+## The fitter says so on the crew channel (the chatter log), not only on the STORE page.
+func test_buying_has_the_fitter_say_so_on_the_crew_channel() -> void:
+	DockStore.buy(_gs, Gear.BOOST)
+	var line := RobotRadio.crew_channel.current_line()
+	assert_object(line).is_not_null()
+	assert_str(line.callsign).is_equal("OLLO")
+	assert_str(line.text).is_equal(DockStore.item(Gear.BOOST)["says"])
+	DockStore.buy(_gs, Gear.CELL)
+	var waiting := RobotRadio.crew_channel.pending()
+	assert_int(waiting.size()).is_equal(1)
+	assert_str((waiting[0]["line"] as RadioLine).callsign).is_equal("BEX")
+	assert_str((waiting[0]["line"] as RadioLine).text).is_equal(DockStore.item(Gear.CELL)["says"])
+
+
+func test_a_refused_buy_says_nothing_on_the_crew_channel() -> void:
+	_gs.stores = 0
+	DockStore.buy(_gs, Gear.BOOST)
+	assert_bool(RobotRadio.crew_channel.is_active()).is_false()
+
+
+## Bought gear goes on the hull at once (HullGear), and comes off when the ledger loses it
+## (the dev panel's toggle): the ship matches it every physics step.
+func test_bought_gear_is_drawn_on_the_hull() -> void:
+	assert_object(_ship.gs).is_same(_gs)
+	await get_tree().physics_frame
+	for id in Gear.ALL:
+		assert_bool(HullGear.wears(_ship, id)).is_false()
+	DockStore.buy(_gs, Gear.BOOST)
+	assert_bool(HullGear.wears(_ship, Gear.BOOST)).is_true()
+	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_false()
+	DockStore.buy(_gs, Gear.CELL)
+	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_true()
+	_gs.progress.unmark(Progress.OWNED_GEAR, Gear.BOOST)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_bool(HullGear.wears(_ship, Gear.BOOST)).is_false()
+	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_true()
+
+
+## The page shows the fitter's line and the channel carries it once, not twice.
+func test_the_page_puts_the_fitters_line_on_the_channel_once() -> void:
+	_open_store()
+	_row("BOOST RIG")["action"].call()
+	var said := RobotRadio.crew_channel.pending().size() + (1 if RobotRadio.crew_channel.is_active() else 0)
+	assert_int(said).is_equal(1)
+	assert_str(RobotRadio.crew_channel.current_line().callsign).is_equal("OLLO")
+
+
 func test_one_is_never_paid_for_twice() -> void:
 	DockStore.buy(_gs, Gear.BOOST)
 	assert_str(DockStore.buy(_gs, Gear.BOOST)).contains("own")

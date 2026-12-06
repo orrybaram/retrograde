@@ -57,12 +57,15 @@ static func refusal(gs: GameState, id: String) -> String:
 	return ""
 
 
-## Buys `id`: the credits spent, the gear marked owned (Gear.grant, which announces it).
-## Returns what refusal would: "" when it was bought.
+## Buys `id`: the credits spent, the gear marked owned (Gear.grant, which announces it), and
+## the crew member who fits it says so on the crew channel (RobotRadio.crew; the store is
+## only open while there is a crew). Returns what refusal would: "" when it was bought.
 static func buy(gs: GameState, id: String) -> String:
 	var why := refusal(gs, id)
 	if why != "":
 		return why
-	gs.stores -= int(item(id)["cost"])
+	var it := item(id)
+	gs.stores -= int(it["cost"])
 	Gear.grant(gs.progress, id)
+	RobotRadio.crew(it["who"], it["says"])
 	return ""

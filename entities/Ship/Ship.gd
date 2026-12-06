@@ -177,6 +177,8 @@ func _ready() -> void:
 
 	base_mass = mass
 	update_mass()
+	show_gear()
+	EventBus.gear_fitted.connect(_on_gear_fitted)
 	
 	# Store initial camera offset for shake calculations
 	if camera:
@@ -220,6 +222,7 @@ func _process(_dt: float) -> void:
 
 func _physics_process(dt: float) -> void:
 	drive.fitted = has_boost()
+	show_gear()
 	# Delegate to current state
 	if state_machine and state_machine.current_state:
 		state_machine.current_state.physics_process(dt)
@@ -307,7 +310,20 @@ func wants_sonar() -> bool:
 ## (`drive.fitted`), so a purchase, a load, a new game or the dev panel shows at once. A ship
 ## with no game about (tests, labs) has it.
 func has_boost() -> bool:
-	return not is_instance_valid(gs) or Gear.owns(gs.progress, Gear.BOOST)
+	return owns_gear(Gear.BOOST)
+
+## Whether the pilot owns gear `id` (Gear.owns); a ship with no game about has it all.
+func owns_gear(id: String) -> bool:
+	return not is_instance_valid(gs) or Gear.owns(gs.progress, id)
+
+## The hull wears exactly the gear owned (HullGear). Every physics step, so a load, a new
+## game or the dev panel shows, and on Gear's announcement, so a purchase shows at once.
+func show_gear() -> void:
+	for id in Gear.ALL:
+		HullGear.wear(self, id, owns_gear(id))
+
+func _on_gear_fitted(_id: String) -> void:
+	show_gear()
 
 ## One flight step of the Drive, from the wants just sampled: a Burn is tried when the
 ## boost is held with thrust on (and the rig is fitted). The flight states call it before
