@@ -98,6 +98,23 @@ func test_a_shut_door_stops_the_ship() -> void:
 	assert_float(ship.global_position.x).is_greater(_in.door(1).rect.end.x)
 
 
+## Bumping a wall or a shut door aboard, however hard, costs the hull nothing.
+func test_a_hard_bump_aboard_does_no_damage() -> void:
+	var ship := load("res://entities/Ship/Ship.tscn").instantiate() as Ship
+	add_child(auto_free(ship))
+	ship.gs = _gs
+	ship.collision_mask |= FlyingState.INTERIOR_LAYER
+	var hits: Array[float] = []
+	var on_hit := func(amount: float, _severity: float) -> void: hits.append(amount)
+	EventBus.ship_damaged.connect(on_hit)
+	BoardedState.place_ship(ship, Transform2D(PI, _in.cell_center(Vector2i(9, 4))), Vector2(-600, 0))
+	for i in 60:
+		await get_tree().physics_frame
+	EventBus.ship_damaged.disconnect(on_hit)
+	assert_float(ship.global_position.x).is_greater(_in.door(1).rect.end.x)
+	assert_array(hits).is_empty()
+
+
 func test_grates_and_the_lock_glow_but_walls_and_doors_do_not() -> void:
 	assert_int(_in.walls.find_children("*", "SonarGlow", true, false).size()).is_equal(0)
 	assert_int(_in.door(1).find_children("*", "SonarGlow", true, false).size()).is_equal(0)

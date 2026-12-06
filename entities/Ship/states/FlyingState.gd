@@ -151,7 +151,9 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 
 			if collider == null or collider == ship:
 				continue
-			if not (collider is RigidBody2D or is_interior_body(collider)):
+			# A derelict interior's walls, doors, grates and locks (static bodies) never hurt
+			# the hull: bumping about aboard is free
+			if not collider is RigidBody2D:
 				continue
 			# A clamped load's knocks count only when hard (knock_damage), and never kill
 			var on_load := ship.is_freight_shape(state.get_contact_local_shape(i))
@@ -217,11 +219,6 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		_hold_coupled(state)
 	elif _magnet_target and is_instance_valid(_magnet_target) and _magnet_target.draws_ship_in():
 		_draw_onto_lug(state, _magnet_target)
-
-## Whether `collider` is part of a derelict's interior (a wall, door, grate or lock): still,
-## and hit like any other hull.
-static func is_interior_body(collider: Object) -> bool:
-	return collider is StaticBody2D and ((collider as StaticBody2D).collision_layer & INTERIOR_LAYER) != 0
 
 ## The closing speed above which bumping into `collider` hurts the hull: the ship's own
 ## threshold, or far higher for loose Freight, which the player is meant to nudge about,
