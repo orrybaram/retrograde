@@ -212,7 +212,6 @@ static func run(tree: SceneTree, alive := Callable()) -> void:
 		gs.progress.flag(Progress.TOPPED_TALLY)
 	if not await _quiet(tree, alive):
 		return
-	Sfx.play(&"tally")
 	EventBus.tally_read.emit(stage, parts["topped"])
 	if not await _wait(tree, alive, func() -> bool: return not is_held(), INF):
 		return
