@@ -1,16 +1,23 @@
 extends RefCounted
 class_name HullGear
 
-## The ship's gear (Gear) drawn on its hull: the BOOST rig a burn can bolted to the stern,
-## where the Burn's plume comes out, and the big CELL a pod on the port flank, its charge lit
-## in the cell's blue. Polygon2Ds under the Body, as FittedParts draws, so a hull left as a
-## derelict keeps them (DerelictShip copies every Polygon2D). Art only: no collider, no mass.
+## The ship's gear (Gear) drawn on its hull the way the crew's ships carry it (CrewShip):
+## the BOOST rig a second booster down the starboard side, matching the port flank, and the
+## big CELL a running light on it that blinks. Polygon2Ds under the Body, as FittedParts
+## draws, so a hull left as a derelict keeps them (DerelictShip copies every Polygon2D).
+## Art only: no collider, no mass.
 ##
 ## Ship.show_gear puts on exactly what is owned, every physics step and on Gear's
-## announcement, so a purchase, a load, a new game or the dev panel shows at once.
-## Takes a Node2D, not a Ship: Ship names this class.
+## announcement, so a purchase, a load, a new game or the dev panel shows at once, and
+## blinks the light. Takes a Node2D, not a Ship: Ship names this class.
 
 const ART := "Gear"
+
+## The crew's starboard stripe (CrewShip.STRIPE, unscaled): the boost rig's booster.
+const BOOSTER: Array[Vector2] = [Vector2(-9.0, 2.0), Vector2(3.0, 2.0), Vector2(6.0, 3.6), Vector2(3.0, 5.2), Vector2(-9.0, 5.2)]
+## The running light's square, where the crew carry theirs on the stripe, and its blink (s).
+const LIGHT := Rect2(-7.0, 2.6, 2.0, 2.0)
+const BLINK := 2.2
 
 ## Make `ship` wear gear `id` on its hull, or not.
 static func wear(ship: Node2D, id: String, on: bool) -> void:
@@ -28,10 +35,20 @@ static func wear(ship: Node2D, id: String, on: bool) -> void:
 		var piece := _piece(id)
 		if piece:
 			art.add_child(piece)
+		var light := art.get_node_or_null(NodePath(Gear.CELL))
+		if light:
+			art.move_child(light, -1)  # the light sits on the booster, never under it
 		return
 	var piece := art.get_node(NodePath(id))
 	art.remove_child(piece)
 	piece.free()  # at once: a derelict made this frame must not copy it
+
+
+## Blink the cell's running light, if worn: on for the first half of each BLINK seconds.
+static func blink(ship: Node, clock: float) -> void:
+	var light := ship.get_node_or_null(NodePath("Body/%s/%s" % [ART, Gear.CELL])) as Node2D
+	if light:
+		light.visible = fmod(clock, BLINK) < BLINK * 0.5
 
 
 ## Whether `ship` wears gear `id` on its hull right now.
@@ -53,25 +70,16 @@ static func _piece(id: String) -> Node2D:
 	return part
 
 
-## A burn can on the stern, on the hull's centre line, its bell pointing aft: a clamp
-## band over the stern, the bell flaring out of it, a scorched mustard lip at the mouth.
-## The main engine's exhaust (Ship.THRUSTER_AT) and the Burn's come out through it.
+## A booster down the starboard side, in the port flank's metal: the crew's livery stripe,
+## on the pilot's cream ship.
 static func _boost(part: Node2D) -> void:
-	_rect(part, Rect2(-14, -4, 3, 8), Colors.HULL_MID)    # clamp band
-	_rect(part, Rect2(-13, -3, 1, 6), Colors.HULL_LIGHT)  # its bolt line
-	_poly(part, [Vector2(-14, -2), Vector2(-14, 2), Vector2(-17, 4), Vector2(-17, -4)], Colors.HULL_LIGHT)
-	_poly(part, [Vector2(-15, -1), Vector2(-15, 1), Vector2(-17, 2), Vector2(-17, -2)], Colors.HULL_DARK)
-	_rect(part, Rect2(-18, -4, 1, 8), Colors.MUSTARD)     # the lip
+	_poly(part, BOOSTER, Colors.HULL_LIGHT)
 
 
-## A cell pod strapped to the port flank, astern of the midships: a khaki case standing proud
-## of the hull's edge, its terminal forward, and a strip of blue charge (Colors.CELL).
+## A running light on the booster, in the cell's blue (Colors.CELL) so it still reads on the
+## cream hull of a ship that has no booster. HullGear.blink makes it blink.
 static func _cell(part: Node2D) -> void:
-	_rect(part, Rect2(-7, -11, 9, 5), Colors.HULL_LIGHT)  # case
-	_rect(part, Rect2(-6, -10, 7, 3), Colors.HULL_MID)
-	_rect(part, Rect2(-5, -9, 5, 1), Colors.CELL)         # charge
-	_rect(part, Rect2(2, -10, 1, 3), Colors.CREAM_SOFT)   # terminal
-	_rect(part, Rect2(-3, -11, 1, 5), Colors.CREAM_SOFT)  # strap
+	_rect(part, LIGHT, Colors.CELL)
 
 
 static func _rect(part: Node2D, r: Rect2, color: Color) -> void:

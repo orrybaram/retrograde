@@ -318,9 +318,11 @@ func owns_gear(id: String) -> bool:
 
 ## The hull wears exactly the gear owned (HullGear). Every physics step, so a load, a new
 ## game or the dev panel shows, and on Gear's announcement, so a purchase shows at once.
+## The cell's light blinks with it.
 func show_gear() -> void:
 	for id in Gear.ALL:
 		HullGear.wear(self, id, owns_gear(id))
+	HullGear.blink(self, Time.get_ticks_msec() / 1000.0)
 
 func _on_gear_fitted(_id: String) -> void:
 	show_gear()
