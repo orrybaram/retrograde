@@ -114,8 +114,8 @@ signal cell_level_changed(level: int)
 ## The Aux cell stepped to Cell.Level `level` in flight (LOW, RESERVE) or back on a refill
 ## (GameState). The radio warns on the way down. A load says nothing.
 
-## Credits came into GameState.stores from something in the world (a block let go at SRV-7's
-## cargo bay, ScrapIntake.seat; a credit crate opened, Interior.open_credit_crate): `amount`,
+## Credits came into GameState.stores from something in the world (a block gone into SRV-7's
+## cargo bay, ScrapIntake._swallowed; a credit crate opened, Interior.open_credit_crate): `amount`,
 ## already added, from `screen_from` in canvas coordinates. The HUD flies it in as CreditChips.
 ## A load, a new game or the dev panel changes the Stores without it.
 signal credits_gained(amount: int, screen_from: Vector2)

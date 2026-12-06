@@ -18,9 +18,10 @@ class_name ScrapIntake
 ## The TALLOW's artifact can (ScrapBlock.tallow) goes the same way, and its going in is day
 ## 3's job done (Progress.end_day_3).
 ##
-## Any other block's `value` is added to GameState.stores and the day's tally at once, and EventBus.scrap_delivered
-## fires as it disappears (the "+N CR" over the ship and the HUD's count rolling up hang off
-## that).
+## Any other block's `value` is added to GameState.stores (and the save) and the day's tally at
+## once, but the pilot sees it paid only as the block disappears: then EventBus.credits_gained
+## flies it into the HUD's readout as chips and EventBus.scrap_delivered fires. Until then the
+## HUD holds it back (owed_in).
 ##
 ## The hatch is shut until a block comes near (OPEN_RANGE of either: on the
 ## pilot's nose, loose, or towed by a crew ship, group CREW_TOW): then its two leaves slide
@@ -71,6 +72,8 @@ var _drop: Node2D
 var _beams: Array[Tween] = []
 ## Blocks on their way in.
 var _taking: Array[Node2D] = []
+## What the paid blocks on their way in are worth: block -> value. Paid, not yet shown.
+var _owed: Dictionary = {}
 ## How far open the hatch is (0 shut, 1 open).
 var hatch := 0.0
 var _clock := 0.0
@@ -205,7 +208,7 @@ func seat(f: Freight) -> void:
 		else:
 			gs.stores += block.value
 			gs.progress_delivery(block.value)
-			EventBus.credits_gained.emit(block.value, block.get_global_transform_with_canvas().origin)
+			_owed[block] = block.value
 	_take(block, true)
 	if gs:
 		Save.save_delivery(gs.stores, get_tree())
@@ -256,10 +259,16 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 
 func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clunk := true, tallow := false) -> void:
 	_taking.erase(block)
+	var owed: int = _owed.get(block, 0)
+	_owed.erase(block)
 	if clunk:
 		Mount.clunk(self, Vector2.ZERO)
+	var gone_at := get_global_transform_with_canvas().origin
 	if is_instance_valid(block):
+		gone_at = block.get_global_transform_with_canvas().origin
 		block.queue_free()
+	if owed > 0:
+		EventBus.credits_gained.emit(owed, gone_at)
 	if artifact:
 		Sfx.play(&"artifact")
 		EventBus.artifact_stored.emit(tallow)
@@ -280,6 +289,7 @@ func _let_go_all() -> void:
 		if is_instance_valid(block):
 			block.queue_free()
 	_taking.clear()
+	_owed.clear()
 
 ## The block on the pilot's nose, or null.
 func _carried() -> ScrapBlock:
@@ -287,6 +297,15 @@ func _carried() -> ScrapBlock:
 	if ship == null or not is_instance_valid(ship.freight):
 		return null
 	return ship.freight as ScrapBlock
+
+## Credits paid for blocks still on their way in, at every intake in `tree`: the HUD's
+## readout leaves them out until the block is in.
+static func owed_in(tree: SceneTree) -> int:
+	var sum := 0
+	for node in tree.get_nodes_in_group("scrap_intakes"):
+		for v in (node as ScrapIntake)._owed.values():
+			sum += int(v)
+	return sum
 
 ## Blocks still on their way in.
 func is_taking() -> bool:

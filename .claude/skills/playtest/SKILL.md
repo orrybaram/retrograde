@@ -74,7 +74,7 @@ successful live exploration into one. A scenario stops at the first failing non-
 
 Expressions are Godot `Expression`s with `ship`, `main`, `gs` (GameState), `bus`
 (EventBus), `pt` (driver: `pt.state_name()`, `pt.visible_ui()`, `pt.screen_text()`, `pt.nearest(group)`,
-`pt.node(group)`, `pt.count_kind(kind)`, `pt.nearest_kind(kind)`, `pt.remember(key, value)` / `pt.recall(key)`, `pt.time_scale()` (Engine.time_scale; `Engine` isn't reachable), `pt.save_now()`, `pt.blocks()` (every ScrapBlock), `pt.spawn_block(value, offset)`, `pt.stage_at_intake(value, [gap])` (carrying a new block, placed by SRV-7's scrap intake), `pt.popup_stores()` ("+N ST" popups summed), `pt.last_drops`, `pt.staged`), and `self` = driver so `get_tree()` works.
+`pt.node(group)`, `pt.count_kind(kind)`, `pt.nearest_kind(kind)`, `pt.remember(key, value)` / `pt.recall(key)`, `pt.time_scale()` (Engine.time_scale; `Engine` isn't reachable), `pt.save_now()`, `pt.blocks()` (every ScrapBlock), `pt.spawn_block(value, offset)`, `pt.stage_at_intake(value, [gap])` (carrying a new block, placed by SRV-7's scrap intake), `pt.popup_stores()` (credits flown into the HUD, summed), `pt.last_drops`, `pt.staged`), and `self` = driver so `get_tree()` works.
 `main.current_game_state`: 0 MENU, 1 PLAYING, 2 GAME_OVER.
 
 ## Game flow cheatsheet
