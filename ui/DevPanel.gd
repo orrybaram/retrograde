@@ -372,6 +372,21 @@ func _ship_rows() -> Array[Dictionary]:
 				gs.stores = maxi(0, gs.stores + (STORES_JUMP if direction == 0 else direction * STORES_STEP))
 	))
 
+	for gear in [[Gear.BOOST, "BOOST RIG", "DAY 2"], [Gear.CELL, "BIG CELL", "DAY 3"]]:
+		var id: String = gear[0]
+		rows.append(_toggle_row(
+			gear[1],
+			"Store gear, granted free or taken back. Past %s it counts as owned whatever the ledger says." % gear[2],
+			func() -> bool: return gs != null and Gear.owns(gs.progress, id),
+			func(on: bool) -> void:
+				if gs == null:
+					return
+				if on:
+					Gear.grant(gs.progress, id)
+				else:
+					gs.progress.unmark(Progress.OWNED_GEAR, id)
+		))
+
 	rows.append(_toggle_row(
 		"NO DAMAGE",
 		"Hits stop costing cell or killing, so a landing can be got wrong on purpose.",

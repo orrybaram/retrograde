@@ -146,7 +146,7 @@ func test_day_two_without_a_delivery_does_not_top_it() -> void:
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
 
 
-## The berth gift (#263) holds roll call after the tally until the pilot has picked.
+## A hold after the tally keeps roll call back until it is let go.
 func test_a_hold_after_the_tally_keeps_the_forecast_back_until_released() -> void:
 	_on_day(Progress.Stage.DAY_2)
 	_gs.progress.record_delivery(20)

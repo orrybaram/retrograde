@@ -36,7 +36,7 @@ func station_group() -> StringName:
 ## dish and dock lamps. A new game or a load does this through planets_restored; a change
 ## mid-game (the dev panel's warps, and later the storm) calls this instead.
 static func refresh_all(tree: SceneTree) -> void:
-	for group in ["mounts", "nudges", "core_housing", "station_power", "pilot_pads", "berth_decorations", StormDamage.GROUP]:
+	for group in ["mounts", "nudges", "core_housing", "station_power", "pilot_pads", StormDamage.GROUP]:
 		tree.call_group(group, "refresh")
 
 func _ready() -> void:

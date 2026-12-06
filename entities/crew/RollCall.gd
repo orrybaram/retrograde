@@ -74,8 +74,8 @@ static func plays_on(stage: int) -> bool:
 	return stage == Progress.Stage.DAY_1 or stage == Progress.Stage.DAY_2 or stage == Progress.Stage.DAY_3
 
 
-## Holds the roll call after the tally (EventBus.tally_read) until release(`reason`): the
-## day-2 berth gift holds it while the pilot picks. Every hold is let go when a roll call
+## Holds the roll call after the tally (EventBus.tally_read) until release(`reason`), for
+## anything that wants the pilot's attention before the forecast. Every hold is let go when a roll call
 ## starts.
 static func hold(reason: StringName) -> void:
 	_holds[reason] = true

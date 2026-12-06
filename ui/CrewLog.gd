@@ -14,7 +14,7 @@ extends Control
 ## the log's own RNG. A signal that drifts as the ship moves doesn't re-roll them every frame
 ## (signal_moved): a faint interference stays a faint flicker.
 ##
-## A choice can sit under the rows (show_choice: the Foreman's berth gift, BerthGift): one
+## A choice can sit under the rows (show_choice): one
 ## row of `<  NAME  >` in mustard, with a hint below it. The log stays up while it shows,
 ## however quiet the channel goes. The log draws it; whoever asked takes the keys.
 ##

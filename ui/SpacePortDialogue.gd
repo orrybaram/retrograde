@@ -3,7 +3,8 @@ class_name SpacePortDialogue
 
 ## Space Port hub menu: the dock's terminal, the same centered window as SRV-7's cold-core
 ## console (CoreTerminal), listing what the dock offers. While the crew are
-## at SRV-7 it offers STORE (StorePage, DockStore). At SRV-7, whose
+## at SRV-7 it offers STORE (StorePage, DockStore) once the store opens (DockStore.is_open:
+## day 1's first block in). At SRV-7, whose
 ## Cradle is where Components wait, the hub offers SHIP (with a count of what is waiting,
 ## and none when nothing is), then REST, which ends the day (Rest), then DEPART: always
 ## the last row, set apart. SHIP grows the window into ShipPage, where Components are
@@ -333,7 +334,8 @@ func _stow(id: String) -> void:
 ## what it would wear if the row were taken.
 func _preview_selection() -> void:
 	if _page == "store":
-		_store_page.show_item(_menu_items[_selected_index].get("store", ""), gs.stores)
+		var id: String = _menu_items[_selected_index].get("store", "")
+		_store_page.show_item(id, gs.stores, id != "" and DockStore.owns(gs, id))
 		return
 	if _page != "ship":
 		return

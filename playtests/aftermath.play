@@ -1,8 +1,7 @@
 # The storm's aftermath (#265): day 3 with the storm set to come (the dev panel's STORY: DAY 3
-# + STORM), the gift on the berth, the robot woken aboard the derelict by the dev panel's STORM
+# + STORM), the robot woken aboard the derelict by the dev panel's STORM
 # HITS (the TALLOW has no console since #294; the storm moved later in the story). Flying out, a shower's tail streaks past, SRV-7 is the wreck from the
-# post-storm opening (Sections floating, the wing hanging, the core dead) with the gift adrift
-# by the berth, the stage is POST_STORM and UNIT-7 sends the pilot home. The first rest plays
+# post-storm opening (Sections floating, the wing hanging, the core dead), the stage is POST_STORM and UNIT-7 sends the pilot home. The first rest plays
 # an empty roll call; the cold start after it restores SRV-7 without waking the robot again.
 # Run: tools/play.sh --out "$PWD/.playtest/aftermath" playtests/aftermath.play
 
@@ -10,9 +9,7 @@ eval main.set("new_game_stage", 2)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval gs.progress.flag("storm_armed")
-eval gs.progress.mark("berth_gift", "lights")
 wait 0.3
-assert pt.node("berth_decorations").is_showing() "the string lights on the berth"
 
 # --- The wake, aboard: the dev panel's STORM HITS ---
 wait 1.0
@@ -37,8 +34,6 @@ assert pt.aftermath_state(gs).runs == 1 "the aftermath ran once"
 assert pt.aftermath_state(gs).meteors > 0 "meteors passing"
 assert pt.aftermath_state(gs).seated_sections.is_empty() "every piece off SRV-7"
 assert not pt.aftermath_state(gs).core_started "the core dead"
-assert pt.berth_debris() != null "the gift adrift"
-assert not pt.node("berth_decorations").is_showing() "the berth bare"
 assert pt.derelict().heard and pt.derelict().is_breach_armed() "the derelict stays open"
 assert pt.goal() == "RETURN SRV-7'S SECTIONS" "the goal: SRV-7's sections"
 assert get_tree().root.get_node("RobotRadio").current_line().text.contains("We're out") "the robot sees the sky"
@@ -47,8 +42,8 @@ state
 wait 2.0
 screenshot after_01b_exit_meteors
 
-# --- Home: the wreck with the gift drifting by the berth ---
-eval pt.warp_to(pt.berth_debris().global_position + Vector2(-40, 150))
+# --- Home: the wreck ---
+eval pt.warp_to(pt.node("space_stations").global_position + Vector2(150, 150))
 wait 1.0
 screenshot after_02_wreck_debris
 state

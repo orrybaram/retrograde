@@ -2,29 +2,36 @@ class_name DockStore
 
 ## SRV-7's store (SpacePortDialogue's STORE page): what it sells and how a thing is bought with
 ## credits (GameState.stores). The crew run it, so it is open only in the prologue, before the
-## storm. It sells only decorations for the berth, never
-## boost or battery: owned once each, all can be up together (BerthDecoration), and the ledger
-## keeps them (Progress.BERTH_GIFT).
+## storm, and only once the pilot has brought in day 1's first block (`is_open`). It sells
+## ship gear (Gear), owned once each and kept in the ledger (Progress.OWNED_GEAR); the crew
+## member who fits a piece has a line for it (`who`, `says`). `text` may hold `{key:<action>}`,
+## filled with the key's name where it is shown (StorePage).
+##
+## Prices, against what a prologue day earns. A day is Cell.LENGTH / GameState.PROLOGUE_CELL_DRAIN
+## = 400 s of cell. Rook's ring holds ~14 scrap among its debris (OrbitalRingSpawner, 200 slots
+## at 0.93 debris); time, not scrap, is the limit: a run out, a Sweep, three cuts and the tow home
+## to the cargo bay is a couple of minutes, so a new hand brings in 2-3 blocks a day. A block is
+## its cuts' gems (GemData, ScrapNode.cut_value): ~10 gems, ~72 CR on GOOD timing, ~230 on
+## PERFECT, ~20 botched; a mixed hand averages 70-90. A day's haul is then about 180 CR (a found
+## trophy on day 2, ~190 CR on its own, makes that day richer). The BOOST is about a day of it,
+## the CELL a day and a half.
 
 const ITEMS: Array[Dictionary] = [
-	{"id": BerthDecoration.LIGHTS, "label": "STRING LIGHTS", "cost": 45,
-		"text": "Four colors. The crew can see you from the field.",
-		"who": "DALLA", "says": "Gaudy. Good. We'll see you coming."},
-	{"id": BerthDecoration.PENNANT, "label": "CREW PENNANT", "cost": 35,
-		"text": "Red and mustard. Flies over your pad.",
-		"who": "FOREMAN", "says": "Wear it out, rookie."},
-	{"id": BerthDecoration.FERN, "label": "FERN DOME", "cost": 70,
-		"text": "A live plant under glass.",
-		"who": "BEX", "says": "Something green out here. Don't kill it."},
-	{"id": BerthDecoration.SIGN, "label": "NEON SIGN", "cost": 90,
-		"text": "Says OPEN. Nothing is open.",
-		"who": "OLLO", "says": "Finally. Some culture."},
+	{"id": Gear.BOOST, "label": "BOOST RIG", "cost": 180,
+		"text": "Fits the Burn: hold {key:boost} with thrust for a hard shove. Tears loose what thrust can't.",
+		"who": "OLLO", "says": "Bolted on. Don't go burning a hole in the bay."},
+	{"id": Gear.CELL, "label": "BIG CELL", "cost": 270,
+		"text": "A fifth more Aux cell. A little longer every shift.",
+		"who": "BEX", "says": "Fresh cell, a fifth bigger. Plenty of whisper in that."},
 ]
 
 
-## Whether there is anyone to sell anything: the prologue, until the storm.
+## Whether there is anyone to sell anything: the prologue, until the storm, once day 1's first
+## block is in (any day after DAY_1 too).
 static func is_open(gs: GameState) -> bool:
-	return gs != null and gs.progress.in_prologue() and not gs.progress.flagged(Progress.STORM_HIT)
+	if gs == null or not gs.progress.in_prologue() or gs.progress.flagged(Progress.STORM_HIT):
+		return false
+	return gs.progress.stage() != Progress.Stage.DAY_1 or gs.progress.blocks_delivered(Progress.Stage.DAY_1) > 0
 
 
 static func item(id: String) -> Dictionary:
@@ -35,7 +42,7 @@ static func item(id: String) -> Dictionary:
 
 
 static func owns(gs: GameState, id: String) -> bool:
-	return gs.progress.holds(Progress.BERTH_GIFT, id)
+	return Gear.owns(gs.progress, id)
 
 
 ## Why `id` can't be bought now, for the player; "" when it can.
@@ -50,11 +57,12 @@ static func refusal(gs: GameState, id: String) -> String:
 	return ""
 
 
-## Buys `id`. Returns what refusal would: "" when it was bought.
+## Buys `id`: the credits spent, the gear marked owned (Gear.grant, which announces it).
+## Returns what refusal would: "" when it was bought.
 static func buy(gs: GameState, id: String) -> String:
 	var why := refusal(gs, id)
 	if why != "":
 		return why
 	gs.stores -= int(item(id)["cost"])
-	gs.progress.mark(Progress.BERTH_GIFT, id)
+	Gear.grant(gs.progress, id)
 	return ""
