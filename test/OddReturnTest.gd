@@ -80,6 +80,20 @@ func _storm_day() -> void:
 	_gs.progress.flag(Progress.STORM_ARMED)
 
 
+## Day 3 with the big cell fitted (Gear.CELL): the signal can come up (OddReturn.signal_due).
+## A bare ledger at DAY_3 doesn't own it (only one past DAY_3 does).
+func _day_3_with_cell() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.mark(Progress.OWNED_GEAR, Gear.CELL)
+
+
+## A new game's day 3 (Gear.start: only what was bought counts) on a stock cell.
+func _new_game_day_3() -> void:
+	_gs.progress = Progress.new()
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	Gear.start(_gs.progress)
+
+
 ## Every crew line on air, moved on at once.
 func _drain() -> void:
 	while RobotRadio.crew_channel.is_active():
@@ -99,7 +113,7 @@ func test_day_3_arms_and_pins_the_derelict_without_a_cold_start() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_2)
 	_gs.make_station_intact()  # the prologue's running SRV-7: no cold start
 	assert_bool(d.heard).override_failure_message("day 2: nothing has heard it").is_false()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_day_3_with_cell()
 	await await_idle_frame()
 	assert_bool(d.heard).override_failure_message("not until the pilot sets out").is_false()
 	_odd.find_signal()
@@ -112,7 +126,7 @@ func test_day_3_arms_and_pins_the_derelict_without_a_cold_start() -> void:
 
 func test_a_load_on_day_3_has_it_armed() -> void:
 	var d := _derelict()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_day_3_with_cell()
 	_odd.find_signal()
 	d.heard = false
 	d.arm_breach(false)
@@ -128,7 +142,7 @@ func test_days_1_and_2_leave_it_unheard() -> void:
 	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2]:
 		_gs.progress.set_stage(stage)
 		assert_bool(BigDerelict.heard_on(_gs.progress)).is_false()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_day_3_with_cell()
 	assert_bool(BigDerelict.heard_on(_gs.progress)).override_failure_message("not until the pilot sets out").is_false()
 	_odd.find_signal()
 	assert_bool(BigDerelict.heard_on(_gs.progress)).is_true()
@@ -150,6 +164,72 @@ func test_the_foreman_sends_the_pilot_on_day_3() -> void:
 	for line in CrewLines.SIGNAL:
 		said += "%s: %s\n" % line
 	assert_str(said).contains("Sweep's got an unknown signal past Rook")
+
+# --- The big cell's gate (#326) ----------------------------------------------------
+
+## A new game's day 3 on a stock cell hears nothing: no signal, no derelict heard, no lines.
+## With the big cell fitted it comes up as before.
+func test_the_signal_waits_for_the_big_cell() -> void:
+	var d := _derelict()
+	_new_game_day_3()
+	await await_idle_frame()
+	assert_bool(OddReturn.signal_due(_gs.progress)).override_failure_message("a stock cell").is_false()
+	assert_bool(_odd.find_signal()).is_false()
+	_drain()
+	assert_bool(_gs.progress.flagged(Progress.SIGNAL_FOUND)).is_false()
+	assert_bool(d.heard).is_false()
+	assert_bool(BigDerelict.heard_on(_gs.progress)).is_false()
+	assert_array(_crew_heard).override_failure_message("nobody mentions it").is_empty()
+	# Bought (on day 3, then out flying): it comes up
+	Gear.grant(_gs.progress, Gear.CELL)
+	assert_bool(OddReturn.signal_due(_gs.progress)).is_true()
+	assert_bool(_odd.find_signal()).is_true()
+	await await_idle_frame()
+	assert_bool(d.heard).is_true()
+	assert_bool(d.is_breach_armed()).is_true()
+	assert_bool(_odd.find_signal()).override_failure_message("once").is_false()
+
+
+## Before the signal, the derelict past Rook is a dead hull as on days 1 and 2: Dalla doesn't
+## name it, nor does it hold the channel.
+func test_before_the_signal_the_derelict_says_nothing() -> void:
+	var d := _derelict()
+	await await_idle_frame()
+	_new_game_day_3()
+	var ship := _odd_node()
+	ship.add_to_group("ship")
+	ship.global_position = d.global_position + Vector2(OddReturn.QUIET_RANGE * 0.5, 0.0)
+	assert_bool(_odd.holds_channel()).is_false()
+	_gs.progress.mark(Progress.SEEN_DERELICTS, d.key)
+	assert_bool(_odd.arrive_tick(d.breach_position(), d)).is_false()
+
+
+## A save resumed on day 3 with the signal already up (from before the store sold the cell)
+## keeps it, cell or no cell.
+func test_a_day_3_save_with_the_signal_up_keeps_it() -> void:
+	var d := _derelict()
+	_new_game_day_3()
+	_gs.progress.flag(Progress.SIGNAL_FOUND)
+	assert_bool(OddReturn.signal_due(_gs.progress)).is_true()
+	EventBus.planets_restored.emit()
+	await await_idle_frame()
+	assert_bool(d.heard).is_true()
+	assert_bool(d.is_breach_armed()).is_true()
+
+
+## Before the signal Dalla flies an ordinary shift off her flank route (CrewShip.shift), out
+## of her berth like any crew ship; once it is up she waits for the waypoint again.
+func test_before_the_signal_dalla_flies_a_shift() -> void:
+	var r := CrewDays._dalla_flank()
+	var dalla := CrewShip.make(r, Vector2.ZERO, PI / 2.0, Transform2D.IDENTITY)
+	add_child(auto_free(dalla))
+	dalla.advance(1.0)
+	assert_int(dalla.phase).override_failure_message("a flank route waits docked").is_equal(CrewShip.Phase.DOCKED)
+	dalla.shift = true
+	for i in 120:
+		dalla.advance(0.1)
+	assert_int(dalla.phase).override_failure_message("on shift: out on a run").is_not_equal(CrewShip.Phase.DOCKED)
+
 
 # --- The flight out ---------------------------------------------------------------
 
@@ -469,7 +549,7 @@ func test_dalla_hears_only_an_exit_through_the_breach_and_it_does_not_end_day_3(
 func test_the_tracker_waits_for_the_pilot_to_set_a_waypoint_on_the_signal() -> void:
 	var d := _derelict()
 	NavSystem.clear()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_day_3_with_cell()
 	_odd.find_signal()
 	assert_object(NavSystem.get_target()).override_failure_message("not set for them").is_null()
 	assert_bool(_gs.progress.flagged(Progress.SIGNAL_PINNED)).is_false()
@@ -570,6 +650,7 @@ func test_dalla_names_the_derelict_on_first_sight() -> void:
 	var d := _derelict()
 	await await_idle_frame()
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.flag(Progress.SIGNAL_FOUND)  # the signal is up
 	var far := d.global_position + Vector2(OddReturn.QUIET_RANGE * 2.0, 0.0)
 	assert_bool(_odd.arrive_tick(far, d)).override_failure_message("far off, unseen").is_false()
 	_gs.progress.mark(Progress.SEEN_DERELICTS, d.key)  # the approach shot starts
@@ -594,6 +675,7 @@ func test_idle_talk_keeps_off_the_channel_at_the_derelict() -> void:
 	var d := _derelict()
 	await await_idle_frame()
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.flag(Progress.SIGNAL_FOUND)  # the signal is up
 	var ship := _odd_node()
 	ship.add_to_group("ship")
 	ship.global_position = d.global_position + Vector2(OddReturn.QUIET_RANGE * 2.0, 0.0)

@@ -39,7 +39,8 @@ class_name CrewShip
 ## until the day's script (OddReturn) sends it. flank_to(goal) flies at the pilot's side
 ## (flank_point), the pilot leading, holding back while they fall behind; hold_at(point,
 ## facing) holds station there (outside a derelict's breach); go_home() flies back to the
-## berth.
+## berth. With `shift` set (day 3 before the signal is up) it flies ordinary runs instead,
+## like any route, until the script clears it.
 ##
 ## Commands for the day's script: recall() (home and stay docked: roll call), release()
 ## (back to the loop), send_away(point) (fly off and be gone).
@@ -231,6 +232,10 @@ var _since_lag_line := INF
 var _clock := 0.0
 var _color := Colors.CREAM_SOFT
 var _minimap_target: MinimapTarget = null
+## A flank route flying ordinary runs (out, cut, home, dock) until the day's script needs it
+## (OddReturn: day 3 before the signal is up). Cleared, it finishes the run it is on and
+## waits docked.
+var shift := false
 ## Where flank_to is taking the pilot (a derelict, SRV-7), or null.
 var flank_goal: Node2D = null
 ## Holding back for a pilot who fell behind on a flank.
@@ -484,7 +489,7 @@ func _docked(delta: float) -> void:
 			_start_escort()
 			_undock()
 		return
-	if route.flank:
+	if route.flank and not shift:
 		return  # out only when the day's script sends it (flank_to)
 	if route.runs > 0 and runs_done >= route.runs:
 		return
@@ -524,7 +529,7 @@ func _set_out() -> void:
 	if _next_owed():
 		_set_phase(Phase.FOLLOWING)
 		return
-	if route.flank:
+	if route.flank and not shift:
 		if flank_goal and is_instance_valid(flank_goal):
 			_set_phase(Phase.FLANKING)
 		else:

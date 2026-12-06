@@ -305,7 +305,7 @@ func _fitted() -> PackedStringArray:
 ## REST is only offered once some of the battery is spent, so a fresh pilot can't end the day
 ## by accident.
 func can_rest() -> bool:
-	return gs == null or gs.cell.left < Cell.LENGTH
+	return gs == null or gs.cell.left < gs.cell.capacity
 
 ## Whether someone runs the port the dialogue is open on.
 func _is_open() -> bool:

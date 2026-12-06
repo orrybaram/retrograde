@@ -128,10 +128,13 @@ static func tally_text(rows: Array) -> String:
 
 
 ## Which verdict (CrewLines.VERDICT) follows the tally. On DAY_3 `done` is the day's job
-## (Progress.DAY_3_DONE).
-static func verdict(stage: int, blocks: int, is_top: bool, scrap := false, done := false) -> String:
+## (Progress.DAY_3_DONE), and `heard` whether the signal has come up (Progress.SIGNAL_FOUND):
+## a day 3 before it is a plain shift that names no signal.
+static func verdict(stage: int, blocks: int, is_top: bool, scrap := false, done := false, heard := true) -> String:
 	if stage == Progress.Stage.DAY_3:
-		return "day3_done" if done else "day3_none"
+		if done:
+			return "day3_done"
+		return "day3_none" if heard else "day3_quiet"
 	if stage == Progress.Stage.DAY_2:
 		if is_top:
 			return "day2_top"
@@ -167,7 +170,7 @@ static func script(stage: int, progress: Progress, shower_days: int) -> Dictiona
 		"open": [CrewLines.ROLL_CALL_OPEN[stage]],
 		"check_ins": check_ins,
 		"tally": [["FOREMAN", CrewLines.TALLY_INTRO], ["FOREMAN", tally_text(rows)]],
-		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top, progress.flagged(Progress.SCRAP_DELIVERED), done)].duplicate(),
+		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top, progress.flagged(Progress.SCRAP_DELIVERED), done, progress.flagged(Progress.SIGNAL_FOUND))].duplicate(),
 		"forecast": forecast(shower_days) if done else [],
 		"topped": is_top,
 		"standings": rows,

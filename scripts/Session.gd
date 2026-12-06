@@ -124,6 +124,7 @@ func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 			_gs.reset_all_state()
 			_gs.progress.set_stage(stage)
 			Gear.start(_gs.progress)
+			_gs.sync_cell()
 			if prologue:
 				_gs.make_station_intact()
 		RobotRadio.reset()

@@ -9,6 +9,7 @@ eval main.set("new_game_stage", 2)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval gs.progress.flag("storm_armed")
+eval pt.grant_gear("big_cell")
 wait 0.3
 
 # --- The wake, aboard: the dev panel's STORM HITS ---

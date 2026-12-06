@@ -64,13 +64,13 @@ func test_a_moderate_hit_knocks_the_piece_off_and_the_ship_feels_it() -> void:
 	assert_float(_piece.global_position.length()).is_greater(1.0)
 	assert_float(_ship.linear_velocity.x).is_between(250.0 * 0.05, 250.0 * 0.5)
 	# Only the flight's own drain (a fraction of a second), no hit
-	assert_float(_ship.gs.cell.left).is_greater(Cell.LENGTH - 1.0)
+	assert_float(_ship.gs.cell.left).is_greater(_ship.gs.cell.capacity - 1.0)
 
 
 func test_a_very_fast_hit_costs_a_little_cell() -> void:
 	await _ram(800.0)
 	assert_bool(_piece.body.knocked).is_true()
-	var lost := Cell.LENGTH - _ship.gs.cell.left - 1.0  # less the flight's own drain
+	var lost := _ship.gs.cell.capacity - _ship.gs.cell.left - 1.0  # less the flight's own drain
 	assert_float(lost).is_greater(0.0)
 	assert_float(lost).is_less_equal((800.0 - PieceBody.KNOCK_DAMAGE_SPEED) * _ship.crash_damage_multiplier \
 		* PieceBody.KNOCK_DAMAGE_SCALE * Ship.REPAIR_SECONDS_PER_POINT)
@@ -83,7 +83,7 @@ func test_a_ring_piece_never_kills_even_at_huge_speed() -> void:
 	assert_float(damage).is_greater_equal(Ship.FATAL_DAMAGE)
 	_ship.take_damage(damage, FlyingState.knock_can_kill(_piece.body, false))
 	assert_bool(_ship.is_gone()).is_false()
-	assert_float(Cell.LENGTH - _ship.gs.cell.left).is_equal_approx(Ship.nonfatal_cap() * Ship.REPAIR_SECONDS_PER_POINT, 0.5)
+	assert_float(_ship.gs.cell.capacity - _ship.gs.cell.left).is_equal_approx(Ship.nonfatal_cap() * Ship.REPAIR_SECONDS_PER_POINT, 0.5)
 	_ship._last_hit_time = -INF
 	await _ram(3000.0)
 	assert_bool(_ship.is_gone()).is_false()
@@ -108,7 +108,7 @@ func test_the_heaviest_scrap_slows_the_ship_without_stopping_it() -> void:
 	assert_bool(_piece.body.knocked).is_true()
 	assert_float(_ship.linear_velocity.x).is_between(250.0 * 0.5, 250.0 * 0.9)
 	# Only the flight's own drain (a fraction of a second), no hit
-	assert_float(_ship.gs.cell.left).is_greater(Cell.LENGTH - 1.0)
+	assert_float(_ship.gs.cell.left).is_greater(_ship.gs.cell.capacity - 1.0)
 
 
 func test_a_placed_piece_takes_its_body_along() -> void:

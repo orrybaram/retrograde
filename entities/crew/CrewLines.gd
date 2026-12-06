@@ -172,6 +172,11 @@ const MORNING_ARTIFACT := [["FOREMAN", "Morning. Good scrap's in, rookie. Rest o
 ## the store, the rig, or the artifact.
 const POWER_HINT := [["OLLO", "Some things out there don't come up on thrust alone."]]
 
+## The one hint that something waits past Rook on day 3 for a ship that can't yet hear it
+## (CrewChatter, in DAY_3's idle talk while the big cell isn't fitted, said once a save).
+## Never names the store, the cell, or the derelict.
+const SIGNAL_HINT := [["BEX", "Sweep keeps catching half a whisper past Rook. Gone before I can hold it."]]
+
 ## The pilot coming up on the arm with the artifact, once a save (CrewChatter).
 const ARTIFACT_NEAR := [
 	["BEX", "Whoa. Hold on. Greenhorn, what IS that? Bring it into the light."],
@@ -425,6 +430,9 @@ const VERDICT := {
 	],
 	"day3_none": [
 		["FOREMAN", "That signal's still sitting out past Rook, kid. Go have a look tomorrow."],
+	],
+	"day3_quiet": [
+		["FOREMAN", "Steady shift, kid. Same again tomorrow."],
 	],
 }
 

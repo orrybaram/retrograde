@@ -550,12 +550,12 @@ func _progress_rows() -> Array[Dictionary]:
 		func() -> String:
 			if gs.cell.on_reserve():
 				return "RESERVE %d / %d s" % [roundi(gs.cell.reserve), roundi(Cell.RESERVE)]
-			return "%d / %d s" % [roundi(gs.cell.left), roundi(Cell.LENGTH)],
+			return "%d / %d s" % [roundi(gs.cell.left), roundi(gs.cell.capacity)],
 		func(direction: int) -> void:
 			if direction == 0:
 				gs.cell.refill()
 			else:
-				gs.cell.set_left(gs.cell.left + direction * Cell.LENGTH * GAUGE_STEP)
+				gs.cell.set_left(gs.cell.left + direction * gs.cell.capacity * GAUGE_STEP)
 	))
 
 	rows.append(_action_row(
@@ -861,13 +861,13 @@ func _warp_rows() -> Array[Dictionary]:
 const STORY_WARPS := {
 	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SRV-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % "the robot"],
 	Progress.Stage.DAY_2: ["STORY: DAY 2", "A new game on the prologue's second day (calendar day 2): SRV-7 whole and lit, the ship docked. Everything earned is lost."],
-	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SRV-7 whole and lit, the ship docked. The unknown signal (the derelict past Rook) comes up once the pilot heads out. No storm. Everything earned is lost."],
+	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SRV-7 whole and lit, the ship docked. The unknown signal (the derelict past Rook) comes up once the pilot heads out with the BIG CELL fitted (grant it under gear). No storm. Everything earned is lost."],
 	Progress.Stage.DAY_4: ["STORY: DAY 4", "A new game on the prologue's fourth day (calendar day 4), a routine shift with nothing scripted yet: SRV-7 whole and lit, the ship docked. Everything earned is lost."],
 	Progress.Stage.POST_STORM: ["STORY: POST-STORM", "A new game after the storm, the restore loop: SRV-7 wrecked and dark, the ship adrift beside it. Everything earned is lost."],
 }
 
 ## The storm's warp: day 3 as it was before the storm moved later in the story.
-const STORM_WARP := ["STORY: DAY 3 + STORM", "A new game on day 3 with the storm set to come (Progress.STORM_ARMED): the shower builds on the way out to the derelict and the crew's storm lines play inside. The TALLOW has no console now: STORM HITS (below) is the wake. Coming out after it runs the aftermath. Everything earned is lost."]
+const STORM_WARP := ["STORY: DAY 3 + STORM", "A new game on day 3 with the storm set to come (Progress.STORM_ARMED) and the BIG CELL fitted: the shower builds on the way out to the derelict and the crew's storm lines play inside. The TALLOW has no console now: STORM HITS (below) is the wake. Coming out after it runs the aftermath. Everything earned is lost."]
 ## The wake, now the derelict has no console to give WAKE UNIT: the storm hits at once.
 const STORM_HITS := ["STORM HITS", "With the storm set to come (STORY: DAY 3 + STORM), the storm hits now, as WAKE UNIT at the old console did (OddReturn.storm_hits): the robot wakes, the crew channel cuts for good, the crew are gone. Use it aboard the derelict: flying out then runs the aftermath. Does nothing without the storm armed."]
 
@@ -885,6 +885,9 @@ func _warp_to_storm() -> void:
 	var state := get_tree().get_first_node_in_group("game_state") as GameState
 	if state:
 		state.progress.flag(Progress.STORM_ARMED)
+		# the signal it flies to needs the big cell (OddReturn.signal_due): fitted, quietly
+		state.progress.mark(Progress.OWNED_GEAR, Gear.CELL)
+		state.sync_cell()
 
 
 ## The storm hits now (OddReturn.storm_hits), if it is set to come. Returns whether it hit.
