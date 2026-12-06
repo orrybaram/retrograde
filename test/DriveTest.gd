@@ -205,7 +205,7 @@ func test_a_spent_cell_stops_the_recharge_until_it_is_refilled() -> void:
 
 
 func test_recharging_is_slower_than_burning() -> void:
-	assert_float(Drive.CAPACITY / Drive.RECHARGE_TIME).is_less(10.5)  # Main.tscn burns 10.5 a second
+	assert_float(Drive.CAPACITY / Drive.RECHARGE_TIME).is_less(30.0)  # Main.tscn burns 30 a second
 
 
 func test_the_infinite_tank_lights_but_never_moves() -> void:
