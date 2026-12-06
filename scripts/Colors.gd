@@ -79,6 +79,8 @@ const FRIENDLY = SAGE
 ## The Aux cell's gauge (CellGauge): lit blocks, and the empty ones and the resting bolt.
 const CELL = BLUE
 const CELL_DIM = BLUE_DARK
+## A solar panel's cells, on SRV-7 and TALLOW alike: hull dark gone a little toward BLUE_DARK.
+const SOLAR_CELL = Color(0.179, 0.226, 0.230, 1.0)     # #2E3A3B
 const TITAN = PURPLE
 
 # --- World Colors ---

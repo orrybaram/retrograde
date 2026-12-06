@@ -315,6 +315,6 @@ func _panel(r: Rect2, above: bool, dead: float) -> void:
 			if roll < dead:
 				draw_rect(c, Colors.SPACE)
 			else:
-				draw_rect(c, DARK.lerp(Colors.BLUE_DARK, 0.45 if roll < 0.6 else 0.25))
+				draw_rect(c, Colors.SOLAR_CELL if roll < 0.6 else DARK.lerp(Colors.BLUE_DARK, 0.25))
 				draw_rect(c, MID, false, 1.0)
 	_seam(cx, r.position.y, cx, r.end.y, LIGHT, 3.0)
