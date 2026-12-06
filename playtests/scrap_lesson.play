@@ -46,7 +46,7 @@ assert pt.recall("art").is_buried() "buried in Rook"
 assert pt.recall("art").answer_range > 0.0 "it answers a Sweep from far off"
 assert not pt.crew("DALLA").escorting "nobody leads the pilot to it"
 assert not ship.has_boost() "a stock ship: no boost rig"
-assert not pt.node("hud").boost_gauge.visible "and no boost gauge"
+assert not pt.node("hud").boost_gauge._rig "and no tank on the gauge, only AUX"
 eval pt.warp_to(pt.recall("art").lug_global() + pt.recall("art").lug_facing_global() * 130.0)
 wait 1
 screenshot artifact_01_buried
@@ -69,7 +69,7 @@ screenshot artifact_02_stuck
 eval pt.grant_gear("boost_rig")
 wait 0.1
 assert ship.has_boost() "the rig is fitted"
-assert pt.node("hud").boost_gauge.visible "and the gauge shows"
+assert pt.node("hud").boost_gauge._rig "and the tank shows on the gauge"
 down boost
 hold reverse_thrust 2.4
 up boost
