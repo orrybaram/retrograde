@@ -8,14 +8,14 @@ class_name ContainerLamps
 ##
 ## The locker keeps the artifact dark. Once it is in there, a ping reaching the locker makes it
 ## answer as the can did in the TALLOW's hold (ArtifactTear: it tears like a bad signal, with
-## faint static round it) and its slit window and a soft halo glow purple, fading with the tear.
+## faint static round it) and it glows purple, fading with the tear. At rest it looks like the rest.
 
 enum Fill { EMPTY, FILLING, FULL }
 
 const BLOCKS_EACH := 3
 const COUNT := 8
-## The artifact's container: no scrap goes in it. Its slit window lights purple only as a ping
-## makes the artifact inside tear.
+## The artifact's container: no scrap goes in it, so its lamp stays unlit. It glows purple only
+## as a ping makes the artifact inside tear.
 const LOCKER := 1
 ## A container's size (ContainerStrip).
 const CONTAINER := Vector2(88, 56)
@@ -97,16 +97,17 @@ func _draw() -> void:
 		draw_circle(lamp, LAMP_RADIUS + 1.0, Colors.HULL_LIGHT)
 		draw_circle(lamp, LAMP_RADIUS, c)
 
-## The container is 88 x 56 (ContainerStrip): a heavy inner frame, and the window.
+## Looks like the other containers (ContainerStrip draws them all), with an unlit lamp. Only as
+## a ping makes the artifact tear does it glow: a purple wash and a soft halo round it.
 func _draw_locker(at: Vector2) -> void:
-	draw_rect(Rect2(at + Vector2(8, 8), Vector2(72, 40)), Colors.HULL_DARK)
-	draw_rect(Rect2(at + Vector2(8, 8), Vector2(72, 40)), Colors.HULL_LIGHT, false, 2.0)
-	var window := Rect2(at + Vector2(20, 24), Vector2(48, 8))
-	draw_rect(window, Colors.SPACE_BG)
+	var lamp := at + Vector2(8, 8 if LOCKER < PER_ROW else 48)
+	draw_circle(lamp, LAMP_RADIUS + 1.0, Colors.HULL_LIGHT)
+	draw_circle(lamp, LAMP_RADIUS, Colors.HULL_DARK)
 	if not is_tearing():
 		return
 	var k := sqrt(_tear.amount())
-	draw_rect(window, Color(Colors.PURPLE, k))
+	var box := Rect2(at, CONTAINER)
+	draw_rect(box, Color(Colors.PURPLE, 0.45 * k))
 	for i in GLOW_RINGS:
 		var fall := 1.0 - float(i) / GLOW_RINGS
-		draw_rect(window.grow(GLOW_STEP * (i + 1)), Color(Colors.PURPLE, GLOW_ALPHA * k * fall * fall), false, GLOW_STEP)
+		draw_rect(box.grow(GLOW_STEP * (i + 1)), Color(Colors.PURPLE, GLOW_ALPHA * k * fall * fall), false, GLOW_STEP)
