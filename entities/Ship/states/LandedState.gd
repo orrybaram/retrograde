@@ -160,8 +160,9 @@ func physics_process(delta: float) -> void:
 		return
 	
 	# Sample input to check if player wants to take off
-	ship.want_thrust = Input.is_action_pressed("thrust")
-	ship.want_reverse_thrust = Input.is_action_pressed("reverse_thrust")
+	# The prologue's flight check (BootLog) holds the stick until Dalla asks for the thrust
+	ship.want_thrust = Input.is_action_pressed("thrust") and ControlLock.allows(&"thrust")
+	ship.want_reverse_thrust = Input.is_action_pressed("reverse_thrust") and ControlLock.allows(&"reverse_thrust")
 	
 	# Release lock if thrusting - transition back to FlyingState
 	# Don't allow takeoff if any UI is open (dialogue, terminal)
