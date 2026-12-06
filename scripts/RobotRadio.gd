@@ -156,11 +156,12 @@ func _request_voices(conv: RadioConversation) -> RadioQueue.Result:
 # --- The crew channel -------------------------------------
 
 ## Queues one crew line: `callsign` (FOREMAN, DALLA, ...) says `text`. Plays while UNIT-7
-## sleeps. `{key:<action>}` and `{name}` (from `vars`) fill as in any RadioLine.
-func crew(callsign: String, text: String, vars: Dictionary = {}) -> void:
+## sleeps. `{key:<action>}` and `{name}` (from `vars`) fill as in any RadioLine; `pace`
+## scales how long it stays up (RadioLine.read_scale).
+func crew(callsign: String, text: String, vars: Dictionary = {}, pace: float = 1.0) -> void:
 	if crew_off:
 		return
-	if crew_channel.push(RadioLine.crew_line(callsign, text), vars) == CrewChannel.Push.STARTED:
+	if crew_channel.push(RadioLine.crew_line(callsign, text, pace), vars) == CrewChannel.Push.STARTED:
 		_play_crew()
 
 ## `callsign` breaks off: the line they are on and any waiting, because things have moved on.

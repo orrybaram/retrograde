@@ -34,6 +34,8 @@ const READ_SECONDS_PER_CHAR := 0.06
 ## Non-empty makes this a confirm line: it shows `> <confirm>` and waits for the
 ## player to accept (RobotRadio.confirm). It can't be skipped or time out.
 @export var confirm: String = ""
+## Multiplies read_time: below 1 a line clears sooner (roll call's brisk check-ins).
+var read_scale: float = 1.0
 
 static func make(line_text: String, face: StringName = &"neutral", glitchy: bool = false, confirm_label: String = "") -> RadioLine:
 	var line := RadioLine.new()
@@ -44,11 +46,12 @@ static func make(line_text: String, face: StringName = &"neutral", glitchy: bool
 	return line
 
 ## One crew member's line on the crew channel.
-static func crew_line(who: String, line_text: String) -> RadioLine:
+static func crew_line(who: String, line_text: String, pace: float = 1.0) -> RadioLine:
 	var line := RadioLine.new()
 	line.kind = Kind.CREW
 	line.callsign = who.to_upper()
 	line.text = line_text
+	line.read_scale = pace
 	return line
 
 func is_confirm() -> bool:
@@ -92,4 +95,4 @@ static func _fill(template: String, vars: Dictionary) -> String:
 
 ## Seconds the finished line stays up before it auto-dismisses.
 func read_time(vars: Dictionary = {}) -> float:
-	return clampf(1.5 + display_text(vars).length() * READ_SECONDS_PER_CHAR, MIN_READ_TIME, MAX_READ_TIME)
+	return clampf(1.5 + display_text(vars).length() * READ_SECONDS_PER_CHAR, MIN_READ_TIME, MAX_READ_TIME) * read_scale
