@@ -32,6 +32,9 @@ const RECALL_WAIT := 15.0
 ## Roll call's lines stay up this share of a line's usual read time (RadioLine.read_scale):
 ## short call-and-answer lines, read at a glance.
 const READ_PACE := 0.65
+## The crew's check-ins go quicker still: one short line each, and the last one stays up
+## (faded) under the next, so each crew member answers right after the one before.
+const CHECK_IN_PACE := 0.4
 ## Slack on top of the lines' own time before a wait for the channel gives up (s): a channel
 ## nothing plays out (no chatter log) must never hold the rest forever.
 const QUIET_SLACK := 6.0
@@ -210,7 +213,8 @@ static func run(tree: SceneTree, alive := Callable()) -> void:
 		fleet.put_all_home()
 	if not await _quiet(tree, alive):
 		return
-	_say(parts["check_ins"] + parts["tally"] + parts["verdict"])
+	_say(parts["check_ins"], CHECK_IN_PACE)
+	_say(parts["tally"] + parts["verdict"])
 	if parts["topped"] and stage == Progress.Stage.DAY_2:
 		gs.progress.flag(Progress.TOPPED_TALLY)
 	if not await _quiet(tree, alive):
@@ -255,9 +259,9 @@ static func run_empty(tree: SceneTree, alive := Callable()) -> void:
 	await _wait(tree, alive, func() -> bool: return not RobotRadio.is_active(), budget)
 
 
-static func _say(lines: Array) -> void:
+static func _say(lines: Array, pace := READ_PACE) -> void:
 	for line in lines:
-		RobotRadio.crew(line[0], line[1], {}, READ_PACE)
+		RobotRadio.crew(line[0], line[1], {}, pace)
 
 
 ## Waits for the crew channel to go quiet (its lines' read time plus QUIET_SLACK at most).
