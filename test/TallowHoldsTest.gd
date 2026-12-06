@@ -250,8 +250,9 @@ func test_a_boxed_in_credit_crate_needs_its_neighbour_moved() -> void:
 	assert_object(_in.credit_crate_at_hand()).is_same(credit)
 
 
-## Movable containers are a shade lighter than decoration, and cargo floor lighter than
-## ship-only floor, so both read in the dark.
+## Movable containers are lighter than decoration, every container stands above the deck,
+## and the deck (the walkway the ship flies over) above the sunk cargo floor, so all read in
+## the dark. Fixed containers are painted from the interior's palette, no two touching alike.
 func test_what_moves_reads_lighter_than_what_doesnt() -> void:
 	var movable := _hold_crate_at(Vector2i(4, 4))
 	var fixed: HoldCrate = null
@@ -260,7 +261,18 @@ func test_what_moves_reads_lighter_than_what_doesnt() -> void:
 	assert_bool(movable.fixed).is_false()
 	assert_object(fixed).is_not_null()
 	assert_float(movable.body_tint().get_luminance()).is_greater(fixed.body_tint().get_luminance())
-	assert_float(Interior.CARGO_FLOOR.get_luminance()).is_greater(Colors.NEBULA_HAZE.get_luminance())
+	assert_float(Interior.DECK_FILL.get_luminance()).is_greater(Interior.CARGO_FLOOR.get_luminance())
+	var fixed_all: Array[HoldCrate] = []
+	for c in _in.get_tree().get_nodes_in_group(HoldCrate.FIXED_GROUP):
+		var crate := c as HoldCrate
+		if crate.kind == HoldCrate.Kind.CAN or crate.kind == HoldCrate.Kind.CRATE:
+			fixed_all.append(crate)
+			assert_bool(Interior.PAINTS.has(crate.body_tint())).is_true()
+			assert_float(crate.body_tint().get_luminance()).is_greater(Interior.DECK_FILL.get_luminance())
+	for a in fixed_all:
+		for b in fixed_all:
+			if a != b and Interior._touching(a, b):
+				assert_object(a.paint).is_not_equal(b.paint)
 
 
 ## The hold's work lights go to the lamp with their own colour. The artifact can is an older

@@ -66,10 +66,19 @@ const FIXED_GROUP := &"hold_fixtures"
 ## The artifact can's soft glow as it tears: its colour, and its pool on the deck (px, how
 ## bright at the ping).
 const GLOW := Colors.PURPLE
-## Fixed containers sit low on the value ladder, just over the deck; movable ones high, with a
-## pale rim (MOVABLE_EDGE), so what can be shoved stands out in the dark (Interior.DECK).
-const FIXED_TINT := Color(0.188, 0.173, 0.145)   # #302C25
-const MOVABLE_TINT := Color(0.522, 0.490, 0.400) # #857D66
+## Every container stands above both floors (Interior's value ladder) with a bevel and a drop
+## shadow, so it reads as a thing in the way. Movable ones are faded yellow with a pale rim
+## (MOVABLE_EDGE), what can be towed; fixed ones are painted by the interior
+## (Interior.paint_fixed), FIXED_TINT until then; credit crates are their own green-grey.
+const FIXED_TINT := Color(0.431, 0.404, 0.329)   # #6E6754
+const MOVABLE_TINT := Color(0.624, 0.518, 0.137) # #9F8423
+const CREDIT_TINT := Color(0.247, 0.294, 0.235)  # #3F4B3C
+## The drop shadow: how far down and right (global px), and how dark.
+const SHADOW_OFFSET := Vector2(3.6, 6.0)
+const SHADOW_ALPHA := 0.75
+## The bevel: a light strip on the top and left sides, a dark one on the bottom and right.
+const BEVEL_LIGHT := 0.22
+const BEVEL_DARK := 0.4
 const MOVABLE_EDGE := Color(0.824, 0.780, 0.651) # #D2C7A6
 const GLOW_RADIUS := 90.0
 const GLOW_STRENGTH := 0.45
@@ -88,6 +97,9 @@ var hold: Node = null
 var lamp: Material = null
 ## Decoration on ship-only floor: never moves, and the magnet never takes it.
 var fixed := false
+## A fixed container's colour, from the interior (Interior.paint_fixed); unset (alpha 0) for
+## the rest.
+var paint := Color(0, 0, 0, 0)
 ## Its top-left cell where the hold placed it (Interior.add_container): the key a credit
 ## crate's opening is saved under.
 var home_cell := Vector2i.ZERO
@@ -155,7 +167,13 @@ func _ready() -> void:
 		_tear.name = "Tear"
 		_tear.size = size
 		add_child(_tear)
+	var shadow := Node2D.new()
+	shadow.name = "Shadow"
+	shadow.draw.connect(func() -> void: _draw_shadow(shadow))
+	add_child(shadow)
+	move_child(shadow, 0)
 	if lamp:
+		shadow.material = lamp
 		_visual.material = lamp
 		for child in _visual.get_children():
 			if child != _reach_line:
@@ -165,9 +183,26 @@ func _ready() -> void:
 func body_tint() -> Color:
 	if kind == Kind.ARTIFACT:
 		return ScrapArt.OLD_CAN
+	if kind == Kind.CREDIT:
+		return CREDIT_TINT
 	if fixed:
-		return FIXED_TINT
+		return paint if paint.a > 0.0 else FIXED_TINT
 	return MOVABLE_TINT
+
+## Paint a fixed container `color` (Interior.paint_fixed), now if it is already drawn.
+func set_paint(color: Color) -> void:
+	paint = color
+	if _body:
+		_body.color = body_tint()
+	for child in _visual.get_children() if _visual else []:
+		if child.name == "Bevel":
+			(child as CanvasItem).queue_redraw()
+
+## Its box, global px: the outline's bounds round where it stands (it only ever turns by a
+## quarter, so the bounds are exact).
+func footprint() -> Rect2:
+	var s := size.rotated(global_rotation).abs() if is_inside_tree() else size
+	return Rect2(global_position - s * 0.5, s)
 
 ## The artifact can's soft glow on the deck for the interior's lamp while it tears: global
 ## x, y, radius and how bright (fading with the tear), or zero otherwise.
@@ -284,11 +319,37 @@ func _bracket(i: int) -> PackedVector2Array:
 	var back := -side * 4.0
 	return PackedVector2Array([at + across + back, at + across, at - across, at - across + back])
 
+## Its drop shadow on the deck, down and right whichever way it lies, behind its body.
+func _draw_shadow(on: Node2D) -> void:
+	var offset := SHADOW_OFFSET.rotated(-global_rotation)
+	var pts := PackedVector2Array()
+	for p in outline:
+		pts.append(p + offset)
+	on.draw_colored_polygon(pts, Color(0, 0, 0, SHADOW_ALPHA))
+
+## The bevel: a light strip along the sides that face up or left (as it lies), a dark one
+## along those facing down or right.
+func _draw_bevel(on: Node2D) -> void:
+	var h := size * 0.5 - Vector2(2, 2)
+	var light := body_tint().lerp(Color.WHITE, BEVEL_LIGHT)
+	var dark := body_tint().darkened(BEVEL_DARK)
+	var corners := [Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)]
+	# Each side as two corners, with the way it faces: top, right, bottom, left
+	for i in 4:
+		var facing := (Vector2.UP.rotated(i * PI * 0.5)).rotated(global_rotation)
+		var lit := facing.y < -0.5 or facing.x < -0.5
+		on.draw_line(corners[i], corners[(i + 1) % 4], light if lit else dark, 2.0)
+
 ## Ribs across it, the other Lugs' brackets, and a credit crate's stencil or the artifact
-## can's seam.
+## can's seam. Under them all, a box's bevel.
 func _details() -> Array[Node2D]:
 	var out: Array[Node2D] = []
 	var h := size * 0.5
+	if kind != Kind.ARTIFACT:
+		var bevel := Node2D.new()
+		bevel.name = "Bevel"
+		bevel.draw.connect(func() -> void: _draw_bevel(bevel))
+		out.append(bevel)
 	var ribs := Node2D.new()
 	ribs.name = "Ribs"
 	ribs.draw.connect(func() -> void:
