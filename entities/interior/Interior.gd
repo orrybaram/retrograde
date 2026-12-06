@@ -103,19 +103,31 @@ const FRAME := 12000.0
 static var OUTSIDE := SonarMaterial.make(INF, 1.0, false)
 ## The dark (InteriorLamp.gdshader): how bright the interior is with nothing lighting it, and
 ## the faint glow round the ship (px, and how bright at its heart).
-const AMBIENT := 0.26
-const GLOW_RADIUS := 140.0
+const AMBIENT := 0.20
+const GLOW_RADIUS := 178.0
 const GLOW_STRENGTH := 0.55
 ## As many as InteriorLamp.gdshader's `lights` holds.
 const MAX_LIGHTS := 12
 ## How bright the cargo floor's luminous edge paint is, drawn over the dark (0 to 1).
 const CARGO_GLOW := 0.1
 ## The value ladder, darkest to lightest, so deck, cargo floor and bulkhead read apart in the
-## dark: the deck and its cell lines, the cargo floor a step up, the bulkheads, and their
+## dark: the cargo floor sunk lowest, a bay the containers sit in; the deck (the walkway the
+## ship flies over) a step up, with its cell lines and a tread plate; the bulkheads, and their
 ## faces onto the deck.
-const DECK_FILL := Color(0.098, 0.090, 0.071) # #191712
-const DECK_LINE := Color(0.133, 0.122, 0.098) # #221F19
-const CARGO_FLOOR := Color(0.235, 0.220, 0.176) # #3C382D
+const CARGO_FLOOR := Color(0.141, 0.129, 0.102) # #24211A
+const DECK_FILL := Color(0.196, 0.184, 0.149) # #322F26
+const DECK_LINE := Color(0.239, 0.224, 0.180) # #3D392E
+const DECK_TREAD := Color(0.129, 0.122, 0.098) # #211F19
+## Fixed containers' paint (HoldCrate.paint): each picked by weight from PAINTS (WEIGHTS),
+## seeded by PAINT_SEED, and never the same as a container beside it.
+const PAINTS: Array[Color] = [
+	Color(0.318, 0.220, 0.157), # #513828
+	Color(0.243, 0.188, 0.157), # #3E3028
+	Color(0.290, 0.259, 0.220), # #4A4238
+	Color(0.267, 0.204, 0.157), # #443428
+]
+const WEIGHTS: Array[int] = [4, 5, 2, 2]
+const PAINT_SEED := 7
 const WALL_FILL := Color(0.361, 0.337, 0.278) # #5C5647
 const WALL_EDGE := Color(0.761, 0.718, 0.588) # #C2B796
 ## How near (px, ship's middle to the crate's box) the ship has to be to open a credit crate.
@@ -821,9 +833,51 @@ func _build_holds() -> void:
 	var out := gs != null and gs.progress.holds(Progress.ARTIFACT_OUT, derelict_key)
 	for h in all:
 		place_containers(h.rows, h.origin, out)
+	paint_fixed()
 	for c in containers():
 		if c.kind == HoldCrate.Kind.CREDIT and gs and gs.progress.holds(Progress.OPENED_CRATES, crate_key(c)):
 			c.set_opened(true)
+
+## Paint the fixed containers (but credit crates and the artifact can, which keep their own
+## colour): each a colour from PAINTS by weight, none the same as one it touches. Seeded, so
+## the holds look the same every visit.
+func paint_fixed() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = PAINT_SEED
+	var done: Array[HoldCrate] = []
+	for c in get_tree().get_nodes_in_group(HoldCrate.FIXED_GROUP) if is_inside_tree() else []:
+		var crate := c as HoldCrate
+		if crate == null or crate.hold != self or crate.kind == HoldCrate.Kind.CREDIT or crate.kind == HoldCrate.Kind.ARTIFACT:
+			continue
+		var taken := {}
+		for o in done:
+			if _touching(o, crate):
+				taken[o.paint] = true
+		crate.set_paint(PAINTS[_pick_paint(rng, taken)])
+		done.append(crate)
+
+## A paint by WEIGHTS, but none in `taken` (Color -> true) while any other is left.
+func _pick_paint(rng: RandomNumberGenerator, taken: Dictionary) -> int:
+	var free: Array[int] = []
+	for i in PAINTS.size():
+		if not taken.has(PAINTS[i]):
+			free.append(i)
+	if free.is_empty():
+		free.assign(range(PAINTS.size()))
+	var total := 0
+	for i in free:
+		total += WEIGHTS[i]
+	var roll := rng.randi_range(0, total - 1)
+	for i in free:
+		roll -= WEIGHTS[i]
+		if roll < 0:
+			return i
+	return free[0]
+
+## Whether two containers sit side by side (sharing a side across the gap; corners don't count).
+static func _touching(a: HoldCrate, b: HoldCrate) -> bool:
+	var meet := a.footprint().grow(6.0).intersection(b.footprint())
+	return meet.size.x > 8.0 or meet.size.y > 8.0
 
 ## The HoldLayout children, in scene order.
 func holds() -> Array[HoldLayout]:
@@ -1034,10 +1088,10 @@ func _draw_art() -> void:
 			if c == BREACH:
 				_art.draw_rect(r, Colors.SPACE)
 			elif is_open(cell):
-				_art.draw_rect(r, DECK_FILL)
-				_art.draw_rect(r.grow(-1.0), DECK_LINE, false, 1.0)
 				if is_cargo(cell):
 					_draw_cargo_cell(cell, r)
+				else:
+					_draw_deck_cell(r)
 	# Through the breach: space, a few stars, and the hazard chevrons pointing out
 	for p in _stars:
 		_art.draw_circle(p, 0.8, Colors.CREAM_SOFT)
@@ -1086,6 +1140,16 @@ func _draw_walls() -> void:
 					var a := r.get_center() + Vector2(side) * tile * 0.5 + Vector2(side).orthogonal() * tile * 0.5
 					var b := r.get_center() + Vector2(side) * tile * 0.5 - Vector2(side).orthogonal() * tile * 0.5
 					_wall_art.draw_line(a, b, WALL_EDGE, 2.0)
+
+## A deck cell, the walkway: its cell line and a tread plate of short diagonal ribs.
+func _draw_deck_cell(r: Rect2) -> void:
+	_art.draw_rect(r, DECK_FILL)
+	_art.draw_rect(r.grow(-1.5), DECK_LINE, false, 1.0)
+	var step := r.size / 3.0
+	for i in 3:
+		for j in 3:
+			var c := r.position + Vector2((i + 0.5) * step.x + (j % 2) * 3.0 - 1.5, (j + 0.5) * step.y)
+			_art.draw_line(c + Vector2(-3, 2), c + Vector2(3, -2), DECK_TREAD, 1.5)
 
 ## A cargo floor cell: a faint tread, and a painted line along each of its edges where the
 ## cargo floor ends.
