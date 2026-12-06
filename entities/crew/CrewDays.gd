@@ -23,16 +23,16 @@ const OVER_THE_BOW := Vector2(950.0, -330.0)
 
 ## Dalla leading the pilot out: setting off (day 1, day 2) and holding for a pilot who has
 ## fallen behind. Her lessons over the scrap are CrewLines.LESSON.
-const DALLA_ON_ME := "On me, greenhorn. Stay close."
+const DALLA_ON_ME := "On me. Stay close."
 ## Day 1, coming up on Rook for the first time.
 const DALLA_ROOK: Array[String] = [
-	"There she is. Welcome to Rook, greenhorn. Beautiful, isn't she?",
+	"There she is. Welcome to Rook. Beautiful, isn't she?",
 	"Eleven years I've been coming out. Still slow down for it. Alright, let's get to work.",
 ]
-const DALLA_SCRAP_DAY := "On me, sprout. Today I show you how to find the good stuff."
+const DALLA_SCRAP_DAY := "On me. Today I show you how to find the good stuff."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
 ## Day 3, flanking a pilot who has turned back or wandered off (OddReturn sends her).
-const DALLA_FLANK_WAIT := "Signal's the other way, sprout. I'll sit here till you're done sightseeing."
+const DALLA_FLANK_WAIT := "Signal's the other way. I'll sit here till you're done sightseeing."
 
 
 ## The roster for prologue `stage` (Progress.Stage); empty outside DAY_1..DAY_4. DAY_4 is a

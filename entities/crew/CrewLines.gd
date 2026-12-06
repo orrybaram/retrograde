@@ -9,11 +9,12 @@ class_name CrewLines
 ## The voice: blue-collar, terse, warm, a little ribbing - long-haul cab talk. Nobody calls
 ## the pilot by a name; each regular has their own handles for the new one. The Foreman:
 ## rookie, kid. Dalla: greenhorn, sprout. Bex: fresh paint, greenhorn. Ollo: tenderfoot.
-## (Never "noob" and the like.) "New hand" is the pilot's label (PILOT): the callsign, the
+## (Never "noob" and the like.) Use them sparingly: most lines just talk, without addressing
+## the pilot at all. A handle is for a first call, a tease, or a shout. "New hand" is the pilot's label (PILOT): the callsign, the
 ## tally, and their own line at roll call.
 ##
-## Day 1's morning sends the pilot after Dalla; her escort lines (CrewDays: "On me,
-## greenhorn.") take it from there once the pilot undocks, so the morning only gets them ready.
+## Day 1's morning sends the pilot after Dalla; her escort lines (CrewDays: "On me. Stay
+## close.") take it from there once the pilot undocks, so the morning only gets them ready.
 ## Day 3 sends the pilot (SIGNAL) to Sweep's unknown signal (the big derelict past Rook,
 ## OddReturn): Dalla teaches them to put a waypoint on it, flies out at their side, and keeps
 ## watch outside while they are aboard (DALLA_ABOARD). With the storm set to come (the dev
@@ -34,13 +35,13 @@ const LESSON := {
 	"BREAK_WAIT": "Your turn. Get close, hold {key:action}, let go in the band. Three hits, it folds.",
 	"CLAMP": "There's your block. Now watch. Nose to the lug, and clamp.",
 	"CLAMP_WAIT": "Now you. Nose to the lug, hold {key:action} till she bites.",
-	"TOW": "That's a tow. Follow me home, sprout. Easy on the turns.",
+	"TOW": "That's a tow. Follow me home. Easy on the turns.",
 	"DROP": "Cargo bay. Bring it in over the hatch and let go. The beam does the rest.",
 	"DROP_WAIT": "Mine's in. Now yours. Over the hatch, hold {key:action} to let go.",
 	"PING_WAIT": "There's good scrap round here, hiding dark with the debris. Come in close and tap {key:action} to ping.",
-	"SCRAP_WAIT": "See it light up? That's good scrap. Same three hits, pays a lot better. All yours, greenhorn.",
+	"SCRAP_WAIT": "See it light up? That's good scrap. Same three hits, pays a lot better. All yours.",
 	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
-	"CUT_DONE": "And that's the whole job, greenhorn. Break it, clamp it, bring it home. I'm going back out for more.",
+	"CUT_DONE": "And that's the whole job. Break it, clamp it, bring it home. I'm going back out for more.",
 	"SCRAP_DONE": "That's how you spot them. Now bring it home like I showed you. See you at the bay.",
 }
 
@@ -56,9 +57,9 @@ const FLIGHT_CHECK := {
 ## Dalla's nudges when a flight check step drags on (FlightCheck.REMIND_AFTER): by the step
 ## with nothing done yet, or by the one control of a two-sided step still to do.
 const FLIGHT_CHECK_NUDGE := {
-	"THRUST": "Still waiting on that thrust, greenhorn. {key:thrust}.",
+	"THRUST": "Still waiting on that thrust. {key:thrust}.",
 	"REVERSE": "Haven't seen you back her up yet. {key:reverse_thrust}.",
-	"TURN": "Nose hasn't moved, rookie. {key:turn_left} and {key:turn_right}.",
+	"TURN": "Nose hasn't moved yet. {key:turn_left} and {key:turn_right}.",
 	"STRAFE": "No sideways yet. {key:strafe_left} and {key:strafe_right}.",
 	"turn_left": "That's one way. Now the other, {key:turn_left}.",
 	"turn_right": "That's one way. Now the other, {key:turn_right}.",
@@ -71,7 +72,7 @@ const FLIGHT_CHECK_EAGER := {
 	"THRUST": "Easy. One thing at a time. Just thrust for now, {key:thrust}.",
 	"REVERSE": "Not yet. Back her up first, {key:reverse_thrust}.",
 	"TURN": "Hold that. Just the nose for now, {key:turn_left} and {key:turn_right}.",
-	"STRAFE": "Sideways, rookie. {key:strafe_left} and {key:strafe_right}.",
+	"STRAFE": "Sideways now. {key:strafe_left} and {key:strafe_right}.",
 }
 
 ## When each prologue day starts (CrewChatter), once the pilot is up. DAY_4 is a routine
@@ -113,19 +114,19 @@ const MORNING_AGAIN := {
 const SIGNAL := [
 	["FOREMAN", "Kid, hold on. Sweep's got an unknown signal past Rook. Go have a look. Dalla, go with them."],
 	["DALLA", "Top of the board gets the curiosity run. Course they do."],
-	["DALLA", "Your lead this time, sprout. Open your map, {key:open_map}, and find that signal."],
+	["DALLA", "Your lead this time. Open your map, {key:open_map}, and find that signal."],
 	["DALLA", "Park the mark on it and hit {key:chart_track}. That's a waypoint. Set it and I'm on your wing."],
 	["BEX", "Probably nothing. Famous last words."],
 ]
 ## The signal is up and the pilot still has no waypoint on it: one now and then (OddReturn).
 const SIGNAL_REMIND := [
-	["DALLA", "Still sat on my pad, sprout. Map's {key:open_map}. Find the signal, {key:chart_track}."],
+	["DALLA", "Still sat on my pad. Map's {key:open_map}. Find the signal, {key:chart_track}."],
 	["FOREMAN", "Kid, that signal's on your map. Put a waypoint on it. Dalla's waiting on you."],
-	["DALLA", "No waypoint, no wingman. {key:open_map}, sprout."],
+	["DALLA", "No waypoint, no wingman. Map's {key:open_map}."],
 ]
 ## The pilot put a waypoint on the signal: Dalla comes out at their side.
 const SIGNAL_PINNED := [
-	["DALLA", "There's your heading. You lead, sprout. I'm coming up on your wing."],
+	["DALLA", "There's your heading. You lead. I'm coming up on your wing."],
 ]
 ## DAY_3's again, once the signal has come up.
 const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Pin it on your map and go have a look."]]
@@ -144,23 +145,23 @@ const DALLA_ARRIVED := [
 ## Dalla holding outside the derelict's breach while the pilot is aboard, one now and then by
 ## time aboard (OddReturn.aboard_tick).
 const DALLA_ABOARD := [
-	["DALLA", "I'm parked by the doors, sprout. Nothing out here but me and the dark."],
+	["DALLA", "I'm parked by the doors. Nothing out here but me and the dark."],
 	["DALLA", "Still reading you clear. Take it slow in there, mind the walls."],
 	["DALLA", "Old long-hauler, this. My uncle crewed one like her. Smelled of coolant and socks, he said."],
 	["DALLA", "Anything in there worth the trip? Holler if you get stuck."],
 ]
 ## The left hold's door opening, heard through the hull (OddReturn.left_door_opened).
 const DALLA_LEFT_DOOR := [
-	["DALLA", "Heard a door go from out here. Whole hull rang with it. Easy, sprout."],
+	["DALLA", "Heard a door go from out here. Whole hull rang with it. Easy in there."],
 ]
 ## Coming back out through the breach with the artifact container on the nose.
 const DALLA_QUIET := [
-	["DALLA", "There you are. You went quiet in there, sprout. Had me talking to myself."],
+	["DALLA", "There you are. You went quiet in there. Had me talking to myself."],
 	["DALLA", "And what's that on your nose? ...Alright. Bring it home. I'm on your wing."],
 ]
 ## Coming back out through the breach without it.
 const DALLA_BACK_OUT := [
-	["DALLA", "There you are, sprout. Came out empty? Go on back in when you're ready. I'll keep watch."],
+	["DALLA", "There you are. Came out empty? Go on back in when you're ready. I'll keep watch."],
 ]
 
 ## DAY_2's again, once the good scrap is in but not the artifact. Nobody points the pilot at
@@ -234,7 +235,7 @@ const TOWED := [
 	# MID: out in the ring, an ordinary haul
 	[
 		[["FOREMAN", "Look who's up. Ran your battery flat, and we had to drag your ass home."],
-			["DALLA", "Two hours on a tow line, greenhorn. Two hours. My dinner's cold."],
+			["DALLA", "Two hours on a tow line. Two hours. My dinner's cold."],
 			["BEX", "You snored the whole way. On an open channel."],
 			["FOREMAN", "Tow's coming out of your credits. Next time, watch the battery."]],
 		[["FOREMAN", "Again? We rescued your ass AGAIN?"],
@@ -246,12 +247,12 @@ const TOWED := [
 	# FAR: past the ring, where they'd been told to turn around
 	[
 		[["FOREMAN", "Do you know how far out you were? Do you? We had to go past the ring to get you."],
-			["DALLA", "Half a shift's charge on the hauler, Sprout. Just getting there."],
+			["DALLA", "Half a shift's charge on the hauler. Just getting there."],
 			["BEX", "I watched your dot the whole way out. Kept waiting for it to turn around."],
 			["FOREMAN", "We told you to turn around. Next time we might not come."]],
 		[["OLLO", "Took us so long to find you, I thought we'd be towing back a museum piece."],
 			["FOREMAN", "You go out that far again, you go with a full cell and a reason. Got it?"]],
-		[["DALLA", "Sprout, I lost the tow line on my scope twice out there. TWICE."],
+		[["DALLA", "I lost the tow line on my scope twice out there. TWICE."],
 			["BEX", "Foreman wouldn't let anyone talk for the whole run back. It was awful."],
 			["FOREMAN", "Because I was writing your incident report in my head. Stay in the ring."]],
 	],
@@ -322,7 +323,7 @@ const IDLE := {
 		[["OLLO", "Anyone else's coffee taste like coolant today?"],
 			["BEX", "Ollo, that's because you keep the flask by the coolant."]],
 		[["FOREMAN", "Mind your angles on the big slabs. They roll."]],
-		[["DALLA", "Watch your drift on the tow, sprout. Block wants to keep going when you stop."]],
+		[["DALLA", "Watch your drift on the tow. Block wants to keep going when you stop."]],
 		[["BEX", "Ring's thick this week. Somebody's been dumping again."]],
 		[["OLLO", "Found a boot. Just the one. Don't want to think about it."]],
 		[["FOREMAN", "Dead plate pays, but not much. Lit scrap's where the shift is."]],
@@ -338,7 +339,7 @@ const IDLE := {
 		[["BEX", "Greenhorn, you sweep like you're angry at it. I like it."]],
 		[["OLLO", "Cutter's running hot again. Foreman, I'm putting in a ticket."],
 			["FOREMAN", "Ollo, you've put in that ticket every day since I've known you."]],
-		[["DALLA", "Clean cuts, sprout. Don't rush the last hit."]],
+		[["DALLA", "Clean cuts. Don't rush the last hit."]],
 		[["BEX", "Anyone seen my good wrench? The one with the tape."],
 			["OLLO", "Dalla's got it. Dalla's always got it."]],
 	],
@@ -356,7 +357,7 @@ const IDLE := {
 ## taken in turn. Dalla answers through her own lessons too, so hers fit any point of the shift.
 const PINGED := {
 	"DALLA": [
-		"I see you, greenhorn. Point that at the scrap.",
+		"I see you. Point that at the scrap.",
 		"Ping me again and I start charging rent.",
 		"Yes, I'm still here.",
 		"That tickles. Quit it.",
