@@ -129,6 +129,19 @@ func test_bought_gear_is_drawn_on_the_hull() -> void:
 	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_true()
 
 
+## The cell's light sits on top of the booster whichever was bought first, and blinks.
+func test_the_cell_light_sits_on_the_booster_and_blinks() -> void:
+	DockStore.buy(_gs, Gear.CELL)
+	DockStore.buy(_gs, Gear.BOOST)
+	var art := _ship.get_node("Body/%s" % HullGear.ART)
+	assert_str(String(art.get_child(-1).name)).is_equal(Gear.CELL)
+	var light := art.get_node(NodePath(Gear.CELL)) as Node2D
+	HullGear.blink(_ship, 0.1)
+	assert_bool(light.visible).is_true()
+	HullGear.blink(_ship, HullGear.BLINK * 0.75)
+	assert_bool(light.visible).is_false()
+
+
 ## The page shows the fitter's line and the channel carries it once, not twice.
 func test_the_page_puts_the_fitters_line_on_the_channel_once() -> void:
 	_open_store()
