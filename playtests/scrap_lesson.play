@@ -1,6 +1,8 @@
 # Day 2 of the prologue: Dalla leads the pilot out to a hidden piece of good scrap and waits for a ping to
-# light it, then for the cut. The story moves on only once good scrap is delivered and the
-# pilot rests: days going by do nothing.
+# light it, then for the cut. Once it is in, the artifact lies buried on Rook's far side with
+# nobody to show it: a stock ship can't pull it out (no boost rig, no Burn), and with the rig
+# the Burn tears it free. The story moves on only once both are delivered and the pilot
+# rests: days going by do nothing.
 # Run: PLAYTEST_PORT=7894 tools/play.sh playtests/scrap_lesson.play   (frames in .playtest/scrap_*.png)
 
 eval main.set("new_game_stage", 1)
@@ -34,47 +36,47 @@ eval pt.crew("DALLA").lesson.set("_broke", true)
 wait 0.5
 assert not pt.crew("DALLA").lesson.is_running() "the cut ends the lesson"
 assert not gs.progress.outcome_met() "but the job is bringing it home"
-# --- She follows the pilot home, never docking ---
-assert pt.crew("DALLA").phase == 12 "following"
-eval pt.warp_to(pt.crew("DALLA").berth_position + Vector2(0, -900))
-wait_until pt.crew("DALLA").global_position.distance_to(ship.global_position) < 250.0 40
-# --- The scrap in: from there she leads on and shows them the artifact ---
+# --- The scrap in: Dalla goes back to her own runs, and the artifact is in the ground ---
 eval gs.progress.record_block(true)
 assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla_scrap") "the scrap is learned for good"
 assert not gs.progress.outcome_met() "the artifact is the other half of the day"
-wait_until pt.crew("DALLA").escorting 60
-assert pt.crew("DALLA").global_position.distance_to(ship.global_position) < 400.0 "from the pilot's side"
-wait_until pt.crew("DALLA").phase == 2 25
-wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").phase == 10 150
-eval pt.remember("art", pt.crew("DALLA").target_scrap())
-assert pt.recall("art").artifact and pt.recall("art").is_buried() "buried in Rook"
-assert pt.crew("DALLA").global_position.distance_to(pt.recall("art").global_position) < 400.0 "and she hovers by it"
+wait_until pt.buried_artifact() != null 2
+eval pt.remember("art", pt.buried_artifact())
+assert pt.recall("art").is_buried() "buried in Rook"
+assert pt.recall("art").answer_range > 0.0 "it answers a Sweep from far off"
+assert not pt.crew("DALLA").escorting "nobody leads the pilot to it"
+assert not ship.has_boost() "a stock ship: no boost rig"
+assert not pt.node("hud").boost_gauge.visible "and no boost gauge"
 eval pt.warp_to(pt.recall("art").lug_global() + pt.recall("art").lug_facing_global() * 130.0)
 wait 1
 screenshot artifact_01_buried
-wait_until pt.crew("DALLA").lesson.step == 10 25
+assert pt.crew("DALLA").global_position.distance_to(pt.recall("art").global_position) > 1000.0 "and she is nowhere near it"
 eval ship.set("rotation", (-pt.recall("art").lug_facing_global()).angle())
 eval pt.warp_to(pt.recall("art").lug_global() + pt.recall("art").lug_facing_global() * 26.0)
 eval ship.set("linear_velocity", pt.recall("art").linear_velocity)
 wait 0.1
 hold action 0.4
-wait_until pt.crew("DALLA").lesson.step == 11 5
+eval pt.remember("tank", ship.drive.fuel)
 hold reverse_thrust 3.0
 assert pt.recall("art").is_buried() "thrust alone never does it"
-assert pt.crew("DALLA").lesson.step == 12 "so she teaches the boost"
-wait 2
-screenshot artifact_02_boost
-eval ship.drive.set("fuel", 75.0)
+down boost
+hold reverse_thrust 3.0
+up boost
+assert pt.recall("art").is_buried() "nor holding boost with no rig"
+assert ship.drive.fuel == pt.recall("tank") "no Burn: the tank never moved"
+screenshot artifact_02_stuck
+# --- The boost rig on: the Burn tears it free ---
+eval pt.grant_gear("boost_rig")
+wait 0.1
+assert ship.has_boost() "the rig is fitted"
+assert pt.node("hud").boost_gauge.visible "and the gauge shows"
 down boost
 hold reverse_thrust 2.4
 up boost
-assert not pt.recall("art").is_buried() "the boost tears it free"
+assert not pt.recall("art").is_buried() "the Burn tears it free"
 wait_until pt.state_name() == "CarryingState" 4
-wait_until pt.crew("DALLA").phase == 8 4
 wait 2
 screenshot artifact_03_free
-wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").lesson.step == 14 180
-assert pt.crew("DALLA").get("_warned_boost") "warned off the boost on the way"
 eval pt.call("_stage_load", ship.freight, Transform2D((pt.intake().hatch_point() - pt.intake().intake_point(ship.freight)).angle(), pt.intake().intake_point(ship.freight)), pt.call("_station_body", pt.intake()))
 frames 3
 eval pt.remember("paid", gs.stores)
@@ -88,7 +90,5 @@ wait 5
 screenshot artifact_05_stored
 assert gs.stores == pt.recall("paid") "the artifact pays nothing"
 assert gs.progress.outcome_met() "both in: the day's job is done"
-assert not pt.crew("DALLA").lesson.is_running() "and the lesson is over"
-assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla_artifact") "learned for good"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

@@ -53,6 +53,7 @@ extends Node
 ##       pt.freight() (every piece), pt.test_freight() (every piece that is not a Section), pt.freight_near(pos, [radius]),
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
 ##       pt.aftermath_state(gs) (state JSON story.aftermath),
+##       pt.buried_artifact() (day 2's, in Rook or out), pt.grant_gear(id) (store gear, free),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SRV-7's intake), pt.intake(),
 ##       pt.caption(text) (on-screen caption for recorded videos),
@@ -1493,6 +1494,16 @@ func world_artifact() -> ScrapBlock:
 		if node is ScrapBlock and (node as ScrapBlock).tallow:
 			return node
 	return null
+
+## Day 2's buried artifact (BuriedArtifact), in the ground or out of it, or null.
+func buried_artifact() -> ScrapBlock:
+	return BuriedArtifact.find(get_tree())
+
+## Store gear `id` (Gear.BOOST "boost_rig", Gear.CELL "big_cell") granted free, as the dev
+## panel's toggle does: owned, and announced.
+func grant_gear(id: String) -> void:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	Gear.grant(gs.progress, id)
 
 ## The ship, carrying whatever it carries, put where its load sits `gap` px up off the place
 ## the cargo bay takes it (the arm's drop point for a big load), moving with the station.

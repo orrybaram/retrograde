@@ -219,6 +219,7 @@ func _process(_dt: float) -> void:
 			global_position += catch_up
 
 func _physics_process(dt: float) -> void:
+	drive.fitted = has_boost()
 	# Delegate to current state
 	if state_machine and state_machine.current_state:
 		state_machine.current_state.physics_process(dt)
@@ -301,9 +302,18 @@ func wants_sonar() -> bool:
 	var flying := state_machine.states.get("FlyingState") as FlyingState
 	return flying == null or not flying._is_ui_blocking_input()
 
+## Whether the boost rig is on the hull (Gear.BOOST, bought at the store or owned by the
+## story's stage). Without it there is no Burn and no boost gauge. Asked live, every step
+## (`drive.fitted`), so a purchase, a load, a new game or the dev panel shows at once. A ship
+## with no game about (tests, labs) has it.
+func has_boost() -> bool:
+	return not is_instance_valid(gs) or Gear.owns(gs.progress, Gear.BOOST)
+
 ## One flight step of the Drive, from the wants just sampled: a Burn is tried when the
-## boost is held with thrust on. The flight states call it before anything reads is_lit.
+## boost is held with thrust on (and the rig is fitted). The flight states call it before
+## anything reads is_lit.
 func tick_drive(dt: float) -> void:
+	drive.fitted = has_boost()
 	drive.tick(dt, want_boost and (want_thrust or want_reverse_thrust))
 
 ## Free flight or harvesting: the only states the engines run in.

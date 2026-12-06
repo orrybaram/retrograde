@@ -41,18 +41,7 @@ const LESSON := {
 	"SCRAP_WAIT": "See it light up? That's good scrap. Same three hits, pays a lot better. All yours, greenhorn.",
 	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
 	"CUT_DONE": "And that's the whole job, greenhorn. Break it, clamp it, bring it home. I'm going back out for more.",
-	"FIND": "See that thing sticking out of the ground? That's no scrap. That's old. Older than any of us.",
-	"GRAB_WAIT": "Go slow, Rook bites back. Nose to the lug, hold {key:action} till she bites.",
-	"STRAIN_WAIT": "You're on. Now back out of there. Hold {key:reverse_thrust}.",
-	"BOOST_WAIT": "Feel that? She's dug in. Thrust won't do it. Keep hold of {key:reverse_thrust} and add {key:boost}. That's your boost.",
-	"ARTIFACT_TOW": "Ha! There she comes! Let her settle on your nose, then follow me in. Cargo bay.",
-	"BOOST_CAREFUL": "Careful with that boost, sprout. It drains your tank fast, and it's slow to fill back up.",
-	"BOOST_CAREFUL_2": "I've known good pilots who burned dry too far out. Save it for when thrust won't do.",
-	"ARTIFACT_DROP": "Too big for the beam. Up by the arm, hold {key:action} to let go. Bex has it.",
-	"DRY": "You're out of boost, sprout. Let go and it charges back up. Takes a while. I'll wait.",
-	"ARTIFACT_DONE": "Nice work, greenhorn. Didn't think she'd come out in one piece.",
-	"SCRAP_HOME": "Good haul, greenhorn. Got one more thing to show you, round the back of Rook.",
-	"SCRAP_DONE": "That's how you spot them. Now bring it home like I showed you. I'm right behind you.",
+	"SCRAP_DONE": "That's how you spot them. Now bring it home like I showed you. See you at the bay.",
 }
 
 ## Dalla talking the pilot through the flight controls once they are off the berth
@@ -174,8 +163,14 @@ const DALLA_BACK_OUT := [
 	["DALLA", "There you are, sprout. Came out empty? Go on back in when you're ready. I'll keep watch."],
 ]
 
-## DAY_2's again, once the good scrap is in but not the artifact.
-const MORNING_ARTIFACT := [["FOREMAN", "Good scrap's in, rookie. Dalla's still got that thing in the ground to show you."]]
+## DAY_2's again, once the good scrap is in but not the artifact. Nobody points the pilot at
+## it: finding it is theirs.
+const MORNING_ARTIFACT := [["FOREMAN", "Morning. Good scrap's in, rookie. Rest of the shift's yours."]]
+
+## The one hint that the artifact needs more than thrust (CrewChatter, in DAY_2's idle talk
+## once the good scrap is in, said once, only to a ship without the boost rig). Never names
+## the store, the rig, or the artifact.
+const POWER_HINT := [["OLLO", "Some things out there don't come up on thrust alone."]]
 
 ## The pilot coming up on the arm with the artifact, once a save (CrewChatter).
 const ARTIFACT_NEAR := [
@@ -420,7 +415,7 @@ const VERDICT := {
 		["DALLA", "Again."],
 	],
 	"day2_artifact": [
-		["FOREMAN", "Good scrap's in. Still that thing in the ground on Rook, though. Dalla keeps the board tonight."],
+		["FOREMAN", "Good scrap's in. Dalla still keeps the board tonight, though."],
 	],
 	"day2_short": [
 		["FOREMAN", "Blocks, but no good scrap. Dalla takes it. Get some tomorrow, rookie."],

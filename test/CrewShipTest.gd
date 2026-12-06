@@ -800,7 +800,7 @@ func test_between_lessons_she_follows_the_pilot_without_docking() -> void:
 	var s: CrewShip = _lesson(CrewLesson.SCRAP)[0]
 	s.route.next = CrewRoute.make("DALLA", Vector2.ZERO, PI / 2.0, Vector2(3000, 0))
 	s.route.next.escort = true
-	s.route.next.lesson = CrewLesson.ARTIFACT
+	s.route.next.lesson = CrewLesson.CUT
 	s._finish_lesson("SCRAP_DONE")
 	assert_int(s.phase).is_equal(CrewShip.Phase.FOLLOWING)
 	s.pilot.global_position = s.global_position + Vector2(-2500, 900)

@@ -1,11 +1,13 @@
 extends RefCounted
 class_name BuriedArtifact
 
-## The artifact Dalla shows the pilot on day 2 of the prologue (CrewLesson.ARTIFACT): a
-## ScrapBlock (ScrapBlock.make_artifact) sunk in Rook's ground, its back and Lug up. It holds
-## harder than the Aux can pull (THRESHOLD), so only the Burn tears it free; then it is towed
-## to the cargo bay like any block. There is one at most, from the first trophy delivered
-## until it is delivered itself, and it is saved like any Freight.
+## Day 2's buried artifact: a ScrapBlock (ScrapBlock.make_artifact) sunk in Rook's ground on
+## the far side from SRV-7, its back and Lug up. Nobody shows it to the pilot: it answers a
+## Sweep from well past the ring's reach (ANSWER_RANGE), so the pilot finds it alone. It holds
+## harder than the Aux can pull (THRESHOLD), so only the Burn tears it free, and the Burn
+## needs the boost rig (Gear.BOOST); then it is towed to the cargo bay like any block. There is
+## one at most, from the first trophy delivered (`wanted`; CrewFleet puts it there) until it is
+## delivered itself, and it is saved like any Freight.
 
 ## See Freight.pull_threshold: over 1 is past the Aux, and the Burn pulls about 2.7.
 const THRESHOLD := 1.6
@@ -13,6 +15,16 @@ const PULL_TIME := 1.6
 ## How much of it sticks out of the ground (px, out from the ground): its back, with both
 ## ends sunk.
 const EXPOSED := 34.0
+## How far off (px) a Sweep still gets an answer from it while it is buried
+## (Freight.answer_range): about Rook's width, so a pilot pinging round the far side hears it.
+const ANSWER_RANGE := 1200.0
+
+
+## Whether the story wants it in the ground: day 2, its good scrap in, and it not yet
+## delivered.
+static func wanted(progress: Progress) -> bool:
+	return progress != null and progress.stage() == Progress.Stage.DAY_2 \
+		and progress.flagged(Progress.SCRAP_DELIVERED) and not progress.flagged(Progress.ARTIFACT_DELIVERED)
 
 
 ## The artifact in the world, or null.
@@ -48,4 +60,5 @@ static func settle(piece: ScrapBlock, planet: Planet, home: Vector2) -> void:
 	piece.global_position = planet.to_global(offset)
 	piece.global_rotation = planet.global_rotation + offset.angle() + PI
 	piece.pull_time = PULL_TIME
+	piece.answer_range = ANSWER_RANGE
 	piece.bury_in(planet, THRESHOLD)

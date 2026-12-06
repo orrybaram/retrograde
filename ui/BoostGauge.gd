@@ -12,6 +12,8 @@ class_name BoostGauge
 ## fine, sliding down toward FLOOR as it runs low, with a dim ghost tick left at 1x. It takes
 ## the cell's colour once the cell warns (CellGauge.color_for). HUD feeds it through set_cell.
 ##
+## Hidden while the ship has no boost rig (Ship.has_boost): a stock ship has no Burn.
+##
 ## Shares the minimap's centre and sits outside its clip mask, so the arcs can draw past
 ## the scope's edge. HUD feeds it the tank through set_fuel; it reads the ship's wants
 ## itself for the engine bar.
@@ -121,6 +123,8 @@ static func blink_dim(current: float, max_val: float, t: float) -> bool:
 	return fmod(t, period) > period * 0.6
 
 func _process(delta: float) -> void:
+	# No boost rig, no gauge: a stock ship has no Burn to show (Ship.has_boost)
+	visible = ship == null or not is_instance_valid(ship) or ship.has_boost()
 	var target := 0.0
 	_burning = false
 	if ship and is_instance_valid(ship) and not ship.is_locked_to_planet() and not ship.is_landed_on_planet():

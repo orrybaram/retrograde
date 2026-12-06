@@ -45,6 +45,7 @@ func _ready() -> void:
 	EventBus.ship_respawned.connect(queue_sync)
 	EventBus.day_started.connect(func(_d: int) -> void: queue_sync())
 	EventBus.prologue_stage_changed.connect(func(_s: int) -> void: queue_sync())
+	EventBus.progress_marked.connect(_on_marked)
 
 
 ## Bring the fleet in line with the story at the end of this frame (several causes in one
@@ -73,11 +74,27 @@ func sync() -> void:
 
 
 ## A buried artifact sits in the ground on the far side from SRV-7, wherever the day has taken it. Whoever
-## flies: it is saved, and must never be left loose inside the planet.
+## flies: it is saved, and must never be left loose inside the planet. One is put there if the
+## story wants it and there is none (BuriedArtifact.wanted: day 2's first good scrap is in).
 func _settle_artifact() -> void:
 	var home := _station()
-	if home:
-		BuriedArtifact.settle(BuriedArtifact.find(get_tree()), _planet(home) as Planet, home.global_position)
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if home == null or gs == null:
+		return
+	var body := _planet(home) as Planet
+	if BuriedArtifact.wanted(gs.progress):
+		var p := _pilot()
+		var world: Node = p.get_parent() if p and p.get_parent() else get_parent()
+		BuriedArtifact.ensure(get_tree(), world, body, home.global_position)
+	else:
+		BuriedArtifact.settle(BuriedArtifact.find(get_tree()), body, home.global_position)
+
+
+## Day 2's first good scrap went in: the artifact goes into Rook's far side now, with nobody
+## there to see it.
+func _on_marked(kind: String, _key: String) -> void:
+	if kind == Progress.SCRAP_DELIVERED and is_inside_tree():
+		_settle_artifact.call_deferred()
 
 
 ## Whether the crew fly on `stage`: every day of the prologue.

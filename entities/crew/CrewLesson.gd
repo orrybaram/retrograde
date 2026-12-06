@@ -11,10 +11,9 @@ class_name CrewLesson
 ##                   DROP (hers goes in the bay)            -> the pilot's goes in
 ##   SCRAP (day 2):  PING -> the pilot's ping lights a piece of good scrap
 ##                   SCRAP -> the pilot breaks it
-##   ARTIFACT (day 2, once good scrap is in): FIND -> GRAB: the pilot clamps onto it
-##                   STRAIN -> they back off, and it holds
-##                   BOOST  -> they boost it out of the ground
-##                   TOW, DROP -> home to the bay
+##
+## Nobody teaches the buried artifact (BuriedArtifact): the pilot finds it with their own
+## Sweep, and needs the boost rig to tear it out.
 ##
 ## A block the pilot loses gets them another piece to break. Delivering a block ends the CUT
 ## lesson wherever it has got to. CrewShip owns one and does the flying; this holds which
@@ -23,10 +22,8 @@ class_name CrewLesson
 
 const CUT := &"cut"
 const SCRAP := &"scrap"
-const ARTIFACT := &"artifact"
 
-enum Step { BREAK, BREAK_WAIT, CLAMP, CLAMP_WAIT, TOW, DROP, DROP_WAIT, PING_WAIT, SCRAP_WAIT,
-	FIND, GRAB_WAIT, STRAIN_WAIT, BOOST_WAIT, ARTIFACT_TOW, ARTIFACT_DROP, DONE }
+enum Step { BREAK, BREAK_WAIT, CLAMP, CLAMP_WAIT, TOW, DROP, DROP_WAIT, PING_WAIT, SCRAP_WAIT, DONE }
 
 ## Seconds between one of her hits and the beam starting on the next.
 const HIT_GAP := 1.0
@@ -39,7 +36,7 @@ const REMIND_AFTER := 30.0
 const LOST_AFTER := 4.0
 
 ## Steps the pilot's own doing starts: whatever she was still saying is out of date.
-const MOVED_ON := [Step.CLAMP, Step.TOW, Step.SCRAP_WAIT, Step.STRAIN_WAIT, Step.BOOST_WAIT, Step.ARTIFACT_TOW]
+const MOVED_ON := [Step.CLAMP, Step.TOW, Step.SCRAP_WAIT]
 
 var kind := CUT
 var step := Step.DONE
@@ -65,7 +62,6 @@ func start() -> void:
 	EventBus.harvest_hit.connect(_on_hit)
 	match kind:
 		SCRAP: go(Step.PING_WAIT)
-		ARTIFACT: go(Step.FIND)
 		_: go(Step.BREAK)
 
 
@@ -122,29 +118,13 @@ func tick(delta: float) -> void:
 
 ## Waiting on the pilot.
 func is_waiting() -> bool:
-	return retrying or step in [Step.BREAK_WAIT, Step.CLAMP_WAIT, Step.DROP_WAIT, Step.PING_WAIT, Step.SCRAP_WAIT,
-		Step.GRAB_WAIT, Step.STRAIN_WAIT, Step.BOOST_WAIT, Step.ARTIFACT_DROP]
+	return retrying or step in [Step.BREAK_WAIT, Step.CLAMP_WAIT, Step.DROP_WAIT, Step.PING_WAIT, Step.SCRAP_WAIT]
 
 
 ## Whether the pilot has a block on the nose.
 func pilot_carries() -> bool:
 	var pilot: Node2D = ship.pilot
 	return pilot != null and is_instance_valid(pilot) and pilot.get("freight") is ScrapBlock
-
-
-## The pilot's hold on the buried piece: 0 none, 1 coupled on, 2 pulling at it.
-func pilot_grip() -> int:
-	var machine: Variant = ship.pilot.get("state_machine") if ship.pilot and is_instance_valid(ship.pilot) else null
-	var state: Variant = machine.get("current_state") if machine else null
-	if state == null or not is_instance_valid(state.get("_coupled")) or state.get("_latched") != true:
-		return 0
-	return 2 if ship.pilot.get("want_reverse_thrust") else 1
-
-
-## The pilot's boost is spent.
-func pilot_dry() -> bool:
-	var drive: Variant = ship.pilot.get("drive") if ship.pilot and is_instance_valid(ship.pilot) else null
-	return drive != null and float(drive.get("fuel")) <= 0.0
 
 
 ## Watches the pilot's block from CLAMP_WAIT on: true once it has been gone LOST_AFTER.

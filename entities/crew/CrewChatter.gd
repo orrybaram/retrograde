@@ -13,7 +13,9 @@ class_name CrewChatter
 ##   IDLE_GAP seconds or so (rolled on its own generator, never RNG.rng) while the pilot is
 ##   up, the crew channel is quiet and the fleet is flying, in a shuffled order that doesn't
 ##   repeat until the day's pool runs out. Day 3's stops once the shower starts building
-##   (OddReturn's first line), and none plays once the storm has hit.
+##   (OddReturn's first line), and none plays once the storm has hit. On day 2, once the good
+##   scrap is in but not the artifact, the first idle line is Ollo's POWER_HINT instead, once
+##   a save and only to a ship without the boost rig.
 ## Idle talk and reactions keep off the channel while a lesson runs (CrewShip.lesson_running).
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
 ## warning as the cell runs LOW and onto RESERVE.
@@ -37,6 +39,8 @@ const STRAY_KEY := &"crew_stray_yell"
 const ARTIFACT_KEY := &"crew_artifact_near"
 const ARTIFACT_SIGHT := 600.0
 const BATTERY_KEY := &"crew_battery_tip"
+## The show-once flag of the POWER_HINT.
+const POWER_HINT_KEY := &"crew_power_hint"
 ## Seconds the pilot has been up before the morning starts.
 const MORNING_BEAT := 2.0
 ## The fewest seconds between two delivery reactions (the day's first always plays).
@@ -245,6 +249,11 @@ func idle_open() -> bool:
 func play_idle() -> void:
 	idle_in = _idle_rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
 	var stage := _stage()
+	if power_hint_due():
+		RobotRadio.mark_seen(POWER_HINT_KEY)
+		for line in CrewLines.POWER_HINT:
+			RobotRadio.crew(line[0], line[1])
+		return
 	var pool: Array = CrewLines.IDLE.get(stage, [])
 	if pool.is_empty():
 		return
@@ -261,6 +270,17 @@ func play_idle() -> void:
 			_idle_queue[j] = t
 	for line in pool[_idle_queue.pop_front()]:
 		RobotRadio.crew(line[0], line[1])
+
+
+## Whether the next idle line is the POWER_HINT: day 2, the good scrap in, the artifact not,
+## no boost rig on the ship, and never said before.
+func power_hint_due() -> bool:
+	var gs := _gs()
+	if gs == null or _stage() != Progress.Stage.DAY_2 or RobotRadio.has_seen(POWER_HINT_KEY):
+		return false
+	var p := gs.progress
+	return p.flagged(Progress.SCRAP_DELIVERED) and not p.flagged(Progress.ARTIFACT_DELIVERED) \
+		and not Gear.owns(p, Gear.BOOST)
 
 
 ## The tip, once nobody else is talking and no lesson runs.
