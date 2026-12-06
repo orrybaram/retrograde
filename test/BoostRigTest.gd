@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## The boost rig (#325): a stock ship has no Burn and no boost gauge until Gear.BOOST is owned,
+## The boost rig (#325): a stock ship has no Burn and no tank on the gauge until Gear.BOOST is owned,
 ## and day 2's buried artifact is the pilot's to find alone: it goes into Rook's far side once
 ## the first good scrap is in (no lesson puts it there), answers a Sweep from far off, holds
 ## against the Aux, and only the Burn tears it free. Ollo's one hint plays once, and only to a
@@ -120,17 +120,20 @@ func test_a_loaded_ledger_is_read_live() -> void:
 
 # --- The gauge ---------------------------------------------------------------------------
 
-func test_the_boost_gauge_hides_until_the_rig_is_fitted() -> void:
+## A stock ship keeps the AUX stretch (the cell's thrust cap); the tank and the Burn's
+## stretch come with the rig.
+func test_the_boost_gauge_shows_only_aux_until_the_rig_is_fitted() -> void:
 	var gs := _gs(Progress.Stage.DAY_1)
 	var ship := _ship(gs)
 	var gauge := auto_free(BoostGauge.new()) as BoostGauge
 	add_child(gauge)
 	gauge.ship = ship
 	await get_tree().process_frame
-	assert_bool(gauge.visible).is_false()
+	assert_bool(gauge.visible).is_true()
+	assert_bool(gauge._rig).is_false()
 	Gear.grant(gs.progress, Gear.BOOST)
 	await get_tree().process_frame
-	assert_bool(gauge.visible).is_true()
+	assert_bool(gauge._rig).is_true()
 	ship.gs = null
 
 
