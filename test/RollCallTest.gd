@@ -146,7 +146,7 @@ func test_day_two_without_a_delivery_does_not_top_it() -> void:
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
 
 
-## The berth gift (#263) holds roll call after the tally until the pilot has picked.
+## A hold after the tally keeps roll call back until it is let go.
 func test_a_hold_after_the_tally_keeps_the_forecast_back_until_released() -> void:
 	_on_day(Progress.Stage.DAY_2)
 	_gs.progress.record_delivery(20)
@@ -336,6 +336,14 @@ func test_a_rest_on_day_three_plays_roll_call_and_moves_on_once_its_job_is_done(
 	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
 	assert_str(_heard[0][1]).is_equal(CrewLines.ROLL_CALL_OPEN[Progress.Stage.DAY_3][1])
+	# No signal yet (no big cell, #326): a plain shift, and nobody names it
+	assert_str(_heard[-1][1]).is_equal(CrewLines.VERDICT["day3_quiet"][-1][1])
+	assert_str(_heard[-1][1].to_lower()).not_contains("signal")
+	_heard.clear()
+	# The signal up and not looked at
+	_gs.progress.flag(Progress.SIGNAL_FOUND)
+	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
 	assert_str(_heard[-1][1]).is_equal(CrewLines.VERDICT["day3_none"][-1][1])
 	_heard.clear()
 	_gs.progress.end_day_3()

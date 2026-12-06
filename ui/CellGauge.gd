@@ -75,8 +75,9 @@ func _ready() -> void:
 
 
 ## The cell now: `r` of it left (0..1), at `lvl`, with `reserve_r` of the reserve left. A drop
-## bigger than SPEND_MIN seconds since the last feed flashes. The first feed only sets it.
-func set_cell(r: float, lvl: Cell.Level, reserve_r := 1.0, jumps := 0) -> void:
+## bigger than SPEND_MIN seconds (of a `full`-second cell) since the last feed flashes. The
+## first feed only sets it.
+func set_cell(r: float, lvl: Cell.Level, reserve_r := 1.0, jumps := 0, full := Cell.LENGTH) -> void:
 	r = clampf(r, 0.0, 1.0)
 	# A load or the dev panel set the cell outright: nothing was spent
 	if jumps != _jumps:
@@ -84,7 +85,7 @@ func set_cell(r: float, lvl: Cell.Level, reserve_r := 1.0, jumps := 0) -> void:
 		_fed = false
 	reserve_r = clampf(reserve_r, 0.0, 1.0)
 	if _fed:
-		var seconds := (ratio - r) * Cell.LENGTH + (reserve_ratio - reserve_r) * Cell.RESERVE
+		var seconds := (ratio - r) * full + (reserve_ratio - reserve_r) * Cell.RESERVE
 		var top := _arc_share(ratio, reserve_ratio, level)
 		# A spend that runs the cell onto its reserve flashes the blocks it emptied.
 		var bottom := 0.0 if lvl == Cell.Level.RESERVE and level != Cell.Level.RESERVE \

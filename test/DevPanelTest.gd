@@ -179,11 +179,11 @@ func test_no_damage_flag_stops_hits_landing() -> void:
 	_run("SHIP", "NO DAMAGE", 1)
 	ship.take_damage(500.0)
 	assert_bool(ship.is_gone()).is_false()
-	assert_float(ship.gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(ship.gs.cell.left).is_equal(ship.gs.cell.capacity)
 
 	_run("SHIP", "NO DAMAGE", -1)
 	ship.take_damage(10.0)
-	assert_float(ship.gs.cell.left).is_less(Cell.LENGTH)
+	assert_float(ship.gs.cell.left).is_less(ship.gs.cell.capacity)
 
 
 func test_crash_deals_a_fatal_hit() -> void:

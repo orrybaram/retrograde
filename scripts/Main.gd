@@ -91,7 +91,7 @@ func _ready() -> void:
 	var odd_return := OddReturn.new()
 	odd_return.name = "OddReturn"
 	add_child(odd_return)
-	# Out of the derelict after the storm: SRV-7 a wreck, the shower passing, the gift adrift
+	# Out of the derelict after the storm: SRV-7 a wreck, the shower passing
 	var aftermath := StormAftermath.new()
 	aftermath.name = "StormAftermath"
 	add_child(aftermath)

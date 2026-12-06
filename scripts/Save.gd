@@ -299,7 +299,7 @@ static func load_into(gs: GameState, ship: Ship, path: String = "") -> void:
 	gs.ship_log = ShipLog.from_array(cfg.get_value(SHIP_LOG_SECTION, SHIP_LOG_ENTRIES_KEY, []))
 	gs.mission_time = float(cfg.get_value(SHIP_LOG_SECTION, SHIP_LOG_TIME_KEY, 0.0))
 	# Quietly: a pilot saved tired is not a fresh warning. An old save's shift is the cell.
-	var cell_left: Variant = cfg.get_value(SHIFT_SECTION, SHIFT_LEFT_KEY, Cell.LENGTH)
+	var cell_left: Variant = cfg.get_value(SHIFT_SECTION, SHIFT_LEFT_KEY, gs.cell.capacity)
 	cell_left = cfg.get_value(CELL_SECTION, CELL_LEFT_KEY, cell_left)
 	gs.cell.restore(float(cell_left), float(cfg.get_value(CELL_SECTION, CELL_RESERVE_KEY, Cell.RESERVE)))
 	# The prologue's SRV-7 runs with UNIT-7 still asleep: only after the storm does a

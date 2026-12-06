@@ -22,7 +22,7 @@ func _cool() -> void:
 
 
 func _spent() -> float:
-	return Cell.LENGTH - _gs.cell.left
+	return _gs.cell.capacity - _gs.cell.left
 
 
 func test_a_hit_under_the_line_costs_cell_and_does_not_kill() -> void:
@@ -39,11 +39,11 @@ func test_a_hit_of_the_fatal_line_destroys_the_ship() -> void:
 	_ship.take_damage(Ship.FATAL_DAMAGE)
 	assert_bool(_ship.is_destroyed()).is_true()
 	# The cell pays nothing for it: the clone is simply gone
-	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 
 
 func test_the_fatal_line_does_not_move_with_the_cell() -> void:
-	_gs.cell.set_left(Cell.LENGTH * 0.05)
+	_gs.cell.set_left(_gs.cell.capacity * 0.05)
 	_ship.take_damage(Ship.FATAL_DAMAGE - 1.0)
 	assert_bool(_ship.is_gone()).is_false()
 	_cool()

@@ -123,6 +123,8 @@ func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 		if _gs:
 			_gs.reset_all_state()
 			_gs.progress.set_stage(stage)
+			Gear.start(_gs.progress)
+			_gs.sync_cell()
 			if prologue:
 				_gs.make_station_intact()
 		RobotRadio.reset()
@@ -263,9 +265,7 @@ static func is_launching() -> bool:
 
 
 ## Everything a new game or a load replaces: abandoned ships, every piece of Freight (the
-## one on the ship's nose included), and the berth gift's debris from the storm.
+## one on the ship's nose included).
 func _clear_world() -> void:
 	DerelictShip.clear_all(_tree)
 	Freight.clear_all(_tree)
-	for piece in _tree.get_nodes_in_group(BerthDecoration.DEBRIS_GROUP):
-		piece.queue_free()

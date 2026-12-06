@@ -107,7 +107,7 @@ signal storm_hit
 signal tally_read(stage: int, topped: bool)
 ## The Foreman has read roll call's tally for prologue Stage `stage` (RollCall): `topped`
 ## when the pilot led it. Roll call waits, before the forecast, for anything that holds it
-## from here (RollCall.hold / RollCall.release): the day-2 berth gift.
+## from here (RollCall.hold / RollCall.release).
 
 signal cell_level_changed(level: int)
 
@@ -119,6 +119,10 @@ signal cell_level_changed(level: int)
 ## already added, from `screen_from` in canvas coordinates. The HUD flies it in as CreditChips.
 ## A load, a new game or the dev panel changes the Stores without it.
 signal credits_gained(amount: int, screen_from: Vector2)
+
+## Gear `id` (Gear) was bought at SRV-7's store, or granted by the dev panel (Gear.grant): its
+## crew fitter has said their line. A load, or a stage that counts it owned, says nothing.
+signal gear_fitted(id: String)
 
 var _harvestable_nodes: Dictionary = {}  # Track ScrapNodes that can be harvested
 var _registered_nodes: Dictionary = {}  # Track registered ScrapNodes and their callables

@@ -250,8 +250,12 @@ func _load_shape() -> void:
 	if hull_source:
 		var to_local := hull_source.global_transform.affine_inverse()
 		var fitted_art := hull_source.get_node_or_null(FittedParts.ART)
+		var gear_art := hull_source.get_node_or_null(HullGear.ART)
 		for poly in hull_source.find_children("*", "Polygon2D", true, false):
 			if fitted_art and not wears_fitted and fitted_art.is_ancestor_of(poly):
+				continue
+			# The bay prints the clone bare: no store gear on it either
+			if gear_art and not wears_fitted and gear_art.is_ancestor_of(poly):
 				continue
 			var copy := Polygon2D.new()
 			copy.polygon = poly.polygon

@@ -32,7 +32,10 @@ var spent_ore: Dictionary = {}
 ## wrecks, met Automatons, powered Gates, seated Sections, fitted Components, SRV-7's cold
 ## start), written through to its store as they are marked. In memory until Main points it
 ## at the save file, so a GameState made anywhere else never touches the player's save.
-var progress := Progress.new()
+var progress := Progress.new() :
+	set(value):
+		progress = value
+		sync_cell()
 
 ## The Components let go of into SRV-7's Cradle and waiting there to be fitted (Components
 ## ids, oldest first). The Cradle is always open, so any number can wait. Each is permanent
@@ -48,7 +51,8 @@ var ship_log := ShipLog.new()
 var mission_time := 0.0
 
 ## The Aux cell (Cell): drained by the ship in free flight and spent by its pings, refilled
-## when a day starts (full, or Cell.BAD_SLEEP after a night on the reserve), and saved.
+## when a day starts (full, or Cell.BAD_SLEEP after a night on the reserve), and saved. Its
+## capacity follows the big cell (sync_cell).
 var cell := Cell.new()
 
 ## The Sections that count as SRV-7's missing parts in the log: the ones that come home as
@@ -60,11 +64,25 @@ func _ready() -> void:
 	EventBus.section_seated.connect(_log_seated)
 	EventBus.day_started.connect(_on_day_started)
 	cell.level_changed.connect(_on_cell_level)
+	EventBus.gear_fitted.connect(func(_id: String) -> void: sync_cell())
+	sync_cell()
 	RobotRadio.crew_line_started.connect(_log_crew_line)
 	RobotRadio.line_started.connect(_log_robot_line)
 
 func _process(delta: float) -> void:
 	mission_time += delta
+	sync_cell()
+
+## Seconds in a full Aux cell now: a fifth more with the big cell (Gear.CELL, bought, or an
+## old save past DAY_3).
+func cell_capacity() -> float:
+	return Cell.LENGTH * (Cell.BIG_CELL if Gear.owns(progress, Gear.CELL) else 1.0)
+
+## Keeps the cell's capacity in step with the gear (Cell.set_capacity: a cell bought mid-day
+## comes charged with what it adds). Asked every frame, at a new ledger (a load, a new game),
+## at a purchase and before a day's refill, so nothing reads a stale capacity.
+func sync_cell() -> void:
+	cell.set_capacity(cell_capacity())
 
 ## A day has started: seams count one day nearer their refill, and the cell refills - full,
 ## or only Cell.BAD_SLEEP if it was run onto its reserve. A lost clone's relaunch fills it
@@ -73,6 +91,7 @@ func _process(delta: float) -> void:
 ## Progress.advance_after_rest).
 func _on_day_started(_day: int) -> void:
 	tick_ore_regrowth()
+	sync_cell()
 	cell.refill(cell.rest_ratio())
 
 ## A block was let go of into SRV-7's cargo bay (ScrapIntake.seat): in the prologue it counts toward the day's tally
@@ -254,7 +273,7 @@ func reset_all_state() -> void:
 	death_count = 0
 	ship_log = ShipLog.new()
 	mission_time = 0.0
-	cell.restore(Cell.LENGTH)
+	cell.restore(cell.capacity)
 
 	# Emit signals for any listeners
 	stores_changed.emit()
