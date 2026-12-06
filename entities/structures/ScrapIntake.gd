@@ -77,6 +77,9 @@ var _owed: Dictionary = {}
 ## How far open the hatch is (0 shut, 1 open).
 var hatch := 0.0
 var _clock := 0.0
+## Above-deck mask: a block the beam pulls in is put under it, so it is cut off at the deck
+## line and goes down behind the container rather than drawing over it (as DorsalClaw._well).
+var _well: Polygon2D
 
 func _ready() -> void:
 	add_to_group("scrap_intakes")
@@ -88,6 +91,13 @@ func _ready() -> void:
 	_drop = Node2D.new()
 	_drop.name = "Catch"
 	add_child(_drop)
+	_well = Polygon2D.new()
+	_well.name = "Well"
+	_well.polygon = PackedVector2Array([Vector2(-2000, -4000), Vector2(2000, -4000), Vector2(2000, 0), Vector2(-2000, 0)])
+	_well.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	# Back down to the hull's layer, so the hatch leaves and the beam still draw over the block
+	_well.z_index = -1
+	add_child(_well)
 
 ## SRV-7's intake in `tree`, or null.
 static func find(tree: SceneTree) -> ScrapIntake:
@@ -235,6 +245,9 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 	if _arm_reaches(block):
 		_claw.take_scrap(block, _swallowed.bind(block, value, paid, artifact, false, tallow))
 		return
+	block.reparent(_well, true)
+	# Freight draws a layer up (Freight._ready), which would lift it out of the well's clip
+	block.z_index = 0
 	var from := block.global_position
 	var turn := block.global_rotation
 	var level := global_rotation
