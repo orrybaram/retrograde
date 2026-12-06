@@ -90,8 +90,11 @@ const CUT_HOVER := 46.0
 const RECALL_HASTE := 3.0
 ## The pilot's piece is this far from hers (px), moved there unless the pilot is within
 ## LESSON_UNSEEN of where it was or will be.
-const LESSON_GAP := 260.0
+const LESSON_GAP := 170.0
 const LESSON_UNSEEN := 1300.0
+## Any other loose piece this near the pair (px) is moved out to this far, on the same
+## unseen terms: the first cut has just the two pieces, hers and the pilot's.
+const LESSON_CLEAR := 650.0
 ## Following the pilot home between two lessons: how far off she keeps (px), her top speed
 ## (px/s, well over the pilot's cruise) and acceleration (px/s²).
 const FOLLOW_GAP := 160.0
@@ -382,12 +385,15 @@ func _register_minimap() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+	# The pilot's own sounds, heard from the ship (hold_at fades them with distance): the
+	# beam while it cuts, rising with the sweep as the pilot's does, the main thruster while it
+	# burns and the side jets while the nose swings.
 	if is_cutting():
-		Sfx.hold_at(&"crew_cut", self)
-	# A faint engine hum while the main thruster burns, rising a little with speed; heard
-	# only near the ship (hold_at fades it with distance).
+		Sfx.hold_at(&"beam", self, _timing.progress if _timing else 0.5)
 	if _thruster and _thruster.emitting:
-		Sfx.hold_at(&"crew_hum", self, clampf(_speed / FULL_EXHAUST_SPEED, 0.0, 1.0))
+		Sfx.hold_at(&"thrust", self, 1.0)
+	if _side_thruster and _side_thruster.emitting:
+		Sfx.hold_at(&"jets", self)
 
 
 ## One step of the ship's day (`delta` seconds). _process runs it; tests step it by hand.
@@ -550,7 +556,9 @@ func _fly_out(start: Vector2, lead: Vector2) -> void:
 	var toward := (target - from).normalized() if from.distance_to(target) > 1.0 else Vector2.RIGHT
 	_hover_point = target - toward * _hover_off()
 	if escorting and route.lesson == CrewLesson.CUT:
-		_draw_up_neighbour(target + toward.orthogonal() * LESSON_GAP)
+		var spot := target + toward.orthogonal() * LESSON_GAP
+		_draw_up_neighbour(spot)
+		_clear_round((target + spot) / 2.0)
 	points.append(_hover_point)
 	_leg(points, lead)
 	_set_phase(Phase.OUTBOUND)
@@ -635,6 +643,27 @@ func _draw_up_neighbour(spot: Vector2) -> void:
 		if pilot.global_position.distance_to(at) < LESSON_UNSEEN:
 			return
 	piece.global_position = spot
+
+
+## Every other loose piece within LESSON_CLEAR of `centre` moved straight out to that far,
+## leaving the lesson's pair on its own. Pieces another crew ship keeps stay, and so does
+## any the pilot is near enough to see go.
+func _clear_round(centre: Vector2) -> void:
+	if pilot == null or not is_instance_valid(pilot):
+		return
+	var keep := claims() + _claimed()
+	for n in get_tree().get_nodes_in_group(&"resource_nodes"):
+		var piece := n as ScrapNode
+		if piece == null or piece in keep or piece.is_trophy or not (cuttable(piece, true) or workable(piece)):
+			continue
+		var off := piece.global_position - centre
+		if off.length() >= LESSON_CLEAR:
+			continue
+		var out := centre + (off.normalized() if off.length() > 1.0 else Vector2.RIGHT) * LESSON_CLEAR
+		if pilot.global_position.distance_to(piece.global_position) < LESSON_UNSEEN \
+				or pilot.global_position.distance_to(out) < LESSON_UNSEEN:
+			continue
+		piece.global_position = out
 
 
 # --- Flank ------------------------------------------------------------------------------
@@ -919,6 +948,7 @@ func _work(piece: ScrapNode, delta: float) -> bool:
 		return false
 	_timing = null
 	_hit_in = CrewLesson.HIT_GAP
+	Sfx.play_at(&"hit_perfect", piece.global_position)  # her hits land in the band, as the pilot's best
 	if not piece.crew_hit():
 		return false
 	_fell(piece)

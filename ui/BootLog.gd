@@ -16,10 +16,11 @@ class_name BootLog
 ## off, its passes on file (arm, begin). Anything else that stops the log clears every lock.
 ##
 ## In the prologue (prepare(true)) nothing types here: Dalla talks the pilot through the
-## flight controls on the crew channel instead (FlightCheck). It waits for the ship to undock
-## and the morning's talk to finish (the pilot flies off the berth freely), then locks the
-## whole stick (FLIGHT_CHECK_LOCK) and hands each control back as she asks for it; the rest,
-## boost and the action key included, come back when she passes the ship. The dashboard is dark from the first frame, as in the full run, and powers up
+## flight controls on the crew channel instead (FlightCheck). The whole stick
+## (FLIGHT_CHECK_LOCK) is locked from the first frame, the ship sitting on its berth, until
+## the morning's talk is done; then she asks for each control in turn and hands it back. The
+## first is the thrust, and the thrust that counts is the one that takes the ship off the
+## berth. The rest, boost and the action key included, come back when she passes the ship. The dashboard is dark from the first frame, as in the full run, and powers up
 ## once she passes it. One thing at a time: until then the rest of the crew keep quiet and
 ## Dalla keeps her berth (CrewShip.diagnostic_owed).
 ##
@@ -84,9 +85,11 @@ var _owed := false
 var _passed: Array[String] = []
 ## This game's run is the prologue's short one (prepare).
 var prologue := false
-## begin() came in the prologue with the ship still on its berth: the log starts once it
-## leaves (_process).
-var _awaiting_undock := false
+## begin() came in the prologue: Dalla's check starts once the crew have said their piece
+## (_process).
+var _awaiting_crew := false
+## The ship sat on its berth last frame, so leaving it now is the check's thrust.
+var _was_docked := false
 ## The last diagnostic ran to PASS, so the pilot was handed the controls (HUD powers the
 ## dashboard up for this, and simply shows it for anything else that ends the log).
 var handed_over := false
@@ -124,7 +127,7 @@ func _ready() -> void:
 
 ## A new game owes a diagnostic from its first frame: nothing passed yet, and every
 ## control locked through the wake, before the log starts typing (begin). `prologue_run`
-## makes it the prologue's short run, which locks nothing until Dalla's check starts.
+## makes it the prologue's short run, which locks the whole stick until Dalla asks for it.
 func prepare(prologue_run := false) -> void:
 	_passed.clear()
 	_check_step = 0
@@ -137,7 +140,10 @@ func prepare(prologue_run := false) -> void:
 ## Lock every control a section still owed would hand back, and the boost. A relaunch arms again from its
 ## first frame, so a clone lost mid-diagnostic comes up locked where it left off.
 func arm() -> void:
-	if not _owed or prologue:
+	if not _owed:
+		return
+	if prologue:
+		ControlLock.lock(FLIGHT_CHECK_LOCK)
 		return
 	for section in UNLOCKS:
 		if not section in _passed:
@@ -151,7 +157,7 @@ func begin() -> void:
 	if not _owed:
 		return
 	if prologue:
-		_awaiting_undock = true
+		_awaiting_crew = true
 		visible = false
 		return
 	_start()
@@ -173,17 +179,20 @@ func _start() -> void:
 
 
 func _start_flight_check() -> void:
-	_awaiting_undock = false
+	_awaiting_crew = false
+	_was_docked = _docked()
 	flight_check = FlightCheck.new(_check_step)
 	flight_check.start()
 	_lock_flight_check()
 
 
 func _tick_flight_check(dt: float) -> void:
-	if not _undocked():
-		return
-	var ship := get_tree().get_first_node_in_group("ship") as Ship
-	_read_stick(ship, flight_check.use)
+	var docked := _docked()
+	if _was_docked and _undocked():
+		flight_check.use(BootChecklist.THRUST)  # off the berth: that was the thrust
+	_was_docked = docked
+	if _undocked():
+		_read_stick(get_tree().get_first_node_in_group("ship") as Ship, flight_check.use)
 	if _reaching_locked():
 		flight_check.reach()
 	var log := get_tree().get_first_node_in_group(&"crew_log")
@@ -226,7 +235,7 @@ func _log_pass() -> void:
 ## Gone for now - the ship was lost, or a scenario skipped the opening - with every lock
 ## off. What had passed is kept for a relaunch; a finished diagnostic is owed no more.
 func stop() -> void:
-	_awaiting_undock = false
+	_awaiting_crew = false
 	if checklist:
 		_passed = checklist.cleared_sections()
 		if checklist.is_complete():
@@ -314,7 +323,7 @@ func _use(mark: StringName) -> void:
 
 
 func _process(dt: float) -> void:
-	if _awaiting_undock and _undocked() and _crew_quiet():
+	if _awaiting_crew and _crew_quiet():
 		_start_flight_check()
 	if flight_check:
 		_tick_flight_check(dt)
@@ -505,3 +514,11 @@ func _undocked() -> bool:
 	if ship == null or ship.state_machine == null:
 		return false
 	return ship.state_machine.current_state is FlyingState
+
+
+## The ship sits on a berth (LandedState): its thrust is what takes it off.
+func _docked() -> bool:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if ship == null or ship.state_machine == null:
+		return false
+	return ship.state_machine.current_state is LandedState

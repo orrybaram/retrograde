@@ -47,7 +47,7 @@ const LESSON := {
 ## Dalla talking the pilot through the flight controls once they are off the berth
 ## (FlightCheck.STEPS), and when they are through.
 const FLIGHT_CHECK := {
-	"THRUST": "Hold up, greenhorn. Let's check your controls first. Give me some thrust, {key:thrust}.",
+	"THRUST": "We'll check your controls on the way out. Give her some thrust and ease off the pad, {key:thrust}.",
 	"REVERSE": "Good. Now back her up, {key:reverse_thrust}. That's your brakes, too.",
 	"TURN": "Now swing the nose both ways. {key:turn_left}, then {key:turn_right}.",
 	"STRAFE": "Last one. Slide sideways, {key:strafe_left} and {key:strafe_right}. Both sides.",
@@ -56,7 +56,7 @@ const FLIGHT_CHECK := {
 ## Dalla's nudges when a flight check step drags on (FlightCheck.REMIND_AFTER): by the step
 ## with nothing done yet, or by the one control of a two-sided step still to do.
 const FLIGHT_CHECK_NUDGE := {
-	"THRUST": "Still waiting on that thrust, greenhorn. {key:thrust}.",
+	"THRUST": "Still on the pad. {key:thrust} takes you off.",
 	"REVERSE": "Haven't seen you back her up yet. {key:reverse_thrust}.",
 	"TURN": "Nose hasn't moved, rookie. {key:turn_left} and {key:turn_right}.",
 	"STRAFE": "No sideways yet. {key:strafe_left} and {key:strafe_right}.",
@@ -68,7 +68,7 @@ const FLIGHT_CHECK_NUDGE := {
 ## Dalla when the pilot works a control she hasn't asked for yet (FlightCheck.reach): it is
 ## locked, so she says what to do instead.
 const FLIGHT_CHECK_EAGER := {
-	"THRUST": "Easy. One thing at a time. Just thrust for now, {key:thrust}.",
+	"THRUST": "Easy. One thing at a time. Just thrust for now, off the pad. {key:thrust}.",
 	"REVERSE": "Not yet. Back her up first, {key:reverse_thrust}.",
 	"TURN": "Hold that. Just the nose for now, {key:turn_left} and {key:turn_right}.",
 	"STRAFE": "Sideways, rookie. {key:strafe_left} and {key:strafe_right}.",
@@ -80,7 +80,7 @@ const MORNING := {
 	Progress.Stage.DAY_1: [
 		["FOREMAN", "Morning, crew. Shift's open."],
 		["FOREMAN", "Rookie, you're flying with Dalla today. Go where she goes, cut what she tells you."],
-		["DALLA", "I'm on the galley pad, right next to you. Undock when you're ready. I'll wait."],
+		["DALLA", "I'm on the galley pad, right next to you. I'll talk you off the berth."],
 		["BEX", "Be nice to them, Dalla."],
 	],
 	Progress.Stage.DAY_2: [

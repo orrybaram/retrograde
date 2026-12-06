@@ -808,6 +808,17 @@ func count_kind(kind: String) -> int:
 			total += 1
 	return total
 
+## How many uncut ring pieces (scrap or debris) lie within `radius` of `pos`, `skip` aside.
+func pieces_near(pos: Vector2, radius: float, skip: Node = null) -> int:
+	var total := 0
+	for node in get_tree().get_nodes_in_group("resource_nodes"):
+		var piece := node as ScrapNode
+		if piece == null or piece == skip or piece.harvest_spent():
+			continue
+		if piece.global_position.distance_to(pos) <= radius:
+			total += 1
+	return total
+
 ## The closest harvestable node of `kind`, for warping to and salvaging.
 func nearest_kind(kind: String) -> ScrapNode:
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
