@@ -173,6 +173,46 @@ func test_a_crossfaded_loop_is_seamless_and_keeps_its_length() -> void:
 	assert_float(absf(s[s.size() - 1] - s[0])).is_less(absf(plain[plain.size() - 1] - plain[0]))
 
 
+## A loop's end runs into its start with no bigger step than any inside it: a jump at the seam
+## is a snap every time round (the beam, the static and the strain all had one).
+func test_every_loop_runs_on_past_its_seam() -> void:
+	var data: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data
+	var loops := 0
+	for id in data:
+		var e: Dictionary = data[id]
+		var s: PackedFloat32Array
+		if e.has("recipe") and bool(e.recipe.get("loop", false)):
+			var wav := Sfx.bake(e.recipe)
+			assert_int(wav.loop_end).is_equal(wav.data.size() / 2)
+			s = PackedFloat32Array()
+			for i in wav.data.size() / 2:
+				s.append(wav.data.decode_s16(i * 2) / 32767.0)
+		elif e.has("layers") and (e.layers as Array).any(func(l): return bool(l.get("loop", false))):
+			s = Sfx.mix(e)
+		else:
+			continue
+		loops += 1
+		var biggest := 0.0
+		for i in range(1, s.size()):
+			biggest = maxf(biggest, absf(s[i] - s[i - 1]))
+		assert_float(absf(s[0] - s[s.size() - 1])).override_failure_message("%s snaps at its loop seam" % id).is_less_equal(biggest + 0.0001)
+	assert_int(loops).is_greater(5)
+
+
+func test_a_baked_loop_keeps_its_length() -> void:
+	var wav := Sfx.bake({w = "noise", f = [5000], d = 0.4, lp = 0.08, vol = 0.25, loop = true})
+	assert_int(wav.data.size() / 2).is_equal(int(0.4 * Sfx.MIX_RATE))
+
+
+func test_the_sfx_bus_ends_in_a_limiter() -> void:
+	var bus := AudioServer.get_bus_index(Sfx.BUS)
+	var limiters := 0
+	for e in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, e) is AudioEffectHardLimiter:
+			limiters += 1
+	assert_int(limiters).is_equal(1)
+
+
 func test_a_layered_tail_is_trimmed_where_it_falls_silent() -> void:
 	var s := Sfx.mix({layers = [{w = "sin", f = [440], d = 0.1, vol = 0.5}], echo = [0.2, 0.3, 0.5, 0.5]})
 	assert_float(absf(s[s.size() - 1])).is_greater_equal(Sfx.SILENCE)
