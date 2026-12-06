@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 
 ## The storm's aftermath (#265): flying out of the derelict after the wake leaves SRV-7 the
 ## wreck a POST_STORM new game opens on (Sections floating, the wing hanging, the core dead),
-## the berth's gift adrift as debris, the stage POST_STORM, a shower's tail passing on its own
+## the stage POST_STORM, a shower's tail passing on its own
 ## RNG with nothing to hit, and the robot on the radio. It runs once, also for a save made
 ## aboard after the wake, and never for an old save. The derelict stays open after it, the
 ## post-storm cold start doesn't wake the robot again, and lessons already taught stay
@@ -30,10 +30,9 @@ func before_test() -> void:
 	add_child(_host)
 	_aftermath = auto_free(StormAftermath.new()) as StormAftermath
 	add_child(_aftermath)
-	# The prologue's day 3, the gift on the berth, SRV-7 whole and running
+	# The prologue's day 3, SRV-7 whole and running
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
 	_gs.make_station_intact()
-	_gs.progress.mark(Progress.BERTH_GIFT, BerthDecoration.FERN)
 	await get_tree().process_frame
 	SpaceStation.refresh_all(get_tree())
 	await get_tree().process_frame
@@ -41,8 +40,6 @@ func before_test() -> void:
 
 func after_test() -> void:
 	for node in get_tree().get_nodes_in_group(MeteorShower.GROUP):
-		node.free()
-	for node in get_tree().get_nodes_in_group(BerthDecoration.DEBRIS_GROUP):
 		node.free()
 	if is_instance_valid(_station):
 		_station.free()
@@ -67,25 +64,8 @@ func _sections_out() -> Array:
 		func(n: Node) -> bool: return not n.is_queued_for_deletion() and (n as Freight).section != "")
 
 
-func _debris() -> Array:
-	return get_tree().get_nodes_in_group(BerthDecoration.DEBRIS_GROUP).filter(
-		func(n: Node) -> bool: return n is BerthDecoration and not n.is_queued_for_deletion())
-
-
-func _deco() -> BerthDecoration:
-	return _station.get_node("BerthDecoration") as BerthDecoration
-
-
 func _core() -> CoreHousing:
 	return get_tree().get_first_node_in_group("core_housing") as CoreHousing
-
-
-func test_the_storm_sheds_everything_on_the_berth() -> void:
-	_gs.progress.mark(Progress.BERTH_GIFT, BerthDecoration.SIGN)
-	_wake()
-	_host.left.emit()
-	assert_int(_debris().size()).is_equal(2)
-	assert_bool(_deco().is_showing()).is_false()
 
 
 # --- Leaving the derelict --------------------------------------------------------------
@@ -94,7 +74,6 @@ func test_the_station_is_whole_until_the_pilot_leaves() -> void:
 	assert_int(_sections_out().size()).is_equal(0)
 	for m in get_tree().get_nodes_in_group("mounts"):
 		assert_bool((m as Mount).seated).is_true()
-	assert_bool(_deco().is_showing()).is_true()
 
 
 func test_leaving_after_the_wake_wrecks_sr7_as_the_post_storm_opening_has_it() -> void:
@@ -120,13 +99,6 @@ func test_leaving_after_the_wake_wrecks_sr7_as_the_post_storm_opening_has_it() -
 	assert_bool(_core().started).is_false()
 	var power := get_tree().get_first_node_in_group("station_power") as StationPower
 	assert_bool(power.powered).is_false()
-	# The gift adrift, the berth bare
-	assert_int(_debris().size()).is_equal(1)
-	var piece := _debris()[0] as BerthDecoration
-	assert_str(piece.kind).is_equal(BerthDecoration.FERN)
-	assert_bool(piece.velocity.length() > 0.0).is_true()
-	assert_object(piece.get_parent()).is_same(_station)
-	assert_bool(_deco().is_showing()).is_false()
 	# The log, the tracker home, the goal
 	var last := _gs.ship_log.entries.map(func(e: Dictionary) -> String: return e["value"])
 	assert_array(last).contains(["CRITICAL"])
@@ -146,7 +118,6 @@ func test_it_runs_once() -> void:
 	_host.left.emit()
 	EventBus.ship_respawned.emit()
 	assert_int(_aftermath.runs).is_equal(1)
-	assert_int(_debris().size()).is_equal(1)
 
 
 func test_leaving_before_the_wake_changes_nothing() -> void:
@@ -195,7 +166,6 @@ func test_an_old_save_loads_into_post_storm_untouched() -> void:
 	EventBus.ship_respawned.emit()
 	_host.left.emit()
 	assert_int(_aftermath.runs).is_equal(0)
-	assert_int(_debris().size()).is_equal(0)
 	assert_int(get_tree().get_nodes_in_group(MeteorShower.GROUP).size()).is_equal(0)
 	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_true()
 	assert_bool(RollCall.plays_empty(_gs.progress)).is_false()

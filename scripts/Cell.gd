@@ -5,6 +5,10 @@ class_name Cell
 ## length - the pressure to end the day (Rest). Owned by GameState, which refills it when a
 ## day starts (a rest, or a lost clone's relaunch) and saves it.
 ##
+## A full cell is `capacity` seconds: LENGTH, or BIG_CELL times it with the big cell fitted
+## (Gear.CELL; GameState keeps it in step, set_capacity). Every share (ratio, the LOW level,
+## a refill) is of the capacity; the reserve is the same either way.
+##
 ## The ship drains it, and only in free flight (Ship._drains_cell): docked, landed on a
 ## planet, paused, in a menu or the dev panel, or riding a Gate transit (that happens in the
 ## berth) it holds. Each sonar ping spends PING_COST of it (spend). Below LOW_RATIO the Aux
@@ -23,8 +27,10 @@ signal depleted
 
 enum Level { OK, LOW, RESERVE }
 
-## A full cell, in seconds of free flight.
+## A full stock cell, in seconds of free flight.
 const LENGTH := 1200.0
+## The big cell (Gear.CELL) holds this many stock cells.
+const BIG_CELL := 1.2
 ## Below this share of the cell the Aux derates and it warns.
 const LOW_RATIO := 0.3
 ## Seconds of flight past empty before the cell is depleted.
@@ -40,6 +46,8 @@ const PING_COST := 2.0
 ## Counts the times the cell was set straight to a value (a load, the dev panel), not spent:
 ## the gauge reads a change here as a jump, never as a spend to flash.
 var jumps := 0
+## Seconds of flight in a full cell (LENGTH unless the big cell is fitted, set_capacity).
+var capacity := LENGTH
 var left := LENGTH
 ## Seconds of reserve left (all of it until the cell is empty).
 var reserve := RESERVE
@@ -49,11 +57,11 @@ var was := Level.OK
 var _depleted := false
 
 
-## The level for `seconds_left` of a full cell (0 or less: on reserve).
-static func level_for(seconds_left: float) -> Level:
+## The level for `seconds_left` of a full cell of `full` seconds (0 or less: on reserve).
+static func level_for(seconds_left: float, full := LENGTH) -> Level:
 	if seconds_left <= 0.0:
 		return Level.RESERVE
-	if seconds_left / LENGTH < LOW_RATIO:
+	if seconds_left / full < LOW_RATIO:
 		return Level.LOW
 	return Level.OK
 
@@ -68,7 +76,7 @@ static func ceiling_for(r: float) -> float:
 
 ## How much of the cell is left, 0..1 (0 on reserve).
 func ratio() -> float:
-	return clampf(left / LENGTH, 0.0, 1.0)
+	return clampf(left / capacity, 0.0, 1.0)
 
 
 ## How much of the reserve is left, 0..1.
@@ -123,7 +131,7 @@ func spend(seconds: float) -> void:
 func refill(share := 1.0) -> void:
 	reserve = RESERVE
 	_depleted = false
-	set_left(LENGTH * share)
+	set_left(capacity * share)
 
 
 ## The ratio a rest gives back now: BAD_SLEEP if the cell was run onto its reserve, else full.
@@ -139,9 +147,27 @@ func empty() -> void:
 ## Back to a saved `seconds` left and `reserve_left`, without announcing the level.
 func restore(seconds: float, reserve_left := RESERVE) -> void:
 	jumps += 1
-	left = clampf(seconds, 0.0, LENGTH)
+	left = clampf(seconds, 0.0, capacity)
 	reserve = RESERVE if left > 0.0 else clampf(reserve_left, 0.0, RESERVE)
-	_level = level_for(left)
+	_level = level_for(left, capacity)
+	_depleted = left <= 0.0 and reserve <= 0.0
+
+
+## A cell of `seconds` (the big cell fitted, or a load that says it is not). A bigger one
+## comes charged with what it adds: the seconds left grow by the difference, so a full cell
+## stays full and a bought one mid-day lengthens the day by the same 20%. A smaller one keeps
+## what fits. Quiet, like a load: a level it steps to is not announced, and the gauge reads
+## it as a jump.
+func set_capacity(seconds: float) -> void:
+	seconds = maxf(seconds, 1.0)
+	if is_equal_approx(seconds, capacity):
+		return
+	jumps += 1
+	# A cell already run onto its reserve stays there: a bigger cell waits for the next refill
+	var grown := maxf(seconds - capacity, 0.0) if left > 0.0 else 0.0
+	capacity = seconds
+	left = clampf(left + grown, 0.0, capacity)
+	_level = level_for(left, capacity)
 	_depleted = left <= 0.0 and reserve <= 0.0
 
 
@@ -149,7 +175,7 @@ func restore(seconds: float, reserve_left := RESERVE) -> void:
 ## is full again whenever there is cell left.
 func set_left(seconds: float) -> void:
 	jumps += 1
-	left = clampf(seconds, 0.0, LENGTH)
+	left = clampf(seconds, 0.0, capacity)
 	if left > 0.0:
 		reserve = RESERVE
 		_depleted = false
@@ -157,7 +183,7 @@ func set_left(seconds: float) -> void:
 
 
 func _announce() -> void:
-	var now := level_for(left)
+	var now := level_for(left, capacity)
 	if now != _level:
 		was = _level
 		_level = now

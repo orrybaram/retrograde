@@ -13,7 +13,11 @@ class_name CrewChatter
 ##   IDLE_GAP seconds or so (rolled on its own generator, never RNG.rng) while the pilot is
 ##   up, the crew channel is quiet and the fleet is flying, in a shuffled order that doesn't
 ##   repeat until the day's pool runs out. Day 3's stops once the shower starts building
-##   (OddReturn's first line), and none plays once the storm has hit.
+##   (OddReturn's first line), and none plays once the storm has hit. On day 2, once the good
+##   scrap is in but not the artifact, the first idle line is Ollo's POWER_HINT instead, once
+##   a save and only to a ship without the boost rig.
+##   On day 3, while the signal can't come up (no big cell), the first is Bex's SIGNAL_HINT,
+##   once a save.
 ## Idle talk and reactions keep off the channel while a lesson runs (CrewShip.lesson_running).
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
 ## warning as the cell runs LOW and onto RESERVE.
@@ -37,6 +41,10 @@ const STRAY_KEY := &"crew_stray_yell"
 const ARTIFACT_KEY := &"crew_artifact_near"
 const ARTIFACT_SIGHT := 600.0
 const BATTERY_KEY := &"crew_battery_tip"
+## The show-once flag of the POWER_HINT.
+const POWER_HINT_KEY := &"crew_power_hint"
+## The show-once flag of the SIGNAL_HINT.
+const SIGNAL_HINT_KEY := &"crew_signal_hint"
 ## Seconds the pilot has been up before the morning starts.
 const MORNING_BEAT := 2.0
 ## The fewest seconds between two delivery reactions (the day's first always plays).
@@ -148,7 +156,8 @@ func distance_out(at: Vector2) -> float:
 	if home == null:
 		return 0.0
 	var out := at.distance_to(home.global_position)
-	if _stage() == Progress.Stage.DAY_3:
+	var gs := _gs()
+	if _stage() == Progress.Stage.DAY_3 and gs and gs.progress.flagged(Progress.SIGNAL_FOUND):
 		var d := get_tree().get_first_node_in_group("big_derelicts") as Node2D
 		if d:
 			out = minf(out, at.distance_to(d.global_position))
@@ -245,6 +254,16 @@ func idle_open() -> bool:
 func play_idle() -> void:
 	idle_in = _idle_rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
 	var stage := _stage()
+	if power_hint_due():
+		RobotRadio.mark_seen(POWER_HINT_KEY)
+		for line in CrewLines.POWER_HINT:
+			RobotRadio.crew(line[0], line[1])
+		return
+	if signal_hint_due():
+		RobotRadio.mark_seen(SIGNAL_HINT_KEY)
+		for line in CrewLines.SIGNAL_HINT:
+			RobotRadio.crew(line[0], line[1])
+		return
 	var pool: Array = CrewLines.IDLE.get(stage, [])
 	if pool.is_empty():
 		return
@@ -261,6 +280,28 @@ func play_idle() -> void:
 			_idle_queue[j] = t
 	for line in pool[_idle_queue.pop_front()]:
 		RobotRadio.crew(line[0], line[1])
+
+
+## Whether the next idle line is the SIGNAL_HINT: day 3, the signal not up and no big cell
+## to hear it (Gear.CELL, as OddReturn.signal_due reads it; not named here: OddReturn names
+## this class), and never said before.
+func signal_hint_due() -> bool:
+	var gs := _gs()
+	if gs == null or _stage() != Progress.Stage.DAY_3 or RobotRadio.has_seen(SIGNAL_HINT_KEY):
+		return false
+	var p := gs.progress
+	return not p.flagged(Progress.SIGNAL_FOUND) and not Gear.owns(p, Gear.CELL)
+
+
+## Whether the next idle line is the POWER_HINT: day 2, the good scrap in, the artifact not,
+## no boost rig on the ship, and never said before.
+func power_hint_due() -> bool:
+	var gs := _gs()
+	if gs == null or _stage() != Progress.Stage.DAY_2 or RobotRadio.has_seen(POWER_HINT_KEY):
+		return false
+	var p := gs.progress
+	return p.flagged(Progress.SCRAP_DELIVERED) and not p.flagged(Progress.ARTIFACT_DELIVERED) \
+		and not Gear.owns(p, Gear.BOOST)
 
 
 ## The tip, once nobody else is talking and no lesson runs.

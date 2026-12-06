@@ -334,7 +334,7 @@ var _burn_was_dry := false
 func _sound_engines() -> void:
 	var thrusting := ship.want_thrust or ship.want_reverse_thrust
 	var lit := thrusting and _boosting()
-	var dry := thrusting and ship.want_boost and ship.drive.fuel <= 0.0
+	var dry := thrusting and ship.want_boost and ship.drive.fitted and ship.drive.fuel <= 0.0
 	if thrusting:
 		var ceiling := ship.effective_thrust() / ship.thrust_power if ship.thrust_power > 0.0 else 1.0
 		Sfx.hold(&"thrust", clampf(inverse_lerp(Cell.FLOOR, 1.0, ceiling), 0.0, 1.0))

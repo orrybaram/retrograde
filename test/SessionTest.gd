@@ -172,13 +172,13 @@ func test_a_fatal_crash_relaunches_on_a_full_cell_the_next_day() -> void:
 	_berth()
 	Calendar.restore(6)
 	_ship.gs = _gs
-	_gs.cell.set_left(Cell.LENGTH * 0.9)  # plenty of cell: it doesn't save the ship
+	_gs.cell.set_left(_gs.cell.capacity * 0.9)  # plenty of cell: it doesn't save the ship
 	_ship.take_damage(Ship.FATAL_DAMAGE)
 	assert_bool(_ship.is_destroyed()).is_true()
 	var session := _session()
 	await session.run(session.relaunch())
 	assert_int(Calendar.day).is_equal(7)
-	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH, 1.0)  # a frame or two of flight
+	assert_float(_gs.cell.left).is_equal_approx(_gs.cell.capacity, 1.0)  # a frame or two of flight
 	assert_bool(_ship.is_gone()).is_false()
 
 ## A load puts the day back without starting one: nothing that ticks per day runs.
@@ -262,7 +262,7 @@ func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_st
 	assert_array(_events).contains_exactly(
 		["cover", "day_started", "uncover", "live", "ship_respawned", "save"])
 	assert_int(Calendar.day).is_equal(7)
-	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH * Cell.BAD_SLEEP, 1.0)
+	assert_float(_gs.cell.left).is_equal_approx(_gs.cell.capacity * Cell.BAD_SLEEP, 1.0)
 	assert_bool(_gs.cell.is_depleted()).is_false()
 	assert_bool(_gs.cell.on_reserve()).is_false()
 	assert_int(_gs.stores).is_equal(100 - Economy.TOW_COST)
@@ -337,7 +337,7 @@ func test_a_death_on_a_depleted_cell_still_relaunches_full() -> void:
 	_destroy()
 	var session := _session()
 	await session.run(session.relaunch())
-	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH, 1.0)  # a frame or two of flight
+	assert_float(_gs.cell.left).is_equal_approx(_gs.cell.capacity, 1.0)  # a frame or two of flight
 	assert_bool(_gs.cell.is_depleted()).is_false()
 
 ## A save whose reserve had run out loads depleted (Cell.restore) and quiet, wherever it
@@ -356,7 +356,7 @@ func test_a_depleted_save_resumes_depleted_and_the_tow_then_puts_it_right() -> v
 	assert_int(_gs.stores).is_equal(80)
 	await session.run(session.tow())
 	assert_int(Calendar.day).is_equal(5)
-	assert_float(_gs.cell.left).is_equal_approx(Cell.LENGTH * Cell.BAD_SLEEP, 1.0)
+	assert_float(_gs.cell.left).is_equal_approx(_gs.cell.capacity * Cell.BAD_SLEEP, 1.0)
 	assert_int(_gs.stores).is_equal(80 - Economy.TOW_COST)
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
 
@@ -423,6 +423,9 @@ func test_a_post_storm_new_game_saves_a_fresh_game_adrift_beside_the_station() -
 	assert_array(cfg.get_section_keys("cargo") if cfg.has_section("cargo") else []).is_empty()
 	assert_array(cfg.get_value("wreck", "freight")).is_empty()
 	for kind in Progress.KINDS:
+		# a POST_STORM new game is given the gear the story it skipped needed (Gear.start)
+		if kind == Progress.OWNED_GEAR or kind == Progress.GEAR_KEPT:
+			continue
 		assert_array(Array(_gs.progress.list(kind))).is_empty()
 	assert_bool(cfg.get_value("sections", "core_started", false)).is_false()
 	assert_array(Array(cfg.get_value("gates", "identified", PackedStringArray()))).is_empty()
@@ -650,7 +653,7 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 	assert_array(collector.errors).is_empty()
 	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
 	assert_int(Calendar.FIRST_DAY).is_equal(1)
-	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 	assert_float(Cell.LENGTH).is_equal(1200.0)
 	assert_bool(_gs.cell.is_exhausted()).is_false()
 	var placed := 0
@@ -681,7 +684,7 @@ func test_a_relaunch_comes_up_on_a_full_cell() -> void:
 	_destroy()
 	var session := _session()
 	await session.run(session.relaunch())
-	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 	assert_bool(_gs.cell.is_exhausted()).is_false()
 
 ## A load brings the cell back exactly, and a save without one is a full one.
@@ -700,7 +703,7 @@ func test_a_resume_brings_the_cell_back_and_a_save_without_one_is_full() -> void
 	_gs.cell.empty()
 	var again := _session()
 	await again.run(again.resume(SAVE_PATH))
-	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 
 func test_a_new_game_starts_on_day_one() -> void:
 	Calendar.restore(30)

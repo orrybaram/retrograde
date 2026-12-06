@@ -1,4 +1,4 @@
-# Day 3 of the prologue (#289): no shower and no storm. Undocked, the Foreman reports the
+# Day 3 of the prologue (#289): no shower and no storm. The big cell fitted (#326), undocked, the Foreman reports the
 # unknown signal (the TALLOW past Rook, heard and open with no cold start) and Dalla tells the
 # pilot to set a waypoint on it: the tracker is not set for them. With it set she flies on
 # their wing. Aboard (she holds outside the breach), a ring through the right hold's grate
@@ -14,6 +14,8 @@ press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert gs.progress.stage() == 2 "day three"
 assert not pt.derelict().heard "no signal yet"
+# The signal needs the big cell (#326): a stock cell flies plain shifts
+eval pt.grant_gear("big_cell")
 
 # --- The morning, then the signal once out flying ---
 wait_until pt.node("crew_log").row_texts().size() > 0 30

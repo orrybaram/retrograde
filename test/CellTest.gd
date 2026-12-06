@@ -228,7 +228,7 @@ func test_the_aux_ceiling_is_full_above_thirty_percent_then_falls_to_half() -> v
 func test_a_low_cell_derates_the_thrust() -> void:
 	var ship := _new_ship()
 	var normal := ship.effective_thrust()
-	_gs.cell.set_left(Cell.LENGTH * 0.15)
+	_gs.cell.set_left(_gs.cell.capacity * 0.15)
 	assert_float(ship.effective_thrust()).is_equal_approx(normal * 0.75, 0.001)
 	assert_bool(ship.is_exhausted()).is_false()
 
@@ -289,9 +289,9 @@ func test_a_ping_off_the_flight_states_is_free() -> void:
 
 
 func test_resting_on_reserve_gives_three_quarters_and_before_empty_a_full_cell() -> void:
-	_gs.cell.set_left(Cell.LENGTH * 0.05)
+	_gs.cell.set_left(_gs.cell.capacity * 0.05)
 	Calendar.end_day()
-	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 	_gs.cell.empty()
 	_gs.cell.spend(50.0)
 	Calendar.end_day()
@@ -306,7 +306,7 @@ func test_resting_on_reserve_gives_three_quarters_and_before_empty_a_full_cell()
 
 
 func test_running_low_and_out_tells_the_bus_and_only_out_is_logged() -> void:
-	_gs.cell.set_left(Cell.LENGTH * 0.2)
+	_gs.cell.set_left(_gs.cell.capacity * 0.2)
 	_gs.cell.empty()
 	assert_array(_levels).contains_exactly([Cell.Level.LOW, Cell.Level.RESERVE])
 	var names: Array = _gs.ship_log.entries.map(func(e: Dictionary) -> String: return e["name"])
@@ -317,13 +317,13 @@ func test_running_low_and_out_tells_the_bus_and_only_out_is_logged() -> void:
 func test_a_new_day_fills_the_cell() -> void:
 	_gs.cell.set_left(1.0)
 	Calendar.end_day()
-	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 
 
 func test_a_new_game_is_a_full_cell() -> void:
 	_gs.cell.empty()
 	_gs.reset_all_state()
-	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 
 
 # --- Where it drains --------------------------------------------------------------
@@ -523,7 +523,7 @@ func test_the_save_holds_the_cell_and_a_save_without_one_is_full() -> void:
 	cfg.save(SAVE_FILE)
 	_gs.cell.empty()
 	Save.load_into(_gs, null, SAVE_FILE)
-	assert_float(_gs.cell.left).is_equal(Cell.LENGTH)
+	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 	assert_array(_levels).override_failure_message("a load warns of nothing").is_equal([Cell.Level.RESERVE])
 
 
@@ -601,7 +601,7 @@ func test_the_hud_shows_the_cell_and_the_day() -> void:
 	assert_object(gauge.get_parent()).is_same(dial)
 	assert_object(hud.find_child("ShiftGauge", true, false)).is_null()
 	assert_object(hud.find_child("HullSegmentBar", true, false)).is_null()
-	_gs.cell.set_left(Cell.LENGTH * 0.2)
+	_gs.cell.set_left(_gs.cell.capacity * 0.2)
 	Calendar.restore(7)
 	await get_tree().process_frame
 	assert_int(gauge.level).is_equal(Cell.Level.LOW)

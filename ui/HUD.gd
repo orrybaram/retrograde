@@ -252,7 +252,7 @@ func dashboard_settled() -> bool:
 func _update_labels() -> void:
 	if gs == null: return
 	var cell: Cell = gs.cell
-	cell_gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps)
+	cell_gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps, cell.capacity)
 	boost_gauge.set_cell(cell.aux_ceiling(),
 			Colors.PRIMARY if cell.level() == Cell.Level.OK else CellGauge.color_for(cell.level()))
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once

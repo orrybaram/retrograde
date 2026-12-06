@@ -52,7 +52,8 @@ extends Node
 ##       pt.stage_freight([gap]) (test Freight on the nose, ready to clamp), pt.spawn_freight(pos, [rot], [vel]),
 ##       pt.freight() (every piece), pt.test_freight() (every piece that is not a Section), pt.freight_near(pos, [radius]),
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
-##       pt.berth_debris() (the gift adrift after the storm), pt.aftermath_state(gs) (state JSON story.aftermath),
+##       pt.aftermath_state(gs) (state JSON story.aftermath),
+##       pt.buried_artifact() (day 2's, in Rook or out), pt.grant_gear(id) (store gear, free),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SRV-7's intake), pt.intake(),
 ##       pt.caption(text) (on-screen caption for recorded videos),
@@ -744,7 +745,7 @@ func snapshot() -> Dictionary:
 
 ## First node in a group, e.g. pt.node("pause_menu").visible
 ## The storm's aftermath as the state JSON shows it (StormAftermath): SRV-7's ledger and
-## Mounts, the shower passing, the gift's debris, the empty roll call.
+## Mounts, the shower passing, the empty roll call.
 func aftermath_state(gs: GameState) -> Dictionary:
 	var mounts := {}
 	for node in get_tree().get_nodes_in_group("mounts"):
@@ -766,19 +767,8 @@ func aftermath_state(gs: GameState) -> Dictionary:
 		"station_powered": get_tree().get_first_node_in_group("station_power").powered if get_tree().get_first_node_in_group("station_power") else null,
 		"meteors": shower.meteors.size() if shower else 0,
 		"shower_age": snappedf(shower.age, 0.1) if shower else -1.0,
-		"berth_debris": get_tree().get_nodes_in_group(BerthDecoration.DEBRIS_GROUP).filter(
-			func(n: Node) -> bool: return n is BerthDecoration).size(),
-		"berth_showing": (get_tree().get_first_node_in_group(BerthDecoration.GROUP) as BerthDecoration).is_showing()
-			if get_tree().get_first_node_in_group(BerthDecoration.GROUP) else false,
 		"goal": Objectives.current(gs.progress, gs.stores, {}).get("text", ""),
 	}
-
-## The berth gift's debris piece the storm left (StormAftermath), or null.
-func berth_debris() -> BerthDecoration:
-	for n in get_tree().get_nodes_in_group(BerthDecoration.DEBRIS_GROUP):
-		if n is BerthDecoration:
-			return n
-	return null
 
 func pt_core_started() -> Variant:
 	var core := get_tree().get_first_node_in_group("core_housing") as CoreHousing
@@ -1504,6 +1494,16 @@ func world_artifact() -> ScrapBlock:
 		if node is ScrapBlock and (node as ScrapBlock).tallow:
 			return node
 	return null
+
+## Day 2's buried artifact (BuriedArtifact), in the ground or out of it, or null.
+func buried_artifact() -> ScrapBlock:
+	return BuriedArtifact.find(get_tree())
+
+## Store gear `id` (Gear.BOOST "boost_rig", Gear.CELL "big_cell") granted free, as the dev
+## panel's toggle does: owned, and announced.
+func grant_gear(id: String) -> void:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	Gear.grant(gs.progress, id)
 
 ## The ship, carrying whatever it carries, put where its load sits `gap` px up off the place
 ## the cargo bay takes it (the arm's drop point for a big load), moving with the station.

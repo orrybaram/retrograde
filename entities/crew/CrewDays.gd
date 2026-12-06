@@ -18,9 +18,6 @@ const BERTHS := {
 	"DALLA": [Vector2(250.0, -101.0), -PI / 2.0],
 	"OLLO": [Vector2(360.0, -101.0), -PI / 2.0],
 }
-## Round to the far side of Rook (6000 off, about 1200 across its middle), over the top.
-const ROUND_ROOK: Array[Vector2] = [Vector2(950.0, -330.0), Vector2(4440.0, -1560.0), Vector2(6000.0, -2200.0),
-	Vector2(7560.0, -1560.0)]
 ## Clear of the bridge, its mast and antennas.
 const OVER_THE_BOW := Vector2(950.0, -330.0)
 
@@ -33,7 +30,6 @@ const DALLA_ROOK: Array[String] = [
 	"Eleven years I've been coming out. Still slow down for it. Alright, let's get to work.",
 ]
 const DALLA_SCRAP_DAY := "On me, sprout. Today I show you how to find the good stuff."
-const DALLA_ARTIFACT := "On me. This one's buried round the back of Rook, so mind the ground."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
 ## Day 3, flanking a pilot who has turned back or wandered off (OddReturn sends her).
 const DALLA_FLANK_WAIT := "Signal's the other way, sprout. I'll sit here till you're done sightseeing."
@@ -68,8 +64,7 @@ static func routes(stage: int) -> Array[CrewRoute]:
 
 ## Dalla leading the pilot out to a lesson: waits for them to undock, then out at an easy
 ## pace to the ring straight out from SRV-7. Day 1 teaches the whole cut on debris (CrewLesson.CUT),
-## day 2 pinging for good scrap (CrewLesson.SCRAP) and boosting an artifact out of the ground
-## (CrewLesson.ARTIFACT).
+## day 2 pinging for good scrap (CrewLesson.SCRAP).
 static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
 	var r := _route("DALLA", Vector2(2950.0, -250.0), [OVER_THE_BOW, Vector2(1400.0, -200.0)], 1.5, 30.0)
 	r.speed = 150.0
@@ -97,14 +92,11 @@ static func _dalla_flank() -> CrewRoute:
 	return r
 
 
-## Day 2: the good scrap, and once the pilot has brought some in, the artifact buried in Rook.
+## Day 2: the good scrap. Once the pilot has brought some in she flies her own runs out of
+## the same field like any shift (out, cut, home, dock). The artifact buried round Rook's far
+## side (BuriedArtifact) is the pilot's to find: nobody leads them to it.
 static func _dalla_day_2() -> CrewRoute:
-	var r := _dalla_escort(CrewLesson.SCRAP, DALLA_SCRAP_DAY)
-	r.next = _dalla_escort(CrewLesson.ARTIFACT, DALLA_ARTIFACT)
-	r.next.hover_distance = 190.0
-	r.next.via = PackedVector2Array(ROUND_ROOK)
-	r.next.speed = 260.0  # a long way round, on a short cell
-	return r
+	return _dalla_escort(CrewLesson.SCRAP, DALLA_SCRAP_DAY)
 
 
 static func _route(who: String, field: Vector2, via: Array, delay: float, cut: float) -> CrewRoute:

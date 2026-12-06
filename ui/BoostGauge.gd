@@ -12,6 +12,9 @@ class_name BoostGauge
 ## fine, sliding down toward FLOOR as it runs low, with a dim ghost tick left at 1x. It takes
 ## the cell's colour once the cell warns (CellGauge.color_for). HUD feeds it through set_cell.
 ##
+## Without the boost rig (Ship.has_boost) a stock ship has no Burn: the tank's blocks and the
+## bar past 1x are not drawn, only the AUX stretch and its cruise notch.
+##
 ## Shares the minimap's centre and sits outside its clip mask, so the arcs can draw past
 ## the scope's edge. HUD feeds it the tank through set_fuel; it reads the ship's wants
 ## itself for the engine bar.
@@ -59,6 +62,8 @@ var max_fuel := 100.0
 var engine := 0.0  # shown multiplier, eased toward engine_output()
 ## The Aux ceiling (the notch's multiplier) and the notch's colour, from the cell.
 var aux_ceiling := 1.0
+## The ship has its boost rig: the tank and the Burn's stretch of the bar are drawn.
+var _rig := true
 var notch_color := Colors.PRIMARY
 
 var _burning := false
@@ -121,6 +126,11 @@ static func blink_dim(current: float, max_val: float, t: float) -> bool:
 	return fmod(t, period) > period * 0.6
 
 func _process(delta: float) -> void:
+	# No boost rig: only the AUX stretch is drawn (Ship.has_boost)
+	var rig := ship == null or not is_instance_valid(ship) or ship.has_boost()
+	if rig != _rig:
+		_rig = rig
+		queue_redraw()
 	var target := 0.0
 	_burning = false
 	if ship and is_instance_valid(ship) and not ship.is_locked_to_planet() and not ship.is_landed_on_planet():
@@ -138,6 +148,8 @@ func _draw() -> void:
 	_draw_engine()
 
 func _draw_fuel() -> void:
+	if not _rig:
+		return
 	var total := block_count(max_fuel)
 	if total <= 0:
 		return
@@ -158,9 +170,11 @@ func _draw_fuel() -> void:
 func _draw_engine() -> void:
 	var r := rim_radius + ENGINE_OFFSET
 	var boost := ship.boost_power_multiplier if ship and is_instance_valid(ship) else 2.667
-	_arc(r, _engine_angle(0.0), _engine_angle(ENGINE_SCALE), Color(Colors.PRIMARY_DIM, 0.6), ENGINE_WIDTH)
-	_arc(r, _engine_angle(boost), _engine_angle(ENGINE_SCALE), Color(Colors.DANGER, 0.6), ENGINE_WIDTH)
-	var shown := clampf(engine + _flutter, 0.0, ENGINE_SCALE)
+	var top := ENGINE_SCALE if _rig else 1.0
+	_arc(r, _engine_angle(0.0), _engine_angle(top), Color(Colors.PRIMARY_DIM, 0.6), ENGINE_WIDTH)
+	if _rig:
+		_arc(r, _engine_angle(boost), _engine_angle(ENGINE_SCALE), Color(Colors.DANGER, 0.6), ENGINE_WIDTH)
+	var shown := clampf(engine + _flutter, 0.0, top)
 	if shown > 0.03:
 		_arc(r, _engine_angle(0.0), _engine_angle(shown), Colors.CREAM if _burning else Colors.MUSTARD_PALE, ENGINE_WIDTH)
 	var outer := r + ENGINE_WIDTH / 2.0

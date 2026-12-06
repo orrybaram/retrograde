@@ -79,9 +79,6 @@ const CHART_OPENED := "chart_opened"
 
 ## The pilot topped the prologue's day-2 tally at roll call (RollCall). A single-key kind.
 const TOPPED_TALLY := "topped_tally"
-## What the pilot has bought for their berth (DockStore): keys are BerthDecoration kinds. The
-## name is from when the Foreman gave one away; saves keep it.
-const BERTH_GIFT := "berth_gift"
 ## The storm hit SRV-7 (OddReturn.storm_hits): the pilot woke the robot at the derelict's
 ## console, UNIT-7 is awake from then on, and the crew channel is silent for good. The stage
 ## stays where it was until the pilot leaves the derelict (the aftermath sets POST_STORM,
@@ -116,6 +113,13 @@ const ARTIFACT_DELIVERED := "artifact_delivered"
 ## SRV-7's crew the pilot has heard on the channel, by callsign: each one's Record in the Log.
 const MET_CREW := "met_crew"
 
+## Ship gear bought at SRV-7's store (DockStore), keyed by Gear id. Ask Gear.owns, not this:
+## an old save past the day a piece was needed counts it owned without it being here.
+const OWNED_GEAR := "owned_gear"
+## This save keeps its gear in OWNED_GEAR alone (a new game since the store sold gear): the
+## stage never stands in for a purchase (Gear.by_stage). A single-key kind.
+const GEAR_KEPT := "gear_kept"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -123,10 +127,10 @@ const KINDS: Array[String] = [
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
 	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
-	BERTH_GIFT, STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
+	STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
-	ARTIFACT_OUT,
+	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a
