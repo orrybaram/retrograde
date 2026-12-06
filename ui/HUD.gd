@@ -59,7 +59,8 @@ var _power_rng := RandomNumberGenerator.new()
 
 var gs: Node = null
 var ship: Ship = null
-## Credits gained fly into the Stores readout as chips; the readout leaves out what's in the air.
+## Credits gained fly into the Stores readout as chips; the readout leaves out what's in the air,
+## and what a block still going down SRV-7's beam was paid (ScrapIntake.owed_in).
 var credit_chips: CreditChips = null
 
 func _ready() -> void:
@@ -258,7 +259,7 @@ func _update_labels() -> void:
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 	day_label.visible = dashboard.visible
-	stores_label.text = "%d CR" % maxi(0, gs.stores - credit_chips.unlanded())
+	stores_label.text = "%d CR" % maxi(0, gs.stores - credit_chips.unlanded() - ScrapIntake.owed_in(get_tree()))
 
 	if ship and is_instance_valid(ship):
 		if ship.is_locked_to_planet() or ship.is_landed_on_planet():

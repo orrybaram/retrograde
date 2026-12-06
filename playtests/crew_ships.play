@@ -56,6 +56,7 @@ assert pt.crew("DALLA").towed_block() != null "it folds into a block"
 assert pt.crew("DALLA").neighbour_scrap().revealed "the pilot's piece is marked"
 assert pt.crew("DALLA").neighbour_scrap().global_position.distance_to(pt.crew("DALLA").global_position) < 500 "and right beside hers"
 assert not pt.crew("DALLA").neighbour_scrap().is_trophy "and plain"
+assert pt.pieces_near(pt.crew("DALLA").neighbour_scrap().global_position, 450, pt.crew("DALLA").neighbour_scrap()) == 0 "and no other piece crowds the pair"
 wait 8
 assert pt.crew("DALLA").lesson.step == 1 "she waits for the pilot to break theirs"
 screenshot crew_04_your_turn

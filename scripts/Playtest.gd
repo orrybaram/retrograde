@@ -86,6 +86,7 @@ var _controls_file := ""
 var _audio_file := ""
 var _caption: Label = null
 var _action_message := ""
+var _credits_shown := 0
 var _server: TCPServer
 var _log_file: FileAccess
 var _errors := _ErrorLog.new()
@@ -141,6 +142,7 @@ func _ready() -> void:
 	EventBus.harvest_hit.connect(func(_s, grade: HarvestTiming.Grade, gems: Array[String], final: bool):
 		last_drops = gems
 		_emit({"event": "harvest_hit", "grade": HarvestTiming.Grade.keys()[grade], "gems": gems, "final": final}))
+	EventBus.credits_gained.connect(func(amount: int, _at: Vector2): _credits_shown += amount)
 	EventBus.scrap_delivered.connect(func(st: int): _emit({"event": "scrap_delivered", "stores": st}))
 
 	var pace_fps := float(_arg_value("--playtest-fps", "0"))
@@ -805,6 +807,17 @@ func count_kind(kind: String) -> int:
 	var total := 0
 	for node in get_tree().get_nodes_in_group("resource_nodes"):
 		if node is ScrapNode and (node as ScrapNode).kind == kind:
+			total += 1
+	return total
+
+## How many uncut ring pieces (scrap or debris) lie within `radius` of `pos`, `skip` aside.
+func pieces_near(pos: Vector2, radius: float, skip: Node = null) -> int:
+	var total := 0
+	for node in get_tree().get_nodes_in_group("resource_nodes"):
+		var piece := node as ScrapNode
+		if piece == null or piece == skip or piece.harvest_spent():
+			continue
+		if piece.global_position.distance_to(pos) <= radius:
 			total += 1
 	return total
 
@@ -1623,13 +1636,10 @@ func spawn_freight(pos: Vector2, rot := 0.0, velocity := Vector2.ZERO) -> Freigh
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	return Freight.spawn(ship.get_parent(), pos, rot, velocity)
 
-## Stores popups shown so far (a scrap block going in at the port), summed.
+## Credits shown flying into the HUD so far (EventBus.credits_gained: a scrap block gone in at
+## the port, a credit crate opened), summed.
 func popup_stores() -> int:
-	var total := 0
-	for line in get_tree().get_first_node_in_group("resource_manager").shown:
-		if line["style"] == "ST":
-			total += int(line["amount"])
-	return total
+	return _credits_shown
 
 func state_name() -> String:
 	var ship := get_tree().get_first_node_in_group("ship")

@@ -1,9 +1,10 @@
 extends RefCounted
 class_name BuriedArtifact
 
-## Day 2's buried artifact: a ScrapBlock (ScrapBlock.make_artifact) sunk in Rook's ground on
-## the far side from SRV-7, its back and Lug up. Nobody shows it to the pilot: it answers a
-## Sweep from well past the ring's reach (ANSWER_RANGE), so the pilot finds it alone. It holds
+## Day 2's buried artifact: a ScrapBlock (ScrapBlock.make_artifact) sunk deep in Rook's ground
+## on the far side from SRV-7 (OFF_FAR_SIDE round from dead opposite), only its back and Lug
+## up. Nobody shows it to the pilot: it answers a Sweep from past the ring's reach
+## (ANSWER_RANGE), so the pilot finds it alone. It holds
 ## harder than the Aux can pull (THRESHOLD), so only the Burn tears it free, and the Burn
 ## needs the boost rig (Gear.BOOST); then it is towed to the cargo bay like any block. There is
 ## one at most, from the first trophy delivered (`wanted`; CrewFleet puts it there) until it is
@@ -12,12 +13,16 @@ class_name BuriedArtifact
 ## See Freight.pull_threshold: over 1 is past the Aux, and the Burn pulls about 2.7.
 const THRESHOLD := 1.6
 const PULL_TIME := 1.6
-## How much of it sticks out of the ground (px, out from the ground): its back, with both
-## ends sunk.
-const EXPOSED := 34.0
+## How much of it sticks out of the ground (px, out from the ground): a low hump of its back,
+## the Lug just clear (the clamp reaches Freight.MAGNET_RANGE), both ends well under.
+const EXPOSED := 18.0
 ## How far off (px) a Sweep still gets an answer from it while it is buried
-## (Freight.answer_range): about Rook's width, so a pilot pinging round the far side hears it.
-const ANSWER_RANGE := 1200.0
+## (Freight.answer_range): under half Rook's radius, so the pilot has to sweep along the far
+## side low and slow to hear it, not ping once from anywhere round there.
+const ANSWER_RANGE := 700.0
+## How far round (radians) from the point dead opposite SRV-7 it lies, so the far side is
+## where to look, not exactly where it is.
+const OFF_FAR_SIDE := deg_to_rad(38.0)
 
 
 ## Whether the story wants it in the ground: day 2, its good scrap in, and it not yet
@@ -53,7 +58,7 @@ static func ensure(tree: SceneTree, world: Node, planet: Planet, home: Vector2) 
 static func settle(piece: ScrapBlock, planet: Planet, home: Vector2) -> void:
 	if piece == null or planet == null or not piece.is_buried():
 		return
-	var dir := planet.global_transform.basis_xform_inv(planet.global_position - home).normalized()
+	var dir := planet.global_transform.basis_xform_inv(planet.global_position - home).normalized().rotated(OFF_FAR_SIDE)
 	var half := Freight.bounds(piece.outline).size.x * 0.5
 	var offset := dir * (Mount.ground_radius(planet) + EXPOSED - half)
 	piece.lodge_in(planet, offset)
