@@ -22,8 +22,8 @@ class_name HoldCrate
 ## frozen for good, and out of the magnet's GROUP, so it never moves.
 ##
 ## A credit crate (CREDIT) answers a ping like any container, and from then on it is marked
-## (`revealed`: the whole crate glows a faint yellow through the dark, CrateGlow) until it is
-## opened. Parked by one, the confirm key opens it (Interior.open_credit_crate) and it pays
+## `revealed`; each ping washes the whole crate a faint yellow through the dark that fades
+## over a few seconds (CrateGlow), until it is opened. Parked by one, the confirm key opens it (Interior.open_credit_crate) and it pays
 ## CREDIT_VALUE into Stores, once (`opened`). The artifact can (ARTIFACT) is in
 ## ArtifactJam.GROUP, which is what scrambles the crew channel near it. It is not a TALLOW
 ## can: an older make, rounded at the ends, with a serial and a ring sigil on its lid
@@ -200,15 +200,18 @@ func stands_fast() -> bool:
 func can_open() -> bool:
 	return kind == Kind.CREDIT and not opened
 
-## A ping reached it: a credit crate glows from now on until it is opened (not saved: a reload
-## shows them again at the next ping).
+## A ping reached it: an unopened credit crate is marked `revealed` (not saved: a reload
+## shows them again at the next ping) and glows up, fading over a few seconds.
 func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 	super.on_sonar_touched(strength, clarity)
 	if _tear:
 		_tear.tear()
-	if kind == Kind.CREDIT and not revealed:
-		revealed = true
-		_redraw_contents()
+	if kind == Kind.CREDIT and not opened:
+		if _glow:
+			_glow.flash()
+		if not revealed:
+			revealed = true
+			_redraw_contents()
 
 ## Open (a credit crate): its lid off, empty. `opened` is all; paying is the interior's.
 func set_opened(value := true) -> void:
@@ -216,8 +219,8 @@ func set_opened(value := true) -> void:
 	_redraw_contents()
 
 func _redraw_contents() -> void:
-	if _glow:
-		_glow.set_lit(revealed and not opened)
+	if _glow and opened:
+		_glow.put_out()
 	if _tag:
 		_tag.queue_redraw()
 	for child in _visual.get_children() if _visual else []:
