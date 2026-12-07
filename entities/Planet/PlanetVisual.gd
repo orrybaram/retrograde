@@ -67,6 +67,8 @@ const SPOTS := 5
 ## Each feature: [longitude, latitude, size as a share of the radius].
 var _features: Array[Vector3] = []
 var _turn := 0.0
+## Share of SURFACE_SPEED the surface turns at: 1 far below, 0 in orbit (set by PlanetDescent).
+var turning := 1.0
 
 @export_group("Sun")
 ## Corona reach as a multiple of the sun's radius.
@@ -137,9 +139,9 @@ func _is_giant() -> bool:
 			or planet.planet_type == Planet.PlanetType.ICE_GIANT)
 
 func _spin(delta: float) -> void:
-	if _features.is_empty():
+	if _features.is_empty() or turning <= 0.0:
 		return
-	_turn = wrapf(_turn + delta * SURFACE_SPEED / maxf(planet.authored_radius(), 1.0), 0.0, TAU)
+	_turn = wrapf(_turn + delta * turning * SURFACE_SPEED / maxf(planet.authored_radius(), 1.0), 0.0, TAU)
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	if ship and ship.global_position.distance_to(global_position) <= planet.radius * SURFACE_NEAR:
 		queue_redraw()
@@ -151,6 +153,13 @@ static func feature_on_disc(lon: float, lat: float, turn: float, radius: float) 
 	var facing := cos(lon + turn)
 	var at := Vector2(sin(lon + turn) * cos(lat), sin(lat) * 0.9) * radius
 	return [at, facing]
+
+## How much of a feature `reach` across, centred `from_centre` off the middle of a disc of
+## `radius`, is drawn: 1 well inside, fading to 0 as its edge reaches the disc's, so nothing
+## ever pokes out past the rim.
+static func edge_fade(from_centre: float, reach: float, radius: float) -> float:
+	var room := radius * 0.98 - from_centre - reach
+	return clampf(room / maxf(reach * 0.5, 1.0), 0.0, 1.0)
 
 func _is_sun() -> bool:
 	return planet != null and planet.planet_type == Planet.PlanetType.SUN
@@ -352,15 +361,18 @@ func _draw_surface(radius: float, fill: Color) -> void:
 		if facing < 0.05:
 			continue
 		var size := f.z * radius
-		draw_set_transform(on[0], 0.0, Vector2(facing, cos(f.y)))
-		if giant:
-			draw_set_transform(on[0], 0.0, Vector2(facing * 1.6, cos(f.y) * 0.7))
-			draw_circle(Vector2.ZERO, size, spot)
+		var squash := Vector2(facing * 1.6, cos(f.y) * 0.7) if giant else Vector2(facing, cos(f.y))
+		var fade := edge_fade((on[0] as Vector2).length(), size * maxf(squash.x, squash.y), radius)
+		if fade <= 0.0:
 			continue
-		draw_circle(Vector2.ZERO, size, pit)
+		draw_set_transform(on[0], 0.0, squash)
+		if giant:
+			draw_circle(Vector2.ZERO, size, Color(spot, spot.a * fade))
+			continue
+		draw_circle(Vector2.ZERO, size, Color(pit, pit.a * fade))
 		# The rim catches the light on the far side of the pit from the sun
 		var lit := light_dir.angle()
-		draw_arc(Vector2.ZERO, size, lit - PI * 0.5, lit + PI * 0.5, 16, rim, maxf(radius * 0.012, 1.0))
+		draw_arc(Vector2.ZERO, size, lit - PI * 0.5, lit + PI * 0.5, 16, Color(rim, rim.a * fade), maxf(radius * 0.012, 1.0))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## Halo that fades from `glow_strength` alpha at the rim to 0 outside,

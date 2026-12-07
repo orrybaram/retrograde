@@ -81,8 +81,6 @@ const RISE_TIME := 2.5
 const MOTES := 900
 const MOTES_PER_PX := 0.6
 const MIN_MOTES := 60
-## The marker round the ship, in screen px whatever the zoom.
-const MARKER_PX := 14.0
 ## A dust mote's size in screen px (times its own 0.6-1.4).
 const MOTE_PX := 3.0
 ## Deep-space contents fade as (1 - depth) to this power (OrbitalRingSpawner.DEEP_FADE too).
@@ -127,7 +125,6 @@ var _crew_faded := false
 var _motes: Array[Vector3] = []
 var _rng := RandomNumberGenerator.new()
 var _started := false
-var _ship_local := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group(&"planet_descents")
@@ -285,7 +282,6 @@ func _physics_process(dt: float) -> void:
 	var flying := _flying(ship)
 	watching = dist <= planet.field_radius()
 	leading = watching and leads(get_tree(), ship.global_position) == self
-	_ship_local = to_local(ship.global_position)
 	if flying and leading and in_band(dist, planet.radius):
 		var speed := circular_speed(planet._get_gravity_strength(), dist, ship.mass)
 		var dust := dust_velocity(offset, speed, planet.retrograde)
@@ -439,6 +435,8 @@ func _place(ship: Ship) -> void:
 	var visual := planet.get_node_or_null("PlanetVisual")
 	if visual:
 		visual.set(&"haze", haze_for(depth))
+		# The surface turns far below and holds still in orbit
+		visual.set(&"turning", 1.0 - depth)
 
 ## Where the body's orbit puts it, with no parallax anywhere.
 func _true_global() -> Vector2:
@@ -512,9 +510,8 @@ func _process(_dt: float) -> void:
 			visible = false
 		return
 	visible = true
-	# A body with orbital scrap draws no motes: nothing to move (the marker still redraws)
+	# A body with orbital scrap draws no motes: nothing to move or draw
 	if scrap_ring:
-		queue_redraw()
 		return
 	var mass := ship.mass
 	var strength := planet._get_gravity_strength()
@@ -541,12 +538,3 @@ func _draw() -> void:
 		var p := Vector2.from_angle(m.x) * r * lerpf(BAND_INNER, BAND_OUTER, m.y)
 		var s := mote * m.z
 		draw_rect(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), dust)
-	if not leading or layer == Layer.ORBIT:
-		return
-	# Round the ship: blue while in step, and the depth so far
-	var ring := MARKER_PX * px
-	if in_step:
-		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 8.0)
-		draw_arc(_ship_local, ring, 0.0, TAU, 48, Color(Colors.BLUE, pulse), 2.0 * px)
-	if depth > 0.0:
-		draw_arc(_ship_local, ring + 4.0 * px, -PI / 2.0, -PI / 2.0 + TAU * depth, 48, Colors.MUSTARD, 2.0 * px)

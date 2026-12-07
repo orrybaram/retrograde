@@ -335,3 +335,11 @@ func test_a_ship_put_where_it_sees_the_body_sees_it_there() -> void:
 		assert_float(d - shift.x).is_equal_approx(seen, 0.05)
 	# Near the body it is just the seen distance over the parallax
 	assert_float(PlanetDescent.true_distance(300.0, 0.5, 1000.0)).is_equal_approx(600.0, 0.05)
+
+func test_a_crater_fades_out_before_it_reaches_past_the_rim() -> void:
+	assert_float(PlanetVisual.edge_fade(0.0, 10.0, 100.0)).is_equal(1.0)
+	assert_float(PlanetVisual.edge_fade(90.0, 10.0, 100.0)).is_equal(0.0)
+	assert_float(PlanetVisual.edge_fade(95.0, 10.0, 100.0)).is_equal(0.0)
+	var near_rim := PlanetVisual.edge_fade(85.0, 10.0, 100.0)
+	assert_float(near_rim).is_greater(0.0)
+	assert_float(near_rim).is_less(1.0)
