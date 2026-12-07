@@ -76,9 +76,11 @@ const SINK_TIME := 3.0
 const FALL_TIME := 4.0
 ## Rising out of orbit works over the field's last RISE_SPAN radii (rise_depth); the layer
 ## follows the ship's distance there no faster than a whole shift in RISE_TIME seconds (shrinking
-## carries the ship, so each px flown out covers more radii as it goes, which would run away).
+## carries the ship, so each px flown out covers more radii as it goes, which would run away),
+## eased like the sink (sink_depth), so the carry starts and settles gently instead of
+## stopping dead at the top.
 const RISE_SPAN := 0.7
-const RISE_TIME := 2.5
+const RISE_TIME := 3.0
 ## Most dust motes drawn round a body in orbit; fewer round a small one (MOTES_PER_PX of radius).
 const MOTES := 900
 const MOTES_PER_PX := 0.6
@@ -196,6 +198,13 @@ static func carry(offset: Vector2, rel_velocity: Vector2, factor: float) -> Arra
 static func fins_out(ship: Ship) -> bool:
 	return ship.want_strafe_left and ship.want_strafe_right \
 		and not ship.want_thrust and not ship.want_reverse_thrust
+
+## How far through the sink a rising ship is after `dt`, from `sink`, heading for `want`
+## (rise_depth) no faster than a whole one in RISE_TIME.
+static func rise_step(sink: float, want: float, dt: float) -> float:
+	if want < sink:
+		return maxf(want, sink - dt / RISE_TIME)
+	return minf(want, sink + dt / RISE_TIME)
 
 ## How far through the sink the ship is after `dt`, from `sink`: in step with the fins out it
 ## sinks (a whole one in SINK_TIME); in step with them in it holds; out of step it falls back
@@ -341,11 +350,11 @@ func _rise(ship: Ship, dt: float) -> void:
 			want = 1.0 if (watching and not leading) else rise_depth(dist / planet.radius, planet.gravity_radius_multiplier)
 		elif not _flying(ship) and dist <= planet.field_radius():
 			want = 1.0  # landed, docked or aboard, inside the orbit: it stays
+	# How far up the ship is moves toward where its distance puts it, at most a whole shift in
+	# RISE_TIME; the depth is that eased, as on the way down
 	var was := depth
-	if want < depth:
-		depth = maxf(want, depth - dt / RISE_TIME)
-	elif want > depth:
-		depth = minf(want, depth + dt / RISE_TIME)
+	_sink = rise_step(_sink, want, dt)
+	depth = sink_depth(_sink)
 	if depth == was:
 		return
 	_resize(carried)

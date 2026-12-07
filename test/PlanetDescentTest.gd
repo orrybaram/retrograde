@@ -113,6 +113,19 @@ func test_rising_follows_the_distance_out_through_the_fields_edge() -> void:
 	assert_float(PlanetDescent.rise_depth(field * 2.0, field)).is_equal(0.0)
 
 
+## Rising heads for where the distance puts it no faster than RISE_TIME, and through the same
+## ease as the sink: the last step into deep space is a small one, so the carry settles instead
+## of stopping dead.
+func test_rising_is_capped_and_settles_at_the_top() -> void:
+	var dt := 1.0 / 60.0
+	assert_float(PlanetDescent.rise_step(1.0, 0.0, dt)).is_equal_approx(1.0 - dt / PlanetDescent.RISE_TIME, 0.0001)
+	assert_float(PlanetDescent.rise_step(0.5, 0.49, 1.0)).is_equal(0.49)
+	assert_float(PlanetDescent.rise_step(0.2, 1.0, dt)).is_equal_approx(0.2 + dt / PlanetDescent.RISE_TIME, 0.0001)
+	var mid := PlanetDescent.sink_depth(0.5) - PlanetDescent.sink_depth(0.5 - dt / PlanetDescent.RISE_TIME)
+	var last := PlanetDescent.sink_depth(dt / PlanetDescent.RISE_TIME)
+	assert_float(last).is_less(mid * 0.1)
+
+
 func test_scale_runs_from_far_below_to_authored() -> void:
 	assert_float(PlanetDescent.scale_for(0.0, 0.1)).is_equal_approx(0.1, 0.0001)
 	assert_float(PlanetDescent.scale_for(1.0, 0.1)).is_equal(1.0)

@@ -55,10 +55,15 @@ frames 5
 assert pt.planet("Veld").get_node("Descent").in_step "a circular orbit in the band is in step with the dust"
 wait 1.0
 screenshot descent_3_in_step
+# Fins out (both strafes, no thrust) to sink
+down strafe_left
+down strafe_right
 wait_until pt.planet("Veld").get_node("Descent").depth > 0.5 6
 screenshot descent_4_sinking
 assert pt.planet("Veld").radius > pt.recall("veld_r") * 1.4 "Veld grows as the ship sinks"
 wait_until pt.planet("Veld").get_node("Descent").layer == 1 6
+up strafe_left
+up strafe_right
 frames 3
 assert pt.planet("Veld").radius == pt.planet("Veld").authored_radius() "in orbit, Veld is its own size"
 assert not pt.planet("Veld").ghost "and solid"

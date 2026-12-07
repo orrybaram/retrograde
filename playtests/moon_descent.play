@@ -57,12 +57,17 @@ eval pt.remember("a0", pt.recall("piece").global_position.angle_to_point(pt.plan
 wait 1.5
 assert absf(angle_difference(pt.recall("a0"), pt.recall("piece").global_position.angle_to_point(pt.planet("Rook").global_position))) > 0.05 "the orbital scrap circles Rook"
 screenshot moon_descent_1_in_step
+# Fins out (both strafes, no thrust) to sink
+down strafe_left
+down strafe_right
 wait_until pt.planet("Rook").get_node("Descent").depth > 0.5 6
 assert pt.recall("stn").modulate.a < 0.4 "deep space fades as the ship sinks"
 assert absf(ship.camera.zoom.x - pt.recall("zoom")) < 0.001 "the camera holds while the layer grows"
 assert pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position) > pt.recall("stn_d") * 2.0 "and rushes outward"
 screenshot moon_descent_1b_sinking
 wait_until pt.planet("Rook").get_node("Descent").layer == 1 8
+up strafe_left
+up strafe_right
 frames 3
 assert pt.planet("Rook").radius == pt.planet("Rook").authored_radius() "in orbit, Rook is its own size"
 assert not pt.planet("Rook").ghost "and solid"
@@ -112,9 +117,13 @@ assert pt.planet("Crom").get_node("Descent").watching "Dross sits inside Crom's 
 assert pt.planet("Dross").get_node("Descent").leading "but Dross leads"
 assert not pt.planet("Crom").get_node("Descent").leading "and Crom doesn't"
 assert pt.planet("Dross").get_node("Descent").in_step "in step with Dross's dust"
+down strafe_left
+down strafe_right
 wait 1.5
 screenshot moon_descent_3_dross
 wait_until pt.planet("Dross").get_node("Descent").layer == 1 8
+up strafe_left
+up strafe_right
 assert pt.planet("Crom").get_node("Descent").layer == 1 "Crom is still in orbit, untouched"
 assert pt.planet("Dross").radius == pt.planet("Dross").authored_radius() "Dross is in orbit"
 wait 1.0
