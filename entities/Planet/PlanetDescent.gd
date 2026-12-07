@@ -374,6 +374,10 @@ func _process(_dt: float) -> void:
 			visible = false
 		return
 	visible = true
+	# A body with orbital scrap draws no motes: nothing to move (the marker still redraws)
+	if scrap_ring:
+		queue_redraw()
+		return
 	var mass := ship.mass
 	var strength := planet._get_gravity_strength()
 	for i in _motes.size():

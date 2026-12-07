@@ -28,6 +28,9 @@ func is_minimap_visible() -> bool:
 		return false
 	if resource._is_depleted:
 		return false
+	# Orbital scrap seen from deep space is out of reach: no echo
+	if resource.untouchable:
+		return false
 	# Scrap no Sweep has found yet echoes as debris instead (DebrisMinimapTarget)
 	return resource.revealed
 

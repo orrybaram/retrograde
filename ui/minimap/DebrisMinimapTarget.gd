@@ -31,6 +31,9 @@ func echo_strength() -> float:
 func is_minimap_visible() -> bool:
 	if not node or not is_instance_valid(node):
 		return false
+	# Orbital scrap seen from deep space is out of reach: no echo
+	if node.untouchable:
+		return false
 	var scrap := node as ScrapNode
 	return scrap == null or scrap.echoes_as_debris()
 

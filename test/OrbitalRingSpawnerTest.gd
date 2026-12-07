@@ -230,6 +230,24 @@ func test_a_far_node_is_hidden_with_its_body_out_of_the_space() -> void:
 		assert_bool(PhysicsServer2D.body_get_space(scrap.body.get_rid()).is_valid()).is_true()
 
 
+## Orbital scrap seen from deep space is drawn but has no live body (it would meet nothing,
+## and the ring moves it every step), and no echo on the scope; in orbit both come back.
+func test_an_untouchable_node_is_drawn_with_no_body_and_no_echo() -> void:
+	await _seated()
+	var node := _ring.nodes()[0]
+	node.untouchable = true
+	await _seated()
+	assert_bool(node.visible).is_true()
+	assert_bool(node.body.can_process()).is_false()
+	assert_bool(PhysicsServer2D.body_get_space(node.body.get_rid()).is_valid()).is_false()
+	var echo := DebrisMinimapTarget.new(node)
+	assert_bool(echo.is_minimap_visible()).is_false()
+	node.untouchable = false
+	await _seated()
+	assert_bool(PhysicsServer2D.body_get_space(node.body.get_rid()).is_valid()).is_true()
+	assert_bool(echo.is_minimap_visible()).is_equal(not (node is ScrapNode) or (node as ScrapNode).echoes_as_debris())
+
+
 func test_a_knocked_node_drifts_and_its_velocity_is_what_it_reports() -> void:
 	await _seated()
 	var node := _ring.nodes()[0]

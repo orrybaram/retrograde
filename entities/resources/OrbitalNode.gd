@@ -40,7 +40,8 @@ const DISTANT_UPDATE_INTERVAL: int = 60
 static var _cached_ship: Ship = null
 var _update_offset: int = 0
 var _cached_in_range: bool = false
-## The tier last applied by _apply_tier: 1 near, 0 far, -1 not yet (fresh from the pool).
+## The tier last applied by _apply_tier: 2 near and live, 1 near but untouchable (no live
+## body), 0 far, -1 not yet (fresh from the pool).
 var _tier: int = -1
 
 ## A piece's mass: its collision polygon's area (px², scale included) times `_density()`,
@@ -222,26 +223,30 @@ func _physics_process(delta: float) -> void:
 		_cached_in_range = _get_distance_squared_to_ship() <= ACTIVE_DISTANCE_SQ
 
 	var in_range := _cached_in_range
-	var tier := 1 if in_range else 0
+	# 0 far; 1 near but out of reach (untouchable, so no live body); 2 near and live
+	var tier := (1 if untouchable else 2) if in_range else 0
 	if tier != _tier:
 		_tier = tier
-		_apply_tier(in_range)
+		_apply_tier(in_range, tier == 2)
 
 	if not in_range:
 		return
-	if body:
+	if body and tier == 2:
 		_follow_body()
 	# Cosmetic self-spin for a node without a body, only where it can be seen
 	elif _rotation_speed != 0.0:
 		rotation += _rotation_speed * delta
 
 ## Near: drawn, its body (or collision polygon) live. Far: hidden, the body out of the
-## physics space - knocked or not, it stops where it is.
-func _apply_tier(near: bool) -> void:
+## physics space - knocked or not, it stops where it is. An untouchable piece (orbital scrap
+## seen from deep space) is drawn but keeps its body out of the space too: it would meet
+## nothing, and the ring moves it every step.
+func _apply_tier(near: bool, live := true) -> void:
 	visible = near
 	if body:
-		body.process_mode = Node.PROCESS_MODE_INHERIT if near else Node.PROCESS_MODE_DISABLED
-		if near:
+		live = live and near
+		body.process_mode = Node.PROCESS_MODE_INHERIT if live else Node.PROCESS_MODE_DISABLED
+		if live:
 			_seat_body()
 		else:
 			body.linear_velocity = Vector2.ZERO
