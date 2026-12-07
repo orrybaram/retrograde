@@ -11,7 +11,7 @@ class_name CrewDays
 ## Berths are SRV-7-local spots on the crew modules' pads, noses pointing out (up): Dalla on
 ## the galley next to the pilot's pad on the bunks, Ollo on the med bay. Fields are in the
 ## loose scrap of deep space round Rook (its DeepScrap cloud, 560..2000 px from Rook, which is
-## 1300 px out along +x), off either side of it: Rook's own ring is orbital scrap, down in its
+## 3100 px out along +x), off either side of it: Rook's own ring is orbital scrap, down in its
 ## orbit (PlanetDescent). SRV-7's bow points at Rook, so a route out to a field below the ship
 ## goes round the bow first (OVER_THE_BOW).
 
@@ -44,22 +44,22 @@ static func routes(stage: int) -> Array[CrewRoute]:
 		Progress.Stage.DAY_1:
 			return [
 				_dalla_escort(CrewLesson.CUT, DALLA_ON_ME),
-				_route("OLLO", Vector2(1900.0, -1200.0), [Vector2(1100.0, -850.0)], 2.0, 15.0),
+				_route("OLLO", Vector2(3700.0, -1200.0), [Vector2(2900.0, -850.0)], 2.0, 15.0),
 			]
 		Progress.Stage.DAY_2:
 			return [
 				_dalla_day_2(),
-				_route("OLLO", Vector2(1900.0, 1200.0), [OVER_THE_BOW, Vector2(1200.0, 900.0)], 16.0, 14.0),
+				_route("OLLO", Vector2(3700.0, 1200.0), [OVER_THE_BOW, Vector2(3000.0, 900.0)], 16.0, 14.0),
 			]
 		Progress.Stage.DAY_3:
 			return [
 				_dalla_flank(),
-				_route("OLLO", Vector2(1800.0, -1250.0), [Vector2(1100.0, -900.0)], 1.0, 15.0),
+				_route("OLLO", Vector2(3600.0, -1250.0), [Vector2(2900.0, -900.0)], 1.0, 15.0),
 			]
 		Progress.Stage.DAY_4:
 			return [
-				_route("DALLA", Vector2(1600.0, -1100.0), [Vector2(1100.0, -800.0)], 2.0, 16.0),
-				_route("OLLO", Vector2(1900.0, 1100.0), [OVER_THE_BOW, Vector2(1200.0, 850.0)], 4.0, 14.0),
+				_route("DALLA", Vector2(3400.0, -1100.0), [Vector2(2900.0, -800.0)], 2.0, 16.0),
+				_route("OLLO", Vector2(3700.0, 1100.0), [OVER_THE_BOW, Vector2(3000.0, 850.0)], 4.0, 14.0),
 			]
 	return []
 
@@ -68,7 +68,7 @@ static func routes(stage: int) -> Array[CrewRoute]:
 ## pace to the ring straight out from SRV-7. Day 1 teaches the whole cut on debris (CrewLesson.CUT),
 ## day 2 pinging for good scrap (CrewLesson.SCRAP).
 static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
-	var r := _route("DALLA", Vector2(1500.0, -1100.0), [OVER_THE_BOW, Vector2(1100.0, -800.0)], 1.5, 30.0)
+	var r := _route("DALLA", Vector2(3300.0, -1100.0), [OVER_THE_BOW, Vector2(2900.0, -800.0)], 1.5, 30.0)
 	r.speed = 150.0
 	r.escort = true
 	r.lesson = lesson
@@ -87,7 +87,7 @@ static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
 ## have put a waypoint on it): at their side, holding at the derelict's breach while they are
 ## aboard, and home with them after. Docked until then.
 static func _dalla_flank() -> CrewRoute:
-	var r := _route("DALLA", Vector2(1700.0, 1000.0), [OVER_THE_BOW, Vector2(1100.0, 800.0)], 0.0, 16.0)
+	var r := _route("DALLA", Vector2(3500.0, 1000.0), [OVER_THE_BOW, Vector2(2900.0, 800.0)], 0.0, 16.0)
 	r.flank = true
 	r.speed = 220.0
 	r.escort_lag_line = DALLA_FLANK_WAIT

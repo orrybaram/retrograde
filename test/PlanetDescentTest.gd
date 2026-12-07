@@ -141,6 +141,13 @@ func test_outlook_frames_the_gap_and_never_zooms_in() -> void:
 	assert_float(PlanetDescent.outlook_for(-5.0, 1.0)).is_equal(1.0)
 
 
+func test_in_orbit_the_camera_pulls_back_only_at_the_fields_edge() -> void:
+	assert_float(PlanetDescent.edge_share(500.0, 1000.0)).is_equal(0.0)
+	assert_float(PlanetDescent.edge_share(1000.0 * (1.0 - PlanetDescent.EDGE_ZONE), 1000.0)).is_equal(0.0)
+	assert_float(PlanetDescent.edge_share(850.0, 1000.0)).is_between(0.1, 0.9)
+	assert_float(PlanetDescent.edge_share(1000.0, 1000.0)).is_equal(1.0)
+
+
 func test_a_moon_inside_its_planets_field_leads() -> void:
 	var sun := _planet("Sun")
 	var crom := _planet("Crom", sun, true, 400.0, Vector2(100000, 0))
@@ -235,3 +242,4 @@ func test_a_deep_space_child_spreads_out_and_comes_back() -> void:
 	descent._set_layer(PlanetDescent.Layer.FAR)
 	assert_vector(stn.position).is_equal(Vector2(-1300, 0))
 	assert_float(stn.modulate.a).is_equal(1.0)
+

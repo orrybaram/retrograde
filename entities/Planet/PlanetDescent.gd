@@ -62,6 +62,8 @@ const MIN_MOTES := 60
 ## 360), but never zooms out past MIN_OUTLOOK of the flight zoom.
 const FRAME_GAP_PX := 270.0
 const MIN_OUTLOOK := 0.18
+## In orbit the pull-back waits for this outer share of the field (edge_share).
+const EDGE_ZONE := 0.3
 ## The marker round the ship, in screen px whatever the zoom.
 const MARKER_PX := 14.0
 ## A dust mote's size in screen px (times its own 0.6-1.4).
@@ -164,6 +166,13 @@ static func outlook_for(gap: float, base_zoom: float) -> float:
 		return 1.0
 	return clampf(FRAME_GAP_PX / gap / base_zoom, MIN_OUTLOOK, 1.0)
 
+## In orbit the camera stays at the flight zoom until the ship is out in the field's last
+## EDGE_ZONE share, where it pulls back toward deep space (0 inside, 1 at the edge).
+static func edge_share(dist: float, field: float) -> float:
+	if field <= 0.0:
+		return 1.0
+	return smoothstep(field * (1.0 - EDGE_ZONE), field, dist)
+
 # --- Play ------------------------------------------------------------------------------------
 
 ## A new game or a load: a ship between this planet's grown ground and its grown band (it was
@@ -238,10 +247,14 @@ func _physics_process(dt: float) -> void:
 		Layer.SURFACING:
 			_surface(dt)
 
-	# Far below the body fits the screen as it is: the camera pulls back only once it grows
+	# Far below the body fits the screen as it is: the camera pulls back only once it grows,
+	# and in orbit only out at the field's edge, on the way back up to deep space
 	if flying and leading and ship.camera and depth > 0.0:
 		var gap := dist - planet.radius * planet.collision_radius_ratio
-		ship.camera.request_outlook(outlook_for(gap, ship.camera.flight_zoom()) if dist > planet.radius * 1.05 else 1.0)
+		var look := outlook_for(gap, ship.camera.flight_zoom()) if dist > planet.radius * 1.05 else 1.0
+		if layer != Layer.FAR:
+			look = lerpf(1.0, look, edge_share(dist, planet.field_radius()))
+		ship.camera.request_outlook(look)
 
 func _surface(dt: float) -> void:
 	depth = maxf(depth - dt / SHRINK_TIME, 0.0)
@@ -388,11 +401,6 @@ func _draw() -> void:
 		draw_rect(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), dust)
 	if not leading or layer == Layer.ORBIT:
 		return
-	# The band's edges, faint
-	var edge := Color(Colors.BLUE, 0.22)
-	var w := maxf(r * 0.002, 2.0)
-	draw_arc(Vector2.ZERO, r * BAND_INNER, 0.0, TAU, 160, edge, w)
-	draw_arc(Vector2.ZERO, r * BAND_OUTER, 0.0, TAU, 160, edge, w)
 	# Round the ship: blue while in step, and the depth so far
 	var ring := MARKER_PX * px
 	if in_step:

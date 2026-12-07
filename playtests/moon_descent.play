@@ -33,7 +33,8 @@ assert pt.recall("rook_r") < pt.planet("Veld").radius "far below, a moon is smal
 # --- Deep space: SRV-7 full size just outside Rook's pull, loose scrap round it ---
 eval pt.remember("stn_d", pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position))
 assert pt.recall("stn_d") > pt.planet("Rook").field_radius() "SRV-7 sits outside Rook's pull"
-assert pt.recall("stn_d") < 1600 "but right by it"
+assert pt.recall("stn_d") > pt.recall("deep").outer_radius + 900 "clear of the loose scrap, a screen out"
+assert pt.recall("stn_d") < 3600 "but still by it"
 assert pt.recall("stn").modulate.a == 1.0 "and solid"
 wait_until pt.recall("ring").filled_count() > 100 and pt.recall("deep").filled_count() > 100 5
 assert pt.recall("deep").nodes()[0].scale.x >= 0.5 "deep-space scrap is full size"

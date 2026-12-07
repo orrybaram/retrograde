@@ -93,7 +93,11 @@ var size_scale := 1.0
 signal resized
 ## True while the ship passes through this Body instead of meeting it (PlanetDescent's far-below
 ## layer). Its pull inside the radius then falls off toward the centre (PlanetGravityField).
-var ghost := false
+var ghost := false:
+	set(v):
+		ghost = v
+		if gravity_field_visual:
+			gravity_field_visual.queue_redraw()
 var minimap_target: PlanetMinimapTarget = null
 var _orbital_motion = null # Composable orbital component (OrbitalMotion)
 

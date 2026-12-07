@@ -171,8 +171,8 @@ density_gradient = 1.0
 layer = 2
 
 [node name="SpaceStation" parent="Sun/Veld/Rook" unique_id=1245345729 instance=ExtResource("2")]
-position = Vector2(-1300, 0)
-orbital_distance = 1300.0
+position = Vector2(-3100, 0)
+orbital_distance = 3100.0
 initial_angle_degrees = 180.0
 
 [node name="BigDerelict" parent="Sun/Veld" unique_id=200000021 instance=ExtResource("6_derelict")]

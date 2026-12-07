@@ -281,7 +281,7 @@ func test_sr7_starts_day_one_to_the_left_of_rook() -> void:
 	var rook: Vector2 = layout["Sun/Veld/Rook"]
 	var station: Vector2 = layout["Sun/Veld/Rook/SpaceStation"]
 	var off := station - rook
-	assert_float(off.x).is_less(-1200.0)
+	assert_float(off.x).is_less(-3000.0)
 	assert_float(absf(off.y)).is_less(1.0)
 
 

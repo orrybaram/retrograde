@@ -86,7 +86,10 @@ func _draw() -> void:
 	# Fill
 	draw_circle(Vector2.ZERO, max_radius, base_color)
 
-	# Draw rings with outermost ring matching the Area2D collision boundary
+	# Draw rings with outermost ring matching the Area2D collision boundary. A descent planet
+	# far below (deep space) shows none: its pull rings belong to the orbit layer
+	if planet and planet.ghost:
+		return
 	if outline_width > 0.0 and ring_count > 0 and planet:
 		for i in range(ring_count):
 			# Evenly distribute rings from planet surface to max gravity radius
