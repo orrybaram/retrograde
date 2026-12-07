@@ -20,6 +20,8 @@ class_name OrbitalRingSpawner
 ##   radius), circles at the circular speed for its distance, and grows and shrinks with the
 ##   body: far below it is specks, and out of reach (OrbitalNode.untouchable) until the
 ##   ship is in orbit.
+##   Far below it is hazed toward the night with the body and draws under deep space
+##   (orbit_look).
 ## - DEEP: loose scrap in deep space, a random cloud round the far-below body outside its
 ##   gravity, at full size. As the ship sinks it rushes outward with the zoom and fades.
 
@@ -186,6 +188,25 @@ static func band_radius(share: float, body_radius: float) -> float:
 static func deep_radius(far_dist: float, size_scale: float, far: float) -> float:
 	return far_dist * size_scale / maxf(far, 0.0001)
 
+## How orbital scrap looks at `depth`: [modulate, z]. Far below it is washed toward the night
+## with its body (PlanetDescent.haze_for) and drawn under deep space, over the body's disc.
+static func orbit_look(depth: float) -> Array:
+	var keep := 1.0 - PlanetDescent.haze_for(depth) * PlanetDescent.SCRAP_HAZE
+	return [Color(keep, keep, keep, 1.0), PlanetDescent.FAR_Z + 1 if depth < 1.0 else 0]
+
+func _look(piece: Node2D) -> void:
+	match layer:
+		Layer.ORBIT:
+			var look := orbit_look(_descent.depth if _descent else 0.0)
+			piece.modulate = look[0]
+			piece.z_index = look[1]
+		Layer.DEEP:
+			piece.modulate = Color(1, 1, 1, deep_alpha(_descent.depth if _descent else 0.0))
+			piece.z_index = 0
+		_:
+			piece.modulate = Color.WHITE
+			piece.z_index = 0
+
 ## How opaque deep-space scrap is at `depth`.
 static func deep_alpha(depth: float) -> float:
 	return pow(1.0 - clampf(depth, 0.0, 1.0), DEEP_FADE)
@@ -226,14 +247,12 @@ func _physics_process(dt: float) -> void:
 
 ## The body grew or shrank: every piece still in its slot goes with it.
 func _on_resized() -> void:
-	var alpha := deep_alpha(_descent.depth if _descent else 0.0)
 	for i in _slots.size():
 		var node: Variant = _slot_nodes[i]
 		if node == null or not is_instance_valid(node):
 			continue
 		var piece := node as OrbitalNode
-		if layer == Layer.DEEP:
-			piece.modulate.a = alpha
+		_look(piece)
 		if piece.body and piece.body.knocked:
 			continue
 		_place(piece, _slots[i])
@@ -394,8 +413,7 @@ func _fill_slot(i: int) -> void:
 	_place(node, slot)
 	if layer == Layer.ORBIT:
 		node.untouchable = parent_planet.ghost
-	elif layer == Layer.DEEP:
-		node.modulate.a = deep_alpha(_descent.depth if _descent else 0.0)
+	_look(node)
 
 	# The slot empties the moment it is harvested, or if anything hands the node back
 	var handler := _vacate.bind(i)

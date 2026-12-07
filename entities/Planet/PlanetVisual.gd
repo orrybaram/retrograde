@@ -42,6 +42,32 @@ var _sun: Node2D = null
 ## Current sun-proximity multiplier on glow_strength.
 var _glow_boost: float = 1.0
 
+## How far the whole body is washed toward the night, 0 to 1: far below a descent body is hazed
+## so it reads as far off (PlanetDescent.haze_for). Thins and dims the outline too.
+var haze := 0.0:
+	set(v):
+		if not is_equal_approx(haze, v):
+			haze = v
+			queue_redraw()
+
+## The limb: a thin bright shell round the edge of every body but the sun, from LIMB_INNER to
+## LIMB_OUTER radii, LIMB_ALPHA at its inner edge (a little less in the haze).
+const LIMB_INNER := 0.96
+const LIMB_OUTER := 1.14
+const LIMB_ALPHA := 0.75
+const LIMB_COLOR := Color(0.59, 0.8, 0.9)
+
+## The surface turns: craters (spots on a giant) crawl across the face, foreshortened toward
+## the edge, at SURFACE_SPEED px/s at the equator of the authored body, so a big body turns
+## slowly. Redrawn only while the ship is within SURFACE_NEAR radii.
+const SURFACE_SPEED := 30.0
+const SURFACE_NEAR := 6.0
+const CRATERS := 22
+const SPOTS := 5
+## Each feature: [longitude, latitude, size as a share of the radius].
+var _features: Array[Vector3] = []
+var _turn := 0.0
+
 @export_group("Sun")
 ## Corona reach as a multiple of the sun's radius.
 @export var sun_corona_size: float = 2.2
@@ -59,6 +85,7 @@ func _ready() -> void:
 	if planet:
 		# Use planet's color if available
 		base_color = planet.color
+		_roll_features()
 	if _is_sun():
 		# Own additive material; the scene's material is shared with other nodes.
 		var additive := CanvasItemMaterial.new()
@@ -77,6 +104,7 @@ func _process(delta: float) -> void:
 		return
 	if Engine.is_editor_hint():
 		return
+	_spin(delta)
 	var sun := _get_sun()
 	if sun == null:
 		return
@@ -91,6 +119,38 @@ func _process(delta: float) -> void:
 	var local_dir := to_sun.rotated(-global_rotation).normalized()
 	if absf(local_dir.angle_to(light_dir)) > LIGHT_REDRAW_THRESHOLD:
 		light_dir = local_dir
+
+## A giant shows a few storm spots, anything else craters. Rolled off its own generator, seeded
+## by the body's name, so the face is the same every session and RNG.rng is never touched.
+func _roll_features() -> void:
+	if _is_sun():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(planet.planet_name + "#surface")
+	var giant := _is_giant()
+	for i in (SPOTS if giant else CRATERS):
+		var size := rng.randf_range(0.1, 0.22) if giant else 0.06 + pow(rng.randf(), 2.0) * 0.2
+		_features.append(Vector3(rng.randf() * TAU, rng.randf_range(-1.1, 1.1) if giant else rng.randf_range(-1.3, 1.3), size))
+
+func _is_giant() -> bool:
+	return planet != null and (planet.planet_type == Planet.PlanetType.GAS_GIANT \
+			or planet.planet_type == Planet.PlanetType.ICE_GIANT)
+
+func _spin(delta: float) -> void:
+	if _features.is_empty():
+		return
+	_turn = wrapf(_turn + delta * SURFACE_SPEED / maxf(planet.authored_radius(), 1.0), 0.0, TAU)
+	var ship := get_tree().get_first_node_in_group("ship") as Node2D
+	if ship and ship.global_position.distance_to(global_position) <= planet.radius * SURFACE_NEAR:
+		queue_redraw()
+
+## Where a feature at longitude `lon` (turned by `turn`) and latitude `lat` sits on a disc of
+## `radius`, and how much it is squashed across (its cos toward the viewer; <= 0 is round the
+## back): [centre, squash].
+static func feature_on_disc(lon: float, lat: float, turn: float, radius: float) -> Array:
+	var facing := cos(lon + turn)
+	var at := Vector2(sin(lon + turn) * cos(lat), sin(lat) * 0.9) * radius
+	return [at, facing]
 
 func _is_sun() -> bool:
 	return planet != null and planet.planet_type == Planet.PlanetType.SUN
@@ -234,25 +294,74 @@ func _draw() -> void:
 		_draw_sun(radius)
 		return
 
-	# Halo sits behind the disc
+	var fill := _hazed(base_color)
+
+	# Halo and limb sit behind the disc
 	if glow_strength > 0.0 and glow_size > 0.0:
 		_draw_glow(radius)
+	_draw_limb(radius)
 
 	# Fill
-	draw_circle(Vector2.ZERO, radius, base_color)
+	draw_circle(Vector2.ZERO, radius, fill)
+	_draw_surface(radius, fill)
 
 	# Night side: flat darker tint of the planet color
 	if shadow_strength > 0.0:
-		var shadow_color := base_color.lerp(Colors.SPACE_BG, shadow_strength)
+		var shadow_color := fill.lerp(Colors.SPACE_BG, shadow_strength)
 		shadow_color.a = base_color.a
 		var poly := build_shadow_polygon(radius, light_dir, terminator_curve, shadow_segments)
 		if poly.size() >= 3:
 			draw_colored_polygon(poly, shadow_color)
 
-	# Outline ring (arc)
+	# Outline ring (arc): thinner and dimmer in the haze
 	if outline_width > 0.0:
+		var ring := Color(outline_color, outline_color.a * clampf(1.0 - haze * 1.2, 0.15, 1.0))
+		var width := maxf(outline_width * (1.0 - haze), 1.0)
 		# 96 segments ~ smooth ring; adjust for perf if needed
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 96, outline_color, outline_width)
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 96, ring, width)
+
+## `c` washed toward the night by the haze.
+func _hazed(c: Color) -> Color:
+	var out := c.lerp(Colors.SPACE_BG, haze)
+	out.a = c.a
+	return out
+
+## A thin bright shell round the edge, brighter on the sunward side.
+func _draw_limb(radius: float) -> void:
+	var alpha := LIMB_ALPHA * (1.0 - haze * 0.4)
+	var n := maxi(glow_segments, 8)
+	var gains := PackedFloat32Array()
+	gains.resize(n)
+	for i in n:
+		gains[i] = glow_side_gain(Vector2.from_angle(TAU * i / n), light_dir, 1.3, 0.6)
+	add_radial_gradient(get_canvas_item(), [
+		[radius * LIMB_INNER, Color(LIMB_COLOR, alpha)],
+		[lerpf(radius * LIMB_INNER, radius * LIMB_OUTER, 0.35), Color(LIMB_COLOR, alpha * 0.53)],
+		[radius * LIMB_OUTER, Color(LIMB_COLOR, 0.0)],
+	], n, gains)
+
+## Craters (or a giant's spots) on the face, turning; round the back they are not drawn.
+func _draw_surface(radius: float, fill: Color) -> void:
+	var giant := _is_giant()
+	var pit := Color(fill.darkened(0.45), 0.6)
+	var rim := Color(fill.lightened(0.35), 0.5)
+	var spot := Color(fill.lightened(0.25), 0.55)
+	for f in _features:
+		var on := feature_on_disc(f.x, f.y, _turn, radius)
+		var facing: float = on[1]
+		if facing < 0.05:
+			continue
+		var size := f.z * radius
+		draw_set_transform(on[0], 0.0, Vector2(facing, cos(f.y)))
+		if giant:
+			draw_set_transform(on[0], 0.0, Vector2(facing * 1.6, cos(f.y) * 0.7))
+			draw_circle(Vector2.ZERO, size, spot)
+			continue
+		draw_circle(Vector2.ZERO, size, pit)
+		# The rim catches the light on the far side of the pit from the sun
+		var lit := light_dir.angle()
+		draw_arc(Vector2.ZERO, size, lit - PI * 0.5, lit + PI * 0.5, 16, rim, maxf(radius * 0.012, 1.0))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## Halo that fades from `glow_strength` alpha at the rim to 0 outside,
 ## with an eased two-band falloff. Brighter on the sun-facing side.
@@ -265,9 +374,9 @@ func _draw_glow(radius: float) -> void:
 	for i in n:
 		gains[i] = glow_side_gain(Vector2.from_angle(TAU * i / n), light_dir, glow_lit_gain, glow_dark_gain)
 	add_radial_gradient(get_canvas_item(), [
-		[radius, Color(base_color, base_color.a * strength)],
-		[lerpf(radius, outer, 0.35), Color(base_color, base_color.a * strength * 0.35)],
-		[outer, Color(base_color, 0.0)],
+		[radius, Color(_hazed(base_color), base_color.a * strength)],
+		[lerpf(radius, outer, 0.35), Color(_hazed(base_color), base_color.a * strength * 0.35)],
+		[outer, Color(_hazed(base_color), 0.0)],
 	], n, gains)
 
 ## Additive corona, drifting rays, and a disc that burns white toward the center.

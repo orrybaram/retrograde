@@ -31,7 +31,8 @@ assert pt.planet("Sun").get_node_or_null("Descent") == null "the Sun can't"
 assert pt.recall("rook_r") < pt.planet("Veld").radius "far below, a moon is smaller than its planet"
 
 # --- Deep space: SRV-7 full size just outside Rook's pull, loose scrap round it ---
-eval pt.remember("stn_d", pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position))
+# Measured from where Rook's orbit puts it: far below, Rook itself is shifted toward the ship (parallax)
+eval pt.remember("stn_d", pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position - pt.planet("Rook").parallax_offset))
 assert pt.recall("stn_d") > pt.planet("Rook").field_radius() "SRV-7 sits outside Rook's pull"
 assert pt.recall("stn_d") > pt.recall("deep").outer_radius + 900 "clear of the loose scrap, a screen out"
 assert pt.recall("stn_d") < 3600 "but still by it"
@@ -88,7 +89,7 @@ frames 2
 assert absf(ship.camera.zoom.x - pt.recall("zoom")) < 0.001 "and the ship surfaces at the zoom it left at"
 assert pt.planet("Rook").radius == pt.recall("rook_r") "Rook is back to its far-below size"
 assert ship.global_position.distance_to(pt.planet("Rook").global_position) < pt.recall("rook_r") * 5.0 "the ship surfaced just outside small Rook"
-assert absf(pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position) - pt.recall("stn_d")) < 1.0 "SRV-7 is back where it was"
+assert absf(pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position - pt.planet("Rook").parallax_offset) - pt.recall("stn_d")) < 1.0 "SRV-7 is back where it was"
 assert pt.recall("stn").modulate.a == 1.0 "and solid"
 screenshot moon_descent_2b_surfaced
 

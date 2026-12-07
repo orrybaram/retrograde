@@ -47,7 +47,9 @@ func _apply_gravity_to_ship(ship: Ship) -> void:
 
 	var gravity_strength = _get_gravity_strength()
 	var dir = planet.global_position.direction_to(ship.global_position)
-	var force_mag = PlanetGravityField.pull(gravity_strength, dist, planet.radius, planet.ghost)
+	# Far below, the ship moves against the layer at its parallax: dividing the pull by it
+	# keeps an orbit in the layer's own space what it would be at full rate (PlanetDescent)
+	var force_mag = PlanetGravityField.pull(gravity_strength, dist, planet.radius, planet.ghost) / maxf(planet.parallax, 0.01)
 	
 	# Through the centre of mass: with Freight clamped that is ahead of the hull, and a pull
 	# anywhere else would twist the nose (no nose drift)

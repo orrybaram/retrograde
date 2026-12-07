@@ -36,6 +36,20 @@ class_name PlanetDescent
 ## shrinks the layer back, carrying the ship with it, so it surfaces just outside the small
 ## body it left.
 ##
+## Far below, the body looks far off (the Far Body Lab's picks):
+## - Parallax: its layer moves against deep space at FAR_PARALLAX of the ship's speed, easing
+##   to 1 in orbit. The body is shifted toward the ship by (1 - parallax) of the ship's offset
+##   from where its orbit puts it (parallax_shift), so the ship moves across it slower than
+##   across the scrap beside it. Everything about falling into step happens in the layer's own
+##   space: the ship's velocity against the layer is its velocity times the parallax, and the
+##   pull is divided by it (PlanetGravityField), so an orbit round a far body is the same orbit
+##   it would be at full rate. In step at half rate, the ship crosses deep space twice as fast
+##   as the scrap it matches. What orbits the body (SRV-7, the Gates) is shifted back, so only
+##   the layer moves.
+## - Haze: the disc and its orbital scrap are washed toward the night (HAZE_FAR), clearing as
+##   the ship sinks (PlanetVisual.haze).
+## - Draw order: far below, the layer draws under everything in deep space (FAR_Z).
+##
 ## Nothing here is saved: a load inside a planet's grown band starts it in orbit (restore).
 
 ## Far below, a body Sonder's size (FAR_REF_RADIUS) is FAR_FIT_PX in radius: about the
@@ -69,6 +83,18 @@ const DEEP_FADE := 1.6
 ## Leaving the orbit carries the ship up with the shrinking layer only while it is within
 ## this many field radii: one moved far off another way (a Gate, a warp) is left alone.
 const CARRY_REACH := 1.5
+## How fast the layer moves against deep space far below, as a share of the ship's speed.
+const FAR_PARALLAX := 0.5
+## The parallax holds exactly out to this many times the field's reach in the layer's own
+## space (field radius / parallax), then eases off to a fixed shift twice that far.
+const PARALLAX_NEAR := 1.15
+## How far the disc and its orbital scrap are washed toward the night far below.
+const HAZE_FAR := 0.62
+## Orbital scrap is washed by this share of the haze (it is darker to start with).
+const SCRAP_HAZE := 0.8
+## The body's z far below (under deep space: scrap at 0, SRV-7) and in orbit.
+const FAR_Z := -2
+const ORBIT_Z := 1
 
 enum Layer { FAR, ORBIT, SURFACING }
 
@@ -85,9 +111,6 @@ var watching := false
 var leading := false
 ## The body has orbital scrap (OrbitalRingSpawner.Layer.ORBIT) to match instead of dust.
 var scrap_ring := false
-## Each deep-space child's place far below (its offset from the body), kept while it is spread
-## out by a descent.
-var _deep_far: Dictionary = {}
 ## This body has faded the crew (deep space) on its way down, to bring back far below.
 var _crew_faded := false
 
@@ -104,6 +127,11 @@ func _ready() -> void:
 	if planet == null:
 		push_error("PlanetDescent must be a child of a Planet")
 		return
+	# Placed before anything reads where the body is this step (its pull, its scrap); a
+	# planet's before its moons', which are placed against it
+	process_physics_priority = -9 if planet.is_moon() else -10
+	# Its z is its own (FAR_Z or ORBIT_Z), not added to its planet's
+	planet.z_as_relative = false
 	_rng.seed = hash(planet.planet_name + "#dust")
 	for i in MOTES:
 		_motes.append(Vector3(_rng.randf() * TAU, pow(_rng.randf(), 1.4), _rng.randf_range(0.6, 1.4)))
@@ -155,6 +183,43 @@ static func scale_for(d: float, far: float) -> float:
 static func carry(offset: Vector2, rel_velocity: Vector2, factor: float) -> Array[Vector2]:
 	return [offset * factor, rel_velocity * sqrt(factor)]
 
+## How fast the layer moves against deep space at `d` depth: FAR_PARALLAX far below, 1 in orbit.
+static func parallax_for(d: float) -> float:
+	return lerpf(FAR_PARALLAX, 1.0, clampf(d, 0.0, 1.0))
+
+## How far toward the ship a body with `parallax` is shifted, for a ship `from_true` from where
+## its orbit puts it. Out to `near` it is (1 - parallax) of the whole offset, so the ship moves
+## across the layer at `parallax` of its speed; past it the shift eases off to a fixed one
+## (twice `near` at most), so a body never trails the ship across the system.
+static func parallax_shift(from_true: Vector2, parallax: float, near: float) -> Vector2:
+	var d := from_true.length()
+	if d <= 0.0 or parallax >= 1.0:
+		return Vector2.ZERO
+	var reach := d
+	if d > near and near > 0.0:
+		reach = near + near * (1.0 - exp(-(d - near) / near))
+	return from_true / d * reach * (1.0 - parallax)
+
+## How far from where its orbit puts a body (with `parallax`, holding exactly out to `near`) a
+## ship has to be to see it `seen` away: the inverse of parallax_shift along one line. Inside
+## `near` it is just `seen` over the parallax.
+static func true_distance(seen: float, parallax: float, near: float) -> float:
+	if parallax >= 1.0 or seen <= 0.0:
+		return maxf(seen, 0.0)
+	var lo := seen
+	var hi := seen / parallax + near * 4.0
+	for i in 40:
+		var mid := (lo + hi) * 0.5
+		if mid - parallax_shift(Vector2(mid, 0.0), parallax, near).x < seen:
+			lo = mid
+		else:
+			hi = mid
+	return (lo + hi) * 0.5
+
+## How far the disc is washed toward the night at `d` depth.
+static func haze_for(d: float) -> float:
+	return HAZE_FAR * (1.0 - clampf(d, 0.0, 1.0))
+
 # --- Play ------------------------------------------------------------------------------------
 
 ## A new game or a load: a ship between this planet's grown ground and its grown band (it was
@@ -188,12 +253,15 @@ func _physics_process(dt: float) -> void:
 	leading = false
 	var ship := _ship()
 	if ship == null or ship.is_gone():
+		_place(null)
 		if layer == Layer.SURFACING:
 			_surface(dt)
 		return
+	_place(ship)
 	var offset := ship.global_position - planet.global_position
 	var dist := offset.length()
-	var rel := ship.linear_velocity - planet.linear_velocity
+	# Against the layer, in its own space
+	var rel := ship.linear_velocity * planet.parallax - planet.linear_velocity
 	var flying := _flying(ship)
 	watching = dist <= planet.field_radius()
 	leading = watching and leads(get_tree(), ship.global_position) == self
@@ -248,17 +316,32 @@ func _resize(ship: Ship) -> void:
 	var after := scale_for(depth, _far())
 	if is_equal_approx(before, after):
 		return
+	# Where the ship is in the layer, and how it moves against it, before the layer grows
+	var offset := ship.global_position - planet.global_position if ship else Vector2.ZERO
+	var rel := ship.linear_velocity * planet.parallax - planet.linear_velocity if ship else Vector2.ZERO
 	planet.set_size_scale(after)
 	_spread_deep()
 	if ship == null:
+		# Nothing carried, but the body is still shifted toward wherever the ship is
+		_place(_ship())
 		return
-	var moved := carry(ship.global_position - planet.global_position,
-			ship.linear_velocity - planet.linear_velocity, after / before)
-	var pos := planet.global_position + moved[0]
+	var moved := carry(offset, rel, after / before)
+	put_ship(ship, moved[0], moved[1], ship.global_rotation)
+
+## Put `ship` `offset` from the body as the ship sees it, moving at `rel_velocity` against its
+## layer (both in the layer's own space), and the body where that puts it. The ship goes as far
+## from where the orbit puts the body as it takes to see it there (true_distance), and moves
+## through deep space at `rel_velocity` over the parallax.
+func put_ship(ship: Ship, offset: Vector2, rel_velocity: Vector2, rotation: float) -> void:
+	var p := parallax_for(depth)
+	var near := planet.field_radius() / p * PARALLAX_NEAR
+	var pos := _true_global() + offset.normalized() * true_distance(offset.length(), p, near)
 	var rid := ship.get_rid()
-	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(ship.global_rotation, pos))
-	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, planet.linear_velocity + moved[1])
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rotation, pos))
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, planet.linear_velocity + rel_velocity / p)
 	ship.global_position = pos
+	ship.rotation = rotation
+	_place(ship)
 
 func _set_layer(next: Layer) -> void:
 	layer = next
@@ -269,34 +352,77 @@ func _set_layer(next: Layer) -> void:
 			depth = 1.0
 	planet.set_size_scale(scale_for(depth, _far()))
 	_spread_deep()
+	_place(_ship())
 	# Far below (and while it sinks back) the ship passes through; in orbit it is solid ground
 	planet.ghost = next != Layer.ORBIT
+	planet.z_index = ORBIT_Z if next == Layer.ORBIT else FAR_Z
 	var core := planet.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if core:
 		core.set_deferred(&"disabled", planet.ghost)
 
 ## Deep space spreads with the zoom: each deep-space child keeps its far-below offset, times
 ## how much the body has grown since, and fades as the ship sinks. Far below it is back where
-## it was (and where the day's orbit puts it from then on).
+## it was (and where the day's orbit puts it from then on). What orbits the body (deep space
+## and the Gates alike) is shifted back by the body's parallax, so it stays where it is.
 func _spread_deep() -> void:
 	var grown := planet.size_scale / _far()
 	if depth <= 0.0 and _crew_faded:
 		_fade_crew(1.0)
 		_crew_faded = false
+	var back := -planet.parallax_offset
 	for child in planet.get_children():
-		var deep := child as Node2D
-		if deep == null or not deep.is_in_group(&"deep_space"):
+		var node := child as Node2D
+		if node == null or (node is Planet and node.has_node("Descent")):
 			continue
-		if depth <= 0.0:
-			if _deep_far.has(deep):
-				deep.position = _deep_far[deep]
-				_deep_far.erase(deep)
-			deep.modulate.a = 1.0
-			continue
-		if not _deep_far.has(deep):
-			_deep_far[deep] = deep.position
-		deep.position = (_deep_far[deep] as Vector2) * grown
-		deep.modulate.a = pow(1.0 - depth, DEEP_FADE)
+		var deep := node.is_in_group(&"deep_space")
+		if not deep and node.get("_orbital_motion") == null:
+			continue  # it sits on the ground and goes with it
+		node.z_as_relative = false
+		var rest := _rest(node)
+		_put(node, (rest * grown if deep and depth > 0.0 else rest) + back)
+		if deep:
+			node.modulate.a = 1.0 if depth <= 0.0 else pow(1.0 - depth, DEEP_FADE)
+
+## Shift the body toward `ship` by its parallax (none without a ship), and what orbits it back.
+## The haze goes with the depth.
+func _place(ship: Ship) -> void:
+	if planet == null:
+		return
+	var p := parallax_for(depth)
+	planet.parallax = p
+	var shift := Vector2.ZERO
+	if ship and not ship.is_gone():
+		var near := planet.field_radius() / p * PARALLAX_NEAR
+		shift = parallax_shift(ship.global_position - _true_global(), p, near)
+	planet.parallax_offset = shift
+	# A moon's place is kept against its planet's: take the planet's shift back out
+	var parent_shift := planet.parent_planet.parallax_offset if planet.parent_planet else Vector2.ZERO
+	_put(planet, _rest(planet) + shift - parent_shift)
+	_spread_deep()
+	var visual := planet.get_node_or_null("PlanetVisual")
+	if visual:
+		visual.set(&"haze", haze_for(depth))
+
+## Where the body's orbit puts it, with no parallax anywhere.
+func _true_global() -> Vector2:
+	var parent := planet.get_parent() as Node2D
+	if parent == null:
+		return _rest(planet)
+	var parent_shift := planet.parent_planet.parallax_offset if planet.parent_planet else Vector2.ZERO
+	return parent.global_position - parent_shift + _rest(planet)
+
+## `node`'s place before any shift: where it was last put by something else (its orbit on a new
+## day, a load), or where it was when first seen.
+static func _rest(node: Node2D) -> Vector2:
+	if not node.has_meta(&"parallax_put") or node.position != node.get_meta(&"parallax_put"):
+		node.set_meta(&"parallax_rest", node.position)
+	return node.get_meta(&"parallax_rest")
+
+## Put `node` at `pos`, remembering it was put there (so _rest can tell when it is moved).
+static func _put(node: Node2D, pos: Vector2) -> void:
+	_rest(node)
+	node.position = pos
+	node.set_meta(&"parallax_put", pos)
 
 ## The crew fly their shifts up in deep space (CrewShip: collisionless ghosts), so from the
 ## orbit layer they fade with it.
@@ -370,7 +496,7 @@ func _draw() -> void:
 	# Sized on screen, not in the world, so the dust reads the same at any zoom
 	var px := 1.0 / ship.camera.zoom.x if ship and ship.camera else 1.0
 	var mote := MOTE_PX * px
-	var dust := Color(Colors.MUSTARD_PALE, 0.9 if layer != Layer.ORBIT else 0.6)
+	var dust := Color(Colors.MUSTARD_PALE.lerp(Colors.SPACE_BG, haze_for(depth) * SCRAP_HAZE), 0.9 if layer != Layer.ORBIT else 0.6)
 	for i in (0 if scrap_ring else clampi(int(r * MOTES_PER_PX), MIN_MOTES, MOTES)):
 		var m := _motes[i]
 		var p := Vector2.from_angle(m.x) * r * lerpf(BAND_INNER, BAND_OUTER, m.y)

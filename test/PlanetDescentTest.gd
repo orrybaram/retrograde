@@ -229,3 +229,88 @@ func test_a_deep_space_child_spreads_out_and_comes_back() -> void:
 	assert_vector(stn.position).is_equal(Vector2(-1300, 0))
 	assert_float(stn.modulate.a).is_equal(1.0)
 
+
+
+func test_far_below_the_layer_moves_at_half_rate_and_in_orbit_at_full() -> void:
+	assert_float(PlanetDescent.parallax_for(0.0)).is_equal(PlanetDescent.FAR_PARALLAX)
+	assert_float(PlanetDescent.parallax_for(1.0)).is_equal(1.0)
+	assert_float(PlanetDescent.parallax_for(0.5)).is_equal_approx(lerpf(PlanetDescent.FAR_PARALLAX, 1.0, 0.5), 0.001)
+
+
+func test_near_the_body_the_ship_crosses_it_at_the_parallax() -> void:
+	var p := 0.5
+	var near := 1000.0
+	# Where the ship sees the body: from its orbit place, shifted toward the ship
+	var seen := func(ship: Vector2) -> Vector2: return ship - PlanetDescent.parallax_shift(ship, p, near)
+	var a: Vector2 = seen.call(Vector2(300, 100))
+	var b: Vector2 = seen.call(Vector2(500, 100))
+	# 200 px flown through deep space is 100 px across the layer
+	assert_vector(b - a).is_equal_approx(Vector2(100, 0), Vector2.ONE * 0.01)
+	# In orbit nothing is shifted
+	assert_vector(PlanetDescent.parallax_shift(Vector2(300, 100), 1.0, near)).is_equal(Vector2.ZERO)
+
+
+func test_far_from_the_body_its_shift_levels_off() -> void:
+	var near := 1000.0
+	var at_edge := PlanetDescent.parallax_shift(Vector2(near, 0), 0.5, near)
+	var just_past := PlanetDescent.parallax_shift(Vector2(near + 1.0, 0), 0.5, near)
+	var far_off := PlanetDescent.parallax_shift(Vector2(1.0e6, 0), 0.5, near)
+	assert_float(just_past.x - at_edge.x).is_equal_approx(0.5, 0.01)
+	# Never more than twice the near reach, times (1 - parallax)
+	assert_float(far_off.x).is_less_equal(near * 2.0 * 0.5 + 0.01)
+	assert_float(far_off.x).is_greater(near * 0.5)
+
+
+func test_the_haze_clears_as_the_ship_sinks() -> void:
+	assert_float(PlanetDescent.haze_for(0.0)).is_equal(PlanetDescent.HAZE_FAR)
+	assert_float(PlanetDescent.haze_for(1.0)).is_equal(0.0)
+	var far: Array = OrbitalRingSpawner.orbit_look(0.0)
+	var orbit: Array = OrbitalRingSpawner.orbit_look(1.0)
+	assert_float((far[0] as Color).r).is_less(1.0)
+	assert_that(orbit[0]).is_equal(Color.WHITE)
+	# Far below, orbital scrap draws over its disc but under deep space (z 0)
+	assert_int(far[1]).is_greater(PlanetDescent.FAR_Z)
+	assert_int(far[1]).is_less(0)
+
+
+func test_what_orbits_a_shifted_body_stays_where_it_is() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun, true, 1600.0, Vector2(5000, 0))
+	var stn := auto_free(Node2D.new()) as Node2D
+	stn.add_to_group(&"deep_space")
+	stn.position = Vector2(-1300, 0)
+	veld.add_child(stn)
+	var ground := auto_free(Node2D.new()) as Node2D
+	ground.position = Vector2(0, 100)
+	veld.add_child(ground)
+	await await_idle_frame()
+	var descent := veld.get_node("Descent") as PlanetDescent
+	var stn_at := stn.global_position
+	var ground_at := ground.position
+	# Shift the body as the parallax would, then place what orbits it
+	veld.parallax_offset = Vector2(200, -50)
+	PlanetDescent._put(veld, PlanetDescent._rest(veld) + veld.parallax_offset)
+	descent._spread_deep()
+	assert_vector(veld.position).is_equal(Vector2(5200, -50))
+	assert_vector(stn.global_position).is_equal_approx(stn_at, Vector2.ONE * 0.01)
+	# The ground goes with the body
+	assert_vector(ground.position).is_equal(ground_at)
+
+
+func test_a_body_put_back_by_its_orbit_takes_that_as_its_rest() -> void:
+	var n := auto_free(Node2D.new()) as Node2D
+	n.position = Vector2(10, 0)
+	PlanetDescent._put(n, Vector2(30, 0))
+	assert_vector(PlanetDescent._rest(n)).is_equal(Vector2(10, 0))
+	# A new day places it somewhere else: that is where it rests now
+	n.position = Vector2(50, 0)
+	assert_vector(PlanetDescent._rest(n)).is_equal(Vector2(50, 0))
+
+
+func test_a_ship_put_where_it_sees_the_body_sees_it_there() -> void:
+	for seen in [100.0, 600.0, 1500.0, 9000.0]:
+		var d := PlanetDescent.true_distance(seen, 0.5, 1000.0)
+		var shift := PlanetDescent.parallax_shift(Vector2(d, 0), 0.5, 1000.0)
+		assert_float(d - shift.x).is_equal_approx(seen, 0.05)
+	# Near the body it is just the seen distance over the parallax
+	assert_float(PlanetDescent.true_distance(300.0, 0.5, 1000.0)).is_equal_approx(600.0, 0.05)

@@ -948,6 +948,12 @@ func park_near_planet(planet_name: String, dist: float, angle_deg := 180.0, orbi
 	var velocity := p.linear_velocity
 	if orbit:
 		velocity += dir.orthogonal() * orbital_speed(p, ship, dist)
+	# A descent body far below moves at its parallax: place the ship in its layer's own space
+	var descent := p.get_node_or_null("Descent")
+	if descent:
+		descent.put_ship(ship, dir * dist, velocity - p.linear_velocity, dir.angle())
+		PhysicsServer2D.body_set_state(ship.get_rid(), PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
+		return
 	var rid := ship.get_rid()
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(dir.angle(), pos))
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, velocity)
