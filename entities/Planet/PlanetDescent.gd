@@ -7,7 +7,7 @@ class_name PlanetDescent
 ## buried artifact, the hauler wreck) rides with it as it grows and shrinks.
 ##
 ## A moon sits inside its planet's field. Where fields nest, the innermost one with the ship in
-## it leads (leads): only it sinks the ship, frames the camera and reads out on the HUD.
+## it leads (leads): only it sinks the ship and reads out on the HUD.
 ##
 ## The planet has a depth, from 0 (far below) to 1 (in orbit):
 ## - Far below, it is shrunk to fit the screen (far_scale: the giants biggest, the moons
@@ -23,6 +23,9 @@ class_name PlanetDescent
 ##   on. Leaving the gravity field lets it shrink back to far below, with nothing moved.
 ## What sits on the ground (ore, lodged Freight, the hauler wreck) follows it; what orbits it
 ## (the Gates) stays where it is.
+##
+## The camera never zooms for any of this: the layer's own growing and shrinking is the
+## zoom. Sinking, the body and its scrap grow round the ship; leaving, they shrink round it.
 ##
 ## Two layers, then: deep space and, under it, each body's orbit. Deep space holds what is
 ## outside the body's pull at full size - a space station (the planet's children in the
@@ -57,13 +60,6 @@ const SHRINK_TIME := 1.5
 const MOTES := 900
 const MOTES_PER_PX := 0.6
 const MIN_MOTES := 60
-## The camera pulls back while the ship is in a descent planet's field, so the planet's face
-## is in view: it frames the gap to the surface in this many screen px (half the 720 height is
-## 360), but never zooms out past MIN_OUTLOOK of the flight zoom.
-const FRAME_GAP_PX := 270.0
-const MIN_OUTLOOK := 0.18
-## In orbit the pull-back waits for this outer share of the field (edge_share).
-const EDGE_ZONE := 0.3
 ## The marker round the ship, in screen px whatever the zoom.
 const MARKER_PX := 14.0
 ## A dust mote's size in screen px (times its own 0.6-1.4).
@@ -159,20 +155,6 @@ static func scale_for(d: float, far: float) -> float:
 static func carry(offset: Vector2, rel_velocity: Vector2, factor: float) -> Array[Vector2]:
 	return [offset * factor, rel_velocity * sqrt(factor)]
 
-## The zoom factor (on the flight zoom `base_zoom`) that frames a gap of `gap` world px to the
-## planet's surface in FRAME_GAP_PX screen px.
-static func outlook_for(gap: float, base_zoom: float) -> float:
-	if gap <= 0.0 or base_zoom <= 0.0:
-		return 1.0
-	return clampf(FRAME_GAP_PX / gap / base_zoom, MIN_OUTLOOK, 1.0)
-
-## In orbit the camera stays at the flight zoom until the ship is out in the field's last
-## EDGE_ZONE share, where it pulls back toward deep space (0 inside, 1 at the edge).
-static func edge_share(dist: float, field: float) -> float:
-	if field <= 0.0:
-		return 1.0
-	return smoothstep(field * (1.0 - EDGE_ZONE), field, dist)
-
 # --- Play ------------------------------------------------------------------------------------
 
 ## A new game or a load: a ship between this planet's grown ground and its grown band (it was
@@ -246,15 +228,6 @@ func _physics_process(dt: float) -> void:
 				_set_layer(Layer.SURFACING)
 		Layer.SURFACING:
 			_surface(dt)
-
-	# Far below the body fits the screen as it is: the camera pulls back only once it grows,
-	# and in orbit only out at the field's edge, on the way back up to deep space
-	if flying and leading and ship.camera and depth > 0.0:
-		var gap := dist - planet.radius * planet.collision_radius_ratio
-		var look := outlook_for(gap, ship.camera.flight_zoom()) if dist > planet.radius * 1.05 else 1.0
-		if layer != Layer.FAR:
-			look = lerpf(1.0, look, edge_share(dist, planet.field_radius()))
-		ship.camera.request_outlook(look)
 
 func _surface(dt: float) -> void:
 	depth = maxf(depth - dt / SHRINK_TIME, 0.0)

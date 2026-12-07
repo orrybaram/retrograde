@@ -45,6 +45,8 @@ frames 5
 screenshot moon_descent_0_deep_space
 
 # --- In step with Rook's orbital scrap: Rook sinks the ship in ---
+# The camera never zooms: Rook and its scrap grow round the ship, which keeps its size
+eval pt.remember("zoom", ship.camera.zoom.x)
 eval pt.park_near_planet("Rook", pt.recall("rook_r") * 1.35, 90, true)
 frames 5
 assert pt.planet("Rook").get_node("Descent").in_step "a circular orbit in Rook's band is in step with its scrap"
@@ -56,6 +58,7 @@ assert absf(angle_difference(pt.recall("a0"), pt.recall("piece").global_position
 screenshot moon_descent_1_in_step
 wait_until pt.planet("Rook").get_node("Descent").depth > 0.5 6
 assert pt.recall("stn").modulate.a < 0.4 "deep space fades as the ship sinks"
+assert absf(ship.camera.zoom.x - pt.recall("zoom")) < 0.001 "the camera holds while the layer grows"
 assert pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position) > pt.recall("stn_d") * 2.0 "and rushes outward"
 screenshot moon_descent_1b_sinking
 wait_until pt.planet("Rook").get_node("Descent").layer == 1 8
@@ -70,10 +73,19 @@ wait 1.0
 screenshot moon_descent_2_in_orbit
 
 # --- Flying out of the orbit: the layer shrinks back, carrying the ship up beside small Rook ---
+# The camera holds the flight zoom all the way out: the ship keeps its size, the layer shrinks
+eval pt.park_near_planet("Rook", pt.planet("Rook").field_radius() * 0.95, 200)
+wait 1.0
+assert absf(ship.camera.zoom.x - pt.recall("zoom")) < 0.001 "out at the orbit's edge the camera doesn't pull back"
 eval pt.park_near_planet("Rook", pt.planet("Rook").field_radius() + 20, 200)
 eval ship.set("linear_velocity", Vector2(-113, -41))
+wait_until pt.planet("Rook").get_node("Descent").layer == 2 1
+frames 20
+assert absf(ship.camera.zoom.x - pt.recall("zoom")) < 0.001 "nor while the layer shrinks"
+screenshot moon_descent_2a_surfacing
 wait_until pt.planet("Rook").get_node("Descent").layer == 0 4
 frames 2
+assert absf(ship.camera.zoom.x - pt.recall("zoom")) < 0.001 "and the ship surfaces at the zoom it left at"
 assert pt.planet("Rook").radius == pt.recall("rook_r") "Rook is back to its far-below size"
 assert ship.global_position.distance_to(pt.planet("Rook").global_position) < pt.recall("rook_r") * 5.0 "the ship surfaced just outside small Rook"
 assert absf(pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position) - pt.recall("stn_d")) < 1.0 "SRV-7 is back where it was"

@@ -134,20 +134,6 @@ func test_far_below_a_descent_planet_is_a_ghost_and_in_orbit_it_is_solid() -> vo
 	assert_float(veld.radius).is_equal_approx(far, 0.01)
 
 
-func test_outlook_frames_the_gap_and_never_zooms_in() -> void:
-	assert_float(PlanetDescent.outlook_for(270.0, 1.0)).is_equal(1.0)
-	assert_float(PlanetDescent.outlook_for(540.0, 1.0)).is_equal_approx(0.5, 0.0001)
-	assert_float(PlanetDescent.outlook_for(1.0e6, 1.0)).is_equal(PlanetDescent.MIN_OUTLOOK)
-	assert_float(PlanetDescent.outlook_for(-5.0, 1.0)).is_equal(1.0)
-
-
-func test_in_orbit_the_camera_pulls_back_only_at_the_fields_edge() -> void:
-	assert_float(PlanetDescent.edge_share(500.0, 1000.0)).is_equal(0.0)
-	assert_float(PlanetDescent.edge_share(1000.0 * (1.0 - PlanetDescent.EDGE_ZONE), 1000.0)).is_equal(0.0)
-	assert_float(PlanetDescent.edge_share(850.0, 1000.0)).is_between(0.1, 0.9)
-	assert_float(PlanetDescent.edge_share(1000.0, 1000.0)).is_equal(1.0)
-
-
 func test_a_moon_inside_its_planets_field_leads() -> void:
 	var sun := _planet("Sun")
 	var crom := _planet("Crom", sun, true, 400.0, Vector2(100000, 0))

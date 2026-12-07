@@ -25,7 +25,6 @@ assert pt.planet("Veld").get_node("Descent") != null "Veld can be descended into
 assert pt.planet("Veld").ghost "far below, Veld is a ghost"
 assert pt.recall("veld_r") < 300 "shrunk to fit the screen"
 assert pt.planet("Veld").get_node("PlanetVisual").modulate.a == 1.0 "and solid to look at"
-assert absf(ship.camera.zoom.x - ship.camera.flight_zoom()) < 0.001 "no pull-back far below"
 
 # --- Far below: fly straight through Veld without a scratch ---
 eval pt.remember("hit", ship.get("_last_hit_time"))
@@ -33,6 +32,7 @@ eval pt.park_near_planet("Veld", 1200, 180)
 eval ship.set("linear_velocity", pt.planet("Veld").linear_velocity + Vector2(700, 0))
 frames 3
 screenshot descent_1_far_below
+eval pt.remember("zoom", ship.camera.zoom.x)
 wait_until ship.global_position.x > pt.planet("Veld").global_position.x - 40 6
 assert pt.state_name() == "FlyingState" "inside the ghost, still flying"
 screenshot descent_1b_inside
@@ -64,6 +64,7 @@ assert pt.planet("Veld").radius == pt.planet("Veld").authored_radius() "in orbit
 assert not pt.planet("Veld").ghost "and solid"
 assert pt.planet("Veld").get_node("CollisionShape2D").disabled == false "its ground is there to land on"
 assert str(pt.screen_text()).contains("IN ORBIT") "the HUD reads IN ORBIT"
+assert absf(ship.camera.zoom.x - pt.recall("zoom")) < 0.001 "the camera never zoomed: Veld grew round the ship"
 assert ship.global_position.distance_to(pt.planet("Veld").global_position) > pt.planet("Veld").radius * 1.15 "the ship rode out with the ground, still in the band"
 wait 1.0
 screenshot descent_5_in_orbit
