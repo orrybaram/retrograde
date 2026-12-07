@@ -73,6 +73,34 @@ func test_the_sink_eases_in_and_out() -> void:
 	assert_float(PlanetDescent.sink_depth(0.9)).is_greater(0.95)
 
 
+## In step the ship sinks only with its fins out; in step with them in it holds where it is,
+## and out of step it falls back, fins or not.
+func test_the_sink_runs_only_in_step_with_the_fins_out() -> void:
+	var dt := 0.5
+	assert_float(PlanetDescent.sink_step(0.2, true, true, dt)).is_equal_approx(0.2 + dt / PlanetDescent.SINK_TIME, 0.0001)
+	assert_float(PlanetDescent.sink_step(0.2, true, false, dt)).is_equal(0.2)
+	assert_float(PlanetDescent.sink_step(0.6, false, true, dt)).is_equal_approx(0.6 - dt / PlanetDescent.FALL_TIME, 0.0001)
+	assert_float(PlanetDescent.sink_step(0.99, true, true, dt)).is_equal(1.0)
+	assert_float(PlanetDescent.sink_step(0.01, false, false, dt)).is_equal(0.0)
+
+
+## Fins out is both strafes and no thrust: one strafe, or either thrust, folds them in.
+func test_fins_out_is_both_strafes_without_thrust() -> void:
+	var ship := auto_free(Ship.new()) as Ship
+	assert_bool(PlanetDescent.fins_out(ship)).is_false()
+	ship.want_strafe_left = true
+	assert_bool(PlanetDescent.fins_out(ship)).is_false()
+	ship.want_strafe_right = true
+	assert_bool(PlanetDescent.fins_out(ship)).is_true()
+	ship.want_turn_left = true
+	assert_bool(PlanetDescent.fins_out(ship)).is_true()
+	ship.want_thrust = true
+	assert_bool(PlanetDescent.fins_out(ship)).is_false()
+	ship.want_thrust = false
+	ship.want_reverse_thrust = true
+	assert_bool(PlanetDescent.fins_out(ship)).is_false()
+
+
 ## Out of orbit the ship rises with distance over the field's last RISE_SPAN radii, and sinks
 ## back the same way if it turns round.
 func test_rising_follows_the_distance_out_through_the_fields_edge() -> void:

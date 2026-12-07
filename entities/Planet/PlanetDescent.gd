@@ -16,10 +16,12 @@ class_name PlanetDescent
 ## - A ring of dust orbits it, between BAND_INNER and BAND_OUTER radii, at the circular speed
 ##   for its distance, the way the planet's own laps go.
 ## - While the ship is in the band and moving with the dust (inside TOLERANCE of the dust's
-##   velocity), the planet sinks the ship toward it: depth rises over SINK_TIME, eased in and
+##   velocity) with its fins out (fins_out: both strafes held, no thrust, so the side jets
+##   cancel and the vanes drag against the ring's grit: the Descent Gate Lab's pick), the
+##   planet sinks the ship toward it: depth rises over SINK_TIME, eased in and
 ##   out (sink_depth), the planet grows back toward its authored size, and the ship is carried
-##   out with the ground under it (carry) so it stays in step. Out of step, a part-way descent
-##   eases back up over FALL_TIME.
+##   out with the ground under it (carry) so it stays in step. In step with the fins in, a
+##   part-way descent holds; out of step, it eases back up over FALL_TIME (sink_step).
 ## - At depth 1 the ship is in orbit: the planet is its authored size, solid, and can be landed
 ##   on. Out in the last RISE_SPAN radii of the field the ship rises with distance (rise_depth):
 ##   how far out it is, is how far up, and turning back sinks it again. Carried as the layer
@@ -108,6 +110,8 @@ var layer := Layer.FAR
 var depth := 0.0
 ## The ship is in the band and moving with the dust, this step.
 var in_step := false
+## The ship has its fins out (fins_out), this step.
+var fins := false
 ## The ship is inside this planet's gravity field, this step.
 var watching := false
 ## This is the innermost descent field the ship is in, this step (leads).
@@ -187,6 +191,22 @@ static func scale_for(d: float, far: float) -> float:
 static func carry(offset: Vector2, rel_velocity: Vector2, factor: float) -> Array[Vector2]:
 	return [offset * factor, rel_velocity * sqrt(factor)]
 
+## Fins out: both strafes held and no thrust either way. The side jets cancel, so the ship
+## holds its line, and the vanes spread to drag against the ring's grit.
+static func fins_out(ship: Ship) -> bool:
+	return ship.want_strafe_left and ship.want_strafe_right \
+		and not ship.want_thrust and not ship.want_reverse_thrust
+
+## How far through the sink the ship is after `dt`, from `sink`: in step with the fins out it
+## sinks (a whole one in SINK_TIME); in step with them in it holds; out of step it falls back
+## (a whole one in FALL_TIME).
+static func sink_step(sink: float, step: bool, fins_spread: bool, dt: float) -> float:
+	if step and fins_spread:
+		return minf(sink + dt / SINK_TIME, 1.0)
+	if step:
+		return sink
+	return maxf(sink - dt / FALL_TIME, 0.0)
+
 ## The depth `t` of the way through a sink (or a fall back): eased in and out, so it starts and
 ## settles gently.
 static func sink_depth(t: float) -> float:
@@ -263,6 +283,7 @@ func _physics_process(dt: float) -> void:
 	if not _started or planet == null:
 		return
 	in_step = false
+	fins = false
 	watching = false
 	leading = false
 	var ship := _ship()
@@ -283,6 +304,7 @@ func _physics_process(dt: float) -> void:
 		var speed := circular_speed(planet._get_gravity_strength(), dist, ship.mass)
 		var dust := dust_velocity(offset, speed, planet.retrograde)
 		in_step = is_in_step(rel, dust)
+		fins = fins_out(ship)
 
 	if depth > 0.0:
 		_fade_crew(pow(1.0 - depth, DEEP_FADE))
@@ -291,10 +313,7 @@ func _physics_process(dt: float) -> void:
 	match layer:
 		Layer.FAR:
 			var was := depth
-			if in_step:
-				_sink = minf(_sink + dt / SINK_TIME, 1.0)
-			elif _sink > 0.0:
-				_sink = maxf(_sink - dt / FALL_TIME, 0.0)
+			_sink = sink_step(_sink, in_step, fins, dt)
 			depth = sink_depth(_sink)
 			if depth != was:
 				# Carry the ship with the ground only while it rides the band; one that has
