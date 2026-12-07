@@ -4,26 +4,34 @@ class_name PlanetDescent
 ## Descending into a planet by falling into step with its dust (the Descent Lab's "pull + dust
 ## lock"). A child of the Planet (or moon) it works on, added by Planet for `descent_enabled`:
 ## every Body but the Sun. What sits on or round the ground (ore, lodged Freight such as the
-## buried artifact, Rook's ring, the hauler wreck) rides out with it as it grows.
+## buried artifact, the hauler wreck) rides with it as it grows and shrinks.
 ##
 ## A moon sits inside its planet's field. Where fields nest, the innermost one with the ship in
 ## it leads (leads): only it sinks the ship, frames the camera and reads out on the HUD.
 ##
 ## The planet has a depth, from 0 (far below) to 1 (in orbit):
-## - Far below, it is drawn at its authored size but dimmed, and the ship passes straight
-##   through it (Planet.ghost): no collision, no landing. Its gravity pulls as it always has.
+## - Far below, it is shrunk to fit the screen (far_scale: the giants biggest, the moons
+##   smallest) and the ship passes straight through it (Planet.ghost): no collision, no landing.
+##   Its gravity pulls as a body that size would (mass goes with radius squared).
 ## - A ring of dust orbits it, between BAND_INNER and BAND_OUTER radii, at the circular speed
 ##   for its distance, the way the planet's own laps go.
 ## - While the ship is in the band and moving with the dust (inside TOLERANCE of the dust's
-##   velocity), the planet sinks the ship toward it: depth rises, the planet grows toward
-##   GROWTH times its size, and the ship is carried out with the ground under it (carry) so it
+##   velocity), the planet sinks the ship toward it: depth rises, the planet grows back toward
+##   its authored size, and the ship is carried out with the ground under it (carry) so it
 ##   stays in step. Out of step, a part-way descent floats back up.
-## - At depth 1 the ship is in orbit: the planet is solid and can be landed on. Leaving the
-##   gravity field lets it shrink back to far below, with nothing moved.
+## - At depth 1 the ship is in orbit: the planet is its authored size, solid, and can be landed
+##   on. Leaving the gravity field lets it shrink back to far below, with nothing moved.
+## What sits on the ground (ore, lodged Freight, the hauler wreck) follows it; what orbits it
+## (Rook's ring, SRV-7, the Gates) stays where it is.
 ##
 ## Nothing here is saved: a load inside a planet's grown band starts it in orbit (restore).
 
-const GROWTH := 2.0
+## Far below, a body Sonder's size (FAR_REF_RADIUS) is FAR_FIT_PX in radius: about the
+## half-height of the screen at the flight zoom (720 / 1.2 / 2 = 300), so it nearly fills it.
+## Smaller ones shrink less than in proportion (the root), so a moon is still a moon beside
+## its planet but never a speck.
+const FAR_FIT_PX := 280.0
+const FAR_REF_RADIUS := 6400.0
 ## The dust band, as multiples of the planet's current radius (inside the 3x gravity field).
 ## Close over the ground: the planets are far wider than the screen, so a wider band would
 ## leave the planet out of view.
@@ -36,9 +44,10 @@ const TOLERANCE := 0.25
 const SINK_TIME := 5.0
 const RISE_TIME := 2.5
 const SHRINK_TIME := 1.5
-## How see-through the planet is far below.
-const FAR_ALPHA := 0.5
+## Most dust motes drawn round a body in orbit; fewer round a small one (MOTES_PER_PX of radius).
 const MOTES := 900
+const MOTES_PER_PX := 0.6
+const MIN_MOTES := 60
 ## The camera pulls back while the ship is in a descent planet's field, so the planet's face
 ## is in view: it frames the gap to the surface in this many screen px (half the 720 height is
 ## 360), but never zooms out past MIN_OUTLOOK of the flight zoom.
@@ -108,9 +117,17 @@ static func in_band(dist: float, body_radius: float) -> bool:
 static func is_in_step(rel_velocity: Vector2, dust_v: Vector2) -> bool:
 	return rel_velocity.distance_to(dust_v) <= dust_v.length() * TOLERANCE
 
-## The planet's size, as a multiple of its authored radius, at `d` depth.
-static func scale_for(d: float) -> float:
-	return lerpf(1.0, GROWTH, clampf(d, 0.0, 1.0))
+## The size, as a multiple of its authored radius, a body of `authored` radius has far below.
+static func far_scale(authored: float) -> float:
+	if authored <= 0.0:
+		return 1.0
+	var far := FAR_FIT_PX * sqrt(authored / FAR_REF_RADIUS)
+	return minf(far / authored, 1.0)
+
+## The size, as a multiple of its authored radius, at `d` depth for a body that is `far`
+## (far_scale) far below. Geometric, so each second of sinking grows it by the same factor.
+static func scale_for(d: float, far: float) -> float:
+	return pow(far, 1.0 - clampf(d, 0.0, 1.0))
 
 ## Where a ship `offset` from the centre, moving at `rel_velocity` relative to it, is carried
 ## when the planet grows by `factor`: out with the ground under it, and at the speed that keeps
@@ -138,8 +155,8 @@ func restore() -> void:
 	var inside := false
 	if ship:
 		var dist := ship.global_position.distance_to(planet.global_position)
-		var grown := planet.authored_radius() * GROWTH
-		inside = dist >= grown * planet.collision_radius_ratio and dist <= grown * BAND_OUTER
+		var full := planet.authored_radius()
+		inside = dist >= full * planet.collision_radius_ratio and dist <= full * BAND_OUTER
 	_set_layer(Layer.ORBIT if inside else Layer.FAR)
 
 func _ship() -> Ship:
@@ -196,7 +213,8 @@ func _physics_process(dt: float) -> void:
 		Layer.SURFACING:
 			_surface(dt)
 
-	if flying and leading and ship.camera:
+	# Far below the body fits the screen as it is: the camera pulls back only once it grows
+	if flying and leading and ship.camera and depth > 0.0:
 		var gap := dist - planet.radius * planet.collision_radius_ratio
 		ship.camera.request_outlook(outlook_for(gap, ship.camera.flight_zoom()) if dist > planet.radius * 1.05 else 1.0)
 
@@ -209,11 +227,10 @@ func _surface(dt: float) -> void:
 ## Size the planet for `depth`. With a `ship`, carry it out (or in) with the ground under it.
 func _resize(ship: Ship) -> void:
 	var before := planet.size_scale
-	var after := scale_for(depth)
+	var after := scale_for(depth, _far())
 	if is_equal_approx(before, after):
 		return
 	planet.set_size_scale(after)
-	_dim()
 	if ship == null:
 		return
 	var moved := carry(ship.global_position - planet.global_position,
@@ -231,18 +248,15 @@ func _set_layer(next: Layer) -> void:
 			depth = 0.0
 		Layer.ORBIT:
 			depth = 1.0
-	planet.set_size_scale(scale_for(depth))
+	planet.set_size_scale(scale_for(depth, _far()))
 	# Far below (and while it sinks back) the ship passes through; in orbit it is solid ground
 	planet.ghost = next != Layer.ORBIT
 	var core := planet.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if core:
 		core.set_deferred(&"disabled", planet.ghost)
-	_dim()
 
-func _dim() -> void:
-	var visual := planet.get_node_or_null("PlanetVisual") as CanvasItem
-	if visual:
-		visual.modulate.a = lerpf(FAR_ALPHA, 1.0, depth) if layer != Layer.ORBIT else 1.0
+func _far() -> float:
+	return far_scale(planet.authored_radius())
 
 ## Of the descent fields `pos` is in, the innermost (a moon's, inside its planet's), or null.
 static func leads(tree: SceneTree, pos: Vector2) -> PlanetDescent:
@@ -304,7 +318,8 @@ func _draw() -> void:
 	var px := 1.0 / ship.camera.zoom.x if ship and ship.camera else 1.0
 	var mote := MOTE_PX * px
 	var dust := Color(Colors.MUSTARD_PALE, 0.9 if layer != Layer.ORBIT else 0.6)
-	for m in _motes:
+	for i in clampi(int(r * MOTES_PER_PX), MIN_MOTES, MOTES):
+		var m := _motes[i]
 		var p := Vector2.from_angle(m.x) * r * lerpf(BAND_INNER, BAND_OUTER, m.y)
 		var s := mote * m.z
 		draw_rect(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), dust)

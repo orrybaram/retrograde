@@ -64,10 +64,22 @@ func test_growing_carries_a_matched_ship_and_keeps_it_matched() -> void:
 	assert_vector(moved[1]).is_equal_approx(dust_after, Vector2.ONE * 0.01)
 
 
-func test_scale_runs_from_authored_to_growth() -> void:
-	assert_float(PlanetDescent.scale_for(0.0)).is_equal(1.0)
-	assert_float(PlanetDescent.scale_for(1.0)).is_equal(PlanetDescent.GROWTH)
-	assert_float(PlanetDescent.scale_for(0.5)).is_equal_approx(lerpf(1.0, PlanetDescent.GROWTH, 0.5), 0.0001)
+func test_scale_runs_from_far_below_to_authored() -> void:
+	assert_float(PlanetDescent.scale_for(0.0, 0.1)).is_equal_approx(0.1, 0.0001)
+	assert_float(PlanetDescent.scale_for(1.0, 0.1)).is_equal(1.0)
+	# Geometric: half way down it has grown by the same factor it has left to grow
+	assert_float(PlanetDescent.scale_for(0.5, 0.01)).is_equal_approx(0.1, 0.0001)
+
+
+func test_far_below_the_giants_fill_the_screen_and_moons_stay_smaller() -> void:
+	var sonder := 6400.0 * PlanetDescent.far_scale(6400.0)
+	var rook := 1600.0 * PlanetDescent.far_scale(1600.0)
+	var cairn := 448.0 * PlanetDescent.far_scale(448.0)
+	assert_float(sonder).is_equal_approx(PlanetDescent.FAR_FIT_PX, 0.01)
+	assert_bool(sonder > rook and rook > cairn).is_true()
+	assert_float(cairn).is_greater(50.0)
+	# Never bigger than authored
+	assert_float(PlanetDescent.far_scale(10.0)).is_equal(1.0)
 
 
 func test_a_grown_planet_keeps_its_surface_pull() -> void:
@@ -111,13 +123,15 @@ func test_far_below_a_descent_planet_is_a_ghost_and_in_orbit_it_is_solid() -> vo
 	var veld := _planet("Veld", sun, true)
 	await await_idle_frame()
 	var descent := veld.get_node("Descent") as PlanetDescent
+	var far := 400.0 * PlanetDescent.far_scale(400.0)
 	assert_bool(veld.ghost).is_true()
-	assert_float(veld.radius).is_equal(400.0)
+	assert_float(veld.radius).is_equal_approx(far, 0.01)
+	assert_float(veld.get_node("PlanetVisual").modulate.a).is_equal(1.0)
 	descent._set_layer(PlanetDescent.Layer.ORBIT)
 	assert_bool(veld.ghost).is_false()
-	assert_float(veld.radius).is_equal(400.0 * PlanetDescent.GROWTH)
-	descent._set_layer(PlanetDescent.Layer.FAR)
 	assert_float(veld.radius).is_equal(400.0)
+	descent._set_layer(PlanetDescent.Layer.FAR)
+	assert_float(veld.radius).is_equal_approx(far, 0.01)
 
 
 func test_outlook_frames_the_gap_and_never_zooms_in() -> void:
@@ -132,6 +146,9 @@ func test_a_moon_inside_its_planets_field_leads() -> void:
 	var crom := _planet("Crom", sun, true, 400.0, Vector2(100000, 0))
 	var dross := _planet("Dross", crom, true, 100.0, Vector2(800, 0))
 	await await_idle_frame()
+	# At their authored sizes (in orbit), as Dross and Crom nest in the home system
+	crom.get_node("Descent")._set_layer(PlanetDescent.Layer.ORBIT)
+	dross.get_node("Descent")._set_layer(PlanetDescent.Layer.ORBIT)
 	var near_dross := dross.global_position + Vector2(150, 0)
 	assert_object(PlanetDescent.leads(get_tree(), near_dross)).is_same(dross.get_node("Descent"))
 	# Out of the moon's field but in the planet's, the planet leads
@@ -152,6 +169,17 @@ func test_lodged_freight_rides_out_with_the_ground() -> void:
 	rook.set_size_scale(2.0)
 	assert_float(piece.lodged_spot().distance_to(rook.global_position)).is_equal_approx(Mount.ground_radius(rook) - 10.0, 0.01)
 	assert_vector(piece.lodged_offset).is_equal(Vector2(0, -(ground - 10.0)))
+	# Shrunk far below, the piece is out of sight and out of reach until it grows back
+	piece.collision_layer = 4
+	rook.set_size_scale(0.25)
+	assert_float(piece.lodged_spot().distance_to(rook.global_position)).is_equal_approx(Mount.ground_radius(rook) - 10.0, 0.01)
+	piece._sync_far()
+	assert_bool(piece.visible).is_false()
+	assert_int(piece.collision_layer).is_equal(0)
+	rook.set_size_scale(1.0)
+	piece._sync_far()
+	assert_bool(piece.visible).is_true()
+	assert_int(piece.collision_layer).is_equal(4)
 
 
 func test_the_hauler_wreck_stays_on_the_ground() -> void:
@@ -161,8 +189,9 @@ func test_the_hauler_wreck_stays_on_the_ground() -> void:
 	veld.add_child(wreck)
 	await await_idle_frame()
 	assert_float(wreck.position.length()).is_equal_approx(Mount.ground_radius(veld), 0.01)
-	veld.set_size_scale(2.0)
+	veld.set_size_scale(0.25)
 	assert_float(wreck.position.length()).is_equal_approx(Mount.ground_radius(veld), 0.01)
+	assert_vector(wreck.scale).is_equal_approx(Vector2.ONE * 0.25, Vector2.ONE * 0.0001)
 
 
 func test_inside_a_moons_field_only_the_moon_pulls() -> void:

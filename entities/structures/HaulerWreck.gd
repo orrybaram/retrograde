@@ -62,11 +62,14 @@ func _ready() -> void:
 	queue_redraw()
 	_register_with_minimap.call_deferred()
 
-## On the ground: where it is now, as the planet grows or shrinks (PlanetDescent).
+## On the ground: where it is now, and in proportion, as the planet grows or shrinks
+## (PlanetDescent).
 func _settle() -> void:
 	var dir := Vector2.from_angle(deg_to_rad(ground_angle_degrees))
 	position = dir * Mount.ground_radius(planet)
 	rotation = dir.angle() + PI * 0.5
+	# Shrunk far below, the wreck shrinks with its world
+	scale = Vector2.ONE * planet.size_scale
 
 func _register_with_minimap() -> void:
 	var minimap := Minimap.get_instance(get_tree())

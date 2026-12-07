@@ -1,7 +1,8 @@
 # Descending into a planet by falling into step with its dust (PlanetDescent), at Veld.
-# Far below, Veld is a ghost: the ship flies straight through it. Sitting in its dust band
-# out of step does nothing; in step (a parked circular orbit), Veld sinks the ship into its
-# orbit, growing to twice its size, solid, and landable. Leaving its field lets it shrink back.
+# Far below, Veld is shrunk to fit the screen and a ghost: the ship flies straight through it.
+# Sitting in its dust band out of step does nothing; in step (a parked circular orbit), Veld
+# sinks the ship into its orbit, growing back to its own size, solid, and landable. Leaving its
+# field lets it shrink back.
 # Run: tools/play.sh playtests/descent.play   (frames land in .playtest/descent_*.png)
 
 press enter
@@ -22,17 +23,20 @@ eval get_node("/root/NavSystem").track(null)
 eval pt.remember("veld_r", pt.planet("Veld").radius)
 assert pt.planet("Veld").get_node("Descent") != null "Veld can be descended into"
 assert pt.planet("Veld").ghost "far below, Veld is a ghost"
+assert pt.recall("veld_r") < 300 "shrunk to fit the screen"
+assert pt.planet("Veld").get_node("PlanetVisual").modulate.a == 1.0 "and solid to look at"
+assert absf(ship.camera.zoom.x - ship.camera.flight_zoom()) < 0.001 "no pull-back far below"
 
 # --- Far below: fly straight through Veld without a scratch ---
 eval pt.remember("hit", ship.get("_last_hit_time"))
-eval pt.park_near_planet("Veld", 3200, 180)
+eval pt.park_near_planet("Veld", 1200, 180)
 eval ship.set("linear_velocity", pt.planet("Veld").linear_velocity + Vector2(700, 0))
 frames 3
 screenshot descent_1_far_below
-wait_until ship.global_position.x > pt.planet("Veld").global_position.x - 900 6
+wait_until ship.global_position.x > pt.planet("Veld").global_position.x - 40 6
 assert pt.state_name() == "FlyingState" "inside the ghost, still flying"
 screenshot descent_1b_inside
-wait_until ship.global_position.x > pt.planet("Veld").global_position.x + 2600 12
+wait_until ship.global_position.x > pt.planet("Veld").global_position.x + 900 12
 assert pt.state_name() == "FlyingState" "still flying: no landing on a ghost"
 assert ship.get("_last_hit_time") == pt.recall("hit") "no hit passing through"
 assert pt.planet("Veld").radius == pt.recall("veld_r") "flying through doesn't descend"
@@ -43,6 +47,7 @@ eval pt.park_near_planet("Veld", pt.recall("veld_r") * 1.35, 90)
 wait 2.0
 assert pt.planet("Veld").get_node("Descent").depth == 0.0 "out of step, no descent"
 assert not pt.planet("Veld").get_node("Descent").in_step "parked still is out of step"
+screenshot descent_2b_far_band
 
 # --- In step: a parked circular orbit in the band rides the dust down ---
 eval pt.park_near_planet("Veld", pt.recall("veld_r") * 1.35, 90, true)
@@ -55,7 +60,7 @@ screenshot descent_4_sinking
 assert pt.planet("Veld").radius > pt.recall("veld_r") * 1.4 "Veld grows as the ship sinks"
 wait_until pt.planet("Veld").get_node("Descent").layer == 1 6
 frames 3
-assert pt.planet("Veld").radius == pt.recall("veld_r") * 2.0 "in orbit, Veld is twice its size"
+assert pt.planet("Veld").radius == pt.planet("Veld").authored_radius() "in orbit, Veld is its own size"
 assert not pt.planet("Veld").ghost "and solid"
 assert pt.planet("Veld").get_node("CollisionShape2D").disabled == false "its ground is there to land on"
 assert str(pt.screen_text()).contains("IN ORBIT") "the HUD reads IN ORBIT"
@@ -78,6 +83,6 @@ up thrust
 # --- Leaving the field lets Veld shrink back to far below ---
 eval pt.park_near_planet("Veld", pt.planet("Veld").field_radius() + 2500, 0)
 wait_until pt.planet("Veld").get_node("Descent").layer == 0 4
-assert pt.planet("Veld").radius == pt.recall("veld_r") "back to its own size"
+assert pt.planet("Veld").radius == pt.recall("veld_r") "back to its far-below size"
 assert pt.planet("Veld").ghost "and a ghost again"
 state

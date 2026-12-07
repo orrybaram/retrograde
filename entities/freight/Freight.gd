@@ -176,6 +176,27 @@ func _process(_delta: float) -> void:
 		_reach_line.modulate.a = 0.55 + 0.45 * absf(sin(t * PI * REACH_PULSE_HZ))
 	if lodged and is_instance_valid(lodged_in) and HarvestJuice.is_hitstopped():
 		global_position = lodged_spot()
+	_sync_far()
+
+## A piece lodged in a body shrunk far below (PlanetDescent) is out of sight and out of reach
+## until the body grows back: at full size it would dwarf the little world it sits in.
+var _far_hidden := false
+var _far_layers := Vector2i.ZERO
+
+func _sync_far() -> void:
+	var planet := lodged_in as Planet if lodged and is_instance_valid(lodged_in) else null
+	var far := planet != null and planet.size_scale < 0.999
+	if far == _far_hidden:
+		return
+	_far_hidden = far
+	visible = not far
+	if far:
+		_far_layers = Vector2i(collision_layer, collision_mask)
+		collision_layer = 0
+		collision_mask = 0
+	else:
+		collision_layer = _far_layers.x
+		collision_mask = _far_layers.y
 
 ## A Sweep ring reaches the Lug (not the middle of the piece): that is the part that answers.
 func sonar_point() -> Vector2:

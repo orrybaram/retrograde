@@ -1,7 +1,8 @@
 # Descending into a moon (PlanetDescent), at Rook: the same dust lock as a planet. Far below,
-# Rook is a ghost; in step, it sinks the ship in, growing to twice its size, and its scrap ring
-# spreads out with it so the ship stays inside the ring. Then at Dross, a moon inside Crom's
-# field: the moon leads, so Crom neither sinks the ship nor reads out.
+# Rook is a small ghost, smaller than its planet's far-below size; in step, it sinks the ship
+# in, growing back to its own size, while its scrap ring stays where it is. Then at Dross, a moon
+# inside Crom's field (Crom in orbit): the moon leads, so Crom neither sinks the ship nor reads
+# out.
 # Run: tools/play.sh playtests/moon_descent.play   (frames land in .playtest/moon_descent_*.png)
 
 press enter
@@ -23,6 +24,7 @@ eval pt.remember("rook_r", pt.planet("Rook").radius)
 assert pt.planet("Rook").get_node("Descent") != null "Rook, a moon, can be descended into"
 assert pt.planet("Rook").ghost "far below, Rook is a ghost"
 assert pt.planet("Sun").get_node_or_null("Descent") == null "the Sun can't"
+assert pt.recall("rook_r") < pt.planet("Veld").radius "far below, a moon is smaller than its planet"
 # A slot of Rook's ring, and how far out it sits
 wait_until pt.planet("Rook").get_node("OrbitalRingSpawner")._slot_nodes[0] != null 5
 eval pt.remember("slot", pt.planet("Rook").get_node("OrbitalRingSpawner")._slot_nodes[0])
@@ -31,26 +33,29 @@ eval pt.remember("slot_d", pt.recall("slot").global_position.distance_to(pt.plan
 # --- In step with Rook's dust: Rook sinks the ship in ---
 eval pt.park_near_planet("Rook", pt.recall("rook_r") * 1.35, 90, true)
 frames 5
+screenshot moon_descent_0_far
 assert pt.planet("Rook").get_node("Descent").in_step "a circular orbit in Rook's band is in step with its dust"
 wait 1.5
 screenshot moon_descent_1_in_step
 wait_until pt.planet("Rook").get_node("Descent").layer == 1 8
 frames 3
-assert pt.planet("Rook").radius == pt.recall("rook_r") * 2.0 "in orbit, Rook is twice its size"
+assert pt.planet("Rook").radius == pt.planet("Rook").authored_radius() "in orbit, Rook is its own size"
 assert not pt.planet("Rook").ghost "and solid"
 assert str(pt.screen_text()).contains("IN ORBIT") "the HUD reads IN ORBIT"
-assert absf(pt.recall("slot").global_position.distance_to(pt.planet("Rook").global_position) - pt.recall("slot_d") * 2.0) < 1.0 "the ring spread out with Rook"
-assert ship.global_position.distance_to(pt.planet("Rook").global_position) < pt.recall("slot_d") * 2.0 + 2000 "the ship is still by its ring"
+assert absf(pt.recall("slot").global_position.distance_to(pt.planet("Rook").global_position) - pt.recall("slot_d")) < 1.0 "the ring stayed where it was"
 wait 1.0
 screenshot moon_descent_2_in_orbit
 
-# --- Leaving lets Rook shrink back, ring and all ---
+# --- Leaving lets Rook shrink back; the ring stays ---
 eval pt.park_near_planet("Rook", pt.planet("Rook").field_radius() + 2500, 0)
 wait_until pt.planet("Rook").get_node("Descent").layer == 0 4
-assert pt.planet("Rook").radius == pt.recall("rook_r") "Rook is back to its own size"
-assert absf(pt.recall("slot").global_position.distance_to(pt.planet("Rook").global_position) - pt.recall("slot_d")) < 1.0 "and so is its ring"
+assert pt.planet("Rook").radius == pt.recall("rook_r") "Rook is back to its far-below size"
+assert absf(pt.recall("slot").global_position.distance_to(pt.planet("Rook").global_position) - pt.recall("slot_d")) < 1.0 "and its ring still where it was"
 
 # --- Dross, inside Crom's field: the moon leads ---
+eval pt.park_near_planet("Dross", pt.planet("Dross").radius * 1.35, 90, true)
+eval pt.descend("Crom")
+frames 2
 eval pt.park_near_planet("Dross", pt.planet("Dross").radius * 1.35, 90, true)
 frames 5
 assert pt.planet("Crom").get_node("Descent").watching "Dross sits inside Crom's field"
@@ -60,9 +65,8 @@ assert pt.planet("Dross").get_node("Descent").in_step "in step with Dross's dust
 wait 1.5
 screenshot moon_descent_3_dross
 wait_until pt.planet("Dross").get_node("Descent").layer == 1 8
-assert pt.planet("Crom").get_node("Descent").layer == 0 "Crom stayed far below"
-assert pt.planet("Crom").radius == pt.planet("Crom").authored_radius() "and its own size"
-assert pt.planet("Dross").radius == pt.planet("Dross").authored_radius() * 2.0 "Dross is in orbit"
+assert pt.planet("Crom").get_node("Descent").layer == 1 "Crom is still in orbit, untouched"
+assert pt.planet("Dross").radius == pt.planet("Dross").authored_radius() "Dross is in orbit"
 wait 1.0
 screenshot moon_descent_4_dross_orbit
 state
