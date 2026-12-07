@@ -108,8 +108,6 @@ var layer := Layer.FAR
 var depth := 0.0
 ## The ship is in the band and moving with the dust, this step.
 var in_step := false
-## How far off the dust's velocity the ship is (px/s), INF outside the band.
-var dust_dv := INF
 ## The ship is inside this planet's gravity field, this step.
 var watching := false
 ## This is the innermost descent field the ship is in, this step (leads).
@@ -265,7 +263,6 @@ func _physics_process(dt: float) -> void:
 	if not _started or planet == null:
 		return
 	in_step = false
-	dust_dv = INF
 	watching = false
 	leading = false
 	var ship := _ship()
@@ -285,7 +282,6 @@ func _physics_process(dt: float) -> void:
 	if flying and leading and in_band(dist, planet.radius):
 		var speed := circular_speed(planet._get_gravity_strength(), dist, ship.mass)
 		var dust := dust_velocity(offset, speed, planet.retrograde)
-		dust_dv = rel.distance_to(dust)
 		in_step = is_in_step(rel, dust)
 
 	if depth > 0.0:
@@ -494,8 +490,6 @@ static func readout(tree: SceneTree) -> String:
 			return "RISING %d%%" % roundi((1.0 - d.depth) * 100.0)
 		if d.in_step:
 			return "IN STEP %d%%" % roundi(d.depth * 100.0)
-		if d.dust_dv < INF:
-			return "ORBIT DV %d" % roundi(d.dust_dv)
 		if d.depth > 0.0:
 			return "RISING %d%%" % roundi(d.depth * 100.0)
 	return ""
