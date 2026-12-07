@@ -428,6 +428,13 @@ func _place(ship: Ship) -> void:
 	var parent_shift := planet.parent_planet.parallax_offset if planet.parent_planet else Vector2.ZERO
 	_put(planet, _rest(planet) + shift - parent_shift)
 	_spread_deep()
+	# Its moons are placed against its shift: put them back now, before anything this step
+	# (this body's own check of which field leads) finds them dragged along with it
+	for child in planet.get_children():
+		var moon := child as Planet
+		var moon_descent := moon.get_node_or_null("Descent") as PlanetDescent if moon else null
+		if moon_descent:
+			moon_descent._place(ship)
 	var visual := planet.get_node_or_null("PlanetVisual")
 	if visual:
 		visual.set(&"haze", haze_for(depth))
