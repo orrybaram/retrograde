@@ -495,7 +495,7 @@ static func readout(tree: SceneTree) -> String:
 		if d.in_step:
 			return "IN STEP %d%%" % roundi(d.depth * 100.0)
 		if d.dust_dv < INF:
-			return "SCRAP DV %d" % roundi(d.dust_dv)
+			return "ORBIT DV %d" % roundi(d.dust_dv)
 		if d.depth > 0.0:
 			return "RISING %d%%" % roundi(d.depth * 100.0)
 	return ""
