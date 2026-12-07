@@ -54,6 +54,8 @@ var scene_root: Node2D = null
 func _ready() -> void:
 	# Find parent planet or space station
 	_find_parent_body()
+	if parent_planet:
+		parent_planet.resized.connect(_on_body_resized)
 
 	# Find scene root (Main) to add spawned resources to
 	_find_scene_root()
@@ -112,8 +114,33 @@ func _scrap_scenes_to_use() -> Array[PackedScene]:
 func _orbital_body() -> Node2D:
 	return parent_planet if parent_planet else parent_station
 
+## The body's authored radius: the slots are rolled against it, and a planet grown by a descent
+## (PlanetDescent) spreads its ring by the same factor (_growth), as it carries the ship, so a
+## ship sinking inside the ring stays inside it.
 func _body_radius() -> float:
-	return parent_planet.radius if parent_planet else 1200.0
+	return parent_planet.authored_radius() if parent_planet else 1200.0
+
+func _growth() -> float:
+	return parent_planet.size_scale if parent_planet else 1.0
+
+## The planet grew or shrank: every slot out now moves with its ground.
+func _on_body_resized() -> void:
+	for i in _slot_nodes.size():
+		var node: Variant = _slot_nodes[i]
+		if node == null or not is_instance_valid(node):
+			continue
+		_place(node, _slots[i])
+
+func _place(node: Node2D, slot: Dictionary) -> void:
+	var body := _orbital_body()
+	var angle: float = slot["angle"]
+	var radius: float = slot["radius"] * _growth()
+	node.global_position = body.global_position + Vector2(cos(angle), sin(angle)) * radius
+	var motion = node.get("_orbital_motion")
+	if motion:
+		motion.orbital_distance = radius
+		motion.initial_angle = angle
+		motion.initialize(body)
 
 ## Roll a fresh set of slots (handing back any ring already out) and fill every one of them.
 ## The fill runs in batches over several frames; a refill meanwhile only fills the slots
@@ -246,20 +273,11 @@ func _fill_slot(i: int) -> void:
 		push_warning("Failed to get node from pool")
 		return
 
-	var body := _orbital_body()
-	var angle: float = slot["angle"]
-	var radius: float = slot["radius"]
-	node.global_position = body.global_position + Vector2(cos(angle), sin(angle)) * radius
 	node.rotation = slot["rotation"]
 	node._rotation_speed = slot["spin"]
 	node.scale = Vector2.ONE * float(slot["scale"])
-
 	# Held at its slot around the body, placed for today
-	if node._orbital_motion:
-		var motion = node._orbital_motion
-		motion.orbital_distance = radius
-		motion.initial_angle = angle
-		motion.initialize(body)
+	_place(node, slot)
 
 	# The slot empties the moment it is harvested, or if anything hands the node back
 	var handler := _vacate.bind(i)

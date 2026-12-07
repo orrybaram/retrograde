@@ -2,9 +2,12 @@ extends Node2D
 class_name PlanetDescent
 
 ## Descending into a planet by falling into step with its dust (the Descent Lab's "pull + dust
-## lock"). A child of the Planet it works on, added by Planet for `descent_enabled`: only the
-## planets that orbit the Sun carry one, so moons (Rook and its ring, SR-7, the buried artifact) are
-## untouched.
+## lock"). A child of the Planet (or moon) it works on, added by Planet for `descent_enabled`:
+## every Body but the Sun. What sits on or round the ground (ore, lodged Freight such as the
+## buried artifact, Rook's ring, the hauler wreck) rides out with it as it grows.
+##
+## A moon sits inside its planet's field. Where fields nest, the innermost one with the ship in
+## it leads (leads): only it sinks the ship, frames the camera and reads out on the HUD.
 ##
 ## The planet has a depth, from 0 (far below) to 1 (in orbit):
 ## - Far below, it is drawn at its authored size but dimmed, and the ship passes straight
@@ -57,6 +60,8 @@ var in_step := false
 var dust_dv := INF
 ## The ship is inside this planet's gravity field, this step.
 var watching := false
+## This is the innermost descent field the ship is in, this step (leads).
+var leading := false
 
 ## Each mote: [angle, band fraction 0..1, size]. Rolled from this planet's own RNG.
 var _motes: Array[Vector3] = []
@@ -151,6 +156,7 @@ func _physics_process(dt: float) -> void:
 	in_step = false
 	dust_dv = INF
 	watching = false
+	leading = false
 	var ship := _ship()
 	if ship == null or ship.is_gone():
 		if layer == Layer.SURFACING:
@@ -161,8 +167,9 @@ func _physics_process(dt: float) -> void:
 	var rel := ship.linear_velocity - planet.linear_velocity
 	var flying := _flying(ship)
 	watching = dist <= planet.field_radius()
+	leading = watching and leads(get_tree(), ship.global_position) == self
 	_ship_local = to_local(ship.global_position)
-	if flying and in_band(dist, planet.radius):
+	if flying and leading and in_band(dist, planet.radius):
 		var speed := circular_speed(planet._get_gravity_strength(), dist, ship.mass)
 		var dust := dust_velocity(offset, speed, planet.retrograde)
 		dust_dv = rel.distance_to(dust)
@@ -178,7 +185,7 @@ func _physics_process(dt: float) -> void:
 			if depth != was:
 				# Carry the ship with the ground only while it rides the band; one that has
 				# flown out of it just watches the planet settle back
-				_resize(ship if (flying and in_band(dist, planet.radius)) else null)
+				_resize(ship if (flying and leading and in_band(dist, planet.radius)) else null)
 				if depth >= 1.0:
 					_set_layer(Layer.ORBIT)
 					Sfx.play(&"discovery")
@@ -189,7 +196,7 @@ func _physics_process(dt: float) -> void:
 		Layer.SURFACING:
 			_surface(dt)
 
-	if flying and watching and ship.camera:
+	if flying and leading and ship.camera:
 		var gap := dist - planet.radius * planet.collision_radius_ratio
 		ship.camera.request_outlook(outlook_for(gap, ship.camera.flight_zoom()) if dist > planet.radius * 1.05 else 1.0)
 
@@ -237,11 +244,25 @@ func _dim() -> void:
 	if visual:
 		visual.modulate.a = lerpf(FAR_ALPHA, 1.0, depth) if layer != Layer.ORBIT else 1.0
 
+## Of the descent fields `pos` is in, the innermost (a moon's, inside its planet's), or null.
+static func leads(tree: SceneTree, pos: Vector2) -> PlanetDescent:
+	var best: PlanetDescent = null
+	var best_field := INF
+	for n in tree.get_nodes_in_group(&"planet_descents"):
+		var d := n as PlanetDescent
+		if d == null or d.planet == null:
+			continue
+		var field := d.planet.field_radius()
+		if pos.distance_to(d.planet.global_position) <= field and field < best_field:
+			best = d
+			best_field = field
+	return best
+
 ## What the HUD shows under the speed while the ship is in a descent planet's field, or "".
 static func readout(tree: SceneTree) -> String:
 	for n in tree.get_nodes_in_group(&"planet_descents"):
 		var d := n as PlanetDescent
-		if d == null or not d.watching:
+		if d == null or not d.leading:
 			continue
 		if d.layer == Layer.ORBIT:
 			return "IN ORBIT"
@@ -287,7 +308,7 @@ func _draw() -> void:
 		var p := Vector2.from_angle(m.x) * r * lerpf(BAND_INNER, BAND_OUTER, m.y)
 		var s := mote * m.z
 		draw_rect(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), dust)
-	if not watching or layer == Layer.ORBIT:
+	if not leading or layer == Layer.ORBIT:
 		return
 	# The band's edges, faint
 	var edge := Color(Colors.BLUE, 0.22)

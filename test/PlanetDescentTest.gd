@@ -4,11 +4,12 @@ extends GdUnitTestSuite
 ## the dust's speed, being in step, the band, and how a growing planet carries a ship along.
 
 
-func _planet(planet_name: String, parent: Node = null, descent := false) -> Planet:
+func _planet(planet_name: String, parent: Node = null, descent := false, r := 400.0, at := Vector2.ZERO) -> Planet:
 	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	planet.name = planet_name
 	planet.planet_name = planet_name
-	planet.radius = 400.0
+	planet.radius = r
+	planet.position = at
 	planet.enable_orbiting = false
 	planet.descent_enabled = descent
 	if parent:
@@ -124,3 +125,53 @@ func test_outlook_frames_the_gap_and_never_zooms_in() -> void:
 	assert_float(PlanetDescent.outlook_for(540.0, 1.0)).is_equal_approx(0.5, 0.0001)
 	assert_float(PlanetDescent.outlook_for(1.0e6, 1.0)).is_equal(PlanetDescent.MIN_OUTLOOK)
 	assert_float(PlanetDescent.outlook_for(-5.0, 1.0)).is_equal(1.0)
+
+
+func test_a_moon_inside_its_planets_field_leads() -> void:
+	var sun := _planet("Sun")
+	var crom := _planet("Crom", sun, true, 400.0, Vector2(100000, 0))
+	var dross := _planet("Dross", crom, true, 100.0, Vector2(800, 0))
+	await await_idle_frame()
+	var near_dross := dross.global_position + Vector2(150, 0)
+	assert_object(PlanetDescent.leads(get_tree(), near_dross)).is_same(dross.get_node("Descent"))
+	# Out of the moon's field but in the planet's, the planet leads
+	var near_crom := crom.global_position + Vector2(-600, 0)
+	assert_object(PlanetDescent.leads(get_tree(), near_crom)).is_same(crom.get_node("Descent"))
+	assert_object(PlanetDescent.leads(get_tree(), crom.global_position + Vector2(0, 50000))).is_null()
+
+
+func test_lodged_freight_rides_out_with_the_ground() -> void:
+	var sun := _planet("Sun")
+	var rook := _planet("Rook", sun, false, 400.0, Vector2(50000, 0))
+	await await_idle_frame()
+	var piece := auto_free(Freight.new()) as Freight
+	var ground := Mount.authored_ground_radius(rook)
+	# Sunk 10 px into the ground
+	piece.lodge_in(rook, Vector2(0, -(ground - 10.0)))
+	assert_float(piece.lodged_spot().distance_to(rook.global_position)).is_equal_approx(ground - 10.0, 0.01)
+	rook.set_size_scale(2.0)
+	assert_float(piece.lodged_spot().distance_to(rook.global_position)).is_equal_approx(Mount.ground_radius(rook) - 10.0, 0.01)
+	assert_vector(piece.lodged_offset).is_equal(Vector2(0, -(ground - 10.0)))
+
+
+func test_the_hauler_wreck_stays_on_the_ground() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var wreck := HaulerWreck.new()
+	veld.add_child(wreck)
+	await await_idle_frame()
+	assert_float(wreck.position.length()).is_equal_approx(Mount.ground_radius(veld), 0.01)
+	veld.set_size_scale(2.0)
+	assert_float(wreck.position.length()).is_equal_approx(Mount.ground_radius(veld), 0.01)
+
+
+func test_inside_a_moons_field_only_the_moon_pulls() -> void:
+	var sun := _planet("Sun")
+	var crom := _planet("Crom", sun, false, 400.0, Vector2(100000, 0))
+	var dross := _planet("Dross", crom, false, 100.0, Vector2(800, 0))
+	await await_idle_frame()
+	assert_bool(PlanetGravityField.in_a_moons_field(crom, dross.global_position + Vector2(150, 0))).is_true()
+	assert_bool(PlanetGravityField.in_a_moons_field(crom, crom.global_position + Vector2(-600, 0))).is_false()
+	# Crom's own field shields it from the Sun the same way; a moon has no moons
+	assert_bool(PlanetGravityField.in_a_moons_field(sun, crom.global_position + Vector2(-600, 0))).is_true()
+	assert_bool(PlanetGravityField.in_a_moons_field(dross, dross.global_position)).is_false()

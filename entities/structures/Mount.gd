@@ -309,19 +309,24 @@ func start_anchor() -> Node2D:
 		return station.get_parent() as Node2D
 	return station
 
-## Where a new game leaves the Section in `anchor`'s frame.
+## Where a new game leaves the Section in `anchor`'s frame (authored, as Freight.lodged_offset
+## is: a grown planet carries it out with its ground).
 func start_offset(anchor: Node2D) -> Vector2:
 	var planet := anchor as Planet
 	if start_buried and planet:
 		var sun_dir := (VoidZone.sun_position() - planet.global_position).normalized()
 		var local_dir := planet.global_transform.basis_xform_inv(sun_dir).normalized()
 		var half_length := Freight.bounds(PackedVector2Array(Sections.DATA[section]["outline"])).size.x * 0.5
-		return local_dir * (ground_radius(planet) + half_length - BURIED_EXPOSED)
+		return local_dir * (authored_ground_radius(planet) + half_length - BURIED_EXPOSED)
 	return section_start_offset
 
 ## How far out a planet's ground is: its collision, or its disc if that is bigger.
 static func ground_radius(planet: Planet) -> float:
 	return planet.radius * maxf(planet.collision_radius_ratio, 1.0)
+
+## The same at the planet's authored size, before any descent grew it (PlanetDescent).
+static func authored_ground_radius(planet: Planet) -> float:
+	return planet.authored_radius() * maxf(planet.collision_radius_ratio, 1.0)
 
 ## Pull `f` home and seat it. `f` has just been let go of, within tolerance.
 func seat(f: Freight) -> void:

@@ -41,6 +41,8 @@ func _apply_gravity_to_ship(ship: Ship) -> void:
 	# Only apply gravity if ship is within the gravity radius
 	if dist > max_gravity_radius:
 		return
+	if PlanetGravityField.in_a_moons_field(planet, ship.global_position):
+		return
 
 
 	var gravity_strength = _get_gravity_strength()
@@ -59,6 +61,17 @@ static func pull(strength: float, dist: float, body_radius: float, is_ghost: boo
 	if is_ghost and dist < body_radius and body_radius > 0.0:
 		return strength * dist / (body_radius * body_radius * body_radius)
 	return strength / maxf(dist * dist, 1.0)
+
+## Inside the field of one of `body`'s children (a moon of a planet, a planet of the Sun), only
+## that child pulls (patched conics): the Bodies are held still while the ship falls, so the
+## parent's whole pull would otherwise drag every orbit round the child off true, and none could
+## be matched (PlanetDescent). Dross sits in Crom's field; TERRA-0's reaches into the Sun's.
+static func in_a_moons_field(body: Node, pos: Vector2) -> bool:
+	for child in body.get_children():
+		var moon := child as Planet
+		if moon and pos.distance_to(moon.global_position) <= moon.field_radius():
+			return true
+	return false
 
 func _get_gravity_strength() -> float:
 	return planet.mass * planet.gravitational_constant

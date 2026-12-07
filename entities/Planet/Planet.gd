@@ -39,8 +39,8 @@ enum PlanetRole {NONE, FRONTIER, INDUSTRIAL, RESEARCH, MILITARY, HOMEWORLD}
 @export var show_orbit_path: bool = true: set = _set_show_orbit_path # Toggle to show/hide orbit visualization
 @export var show_gravity_rings: bool = true: set = _set_show_gravity_rings
 ## The ship descends into this Body by falling into step with its dust (PlanetDescent): far
-## below it is a ghost the ship flies through, and in orbit it grows and is solid. Set on the
-## planets that orbit the Sun, never on a moon.
+## below it is a ghost the ship flies through, and in orbit it grows and is solid. Set on every
+## planet and moon in the home system, never the Sun.
 @export var descent_enabled := false
 @onready var gravity_field: Area2D = $"GravityField"
 @onready var orbit_visual: OrbitVisual = $"OrbitVisual"
@@ -89,6 +89,8 @@ var parent_planet: Planet = null
 ## descend into (PlanetDescent) grows as the ship sinks toward it, and shrinks back after.
 var base_radius := 0.0
 var size_scale := 1.0
+## set_size_scale changed `radius`: what sits on or around the ground follows it out.
+signal resized
 ## True while the ship passes through this Body instead of meeting it (PlanetDescent's far-below
 ## layer). Its pull inside the radius then falls off toward the centre (PlanetGravityField).
 var ghost := false
@@ -199,6 +201,7 @@ func set_size_scale(s: float) -> void:
 		visual.queue_redraw()
 	if gravity_field_visual:
 		gravity_field_visual.queue_redraw()
+	resized.emit()
 
 ## Pull at the surface in G (STANDARD_GRAVITY px/s^2 of gravity force per unit mass).
 func surface_gravity() -> float:

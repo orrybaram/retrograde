@@ -21,7 +21,6 @@ eval get_node("/root/NavSystem").track(null)
 
 eval pt.remember("veld_r", pt.planet("Veld").radius)
 assert pt.planet("Veld").get_node("Descent") != null "Veld can be descended into"
-assert pt.planet("Rook").get_node_or_null("Descent") == null "a moon can't"
 assert pt.planet("Veld").ghost "far below, Veld is a ghost"
 
 # --- Far below: fly straight through Veld without a scratch ---
