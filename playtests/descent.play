@@ -30,6 +30,9 @@ eval pt.park_near_planet("Veld", 3200, 180)
 eval ship.set("linear_velocity", pt.planet("Veld").linear_velocity + Vector2(700, 0))
 frames 3
 screenshot descent_1_far_below
+wait_until ship.global_position.x > pt.planet("Veld").global_position.x - 900 6
+assert pt.state_name() == "FlyingState" "inside the ghost, still flying"
+screenshot descent_1b_inside
 wait_until ship.global_position.x > pt.planet("Veld").global_position.x + 2600 12
 assert pt.state_name() == "FlyingState" "still flying: no landing on a ghost"
 assert ship.get("_last_hit_time") == pt.recall("hit") "no hit passing through"
@@ -63,9 +66,9 @@ screenshot descent_5_in_orbit
 
 # --- In orbit, Veld can be landed on ---
 eval pt.survey("Veld")
-eval pt.hover_over_ore("Veld", 150)
+eval pt.hover_over_ore("Veld", 30)
 frames 2
-land Veld 15 15
+land Veld 25 40
 assert pt.state_name() == "PlanetLandedState" "touched down on descended Veld"
 wait 0.6
 screenshot descent_6_landed

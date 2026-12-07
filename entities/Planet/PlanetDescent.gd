@@ -2,8 +2,8 @@ extends Node2D
 class_name PlanetDescent
 
 ## Descending into a planet by falling into step with its dust (the Descent Lab's "pull + dust
-## lock"). A child of the Planet it works on, placed in the scene by hand: only the planets
-## that orbit the Sun carry one, so moons (Rook and its ring, SR-7, the buried artifact) are
+## lock"). A child of the Planet it works on, added by Planet for `descent_enabled`: only the
+## planets that orbit the Sun carry one, so moons (Rook and its ring, SR-7, the buried artifact) are
 ## untouched.
 ##
 ## The planet has a depth, from 0 (far below) to 1 (in orbit):
@@ -123,8 +123,9 @@ static func outlook_for(gap: float, base_zoom: float) -> float:
 
 # --- Play ------------------------------------------------------------------------------------
 
-## A new game or a load: a ship already inside this planet's grown band (it was in orbit when
-## saved) finds the planet in orbit, nothing moved; anything else starts far below.
+## A new game or a load: a ship between this planet's grown ground and its grown band (it was
+## in orbit, or landed, when saved) finds the planet in orbit, nothing moved; anything else -
+## including a ship that was passing through the ghost - starts far below.
 func restore() -> void:
 	if planet == null:
 		return
@@ -132,7 +133,8 @@ func restore() -> void:
 	var inside := false
 	if ship:
 		var dist := ship.global_position.distance_to(planet.global_position)
-		inside = dist <= planet.authored_radius() * GROWTH * BAND_OUTER
+		var grown := planet.authored_radius() * GROWTH
+		inside = dist >= grown * planet.collision_radius_ratio and dist <= grown * BAND_OUTER
 	_set_layer(Layer.ORBIT if inside else Layer.FAR)
 
 func _ship() -> Ship:
@@ -174,9 +176,9 @@ func _physics_process(dt: float) -> void:
 			elif depth > 0.0:
 				depth = maxf(depth - dt / RISE_TIME, 0.0)
 			if depth != was:
-				# Carry the ship with the ground only while it's here; one that has flown off
-				# just watches the planet settle back
-				_resize(ship if (flying and watching) else null)
+				# Carry the ship with the ground only while it rides the band; one that has
+				# flown out of it just watches the planet settle back
+				_resize(ship if (flying and in_band(dist, planet.radius)) else null)
 				if depth >= 1.0:
 					_set_layer(Layer.ORBIT)
 					Sfx.play(&"discovery")
