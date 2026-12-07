@@ -1,0 +1,301 @@
+extends Node2D
+class_name PlanetDescent
+
+## Descending into a planet by falling into step with its dust (the Descent Lab's "pull + dust
+## lock"). A child of the Planet it works on, placed in the scene by hand: only the planets
+## that orbit the Sun carry one, so moons (Rook and its ring, SR-7, the buried artifact) are
+## untouched.
+##
+## The planet has a depth, from 0 (far below) to 1 (in orbit):
+## - Far below, it is drawn at its authored size but dimmed, and the ship passes straight
+##   through it (Planet.ghost): no collision, no landing. Its gravity pulls as it always has.
+## - A ring of dust orbits it, between BAND_INNER and BAND_OUTER radii, at the circular speed
+##   for its distance, the way the planet's own laps go.
+## - While the ship is in the band and moving with the dust (inside TOLERANCE of the dust's
+##   velocity), the planet sinks the ship toward it: depth rises, the planet grows toward
+##   GROWTH times its size, and the ship is carried out with the ground under it (carry) so it
+##   stays in step. Out of step, a part-way descent floats back up.
+## - At depth 1 the ship is in orbit: the planet is solid and can be landed on. Leaving the
+##   gravity field lets it shrink back to far below, with nothing moved.
+##
+## Nothing here is saved: a load inside a planet's grown band starts it in orbit (restore).
+
+const GROWTH := 2.0
+## The dust band, as multiples of the planet's current radius (inside the 3x gravity field).
+## Close over the ground: the planets are far wider than the screen, so a wider band would
+## leave the planet out of view.
+const BAND_INNER := 1.15
+const BAND_OUTER := 1.6
+## How close to the dust's velocity counts as in step: this share of the dust's speed.
+const TOLERANCE := 0.25
+## Seconds from far below to in orbit while in step; from part-way back to far below when not;
+## and for the planet to shrink back once the ship has left its field.
+const SINK_TIME := 5.0
+const RISE_TIME := 2.5
+const SHRINK_TIME := 1.5
+## How see-through the planet is far below.
+const FAR_ALPHA := 0.5
+const MOTES := 900
+## The camera pulls back while the ship is in a descent planet's field, so the planet's face
+## is in view: it frames the gap to the surface in this many screen px (half the 720 height is
+## 360), but never zooms out past MIN_OUTLOOK of the flight zoom.
+const FRAME_GAP_PX := 270.0
+const MIN_OUTLOOK := 0.18
+## The marker round the ship, in screen px whatever the zoom.
+const MARKER_PX := 14.0
+## A dust mote's size in screen px (times its own 0.6-1.4).
+const MOTE_PX := 3.0
+
+enum Layer { FAR, ORBIT, SURFACING }
+
+var planet: Planet = null
+var layer := Layer.FAR
+var depth := 0.0
+## The ship is in the band and moving with the dust, this step.
+var in_step := false
+## How far off the dust's velocity the ship is (px/s), INF outside the band.
+var dust_dv := INF
+## The ship is inside this planet's gravity field, this step.
+var watching := false
+
+## Each mote: [angle, band fraction 0..1, size]. Rolled from this planet's own RNG.
+var _motes: Array[Vector3] = []
+var _rng := RandomNumberGenerator.new()
+var _started := false
+var _ship_local := Vector2.ZERO
+
+func _ready() -> void:
+	add_to_group(&"planet_descents")
+	planet = get_parent() as Planet
+	z_index = 1  # over the planet disc, with the ore seams
+	if planet == null:
+		push_error("PlanetDescent must be a child of a Planet")
+		return
+	_rng.seed = hash(planet.planet_name + "#dust")
+	for i in MOTES:
+		_motes.append(Vector3(_rng.randf() * TAU, pow(_rng.randf(), 1.4), _rng.randf_range(0.6, 1.4)))
+	EventBus.planets_restored.connect(restore)
+	# The Planet's own _ready (which records the authored radius) runs after this one
+	_start.call_deferred()
+
+func _start() -> void:
+	_started = true
+	_set_layer(Layer.FAR)
+
+# --- Pure rules (tested in PlanetDescentTest) ------------------------------------------------
+
+## Speed of a circular orbit `dist` from a Body pulling with `strength` (its mass times G).
+## Gravity is a force here (PlanetGravityField), so a heavier ship needs less speed.
+static func circular_speed(strength: float, dist: float, ship_mass: float) -> float:
+	return sqrt(strength / (maxf(dist, 1.0) * maxf(ship_mass, 0.001)))
+
+## The dust's velocity at `offset` from the centre, moving at `speed`: the way
+## Vector2.orthogonal() turns (the way Playtest.park_near_planet orbits), or back for `retro`.
+static func dust_velocity(offset: Vector2, speed: float, retro: bool) -> Vector2:
+	var along := offset.normalized().orthogonal()
+	return (-along if retro else along) * speed
+
+static func in_band(dist: float, body_radius: float) -> bool:
+	return dist >= body_radius * BAND_INNER and dist <= body_radius * BAND_OUTER
+
+## Is a ship moving at `rel_velocity` (relative to the planet) in step with dust moving at
+## `dust_v`?
+static func is_in_step(rel_velocity: Vector2, dust_v: Vector2) -> bool:
+	return rel_velocity.distance_to(dust_v) <= dust_v.length() * TOLERANCE
+
+## The planet's size, as a multiple of its authored radius, at `d` depth.
+static func scale_for(d: float) -> float:
+	return lerpf(1.0, GROWTH, clampf(d, 0.0, 1.0))
+
+## Where a ship `offset` from the centre, moving at `rel_velocity` relative to it, is carried
+## when the planet grows by `factor`: out with the ground under it, and at the speed that keeps
+## the same orbit (mass grows with the square of the radius, so orbital speed grows with the
+## root of the factor). Returns [offset, rel_velocity].
+static func carry(offset: Vector2, rel_velocity: Vector2, factor: float) -> Array[Vector2]:
+	return [offset * factor, rel_velocity * sqrt(factor)]
+
+## The zoom factor (on the flight zoom `base_zoom`) that frames a gap of `gap` world px to the
+## planet's surface in FRAME_GAP_PX screen px.
+static func outlook_for(gap: float, base_zoom: float) -> float:
+	if gap <= 0.0 or base_zoom <= 0.0:
+		return 1.0
+	return clampf(FRAME_GAP_PX / gap / base_zoom, MIN_OUTLOOK, 1.0)
+
+# --- Play ------------------------------------------------------------------------------------
+
+## A new game or a load: a ship already inside this planet's grown band (it was in orbit when
+## saved) finds the planet in orbit, nothing moved; anything else starts far below.
+func restore() -> void:
+	if planet == null:
+		return
+	var ship := _ship()
+	var inside := false
+	if ship:
+		var dist := ship.global_position.distance_to(planet.global_position)
+		inside = dist <= planet.authored_radius() * GROWTH * BAND_OUTER
+	_set_layer(Layer.ORBIT if inside else Layer.FAR)
+
+func _ship() -> Ship:
+	if not is_inside_tree():
+		return null
+	return get_tree().get_first_node_in_group("ship") as Ship
+
+static func _flying(ship: Ship) -> bool:
+	return ship.state_machine != null and ship.state_machine.current_state is FlyingState
+
+func _physics_process(dt: float) -> void:
+	if not _started or planet == null:
+		return
+	in_step = false
+	dust_dv = INF
+	watching = false
+	var ship := _ship()
+	if ship == null or ship.is_gone():
+		if layer == Layer.SURFACING:
+			_surface(dt)
+		return
+	var offset := ship.global_position - planet.global_position
+	var dist := offset.length()
+	var rel := ship.linear_velocity - planet.linear_velocity
+	var flying := _flying(ship)
+	watching = dist <= planet.field_radius()
+	_ship_local = to_local(ship.global_position)
+	if flying and in_band(dist, planet.radius):
+		var speed := circular_speed(planet._get_gravity_strength(), dist, ship.mass)
+		var dust := dust_velocity(offset, speed, planet.retrograde)
+		dust_dv = rel.distance_to(dust)
+		in_step = is_in_step(rel, dust)
+
+	match layer:
+		Layer.FAR:
+			var was := depth
+			if in_step:
+				depth = minf(depth + dt / SINK_TIME, 1.0)
+			elif depth > 0.0:
+				depth = maxf(depth - dt / RISE_TIME, 0.0)
+			if depth != was:
+				# Carry the ship with the ground only while it's here; one that has flown off
+				# just watches the planet settle back
+				_resize(ship if (flying and watching) else null)
+				if depth >= 1.0:
+					_set_layer(Layer.ORBIT)
+					Sfx.play(&"discovery")
+					EventBus.action_message_changed.emit("IN ORBIT · %s" % planet.planet_name.to_upper())
+		Layer.ORBIT:
+			if not watching:
+				_set_layer(Layer.SURFACING)
+		Layer.SURFACING:
+			_surface(dt)
+
+	if flying and watching and ship.camera:
+		var gap := dist - planet.radius * planet.collision_radius_ratio
+		ship.camera.request_outlook(outlook_for(gap, ship.camera.flight_zoom()) if dist > planet.radius * 1.05 else 1.0)
+
+func _surface(dt: float) -> void:
+	depth = maxf(depth - dt / SHRINK_TIME, 0.0)
+	_resize(null)
+	if depth <= 0.0:
+		_set_layer(Layer.FAR)
+
+## Size the planet for `depth`. With a `ship`, carry it out (or in) with the ground under it.
+func _resize(ship: Ship) -> void:
+	var before := planet.size_scale
+	var after := scale_for(depth)
+	if is_equal_approx(before, after):
+		return
+	planet.set_size_scale(after)
+	_dim()
+	if ship == null:
+		return
+	var moved := carry(ship.global_position - planet.global_position,
+			ship.linear_velocity - planet.linear_velocity, after / before)
+	var pos := planet.global_position + moved[0]
+	var rid := ship.get_rid()
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(ship.global_rotation, pos))
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, planet.linear_velocity + moved[1])
+	ship.global_position = pos
+
+func _set_layer(next: Layer) -> void:
+	layer = next
+	match next:
+		Layer.FAR:
+			depth = 0.0
+		Layer.ORBIT:
+			depth = 1.0
+	planet.set_size_scale(scale_for(depth))
+	# Far below (and while it sinks back) the ship passes through; in orbit it is solid ground
+	planet.ghost = next != Layer.ORBIT
+	var core := planet.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if core:
+		core.set_deferred(&"disabled", planet.ghost)
+	_dim()
+
+func _dim() -> void:
+	var visual := planet.get_node_or_null("PlanetVisual") as CanvasItem
+	if visual:
+		visual.modulate.a = lerpf(FAR_ALPHA, 1.0, depth) if layer != Layer.ORBIT else 1.0
+
+## What the HUD shows under the speed while the ship is in a descent planet's field, or "".
+static func readout(tree: SceneTree) -> String:
+	for n in tree.get_nodes_in_group(&"planet_descents"):
+		var d := n as PlanetDescent
+		if d == null or not d.watching:
+			continue
+		if d.layer == Layer.ORBIT:
+			return "IN ORBIT"
+		if d.in_step:
+			return "IN STEP %d%%" % roundi(d.depth * 100.0)
+		if d.dust_dv < INF:
+			return "DUST DV %d" % roundi(d.dust_dv)
+		if d.depth > 0.0:
+			return "RISING %d%%" % roundi(d.depth * 100.0)
+	return ""
+
+func _process(_dt: float) -> void:
+	if not _started or planet == null:
+		return
+	# Draw only while the ship is near enough to see the dust
+	var ship := _ship()
+	if ship == null or ship.global_position.distance_to(planet.global_position) > planet.field_radius() * 2.5:
+		if visible:
+			visible = false
+		return
+	visible = true
+	var mass := ship.mass
+	var strength := planet._get_gravity_strength()
+	for i in _motes.size():
+		var m := _motes[i]
+		var dist := planet.radius * lerpf(BAND_INNER, BAND_OUTER, m.y)
+		var w := circular_speed(strength, dist, mass) / dist
+		# Vector2.orthogonal() turns the angle backwards on screen, so prograde dust counts down
+		m.x = wrapf(m.x + (w if planet.retrograde else -w) * _dt, 0.0, TAU)
+		_motes[i] = m
+	queue_redraw()
+
+func _draw() -> void:
+	if planet == null:
+		return
+	var r := planet.radius
+	var ship := _ship()
+	# Sized on screen, not in the world, so the dust reads the same at any zoom
+	var px := 1.0 / ship.camera.zoom.x if ship and ship.camera else 1.0
+	var mote := MOTE_PX * px
+	var dust := Color(Colors.MUSTARD_PALE, 0.9 if layer != Layer.ORBIT else 0.6)
+	for m in _motes:
+		var p := Vector2.from_angle(m.x) * r * lerpf(BAND_INNER, BAND_OUTER, m.y)
+		var s := mote * m.z
+		draw_rect(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), dust)
+	if not watching or layer == Layer.ORBIT:
+		return
+	# The band's edges, faint
+	var edge := Color(Colors.BLUE, 0.22)
+	var w := maxf(r * 0.002, 2.0)
+	draw_arc(Vector2.ZERO, r * BAND_INNER, 0.0, TAU, 160, edge, w)
+	draw_arc(Vector2.ZERO, r * BAND_OUTER, 0.0, TAU, 160, edge, w)
+	# Round the ship: blue while in step, and the depth so far
+	var ring := MARKER_PX * px
+	if in_step:
+		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 8.0)
+		draw_arc(_ship_local, ring, 0.0, TAU, 48, Color(Colors.BLUE, pulse), 2.0 * px)
+	if depth > 0.0:
+		draw_arc(_ship_local, ring + 4.0 * px, -PI / 2.0, -PI / 2.0 + TAU * depth, 48, Colors.MUSTARD, 2.0 * px)

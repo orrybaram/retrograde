@@ -1,4 +1,5 @@
 extends CollisionShape2D
+class_name PlanetGravityField
 
 ## Sets the gravity-field Area2D collision radius from Planet.radius * gravity_radius_multiplier.
 ## Applies gravitational pull to any Ship inside the field each physics tick.
@@ -44,11 +45,20 @@ func _apply_gravity_to_ship(ship: Ship) -> void:
 
 	var gravity_strength = _get_gravity_strength()
 	var dir = planet.global_position.direction_to(ship.global_position)
-	var force_mag = gravity_strength / max(dist * dist, 1.0)
+	var force_mag = PlanetGravityField.pull(gravity_strength, dist, planet.radius, planet.ghost)
 	
 	# Through the centre of mass: with Freight clamped that is ahead of the hull, and a pull
 	# anywhere else would twist the nose (no nose drift)
 	ship.apply_central_force(-dir * force_mag)
+
+## The force a Body pulling with `strength` puts on a ship `dist` from its centre: falling off
+## with the square of the distance, except inside a `ghost` Body (one the ship passes through),
+## where it shrinks toward the centre the way it does inside a solid ball, so flying through the
+## middle never flings the ship.
+static func pull(strength: float, dist: float, body_radius: float, is_ghost: bool) -> float:
+	if is_ghost and dist < body_radius and body_radius > 0.0:
+		return strength * dist / (body_radius * body_radius * body_radius)
+	return strength / maxf(dist * dist, 1.0)
 
 func _get_gravity_strength() -> float:
 	return planet.mass * planet.gravitational_constant

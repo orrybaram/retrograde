@@ -35,6 +35,8 @@ const POWER_FLARE_GAIN := 1.6
 var day_label: Label = null
 const DAY_TEXT_SIZE := 12
 const DAY_MARGIN := Vector2(16.0, 14.0)
+var descent_label: Label = null
+const DESCENT_TEXT_SIZE := 10
 ## How the day reads (DayBeat.day_text, shared with the rest beat). DayBeat names no class.
 const DAY_BEAT := preload("res://ui/DayBeat.gd")
 var boot_log: BootLog = null
@@ -71,6 +73,7 @@ func _ready() -> void:
 	if boost_gauge:
 		boost_gauge.ship = ship
 	_build_day_label()
+	_build_descent_label()
 	add_child(HarvestMeter.new())
 	add_child(ResonanceMeter.new())
 	add_child(PlacardPanel.new())
@@ -130,6 +133,20 @@ func _build_day_label() -> void:
 	day_label.position = DAY_MARGIN
 	add_child(day_label)
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
+
+## Under the day: how the ship stands with a descent planet's dust (PlanetDescent.readout),
+## blank everywhere else.
+func _build_descent_label() -> void:
+	descent_label = Label.new()
+	descent_label.name = "DescentLabel"
+	descent_label.mouse_filter = MOUSE_FILTER_IGNORE
+	descent_label.theme = preload("res://assets/themes/terminal.tres")
+	descent_label.add_theme_font_size_override("font_size", DESCENT_TEXT_SIZE)
+	descent_label.add_theme_color_override("font_color", Colors.BLUE)
+	descent_label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
+	descent_label.add_theme_constant_override("outline_size", 4)
+	descent_label.position = DAY_MARGIN + Vector2(0, DAY_TEXT_SIZE + 8)
+	add_child(descent_label)
 
 func show_saving_indicator() -> void:
 	if save_indicator_label:
@@ -259,6 +276,8 @@ func _update_labels() -> void:
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 	day_label.visible = dashboard.visible
+	descent_label.text = PlanetDescent.readout(get_tree()) if is_inside_tree() else ""
+	descent_label.visible = dashboard.visible
 	stores_label.text = "%d CR" % maxi(0, gs.stores - credit_chips.unlanded() - ScrapIntake.owed_in(get_tree()))
 
 	if ship and is_instance_valid(ship):

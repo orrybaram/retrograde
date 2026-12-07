@@ -1,0 +1,126 @@
+extends GdUnitTestSuite
+
+## Descending into a planet by falling into step with its dust (PlanetDescent): the rules for
+## the dust's speed, being in step, the band, and how a growing planet carries a ship along.
+
+
+func _planet(planet_name: String, parent: Node = null, descent := false) -> Planet:
+	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
+	planet.name = planet_name
+	planet.planet_name = planet_name
+	planet.radius = 400.0
+	planet.enable_orbiting = false
+	planet.descent_enabled = descent
+	if parent:
+		parent.add_child(planet)
+	else:
+		planet.planet_type = Planet.PlanetType.SUN
+		add_child(planet)
+	return planet
+
+
+func test_circular_speed_holds_a_ship_in_orbit() -> void:
+	# The pull (a force) over the ship's mass is the centripetal acceleration v^2 / d
+	var v := PlanetDescent.circular_speed(1.0e9, 4000.0, 2.0)
+	assert_float(v * v / 4000.0).is_equal_approx(1.0e9 / (4000.0 * 4000.0) / 2.0, 0.001)
+
+
+func test_dust_turns_the_way_a_parked_orbit_does() -> void:
+	var offset := Vector2(1000, 0)
+	var dust := PlanetDescent.dust_velocity(offset, 300.0, false)
+	assert_vector(dust).is_equal_approx(offset.normalized().orthogonal() * 300.0, Vector2.ONE * 0.01)
+	assert_vector(PlanetDescent.dust_velocity(offset, 300.0, true)).is_equal_approx(-dust, Vector2.ONE * 0.01)
+
+
+func test_the_band_sits_between_its_two_radii() -> void:
+	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.BAND_INNER - 1.0, 1000.0)).is_false()
+	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.BAND_INNER, 1000.0)).is_true()
+	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.BAND_OUTER, 1000.0)).is_true()
+	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.BAND_OUTER + 1.0, 1000.0)).is_false()
+
+
+func test_in_step_is_close_to_the_dust_velocity() -> void:
+	var dust := Vector2(0, -400)
+	assert_bool(PlanetDescent.is_in_step(dust, dust)).is_true()
+	assert_bool(PlanetDescent.is_in_step(dust + Vector2(90, 0), dust)).is_true()
+	assert_bool(PlanetDescent.is_in_step(dust + Vector2(110, 0), dust)).is_false()
+	# Going the other way round is as far out of step as it gets
+	assert_bool(PlanetDescent.is_in_step(-dust, dust)).is_false()
+
+
+func test_growing_carries_a_matched_ship_and_keeps_it_matched() -> void:
+	var strength := 1.0e9
+	var ship_mass := 1.5
+	var offset := Vector2(3000, 1000)
+	var dist := offset.length()
+	var rel := PlanetDescent.dust_velocity(offset, PlanetDescent.circular_speed(strength, dist, ship_mass), false)
+	var factor := 1.3
+	var moved := PlanetDescent.carry(offset, rel, factor)
+	assert_vector(moved[0]).is_equal_approx(offset * factor, Vector2.ONE * 0.01)
+	# Mass grows with the square of the radius: the grown planet pulls with strength * f^2
+	var dust_after := PlanetDescent.dust_velocity(moved[0],
+			PlanetDescent.circular_speed(strength * factor * factor, moved[0].length(), ship_mass), false)
+	assert_vector(moved[1]).is_equal_approx(dust_after, Vector2.ONE * 0.01)
+
+
+func test_scale_runs_from_authored_to_growth() -> void:
+	assert_float(PlanetDescent.scale_for(0.0)).is_equal(1.0)
+	assert_float(PlanetDescent.scale_for(1.0)).is_equal(PlanetDescent.GROWTH)
+	assert_float(PlanetDescent.scale_for(0.5)).is_equal_approx(lerpf(1.0, PlanetDescent.GROWTH, 0.5), 0.0001)
+
+
+func test_a_grown_planet_keeps_its_surface_pull() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var surface := veld.surface_gravity()
+	veld.set_size_scale(2.0)
+	assert_float(veld.radius).is_equal(800.0)
+	assert_float(veld.surface_gravity()).is_equal_approx(surface, 0.0001)
+	assert_float(veld.field_radius()).is_equal(800.0 * veld.gravity_radius_multiplier)
+	var core := veld.get_node("CollisionShape2D") as CollisionShape2D
+	assert_float((core.shape as CircleShape2D).radius).is_equal_approx(800.0 * veld.collision_radius_ratio, 0.01)
+	for ore in veld.get_ore_deposits():
+		assert_float(ore.position.length()).is_equal_approx(ore.surface_radius(), 0.01)
+	veld.set_size_scale(1.0)
+	assert_float(veld.radius).is_equal(400.0)
+	assert_float(veld.authored_radius()).is_equal(400.0)
+
+
+func test_a_ghost_pulls_less_toward_its_centre() -> void:
+	# Outside, and for anything solid, the usual inverse square
+	assert_float(PlanetGravityField.pull(1000.0, 20.0, 10.0, true)).is_equal_approx(1000.0 / 400.0, 0.0001)
+	assert_float(PlanetGravityField.pull(1000.0, 5.0, 10.0, false)).is_equal_approx(1000.0 / 25.0, 0.0001)
+	# Inside a ghost: it matches at the surface and falls to nothing at the centre
+	assert_float(PlanetGravityField.pull(1000.0, 10.0, 10.0, true)).is_equal_approx(1000.0 / 100.0, 0.0001)
+	assert_float(PlanetGravityField.pull(1000.0, 5.0, 10.0, true)).is_equal_approx(5.0, 0.0001)
+	assert_float(PlanetGravityField.pull(1000.0, 0.0, 10.0, true)).is_equal(0.0)
+
+
+func test_only_a_descent_planet_carries_a_descent() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun, true)
+	var rook := _planet("Rook", veld)
+	assert_object(veld.get_node_or_null("Descent")).is_instanceof(PlanetDescent)
+	assert_object(rook.get_node_or_null("Descent")).is_null()
+	assert_object(sun.get_node_or_null("Descent")).is_null()
+
+
+func test_far_below_a_descent_planet_is_a_ghost_and_in_orbit_it_is_solid() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun, true)
+	await await_idle_frame()
+	var descent := veld.get_node("Descent") as PlanetDescent
+	assert_bool(veld.ghost).is_true()
+	assert_float(veld.radius).is_equal(400.0)
+	descent._set_layer(PlanetDescent.Layer.ORBIT)
+	assert_bool(veld.ghost).is_false()
+	assert_float(veld.radius).is_equal(400.0 * PlanetDescent.GROWTH)
+	descent._set_layer(PlanetDescent.Layer.FAR)
+	assert_float(veld.radius).is_equal(400.0)
+
+
+func test_outlook_frames_the_gap_and_never_zooms_in() -> void:
+	assert_float(PlanetDescent.outlook_for(270.0, 1.0)).is_equal(1.0)
+	assert_float(PlanetDescent.outlook_for(540.0, 1.0)).is_equal_approx(0.5, 0.0001)
+	assert_float(PlanetDescent.outlook_for(1.0e6, 1.0)).is_equal(PlanetDescent.MIN_OUTLOOK)
+	assert_float(PlanetDescent.outlook_for(-5.0, 1.0)).is_equal(1.0)
