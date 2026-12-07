@@ -43,8 +43,8 @@ func test_the_band_sits_between_its_two_radii() -> void:
 func test_in_step_is_close_to_the_dust_velocity() -> void:
 	var dust := Vector2(0, -400)
 	assert_bool(PlanetDescent.is_in_step(dust, dust)).is_true()
-	assert_bool(PlanetDescent.is_in_step(dust + Vector2(90, 0), dust)).is_true()
-	assert_bool(PlanetDescent.is_in_step(dust + Vector2(110, 0), dust)).is_false()
+	assert_bool(PlanetDescent.is_in_step(dust + Vector2(150, 0), dust)).is_true()
+	assert_bool(PlanetDescent.is_in_step(dust + Vector2(170, 0), dust)).is_false()
 	# Going the other way round is as far out of step as it gets
 	assert_bool(PlanetDescent.is_in_step(-dust, dust)).is_false()
 

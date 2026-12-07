@@ -69,11 +69,11 @@ const FAR_REF_RADIUS := 6400.0
 const BAND_INNER := 1.15
 const BAND_OUTER := 1.6
 ## How close to the dust's velocity counts as in step: this share of the dust's speed.
-const TOLERANCE := 0.25
+const TOLERANCE := 0.4
 ## Seconds from far below to in orbit while in step, and from in orbit back to far below when
 ## not, both eased (sink_depth).
 const SINK_TIME := 3.0
-const FALL_TIME := 2.0
+const FALL_TIME := 4.0
 ## Rising out of orbit works over the field's last RISE_SPAN radii (rise_depth); the layer
 ## follows the ship's distance there no faster than a whole shift in RISE_TIME seconds (shrinking
 ## carries the ship, so each px flown out covers more radii as it goes, which would run away).
