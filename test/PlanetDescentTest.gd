@@ -64,6 +64,27 @@ func test_growing_carries_a_matched_ship_and_keeps_it_matched() -> void:
 	assert_vector(moved[1]).is_equal_approx(dust_after, Vector2.ONE * 0.01)
 
 
+## Sinking (and falling back) eases in and out: gentle at both ends, through the middle at half.
+func test_the_sink_eases_in_and_out() -> void:
+	assert_float(PlanetDescent.sink_depth(0.0)).is_equal(0.0)
+	assert_float(PlanetDescent.sink_depth(1.0)).is_equal(1.0)
+	assert_float(PlanetDescent.sink_depth(0.5)).is_equal_approx(0.5, 0.0001)
+	assert_float(PlanetDescent.sink_depth(0.1)).is_less(0.05)
+	assert_float(PlanetDescent.sink_depth(0.9)).is_greater(0.95)
+
+
+## Out of orbit the ship rises with distance over the field's last RISE_SPAN radii, and sinks
+## back the same way if it turns round.
+func test_rising_follows_the_distance_out_through_the_fields_edge() -> void:
+	var field := 2.7
+	var from := field - PlanetDescent.RISE_SPAN
+	assert_float(PlanetDescent.rise_depth(1.35, field)).is_equal(1.0)
+	assert_float(PlanetDescent.rise_depth(from, field)).is_equal(1.0)
+	assert_float(PlanetDescent.rise_depth(from + PlanetDescent.RISE_SPAN * 0.5, field)).is_equal_approx(0.5, 0.0001)
+	assert_float(PlanetDescent.rise_depth(field, field)).is_equal(0.0)
+	assert_float(PlanetDescent.rise_depth(field * 2.0, field)).is_equal(0.0)
+
+
 func test_scale_runs_from_far_below_to_authored() -> void:
 	assert_float(PlanetDescent.scale_for(0.0, 0.1)).is_equal_approx(0.1, 0.0001)
 	assert_float(PlanetDescent.scale_for(1.0, 0.1)).is_equal(1.0)

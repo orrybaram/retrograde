@@ -16,11 +16,14 @@ class_name PlanetDescent
 ## - A ring of dust orbits it, between BAND_INNER and BAND_OUTER radii, at the circular speed
 ##   for its distance, the way the planet's own laps go.
 ## - While the ship is in the band and moving with the dust (inside TOLERANCE of the dust's
-##   velocity), the planet sinks the ship toward it: depth rises, the planet grows back toward
-##   its authored size, and the ship is carried out with the ground under it (carry) so it
-##   stays in step. Out of step, a part-way descent floats back up.
+##   velocity), the planet sinks the ship toward it: depth rises over SINK_TIME, eased in and
+##   out (sink_depth), the planet grows back toward its authored size, and the ship is carried
+##   out with the ground under it (carry) so it stays in step. Out of step, a part-way descent
+##   eases back up over FALL_TIME.
 ## - At depth 1 the ship is in orbit: the planet is its authored size, solid, and can be landed
-##   on. Leaving the gravity field lets it shrink back to far below, with nothing moved.
+##   on. Out in the last RISE_SPAN radii of the field the ship rises with distance (rise_depth):
+##   how far out it is, is how far up, and turning back sinks it again. Carried as the layer
+##   shrinks, it only rises further by flying out; past the field's edge it is back far below.
 ## What sits on the ground (ore, lodged Freight, the hauler wreck) follows it; what orbits it
 ## (the Gates) stays where it is.
 ##
@@ -32,9 +35,9 @@ class_name PlanetDescent
 ## "deep_space" group) and loose scrap (OrbitalRingSpawner.Layer.DEEP) - and as the ship sinks
 ## it rushes outward with the zoom and fades. The orbit layer holds the body and its orbital
 ## scrap (OrbitalRingSpawner.Layer.ORBIT): what the ship falls into step with, specks from far
-## below. A body with no orbital scrap shows dust motes in its place. Leaving the orbit's field
-## shrinks the layer back, carrying the ship with it, so it surfaces just outside the small
-## body it left.
+## below. A body with no orbital scrap shows dust motes in its place. Flying out of the orbit
+## shrinks the layer back round the ship, carrying it, so it surfaces just outside the small
+## body it left (the Orbit Shift Lab's picks: Match, eased in; Rise with distance out).
 ##
 ## Far below, the body looks far off (the Far Body Lab's picks):
 ## - Parallax: its layer moves against deep space at FAR_PARALLAX of the ship's speed, easing
@@ -65,11 +68,15 @@ const BAND_INNER := 1.15
 const BAND_OUTER := 1.6
 ## How close to the dust's velocity counts as in step: this share of the dust's speed.
 const TOLERANCE := 0.25
-## Seconds from far below to in orbit while in step; from part-way back to far below when not;
-## and for the planet to shrink back once the ship has left its field.
-const SINK_TIME := 5.0
+## Seconds from far below to in orbit while in step, and from in orbit back to far below when
+## not, both eased (sink_depth).
+const SINK_TIME := 3.0
+const FALL_TIME := 2.0
+## Rising out of orbit works over the field's last RISE_SPAN radii (rise_depth); the layer
+## follows the ship's distance there no faster than a whole shift in RISE_TIME seconds (shrinking
+## carries the ship, so each px flown out covers more radii as it goes, which would run away).
+const RISE_SPAN := 0.7
 const RISE_TIME := 2.5
-const SHRINK_TIME := 1.5
 ## Most dust motes drawn round a body in orbit; fewer round a small one (MOTES_PER_PX of radius).
 const MOTES := 900
 const MOTES_PER_PX := 0.6
@@ -96,7 +103,7 @@ const SCRAP_HAZE := 0.8
 const FAR_Z := -2
 const ORBIT_Z := 1
 
-enum Layer { FAR, ORBIT, SURFACING }
+enum Layer { FAR, ORBIT, RISING }
 
 var planet: Planet = null
 var layer := Layer.FAR
@@ -111,6 +118,8 @@ var watching := false
 var leading := false
 ## The body has orbital scrap (OrbitalRingSpawner.Layer.ORBIT) to match instead of dust.
 var scrap_ring := false
+## How far through the sink the ship is, 0..1 (depth is this, eased).
+var _sink := 0.0
 ## This body has faded the crew (deep space) on its way down, to bring back far below.
 var _crew_faded := false
 
@@ -183,6 +192,17 @@ static func scale_for(d: float, far: float) -> float:
 static func carry(offset: Vector2, rel_velocity: Vector2, factor: float) -> Array[Vector2]:
 	return [offset * factor, rel_velocity * sqrt(factor)]
 
+## The depth `t` of the way through a sink (or a fall back): eased in and out, so it starts and
+## settles gently.
+static func sink_depth(t: float) -> float:
+	return smoothstep(0.0, 1.0, t)
+
+## The depth for a ship `x` body radii from the centre of a body whose field reaches
+## `field_ratio` radii: 1 inside the field's last RISE_SPAN radii, 0 at its edge and beyond.
+static func rise_depth(x: float, field_ratio: float) -> float:
+	var from := field_ratio - RISE_SPAN
+	return 1.0 - clampf((x - from) / RISE_SPAN, 0.0, 1.0)
+
 ## How fast the layer moves against deep space at `d` depth: FAR_PARALLAX far below, 1 in orbit.
 static func parallax_for(d: float) -> float:
 	return lerpf(FAR_PARALLAX, 1.0, clampf(d, 0.0, 1.0))
@@ -254,8 +274,8 @@ func _physics_process(dt: float) -> void:
 	var ship := _ship()
 	if ship == null or ship.is_gone():
 		_place(null)
-		if layer == Layer.SURFACING:
-			_surface(dt)
+		if layer == Layer.RISING:
+			_rise(null, dt)
 		return
 	_place(ship)
 	var offset := ship.global_position - planet.global_position
@@ -280,9 +300,10 @@ func _physics_process(dt: float) -> void:
 		Layer.FAR:
 			var was := depth
 			if in_step:
-				depth = minf(depth + dt / SINK_TIME, 1.0)
-			elif depth > 0.0:
-				depth = maxf(depth - dt / RISE_TIME, 0.0)
+				_sink = minf(_sink + dt / SINK_TIME, 1.0)
+			elif _sink > 0.0:
+				_sink = maxf(_sink - dt / FALL_TIME, 0.0)
+			depth = sink_depth(_sink)
 			if depth != was:
 				# Carry the ship with the ground only while it rides the band; one that has
 				# flown out of it just watches the planet settle back
@@ -291,24 +312,38 @@ func _physics_process(dt: float) -> void:
 					_set_layer(Layer.ORBIT)
 					Sfx.play(&"discovery")
 					EventBus.action_message_changed.emit("IN ORBIT · %s" % planet.planet_name.to_upper())
-		Layer.ORBIT:
-			if not watching:
-				_set_layer(Layer.SURFACING)
-		Layer.SURFACING:
-			_surface(dt)
+		Layer.ORBIT, Layer.RISING:
+			_rise(ship, dt)
 
-func _surface(dt: float) -> void:
-	depth = maxf(depth - dt / SHRINK_TIME, 0.0)
-	# The ship that has just flown out of the orbit rises with it: carried in as the layer
-	# shrinks, it surfaces just outside the small body
-	var ship := _ship()
+## In orbit, or on the way up: the layer follows how far out the flying ship is (rise_depth),
+## carrying it, so it surfaces just outside the small body. Round a moon inside this field it
+## stays in orbit. A ship moved far off another way (a Gate, a warp), or not flying, isn't
+## carried: the layer just shrinks back on its own.
+func _rise(ship: Ship, dt: float) -> void:
 	var carried: Ship = null
-	if ship and not ship.is_gone() and _flying(ship) \
-			and ship.global_position.distance_to(planet.global_position) <= planet.field_radius() * CARRY_REACH:
-		carried = ship
+	var want := 0.0
+	if ship and not ship.is_gone():
+		var dist := ship.global_position.distance_to(planet.global_position)
+		if _flying(ship) and dist <= planet.field_radius() * CARRY_REACH:
+			carried = ship
+			# Inside a moon's own field (it leads there) the ship is still in this orbit
+			want = 1.0 if (watching and not leading) else rise_depth(dist / planet.radius, planet.gravity_radius_multiplier)
+		elif not _flying(ship) and dist <= planet.field_radius():
+			want = 1.0  # landed, docked or aboard, inside the orbit: it stays
+	var was := depth
+	if want < depth:
+		depth = maxf(want, depth - dt / RISE_TIME)
+	elif want > depth:
+		depth = minf(want, depth + dt / RISE_TIME)
+	if depth == was:
+		return
 	_resize(carried)
 	if depth <= 0.0:
 		_set_layer(Layer.FAR)
+	elif depth >= 1.0:
+		_set_layer(Layer.ORBIT)
+	elif layer != Layer.RISING:
+		_set_layer(Layer.RISING)
 
 ## Size the planet for `depth`. With a `ship`, carry it out (or in) with the ground under it.
 func _resize(ship: Ship) -> void:
@@ -348,8 +383,10 @@ func _set_layer(next: Layer) -> void:
 	match next:
 		Layer.FAR:
 			depth = 0.0
+			_sink = 0.0
 		Layer.ORBIT:
 			depth = 1.0
+			_sink = 1.0
 	planet.set_size_scale(scale_for(depth, _far()))
 	_spread_deep()
 	_place(_ship())
@@ -455,6 +492,8 @@ static func readout(tree: SceneTree) -> String:
 			continue
 		if d.layer == Layer.ORBIT:
 			return "IN ORBIT"
+		if d.layer == Layer.RISING:
+			return "RISING %d%%" % roundi((1.0 - d.depth) * 100.0)
 		if d.in_step:
 			return "IN STEP %d%%" % roundi(d.depth * 100.0)
 		if d.dust_dv < INF:
