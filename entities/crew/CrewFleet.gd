@@ -110,7 +110,7 @@ func build(stage: int, routes: Variant = null) -> void:
 	if home == null:
 		return
 	var body := _planet(home)
-	var frame := CrewRoute.frame_for(home.global_position, body.global_position if body else home.global_position + Vector2.RIGHT)
+	var frame := CrewRoute.frame_for(home.global_position, _body_position(body) if body else home.global_position + Vector2.RIGHT)
 	var roster: Array = routes if routes != null else CrewDays.routes(stage)
 	for r in roster:
 		var route := r as CrewRoute
@@ -194,7 +194,7 @@ func send_all_away(world_point: Variant = null) -> void:
 	var to: Vector2 = world_point if world_point != null else Vector2.ZERO
 	if world_point == null and home:
 		var body := _planet(home)
-		var away := (home.global_position - body.global_position).normalized() if body else Vector2.UP
+		var away := (home.global_position - _body_position(body)).normalized() if body else Vector2.UP
 		to = home.global_position + away * 6000.0
 	for s in ships():
 		s.send_away(to)
@@ -214,6 +214,13 @@ func _station() -> Node2D:
 	if station and is_instance_valid(station):
 		return station
 	return get_tree().get_first_node_in_group("space_stations") as Node2D
+
+
+## Where `body`'s orbit puts it: far below, a Planet is shifted toward the ship by its parallax
+## (PlanetDescent), and the crew fly in deep space, laid out against the orbit.
+static func _body_position(body: Node2D) -> Vector2:
+	var planet := body as Planet
+	return planet.orbit_position() if planet else body.global_position
 
 
 func _planet(home: Node2D) -> Node2D:

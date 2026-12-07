@@ -104,6 +104,11 @@ var ghost := false:
 var parallax := 1.0
 ## How far PlanetDescent has shifted this Body from where its orbit puts it (global).
 var parallax_offset := Vector2.ZERO
+
+## Where this Body's orbit puts it, without the parallax shift: what deep space (SRV-7's crew,
+## their routes) is laid out against.
+func orbit_position() -> Vector2:
+	return global_position - parallax_offset
 var minimap_target: PlanetMinimapTarget = null
 var _orbital_motion = null # Composable orbital component (OrbitalMotion)
 
