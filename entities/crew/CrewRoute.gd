@@ -8,8 +8,8 @@ class_name CrewRoute
 ## orbit has put the station.
 ##
 ## The route frame: origin at SRV-7, +x pointing at the body SRV-7 orbits (Rook), +y to its
-## right. Rook's ring of scrap sits about 2400..3600 px from Rook's centre, so with SRV-7 6000
-## out, (3000, 0) is the middle of the ring on the side facing the station.
+## right. Far below (PlanetDescent) SRV-7 sits 1300 px out from Rook, and the loose scrap of
+## deep space lies 560..2000 px round Rook, so (1300, -1100) is in it off Rook's side.
 ##
 ## A run: undock (berth -> exit, nose out), fly out through `via` to the field, hover off the
 ## scrap and cut for `cut_time`, fly back the same way reversed, turn at the exit and back

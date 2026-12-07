@@ -12,6 +12,16 @@ class_name OrbitalRingSpawner
 ## harvested (or handed back to the pool) stays empty for the rest of the day, and at the
 ## start of the next one (EventBus.day_started) every empty slot is filled again exactly as
 ## it was rolled. A load restores the day without starting one, so it refills nothing.
+##
+## Round a body you can descend into (PlanetDescent), a ring belongs to one of two layers
+## (`layer`):
+## - ORBIT: the body's orbital scrap, what the ship falls into step with to sink into its
+##   orbit. It is strung in clumps through the descent band (a share of the body's current
+##   radius), circles at the circular speed for its distance, and grows and shrinks with the
+##   body: far below it is specks, and out of reach (OrbitalNode.untouchable) until the
+##   ship is in orbit.
+## - DEEP: loose scrap in deep space, a random cloud round the far-below body outside its
+##   gravity, at full size. As the ship sinks it rushes outward with the zoom and fades.
 
 @export var resource_scene: PackedScene  # Optional: single resource scene (for backward compatibility)
 @export var scrap_scenes: Array[PackedScene] = [
@@ -36,6 +46,19 @@ class_name OrbitalRingSpawner
 @export var auto_spawn: bool = true
 @export var spawn_batch_size: int = 50
 
+enum Layer { FIXED, ORBIT, DEEP }
+## Which descent layer this ring is in (see the top). FIXED: the plain ring, rolled round
+## the authored ground and holding still.
+@export var layer: Layer = Layer.FIXED
+## ORBIT: pieces strung in this many clumps.
+@export var clumps: int = 16
+
+## A body's scrap is only carried round its orbit while the ship is this near its field's
+## edge: past it, every piece is out of the ship's range (OrbitalNode.ACTIVE_DISTANCE_SQ).
+const CARRY_MARGIN := 2600.0
+## Deep-space scrap fades as (1 - depth) to this power.
+const DEEP_FADE := 1.6
+
 ## One entry per slot: {angle, radius, debris, variant, rotation, spin, scale}.
 var _slots: Array[Dictionary] = []
 ## The node filling each slot, or null while it is empty.
@@ -47,6 +70,8 @@ var _slot_handlers: Array = []
 var _generation := 0
 
 var parent_planet: Planet = null
+var _descent: PlanetDescent = null
+var _untouchable := false
 var parent_station: SpaceStation = null
 var scene_root: Node2D = null
 
@@ -60,6 +85,9 @@ func _ready() -> void:
 
 	# A new day refills the ring; a lost clone's relaunch is one (Session.relaunch)
 	EventBus.day_started.connect(_on_day_started)
+	if layer != Layer.FIXED and parent_planet:
+		parent_planet.resized.connect(_on_resized)
+		_find_descent.call_deferred()
 
 	if auto_spawn:
 		# A new game or a load rolls the ring afresh
@@ -109,6 +137,11 @@ func _scrap_scenes_to_use() -> Array[PackedScene]:
 		return [resource_scene]
 	return scrap_scenes
 
+func _find_descent() -> void:
+	_descent = parent_planet.get_node_or_null("Descent") as PlanetDescent
+	if _descent and layer == Layer.ORBIT:
+		_descent.scrap_ring = true
+
 func _orbital_body() -> Node2D:
 	return parent_planet if parent_planet else parent_station
 
@@ -120,13 +153,90 @@ func _body_radius() -> float:
 func _place(node: Node2D, slot: Dictionary) -> void:
 	var body := _orbital_body()
 	var angle: float = slot["angle"]
-	var radius: float = slot["radius"]
+	var radius := _slot_radius(slot)
+	if layer == Layer.ORBIT:
+		node.scale = Vector2.ONE * float(slot["scale"]) * parent_planet.size_scale
 	node.global_position = body.global_position + Vector2(cos(angle), sin(angle)) * radius
 	var motion = node.get("_orbital_motion")
 	if motion:
 		motion.orbital_distance = radius
 		motion.initial_angle = angle
 		motion.initialize(body)
+
+## How far out slot `slot` is now: FIXED its rolled radius; ORBIT its share of the band
+## round the body as it is now; DEEP its far-below distance, spread with the zoom as the
+## ship sinks.
+func _slot_radius(slot: Dictionary) -> float:
+	match layer:
+		Layer.ORBIT:
+			return band_radius(float(slot["radius"]), parent_planet.radius)
+		Layer.DEEP:
+			return deep_radius(float(slot["radius"]), parent_planet.size_scale, _far())
+	return slot["radius"]
+
+func _far() -> float:
+	return PlanetDescent.far_scale(parent_planet.authored_radius())
+
+## A piece at `share` (0 inner, 1 outer) of the descent band round a body `body_radius` across.
+static func band_radius(share: float, body_radius: float) -> float:
+	return body_radius * lerpf(PlanetDescent.BAND_INNER, PlanetDescent.BAND_OUTER, share)
+
+## A deep-space piece `far_dist` out from a body far below, as the body is at `size_scale`
+## (`far` far below): the cloud spreads with the zoom as the ship sinks.
+static func deep_radius(far_dist: float, size_scale: float, far: float) -> float:
+	return far_dist * size_scale / maxf(far, 0.0001)
+
+## How opaque deep-space scrap is at `depth`.
+static func deep_alpha(depth: float) -> float:
+	return pow(1.0 - clampf(depth, 0.0, 1.0), DEEP_FADE)
+
+func _physics_process(dt: float) -> void:
+	if layer != Layer.ORBIT or parent_planet == null or _slots.is_empty():
+		return
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if ship == null:
+		return
+	var touch := not parent_planet.ghost
+	if touch == _untouchable:
+		_untouchable = not touch
+		for node in _slot_nodes:
+			if node != null:
+				node.untouchable = _untouchable
+	var dist := ship.global_position.distance_to(parent_planet.global_position)
+	if dist > parent_planet.field_radius() + CARRY_MARGIN:
+		return
+	# Every piece round at the circular speed for its distance, the way the dust ran
+	var strength := parent_planet._get_gravity_strength()
+	for i in _slots.size():
+		var slot: Dictionary = _slots[i]
+		var r := _slot_radius(slot)
+		var speed := PlanetDescent.circular_speed(strength, r, ship.mass)
+		var w := speed / r
+		# Vector2.orthogonal() turns the angle backwards on screen, so prograde counts down
+		slot["angle"] = wrapf(float(slot["angle"]) + (w if parent_planet.retrograde else -w) * dt, 0.0, TAU)
+		var node: Variant = _slot_nodes[i]
+		if node == null or not is_instance_valid(node):
+			continue
+		var piece := node as OrbitalNode
+		if piece.body and piece.body.knocked:
+			continue
+		var offset := Vector2.from_angle(slot["angle"]) * r
+		piece.carried_velocity = parent_planet.linear_velocity + PlanetDescent.dust_velocity(offset, speed, parent_planet.retrograde)
+		piece.global_position = parent_planet.global_position + offset
+
+## The body grew or shrank: every piece still in its slot goes with it.
+func _on_resized() -> void:
+	var alpha := deep_alpha(_descent.depth if _descent else 0.0)
+	for i in _slots.size():
+		var node: Variant = _slot_nodes[i]
+		if node == null or not is_instance_valid(node):
+			continue
+		var piece := node as OrbitalNode
+		if layer == Layer.DEEP:
+			piece.modulate.a = alpha
+		if piece.body and piece.body.knocked:
+			continue
+		_place(piece, _slots[i])
 
 ## Roll a fresh set of slots (handing back any ring already out) and fill every one of them.
 ## The fill runs in batches over several frames; a refill meanwhile only fills the slots
@@ -203,6 +313,18 @@ func _roll_slots(scenes: Array[PackedScene]) -> void:
 
 	var absolute_inner_radius := _body_radius() + inner_radius
 	var absolute_outer_radius := _body_radius() + outer_radius
+	match layer:
+		Layer.ORBIT:
+			# A share of the band, 0 to 1
+			absolute_inner_radius = 0.0
+			absolute_outer_radius = 1.0
+		Layer.DEEP:
+			# From the far-below body's centre
+			absolute_inner_radius = inner_radius
+			absolute_outer_radius = outer_radius
+	var clump_angles: Array[float] = []
+	for c in maxi(clumps, 1):
+		clump_angles.append(RNG.rng.randf() * TAU)
 
 	# debris_ratio controls what fraction of the slots are debris
 	var total_count := max_resources
@@ -237,8 +359,14 @@ func _roll_slots(scenes: Array[PackedScene]) -> void:
 		var pose := RNG.rng.randf() * TAU
 		var spin := RNG.rng.randf_range(-0.5, 0.5)
 		var size := RNG.rng.randf_range(0.5, 1.0)
+		var angle := i * angle_step
+		match layer:
+			Layer.ORBIT:
+				angle = clump_angles[i % clump_angles.size()] + RNG.rng.randf_range(-0.25, 0.25)
+			Layer.DEEP:
+				angle = RNG.rng.randf() * TAU
 		_slots.append({
-			"angle": i * angle_step,
+			"angle": angle,
 			"radius": radius,
 			"debris": is_debris,
 			"variant": variant,
@@ -264,6 +392,10 @@ func _fill_slot(i: int) -> void:
 	node.scale = Vector2.ONE * float(slot["scale"])
 	# Held at its slot around the body, placed for today
 	_place(node, slot)
+	if layer == Layer.ORBIT:
+		node.untouchable = parent_planet.ghost
+	elif layer == Layer.DEEP:
+		node.modulate.a = deep_alpha(_descent.depth if _descent else 0.0)
 
 	# The slot empties the moment it is harvested, or if anything hands the node back
 	var handler := _vacate.bind(i)

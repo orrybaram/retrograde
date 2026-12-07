@@ -1,8 +1,9 @@
-# Descending into a moon (PlanetDescent), at Rook: the same dust lock as a planet. Far below,
-# Rook is a small ghost, smaller than its planet's far-below size; in step, it sinks the ship
-# in, growing back to its own size, while its scrap ring stays where it is. Then at Dross, a moon
-# inside Crom's field (Crom in orbit): the moon leads, so Crom neither sinks the ship nor reads
-# out.
+# The two layers at Rook (PlanetDescent). Deep space: SRV-7 full size just outside the small
+# ghost Rook's pull, loose full-size scrap round it, Rook's orbital scrap specks. In step with
+# that orbital scrap, Rook sinks the ship in: deep space rushes out and fades, Rook and its
+# scrap grow to full size. Flying out of the orbit carries the ship back up beside small Rook,
+# SRV-7 back where it was. Then at Dross, a moon inside Crom's field (Crom in orbit): the moon
+# leads, so Crom neither sinks the ship nor reads out.
 # Run: tools/play.sh playtests/moon_descent.play   (frames land in .playtest/moon_descent_*.png)
 
 press enter
@@ -21,36 +22,62 @@ wait_until pt.state_name() == "FlyingState" 3
 eval get_node("/root/NavSystem").track(null)
 
 eval pt.remember("rook_r", pt.planet("Rook").radius)
+eval pt.remember("stn", pt.planet("Rook").get_node("SpaceStation"))
+eval pt.remember("ring", pt.planet("Rook").get_node("OrbitalRingSpawner"))
+eval pt.remember("deep", pt.planet("Rook").get_node("DeepScrap"))
 assert pt.planet("Rook").get_node("Descent") != null "Rook, a moon, can be descended into"
 assert pt.planet("Rook").ghost "far below, Rook is a ghost"
 assert pt.planet("Sun").get_node_or_null("Descent") == null "the Sun can't"
 assert pt.recall("rook_r") < pt.planet("Veld").radius "far below, a moon is smaller than its planet"
-# A slot of Rook's ring, and how far out it sits
-wait_until pt.planet("Rook").get_node("OrbitalRingSpawner")._slot_nodes[0] != null 5
-eval pt.remember("slot", pt.planet("Rook").get_node("OrbitalRingSpawner")._slot_nodes[0])
-eval pt.remember("slot_d", pt.recall("slot").global_position.distance_to(pt.planet("Rook").global_position))
 
-# --- In step with Rook's dust: Rook sinks the ship in ---
+# --- Deep space: SRV-7 full size just outside Rook's pull, loose scrap round it ---
+eval pt.remember("stn_d", pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position))
+assert pt.recall("stn_d") > pt.planet("Rook").field_radius() "SRV-7 sits outside Rook's pull"
+assert pt.recall("stn_d") < 1600 "but right by it"
+assert pt.recall("stn").modulate.a == 1.0 "and solid"
+wait_until pt.recall("ring").filled_count() > 100 and pt.recall("deep").filled_count() > 100 5
+assert pt.recall("deep").nodes()[0].scale.x >= 0.5 "deep-space scrap is full size"
+assert pt.recall("ring").nodes()[0].untouchable "far below, Rook's orbital scrap is out of reach"
+assert pt.recall("ring").nodes()[0].scale.x < 0.1 "and specks"
+eval pt.park_near_planet("Rook", 700, 200)
+frames 5
+screenshot moon_descent_0_deep_space
+
+# --- In step with Rook's orbital scrap: Rook sinks the ship in ---
 eval pt.park_near_planet("Rook", pt.recall("rook_r") * 1.35, 90, true)
 frames 5
-screenshot moon_descent_0_far
-assert pt.planet("Rook").get_node("Descent").in_step "a circular orbit in Rook's band is in step with its dust"
+assert pt.planet("Rook").get_node("Descent").in_step "a circular orbit in Rook's band is in step with its scrap"
+assert str(pt.screen_text()).contains("IN STEP") "the HUD reads IN STEP"
+eval pt.remember("piece", pt.recall("ring").nodes()[0])
+eval pt.remember("a0", pt.recall("piece").global_position.angle_to_point(pt.planet("Rook").global_position))
 wait 1.5
+assert absf(angle_difference(pt.recall("a0"), pt.recall("piece").global_position.angle_to_point(pt.planet("Rook").global_position))) > 0.05 "the orbital scrap circles Rook"
 screenshot moon_descent_1_in_step
+wait_until pt.planet("Rook").get_node("Descent").depth > 0.5 6
+assert pt.recall("stn").modulate.a < 0.4 "deep space fades as the ship sinks"
+assert pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position) > pt.recall("stn_d") * 2.0 "and rushes outward"
+screenshot moon_descent_1b_sinking
 wait_until pt.planet("Rook").get_node("Descent").layer == 1 8
 frames 3
 assert pt.planet("Rook").radius == pt.planet("Rook").authored_radius() "in orbit, Rook is its own size"
 assert not pt.planet("Rook").ghost "and solid"
 assert str(pt.screen_text()).contains("IN ORBIT") "the HUD reads IN ORBIT"
-assert absf(pt.recall("slot").global_position.distance_to(pt.planet("Rook").global_position) - pt.recall("slot_d")) < 1.0 "the ring stayed where it was"
+assert pt.recall("stn").modulate.a < 0.01 "deep space is gone above"
+assert not pt.recall("ring").nodes()[0].untouchable "in orbit, the scrap is in reach"
+assert pt.recall("ring").nodes()[0].scale.x >= 0.5 "and full size"
 wait 1.0
 screenshot moon_descent_2_in_orbit
 
-# --- Leaving lets Rook shrink back; the ring stays ---
-eval pt.park_near_planet("Rook", pt.planet("Rook").field_radius() + 2500, 0)
+# --- Flying out of the orbit: the layer shrinks back, carrying the ship up beside small Rook ---
+eval pt.park_near_planet("Rook", pt.planet("Rook").field_radius() + 20, 200)
+eval ship.set("linear_velocity", Vector2(-113, -41))
 wait_until pt.planet("Rook").get_node("Descent").layer == 0 4
+frames 2
 assert pt.planet("Rook").radius == pt.recall("rook_r") "Rook is back to its far-below size"
-assert absf(pt.recall("slot").global_position.distance_to(pt.planet("Rook").global_position) - pt.recall("slot_d")) < 1.0 "and its ring still where it was"
+assert ship.global_position.distance_to(pt.planet("Rook").global_position) < pt.recall("rook_r") * 5.0 "the ship surfaced just outside small Rook"
+assert absf(pt.recall("stn").global_position.distance_to(pt.planet("Rook").global_position) - pt.recall("stn_d")) < 1.0 "SRV-7 is back where it was"
+assert pt.recall("stn").modulate.a == 1.0 "and solid"
+screenshot moon_descent_2b_surfaced
 
 # --- Dross, inside Crom's field: the moon leads ---
 eval pt.park_near_planet("Dross", pt.planet("Dross").radius * 1.35, 90, true)

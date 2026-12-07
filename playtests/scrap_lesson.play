@@ -47,6 +47,9 @@ assert pt.recall("art").answer_range > 0.0 "it answers a Sweep from far off"
 assert not pt.crew("DALLA").escorting "nobody leads the pilot to it"
 assert not ship.has_boost() "a stock ship: no boost rig"
 assert not pt.node("hud").boost_gauge._rig "and no tank on the gauge, only AUX"
+# Buried on Rook's ground: down in its orbit, below the crew's deep-space field
+eval pt.descend("Rook")
+frames 2
 eval pt.warp_to(pt.recall("art").lug_global() + pt.recall("art").lug_facing_global() * 130.0)
 wait 1
 screenshot artifact_01_buried
@@ -77,6 +80,10 @@ assert not pt.recall("art").is_buried() "the Burn tears it free"
 wait_until pt.state_name() == "CarryingState" 4
 wait 2
 screenshot artifact_03_free
+# Up out of Rook's orbit to deep space, where SRV-7 is
+eval pt.park_near_planet("Rook", pt.planet("Rook").field_radius() + 3000, 180)
+wait_until pt.planet("Rook").get_node("Descent").layer == 0 4
+frames 3
 eval pt.call("_stage_load", ship.freight, Transform2D((pt.intake().hatch_point() - pt.intake().intake_point(ship.freight)).angle(), pt.intake().intake_point(ship.freight)), pt.call("_station_body", pt.intake()))
 frames 3
 eval pt.remember("paid", gs.stores)

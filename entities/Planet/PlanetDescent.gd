@@ -22,7 +22,16 @@ class_name PlanetDescent
 ## - At depth 1 the ship is in orbit: the planet is its authored size, solid, and can be landed
 ##   on. Leaving the gravity field lets it shrink back to far below, with nothing moved.
 ## What sits on the ground (ore, lodged Freight, the hauler wreck) follows it; what orbits it
-## (Rook's ring, SRV-7, the Gates) stays where it is.
+## (the Gates) stays where it is.
+##
+## Two layers, then: deep space and, under it, each body's orbit. Deep space holds what is
+## outside the body's pull at full size - a space station (the planet's children in the
+## "deep_space" group) and loose scrap (OrbitalRingSpawner.Layer.DEEP) - and as the ship sinks
+## it rushes outward with the zoom and fades. The orbit layer holds the body and its orbital
+## scrap (OrbitalRingSpawner.Layer.ORBIT): what the ship falls into step with, specks from far
+## below. A body with no orbital scrap shows dust motes in its place. Leaving the orbit's field
+## shrinks the layer back, carrying the ship with it, so it surfaces just outside the small
+## body it left.
 ##
 ## Nothing here is saved: a load inside a planet's grown band starts it in orbit (restore).
 
@@ -57,6 +66,11 @@ const MIN_OUTLOOK := 0.18
 const MARKER_PX := 14.0
 ## A dust mote's size in screen px (times its own 0.6-1.4).
 const MOTE_PX := 3.0
+## Deep-space contents fade as (1 - depth) to this power (OrbitalRingSpawner.DEEP_FADE too).
+const DEEP_FADE := 1.6
+## Leaving the orbit carries the ship up with the shrinking layer only while it is within
+## this many field radii: one moved far off another way (a Gate, a warp) is left alone.
+const CARRY_REACH := 1.5
 
 enum Layer { FAR, ORBIT, SURFACING }
 
@@ -71,6 +85,13 @@ var dust_dv := INF
 var watching := false
 ## This is the innermost descent field the ship is in, this step (leads).
 var leading := false
+## The body has orbital scrap (OrbitalRingSpawner.Layer.ORBIT) to match instead of dust.
+var scrap_ring := false
+## Each deep-space child's place far below (its offset from the body), kept while it is spread
+## out by a descent.
+var _deep_far: Dictionary = {}
+## This body has faded the crew (deep space) on its way down, to bring back far below.
+var _crew_faded := false
 
 ## Each mote: [angle, band fraction 0..1, size]. Rolled from this planet's own RNG.
 var _motes: Array[Vector3] = []
@@ -192,6 +213,10 @@ func _physics_process(dt: float) -> void:
 		dust_dv = rel.distance_to(dust)
 		in_step = is_in_step(rel, dust)
 
+	if depth > 0.0:
+		_fade_crew(pow(1.0 - depth, DEEP_FADE))
+		_crew_faded = true
+
 	match layer:
 		Layer.FAR:
 			var was := depth
@@ -220,7 +245,14 @@ func _physics_process(dt: float) -> void:
 
 func _surface(dt: float) -> void:
 	depth = maxf(depth - dt / SHRINK_TIME, 0.0)
-	_resize(null)
+	# The ship that has just flown out of the orbit rises with it: carried in as the layer
+	# shrinks, it surfaces just outside the small body
+	var ship := _ship()
+	var carried: Ship = null
+	if ship and not ship.is_gone() and _flying(ship) \
+			and ship.global_position.distance_to(planet.global_position) <= planet.field_radius() * CARRY_REACH:
+		carried = ship
+	_resize(carried)
 	if depth <= 0.0:
 		_set_layer(Layer.FAR)
 
@@ -231,6 +263,7 @@ func _resize(ship: Ship) -> void:
 	if is_equal_approx(before, after):
 		return
 	planet.set_size_scale(after)
+	_spread_deep()
 	if ship == null:
 		return
 	var moved := carry(ship.global_position - planet.global_position,
@@ -249,11 +282,41 @@ func _set_layer(next: Layer) -> void:
 		Layer.ORBIT:
 			depth = 1.0
 	planet.set_size_scale(scale_for(depth, _far()))
+	_spread_deep()
 	# Far below (and while it sinks back) the ship passes through; in orbit it is solid ground
 	planet.ghost = next != Layer.ORBIT
 	var core := planet.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if core:
 		core.set_deferred(&"disabled", planet.ghost)
+
+## Deep space spreads with the zoom: each deep-space child keeps its far-below offset, times
+## how much the body has grown since, and fades as the ship sinks. Far below it is back where
+## it was (and where the day's orbit puts it from then on).
+func _spread_deep() -> void:
+	var grown := planet.size_scale / _far()
+	if depth <= 0.0 and _crew_faded:
+		_fade_crew(1.0)
+		_crew_faded = false
+	for child in planet.get_children():
+		var deep := child as Node2D
+		if deep == null or not deep.is_in_group(&"deep_space"):
+			continue
+		if depth <= 0.0:
+			if _deep_far.has(deep):
+				deep.position = _deep_far[deep]
+				_deep_far.erase(deep)
+			deep.modulate.a = 1.0
+			continue
+		if not _deep_far.has(deep):
+			_deep_far[deep] = deep.position
+		deep.position = (_deep_far[deep] as Vector2) * grown
+		deep.modulate.a = pow(1.0 - depth, DEEP_FADE)
+
+## The crew fly their shifts up in deep space (CrewShip: collisionless ghosts), so from the
+## orbit layer they fade with it.
+func _fade_crew(alpha: float) -> void:
+	for crew in get_tree().get_nodes_in_group(&"crew_ships"):
+		(crew as CanvasItem).modulate.a = alpha
 
 func _far() -> float:
 	return far_scale(planet.authored_radius())
@@ -283,7 +346,7 @@ static func readout(tree: SceneTree) -> String:
 		if d.in_step:
 			return "IN STEP %d%%" % roundi(d.depth * 100.0)
 		if d.dust_dv < INF:
-			return "DUST DV %d" % roundi(d.dust_dv)
+			return "SCRAP DV %d" % roundi(d.dust_dv)
 		if d.depth > 0.0:
 			return "RISING %d%%" % roundi(d.depth * 100.0)
 	return ""
@@ -318,7 +381,7 @@ func _draw() -> void:
 	var px := 1.0 / ship.camera.zoom.x if ship and ship.camera else 1.0
 	var mote := MOTE_PX * px
 	var dust := Color(Colors.MUSTARD_PALE, 0.9 if layer != Layer.ORBIT else 0.6)
-	for i in clampi(int(r * MOTES_PER_PX), MIN_MOTES, MOTES):
+	for i in (0 if scrap_ring else clampi(int(r * MOTES_PER_PX), MIN_MOTES, MOTES)):
 		var m := _motes[i]
 		var p := Vector2.from_angle(m.x) * r * lerpf(BAND_INNER, BAND_OUTER, m.y)
 		var s := mote * m.z

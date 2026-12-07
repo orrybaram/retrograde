@@ -160,10 +160,19 @@ debris_ratio = 0.93
 inner_radius = 800.0
 outer_radius = 2000.0
 density_gradient = 1.814
+layer = 1
+
+[node name="DeepScrap" parent="Sun/Veld/Rook" unique_id=1873390215 instance=ExtResource("2_vpsiu")]
+max_resources = 140
+debris_ratio = 0.45
+inner_radius = 560.0
+outer_radius = 2000.0
+density_gradient = 1.0
+layer = 2
 
 [node name="SpaceStation" parent="Sun/Veld/Rook" unique_id=1245345729 instance=ExtResource("2")]
-position = Vector2(-6000, 0)
-orbital_distance = 6000.0
+position = Vector2(-1300, 0)
+orbital_distance = 1300.0
 initial_angle_degrees = 180.0
 
 [node name="BigDerelict" parent="Sun/Veld" unique_id=200000021 instance=ExtResource("6_derelict")]

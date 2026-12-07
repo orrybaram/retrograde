@@ -67,6 +67,12 @@ var minimap_target: ResourceMinimapTarget = null
 ## The plain debris echo: a DebrisNode's only target, and unfound scrap's until a Sweep lights it.
 var debris_target: DebrisMinimapTarget = null
 var spawner_key: String = ""
+## Carried round its body's orbit at this velocity (OrbitalRingSpawner's orbital scrap);
+## zero for a piece that holds still.
+var carried_velocity := Vector2.ZERO
+## Out of reach: orbital scrap seen from far below (PlanetDescent) is only specks. No body
+## to bump, and the harvest cone can't find it.
+var untouchable := false: set = set_untouchable
 var skip_minimap_registration: bool = false
 
 ## Whether this node type uses harvest detection via root Area2D monitoring.
@@ -157,7 +163,9 @@ func _fit_body_to_scale() -> void:
 func _seat_body() -> void:
 	if scale != _seat_scale:
 		_fit_body_to_scale()
-	body.seat(Transform2D(global_rotation, global_position), _rotation_speed)
+	body.seat(Transform2D(global_rotation, global_position), _rotation_speed, carried_velocity)
+	if untouchable:
+		_untouch_body()
 
 ## Before each step. The body takes the piece along after the step (PieceBody._lead); found
 ## placed somewhere else since (a spawner, the day's orbit, a warp), the piece seats its
@@ -168,7 +176,8 @@ func _follow_body() -> void:
 		return
 	var v := body.linear_velocity
 	body.velocity_before_step = v
-	if not body.knocked and v.length_squared() > PieceBody.KNOCKED_SPEED * PieceBody.KNOCKED_SPEED:
+	var off := v - body.carried
+	if not untouchable and not body.knocked and off.length_squared() > PieceBody.KNOCKED_SPEED * PieceBody.KNOCKED_SPEED:
 		body.knock()
 		# Heard where it happened (pieces knock each other too); a harder knock thunks deeper.
 		Sfx.play_at(&"bump", body.global_position, clampf(v.length() / BUMP_FULL_SPEED, 0.0, 1.0))
@@ -249,12 +258,29 @@ func _get_distance_squared_to_ship() -> float:
 		return 0.0
 	return global_position.distance_squared_to(_cached_ship.global_position)
 
-## Nothing orbits in flight (the Calendar moves bodies only when the day turns): a piece
-## moves only when knocked, at its body's velocity.
+## Nothing orbits in flight (the Calendar moves bodies only when the day turns) but orbital
+## scrap (carried_velocity): a piece moves only when knocked, at its body's velocity.
 func get_orbital_velocity() -> Vector2:
 	if body and body.process_mode != Node.PROCESS_MODE_DISABLED:
 		return body.linear_velocity
-	return Vector2.ZERO
+	return carried_velocity
+
+func set_untouchable(v: bool) -> void:
+	if untouchable == v:
+		return
+	untouchable = v
+	if _uses_harvest_detection:
+		monitorable = not v
+	if body == null:
+		return
+	if v:
+		_untouch_body()
+	elif not body.knocked:
+		body.settle()
+
+func _untouch_body() -> void:
+	body.collision_layer = 0
+	body.collision_mask = 0
 
 ## Called when retrieved from pool. Re-register with systems.
 func on_spawn() -> void:
@@ -295,6 +321,9 @@ func on_despawn() -> void:
 	# Reset state variables
 	_cached_in_range = false
 	spawner_key = ""
+	carried_velocity = Vector2.ZERO
+	untouchable = false
+	modulate = Color.WHITE
 	skip_minimap_registration = false
 
 	# Reset orbital motion

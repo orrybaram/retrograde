@@ -48,6 +48,9 @@ const _MATERIAL_FRICTION := 0.2
 var velocity_before_step := Vector2.ZERO
 ## Knocked loose since it was last seated.
 var knocked := false
+## The velocity it was seated with: a piece of orbital scrap is carried round its body
+## (OrbitalRingSpawner), and only moving off that counts as a knock.
+var carried := Vector2.ZERO
 ## The piece that goes where this body goes (typed Node2D: this class names no other).
 var follower: Node2D = null
 ## Where (and how turned) this body last left its follower. A follower found anywhere else
@@ -92,15 +95,17 @@ func knock() -> void:
 	linear_damp = KNOCKED_LINEAR_DAMP
 	angular_damp = KNOCKED_ANGULAR_DAMP
 
-## Put the body at `pose`, still but for `spin`, untouched. Straight through the physics
-## server too, so the step that follows starts from here.
-func seat(pose: Transform2D, spin: float) -> void:
+## Put the body at `pose`, still but for `spin` (or moving at `velocity`, carried round its
+## orbit), untouched. Straight through the physics server too, so the step that follows
+## starts from here.
+func seat(pose: Transform2D, spin: float, velocity := Vector2.ZERO) -> void:
 	settle()
 	global_transform = pose
 	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, pose)
-	linear_velocity = Vector2.ZERO
+	linear_velocity = velocity
+	carried = velocity
 	angular_velocity = spin
-	velocity_before_step = Vector2.ZERO
+	velocity_before_step = velocity
 	_lead(pose)
 
 ## Whether the follower is still where this body last left it.

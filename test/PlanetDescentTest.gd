@@ -204,3 +204,34 @@ func test_inside_a_moons_field_only_the_moon_pulls() -> void:
 	# Crom's own field shields it from the Sun the same way; a moon has no moons
 	assert_bool(PlanetGravityField.in_a_moons_field(sun, crom.global_position + Vector2(-600, 0))).is_true()
 	assert_bool(PlanetGravityField.in_a_moons_field(dross, dross.global_position)).is_false()
+
+
+func test_orbital_scrap_rides_the_band_as_the_body_grows() -> void:
+	assert_float(OrbitalRingSpawner.band_radius(0.0, 140.0)).is_equal_approx(140.0 * PlanetDescent.BAND_INNER, 0.01)
+	assert_float(OrbitalRingSpawner.band_radius(1.0, 1600.0)).is_equal_approx(1600.0 * PlanetDescent.BAND_OUTER, 0.01)
+
+
+func test_deep_space_spreads_with_the_zoom_and_fades() -> void:
+	var far := PlanetDescent.far_scale(1600.0)
+	# Far below it is where it was rolled; in orbit it has spread as far as the body grew
+	assert_float(OrbitalRingSpawner.deep_radius(1000.0, far, far)).is_equal_approx(1000.0, 0.01)
+	assert_float(OrbitalRingSpawner.deep_radius(1000.0, 1.0, far)).is_equal_approx(1000.0 / far, 0.1)
+	assert_float(OrbitalRingSpawner.deep_alpha(0.0)).is_equal(1.0)
+	assert_float(OrbitalRingSpawner.deep_alpha(1.0)).is_equal(0.0)
+
+
+func test_a_deep_space_child_spreads_out_and_comes_back() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun, true, 1600.0)
+	var stn := auto_free(Node2D.new()) as Node2D
+	stn.add_to_group(&"deep_space")
+	stn.position = Vector2(-1300, 0)
+	veld.add_child(stn)
+	await await_idle_frame()
+	var descent := veld.get_node("Descent") as PlanetDescent
+	descent._set_layer(PlanetDescent.Layer.ORBIT)
+	assert_float(stn.position.x).is_equal_approx(-1300.0 / PlanetDescent.far_scale(1600.0), 0.5)
+	assert_float(stn.modulate.a).is_equal(0.0)
+	descent._set_layer(PlanetDescent.Layer.FAR)
+	assert_vector(stn.position).is_equal(Vector2(-1300, 0))
+	assert_float(stn.modulate.a).is_equal(1.0)
