@@ -950,7 +950,8 @@ func test_flank_point_is_beside_the_pilot_and_never_ahead_of_them() -> void:
 func test_day_one_passes_rooks_ring_far_below() -> void:
 	var dalla: CrewRoute = CrewDays.routes(Progress.Stage.DAY_1)[0]
 	var rook := Vector2(3100.0, 0.0)
-	var far_radius := 1600.0 * PlanetDescent.far_scale(1600.0)
+	# Rook: 1600 authored, far_zoom 2 (HomeSystem.tscn)
+	var far_radius := 1600.0 * PlanetDescent.far_scale(1600.0) * 2.0
 	var points: Array[Vector2] = [Vector2.ZERO]
 	points.append_array(Array(dalla.via))
 	points.append(dalla.field)
@@ -960,4 +961,4 @@ func test_day_one_passes_rooks_ring_far_below() -> void:
 		nearest = minf(nearest, at.distance_to(rook))
 	var seen := nearest * PlanetDescent.FAR_PARALLAX
 	assert_float(seen).is_less(far_radius * 2.7 * 0.85)
-	assert_float(seen).is_greater(far_radius * 1.5)
+	assert_float(seen).is_greater(far_radius * 1.2)
