@@ -55,6 +55,15 @@ class Hidden extends MinimapTarget:
 		return shown
 
 
+## Orbital scrap: there all along, only out of the scope's layer while the ship is far above.
+class Layered extends MinimapTarget:
+	var far := true
+	func is_minimap_visible() -> bool:
+		return not far
+	func hidden_by_layer() -> bool:
+		return far
+
+
 func test_something_there_from_the_start_is_not_a_discovery() -> void:
 	var map: Minimap = auto_free(Minimap.new())
 	var planet := Sized.new(1600.0, true)
@@ -72,6 +81,16 @@ func test_something_that_turns_up_later_is_a_discovery() -> void:
 	scrap.shown = true
 	map.note_discoveries()
 	assert_bool(map.is_undiscovered(scrap)).override_failure_message("revealed: its first echo will ping").is_true()
+
+
+func test_scrap_that_comes_into_reach_on_sinking_into_orbit_is_not_a_discovery() -> void:
+	var map: Minimap = auto_free(Minimap.new())
+	var scrap := Layered.new()
+	map.register_target(scrap)
+	map.note_discoveries()
+	scrap.far = false
+	map.note_discoveries()
+	assert_bool(map.is_undiscovered(scrap)).override_failure_message("in orbit: a plain echo, no rings").is_false()
 
 
 func test_home_is_the_one_diamond() -> void:

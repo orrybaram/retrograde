@@ -37,5 +37,11 @@ func is_minimap_visible() -> bool:
 	var scrap := node as ScrapNode
 	return scrap == null or scrap.echoes_as_debris()
 
+func hidden_by_layer() -> bool:
+	if not node or not is_instance_valid(node) or not node.untouchable:
+		return false
+	var scrap := node as ScrapNode
+	return scrap == null or scrap.echoes_as_debris()
+
 func get_minimap_node() -> Node2D:
 	return node

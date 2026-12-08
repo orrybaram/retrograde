@@ -239,12 +239,18 @@ func _sweep_interior(center: Vector2, beam: float, t: float, ship_rotation: floa
 		})
 
 ## Anything visible now that the scope has never known about is a discovery: its first
-## echo will ring out.
+## echo will ring out. What only the layer hides (orbital scrap from deep space) is known
+## already: sinking into orbit shows it as plain echoes.
 func note_discoveries() -> void:
 	for target in targets:
-		if not target or not target.is_minimap_visible():
+		if not target:
 			continue
 		var id := target.get_instance_id()
+		if target.hidden_by_layer():
+			_known[id] = true
+			continue
+		if not target.is_minimap_visible():
+			continue
 		if not _known.has(id):
 			_known[id] = true
 			_undiscovered[id] = true
