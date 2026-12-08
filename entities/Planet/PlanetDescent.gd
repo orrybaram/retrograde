@@ -227,6 +227,11 @@ static func rise_depth(x: float, field_ratio: float) -> float:
 	var from := field_ratio - RISE_SPAN
 	return 1.0 - clampf((x - from) / RISE_SPAN, 0.0, 1.0)
 
+## How strongly the body's gravity rings show at `d` depth: none far below, whole in orbit,
+## the mirror of how deep space fades (DEEP_FADE), so the two cross over.
+static func ring_fade_for(d: float) -> float:
+	return pow(clampf(d, 0.0, 1.0), DEEP_FADE)
+
 ## How fast the layer moves against deep space at `d` depth: FAR_PARALLAX far below, 1 in orbit.
 static func parallax_for(d: float) -> float:
 	return lerpf(FAR_PARALLAX, 1.0, clampf(d, 0.0, 1.0))
@@ -449,6 +454,7 @@ func _place(ship: Ship) -> void:
 		return
 	var p := parallax_for(depth)
 	planet.parallax = p
+	planet.ring_fade = ring_fade_for(depth)
 	var shift := Vector2.ZERO
 	if ship and not ship.is_gone():
 		var near := planet.field_radius() / p * PARALLAX_NEAR

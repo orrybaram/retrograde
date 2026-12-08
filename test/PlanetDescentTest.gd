@@ -196,6 +196,25 @@ func test_far_below_a_descent_planet_is_a_ghost_and_in_orbit_it_is_solid() -> vo
 	assert_float(veld.radius).is_equal_approx(far, 0.01)
 
 
+func test_the_gravity_rings_fade_in_with_the_depth() -> void:
+	assert_float(PlanetDescent.ring_fade_for(0.0)).is_equal(0.0)
+	assert_float(PlanetDescent.ring_fade_for(1.0)).is_equal(1.0)
+	var half := PlanetDescent.ring_fade_for(0.5)
+	assert_float(half).is_greater(0.0)
+	assert_float(half).is_less(0.5)
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun, true)
+	await await_idle_frame()
+	var descent := veld.get_node("Descent") as PlanetDescent
+	assert_float(veld.ring_fade).is_equal(0.0)
+	descent.depth = 0.5
+	descent._place(null)
+	assert_float(veld.ring_fade).is_equal_approx(half, 0.0001)
+	descent._set_layer(PlanetDescent.Layer.ORBIT)
+	assert_float(veld.ring_fade).is_equal(1.0)
+	assert_float(sun.ring_fade).is_equal(1.0)
+
+
 func test_a_moon_inside_its_planets_field_leads() -> void:
 	var sun := _planet("Sun")
 	var crom := _planet("Crom", sun, true, 400.0, Vector2(100000, 0))

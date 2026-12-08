@@ -100,6 +100,15 @@ var ghost := false:
 		ghost = v
 		if gravity_field_visual:
 			gravity_field_visual.queue_redraw()
+## How strongly this Body's gravity rings show, 0..1. A descent body fades them in as the ship
+## sinks into its orbit and out as it rises (PlanetDescent.ring_fade_for); others keep 1.
+var ring_fade := 1.0:
+	set(v):
+		if is_equal_approx(v, ring_fade):
+			return
+		ring_fade = v
+		if gravity_field_visual:
+			gravity_field_visual.queue_redraw()
 ## How fast this Body's layer moves against deep space, as a share of the ship's speed: below
 ## 1 far below (PlanetDescent.parallax_for). Its pull is divided by it (PlanetGravityField), so
 ## an orbit in its own space is the same orbit at any rate.
