@@ -24,6 +24,8 @@ enum PlanetRole {NONE, FRONTIER, INDUSTRIAL, RESEARCH, MILITARY, HOMEWORLD}
 
 # Planet type properties
 @export var planet_type: PlanetType = PlanetType.ROCKY
+## Its own painted face (PlanetVisual), in place of the craters rolled for every other body.
+@export var surface: PlanetSurface
 @export var planet_role: PlanetRole = PlanetRole.NONE
 @export_range(0.0, 1.0) var habitability: float = 0.0 ## 0.0 = uninhabitable, 1.0 = ideal for life
 @export_range(0.0, 1.0) var collision_radius_ratio: float = 1.0 ## Collision radius as ratio of visual radius (gas giants have smaller cores)

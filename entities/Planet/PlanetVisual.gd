@@ -69,6 +69,10 @@ var _features: Array[Vector3] = []
 var _turn := 0.0
 ## Share of SURFACE_SPEED the surface turns at: 1 far below, 0 in orbit (set by PlanetDescent).
 var turning := 1.0
+## A body with its own painted face (Planet.surface) draws it on this sprite, through
+## PlanetSurface.gdshader, over the fill and in place of the rolled craters and the night side.
+var _surface_disc: Sprite2D = null
+const SURFACE_SHADER := preload("res://entities/Planet/PlanetSurface.gdshader")
 
 @export_group("Sun")
 ## Corona reach as a multiple of the sun's radius.
@@ -87,7 +91,10 @@ func _ready() -> void:
 	if planet:
 		# Use planet's color if available
 		base_color = planet.color
-		_roll_features()
+		if planet.surface and planet.surface.map:
+			_make_surface_disc(planet.surface)
+		else:
+			_roll_features()
 	if _is_sun():
 		# Own additive material; the scene's material is shared with other nodes.
 		var additive := CanvasItemMaterial.new()
@@ -134,12 +141,46 @@ func _roll_features() -> void:
 		var size := rng.randf_range(0.1, 0.22) if giant else 0.06 + pow(rng.randf(), 2.0) * 0.2
 		_features.append(Vector3(rng.randf() * TAU, rng.randf_range(-1.1, 1.1) if giant else rng.randf_range(-1.3, 1.3), size))
 
+## The sprite the painted face is drawn on: the map as its texture (wrapping, nearest texels with
+## mipmaps, so the grit stays crisp up close and quiet far off), the craters handed to the shader.
+func _make_surface_disc(surface: PlanetSurface) -> void:
+	_surface_disc = Sprite2D.new()
+	_surface_disc.name = "SurfaceDisc"
+	_surface_disc.texture = surface.map
+	_surface_disc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	_surface_disc.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	var mat := ShaderMaterial.new()
+	mat.shader = SURFACE_SHADER
+	var craters := surface.craters.slice(0, PlanetSurface.MAX_CRATERS)
+	mat.set_shader_parameter(&"crater_count", craters.size())
+	craters.resize(PlanetSurface.MAX_CRATERS)
+	mat.set_shader_parameter(&"craters", craters)
+	mat.set_shader_parameter(&"space_color", Colors.SPACE_BG)
+	_surface_disc.material = mat
+	add_child(_surface_disc)
+
+## Fits the painted face's sprite to the disc and hands the shader the light, haze and turn.
+func _sync_surface_disc(radius: float) -> void:
+	var size := _surface_disc.texture.get_size()
+	_surface_disc.scale = Vector2(radius * 2.0 / size.x, radius * 2.0 / size.y)
+	var mat := _surface_disc.material as ShaderMaterial
+	mat.set_shader_parameter(&"light_dir", light_dir)
+	mat.set_shader_parameter(&"terminator_curve", terminator_curve)
+	mat.set_shader_parameter(&"shadow_strength", shadow_strength)
+	mat.set_shader_parameter(&"haze", haze)
+	mat.set_shader_parameter(&"turn", _turn)
+	mat.set_shader_parameter(&"outline_color", _outline_ring_color())
+	mat.set_shader_parameter(&"outline_share", maxf(outline_width * (1.0 - haze), 1.0) / maxf(radius, 1.0) if outline_width > 0.0 else 0.0)
+
+func _outline_ring_color() -> Color:
+	return Color(outline_color, outline_color.a * clampf(1.0 - haze * 1.2, 0.15, 1.0))
+
 func _is_giant() -> bool:
 	return planet != null and (planet.planet_type == Planet.PlanetType.GAS_GIANT \
 			or planet.planet_type == Planet.PlanetType.ICE_GIANT)
 
 func _spin(delta: float) -> void:
-	if _features.is_empty() or turning <= 0.0:
+	if (_features.is_empty() and _surface_disc == null) or turning <= 0.0:
 		return
 	_turn = wrapf(_turn + delta * turning * SURFACE_SPEED / maxf(planet.authored_radius(), 1.0), 0.0, TAU)
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
@@ -310,12 +351,15 @@ func _draw() -> void:
 		_draw_glow(radius)
 	_draw_limb(radius)
 
-	# Fill
-	draw_circle(Vector2.ZERO, radius, fill)
-	_draw_surface(radius, fill)
+	# A painted face draws its own fill, craters and night side (on its sprite, over all this)
+	if _surface_disc:
+		_sync_surface_disc(radius)
+	else:
+		draw_circle(Vector2.ZERO, radius, fill)
+		_draw_surface(radius, fill)
 
 	# Night side: flat darker tint of the planet color
-	if shadow_strength > 0.0:
+	if shadow_strength > 0.0 and _surface_disc == null:
 		var shadow_color := fill.lerp(Colors.SPACE_BG, shadow_strength)
 		shadow_color.a = base_color.a
 		var poly := build_shadow_polygon(radius, light_dir, terminator_curve, shadow_segments)
@@ -324,7 +368,7 @@ func _draw() -> void:
 
 	# Outline ring (arc): thinner and dimmer in the haze
 	if outline_width > 0.0:
-		var ring := Color(outline_color, outline_color.a * clampf(1.0 - haze * 1.2, 0.15, 1.0))
+		var ring := _outline_ring_color()
 		var width := maxf(outline_width * (1.0 - haze), 1.0)
 		# 96 segments ~ smooth ring; adjust for perf if needed
 		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 96, ring, width)
