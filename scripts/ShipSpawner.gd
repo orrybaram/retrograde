@@ -190,7 +190,8 @@ func find_saved_dock(path: String = "") -> Node2D:
 	await get_tree().physics_frame
 	
 	var dockable = Save.find_dockable_by_key(get_tree(), dockable_key)
-	if dockable and is_instance_valid(dockable):
+	# A berth that isn't there today (MOSS's carrier, gone) isn't home: the default is
+	if dockable and is_instance_valid(dockable) and Dockable.accepts(dockable):
 		# Wait one more frame to ensure dockable's transform is fully updated
 		await get_tree().physics_frame
 		return dockable

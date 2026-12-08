@@ -428,3 +428,21 @@ const VERDICT := {
 ## before it (FORECAST_NEAR). Neither says how many days: the pilot's jobs set the pace.
 const FORECAST := ["FOREMAN", "Sweep's got a meteor shower heading our way. Nothing to fret. Sleep."]
 const FORECAST_NEAR := ["FOREMAN", "That shower's getting close. Stay near home. Sleep."]
+
+## MOSS's carrier is due in tomorrow (MossCarrier.in_on): said at the end of roll call before
+## the forecast, or on its own before the dark on a night with no roll call (RollCall). The
+## night before his first visit gets CARRIER_DUE_FIRST, every one after CARRIER_DUE.
+const CARRIER_DUE_FIRST := [
+	["FOREMAN", "Moss is due in tomorrow. Old hauler, trades out of that tug of his. Parks off the strip."],
+	["BEX", "Bet he's still got the plants."],
+]
+const CARRIER_DUE := [
+	["FOREMAN", "Moss's hauler is due in tomorrow. Have something worth his while in the bay."],
+]
+## MOSS hailing the pilot the first time they come near his carrier on a visit
+## (MossCarrier.hello): one per visit in turn, the last from then on.
+const MOSS_HELLO: Array[String] = [
+	"There's the new hand. Come aboard, I've kept the kettle on.",
+	"Back again. Kettle's on. Mind the vines by the hatch.",
+	"Still flying, good. Come in out of the cold a while.",
+]

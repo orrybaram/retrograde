@@ -5,7 +5,8 @@ class_name Rest
 ## REST on the port's dialogue, SRV-7's core console and a Gate's terminal; the docked
 ## state runs it. The pilot sleeps where the ship sits:
 ##
-##   (prologue days 1 and 2: roll call on the crew channel, RollCall) ->
+##   (prologue DAY_1 to DAY_3: roll call on the crew channel, and on the night before
+##    MOSS's carrier comes, word that it is due: RollCall) ->
 ##   fade to black -> the prologue moves on if its job is done (Progress.advance_after_rest) ->
 ##     Calendar.end_day() (bodies placed, the ship carried with its dock,
 ##     then day_started) -> save -> `DAY NNN` typed in the dark -> wake from black

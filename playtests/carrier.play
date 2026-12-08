@@ -1,0 +1,93 @@
+# MOSS's carrier (#351): a tug towing three pods, the last a greenhouse, in off SRV-7's
+# container strip on calendar day 2 and every 3rd day after, while the prologue runs. Day 1
+# has none, and its roll call ends on the Foreman saying MOSS is due tomorrow. The rest wakes
+# on day 2 with the carrier pulling in; MOSS hails the pilot on the crew channel once it is
+# parked, its berth takes the ship and opens his menu (TRADER, DEPART: no REST), and DEPART
+# and thrust take the ship off again. SRV-7's port docks as before. A rest takes it away
+# (day 3), and it is back on day 5.
+# Run: PLAYTEST_PORT=7795 tools/play.sh --headless playtests/carrier.play
+#      (windowed for frames: .playtest/carrier_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == 0 "day one"
+assert gs.get_node("/root/Calendar").day == 1 "calendar day 1"
+assert pt.carrier() != null "the carrier is part of SRV-7"
+assert not pt.carrier().present "no carrier on day 1"
+assert not pt.carrier().visible "nothing to see of it"
+assert not pt.carrier().berth().accepts_docking() "and its berth takes nobody"
+
+# --- Day 1's job done, and the rest: roll call ends on MOSS due tomorrow ---
+eval gs.progress.record_delivery(14)
+eval gs.cell.empty()
+eval pt.redock()
+wait_until pt.visible_ui().has("SpacePortDialogue") 5
+wait 0.3
+press up 2
+assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
+press enter
+wait_until str(gs.ship_log.entries).contains("Moss is due in tomorrow") 90
+assert gs.get_node("/root/Calendar").day == 1 "said before the day turns"
+wait_until gs.get_node("/root/Calendar").day == 2 60
+wait_until not main.get_node("FadeLayer/FadeRect").visible 20
+assert gs.progress.stage() == 1 "woke on DAY_2"
+
+# --- Day 2: in, pulling in, then parked off the strip ---
+assert pt.carrier().present "the carrier is in on day 2"
+assert pt.carrier().visible "and seen"
+wait_until pt.carrier().is_parked() 15
+assert pt.carrier().berth().accepts_docking() "its berth takes ships once parked"
+assert pt.carrier().position.y > 74 "alongside the strip, on the side away from the hatch"
+wait_until gs.ship_log.has_comm_from("MOSS") 30
+assert gs.progress.holds("met_crew", "MOSS") "MOSS hails the pilot from nearby, and is met"
+screenshot carrier_01_day2
+
+# --- Docked at the carrier: his menu, no REST ---
+eval pt.dock_at_carrier()
+wait_until pt.state_name() == "LandedState" 3
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+assert ship.docked_port() == pt.carrier().berth() "docked on the carrier's berth"
+assert pt.node("spaceport_dialogue").is_trader() "his menu"
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("TRADER") "TRADER"
+assert not str(pt.screen_text().get("SpacePortDialogue", [])).contains("REST") "no REST aboard"
+wait 0.6
+screenshot carrier_02_docked
+assert pt.node("spaceport_dialogue").selected_label() == "TRADER" "the cursor starts on TRADER"
+press enter
+wait 0.2
+assert pt.visible_ui().has("SpacePortDialogue") "TRADER does nothing yet"
+press down
+assert pt.node("spaceport_dialogue").selected_label() == "DEPART" "DEPART last"
+press enter
+wait_until pt.visible_ui().is_empty() 2
+assert pt._action_message.contains("GO ABOARD") "the prompt to go back aboard"
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+assert pt.node("spaceport_dialogue").is_trader() "the action key reopens his menu"
+press esc
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+assert ship.docked_port() == null "off the carrier"
+
+# --- SRV-7's port as before: dock, and rest ---
+eval pt.redock()
+wait_until pt.visible_ui().has("SpacePortDialogue") 5
+assert not pt.node("spaceport_dialogue").is_trader() "the port's own menu"
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("REST") "REST at home"
+eval gs.cell.empty()
+wait 0.3
+press up 2
+assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
+press enter
+wait_until gs.get_node("/root/Calendar").day == 3 90
+wait_until not main.get_node("FadeLayer/FadeRect").visible 20
+
+# --- Day 3: gone. Day 5: back ---
+assert not pt.carrier().present "gone on day 3"
+assert not pt.carrier().berth().accepts_docking() "nothing to dock at"
+eval gs.get_node("/root/Calendar").set_day(5)
+assert pt.carrier().present "back on day 5"
+wait_until pt.carrier().is_parked() 15
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

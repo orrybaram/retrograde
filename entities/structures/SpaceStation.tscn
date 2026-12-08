@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://entities/structures/HullDamage.gd" id="15_damage"]
 [ext_resource type="Script" path="res://entities/Ship/SonarSurface.gd" id="17_sonar"]
 [ext_resource type="Script" path="res://entities/structures/ScrapIntake.gd" id="18_intake"]
+[ext_resource type="Script" path="res://entities/structures/MossCarrier.gd" id="19_carrier"]
 [ext_resource type="PackedScene" path="res://entities/structures/sr7/DriveModule.tscn" id="sr7_0"]
 [ext_resource type="PackedScene" path="res://entities/structures/sr7/DockingAdapter.tscn" id="sr7_1"]
 [ext_resource type="PackedScene" path="res://entities/structures/sr7/ArmTower.tscn" id="sr7_2"]
@@ -246,6 +247,10 @@ dock_offset = Vector2(0, -8)
 position = Vector2(-457, -74)
 script = ExtResource("18_intake")
 claw = NodePath("../DorsalClaw")
+
+[node name="MossCarrier" type="StaticBody2D" parent="."]
+position = Vector2(-313, 160)
+script = ExtResource("19_carrier")
 
 [node name="DorsalClaw" type="Node2D" parent="."]
 script = ExtResource("16_claw")

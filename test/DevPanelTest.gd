@@ -264,6 +264,28 @@ func test_the_day_rows_step_jump_and_reset_the_calendar() -> void:
 	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
 
 
+## MOSS's carrier (#351): the row forces it in or out whatever the day, and ENTER hands it
+## back to its schedule.
+func test_the_moss_row_forces_the_carrier_in_or_out() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_1)
+	Calendar.restore(3)
+	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
+	add_child(station)
+	await get_tree().process_frame
+	var carrier := MossCarrier.find(get_tree())
+	assert_bool(carrier.present).is_false()
+	_panel_in_tree()
+	_run("DAYS", "MOSS", 1)
+	assert_bool(carrier.is_parked()).override_failure_message("forced in, and parked at once").is_true()
+	assert_str(_read("DAYS", "MOSS")).is_equal("IN (FORCED)")
+	_run("DAYS", "MOSS", -1)
+	assert_bool(carrier.present).is_false()
+	_run("DAYS", "MOSS", 0)
+	assert_int(MossCarrier.force).is_equal(MossCarrier.Force.AUTO)
+	assert_str(_read("DAYS", "MOSS")).is_equal("OUT")
+	Calendar.restore(Calendar.FIRST_DAY)
+
+
 ## With the home sky loaded: a row per sky event that names its next day and jumps to it.
 ## No whole-cycle row: the Kepler sky doesn't repeat within Calendar.MAX_LOOKAHEAD.
 func test_the_day_rows_find_the_grand_alignment_and_jump_to_it() -> void:

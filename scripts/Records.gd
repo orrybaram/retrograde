@@ -32,6 +32,8 @@ const ALL: Array[Dictionary] = [
 	{"section": PEOPLE, "key": "OLLO", "title": "OLLO", "sub": "Cutter, med bay pad",
 		"text": "Cooks every night, win or lose. The stew is famous in a small area. Files the same ticket about the same hot cutter every day, and would miss it if they fixed it. Once found a single boot in the ring and still brings it up.",
 		"storm": "There is a pot still clamped to the galley stove."},
+	{"section": PEOPLE, "key": "MOSS", "title": "MOSS", "sub": "Trader, calls in off the strip",
+		"text": "Hauls freight in a little tug with three pods on a cable, and the last pod is all glass and green. Older than the Foreman and calls him son. Trades what he hauls, waters what he grows, and keeps the kettle on for whoever docks."},
 	{"section": PEOPLE, "key": Names.GUIDE, "title": Names.GUIDE_SHOWN, "sub": "Found aboard a dead ship",
 		"text": "No name, no plate, no number I can read. Talks in tones and draws its words in a script nobody taught me. I know when it is glad and when it is scared. That has been enough so far."},
 
@@ -93,6 +95,8 @@ static func is_earned(record: Dictionary, gs: GameState) -> bool:
 				and p.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST)
 		Names.GUIDE:
 			return p.holds(Progress.MET_AUTOMATONS, Names.GUIDE)
+		MossCarrier.CALLSIGN:  # only heard on his visits: the storm doesn't stand in for him
+			return p.holds(Progress.MET_CREW, MossCarrier.CALLSIGN) or gs.ship_log.has_comm_from(MossCarrier.CALLSIGN)
 	if record["section"] == BODIES:
 		return p.holds(Progress.VISITED_BODIES, record["key"])
 	# A save from before MET_CREW was kept: the storm came after the whole crew was met, and

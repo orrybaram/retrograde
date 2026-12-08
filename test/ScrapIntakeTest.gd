@@ -255,7 +255,9 @@ func test_the_arm_leaves_a_small_block_to_the_beam() -> void:
 	_release()
 	assert_object(claw.piece).is_null()
 	assert_bool(_intake.is_taking()).is_true()
-	assert_bool(ScrapBlock.make(5, true).is_big()).is_false()
+	var small := ScrapBlock.make(5, true)
+	assert_bool(small.is_big()).is_false()
+	small.free()
 
 
 func test_the_arm_puts_the_artifact_in_its_own_container_for_no_pay() -> void:

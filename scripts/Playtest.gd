@@ -54,6 +54,8 @@ extends Node
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
 ##       pt.aftermath_state(gs) (state JSON story.aftermath),
 ##       pt.buried_artifact() (day 2's, in Rook or out), pt.grant_gear(id) (store gear, free),
+##       pt.carrier() (MOSS's carrier, MossCarrier: `present`, is_parked(), settle(), berth()),
+##       pt.dock_at_carrier() (park it now, warp onto its berth and dock: MOSS's menu opens),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SRV-7's intake), pt.intake(),
 ##       pt.caption(text) (on-screen caption for recorded videos),
@@ -975,6 +977,25 @@ func gate(planet_name: String) -> Gate:
 	if not p:
 		return null
 	return p.get_node_or_null("Gate") as Gate
+
+## MOSS's carrier off SRV-7's container strip (MossCarrier), in today or not.
+func carrier() -> MossCarrier:
+	return MossCarrier.find(get_tree())
+
+## Dock at MOSS's carrier as a pilot flying in would: any pull-in skipped, the ship put on
+## its berth and docked (not instantly, so his menu opens). False with no carrier in.
+func dock_at_carrier() -> bool:
+	var c := carrier()
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if not c or not ship or not c.present:
+		return false
+	c.settle()
+	var berth := c.berth()
+	var rot := Dockable.ship_rotation(berth)
+	# Clear of the pod's hull, out along the berth, as park_at_gate stands off a Gate's
+	ship.rotation = rot
+	warp_to(berth.get_dock_position() + Vector2.from_angle(rot) * 30.0)
+	return ship.dock_at(berth)
 
 ## Park the ship on the approach to a Gate's berth: `dist` px off it, lined up on the
 ## dock and matched to its orbit, which is where a player flying in ends up.

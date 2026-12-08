@@ -62,7 +62,7 @@ const TYPE_SOUND_EVERY := 0.55
 ## Each crew member's voice, the way UNIT-7 has its blips: a short note of their own
 ## (voice_<name>, played in _speak), sounded every this many seconds while their line types,
 ## a little off pitch each time so it lilts.
-const VOICE_EVERY := {"FOREMAN": 0.11, "DALLA": 0.08, "BEX": 0.06, "OLLO": 0.12}
+const VOICE_EVERY := {"FOREMAN": 0.11, "DALLA": 0.08, "BEX": 0.06, "OLLO": 0.12, "MOSS": 0.13}
 
 ## Font size of the rows.
 var text_size := DEFAULT_SIZE:
@@ -292,6 +292,8 @@ func _speak(who: String) -> void:
 			Sfx.play(&"voice_bex", lilt)
 		"OLLO":
 			Sfx.play(&"voice_ollo", lilt)
+		"MOSS":
+			Sfx.play(&"voice_moss", lilt)
 		_:
 			Sfx.play(&"crew_type")
 

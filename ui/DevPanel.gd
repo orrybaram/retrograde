@@ -658,7 +658,7 @@ func _orbit_planets() -> Array[Planet]:
 
 # --- DAYS --------------------------------------------------------------------
 
-## Days: step the Calendar, jump it, and find the sky events (Almanac). Every move starts
+## Days: step the Calendar, jump it, force MOSS's carrier in or out, and find the sky events (Almanac). Every move starts
 ## the day it lands on (Calendar.set_day), so per-day ticks and sky events run as on a rest.
 func _day_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
@@ -676,6 +676,24 @@ func _day_rows() -> Array[Dictionary]:
 		func() -> String: return str(Calendar.day),
 		func(direction: int) -> void:
 			Calendar.set_day(Calendar.day + (DAY_JUMP if direction >= 0 else -DAY_JUMP))
+	))
+
+	rows.append(_value_row(
+		"MOSS",
+		"MOSS's carrier off the strip: arrows force it IN or OUT whatever the day, ENTER goes back to its schedule (day 2, then every 3rd, MossCarrier.in_on). Forcing isn't saved.",
+		func() -> String:
+			var carrier := MossCarrier.find(get_tree())
+			var shown := "IN" if carrier and carrier.present else "OUT"
+			return shown if MossCarrier.force == MossCarrier.Force.AUTO else "%s (FORCED)" % shown,
+		func(direction: int) -> void:
+			if direction == 0:
+				MossCarrier.force = MossCarrier.Force.AUTO
+			else:
+				MossCarrier.force = MossCarrier.Force.IN if direction > 0 else MossCarrier.Force.OUT
+			var carrier := MossCarrier.find(get_tree())
+			if carrier:
+				carrier.refresh()
+				carrier.settle()
 	))
 
 	var cycle: int = Almanac.cycle_length()

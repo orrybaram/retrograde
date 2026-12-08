@@ -342,6 +342,7 @@ func test_the_core_console_grays_out_reboot_with_pieces_missing() -> void:
 	assert_str(text).contains("FUEL TANK ......... MISSING")
 	assert_str(text).contains("LOWER WING ........ MISSING")
 	assert_str(text).contains("HULL SECTIONS ..... OPEN")
+	await get_tree().process_frame  # the rows each move replaced go at the frame's end
 
 
 ## Whole, the readout is the standby report and REBOOT CORE is the first row, selected.

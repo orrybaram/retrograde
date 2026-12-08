@@ -1,7 +1,8 @@
 extends RefCounted
 class_name Dockable
 
-## What anything the ship can dock at presents: a Gate's berth, a space port. GDScript
+## What anything the ship can dock at presents: a Gate's berth, a space port, the berth on
+## MOSS's carrier (CarrierBerth). GDScript
 ## has no interfaces, so a dockable is a Node2D in group `GROUP` that has every method in
 ## `METHODS`; flight and spawning ask this class, never the node, whether one qualifies.
 ##

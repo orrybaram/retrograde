@@ -12,6 +12,10 @@ class_name SpacePortDialogue
 ## A port nobody runs (SRV-7 before its core starts, SpacePort.is_open) is met by the
 ## core's console instead (CoreTerminal, LandedState); this dialogue only ever shows it
 ## REST and DEPART.
+##
+## Docked at MOSS's carrier (MossCarrier) it opens as his (open_at_trader), titled for the
+## carrier: TRADER, which does nothing yet (the TRADER page is to come), then DEPART. No
+## REST: only a berth at home ends the day.
 
 var ship: Ship = null
 var spaceport: SpacePort = null
@@ -21,8 +25,12 @@ var _selected_index: int = 0
 var _menu_items: Array[Dictionary] = []
 ## "hub", "ship" or "store": which page is up.
 var _page := "hub"
+## Open aboard MOSS's carrier (open_at_trader), not at a port.
+var _trader := false
 
 const TITLE := "/ S P A C E   P O R T /"
+## The title aboard MOSS's carrier.
+const TRADER_TITLE := "/ M O S S ' S   C A R R I E R /"
 ## The gap above DEPART.
 const DEPART_GAP := CoreTerminal.DEPART_GAP
 
@@ -149,10 +157,26 @@ func _activate_selection() -> void:
 
 func open_dialogue(target_spaceport: SpacePort) -> void:
 	spaceport = target_spaceport
+	_trader = false
+	_frame.set_title(TITLE)
 	_show_page("hub")
 	visible = true
 	_frame.animate_in()
 	EventBus.action_message_changed.emit("")
+
+## Opens aboard MOSS's carrier: its hub is TRADER and DEPART.
+func open_at_trader() -> void:
+	spaceport = null
+	_trader = true
+	_frame.set_title(TRADER_TITLE)
+	_show_page("hub")
+	visible = true
+	_frame.animate_in()
+	EventBus.action_message_changed.emit("")
+
+## Whether the dialogue is open (or last opened) aboard MOSS's carrier.
+func is_trader() -> bool:
+	return _trader
 
 func close_dialogue() -> void:
 	if _page != "hub":
@@ -177,7 +201,7 @@ func _show_page(page: String) -> void:
 	_store_page.say("", "")
 	if not ship_up:
 		_ship_page.schematic.show_ship(null, PackedStringArray())  # stop the ghost blinking
-	_page_header.text = TerminalWindow.spaced("SHIP" if ship_up else ("STORE" if store_up else "DOCKED"))
+	_page_header.text = TerminalWindow.spaced("SHIP" if ship_up else ("STORE" if store_up else ("ABOARD" if _trader else "DOCKED")))
 	_frame.resize(SHIP_SIZE if ship_up else (STORE_SIZE if store_up else HUB_SIZE))
 	_frame.set_hint(Controls.menu_hint("BUY" if store_up else "CONFIRM", "LEAVE" if page == "hub" else "BACK"))
 	_selected_index = 0
@@ -208,6 +232,9 @@ func _rows() -> VBoxContainer:
 	return _ship_page.rows if _page == "ship" else _hub_items_container
 
 func _hub_rows() -> void:
+	if _trader:
+		_trader_rows()
+		return
 	# Nobody runs a closed port: nothing waits for the ship there but sleep
 	var cradle := _cradle() if _is_open() else null
 	if cradle:
@@ -226,6 +253,21 @@ func _hub_rows() -> void:
 		"right": "END DAY" if can_rest() else "BATTERY FULL",
 	})
 	# Always last, and set apart: the way out
+	_menu_items.append({
+		"enabled": true,
+		"action": close_dialogue,
+		"label": "DEPART",
+		"right": "UNDOCK",
+		"separator_before": true,
+	})
+
+## Aboard MOSS's carrier: TRADER (nothing behind it yet), then DEPART.
+func _trader_rows() -> void:
+	_menu_items.append({
+		"enabled": true,
+		"action": func() -> void: pass,
+		"label": "TRADER",
+	})
 	_menu_items.append({
 		"enabled": true,
 		"action": close_dialogue,
