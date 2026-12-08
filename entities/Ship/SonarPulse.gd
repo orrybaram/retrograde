@@ -41,6 +41,11 @@ class_name SonarPulse
 ## ship's, while it flies inside a derelict (Interior), meets that interior's walls and
 ## listeners and nothing of the world outside; otherwise it meets only the world's.
 ##
+## Round a body the ship can sink into (PlanetDescent) it only rings in the ship's layer
+## (out_of_layer): pinged in deep space it passes through the far-below disc and never finds
+## its orbital scrap; pinged in orbit it never reaches the station or loose scrap up in
+## deep space.
+##
 ## A Commit (Resonance) is a ring that carries Marks. Listeners with `on_procedure(marks)`
 ## get those instead of `on_sonar_touched` when it reaches them; the rest hear an ordinary ring.
 
@@ -159,11 +164,28 @@ static func active_surfaces(tree: SceneTree, in_realm: Node = null) -> Array[Son
 		return out
 	for node in tree.get_nodes_in_group(SonarSurface.GROUP):
 		var s := node as SonarSurface
-		if s and s.realm() == in_realm and s.is_active():
+		if s and s.realm() == in_realm and s.is_active() and not out_of_layer(s):
 			s.refresh()
 			if s.is_active():
 				out.append(s)
 	return out
+
+## Whether `node` is out of the ship's layer round a body it can sink into (PlanetDescent):
+## a piece out of reach (OrbitalNode.untouchable), a body far below (Planet.ghost) and what
+## sits on it, or, while the ship is in a body's orbit, what that body holds up in deep space
+## (its "deep_space" children: the station). Typed loosely: this class names no Planet.
+static func out_of_layer(node: Node) -> bool:
+	if node.get(&"untouchable") == true:
+		return true
+	var deep := false
+	var n := node
+	while n != null:
+		if n.is_in_group(&"deep_space"):
+			deep = true
+		elif n.get(&"ghost") is bool and n.has_node(^"Descent"):
+			return n.get(&"ghost") != deep
+		n = n.get_parent()
+	return false
 
 ## The realm this pulse rings in (SonarSurface.realm_of): null in the open world.
 func realm() -> Node:
@@ -185,7 +207,7 @@ func enter_realm(into: Node) -> void:
 static func listeners_in(tree: SceneTree, in_realm: Node = null) -> Array[Node]:
 	var out: Array[Node] = []
 	for node in tree.get_nodes_in_group("sonar_listeners"):
-		if SonarSurface.realm_of(node) == in_realm:
+		if SonarSurface.realm_of(node) == in_realm and not out_of_layer(node):
 			out.append(node)
 	return out
 

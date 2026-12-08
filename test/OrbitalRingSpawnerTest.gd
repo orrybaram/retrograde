@@ -328,3 +328,41 @@ func test_a_node_fresh_from_the_pool_beside_the_ship_shows_on_its_first_frame() 
 	assert_bool(scrap.visible).is_true()
 	ship.queue_free()
 	OrbitalNode._cached_ship = null
+
+
+## Each ring is out of reach in the other layer: orbital scrap from far below, deep-space
+## scrap from in orbit.
+func test_each_layer_is_out_of_reach_from_the_other() -> void:
+	var L := OrbitalRingSpawner.Layer
+	assert_bool(OrbitalRingSpawner.out_of_reach(L.ORBIT, true)).is_true()
+	assert_bool(OrbitalRingSpawner.out_of_reach(L.ORBIT, false)).is_false()
+	assert_bool(OrbitalRingSpawner.out_of_reach(L.DEEP, true)).is_false()
+	assert_bool(OrbitalRingSpawner.out_of_reach(L.DEEP, false)).is_true()
+	assert_bool(OrbitalRingSpawner.out_of_reach(L.FIXED, false)).is_false()
+
+
+## Knocked orbital scrap falls round its body: its velocity bends toward the well instead of
+## running on straight, and it keeps its speed (no damping to bleed the orbit away).
+func test_a_knocked_piece_with_a_well_falls_round_it() -> void:
+	await _seated()
+	var node := _ring.nodes()[0]
+	var centre := node.global_position + Vector2(0, 400)
+	node.body.well = func(pos: Vector2) -> Vector2: return (centre - pos).normalized() * 100.0
+	node.body.linear_velocity = Vector2(200, 0)
+	for i in 10:
+		await get_tree().physics_frame
+	assert_bool(node.body.knocked).is_true()
+	assert_float(node.body.linear_damp).is_equal(0.0)
+	assert_float(node.body.linear_velocity.y).is_greater(5.0)
+
+
+## Knocked loose in orbit, a piece rising out with the ship is put back in its slot.
+func test_an_untouchable_piece_is_no_longer_knocked() -> void:
+	await _seated()
+	var node := _ring.nodes()[0]
+	node.body.linear_velocity = Vector2(120, 0)
+	for i in 3:
+		await get_tree().physics_frame
+	assert_bool(node.body.knocked).is_true()
+	node.untouchable = true
+	assert_bool(node.body.knocked).is_false()

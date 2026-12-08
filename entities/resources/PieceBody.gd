@@ -57,6 +57,10 @@ var follower: Node2D = null
 ## has been placed by something else since (a spawner, the day's orbit): re-seat it there.
 var left_position := Vector2.INF
 var left_rotation := 0.0
+## Orbital scrap's pull (OrbitalRingSpawner.pull_at): position (global) -> acceleration. Knocked
+## loose, the piece falls round its body the way the ship does, so a nudge bends its orbit
+## and a hard knock throws it out; empty for a piece in flat space.
+var well := Callable()
 
 
 func _init() -> void:
@@ -92,7 +96,8 @@ func knock() -> void:
 	knocked = true
 	collision_layer = 1 | bit(LAYER) | bit(LOOSE_LAYER)
 	collision_mask = 1 | bit(LAYER) | bit(SHIP_LAYER) | bit(LOOSE_LAYER)
-	linear_damp = KNOCKED_LINEAR_DAMP
+	# Damping would bleed a falling piece's orbit away and drop it into its body
+	linear_damp = 0.0 if well.is_valid() else KNOCKED_LINEAR_DAMP
 	angular_damp = KNOCKED_ANGULAR_DAMP
 
 ## Put the body at `pose`, still but for `spin` (or moving at `velocity`, carried round its
@@ -117,6 +122,8 @@ func holds_follower() -> bool:
 ## somewhere else since (between its own physics frame and this step) is left there: it
 ## re-seats this body at its next physics frame.
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+	if knocked and well.is_valid():
+		state.linear_velocity += (well.call(state.transform.origin) as Vector2) * state.step
 	if holds_follower():
 		_lead(state.transform)
 

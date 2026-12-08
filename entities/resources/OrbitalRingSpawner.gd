@@ -19,11 +19,16 @@ class_name OrbitalRingSpawner
 ##   orbit. It is strung in clumps through the descent band (a share of the body's current
 ##   radius), circles at the circular speed for its distance, and grows and shrinks with the
 ##   body: far below it is specks, and out of reach (OrbitalNode.untouchable) until the
-##   ship is in orbit.
+##   ship is in orbit. In orbit it is real scrap: the ring carries each piece round only
+##   until something knocks it, and from then on the piece falls round the body under the
+##   same pull as the ship (pull_at), so a nudge bends its orbit and a hard knock throws it
+##   out. Only a knocked piece near the ship (a live body) pays for that; the rest are just
+##   placed on their circles. The ship rising out puts every piece back in its slot.
 ##   Far below it is hazed toward the night with the body and draws under deep space
 ##   (orbit_look).
 ## - DEEP: loose scrap in deep space, a random cloud round the far-below body outside its
-##   gravity, at full size. As the ship sinks it rushes outward with the zoom and fades.
+##   gravity, at full size. As the ship sinks it rushes outward with the zoom and fades,
+##   and in orbit it is out of reach.
 
 @export var resource_scene: PackedScene  # Optional: single resource scene (for backward compatibility)
 @export var scrap_scenes: Array[PackedScene] = [
@@ -74,6 +79,7 @@ var _generation := 0
 var parent_planet: Planet = null
 var _descent: PlanetDescent = null
 var _untouchable := false
+var _ship: Ship = null
 var parent_station: SpaceStation = null
 var scene_root: Node2D = null
 
@@ -211,18 +217,46 @@ func _look(piece: Node2D) -> void:
 static func deep_alpha(depth: float) -> float:
 	return pow(1.0 - clampf(depth, 0.0, 1.0), DEEP_FADE)
 
+## Whether a ring in `ring_layer` is out of the ship's reach while its body is `ghost` (far
+## below, or the ship on its way between layers): orbital scrap until the ship is in orbit,
+## deep-space scrap while it is.
+static func out_of_reach(ring_layer: Layer, ghost: bool) -> bool:
+	match ring_layer:
+		Layer.ORBIT:
+			return ghost
+		Layer.DEEP:
+			return not ghost
+	return false
+
+## The pull on knocked orbital scrap at `pos` (global): an acceleration, the one the body puts
+## on the ship there (PlanetGravityField), so a piece knocked in step with the ship keeps the
+## orbit the ring carried it on. None far below.
+func pull_at(pos: Vector2) -> Vector2:
+	if parent_planet == null or parent_planet.ghost or _ship == null or not is_instance_valid(_ship):
+		return Vector2.ZERO
+	var to := parent_planet.global_position - pos
+	var d := to.length()
+	if d < 1.0 or d > parent_planet.field_radius() or parent_planet.pull_scale <= 0.0:
+		return Vector2.ZERO
+	var force := PlanetGravityField.pull(parent_planet._get_gravity_strength(), d, parent_planet.radius, false) \
+		/ maxf(parent_planet.parallax, 0.01) * parent_planet.pull_scale
+	return to / d * force / maxf(_ship.mass, 0.001)
+
 func _physics_process(dt: float) -> void:
-	if layer != Layer.ORBIT or parent_planet == null or _slots.is_empty():
+	if layer == Layer.FIXED or parent_planet == null or _slots.is_empty():
 		return
-	var ship := get_tree().get_first_node_in_group("ship") as Ship
-	if ship == null:
+	_ship = get_tree().get_first_node_in_group("ship") as Ship
+	if _ship == null:
 		return
-	var touch := not parent_planet.ghost
-	if touch == _untouchable:
-		_untouchable = not touch
+	var ship := _ship
+	var out := out_of_reach(layer, parent_planet.ghost)
+	if out != _untouchable:
+		_untouchable = out
 		for node in _slot_nodes:
 			if node != null:
 				node.untouchable = _untouchable
+	if layer != Layer.ORBIT:
+		return
 	var dist := ship.global_position.distance_to(parent_planet.global_position)
 	if dist > parent_planet.field_radius() + CARRY_MARGIN:
 		return
@@ -239,11 +273,20 @@ func _physics_process(dt: float) -> void:
 		if node == null or not is_instance_valid(node):
 			continue
 		var piece := node as OrbitalNode
-		if piece.body and piece.body.knocked:
+		if piece.body and (piece.body.knocked or _hit(piece.body)):
 			continue
 		var offset := Vector2.from_angle(slot["angle"]) * r
 		piece.carried_velocity = parent_planet.linear_velocity + PlanetDescent.dust_velocity(offset, speed, parent_planet.retrograde)
 		piece.global_position = parent_planet.global_position + offset
+
+## Whether live body `body` was hit this step: moving off the velocity it was carried at.
+## The piece knocks it loose at its own next physics frame; carried on to its slot first, the
+## piece would re-seat it there and the hit would be lost.
+static func _hit(body: PieceBody) -> bool:
+	if body.process_mode == Node.PROCESS_MODE_DISABLED:
+		return false
+	var off := body.linear_velocity - body.carried
+	return off.length_squared() > PieceBody.KNOCKED_SPEED * PieceBody.KNOCKED_SPEED
 
 ## The body grew or shrank: every piece still in its slot goes with it.
 func _on_resized() -> void:
@@ -411,8 +454,10 @@ func _fill_slot(i: int) -> void:
 	node.scale = Vector2.ONE * float(slot["scale"])
 	# Held at its slot around the body, placed for today
 	_place(node, slot)
-	if layer == Layer.ORBIT:
-		node.untouchable = parent_planet.ghost
+	if layer != Layer.FIXED and parent_planet:
+		node.untouchable = out_of_reach(layer, parent_planet.ghost)
+	if node.body:
+		node.body.well = pull_at if layer == Layer.ORBIT else Callable()
 	_look(node)
 
 	# The slot empties the moment it is harvested, or if anything hands the node back

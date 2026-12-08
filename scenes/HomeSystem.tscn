@@ -167,7 +167,7 @@ layer = 1
 
 [node name="DeepScrap" parent="Sun/Veld/Rook" unique_id=1873390215 instance=ExtResource("2_vpsiu")]
 max_resources = 140
-debris_ratio = 0.45
+debris_ratio = 0.9
 inner_radius = 560.0
 outer_radius = 2000.0
 density_gradient = 1.0

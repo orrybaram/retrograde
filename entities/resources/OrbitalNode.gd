@@ -71,8 +71,10 @@ var spawner_key: String = ""
 ## Carried round its body's orbit at this velocity (OrbitalRingSpawner's orbital scrap);
 ## zero for a piece that holds still.
 var carried_velocity := Vector2.ZERO
-## Out of reach: orbital scrap seen from far below (PlanetDescent) is only specks. No body
-## to bump, and the harvest cone can't find it.
+## Out of reach: out of the ship's layer (PlanetDescent). Orbital scrap seen from far below is
+## only specks; deep-space scrap is spread off and faded out while the ship is in orbit. No
+## body to bump, no ping reaches it (SonarPulse.out_of_layer), and the harvest cone can't
+## find it.
 var untouchable := false: set = set_untouchable
 var skip_minimap_registration: bool = false
 
@@ -279,6 +281,8 @@ func set_untouchable(v: bool) -> void:
 	if body == null:
 		return
 	if v:
+		# Knocked loose or not, it goes back to its slot: the ring carries it from here
+		body.settle()
 		_untouch_body()
 	elif not body.knocked:
 		body.settle()
@@ -348,6 +352,7 @@ func on_despawn() -> void:
 		body.angular_velocity = 0.0
 		body.settle()
 		body.left_position = Vector2.INF
+		body.well = Callable()
 
 func _update_visual() -> void:
 	# Base implementation - subclasses can override
