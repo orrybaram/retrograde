@@ -27,8 +27,11 @@ class_name OrbitalRingSpawner
 ##   Far below it is hazed toward the night with the body and draws under deep space
 ##   (orbit_look).
 ## - DEEP: loose scrap in deep space, a random cloud round the far-below body outside its
-##   gravity, at full size. As the ship sinks it rushes outward with the zoom and fades,
-##   and in orbit it is out of reach.
+##   gravity, at full size. As the ship sinks it rushes outward and grows with the zoom
+##   (deep_zoom), so the ship seems to push through it, and fades; in orbit it is out of
+##   reach.
+## Neither layer can be touched while the ship is on its way between them (SINKING, RISING):
+## the scrap rushing past is scenery, not something to crash into.
 
 @export var resource_scene: PackedScene  # Optional: single resource scene (for backward compatibility)
 @export var scrap_scenes: Array[PackedScene] = [
@@ -162,8 +165,11 @@ func _place(node: Node2D, slot: Dictionary) -> void:
 	var body := _orbital_body()
 	var angle: float = slot["angle"]
 	var radius := _slot_radius(slot)
-	if layer == Layer.ORBIT:
-		node.scale = Vector2.ONE * float(slot["scale"]) * parent_planet.size_scale
+	match layer:
+		Layer.ORBIT:
+			node.scale = Vector2.ONE * float(slot["scale"]) * parent_planet.size_scale
+		Layer.DEEP:
+			node.scale = Vector2.ONE * float(slot["scale"]) * deep_zoom(parent_planet.size_scale, _far())
 	node.global_position = body.global_position + Vector2(cos(angle), sin(angle)) * radius
 	var motion = node.get("_orbital_motion")
 	if motion:
@@ -195,7 +201,12 @@ static func band_radius(share: float, body_radius: float, band := Vector2.ZERO) 
 ## A deep-space piece `far_dist` out from a body far below, as the body is at `size_scale`
 ## (`far` far below): the cloud spreads with the zoom as the ship sinks.
 static func deep_radius(far_dist: float, size_scale: float, far: float) -> float:
-	return far_dist * size_scale / maxf(far, 0.0001)
+	return far_dist * deep_zoom(size_scale, far)
+
+## How much deep space has zoomed in round a body at `size_scale` (`far` far below): 1 far
+## below, growing with the body as the ship sinks. Each piece spreads out and grows by it.
+static func deep_zoom(size_scale: float, far: float) -> float:
+	return size_scale / maxf(far, 0.0001)
 
 ## How orbital scrap looks at `depth`: [modulate, z]. Far below it is washed toward the night
 ## with its body (PlanetDescent.haze_for) and drawn under deep space, over the body's disc.
@@ -220,16 +231,23 @@ func _look(piece: Node2D) -> void:
 static func deep_alpha(depth: float) -> float:
 	return pow(1.0 - clampf(depth, 0.0, 1.0), DEEP_FADE)
 
-## Whether a ring in `ring_layer` is out of the ship's reach while its body is `ghost` (far
-## below, or the ship on its way between layers): orbital scrap until the ship is in orbit,
-## deep-space scrap while it is.
-static func out_of_reach(ring_layer: Layer, ghost: bool) -> bool:
+## Whether a ring in `ring_layer` is out of the ship's reach while its body's descent is at
+## `at` (PlanetDescent.Layer): orbital scrap until the ship is in orbit, deep-space scrap
+## once it starts to sink and until it has risen all the way out. Both are out of reach on
+## the way between.
+static func out_of_reach(ring_layer: Layer, at: PlanetDescent.Layer) -> bool:
 	match ring_layer:
 		Layer.ORBIT:
-			return ghost
+			return at != PlanetDescent.Layer.ORBIT
 		Layer.DEEP:
-			return not ghost
+			return at != PlanetDescent.Layer.FAR
 	return false
+
+## Where this ring's body's descent is now: FAR or ORBIT by its ghost before the descent is found.
+func _descent_layer() -> PlanetDescent.Layer:
+	if _descent:
+		return _descent.layer
+	return PlanetDescent.Layer.FAR if parent_planet.ghost else PlanetDescent.Layer.ORBIT
 
 ## The pull on knocked orbital scrap at `pos` (global): an acceleration, the one the body puts
 ## on the ship there (PlanetGravityField), so a piece knocked in step with the ship keeps the
@@ -252,7 +270,7 @@ func _physics_process(dt: float) -> void:
 	if _ship == null:
 		return
 	var ship := _ship
-	var out := out_of_reach(layer, parent_planet.ghost)
+	var out := out_of_reach(layer, _descent_layer())
 	if out != _untouchable:
 		_untouchable = out
 		for node in _slot_nodes:
@@ -458,7 +476,7 @@ func _fill_slot(i: int) -> void:
 	# Held at its slot around the body, placed for today
 	_place(node, slot)
 	if layer != Layer.FIXED and parent_planet:
-		node.untouchable = out_of_reach(layer, parent_planet.ghost)
+		node.untouchable = out_of_reach(layer, _descent_layer())
 	if node.body:
 		node.body.well = pull_at if layer == Layer.ORBIT else Callable()
 	_look(node)
