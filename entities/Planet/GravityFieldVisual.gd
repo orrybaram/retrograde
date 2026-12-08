@@ -86,7 +86,12 @@ func _draw() -> void:
 	# Fill
 	draw_circle(Vector2.ZERO, max_radius, base_color)
 
-	# Draw rings with outermost ring matching the Area2D collision boundary
+	# Draw rings with outermost ring matching the Area2D collision boundary. A descent planet
+	# far below (deep space) shows none: its pull rings belong to the orbit layer, and fade in
+	# and out with it (Planet.ring_fade)
+	var fade: float = planet.ring_fade if planet else 1.0
+	if fade <= 0.0:
+		return
 	if outline_width > 0.0 and ring_count > 0 and planet:
 		for i in range(ring_count):
 			# Evenly distribute rings from planet surface to max gravity radius
@@ -95,7 +100,7 @@ func _draw() -> void:
 			
 			# Calculate opacity: decreases from inner (full) to outer (lowest)
 			var opacity_ratio = 1.0 - (float(i) / float(ring_count))
-			var ring_alpha = outline_color.a * opacity_ratio
+			var ring_alpha = outline_color.a * opacity_ratio * fade
 			
 			var ring_color = Color(outline_color.r, outline_color.g, outline_color.b, ring_alpha)
 			draw_arc(Vector2.ZERO, ring_radius, 0.0, TAU, 96, ring_color, outline_width)

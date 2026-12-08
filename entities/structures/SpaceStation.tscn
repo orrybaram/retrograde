@@ -31,7 +31,7 @@
 [sub_resource type="CircleShape2D" id="CircleShape2D_ig3ly"]
 radius = 1608.5748
 
-[node name="SpaceStation" type="RigidBody2D" unique_id=1171741131]
+[node name="SpaceStation" type="RigidBody2D" unique_id=1171741131 groups=["deep_space"]]
 mass = 1000000.0
 gravity_scale = 0.0
 script = ExtResource("1")

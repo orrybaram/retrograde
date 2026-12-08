@@ -206,8 +206,11 @@ func _ready() -> void:
 		original_boost_lifetime = boost_particles.lifetime
 	if side_thruster_particles and side_thruster_particles.process_material:
 		side_thruster_particles.process_material = side_thruster_particles.process_material.duplicate()
+	_make_wake()
 
 var _last_frame_usec := 0
+## Where the exhaust trails are drawn (ExhaustWake): the particles above only steer them.
+var wake: ExhaustWake = null
 
 func _process(_dt: float) -> void:
 	# Hitstop slows physics, but orbits keep wall-clock time: keep pace so the ship
@@ -444,6 +447,23 @@ func docked_port() -> Node2D:
 ## True while sitting on a planet's landing site.
 func is_landed_on_planet() -> bool:
 	return state_machine and state_machine.current_state is PlanetLandedState
+
+## A planet's layer growing or shrinking just moved the ship `by` with it
+## (PlanetDescent.put_ship). Rising out of orbit, that pulls the ship back across the world
+## faster than it flies out, so it would overtake its own exhaust: the trail is carried too.
+func carried(by: Vector2) -> void:
+	if wake:
+		wake.carry(by)
+
+## The trails are drawn in their own frame, beneath the hull where the exhausts are.
+func _make_wake() -> void:
+	if thruster_particles == null:
+		return
+	wake = ExhaustWake.new()
+	wake.name = "ExhaustWake"
+	add_child(wake)
+	move_child(wake, thruster_particles.get_index())
+	wake.follow([thruster_particles, boost_particles, side_thruster_particles])
 
 ## Reset boost particles to original state (after explosion)
 func reset_boost_particles() -> void:

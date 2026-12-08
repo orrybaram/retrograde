@@ -22,6 +22,8 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 eval get_node("/root/NavSystem").track(null)
+# Rook is far below (a ghost) until descended into; this scenario is about the ground
+eval pt.descend("Rook")
 
 # --- A buried (unsurveyed) seam can't be landed on ---
 eval pt.hover_over_ore("Rook", 4)
@@ -31,7 +33,7 @@ assert pt.state_name() == "FlyingState" "no landing before the survey"
 # Seams are dormant (no planetary scan until ECHO): survey Rook by hand to surface them
 eval pt.survey("Rook")
 # Lift clear of the ground before the next teleport, so the old contact isn't reused
-eval pt.park_near_planet("Rook", 2000, 30, true)
+eval pt.park_near_planet("Rook", pt.planet("Rook").radius + 400, 30, true)
 frames 5
 
 # --- Too fast: a hit (it costs the cell) and a bounce ---
@@ -50,7 +52,7 @@ wait 1.5
 assert pt.state_name() == "FlyingState" "sideways contact isn't a touchdown"
 
 # --- Throttled descent touches down ---
-eval pt.park_near_planet("Rook", 2000, 30)
+eval pt.park_near_planet("Rook", pt.planet("Rook").radius + 400, 30)
 frames 5
 eval pt.hover_over_ore("Rook", 150)
 frames 2

@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://entities/structures/SunStation.tscn" id="4_sunst"]
 [ext_resource type="Script" path="res://entities/structures/HaulerWreck.gd" id="5_hauler"]
 [ext_resource type="PackedScene" path="res://entities/structures/BigDerelict.tscn" id="6_derelict"]
+[ext_resource type="Resource" path="res://assets/planets/rook_surface.tres" id="7_rook_surface"]
 
 [node name="HomeSystem" type="Node2D" unique_id=1363253957]
 
@@ -21,6 +22,7 @@ enable_orbiting = false
 show_orbit_path = false
 
 [node name="TERRA-0" parent="Sun" unique_id=200000001 instance=ExtResource("1")]
+descent_enabled = true
 position = Vector2(50000, 0)
 planet_name = "TERRA-0"
 radius = 4400.0
@@ -33,6 +35,7 @@ initial_angle = 0.2173
 eccentricity = 0.01
 
 [node name="Roke" parent="Sun" unique_id=200000002 instance=ExtResource("1")]
+descent_enabled = true
 position = Vector2(76028, 0)
 planet_name = "Roke"
 radius = 2800.0
@@ -45,6 +48,7 @@ initial_angle = 5.1348
 eccentricity = 0.04
 
 [node name="Cairn" parent="Sun/Roke" unique_id=200000003 instance=ExtResource("1")]
+descent_enabled = true
 position = Vector2(10500, 0)
 planet_name = "Cairn"
 radius = 448.0
@@ -57,6 +61,7 @@ eccentricity = 0.01
 show_gravity_rings = false
 
 [node name="Sonder" parent="Sun" unique_id=200000004 instance=ExtResource("1")]
+descent_enabled = true
 position = Vector2(112500, 0)
 planet_name = "Sonder"
 radius = 6400.0
@@ -70,6 +75,7 @@ initial_angle = 1.3494
 eccentricity = 0.03
 
 [node name="Char" parent="Sun/Sonder" unique_id=200000005 instance=ExtResource("1")]
+descent_enabled = true
 position = Vector2(21600, 0)
 planet_name = "Char"
 radius = 1280.0
@@ -82,6 +88,7 @@ eccentricity = 0.06
 show_gravity_rings = false
 
 [node name="Crom" parent="Sun" unique_id=200000006 instance=ExtResource("1")]
+descent_enabled = true
 position = Vector2(169651, 0)
 planet_name = "Crom"
 radius = 3200.0
@@ -93,6 +100,7 @@ initial_angle = 2.7856
 eccentricity = 0.05
 
 [node name="Dross" parent="Sun/Crom" unique_id=200000007 instance=ExtResource("1")]
+descent_enabled = true
 position = Vector2(8400, 0)
 planet_name = "Dross"
 radius = 704.0
@@ -105,6 +113,7 @@ eccentricity = 0.03
 show_gravity_rings = false
 
 [node name="Barrow" parent="Sun/Crom" unique_id=200000008 instance=ExtResource("1")]
+descent_enabled = true
 position = Vector2(13200, 0)
 planet_name = "Barrow"
 radius = 576.0
@@ -117,6 +126,7 @@ eccentricity = 0.02
 show_gravity_rings = false
 
 [node name="Veld" parent="Sun" unique_id=200000009 instance=ExtResource("1")]
+descent_enabled = true
 position = Vector2(252893, 0)
 planet_name = "Veld"
 radius = 2400.0
@@ -132,13 +142,17 @@ eccentricity = 0.06
 script = ExtResource("5_hauler")
 
 [node name="Rook" parent="Sun/Veld" unique_id=200000010 instance=ExtResource("1")]
+descent_enabled = true
 position = Vector2(7200, 0)
 planet_name = "Rook"
 radius = 1600.0
 color = Color(0.45, 0.42, 0.4, 1)
 planet_type = 7
+surface = ExtResource("7_rook_surface")
 density_trim = 0.336
-gravity_radius_multiplier = 2.7
+gravity_radius_multiplier = 3.2
+far_zoom = 2.0
+descent_band = Vector2(1.2, 2.7)
 orbital_distance = 20000.0
 period_days = 4
 initial_angle = 180.0
@@ -150,10 +164,19 @@ debris_ratio = 0.93
 inner_radius = 800.0
 outer_radius = 2000.0
 density_gradient = 1.814
+layer = 1
+
+[node name="DeepScrap" parent="Sun/Veld/Rook" unique_id=1873390215 instance=ExtResource("2_vpsiu")]
+max_resources = 140
+debris_ratio = 0.9
+inner_radius = 560.0
+outer_radius = 2000.0
+density_gradient = 1.0
+layer = 2
 
 [node name="SpaceStation" parent="Sun/Veld/Rook" unique_id=1245345729 instance=ExtResource("2")]
-position = Vector2(-6000, 0)
-orbital_distance = 6000.0
+position = Vector2(-3100, 0)
+orbital_distance = 3100.0
 initial_angle_degrees = 180.0
 
 [node name="BigDerelict" parent="Sun/Veld" unique_id=200000021 instance=ExtResource("6_derelict")]

@@ -58,11 +58,12 @@ static func ensure(tree: SceneTree, world: Node, planet: Planet, home: Vector2) 
 static func settle(piece: ScrapBlock, planet: Planet, home: Vector2) -> void:
 	if piece == null or planet == null or not piece.is_buried():
 		return
-	var dir := planet.global_transform.basis_xform_inv(planet.global_position - home).normalized().rotated(OFF_FAR_SIDE)
+	var dir := planet.global_transform.basis_xform_inv(planet.orbit_position() - home).normalized().rotated(OFF_FAR_SIDE)
 	var half := Freight.bounds(piece.outline).size.x * 0.5
-	var offset := dir * (Mount.ground_radius(planet) + EXPOSED - half)
+	# In the planet's authored frame (Freight.lodged_offset)
+	var offset := dir * (Mount.authored_ground_radius(planet) + EXPOSED - half)
 	piece.lodge_in(planet, offset)
-	piece.global_position = planet.to_global(offset)
+	piece.global_position = piece.lodged_spot()
 	piece.global_rotation = planet.global_rotation + offset.angle() + PI
 	piece.pull_time = PULL_TIME
 	piece.answer_range = ANSWER_RANGE

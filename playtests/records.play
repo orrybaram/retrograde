@@ -31,11 +31,16 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 eval pt.park_near_planet("Rook", 4000)
+# Down in Rook's orbit (PlanetDescent), at its own size
+eval pt.descend("Rook")
 frames 3
 assert not gs.progress.holds("visited_bodies", "Veld/Rook") "the gravity field is not close enough"
 eval pt.park_near_planet("Rook", 2000, 200, true)
 frames 3
 assert gs.progress.holds("visited_bodies", "Veld/Rook") "inner orbit earns Rook its Record"
+eval pt.park_near_planet("Veld", 3000, 0)
+eval pt.descend("Veld")
+frames 2
 eval pt.park_near_planet("Veld", 3000, 0, true)
 frames 3
 assert gs.progress.holds("visited_bodies", "Sun/Veld") "Veld earns its own Record"

@@ -662,7 +662,9 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 		var body := motion.get_parent() as Node2D if motion else null
 		if not body or not system.is_ancestor_of(body) or not motion.initialized:
 			continue
-		assert_vector(body.global_position).override_failure_message(
+		# A descent body is shifted toward the ship by its parallax: its orbit place is under that
+		var shift := (body as Planet).parallax_offset if body is Planet else Vector2.ZERO
+		assert_vector(body.global_position - shift).override_failure_message(
 			"%s is off day one" % system.get_path_to(body)) \
 			.is_equal_approx(motion.position_on(1), Vector2(0.01, 0.01))
 		placed += 1

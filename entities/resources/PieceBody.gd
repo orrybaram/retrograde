@@ -48,12 +48,19 @@ const _MATERIAL_FRICTION := 0.2
 var velocity_before_step := Vector2.ZERO
 ## Knocked loose since it was last seated.
 var knocked := false
+## The velocity it was seated with: a piece of orbital scrap is carried round its body
+## (OrbitalRingSpawner), and only moving off that counts as a knock.
+var carried := Vector2.ZERO
 ## The piece that goes where this body goes (typed Node2D: this class names no other).
 var follower: Node2D = null
 ## Where (and how turned) this body last left its follower. A follower found anywhere else
 ## has been placed by something else since (a spawner, the day's orbit): re-seat it there.
 var left_position := Vector2.INF
 var left_rotation := 0.0
+## Orbital scrap's pull (OrbitalRingSpawner.pull_at): position (global) -> acceleration. Knocked
+## loose, the piece falls round its body the way the ship does, so a nudge bends its orbit
+## and a hard knock throws it out; empty for a piece in flat space.
+var well := Callable()
 
 
 func _init() -> void:
@@ -89,18 +96,21 @@ func knock() -> void:
 	knocked = true
 	collision_layer = 1 | bit(LAYER) | bit(LOOSE_LAYER)
 	collision_mask = 1 | bit(LAYER) | bit(SHIP_LAYER) | bit(LOOSE_LAYER)
-	linear_damp = KNOCKED_LINEAR_DAMP
+	# Damping would bleed a falling piece's orbit away and drop it into its body
+	linear_damp = 0.0 if well.is_valid() else KNOCKED_LINEAR_DAMP
 	angular_damp = KNOCKED_ANGULAR_DAMP
 
-## Put the body at `pose`, still but for `spin`, untouched. Straight through the physics
-## server too, so the step that follows starts from here.
-func seat(pose: Transform2D, spin: float) -> void:
+## Put the body at `pose`, still but for `spin` (or moving at `velocity`, carried round its
+## orbit), untouched. Straight through the physics server too, so the step that follows
+## starts from here.
+func seat(pose: Transform2D, spin: float, velocity := Vector2.ZERO) -> void:
 	settle()
 	global_transform = pose
 	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, pose)
-	linear_velocity = Vector2.ZERO
+	linear_velocity = velocity
+	carried = velocity
 	angular_velocity = spin
-	velocity_before_step = Vector2.ZERO
+	velocity_before_step = velocity
 	_lead(pose)
 
 ## Whether the follower is still where this body last left it.
@@ -112,6 +122,8 @@ func holds_follower() -> bool:
 ## somewhere else since (between its own physics frame and this step) is left there: it
 ## re-seats this body at its next physics frame.
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+	if knocked and well.is_valid():
+		state.linear_velocity += (well.call(state.transform.origin) as Vector2) * state.step
 	if holds_follower():
 		_lead(state.transform)
 

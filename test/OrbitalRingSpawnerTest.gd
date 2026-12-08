@@ -230,6 +230,24 @@ func test_a_far_node_is_hidden_with_its_body_out_of_the_space() -> void:
 		assert_bool(PhysicsServer2D.body_get_space(scrap.body.get_rid()).is_valid()).is_true()
 
 
+## Orbital scrap seen from deep space is drawn but has no live body (it would meet nothing,
+## and the ring moves it every step), and no echo on the scope; in orbit both come back.
+func test_an_untouchable_node_is_drawn_with_no_body_and_no_echo() -> void:
+	await _seated()
+	var node := _ring.nodes()[0]
+	node.untouchable = true
+	await _seated()
+	assert_bool(node.visible).is_true()
+	assert_bool(node.body.can_process()).is_false()
+	assert_bool(PhysicsServer2D.body_get_space(node.body.get_rid()).is_valid()).is_false()
+	var echo := DebrisMinimapTarget.new(node)
+	assert_bool(echo.is_minimap_visible()).is_false()
+	node.untouchable = false
+	await _seated()
+	assert_bool(PhysicsServer2D.body_get_space(node.body.get_rid()).is_valid()).is_true()
+	assert_bool(echo.is_minimap_visible()).is_equal(not (node is ScrapNode) or (node as ScrapNode).echoes_as_debris())
+
+
 func test_a_knocked_node_drifts_and_its_velocity_is_what_it_reports() -> void:
 	await _seated()
 	var node := _ring.nodes()[0]
@@ -310,3 +328,58 @@ func test_a_node_fresh_from_the_pool_beside_the_ship_shows_on_its_first_frame() 
 	assert_bool(scrap.visible).is_true()
 	ship.queue_free()
 	OrbitalNode._cached_ship = null
+
+
+## Each ring is out of reach in the other layer: orbital scrap from far below, deep-space
+## scrap from in orbit, and both on the way between.
+func test_each_layer_is_out_of_reach_from_the_other() -> void:
+	var L := OrbitalRingSpawner.Layer
+	var D := PlanetDescent.Layer
+	assert_bool(OrbitalRingSpawner.out_of_reach(L.ORBIT, D.FAR)).is_true()
+	assert_bool(OrbitalRingSpawner.out_of_reach(L.ORBIT, D.ORBIT)).is_false()
+	assert_bool(OrbitalRingSpawner.out_of_reach(L.DEEP, D.FAR)).is_false()
+	assert_bool(OrbitalRingSpawner.out_of_reach(L.DEEP, D.ORBIT)).is_true()
+	assert_bool(OrbitalRingSpawner.out_of_reach(L.FIXED, D.ORBIT)).is_false()
+
+
+## Nothing can be hit on the way between layers: the scrap rushing past is scenery.
+func test_neither_layer_is_in_reach_between_layers() -> void:
+	var L := OrbitalRingSpawner.Layer
+	var D := PlanetDescent.Layer
+	for at in [D.SINKING, D.RISING]:
+		assert_bool(OrbitalRingSpawner.out_of_reach(L.ORBIT, at)).is_true()
+		assert_bool(OrbitalRingSpawner.out_of_reach(L.DEEP, at)).is_true()
+
+
+## Deep space zooms in as the ship sinks: whole size far below, grown with the body after.
+func test_deep_space_zooms_with_the_body() -> void:
+	var far := 0.05
+	assert_float(OrbitalRingSpawner.deep_zoom(far, far)).is_equal_approx(1.0, 0.0001)
+	assert_float(OrbitalRingSpawner.deep_zoom(1.0, far)).is_equal_approx(20.0, 0.0001)
+
+
+## Knocked orbital scrap falls round its body: its velocity bends toward the well instead of
+## running on straight, and it keeps its speed (no damping to bleed the orbit away).
+func test_a_knocked_piece_with_a_well_falls_round_it() -> void:
+	await _seated()
+	var node := _ring.nodes()[0]
+	var centre := node.global_position + Vector2(0, 400)
+	node.body.well = func(pos: Vector2) -> Vector2: return (centre - pos).normalized() * 100.0
+	node.body.linear_velocity = Vector2(200, 0)
+	for i in 10:
+		await get_tree().physics_frame
+	assert_bool(node.body.knocked).is_true()
+	assert_float(node.body.linear_damp).is_equal(0.0)
+	assert_float(node.body.linear_velocity.y).is_greater(5.0)
+
+
+## Knocked loose in orbit, a piece rising out with the ship is put back in its slot.
+func test_an_untouchable_piece_is_no_longer_knocked() -> void:
+	await _seated()
+	var node := _ring.nodes()[0]
+	node.body.linear_velocity = Vector2(120, 0)
+	for i in 3:
+		await get_tree().physics_frame
+	assert_bool(node.body.knocked).is_true()
+	node.untouchable = true
+	assert_bool(node.body.knocked).is_false()

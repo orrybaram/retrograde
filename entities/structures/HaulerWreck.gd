@@ -55,13 +55,21 @@ func _ready() -> void:
 	planet = get_parent() as Planet
 	z_index = 0  # under the planet's disc (PlanetVisual is 1): below ground is hidden
 	if planet:
-		var dir := Vector2.from_angle(deg_to_rad(ground_angle_degrees))
-		position = dir * Mount.ground_radius(planet)
-		rotation = dir.angle() + PI * 0.5
+		_settle()
+		planet.resized.connect(_settle)
 	EventBus.planets_restored.connect(_restore_heard)
 	EventBus.progress_marked.connect(_on_progress_marked)
 	queue_redraw()
 	_register_with_minimap.call_deferred()
+
+## On the ground: where it is now, and in proportion, as the planet grows or shrinks
+## (PlanetDescent).
+func _settle() -> void:
+	var dir := Vector2.from_angle(deg_to_rad(ground_angle_degrees))
+	position = dir * Mount.ground_radius(planet)
+	rotation = dir.angle() + PI * 0.5
+	# Shrunk far below, the wreck shrinks with its world
+	scale = Vector2.ONE * planet.size_scale
 
 func _register_with_minimap() -> void:
 	var minimap := Minimap.get_instance(get_tree())

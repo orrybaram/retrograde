@@ -13,6 +13,11 @@ func get_minimap_position() -> Vector2:
 func is_minimap_visible() -> bool:
 	return true
 
+## Whether it would be on the scope but for the layer the ship is in (orbital scrap seen
+## from deep space). The scope knows it is there, so sinking into orbit is not a discovery.
+func hidden_by_layer() -> bool:
+	return false
+
 ## The node it stands for (the nav target rings its echo).
 func get_minimap_node() -> Node2D:
 	return null

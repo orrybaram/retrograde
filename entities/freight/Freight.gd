@@ -162,7 +162,7 @@ func _ready() -> void:
 func _on_day_started(_day: int) -> void:
 	if not lodged or not is_instance_valid(lodged_in):
 		return
-	var spot := Transform2D(global_rotation, lodged_in.to_global(lodged_offset))
+	var spot := Transform2D(global_rotation, lodged_spot())
 	global_transform = spot
 	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, spot)
 	linear_velocity = Vector2.ZERO
@@ -175,7 +175,28 @@ func _process(_delta: float) -> void:
 		var t := Time.get_ticks_msec() / 1000.0
 		_reach_line.modulate.a = 0.55 + 0.45 * absf(sin(t * PI * REACH_PULSE_HZ))
 	if lodged and is_instance_valid(lodged_in) and HarvestJuice.is_hitstopped():
-		global_position = lodged_in.to_global(lodged_offset)
+		global_position = lodged_spot()
+	_sync_far()
+
+## A piece lodged in a body shrunk far below (PlanetDescent) is out of sight and out of reach
+## until the body grows back: at full size it would dwarf the little world it sits in.
+var _far_hidden := false
+var _far_layers := Vector2i.ZERO
+
+func _sync_far() -> void:
+	var planet := lodged_in as Planet if lodged and is_instance_valid(lodged_in) else null
+	var far := planet != null and planet.size_scale < 0.999
+	if far == _far_hidden:
+		return
+	_far_hidden = far
+	visible = not far
+	if far:
+		_far_layers = Vector2i(collision_layer, collision_mask)
+		collision_layer = 0
+		collision_mask = 0
+	else:
+		collision_layer = _far_layers.x
+		collision_mask = _far_layers.y
 
 ## A Sweep ring reaches the Lug (not the middle of the piece): that is the part that answers.
 func sonar_point() -> Vector2:
@@ -297,7 +318,20 @@ static func spawn_section(world: Node, id: String, pos: Vector2, rot := 0.0) -> 
 	return f
 
 ## Hold this piece `offset` from `body` from now on, until the magnet takes it.
-## Hold at `offset` in `body`'s frame. Nothing turns it round the body: like the debris
+## Where a lodged piece is held (global). `lodged_offset` is in the body's authored frame: a
+## planet grown by a descent (PlanetDescent) carries what is lodged in it straight out with its
+## ground, the same height over (or depth under) it.
+func lodged_spot() -> Vector2:
+	return lodged_in.to_global(lodged_offset + _ground_rise())
+
+## How far a grown planet's ground has moved out under the lodged spot (local).
+func _ground_rise() -> Vector2:
+	var planet := lodged_in as Planet
+	if planet == null or is_equal_approx(planet.size_scale, 1.0):
+		return Vector2.ZERO
+	return lodged_offset.normalized() * Mount.authored_ground_radius(planet) * (planet.size_scale - 1.0)
+
+## Hold at `offset` in `body`'s frame (authored: see lodged_spot). Nothing turns it round the body: like the debris
 ## around it, it moves only when the day turns and carries `body` somewhere new.
 func lodge_in(body: Node2D, offset: Vector2) -> void:
 	lodged = true
@@ -461,7 +495,7 @@ func part_from(body: PhysicsBody2D, seconds := 0.6) -> void:
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	if lodged and is_instance_valid(lodged_in):
 		# Keep pace: close on the lodged spot within the step
-		var spot := lodged_in.to_global(lodged_offset)
+		var spot := lodged_spot()
 		state.linear_velocity = (spot - state.transform.origin) / maxf(state.step, 0.0001)
 		state.angular_velocity = 0.0
 		return

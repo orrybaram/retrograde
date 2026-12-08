@@ -1,0 +1,70 @@
+# Rook's two layers keep to themselves, and its orbital scrap is real scrap in orbit.
+# - Far below, a ping can't reach the orbital scrap; the deep-space cloud is in reach.
+# - In orbit it's the other way round: the deep cloud is out of reach (no ping, no bump).
+# - Knocked in orbit, a piece falls round Rook under the same pull as the ship: its path
+#   bends instead of running on straight. Rising out puts it back in its slot.
+# Run: tools/play.sh playtests/orbit_scrap.play (windowed: bursts .playtest/orbit_scrap_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+hold thrust 1.5
+assert pt.state_name() == "FlyingState" "thrust undocks the ship"
+wait_until pt.planet("Rook").get_node("DeepScrap").nodes().size() > 100 5
+eval pt.remember("orbit_piece", pt.ring_nodes("Rook")[0])
+eval pt.remember("deep_piece", pt.planet("Rook").get_node("DeepScrap").nodes()[0])
+
+# --- Far below: deep space rings, orbit doesn't ---
+assert pt.planet("Rook").ghost "Rook starts far below"
+assert pt.recall("orbit_piece").untouchable "orbital scrap is out of reach"
+assert not pt.recall("deep_piece").untouchable "deep scrap is in reach"
+assert not ship.sonar.listeners_in(get_tree()).has(pt.recall("orbit_piece")) "a deep-space ping skips orbital scrap"
+assert ship.sonar.listeners_in(get_tree()).has(pt.recall("deep_piece")) "and hears the deep cloud"
+assert not ship.sonar.out_of_layer(pt.planet("Rook").get_node("SpaceStation")) "SRV-7 is in deep space with the ship"
+assert ship.sonar.out_of_layer(pt.planet("Rook").get_node("SonarSurface")) "Rook's far-below disc doesn't cut the ring"
+
+# --- In orbit: the other way round ---
+eval pt.descend("Rook")
+eval pt.park_near_planet("Rook", pt.planet("Rook").radius * 1.5, 180, true)
+wait 0.5
+assert not pt.planet("Rook").ghost "in Rook's orbit"
+assert not pt.recall("orbit_piece").untouchable "orbital scrap is in reach"
+assert pt.recall("deep_piece").untouchable "deep scrap is out of reach"
+assert ship.sonar.listeners_in(get_tree()).has(pt.recall("orbit_piece")) "an orbit ping hears orbital scrap"
+assert not ship.sonar.listeners_in(get_tree()).has(pt.recall("deep_piece")) "and skips the deep cloud"
+assert ship.sonar.out_of_layer(pt.planet("Rook").get_node("SpaceStation")) "SRV-7 is up in deep space"
+assert not ship.sonar.out_of_layer(pt.planet("Rook").get_node("SonarSurface")) "Rook's ground shapes the ring"
+
+# --- Knock a piece: it falls round Rook ---
+eval pt.remember("t", pt.ring_node_at("Rook", pt.planet("Rook").radius * 1.5, 200.0))
+eval pt.remember("r0", pt.recall("t").global_position.distance_to(pt.planet("Rook").global_position))
+# Park the ship beside it, riding along at its speed, then shove into it at +120 px/s
+eval pt.stage_ram(pt.piece_centre(pt.recall("t")), 200.0, 0.0, -pt.recall("t").carried_velocity.normalized())
+eval ship.set("linear_velocity", pt.recall("t").carried_velocity)
+wait 1.5
+assert not pt.recall("t").body.knocked "carried along, untouched"
+eval pt.stage_ram(pt.piece_centre(pt.recall("t")), 120.0, 0.0, -pt.recall("t").carried_velocity.normalized())
+eval ship.set("linear_velocity", pt.recall("t").carried_velocity * 1.0 + pt.recall("t").carried_velocity.normalized() * 150.0)
+burst orbit_scrap_knock 6 0.15
+wait_until pt.recall("t").body.knocked 4
+assert pt.recall("t").body.knocked "the shove knocks it loose"
+eval pt.remember("v0", pt.recall("t").body.linear_velocity)
+wait 2
+eval pt.recall("v0")
+eval pt.recall("t").body.linear_velocity
+eval rad_to_deg(abs(pt.recall("v0").angle_to(pt.recall("t").body.linear_velocity)))
+eval pt.recall("t").global_position.distance_to(pt.planet("Rook").global_position)
+assert abs(pt.recall("v0").angle_to(pt.recall("t").body.linear_velocity)) > deg_to_rad(5.0) "its path bends round Rook"
+assert pt.recall("t").body.linear_damp == 0.0 "and no damping bleeds its orbit"
+
+# --- Rising out puts it back in its slot ---
+eval pt.planet("Rook").get_node("Descent")._set_layer(0)
+wait 0.5
+assert pt.recall("t").untouchable "out of reach far below"
+assert not pt.recall("t").body.knocked "back in its slot"
+assert pt.engine_errors().is_empty() "no engine errors on the way"
+quit

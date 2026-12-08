@@ -948,12 +948,26 @@ func park_near_planet(planet_name: String, dist: float, angle_deg := 180.0, orbi
 	var velocity := p.linear_velocity
 	if orbit:
 		velocity += dir.orthogonal() * orbital_speed(p, ship, dist)
+	# A descent body far below moves at its parallax: place the ship in its layer's own space
+	var descent := p.get_node_or_null("Descent")
+	if descent:
+		descent.put_ship(ship, dir * dist, velocity - p.linear_velocity, dir.angle())
+		PhysicsServer2D.body_set_state(ship.get_rid(), PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
+		return
 	var rid := ship.get_rid()
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(dir.angle(), pos))
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, velocity)
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
 	ship.global_position = pos
 	ship.rotation = dir.angle()
+
+## Put a Body straight into orbit (PlanetDescent: grown, solid, landable), for scenarios about
+## what happens there rather than the descent itself. It stays so while the ship is in its field.
+func descend(planet_name: String) -> void:
+	var p := planet(planet_name)
+	var descent := p.get_node_or_null("Descent") if p else null
+	if descent:
+		descent._set_layer(1)
 
 ## A planet's Gate by planet node name, e.g. pt.gate("Veld").
 func gate(planet_name: String) -> Gate:

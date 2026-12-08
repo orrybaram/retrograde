@@ -173,3 +173,37 @@ func test_marks_tap_out_quickly_by_a_procedure_device() -> void:
 func test_a_dish_ping_has_no_recharge() -> void:
 	_ship.sonar.send(SonarPulse.strength_for(0.0))
 	assert_bool(_ship.sonar.is_recharging()).is_false()
+
+
+## A body that can be sunk into: `ghost` far below (or between layers), solid in orbit.
+class Sinkable extends Node2D:
+	var ghost := true
+
+class Piece extends Node2D:
+	var untouchable := false
+
+## A ping rings only in the ship's layer: from deep space the far-below body and what sits on
+## it are out, its station is in; from its orbit the other way round. Out-of-reach scrap is
+## always out.
+func test_a_ping_rings_only_in_the_ships_layer() -> void:
+	var body: Sinkable = auto_free(Sinkable.new())
+	var descent := Node.new()
+	descent.name = "Descent"
+	body.add_child(descent)
+	var surface := Node2D.new()
+	body.add_child(surface)
+	var station := Node2D.new()
+	station.add_to_group(&"deep_space")
+	body.add_child(station)
+	var dish := Node2D.new()
+	station.add_child(dish)
+	add_child(body)
+	assert_bool(SonarPulse.out_of_layer(surface)).is_true()
+	assert_bool(SonarPulse.out_of_layer(dish)).is_false()
+	body.ghost = false
+	assert_bool(SonarPulse.out_of_layer(surface)).is_false()
+	assert_bool(SonarPulse.out_of_layer(dish)).is_true()
+	var piece: Piece = auto_free(Piece.new())
+	assert_bool(SonarPulse.out_of_layer(piece)).is_false()
+	piece.untouchable = true
+	assert_bool(SonarPulse.out_of_layer(piece)).is_true()

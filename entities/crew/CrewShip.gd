@@ -1564,6 +1564,9 @@ static func workable(node: Node) -> bool:
 		return false
 	if not scrap.is_in_group("resource_nodes") or scrap.harvest_spent() or scrap.is_harvesting():
 		return false
+	# Orbital scrap seen from far below is specks, out of reach (PlanetDescent)
+	if scrap.untouchable:
+		return false
 	return scrap.get_script() == ScrapNode
 
 
@@ -1578,7 +1581,7 @@ static func cuttable(node: Node, debris: bool) -> bool:
 		return workable(node)
 	var slab := node as DebrisNode
 	return slab != null and slab.is_inside_tree() and slab.is_in_group("resource_nodes") \
-		and not slab.harvest_spent() and not slab.is_harvesting()
+		and not slab.harvest_spent() and not slab.is_harvesting() and not slab.untouchable
 
 
 ## The workable scrap (debris if `debris`) nearest `point` within `radius`, skipping `exclude`

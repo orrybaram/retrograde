@@ -24,6 +24,8 @@ enum PlanetRole {NONE, FRONTIER, INDUSTRIAL, RESEARCH, MILITARY, HOMEWORLD}
 
 # Planet type properties
 @export var planet_type: PlanetType = PlanetType.ROCKY
+## Its own painted face (PlanetVisual), in place of the craters rolled for every other body.
+@export var surface: PlanetSurface
 @export var planet_role: PlanetRole = PlanetRole.NONE
 @export_range(0.0, 1.0) var habitability: float = 0.0 ## 0.0 = uninhabitable, 1.0 = ideal for life
 @export_range(0.0, 1.0) var collision_radius_ratio: float = 1.0 ## Collision radius as ratio of visual radius (gas giants have smaller cores)
@@ -38,6 +40,16 @@ enum PlanetRole {NONE, FRONTIER, INDUSTRIAL, RESEARCH, MILITARY, HOMEWORLD}
 @export var enable_orbiting: bool = true # Toggle to enable/disable orbiting
 @export var show_orbit_path: bool = true: set = _set_show_orbit_path # Toggle to show/hide orbit visualization
 @export var show_gravity_rings: bool = true: set = _set_show_gravity_rings
+## The ship descends into this Body by falling into step with its dust (PlanetDescent): far
+## below it is a ghost the ship flies through, and in orbit it grows and is solid. Set on every
+## planet and moon in the home system, never the Sun.
+@export var descent_enabled := false
+## How much bigger than PlanetDescent.far_scale this body looks far below, in deep space (never
+## past its authored size): 1 for most, 2 for Rook, so SRV-7's own moon fills more of the sky.
+@export var far_zoom := 1.0
+## This body's own descent band (inner, outer), in body radii: where its dust or orbital scrap
+## circles. Zero for the shared default (PlanetDescent.band_inner/band_outer); Rook's is wider.
+@export var descent_band := Vector2.ZERO
 @onready var gravity_field: Area2D = $"GravityField"
 @onready var orbit_visual: OrbitVisual = $"OrbitVisual"
 @onready var gravity_field_visual: GravityFieldVisual = $GravityField/CollisionShape2D/GravityFieldVisual
@@ -81,6 +93,42 @@ const ORE_COUNT := Vector2i(6, 8)
 const MOON_ORE_COUNT := Vector2i(3, 4)
 
 var parent_planet: Planet = null
+## The radius this Body was authored with. `radius` is this times `size_scale`: a Body you can
+## descend into (PlanetDescent) grows as the ship sinks toward it, and shrinks back after.
+var base_radius := 0.0
+var size_scale := 1.0
+## set_size_scale changed `radius`: what sits on or around the ground follows it out.
+signal resized
+## True while the ship passes through this Body instead of meeting it (PlanetDescent's far-below
+## layer). Its pull inside the radius then falls off toward the centre (PlanetGravityField).
+var ghost := false:
+	set(v):
+		ghost = v
+		if gravity_field_visual:
+			gravity_field_visual.queue_redraw()
+## How strongly this Body's gravity rings show, 0..1. A descent body fades them in as the ship
+## sinks into its orbit and out as it rises (PlanetDescent.ring_fade_for); others keep 1.
+var ring_fade := 1.0:
+	set(v):
+		if is_equal_approx(v, ring_fade):
+			return
+		ring_fade = v
+		if gravity_field_visual:
+			gravity_field_visual.queue_redraw()
+## How fast this Body's layer moves against deep space, as a share of the ship's speed: below
+## 1 far below (PlanetDescent.parallax_for). Its pull is divided by it (PlanetGravityField), so
+## an orbit in its own space is the same orbit at any rate.
+var parallax := 1.0
+## The share of its pull this Body has: none far below, whole in orbit (PlanetDescent.pull_for).
+## Bodies with no descent (the Sun) keep 1.
+var pull_scale := 1.0
+## How far PlanetDescent has shifted this Body from where its orbit puts it (global).
+var parallax_offset := Vector2.ZERO
+
+## Where this Body's orbit puts it, without the parallax shift: what deep space (SRV-7's crew,
+## their routes) is laid out against.
+func orbit_position() -> Vector2:
+	return global_position - parallax_offset
 var minimap_target: PlanetMinimapTarget = null
 var _orbital_motion = null # Composable orbital component (OrbitalMotion)
 
@@ -146,7 +194,8 @@ func _get_gravity_strength() -> float:
 ## nothing.
 func target_surface_gravity() -> float:
 	var density: float = DENSITY.get(planet_type, DENSITY[PlanetType.ROCKY])
-	var size := pow(radius / REFERENCE_RADIUS, RADIUS_EXPONENT)
+	# Sized by the authored radius: a Body grown by a descent keeps the pull it reads at its surface
+	var size := pow(authored_radius() / REFERENCE_RADIUS, RADIUS_EXPONENT)
 	return REFERENCE_GRAVITY * density * density_trim * dev_gravity_scale * size
 
 ## The mass that makes surface_gravity() come out at target_surface_gravity(). Mass is
@@ -159,6 +208,35 @@ func _derived_mass() -> float:
 ## again after moving a trim, so the Record and the pull both change on the same frame.
 func refresh_mass() -> void:
 	mass = _derived_mass()
+
+## The radius this Body was authored with (`radius` before any descent grew it).
+func authored_radius() -> float:
+	return base_radius if base_radius > 0.0 else radius
+
+## Grow (or shrink back) to `s` times the authored radius. Mass goes with the square of the
+## radius, so the pull at the surface - and whether the ship can land - stays the same, while
+## the pull at any one distance grows. The collision core, the gravity field, the drawn disc,
+## the rings and the ore seams all follow on the same frame.
+func set_size_scale(s: float) -> void:
+	if base_radius <= 0.0:
+		base_radius = radius
+	size_scale = s
+	radius = base_radius * s
+	refresh_mass()
+	var core := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if core and core.shape is CircleShape2D:
+		(core.shape as CircleShape2D).radius = radius * collision_radius_ratio
+	var field_shape := get_node_or_null("GravityField/CollisionShape2D") as CollisionShape2D
+	if field_shape and field_shape.shape is CircleShape2D:
+		(field_shape.shape as CircleShape2D).radius = field_radius()
+	for ore in get_ore_deposits():
+		ore.position = Vector2.from_angle(ore.rotation) * ore.surface_radius()
+	var visual := get_node_or_null("PlanetVisual") as CanvasItem
+	if visual:
+		visual.queue_redraw()
+	if gravity_field_visual:
+		gravity_field_visual.queue_redraw()
+	resized.emit()
 
 ## Pull at the surface in G (STANDARD_GRAVITY px/s^2 of gravity force per unit mass).
 func surface_gravity() -> float:
@@ -240,7 +318,7 @@ func _spawn_ore() -> void:
 
 func _ready() -> void:
 	add_to_group("planets")
-	
+	base_radius = radius
 	refresh_mass()
 	
 	# Set initial color on visual
@@ -271,6 +349,11 @@ func _ready() -> void:
 		freeze = true
 
 	_spawn_ore()
+	if descent_enabled:
+		# Loaded, not preloaded: PlanetDescent names Planet, so naming it back would be a cycle
+		var descent: Node = load("res://entities/Planet/PlanetDescent.gd").new()
+		descent.name = "Descent"
+		add_child(descent)
 	# A Sweep ring is stopped by the ground (the collision core: a gas giant's is smaller)
 	var core := get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if core:

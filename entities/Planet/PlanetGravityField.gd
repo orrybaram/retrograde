@@ -1,4 +1,5 @@
 extends CollisionShape2D
+class_name PlanetGravityField
 
 ## Sets the gravity-field Area2D collision radius from Planet.radius * gravity_radius_multiplier.
 ## Applies gravitational pull to any Ship inside the field each physics tick.
@@ -40,15 +41,42 @@ func _apply_gravity_to_ship(ship: Ship) -> void:
 	# Only apply gravity if ship is within the gravity radius
 	if dist > max_gravity_radius:
 		return
+	if PlanetGravityField.in_a_moons_field(planet, ship.global_position):
+		return
 
 
 	var gravity_strength = _get_gravity_strength()
 	var dir = planet.global_position.direction_to(ship.global_position)
-	var force_mag = gravity_strength / max(dist * dist, 1.0)
+	# Far below, the ship moves against the layer at its parallax: dividing the pull by it
+	# keeps an orbit in the layer's own space what it would be at full rate (PlanetDescent)
+	# Deep space is flat: a descent body pulls only as deep as the ship has sunk into it
+	if planet.pull_scale <= 0.0:
+		return
+	var force_mag = PlanetGravityField.pull(gravity_strength, dist, planet.radius, planet.ghost) / maxf(planet.parallax, 0.01) * planet.pull_scale
 	
 	# Through the centre of mass: with Freight clamped that is ahead of the hull, and a pull
 	# anywhere else would twist the nose (no nose drift)
 	ship.apply_central_force(-dir * force_mag)
+
+## The force a Body pulling with `strength` puts on a ship `dist` from its centre: falling off
+## with the square of the distance, except inside a `ghost` Body (one the ship passes through),
+## where it shrinks toward the centre the way it does inside a solid ball, so flying through the
+## middle never flings the ship.
+static func pull(strength: float, dist: float, body_radius: float, is_ghost: bool) -> float:
+	if is_ghost and dist < body_radius and body_radius > 0.0:
+		return strength * dist / (body_radius * body_radius * body_radius)
+	return strength / maxf(dist * dist, 1.0)
+
+## Inside the field of one of `body`'s children (a moon of a planet, a planet of the Sun), only
+## that child pulls (patched conics): the Bodies are held still while the ship falls, so the
+## parent's whole pull would otherwise drag every orbit round the child off true, and none could
+## be matched (PlanetDescent). Dross sits in Crom's field; TERRA-0's reaches into the Sun's.
+static func in_a_moons_field(body: Node, pos: Vector2) -> bool:
+	for child in body.get_children():
+		var moon := child as Planet
+		if moon and pos.distance_to(moon.global_position) <= moon.field_radius():
+			return true
+	return false
 
 func _get_gravity_strength() -> float:
 	return planet.mass * planet.gravitational_constant
