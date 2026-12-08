@@ -819,7 +819,7 @@ func _descent_rows() -> Array[Dictionary]:
 		"Inner edge of the dust band, in body radii.",
 		func(v: float) -> String: return "%.2fR" % v, Vector2(1.0, 3.0)))
 	rows.append(_descent_row("BAND OUTER", "band_outer",
-		"Outer edge of the dust band, in body radii. Past %.2fR (field - rise span) it overlaps where an orbit rises." % (3.0 - PlanetDescent.RISE_SPAN),
+		"Outer edge of the dust band, in body radii. An orbit rises %.2fR past it. Bodies with their own band (Rook) ignore this." % PlanetDescent.RISE_PAD,
 		func(v: float) -> String: return "%.2fR" % v, Vector2(1.0, 3.0)))
 	rows.append(_descent_row("FAR PULL", "far_pull",
 		"A body's pull far below, as a share of its whole pull; it eases to whole with the depth.",
@@ -887,7 +887,7 @@ static func descent_readout_text(tree: SceneTree) -> String:
 		return "DESCENT  (no field)\n" + tune
 	var dust_speed := lead.dust_v.length()
 	var miss := lead.rel_v.distance_to(lead.dust_v) / maxf(dust_speed, 0.001)
-	var band := PlanetDescent.in_band(lead.dist_ratio * lead.planet.radius, lead.planet.radius)
+	var band := PlanetDescent.in_band(lead.dist_ratio * lead.planet.radius, lead.planet.radius, lead.planet.descent_band)
 	var along := lead.dust_v.normalized() if dust_speed > 0.0 else Vector2.ZERO
 	var lines := PackedStringArray([
 		"DESCENT  %s  %s" % [lead.planet.planet_name.to_upper(), PlanetDescent.Layer.keys()[lead.layer]],

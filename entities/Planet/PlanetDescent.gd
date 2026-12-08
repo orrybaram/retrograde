@@ -25,9 +25,10 @@ class_name PlanetDescent
 ##   through to orbit (Layer.SINKING): letting go of the fins doesn't leave the ship between
 ##   layers.
 ## - At depth 1 the ship is in orbit: the planet is its authored size, solid, and can be landed
-##   on. Flying out into the last RISE_SPAN radii of the field starts the rise (rise_depth),
-##   and once begun it always runs through to far below over RISE_TIME (Layer.RISING), carrying
-##   the ship as the layer shrinks: turning back doesn't stop it part-way.
+##   on. Flying out past the band's outer edge and RISE_PAD radii more starts the rise
+##   (rise_from, rise_depth), and once begun it always runs through to far below over
+##   RISE_TIME (Layer.RISING), carrying the ship as the layer shrinks: turning back doesn't
+##   stop it part-way.
 ## What sits on the ground (ore, lodged Freight, the hauler wreck) follows it; what orbits it
 ## (the Gates) stays where it is.
 ##
@@ -65,9 +66,9 @@ class_name PlanetDescent
 ## its planet but never a speck.
 const FAR_FIT_PX := 280.0
 const FAR_REF_RADIUS := 6400.0
-## The dust band, as multiples of the planet's current radius (inside the 3x gravity field,
-## and short of where rising starts, field ratio - RISE_SPAN). Static vars, not consts, so the
-## dev panel's DESCENT section can tune them live.
+## The dust band, as multiples of the planet's current radius: the default for a body without
+## its own (Planet.descent_band). Static vars, not consts, so the dev panel's DESCENT section
+## can tune them live.
 static var band_inner := 1.1
 static var band_outer := 2.0
 ## How close to the dust's velocity counts as in step: this share of the dust's speed.
@@ -76,9 +77,11 @@ static var tolerance := 0.6
 static var far_pull := 0.0
 ## Seconds from far below to in orbit, once the sink has begun, eased (sink_depth).
 const SINK_TIME := 3.0
-## Rising out of orbit starts in the field's last RISE_SPAN radii (rise_depth) and takes
-## RISE_TIME seconds, eased like the sink (sink_depth), so the carry starts and settles gently
-## instead of stopping dead at the top.
+## Rising out of orbit starts RISE_PAD body radii past the band's outer edge (rise_from), so the
+## ship can work the whole band without slipping out, and takes RISE_TIME seconds, eased like
+## the sink (sink_depth), so the carry starts and settles gently instead of stopping dead at
+## the top. RISE_SPAN is how far past that the rise depth reads 0 (rise_depth).
+const RISE_PAD := 0.5
 const RISE_SPAN := 0.7
 const RISE_TIME := 3.0
 ## Most dust motes drawn round a body in orbit; fewer round a small one (MOTES_PER_PX of radius).
@@ -172,8 +175,19 @@ static func dust_velocity(offset: Vector2, speed: float, retro: bool) -> Vector2
 	var along := offset.normalized().orthogonal()
 	return (-along if retro else along) * speed
 
-static func in_band(dist: float, body_radius: float) -> bool:
-	return dist >= body_radius * band_inner and dist <= body_radius * band_outer
+## A body's band (inner, outer) in body radii: its own `band`, or the default for Vector2.ZERO.
+static func band_or_default(band: Vector2) -> Vector2:
+	return Vector2(band_inner, band_outer) if band == Vector2.ZERO else band
+
+## `body`'s band (Planet.descent_band, or the default).
+static func band_of(body: Planet) -> Vector2:
+	return band_or_default(body.descent_band if body else Vector2.ZERO)
+
+static func in_band(dist: float, body_radius: float, band := Vector2.ZERO) -> bool:
+	# The default straight from its doubles: a Vector2 is single precision
+	var lo: float = band_inner if band == Vector2.ZERO else band.x
+	var hi: float = band_outer if band == Vector2.ZERO else band.y
+	return dist >= body_radius * lo and dist <= body_radius * hi
 
 ## Is a ship moving at `rel_velocity` (relative to the planet) in step with dust moving at
 ## `dust_v`?
@@ -226,10 +240,14 @@ static func starts_sink(step: bool, fins_spread: bool) -> bool:
 static func sink_depth(t: float) -> float:
 	return smoothstep(0.0, 1.0, t)
 
-## The depth for a ship `x` body radii from the centre of a body whose field reaches
-## `field_ratio` radii: 1 inside the field's last RISE_SPAN radii, 0 at its edge and beyond.
-static func rise_depth(x: float, field_ratio: float) -> float:
-	var from := field_ratio - RISE_SPAN
+## Where, in body radii, the rise out of orbit starts round a band whose outer edge is
+## `band_out` radii: RISE_PAD past it.
+static func rise_from(band_out: float) -> float:
+	return band_out + RISE_PAD
+
+## The depth for a ship `x` body radii from the centre of a body whose rise starts `from` radii
+## out (rise_from): 1 inside it, falling to 0 RISE_SPAN radii past it.
+static func rise_depth(x: float, from: float) -> float:
 	return 1.0 - clampf((x - from) / RISE_SPAN, 0.0, 1.0)
 
 ## The share of its pull a body has at `d` depth: far_pull far below, whole in orbit.
@@ -291,7 +309,7 @@ func restore() -> void:
 	if ship:
 		var dist := ship.global_position.distance_to(planet.global_position)
 		var full := planet.authored_radius()
-		inside = dist >= full * planet.collision_radius_ratio and dist <= full * band_outer
+		inside = dist >= full * planet.collision_radius_ratio and dist <= full * band_of(planet).y
 	_set_layer(Layer.ORBIT if inside else Layer.FAR)
 
 func _ship() -> Ship:
@@ -328,7 +346,7 @@ func _physics_process(dt: float) -> void:
 	rel_v = rel
 	dist_ratio = dist / maxf(planet.radius, 1.0)
 	dust_v = dust_velocity(offset, circular_speed(planet._get_gravity_strength(), dist, ship.mass), planet.retrograde)
-	if flying and leading and in_band(dist, planet.radius):
+	if flying and leading and in_band(dist, planet.radius, planet.descent_band):
 		in_step = is_in_step(rel, dust_v)
 		fins = fins_out(ship)
 
@@ -369,8 +387,8 @@ func _sink_in(ship: Ship, dt: float) -> void:
 		Sfx.play(&"discovery")
 		EventBus.action_message_changed.emit("IN ORBIT · %s" % planet.planet_name.to_upper())
 
-## In orbit, does the ship start to rise: it has flown out into the field's last RISE_SPAN
-## radii (rise_depth), or been moved off out of it another way. Round a moon inside this field,
+## In orbit, does the ship start to rise: it has flown out past the band and its padding
+## (rise_from), or been moved off out of it another way. Round a moon inside this field,
 ## or landed, docked or aboard inside it, it stays in orbit.
 func _leaving(ship: Ship) -> bool:
 	if ship == null or ship.is_gone():
@@ -380,7 +398,7 @@ func _leaving(ship: Ship) -> bool:
 		return dist > planet.field_radius()
 	if watching and not leading:
 		return false
-	return rise_depth(dist / planet.radius, planet.gravity_radius_multiplier) < 1.0
+	return rise_depth(dist / planet.radius, rise_from(band_of(planet).y)) < 1.0
 
 ## Rising: runs on through to far below whatever the ship does, carrying it in as the layer
 ## shrinks, so it surfaces just outside the small body.
@@ -574,9 +592,10 @@ func _process(_dt: float) -> void:
 		return
 	var mass := ship.mass
 	var strength := planet._get_gravity_strength()
+	var band := band_of(planet)
 	for i in _motes.size():
 		var m := _motes[i]
-		var dist := planet.radius * lerpf(band_inner, band_outer, m.y)
+		var dist := planet.radius * lerpf(band.x, band.y, m.y)
 		var w := circular_speed(strength, dist, mass) / dist
 		# Vector2.orthogonal() turns the angle backwards on screen, so prograde dust counts down
 		m.x = wrapf(m.x + (w if planet.retrograde else -w) * _dt, 0.0, TAU)
@@ -592,8 +611,9 @@ func _draw() -> void:
 	var px := 1.0 / ship.camera.zoom.x if ship and ship.camera else 1.0
 	var mote := MOTE_PX * px
 	var dust := Color(Colors.MUSTARD_PALE.lerp(Colors.SPACE_BG, haze_for(depth) * SCRAP_HAZE), 0.9 if layer != Layer.ORBIT else 0.6)
+	var band := band_of(planet)
 	for i in (0 if scrap_ring else clampi(int(r * MOTES_PER_PX), MIN_MOTES, MOTES)):
 		var m := _motes[i]
-		var p := Vector2.from_angle(m.x) * r * lerpf(band_inner, band_outer, m.y)
+		var p := Vector2.from_angle(m.x) * r * lerpf(band.x, band.y, m.y)
 		var s := mote * m.z
 		draw_rect(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), dust)

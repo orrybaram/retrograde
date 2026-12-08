@@ -108,15 +108,15 @@ func test_fins_out_is_both_strafes_without_thrust() -> void:
 	assert_bool(PlanetDescent.fins_out(ship)).is_false()
 
 
-## Out of orbit the rise starts in the field's last RISE_SPAN radii.
-func test_rising_follows_the_distance_out_through_the_fields_edge() -> void:
-	var field := 2.7
-	var from := field - PlanetDescent.RISE_SPAN
-	assert_float(PlanetDescent.rise_depth(1.35, field)).is_equal(1.0)
-	assert_float(PlanetDescent.rise_depth(from, field)).is_equal(1.0)
-	assert_float(PlanetDescent.rise_depth(from + PlanetDescent.RISE_SPAN * 0.5, field)).is_equal_approx(0.5, 0.0001)
-	assert_float(PlanetDescent.rise_depth(field, field)).is_equal(0.0)
-	assert_float(PlanetDescent.rise_depth(field * 2.0, field)).is_equal(0.0)
+## Out of orbit the rise starts RISE_PAD radii past the band's outer edge.
+func test_rising_starts_a_pad_past_the_band() -> void:
+	var from := PlanetDescent.rise_from(2.7)
+	assert_float(from).is_equal_approx(3.2, 0.0001)
+	assert_float(PlanetDescent.rise_depth(2.7, from)).is_equal(1.0)
+	assert_float(PlanetDescent.rise_depth(from, from)).is_equal(1.0)
+	assert_float(PlanetDescent.rise_depth(from + PlanetDescent.RISE_SPAN * 0.5, from)).is_equal_approx(0.5, 0.0001)
+	assert_float(PlanetDescent.rise_depth(from + PlanetDescent.RISE_SPAN, from)).is_equal(0.0)
+	assert_float(PlanetDescent.rise_depth(from * 2.0, from)).is_equal(0.0)
 
 
 ## Rising runs through to far below in RISE_TIME, through the same ease as the sink: the last
@@ -320,6 +320,11 @@ func test_inside_a_moons_field_only_the_moon_pulls() -> void:
 func test_orbital_scrap_rides_the_band_as_the_body_grows() -> void:
 	assert_float(OrbitalRingSpawner.band_radius(0.0, 140.0)).is_equal_approx(140.0 * PlanetDescent.band_inner, 0.01)
 	assert_float(OrbitalRingSpawner.band_radius(1.0, 1600.0)).is_equal_approx(1600.0 * PlanetDescent.band_outer, 0.01)
+	# A body's own band (Rook's) overrides the default
+	assert_float(OrbitalRingSpawner.band_radius(0.0, 1600.0, Vector2(1.2, 2.7))).is_equal_approx(1920.0, 0.01)
+	assert_float(OrbitalRingSpawner.band_radius(1.0, 1600.0, Vector2(1.2, 2.7))).is_equal_approx(4320.0, 0.01)
+	assert_bool(PlanetDescent.in_band(1600.0 * 2.6, 1600.0, Vector2(1.2, 2.7))).is_true()
+	assert_bool(PlanetDescent.in_band(1600.0 * 2.6, 1600.0)).is_false()
 
 
 func test_deep_space_spreads_with_the_zoom_and_fades() -> void:

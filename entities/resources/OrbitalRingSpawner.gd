@@ -177,7 +177,7 @@ func _place(node: Node2D, slot: Dictionary) -> void:
 func _slot_radius(slot: Dictionary) -> float:
 	match layer:
 		Layer.ORBIT:
-			return band_radius(float(slot["radius"]), parent_planet.radius)
+			return band_radius(float(slot["radius"]), parent_planet.radius, parent_planet.descent_band)
 		Layer.DEEP:
 			return deep_radius(float(slot["radius"]), parent_planet.size_scale, _far())
 	return slot["radius"]
@@ -185,9 +185,12 @@ func _slot_radius(slot: Dictionary) -> float:
 func _far() -> float:
 	return PlanetDescent.far_scale_of(parent_planet)
 
-## A piece at `share` (0 inner, 1 outer) of the descent band round a body `body_radius` across.
-static func band_radius(share: float, body_radius: float) -> float:
-	return body_radius * lerpf(PlanetDescent.band_inner, PlanetDescent.band_outer, share)
+## A piece at `share` (0 inner, 1 outer) of the descent band round a body `body_radius` across:
+## its own `band` (Planet.descent_band), or the default.
+static func band_radius(share: float, body_radius: float, band := Vector2.ZERO) -> float:
+	if band == Vector2.ZERO:
+		return body_radius * lerpf(PlanetDescent.band_inner, PlanetDescent.band_outer, share)
+	return body_radius * lerpf(band.x, band.y, share)
 
 ## A deep-space piece `far_dist` out from a body far below, as the body is at `size_scale`
 ## (`far` far below): the cloud spreads with the zoom as the ship sinks.

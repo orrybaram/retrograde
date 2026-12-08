@@ -47,6 +47,9 @@ enum PlanetRole {NONE, FRONTIER, INDUSTRIAL, RESEARCH, MILITARY, HOMEWORLD}
 ## How much bigger than PlanetDescent.far_scale this body looks far below, in deep space (never
 ## past its authored size): 1 for most, 2 for Rook, so SRV-7's own moon fills more of the sky.
 @export var far_zoom := 1.0
+## This body's own descent band (inner, outer), in body radii: where its dust or orbital scrap
+## circles. Zero for the shared default (PlanetDescent.band_inner/band_outer); Rook's is wider.
+@export var descent_band := Vector2.ZERO
 @onready var gravity_field: Area2D = $"GravityField"
 @onready var orbit_visual: OrbitVisual = $"OrbitVisual"
 @onready var gravity_field_visual: GravityFieldVisual = $GravityField/CollisionShape2D/GravityFieldVisual
