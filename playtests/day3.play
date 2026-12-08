@@ -1,9 +1,10 @@
-# Day 3 of the prologue (#289): no shower and no storm. The big cell fitted (#326), undocked, the Foreman reports the
+# Day 3 of the prologue (#289): no shower and no storm. On a stock cell (#350), undocked, the Foreman reports the
 # unknown signal (the TALLOW past Rook, heard and open with no cold start) and Dalla tells the
 # pilot to set a waypoint on it: the tracker is not set for them. With it set she flies on
 # their wing. Aboard (she holds outside the breach), a ring through the right hold's grate
 # opens the left door, the artifact can is clamped and towed out through the breach (the
-# tow along the band is TallowHoldsTest's; here it is put in the lane), and it comes out on
+# tow along the band is TallowHoldsTest's; here it is put in the lane, clamped by its
+# bottom Lug, and the ship backs out with it), and it comes out on
 # the nose as world Freight. Dalla: "you went quiet in there". Home, the arm takes it, the crew
 # react to the second artifact, and the rest's roll call ends day 3 into DAY_4.
 # Run: tools/play.sh --out "$PWD/.playtest/day3" playtests/day3.play   (frames day3_*.png)
@@ -14,8 +15,7 @@ press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert gs.progress.stage() == 2 "day three"
 assert not pt.derelict().heard "no signal yet"
-# The signal needs the big cell (#326): a stock cell flies plain shifts
-eval pt.grant_gear("big_cell")
+assert not gs.progress.holds("owned_gear", "big_cell") "a stock cell hears it too (#350)"
 
 # --- The morning, then the signal once out flying ---
 wait_until pt.node("crew_log").row_texts().size() > 0 30
@@ -70,7 +70,7 @@ screenshot day3_02_in_the_lane
 
 # --- Out through the breach with it ---
 eval get_tree().root.get_node("RobotRadio").silence()
-hold strafe_left 2.0
+hold reverse_thrust 3.0
 wait_until not pt.in_interior() 6
 assert not pt.in_interior() "out through the breach"
 wait 0.5

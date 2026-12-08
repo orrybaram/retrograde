@@ -121,8 +121,7 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 ## The shower is pushed past day 3 (#291): day 2's forecast no longer says it is close.
 func test_day_two_with_a_delivery_tops_the_tally_and_forecasts_the_shower_still_off() -> void:
 	_on_day(Progress.Stage.DAY_2)
-	_gs.progress.record_block(true)
-	_gs.progress.record_block(false, true)
+	_gs.progress.record_block(true)  # a trophy, no artifact: the day's job
 	_gs.progress.record_delivery(30)
 	_gs.progress.record_delivery(11)
 	await _roll_call()

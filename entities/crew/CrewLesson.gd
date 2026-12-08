@@ -12,9 +12,6 @@ class_name CrewLesson
 ##   SCRAP (day 2):  PING -> the pilot's ping lights a piece of good scrap
 ##                   SCRAP -> the pilot breaks it
 ##
-## Nobody teaches the buried artifact (BuriedArtifact): the pilot finds it with their own
-## Sweep, and needs the boost rig to tear it out.
-##
 ## A block the pilot loses gets them another piece to break. Delivering a block ends the CUT
 ## lesson wherever it has got to. CrewShip owns one and does the flying; this holds which
 ## step it is on, what is said, and what the pilot has done. It never names CrewShip (no

@@ -16,7 +16,7 @@ class_name RollCall
 ##
 ## The tally reads the Stores the pilot delivered that day (Progress.delivered) against
 ## scripted crew numbers derived from it (standings), so it reads as a race: on DAY_1 the
-## pilot comes in last; on DAY_2 a pilot who delivered good scrap and the artifact (Progress.outcome_met) tops it,
+## pilot comes in last; on DAY_2 a pilot who delivered good scrap (Progress.outcome_met) tops it,
 ## narrowly, and one who didn't does not. Topping DAY_2 marks Progress.TOPPED_TALLY.
 ##
 ## Only those who fly are on the tally: Dalla, Ollo and the pilot (CrewDays).
@@ -136,7 +136,7 @@ static func tally_text(rows: Array) -> String:
 ## Which verdict (CrewLines.VERDICT) follows the tally. On DAY_3 `done` is the day's job
 ## (Progress.DAY_3_DONE), and `heard` whether the signal has come up (Progress.SIGNAL_FOUND):
 ## a day 3 before it is a plain shift that names no signal.
-static func verdict(stage: int, blocks: int, is_top: bool, scrap := false, done := false, heard := true) -> String:
+static func verdict(stage: int, blocks: int, is_top: bool, done := false, heard := true) -> String:
 	if stage == Progress.Stage.DAY_3:
 		if done:
 			return "day3_done"
@@ -144,8 +144,6 @@ static func verdict(stage: int, blocks: int, is_top: bool, scrap := false, done 
 	if stage == Progress.Stage.DAY_2:
 		if is_top:
 			return "day2_top"
-		if scrap:
-			return "day2_artifact"
 		return "day2_short" if blocks > 0 else "day2_none"
 	return "day1_last" if blocks > 0 else "day1_none"
 
@@ -176,7 +174,7 @@ static func script(stage: int, progress: Progress, shower_days: int) -> Dictiona
 		"open": [CrewLines.ROLL_CALL_OPEN[stage]],
 		"check_ins": check_ins,
 		"tally": [["FOREMAN", CrewLines.TALLY_INTRO], ["FOREMAN", tally_text(rows)]],
-		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top, progress.flagged(Progress.SCRAP_DELIVERED), done, progress.flagged(Progress.SIGNAL_FOUND))].duplicate(),
+		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top, done, progress.flagged(Progress.SIGNAL_FOUND))].duplicate(),
 		"forecast": forecast(shower_days) if done else [],
 		"topped": is_top,
 		"standings": rows,

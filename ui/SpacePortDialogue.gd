@@ -2,9 +2,9 @@ extends Control
 class_name SpacePortDialogue
 
 ## Space Port hub menu: the dock's terminal, the same centered window as SRV-7's cold-core
-## console (CoreTerminal), listing what the dock offers. While the crew are
-## at SRV-7 it offers STORE (StorePage, DockStore) once the store opens (DockStore.is_open:
-## day 1's first block in). At SRV-7, whose
+## console (CoreTerminal), listing what the dock offers. The STORE page (StorePage,
+## DockStore) is still here, but no hub row leads to it any more: SRV-7 sells nothing now
+## (a trader's page is to take its place). At SRV-7, whose
 ## Cradle is where Components wait, the hub offers SHIP (with a count of what is waiting,
 ## and none when nothing is), then REST, which ends the day (Rest), then DEPART: always
 ## the last row, set apart. SHIP grows the window into ShipPage, where Components are
@@ -218,13 +218,6 @@ func _hub_rows() -> void:
 			"label": "SHIP",
 			"aside": str(waiting) if waiting > 0 else "",
 			"right": "%d WAITING" % waiting if waiting > 0 else "",
-		})
-	if cradle and DockStore.is_open(gs):
-		_menu_items.append({
-			"enabled": true,
-			"action": _show_page.bind("store"),
-			"label": "STORE",
-			"right": "%d CR" % gs.stores,
 		})
 	_menu_items.append({
 		"enabled": can_rest(),

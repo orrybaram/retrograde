@@ -103,11 +103,12 @@ const SIGNAL_PINNED := "signal_pinned"
 const EMPTY_ROLL_CALL := "empty_roll_call"
 
 ## A block of good scrap (not debris) went in at SRV-7's cargo bay on the prologue's DAY_2:
-## half that stage's job (outcome_met). A single-key kind, under the name older saves have.
+## that stage's whole job (outcome_met). A single-key kind, under the name older saves have.
 const SCRAP_DELIVERED := "trophy_delivered"
 
-## The buried artifact went in at the cargo bay (BuriedArtifact), the other half of DAY_2's
-## job. A single-key kind.
+## The buried artifact went in at the cargo bay (BuriedArtifact). It no longer counts toward
+## DAY_2 (the artifact isn't spawned for now); kept because older saves have it. A single-key
+## kind.
 const ARTIFACT_DELIVERED := "artifact_delivered"
 
 ## SRV-7's crew the pilot has heard on the channel, by callsign: each one's Record in the Log.
@@ -209,7 +210,7 @@ func set_stage(to: Stage) -> void:
 
 
 ## Whether the pilot has done what the stage they are on asks, so the story can move on:
-## DAY_1 a block delivered, DAY_2 good scrap and the buried artifact
+## DAY_1 a block delivered, DAY_2 good scrap (a trophy)
 ## delivered, DAY_3 its salvage run ended (end_day_3). DAY_4 has no job yet. Days going by
 ## never do: the pilot can rest, die or be towed on any.
 func outcome_met() -> bool:
@@ -217,7 +218,7 @@ func outcome_met() -> bool:
 		Stage.DAY_1:
 			return blocks_delivered(Stage.DAY_1) > 0
 		Stage.DAY_2:
-			return flagged(SCRAP_DELIVERED) and flagged(ARTIFACT_DELIVERED)
+			return flagged(SCRAP_DELIVERED)
 		Stage.DAY_3:
 			return flagged(DAY_3_DONE)
 	return false
@@ -242,8 +243,8 @@ func advance_after_rest() -> bool:
 	return true
 
 
-## A block is going in at SRV-7's cargo bay (ScrapIntake.seat): good scrap, then the
-## artifact, on DAY_2 is that stage's job done.
+## A block is going in at SRV-7's cargo bay (ScrapIntake.seat): good scrap on DAY_2 is that
+## stage's job done. An artifact is noted too (ARTIFACT_DELIVERED), though no day waits on it.
 func record_block(scrap: bool, artifact := false) -> void:
 	if artifact:
 		flag(ARTIFACT_DELIVERED)

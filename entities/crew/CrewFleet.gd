@@ -75,7 +75,7 @@ func sync() -> void:
 
 ## A buried artifact sits in the ground on the far side from SRV-7, wherever the day has taken it. Whoever
 ## flies: it is saved, and must never be left loose inside the planet. One is put there if the
-## story wants it and there is none (BuriedArtifact.wanted: day 2's first good scrap is in).
+## story wants it and there is none (BuriedArtifact.wanted: never, for now).
 func _settle_artifact() -> void:
 	var home := _station()
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
@@ -90,8 +90,8 @@ func _settle_artifact() -> void:
 		BuriedArtifact.settle(BuriedArtifact.find(get_tree()), body, home.global_position)
 
 
-## Day 2's first good scrap went in: the artifact goes into Rook's far side now, with nobody
-## there to see it.
+## Day 2's first good scrap went in: once a chapter wants the artifact (BuriedArtifact.wanted),
+## a mark like this one puts it into Rook's far side, with nobody there to see it.
 func _on_marked(kind: String, _key: String) -> void:
 	if kind == Progress.SCRAP_DELIVERED and is_inside_tree():
 		_settle_artifact.call_deferred()

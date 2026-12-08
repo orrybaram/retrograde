@@ -13,16 +13,13 @@ class_name DockStore
 ## to the cargo bay is a couple of minutes, so a new hand brings in 2-3 blocks a day. A block is
 ## its cuts' gems (GemData, ScrapNode.cut_value): ~10 gems, ~72 CR on GOOD timing, ~230 on
 ## PERFECT, ~20 botched; a mixed hand averages 70-90. A day's haul is then about 180 CR (a found
-## trophy on day 2, ~190 CR on its own, makes that day richer). The BOOST is about four days of it,
-## the CELL nearly three.
+## trophy on day 2, ~190 CR on its own, makes that day richer). The BOOST is about one day of it.
+## The big cell (Gear.CELL) is no longer sold; a save that bought it keeps it (Gear.owns).
 
 const ITEMS: Array[Dictionary] = [
-	{"id": Gear.BOOST, "label": "BOOST RIG", "cost": 750,
+	{"id": Gear.BOOST, "label": "BOOST RIG", "cost": 200,
 		"text": "Fits the Burn: hold {key:boost} with thrust for a hard shove. Tears loose what thrust can't.",
 		"who": "OLLO", "says": "Bolted on. Don't go burning a hole in the bay."},
-	{"id": Gear.CELL, "label": "BIG CELL", "cost": 500,
-		"text": "A fifth more Aux cell. A little longer every shift.",
-		"who": "BEX", "says": "Fresh cell, a fifth bigger. Plenty of whisper in that."},
 ]
 
 

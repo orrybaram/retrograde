@@ -1492,26 +1492,33 @@ func pin_signal() -> void:
 	if d:
 		NavSystem.track(NodeTrackingTarget.new(d, "UNKNOWN SIGNAL", 400.0))
 
-## Aboard the TALLOW: the artifact can clamped by its east Lug (clamping it first, at rest,
+## Aboard the TALLOW: the artifact can clamped by its bottom Lug (clamping it first, at rest,
 ## if it isn't), carried on end down the middle hold's lane above the breach (column 10, its
-## lower cell on `row`), the ship beside it to the east, nose west. What the tow from the
-## left hold along the band (TallowHoldsTest) ends in, without flying it. Returns the can.
-func artifact_in_lane(row := 8) -> HoldCrate:
+## lower cell on `row`), the ship below it still inside the hold, nose north. A laden ship
+## moves only along the Lug it holds, so reverse thrust backs it out the breach with the can.
+## What the tow from the left hold along the band and the second clamp (TallowHoldsTest) end
+## in, without flying them. Returns the can.
+func artifact_in_lane(row := 7) -> HoldCrate:
 	var inside := interior()
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	var can := ArtifactJam.find_aboard(get_tree()) as HoldCrate
 	if inside == null or ship == null:
 		return null
+	var turn := 0.0
 	if not ArtifactJam.carried_by(ship):
 		if can == null or ship.is_carrying():
 			return null
+		# It stands on end as it lies; the clamp turns it to the ship's nose, so keep its turn
+		turn = snappedf(can.global_rotation, PI / 2.0)
 		for i in HoldCrate.LUG_SIDES.size():
-			if HoldCrate.LUG_SIDES[i].rotated(can.global_rotation).dot(Vector2.RIGHT) > 0.9:
+			if HoldCrate.LUG_SIDES[i].rotated(can.global_rotation).dot(Vector2.DOWN) > 0.9:
 				can.take_lug(i)
 		ship.carry(can, true)
+	else:
+		turn = snappedf(ship.freight.global_rotation, PI / 2.0)
 	can = ship.freight as HoldCrate
 	var mid := inside.to_global((inside.cell_center(Vector2i(10, row - 1)) + inside.cell_center(Vector2i(10, row))) * 0.5)
-	var at := Transform2D(snappedf(can.global_rotation, PI / 2.0), mid)
+	var at := Transform2D(turn, mid)
 	BoardedState.place_ship(ship, at * can.transform.affine_inverse())
 	return can
 
@@ -1522,7 +1529,7 @@ func world_artifact() -> ScrapBlock:
 			return node
 	return null
 
-## Day 2's buried artifact (BuriedArtifact), in the ground or out of it, or null.
+## The buried artifact (BuriedArtifact; not spawned for now), in the ground or out of it, or null.
 func buried_artifact() -> ScrapBlock:
 	return BuriedArtifact.find(get_tree())
 

@@ -95,8 +95,7 @@ static func _dalla_flank() -> CrewRoute:
 
 
 ## Day 2: the good scrap. Once the pilot has brought some in she flies her own runs out of
-## the same field like any shift (out, cut, home, dock). The artifact buried round Rook's far
-## side (BuriedArtifact) is the pilot's to find: nobody leads them to it.
+## the same field like any shift (out, cut, home, dock).
 static func _dalla_day_2() -> CrewRoute:
 	return _dalla_escort(CrewLesson.SCRAP, DALLA_SCRAP_DAY)
 

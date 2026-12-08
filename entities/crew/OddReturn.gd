@@ -5,10 +5,9 @@ class_name OddReturn
 ## storm. One in Main, in GROUP.
 ##
 ## - The unknown signal is the big derelict past Rook (BigDerelict). It comes up on DAY_3 once
-##   the pilot has undocked and is flying with the big cell fitted (signal_due, Gear.CELL; a
-##   save that already has it up keeps it). Until then day 3 is plain shifts: nothing is heard,
-##   nobody mentions it, Dalla flies her own runs (CrewShip.shift) and only Bex's one idle line
-##   hints at it (CrewChatter.signal_hint_due). Once up it is heard, pinned and its
+##   the pilot has undocked, with any cell (the stock one hears it); a save that already has
+##   it up keeps it. Until then day 3 is plain shifts: nothing is heard, nobody mentions it,
+##   and Dalla flies her own runs (CrewShip.shift). Once up it is heard, pinned and its
 ##   breach open with no core cold start (BigDerelict.heard_on, Progress.SIGNAL_FOUND), the
 ##   Foreman sends the pilot and Dalla tells them to open the map and set a waypoint on it
 ##   (CrewLines.SIGNAL). The tracker is NOT set for them: the pilot does it on the chart
@@ -182,12 +181,6 @@ func restart() -> void:
 ## Whether day 3's story is running: DAY_3 and the storm not yet hit.
 static func running_on(progress: Progress) -> bool:
 	return progress.stage() == Progress.Stage.DAY_3 and not progress.flagged(Progress.STORM_HIT)
-
-
-## Whether the unknown signal comes up (or is up) on day 3 at `progress`: already found (a
-## save that had it), or the big cell is fitted (Gear.CELL). A stock cell never hears it.
-static func signal_due(progress: Progress) -> bool:
-	return progress.flagged(Progress.SIGNAL_FOUND) or Gear.owns(progress, Gear.CELL)
 
 
 ## Whether the storm's story runs (the shower building, the STORM lines, the channel fading
@@ -365,8 +358,8 @@ func _outbound(storm: bool) -> void:
 	var home := get_tree().get_first_node_in_group("space_stations") as Node2D
 	if home == null:
 		return
-	if not _gs().progress.flagged(Progress.SIGNAL_FOUND) and not find_signal():
-		return  # a stock cell: plain shifts, nothing heard
+	if not _gs().progress.flagged(Progress.SIGNAL_FOUND):
+		find_signal()
 	# With the storm (the dev panel's) the tracker goes on as it used to; plain day 3 leaves it
 	# to the pilot, and only puts it back on a resumed day they had already pinned it
 	if not _tracked and (storm or _gs().progress.flagged(Progress.SIGNAL_PINNED)) and not _homeward(d):
@@ -404,11 +397,11 @@ func _end_shower() -> void:
 
 
 
-## The unknown signal comes up: pinned, its breach open, and the Foreman sends the pilot. Only
-## with the big cell fitted (signal_due). Returns whether this call is what brought it up.
+## The unknown signal comes up: pinned, its breach open, and the Foreman sends the pilot. Any
+## cell hears it. Returns whether this call is what brought it up (once a save).
 func find_signal() -> bool:
 	var gs := _gs()
-	if gs == null or not signal_due(gs.progress) or not gs.progress.flag(Progress.SIGNAL_FOUND):
+	if gs == null or not gs.progress.flag(Progress.SIGNAL_FOUND):
 		return false
 	get_tree().call_group("big_derelicts", "restore_heard")
 	if _chatter_on():

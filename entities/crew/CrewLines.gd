@@ -164,19 +164,9 @@ const DALLA_BACK_OUT := [
 	["DALLA", "There you are. Came out empty? Go on back in when you're ready. I'll keep watch."],
 ]
 
-## DAY_2's again, once the good scrap is in but not the artifact. Nobody points the pilot at
-## it: finding it is theirs.
-const MORNING_ARTIFACT := [["FOREMAN", "Morning. Good scrap's in, rookie. Rest of the shift's yours."]]
-
-## The one hint that the artifact needs more than thrust (CrewChatter, in DAY_2's idle talk
-## once the good scrap is in, said once, only to a ship without the boost rig). Never names
-## the store, the rig, or the artifact.
-const POWER_HINT := [["OLLO", "Some things out there don't come up on thrust alone."]]
-
-## The one hint that something waits past Rook on day 3 for a ship that can't yet hear it
-## (CrewChatter, in DAY_3's idle talk while the big cell isn't fitted, said once a save).
-## Never names the store, the cell, or the derelict.
-const SIGNAL_HINT := [["BEX", "Sweep keeps catching half a whisper past Rook. Gone before I can hold it."]]
+## DAY_2's again with the good scrap already in (the pilot died or was towed before resting):
+## the day's job is done, and the rest of the shift is theirs.
+const MORNING_SCRAP_IN := [["FOREMAN", "Morning. Good scrap's in, rookie. Rest of the shift's yours."]]
 
 ## The pilot coming up on the arm with the artifact, once a save (CrewChatter).
 const ARTIFACT_NEAR := [
@@ -419,9 +409,6 @@ const VERDICT := {
 	"day2_none": [
 		["FOREMAN", "Nothing from you today, kid. Dalla takes it again."],
 		["DALLA", "Again."],
-	],
-	"day2_artifact": [
-		["FOREMAN", "Good scrap's in. Dalla still keeps the board tonight, though."],
 	],
 	"day2_short": [
 		["FOREMAN", "Blocks, but no good scrap. Dalla takes it. Get some tomorrow, rookie."],

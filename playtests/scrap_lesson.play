@@ -1,8 +1,6 @@
 # Day 2 of the prologue: Dalla leads the pilot out to a hidden piece of good scrap and waits for a ping to
-# light it, then for the cut. Once it is in, the artifact lies buried on Rook's far side with
-# nobody to show it: a stock ship can't pull it out (no boost rig, no Burn), and with the rig
-# the Burn tears it free. The story moves on only once both are delivered and the pilot
-# rests: days going by do nothing.
+# light it, then for the cut. Once it is in, that is the day's job (#350): no artifact is buried
+# on Rook, and the story moves on when the pilot rests. Days going by do nothing.
 # Run: PLAYTEST_PORT=7894 tools/play.sh playtests/scrap_lesson.play   (frames in .playtest/scrap_*.png)
 
 eval main.set("new_game_stage", 1)
@@ -36,66 +34,25 @@ eval pt.crew("DALLA").lesson.set("_broke", true)
 wait 0.5
 assert not pt.crew("DALLA").lesson.is_running() "the cut ends the lesson"
 assert not gs.progress.outcome_met() "but the job is bringing it home"
-# --- The scrap in: Dalla goes back to her own runs, and the artifact is in the ground ---
+# --- The scrap in: Dalla goes back to her own runs; that is the day's job, and no artifact is buried ---
 eval gs.progress.record_block(true)
 assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla_scrap") "the scrap is learned for good"
-assert not gs.progress.outcome_met() "the artifact is the other half of the day"
-wait_until pt.buried_artifact() != null 2
-eval pt.remember("art", pt.buried_artifact())
-assert pt.recall("art").is_buried() "buried in Rook"
-assert pt.recall("art").answer_range > 0.0 "it answers a Sweep from far off"
-assert not pt.crew("DALLA").escorting "nobody leads the pilot to it"
-assert not ship.has_boost() "a stock ship: no boost rig"
-assert not pt.node("hud").boost_gauge._rig "and no tank on the gauge, only AUX"
-# Buried on Rook's ground: down in its orbit, below the crew's deep-space field
-eval pt.descend("Rook")
-frames 2
-eval pt.warp_to(pt.recall("art").lug_global() + pt.recall("art").lug_facing_global() * 130.0)
-wait 1
-screenshot artifact_01_buried
-assert pt.crew("DALLA").global_position.distance_to(pt.recall("art").global_position) > 1000.0 "and she is nowhere near it"
-eval ship.set("rotation", (-pt.recall("art").lug_facing_global()).angle())
-eval pt.warp_to(pt.recall("art").lug_global() + pt.recall("art").lug_facing_global() * 26.0)
-eval ship.set("linear_velocity", pt.recall("art").linear_velocity)
-wait 0.1
-hold action 0.4
-eval pt.remember("tank", ship.drive.fuel)
-hold reverse_thrust 3.0
-assert pt.recall("art").is_buried() "thrust alone never does it"
-down boost
-hold reverse_thrust 3.0
-up boost
-assert pt.recall("art").is_buried() "nor holding boost with no rig"
-assert ship.drive.fuel == pt.recall("tank") "no Burn: the tank never moved"
-screenshot artifact_02_stuck
-# --- The boost rig on: the Burn tears it free ---
-eval pt.grant_gear("boost_rig")
-wait 0.1
-assert ship.has_boost() "the rig is fitted"
-assert pt.node("hud").boost_gauge._rig "and the tank shows on the gauge"
-down boost
-hold reverse_thrust 2.4
-up boost
-assert not pt.recall("art").is_buried() "the Burn tears it free"
-wait_until pt.state_name() == "CarryingState" 4
-wait 2
-screenshot artifact_03_free
-# Up out of Rook's orbit to deep space, where SRV-7 is
-eval pt.park_near_planet("Rook", pt.planet("Rook").field_radius() + 3000, 180)
-wait_until pt.planet("Rook").get_node("Descent").layer == 0 4
-frames 3
-eval pt.call("_stage_load", ship.freight, Transform2D((pt.intake().hatch_point() - pt.intake().intake_point(ship.freight)).angle(), pt.intake().intake_point(ship.freight)), pt.call("_station_body", pt.intake()))
-frames 3
-eval pt.remember("paid", gs.stores)
-eval main.set("force_crew_chatter", true)
+assert gs.progress.outcome_met() "a trophy alone is the day's job (#350)"
+assert not gs.progress.flagged("artifact_delivered") "no artifact in"
+wait 1.5
+assert pt.buried_artifact() == null "no artifact in Rook's ground"
+# --- Rest: roll call, then DAY_3 ---
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
 wait 0.3
-assert get_tree().root.get_node("RobotRadio").has_seen("crew_artifact_near") "Bex sees it near the arm"
-hold action 1.0
-wait 2.2
-screenshot artifact_04_locker
-wait 5
-screenshot artifact_05_stored
-assert gs.stores == pt.recall("paid") "the artifact pays nothing"
-assert gs.progress.outcome_met() "both in: the day's job is done"
+assert not str(pt.screen_text()).contains("STORE") "no STORE row on SRV-7's dock menu (#350)"
+screenshot scrap_03_dock_menu
+press up 2
+assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
+press enter
+wait_until gs.progress.stage() == 2 120
+assert gs.progress.stage() == 2 "DAY_3, with no artifact delivered"
+assert pt.buried_artifact() == null "still none"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

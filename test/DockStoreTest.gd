@@ -1,7 +1,9 @@
 extends GdUnitTestSuite
 
-## SRV-7's store: what can be bought (the BOOST rig and the big CELL), when (day 1's first block
-## in, until the storm), what owning gear means for an old save, and the dock menu's STORE page.
+## SRV-7's store: what can be bought (the BOOST rig alone, #350: the big CELL is off sale, though
+## an old save that bought it keeps it), when (day 1's first block in, until the storm), what
+## owning gear means for an old save, and the STORE page, which no dock menu row leads to now
+## (#350; the trader's page takes it over in #352).
 
 var _gs: GameState
 var _ship: Ship
@@ -35,9 +37,10 @@ func after_test() -> void:
 	RobotRadio.reset()
 
 
+## The STORE page, put up by hand: no hub row leads to it now.
 func _open_store() -> void:
 	_dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
-	_row("STORE")["action"].call()
+	_dialogue._show_page("store")
 
 
 func _row(label: String) -> Dictionary:
@@ -60,9 +63,9 @@ func _resumed_at(stage: Progress.Stage) -> Progress:
 
 # --- What it sells -----------------------------------------------------------------------
 
-func test_it_sells_exactly_the_boost_rig_and_the_big_cell() -> void:
+func test_it_sells_only_the_boost_rig() -> void:
 	var ids := DockStore.ITEMS.map(func(it: Dictionary) -> String: return it["id"])
-	assert_array(ids).contains_exactly([Gear.BOOST, Gear.CELL])
+	assert_array(ids).contains_exactly([Gear.BOOST])
 	for it in DockStore.ITEMS:
 		assert_int(int(it["cost"])).is_greater(0)
 		assert_str(it["who"]).is_not_empty()
@@ -70,8 +73,13 @@ func test_it_sells_exactly_the_boost_rig_and_the_big_cell() -> void:
 	assert_str(DockStore.item(Gear.BOOST)["text"]).contains("Tears loose what thrust can't")
 
 
-func test_the_boost_costs_more_than_the_big_cell() -> void:
-	assert_int(_cost(Gear.BOOST)).is_greater(_cost(Gear.CELL))
+## About one day's haul (#350).
+func test_the_boost_rig_costs_200() -> void:
+	assert_int(_cost(Gear.BOOST)).is_equal(200)
+	assert_dict(DockStore.item(Gear.CELL)).is_empty()
+	assert_str(DockStore.buy(_gs, Gear.CELL)).is_not_empty()
+	assert_bool(DockStore.owns(_gs, Gear.CELL)).is_false()
+	assert_int(_gs.stores).is_equal(2000)
 
 
 # --- Buying ------------------------------------------------------------------------------
@@ -97,11 +105,6 @@ func test_buying_has_the_fitter_say_so_on_the_crew_channel() -> void:
 	assert_object(line).is_not_null()
 	assert_str(line.callsign).is_equal("OLLO")
 	assert_str(line.text).is_equal(DockStore.item(Gear.BOOST)["says"])
-	DockStore.buy(_gs, Gear.CELL)
-	var waiting := RobotRadio.crew_channel.pending()
-	assert_int(waiting.size()).is_equal(1)
-	assert_str((waiting[0]["line"] as RadioLine).callsign).is_equal("BEX")
-	assert_str((waiting[0]["line"] as RadioLine).text).is_equal(DockStore.item(Gear.CELL)["says"])
 
 
 func test_a_refused_buy_says_nothing_on_the_crew_channel() -> void:
@@ -111,7 +114,8 @@ func test_a_refused_buy_says_nothing_on_the_crew_channel() -> void:
 
 
 ## Bought gear goes on the hull at once (HullGear), and comes off when the ledger loses it
-## (the dev panel's toggle): the ship matches it every physics step.
+## (the dev panel's toggle): the ship matches it every physics step. The big cell is an old
+## save's, granted.
 func test_bought_gear_is_drawn_on_the_hull() -> void:
 	assert_object(_ship.gs).is_same(_gs)
 	await get_tree().physics_frame
@@ -120,7 +124,7 @@ func test_bought_gear_is_drawn_on_the_hull() -> void:
 	DockStore.buy(_gs, Gear.BOOST)
 	assert_bool(HullGear.wears(_ship, Gear.BOOST)).is_true()
 	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_false()
-	DockStore.buy(_gs, Gear.CELL)
+	Gear.grant(_gs.progress, Gear.CELL)
 	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_true()
 	_gs.progress.unmark(Progress.OWNED_GEAR, Gear.BOOST)
 	await get_tree().physics_frame
@@ -131,7 +135,7 @@ func test_bought_gear_is_drawn_on_the_hull() -> void:
 
 ## The cell's light sits on top of the booster whichever was bought first, and blinks.
 func test_the_cell_light_sits_on_the_booster_and_blinks() -> void:
-	DockStore.buy(_gs, Gear.CELL)
+	Gear.grant(_gs.progress, Gear.CELL)
 	DockStore.buy(_gs, Gear.BOOST)
 	var art := _ship.get_node("Body/%s" % HullGear.ART)
 	assert_str(String(art.get_child(-1).name)).is_equal(Gear.CELL)
@@ -159,9 +163,9 @@ func test_one_is_never_paid_for_twice() -> void:
 
 func test_too_few_credits_buys_nothing() -> void:
 	_gs.stores = 40
-	assert_str(DockStore.buy(_gs, Gear.CELL)).is_equal("You need %d more CR." % (_cost(Gear.CELL) - 40))
+	assert_str(DockStore.buy(_gs, Gear.BOOST)).is_equal("You need %d more CR." % (_cost(Gear.BOOST) - 40))
 	assert_int(_gs.stores).is_equal(40)
-	assert_bool(DockStore.owns(_gs, Gear.CELL)).is_false()
+	assert_bool(DockStore.owns(_gs, Gear.BOOST)).is_false()
 
 
 func test_the_store_sells_nothing_else() -> void:
@@ -278,7 +282,7 @@ func test_the_page_buys_and_the_crew_react() -> void:
 	_row("BOOST RIG")["action"].call()
 	assert_int(saved[0]).is_equal(1)
 	assert_str(_row("BOOST RIG")["right"]).is_equal("OWNED")
-	assert_str(_row("BIG CELL")["right"]).is_equal("%d CR" % _cost(Gear.CELL))
+	assert_bool(_row("BIG CELL").is_empty()).override_failure_message("off sale").is_true()
 	_row("BACK")["action"].call()
 	assert_str(_dialogue._page).is_equal("hub")
 
@@ -289,24 +293,14 @@ func test_the_card_draws_the_row_under_the_cursor() -> void:
 	_dialogue._preview_selection()
 	assert_str(_dialogue._store_page.shown_art()).is_equal(Gear.BOOST)
 	assert_str(_dialogue._store_page.shown_text()).not_contains("{key:")
-	_dialogue._selected_index = 1
-	_dialogue._preview_selection()
-	assert_str(_dialogue._store_page.shown_art()).is_equal(Gear.CELL)
 
 
-func test_there_is_no_store_row_on_day_1_before_the_first_block() -> void:
-	_gs.progress = Progress.new()
-	_gs.progress.set_stage(Progress.Stage.DAY_1)
-	_gs.make_station_intact()
-	_dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
-	assert_bool(_row("STORE").is_empty()).is_true()
-	_dialogue.close_dialogue()
-	_gs.progress.record_delivery(25)
-	_dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
-	assert_bool(_row("STORE").is_empty()).is_false()
-
-
-func test_there_is_no_store_row_after_the_storm() -> void:
-	_gs.progress.set_stage(Progress.Stage.POST_STORM)
-	_dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
-	assert_bool(_row("STORE").is_empty()).is_true()
+## SRV-7's dock menu has no STORE row on any day (#350).
+func test_the_dock_menu_has_no_store_row() -> void:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4, Progress.Stage.POST_STORM]:
+		_gs.progress.set_stage(stage)
+		_dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
+		assert_bool(_row("SHIP").is_empty() and _row("REST").is_empty()) \
+			.override_failure_message("the hub is up").is_false()
+		assert_bool(_row("STORE").is_empty()).override_failure_message(Progress.Stage.keys()[stage]).is_true()
+		_dialogue.close_dialogue()

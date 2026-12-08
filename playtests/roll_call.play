@@ -75,7 +75,6 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 eval gs.progress.flag("trophy_delivered")
-eval gs.progress.flag("artifact_delivered")
 eval pt.stage_at_intake(22)
 frames 3
 hold action 1.0
@@ -83,7 +82,7 @@ wait 3.2
 assert gs.progress.delivered(1) == 22 "the block counts toward day 2"
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 
-# --- Day 2's roll call: the pilot tops it, then the shower is close ---
+# --- Day 2's roll call: the pilot tops it on a trophy alone (#350), then the shower forecast ---
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 5
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
@@ -94,11 +93,11 @@ wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() !=
 wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_04_day2_tally
 wait_until gs.progress.flagged("topped_tally") 15
-wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.contains("getting close") 30
+wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.contains("heading our way") 30
 wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_05_day2_forecast
 wait_until gs.get_node("/root/Calendar").day == 3 25
 assert gs.progress.stage() == 2 "woke on day 3"
-assert gs.get_node("/root/Almanac").happens_on(2) "the shower is due today"
+assert gs.get_node("/root/Almanac").days_until_shower() > 0 "the shower is still off (#291)"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit
