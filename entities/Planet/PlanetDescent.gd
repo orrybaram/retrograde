@@ -100,7 +100,7 @@ const PARALLAX_NEAR := 1.15
 ## How far the disc and its orbital scrap are washed toward the night far below.
 const HAZE_FAR := 0.62
 ## Orbital scrap is washed by this share of the haze (it is darker to start with).
-const SCRAP_HAZE := 0.8
+const SCRAP_HAZE := 0.55
 ## The body's z far below (under deep space: scrap at 0, SRV-7) and in orbit.
 const FAR_Z := -2
 const ORBIT_Z := 1
