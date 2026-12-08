@@ -391,12 +391,13 @@ func put_ship(ship: Ship, offset: Vector2, rel_velocity: Vector2, rotation: floa
 	var p := parallax_for(depth)
 	var near := planet.field_radius() / p * PARALLAX_NEAR
 	var pos := _true_global() + offset.normalized() * true_distance(offset.length(), p, near)
+	var was := ship.global_position
 	var rid := ship.get_rid()
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rotation, pos))
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, planet.linear_velocity + rel_velocity / p)
 	ship.global_position = pos
 	ship.rotation = rotation
-	ship.carried()
+	ship.carried(pos - was)
 	_place(ship)
 
 func _set_layer(next: Layer) -> void:
