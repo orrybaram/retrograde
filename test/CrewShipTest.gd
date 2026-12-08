@@ -941,3 +941,23 @@ func test_flank_point_is_beside_the_pilot_and_never_ahead_of_them() -> void:
 	# Pilot fallen back past the slack: she holds
 	var from := Vector2(500, 100)
 	assert_vector(CrewShip.flank_point(from, Vector2(100, 0), goal)).is_equal(from)
+
+
+## Day 1's way out with Dalla takes the pilot by Rook's side, far below, inside its outer ring
+## (so Sightings plays its reveal) but clear of its disc. Rook is 3100 px out along +x; at half
+## parallax it sits halfway between the ship and where its orbit puts it, so it reads at half
+## the true distance.
+func test_day_one_passes_rooks_ring_far_below() -> void:
+	var dalla: CrewRoute = CrewDays.routes(Progress.Stage.DAY_1)[0]
+	var rook := Vector2(3100.0, 0.0)
+	var far_radius := 1600.0 * PlanetDescent.far_scale(1600.0)
+	var points: Array[Vector2] = [Vector2.ZERO]
+	points.append_array(Array(dalla.via))
+	points.append(dalla.field)
+	var nearest := INF
+	for i in points.size() - 1:
+		var at := Geometry2D.get_closest_point_to_segment(rook, points[i], points[i + 1])
+		nearest = minf(nearest, at.distance_to(rook))
+	var seen := nearest * PlanetDescent.FAR_PARALLAX
+	assert_float(seen).is_less(far_radius * 2.7 * 0.85)
+	assert_float(seen).is_greater(far_radius * 1.5)

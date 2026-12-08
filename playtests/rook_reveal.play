@@ -1,0 +1,24 @@
+# Day 1: Dalla's way out to the first scrap goes by Rook's side, far below, close enough to
+# cross its outer ring: Rook's reveal plays, framing its disc alone to fill most of the screen,
+# with her welcome over it.
+# Run: PLAYTEST_PORT=7896 tools/play.sh playtests/rook_reveal.play   (frames in .playtest/rook_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval main.set("force_discovery_reveal", true)
+wait 1
+assert gs.progress.stage() == 0 "day one of the prologue"
+wait_until pt.crew("DALLA") != null 5
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+assert not gs.progress.holds("sighted_bodies", pt.planet("Rook").save_key()) "Rook unseen from the berth"
+wait_until pt.crew("DALLA").phase == 2 25
+wait_until pt.tail_crew("DALLA", 120) and pt.node("discovery_reveal").is_revealing() 90
+assert pt.node("discovery_reveal").current() == pt.planet("Rook") "it is Rook's reveal"
+# Game time all but stops under a reveal: wait on its own clock, out at the hold
+wait_until pt.node("discovery_reveal").get("_t") > 1.7 10
+screenshot rook_01_close
+assert get_viewport().get_camera_2d().get_screen_center_position().distance_to(pt.planet("Rook").global_position) < 5.0 "centred on Rook"
+assert absf(pt.planet("Rook").radius * 2.0 * get_viewport().get_camera_2d().zoom.x - 720.0 * 0.85) < 10.0 "its disc fills most of the screen"
+wait_until not pt.node("discovery_reveal").is_revealing() 30
+screenshot rook_02_back

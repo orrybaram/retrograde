@@ -22,6 +22,10 @@ const BERTHS := {
 }
 ## Clear of the bridge, its mast and antennas.
 const OVER_THE_BOW := Vector2(950.0, -330.0)
+## Day 1's way out passes Rook's side close enough to cross its field far below (Sightings: its
+## outer ring is about 380 px on screen, and at half parallax the ship closes on it at half
+## speed), so the pilot gets Rook's reveal and Dalla's welcome on the way to the first scrap.
+const BY_ROOK := Vector2(2700.0, -380.0)
 
 ## Dalla leading the pilot out: setting off (day 1, day 2) and holding for a pilot who has
 ## fallen behind. Her lessons over the scrap are CrewLines.LESSON.
@@ -76,6 +80,7 @@ static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
 	r.escort_lag_line = DALLA_KEEP_UP
 	r.snap_radius = 2000.0
 	if lesson == CrewLesson.CUT:
+		r.via = PackedVector2Array([OVER_THE_BOW, BY_ROOK])
 		r.sight_lines = DALLA_ROOK
 		r.sight_key = &"crew_dalla_rook"
 	if lesson == CrewLesson.SCRAP:
