@@ -206,16 +206,21 @@ func _ready() -> void:
 		original_boost_lifetime = boost_particles.lifetime
 	if side_thruster_particles and side_thruster_particles.process_material:
 		side_thruster_particles.process_material = side_thruster_particles.process_material.duplicate()
+	_make_twins()
 
 var _last_frame_usec := 0
-## The physics frame a planet's layer last carried the ship (carried), and whether the exhaust
-## is riding in the ship's own space for it.
+## The physics frame a planet's layer last carried the ship (carried).
 var _carried_at := -100
-var _wake_local := false
 ## A carry this many physics frames ago still counts, whichever of the two ticks first.
 const CARRY_FRAMES := 2
+## Each exhaust's twin in the ship's own space (_make_twins), which burns in its place while
+## the ship is carried.
+var _twins: Dictionary[GPUParticles2D, GPUParticles2D] = {}
+## Seconds the world trail left behind takes to fade once a carry starts.
+const WAKE_FADE := 0.3
 
 func _process(_dt: float) -> void:
+	_follow_carry(_dt)
 	# Hitstop slows physics, but orbits keep wall-clock time: keep pace so the ship
 	# doesn't fall behind the scrap it's harvesting.
 	var now := Time.get_ticks_usec()
@@ -227,7 +232,6 @@ func _process(_dt: float) -> void:
 			global_position += catch_up
 
 func _physics_process(dt: float) -> void:
-	_follow_carry()
 	drive.fitted = has_boost()
 	show_gear()
 	# Delegate to current state
@@ -462,19 +466,38 @@ func carried() -> void:
 func is_carried() -> bool:
 	return Engine.get_physics_frames() - _carried_at <= CARRY_FRAMES
 
-## Switch the exhausts into (or back out of) the ship's own space as a carry starts (or
-## stops). The trail already out would jump, so a burning jet starts a fresh one.
-func _follow_carry() -> void:
-	var local := is_carried()
-	if local == _wake_local:
-		return
-	_wake_local = local
+## A twin of each exhaust that draws in the ship's own space, never burning until a carry.
+func _make_twins() -> void:
 	for p: GPUParticles2D in [thruster_particles, boost_particles, side_thruster_particles]:
 		if p == null:
 			continue
-		p.local_coords = local
-		if p.emitting:
-			p.restart()
+		var twin := p.duplicate() as GPUParticles2D
+		twin.name = "%sCarried" % p.name
+		twin.local_coords = true
+		twin.amount_ratio = 0.0
+		add_child(twin)
+		_twins[p] = twin
+
+## Hand the burning over between each exhaust and its twin as a carry starts or stops,
+## without restarting either: the one handing over just stops making new particles and its
+## trail runs out. The world trail left behind as a carry starts would be overtaken, so it
+## fades quickly; the twin's, once the carry stops, rides along until it runs out.
+## The exhausts are steered by whoever flies the ship; the twins copy them each frame.
+func _follow_carry(dt: float) -> void:
+	var carried_now := is_carried()
+	for p: GPUParticles2D in _twins:
+		var twin := _twins[p]
+		if twin.process_material != p.process_material:
+			twin.process_material = p.process_material
+		if twin.amount != p.amount:
+			twin.amount = p.amount
+		if twin.lifetime != p.lifetime:
+			twin.lifetime = p.lifetime
+		twin.position = p.position
+		twin.emitting = p.emitting
+		p.amount_ratio = 0.0 if carried_now else 1.0
+		twin.amount_ratio = 1.0 if carried_now else 0.0
+		p.self_modulate.a = move_toward(p.self_modulate.a, 0.0, dt / WAKE_FADE) if carried_now else 1.0
 
 ## Reset boost particles to original state (after explosion)
 func reset_boost_particles() -> void:
