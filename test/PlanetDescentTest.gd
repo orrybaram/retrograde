@@ -415,6 +415,16 @@ func test_what_orbits_a_shifted_body_stays_where_it_is() -> void:
 	assert_vector(ground.position).is_equal(ground_at)
 
 
+func test_the_chart_puts_a_shifted_body_on_its_orbit_not_where_it_is_drawn() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun, true, 1600.0, Vector2(5000, 0))
+	await await_idle_frame()
+	var on_orbit := veld.global_position
+	veld.parallax_offset = Vector2(200, -50)
+	PlanetDescent._put(veld, PlanetDescent._rest(veld) + veld.parallax_offset)
+	assert_vector(SystemMap.chart_position(veld)).is_equal_approx(on_orbit, Vector2.ONE * 0.01)
+
+
 func test_a_body_put_back_by_its_orbit_takes_that_as_its_rest() -> void:
 	var n := auto_free(Node2D.new()) as Node2D
 	n.position = Vector2(10, 0)

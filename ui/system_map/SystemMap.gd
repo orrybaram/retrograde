@@ -450,8 +450,8 @@ func _snap() -> Dictionary:
 	var best_distance := INF
 	var body := _snap_body()
 	if body:
-		best = {"position": body.global_position, "label": _body_label(body), "body": body}
-		best_distance = _map_pos(body.global_position).distance_to(at)
+		best = {"position": chart_position(body), "label": _body_label(body), "body": body}
+		best_distance = _map_pos(chart_position(body)).distance_to(at)
 	for thing in _located():
 		var node: Node2D = thing["node"]
 		var distance := _map_pos(thing["position"]).distance_to(at)
@@ -496,7 +496,7 @@ func _snap_body() -> Node2D:
 	var best_distance := CURSOR_SNAP_PX
 	var at := _map_pos(cursor_world)
 	for body in _snap_candidates():
-		var distance := _map_pos(body.global_position).distance_to(at)
+		var distance := _map_pos(chart_position(body)).distance_to(at)
 		if distance < best_distance:
 			best_distance = distance
 			best = body
@@ -843,7 +843,7 @@ func _draw_child_orbits(c: Control, rect: Rect2) -> void:
 		var reveal := _moon_orbit_reveal(planet)
 		if reveal <= 0.0:
 			continue
-		var center := _map_pos(planet.parent_planet.global_position)
+		var center := _map_pos(chart_position(planet.parent_planet))
 		_draw_dashed_orbit(c, rect, center, planet.orbital_distance, _eccentricity(planet), Color(moon_orbit_color, moon_orbit_color.a * reveal), 1.5, 6.0)
 
 	for node in get_tree().get_nodes_in_group("space_stations"):
@@ -855,8 +855,15 @@ func _draw_child_orbits(c: Control, rect: Rect2) -> void:
 		var reveal := _body_reveal(station.parent_planet, Reveal.STATION)
 		if reveal <= 0.0:
 			continue
-		var center := _map_pos(station.parent_planet.global_position)
+		var center := _map_pos(chart_position(station.parent_planet))
 		_draw_dashed_orbit(c, rect, center, station.orbital_distance, _eccentricity(station), Color(space_station_orbit_color, space_station_orbit_color.a * reveal), 1.5, 6.0)
+
+## Where the chart puts `body`: where its orbit puts it. Far below, a Planet is drawn shifted
+## toward the ship by its parallax (PlanetDescent); the chart leaves that out, so a body sits
+## on its orbit line and its moons' and stations' orbits are centred on it.
+static func chart_position(body: Node2D) -> Vector2:
+	var planet := body as Planet
+	return planet.orbit_position() if planet else body.global_position
 
 func _eccentricity(body: Node) -> float:
 	return clamp(body.eccentricity, 0.0, 0.99) if "eccentricity" in body else 0.0
@@ -907,7 +914,7 @@ func _draw_planets(c: Control, rect: Rect2) -> void:
 		if not _charted(planet):
 			continue
 
-		var pos := _map_pos(planet.global_position)
+		var pos := _map_pos(chart_position(planet))
 		var radius := maxf(planet.radius * scale_factor * planet_size_multiplier, 2.0)
 		if not rect.grow(radius + 8.0).has_point(pos):
 			continue
