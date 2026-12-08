@@ -80,15 +80,15 @@ func test_the_sink_eases_in_and_out() -> void:
 	assert_float(PlanetDescent.sink_depth(0.9)).is_greater(0.95)
 
 
-## In step the ship sinks only with its fins out; in step with them in it holds where it is,
-## and out of step it falls back, fins or not.
-func test_the_sink_runs_only_in_step_with_the_fins_out() -> void:
+## The sink begins only in step with the fins out, and once begun runs through to orbit at a
+## whole one in SINK_TIME, whatever the ship does.
+func test_the_sink_begins_in_step_with_the_fins_out_and_runs_through() -> void:
+	assert_bool(PlanetDescent.starts_sink(true, true)).is_true()
+	assert_bool(PlanetDescent.starts_sink(true, false)).is_false()
+	assert_bool(PlanetDescent.starts_sink(false, true)).is_false()
 	var dt := 0.5
-	assert_float(PlanetDescent.sink_step(0.2, true, true, dt)).is_equal_approx(0.2 + dt / PlanetDescent.SINK_TIME, 0.0001)
-	assert_float(PlanetDescent.sink_step(0.2, true, false, dt)).is_equal(0.2)
-	assert_float(PlanetDescent.sink_step(0.6, false, true, dt)).is_equal_approx(0.6 - dt / PlanetDescent.FALL_TIME, 0.0001)
-	assert_float(PlanetDescent.sink_step(0.99, true, true, dt)).is_equal(1.0)
-	assert_float(PlanetDescent.sink_step(0.01, false, false, dt)).is_equal(0.0)
+	assert_float(PlanetDescent.sink_step(0.2, dt)).is_equal_approx(0.2 + dt / PlanetDescent.SINK_TIME, 0.0001)
+	assert_float(PlanetDescent.sink_step(0.99, dt)).is_equal(1.0)
 
 
 ## Fins out is both strafes and no thrust: one strafe, or either thrust, folds them in.
@@ -108,8 +108,7 @@ func test_fins_out_is_both_strafes_without_thrust() -> void:
 	assert_bool(PlanetDescent.fins_out(ship)).is_false()
 
 
-## Out of orbit the ship rises with distance over the field's last RISE_SPAN radii, and sinks
-## back the same way if it turns round.
+## Out of orbit the rise starts in the field's last RISE_SPAN radii.
 func test_rising_follows_the_distance_out_through_the_fields_edge() -> void:
 	var field := 2.7
 	var from := field - PlanetDescent.RISE_SPAN
@@ -120,14 +119,12 @@ func test_rising_follows_the_distance_out_through_the_fields_edge() -> void:
 	assert_float(PlanetDescent.rise_depth(field * 2.0, field)).is_equal(0.0)
 
 
-## Rising heads for where the distance puts it no faster than RISE_TIME, and through the same
-## ease as the sink: the last step into deep space is a small one, so the carry settles instead
-## of stopping dead.
-func test_rising_is_capped_and_settles_at_the_top() -> void:
+## Rising runs through to far below in RISE_TIME, through the same ease as the sink: the last
+## step into deep space is a small one, so the carry settles instead of stopping dead.
+func test_rising_runs_through_and_settles_at_the_top() -> void:
 	var dt := 1.0 / 60.0
-	assert_float(PlanetDescent.rise_step(1.0, 0.0, dt)).is_equal_approx(1.0 - dt / PlanetDescent.RISE_TIME, 0.0001)
-	assert_float(PlanetDescent.rise_step(0.5, 0.49, 1.0)).is_equal(0.49)
-	assert_float(PlanetDescent.rise_step(0.2, 1.0, dt)).is_equal_approx(0.2 + dt / PlanetDescent.RISE_TIME, 0.0001)
+	assert_float(PlanetDescent.rise_step(1.0, dt)).is_equal_approx(1.0 - dt / PlanetDescent.RISE_TIME, 0.0001)
+	assert_float(PlanetDescent.rise_step(0.001, dt)).is_equal(0.0)
 	var mid := PlanetDescent.sink_depth(0.5) - PlanetDescent.sink_depth(0.5 - dt / PlanetDescent.RISE_TIME)
 	var last := PlanetDescent.sink_depth(dt / PlanetDescent.RISE_TIME)
 	assert_float(last).is_less(mid * 0.1)
@@ -201,6 +198,27 @@ func test_far_below_a_descent_planet_is_a_ghost_and_in_orbit_it_is_solid() -> vo
 	assert_float(veld.radius).is_equal(400.0)
 	descent._set_layer(PlanetDescent.Layer.FAR)
 	assert_float(veld.radius).is_equal_approx(far, 0.01)
+
+
+## A sink or a rise begun is never left part-way: each runs through to the next layer.
+func test_a_sink_or_rise_begun_runs_through_to_the_next_layer() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun, true)
+	await await_idle_frame()
+	var descent := veld.get_node("Descent") as PlanetDescent
+	descent._set_layer(PlanetDescent.Layer.SINKING)
+	descent._sink = 0.3
+	var dt := 1.0 / 60.0
+	for i in ceili(PlanetDescent.SINK_TIME / dt) + 2:
+		descent._physics_process(dt)
+	assert_int(descent.layer).is_equal(PlanetDescent.Layer.ORBIT)
+	assert_bool(veld.ghost).is_false()
+	descent._set_layer(PlanetDescent.Layer.RISING)
+	descent._sink = 0.7
+	for i in ceili(PlanetDescent.RISE_TIME / dt) + 2:
+		descent._physics_process(dt)
+	assert_int(descent.layer).is_equal(PlanetDescent.Layer.FAR)
+	assert_float(descent.depth).is_equal(0.0)
 
 
 func test_the_gravity_rings_fade_in_with_the_depth() -> void:
