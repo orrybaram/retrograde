@@ -12,10 +12,11 @@ class_name PlanetDescent
 ## The planet has a depth, from 0 (far below) to 1 (in orbit):
 ## - Far below, it is shrunk to fit the screen (far_scale: the giants biggest, the moons
 ##   smallest) and the ship passes straight through it (Planet.ghost): no collision, no landing.
-##   Its gravity pulls as a body that size would (mass goes with radius squared).
-## - A ring of dust orbits it, between BAND_INNER and BAND_OUTER radii, at the circular speed
+##   It doesn't pull: deep space is flat, and the body's pull comes in with the depth
+##   (pull_for), whole only in orbit.
+## - A ring of dust orbits it, between band_inner and band_outer radii, at the circular speed
 ##   for its distance, the way the planet's own laps go.
-## - While the ship is in the band and moving with the dust (inside TOLERANCE of the dust's
+## - While the ship is in the band and moving with the dust (inside tolerance of the dust's
 ##   velocity) with its fins out (fins_out: both strafes held, no thrust, so the side jets
 ##   cancel and the vanes drag against the ring's grit: the Descent Gate Lab's pick), the
 ##   planet sinks the ship toward it: depth rises over SINK_TIME, eased in and
@@ -63,13 +64,15 @@ class_name PlanetDescent
 ## its planet but never a speck.
 const FAR_FIT_PX := 280.0
 const FAR_REF_RADIUS := 6400.0
-## The dust band, as multiples of the planet's current radius (inside the 3x gravity field).
-## Close over the ground: the planets are far wider than the screen, so a wider band would
-## leave the planet out of view.
-const BAND_INNER := 1.15
-const BAND_OUTER := 1.6
+## The dust band, as multiples of the planet's current radius (inside the 3x gravity field,
+## and short of where rising starts, field ratio - RISE_SPAN). Static vars, not consts, so the
+## dev panel's DESCENT section can tune them live.
+static var band_inner := 1.1
+static var band_outer := 2.0
 ## How close to the dust's velocity counts as in step: this share of the dust's speed.
-const TOLERANCE := 0.4
+static var tolerance := 0.6
+## The share of its pull a body has far below; it eases to whole with the depth (pull_for).
+static var far_pull := 0.0
 ## Seconds from far below to in orbit while in step, and from in orbit back to far below when
 ## not, both eased (sink_depth).
 const SINK_TIME := 3.0
@@ -112,6 +115,11 @@ var layer := Layer.FAR
 var depth := 0.0
 ## The ship is in the band and moving with the dust, this step.
 var in_step := false
+## What the in-step check saw this step, for the dev panel's readout: the ship's velocity
+## against the layer, the dust's, and the ship's distance in body radii.
+var rel_v := Vector2.ZERO
+var dust_v := Vector2.ZERO
+var dist_ratio := 0.0
 ## The ship has its fins out (fins_out), this step.
 var fins := false
 ## The ship is inside this planet's gravity field, this step.
@@ -167,12 +175,12 @@ static func dust_velocity(offset: Vector2, speed: float, retro: bool) -> Vector2
 	return (-along if retro else along) * speed
 
 static func in_band(dist: float, body_radius: float) -> bool:
-	return dist >= body_radius * BAND_INNER and dist <= body_radius * BAND_OUTER
+	return dist >= body_radius * band_inner and dist <= body_radius * band_outer
 
 ## Is a ship moving at `rel_velocity` (relative to the planet) in step with dust moving at
 ## `dust_v`?
 static func is_in_step(rel_velocity: Vector2, dust_v: Vector2) -> bool:
-	return rel_velocity.distance_to(dust_v) <= dust_v.length() * TOLERANCE
+	return rel_velocity.distance_to(dust_v) <= dust_v.length() * tolerance
 
 ## The size, as a multiple of its authored radius, a body of `authored` radius has far below.
 static func far_scale(authored: float) -> float:
@@ -226,6 +234,10 @@ static func sink_depth(t: float) -> float:
 static func rise_depth(x: float, field_ratio: float) -> float:
 	var from := field_ratio - RISE_SPAN
 	return 1.0 - clampf((x - from) / RISE_SPAN, 0.0, 1.0)
+
+## The share of its pull a body has at `d` depth: far_pull far below, whole in orbit.
+static func pull_for(d: float) -> float:
+	return lerpf(far_pull, 1.0, clampf(d, 0.0, 1.0))
 
 ## How strongly the body's gravity rings show at `d` depth: none far below, whole in orbit,
 ## the mirror of how deep space fades (DEEP_FADE), so the two cross over.
@@ -282,7 +294,7 @@ func restore() -> void:
 	if ship:
 		var dist := ship.global_position.distance_to(planet.global_position)
 		var full := planet.authored_radius()
-		inside = dist >= full * planet.collision_radius_ratio and dist <= full * BAND_OUTER
+		inside = dist >= full * planet.collision_radius_ratio and dist <= full * band_outer
 	_set_layer(Layer.ORBIT if inside else Layer.FAR)
 
 func _ship() -> Ship:
@@ -314,10 +326,11 @@ func _physics_process(dt: float) -> void:
 	var flying := _flying(ship)
 	watching = dist <= planet.field_radius()
 	leading = watching and leads(get_tree(), ship.global_position) == self
+	rel_v = rel
+	dist_ratio = dist / maxf(planet.radius, 1.0)
+	dust_v = dust_velocity(offset, circular_speed(planet._get_gravity_strength(), dist, ship.mass), planet.retrograde)
 	if flying and leading and in_band(dist, planet.radius):
-		var speed := circular_speed(planet._get_gravity_strength(), dist, ship.mass)
-		var dust := dust_velocity(offset, speed, planet.retrograde)
-		in_step = is_in_step(rel, dust)
+		in_step = is_in_step(rel, dust_v)
 		fins = fins_out(ship)
 
 	if depth > 0.0:
@@ -454,6 +467,7 @@ func _place(ship: Ship) -> void:
 		return
 	var p := parallax_for(depth)
 	planet.parallax = p
+	planet.pull_scale = pull_for(depth)
 	planet.ring_fade = ring_fade_for(depth)
 	var shift := Vector2.ZERO
 	if ship and not ship.is_gone():
@@ -554,7 +568,7 @@ func _process(_dt: float) -> void:
 	var strength := planet._get_gravity_strength()
 	for i in _motes.size():
 		var m := _motes[i]
-		var dist := planet.radius * lerpf(BAND_INNER, BAND_OUTER, m.y)
+		var dist := planet.radius * lerpf(band_inner, band_outer, m.y)
 		var w := circular_speed(strength, dist, mass) / dist
 		# Vector2.orthogonal() turns the angle backwards on screen, so prograde dust counts down
 		m.x = wrapf(m.x + (w if planet.retrograde else -w) * _dt, 0.0, TAU)
@@ -572,6 +586,6 @@ func _draw() -> void:
 	var dust := Color(Colors.MUSTARD_PALE.lerp(Colors.SPACE_BG, haze_for(depth) * SCRAP_HAZE), 0.9 if layer != Layer.ORBIT else 0.6)
 	for i in (0 if scrap_ring else clampi(int(r * MOTES_PER_PX), MIN_MOTES, MOTES)):
 		var m := _motes[i]
-		var p := Vector2.from_angle(m.x) * r * lerpf(BAND_INNER, BAND_OUTER, m.y)
+		var p := Vector2.from_angle(m.x) * r * lerpf(band_inner, band_outer, m.y)
 		var s := mote * m.z
 		draw_rect(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), dust)

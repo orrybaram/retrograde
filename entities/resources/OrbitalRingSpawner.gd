@@ -181,7 +181,7 @@ func _far() -> float:
 
 ## A piece at `share` (0 inner, 1 outer) of the descent band round a body `body_radius` across.
 static func band_radius(share: float, body_radius: float) -> float:
-	return body_radius * lerpf(PlanetDescent.BAND_INNER, PlanetDescent.BAND_OUTER, share)
+	return body_radius * lerpf(PlanetDescent.band_inner, PlanetDescent.band_outer, share)
 
 ## A deep-space piece `far_dist` out from a body far below, as the body is at `size_scale`
 ## (`far` far below): the cloud spreads with the zoom as the ship sinks.

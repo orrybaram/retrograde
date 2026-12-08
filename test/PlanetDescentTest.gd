@@ -34,19 +34,26 @@ func test_dust_turns_the_way_a_parked_orbit_does() -> void:
 
 
 func test_the_band_sits_between_its_two_radii() -> void:
-	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.BAND_INNER - 1.0, 1000.0)).is_false()
-	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.BAND_INNER, 1000.0)).is_true()
-	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.BAND_OUTER, 1000.0)).is_true()
-	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.BAND_OUTER + 1.0, 1000.0)).is_false()
+	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.band_inner - 1.0, 1000.0)).is_false()
+	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.band_inner, 1000.0)).is_true()
+	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.band_outer, 1000.0)).is_true()
+	assert_bool(PlanetDescent.in_band(1000.0 * PlanetDescent.band_outer + 1.0, 1000.0)).is_false()
 
 
 func test_in_step_is_close_to_the_dust_velocity() -> void:
 	var dust := Vector2(0, -400)
 	assert_bool(PlanetDescent.is_in_step(dust, dust)).is_true()
-	assert_bool(PlanetDescent.is_in_step(dust + Vector2(150, 0), dust)).is_true()
-	assert_bool(PlanetDescent.is_in_step(dust + Vector2(170, 0), dust)).is_false()
+	var reach := 400.0 * PlanetDescent.tolerance
+	assert_bool(PlanetDescent.is_in_step(dust + Vector2(reach - 10.0, 0), dust)).is_true()
+	assert_bool(PlanetDescent.is_in_step(dust + Vector2(reach + 10.0, 0), dust)).is_false()
 	# Going the other way round is as far out of step as it gets
 	assert_bool(PlanetDescent.is_in_step(-dust, dust)).is_false()
+
+
+func test_far_below_a_body_does_not_pull_and_in_orbit_it_pulls_whole() -> void:
+	assert_float(PlanetDescent.pull_for(0.0)).is_equal(PlanetDescent.far_pull)
+	assert_float(PlanetDescent.pull_for(1.0)).is_equal(1.0)
+	assert_float(PlanetDescent.pull_for(0.5)).is_equal_approx(lerpf(PlanetDescent.far_pull, 1.0, 0.5), 0.0001)
 
 
 func test_growing_carries_a_matched_ship_and_keeps_it_matched() -> void:
@@ -281,8 +288,8 @@ func test_inside_a_moons_field_only_the_moon_pulls() -> void:
 
 
 func test_orbital_scrap_rides_the_band_as_the_body_grows() -> void:
-	assert_float(OrbitalRingSpawner.band_radius(0.0, 140.0)).is_equal_approx(140.0 * PlanetDescent.BAND_INNER, 0.01)
-	assert_float(OrbitalRingSpawner.band_radius(1.0, 1600.0)).is_equal_approx(1600.0 * PlanetDescent.BAND_OUTER, 0.01)
+	assert_float(OrbitalRingSpawner.band_radius(0.0, 140.0)).is_equal_approx(140.0 * PlanetDescent.band_inner, 0.01)
+	assert_float(OrbitalRingSpawner.band_radius(1.0, 1600.0)).is_equal_approx(1600.0 * PlanetDescent.band_outer, 0.01)
 
 
 func test_deep_space_spreads_with_the_zoom_and_fades() -> void:

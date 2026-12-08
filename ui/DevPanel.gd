@@ -68,6 +68,9 @@ var _row_box: VBoxContainer
 var _scroll: ScrollContainer
 var _note: Label
 var _row_nodes: Array[Control] = []
+## The DESCENT section's on-screen readout: stays up with the panel closed, so the numbers
+## can be watched while flying.
+var _descent_readout: Label
 
 
 func _ready() -> void:
@@ -82,6 +85,7 @@ func _ready() -> void:
 	gs = get_tree().get_first_node_in_group("game_state") as GameState
 	_build_ui()
 	_build_sections()
+	_build_descent_readout.call_deferred()
 
 
 # --- Layout ------------------------------------------------------------------
@@ -266,6 +270,7 @@ func _build_sections() -> void:
 	_sections = [
 		{"name": "SHIP", "build": _ship_rows},
 		{"name": "GRAVITY", "build": _gravity_rows},
+		{"name": "DESCENT", "build": _descent_rows},
 		{"name": "PROGRESS", "build": _progress_rows},
 		{"name": "DAYS", "build": _day_rows},
 		{"name": "WARP", "build": _warp_rows},
@@ -787,6 +792,114 @@ func _surface_pull_percent(planet: Planet) -> float:
 		return 0.0
 	var pull: float = planet._get_gravity_strength() / (planet.radius * planet.radius)
 	return 100.0 * pull / ship.thrust_power
+
+
+# --- DESCENT -----------------------------------------------------------------
+
+## LEFT/RIGHT on the descent rows.
+const DESCENT_STEP := 0.05
+const DESCENT_DEFAULTS := {"tolerance": 0.6, "band_inner": 1.1, "band_outer": 2.0, "far_pull": 0.0}
+
+## Tune falling into step with a body (PlanetDescent) by feel. Nothing here is saved: it is
+## for finding the numbers to put back in PlanetDescent's statics.
+func _descent_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	rows.append(_toggle_row(
+		"READOUT",
+		"Shows the in-step check on screen while flying (top right): layer, depth, distance against the band, speed against the dust, miss against the tolerance.",
+		func() -> bool: return _descent_readout != null and _descent_readout.visible,
+		func(on: bool) -> void:
+			if _descent_readout:
+				_descent_readout.visible = on
+	))
+	rows.append(_descent_row("TOLERANCE", "tolerance",
+		"How far off the dust's velocity still counts as in step, as a share of the dust's speed.",
+		func(v: float) -> String: return _percent(v), Vector2(0.05, 2.0)))
+	rows.append(_descent_row("BAND INNER", "band_inner",
+		"Inner edge of the dust band, in body radii.",
+		func(v: float) -> String: return "%.2fR" % v, Vector2(1.0, 3.0)))
+	rows.append(_descent_row("BAND OUTER", "band_outer",
+		"Outer edge of the dust band, in body radii. Past %.2fR (field - rise span) it overlaps where an orbit rises." % (3.0 - PlanetDescent.RISE_SPAN),
+		func(v: float) -> String: return "%.2fR" % v, Vector2(1.0, 3.0)))
+	rows.append(_descent_row("FAR PULL", "far_pull",
+		"A body's pull far below, as a share of its whole pull; it eases to whole with the depth.",
+		func(v: float) -> String: return _percent(v), Vector2(0.0, 1.0)))
+	return rows
+
+
+## A PlanetDescent static, `key`, stepped by DESCENT_STEP inside `limit`; ENTER puts it back.
+func _descent_row(label: String, key: String, note: String, show: Callable, limit: Vector2) -> Dictionary:
+	var default: float = DESCENT_DEFAULTS[key]
+	return _value_row(
+		label,
+		"%s ENTER puts it back to %s." % [note, show.call(default)],
+		func() -> String: return show.call(_descent_get(key)),
+		func(direction: int) -> void:
+			var moved := snappedf(_descent_get(key) + direction * DESCENT_STEP, DESCENT_STEP)
+			_descent_set(key, default if direction == 0 else clampf(moved, limit.x, limit.y))
+	)
+
+
+static func _descent_get(key: String) -> float:
+	match key:
+		"tolerance": return PlanetDescent.tolerance
+		"band_inner": return PlanetDescent.band_inner
+		"band_outer": return PlanetDescent.band_outer
+		_: return PlanetDescent.far_pull
+
+
+static func _descent_set(key: String, v: float) -> void:
+	match key:
+		"tolerance": PlanetDescent.tolerance = v
+		"band_inner": PlanetDescent.band_inner = minf(v, PlanetDescent.band_outer)
+		"band_outer": PlanetDescent.band_outer = maxf(v, PlanetDescent.band_inner)
+		_: PlanetDescent.far_pull = v
+
+
+func _build_descent_readout() -> void:
+	_descent_readout = TerminalWindow.label("", SMALL_SIZE, Colors.PRIMARY)
+	_descent_readout.visible = false
+	_descent_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_descent_readout.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_descent_readout.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_descent_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_descent_readout.position += Vector2(-16, 16)
+	get_parent().add_child(_descent_readout)
+
+
+func _process(_dt: float) -> void:
+	if _descent_readout and _descent_readout.visible:
+		_descent_readout.text = descent_readout_text(get_tree())
+
+
+## The readout's text: the descent the ship is in the field of (the leading one), or a line
+## saying it is in none.
+static func descent_readout_text(tree: SceneTree) -> String:
+	var tune := "TOL %s  BAND %.2f-%.2fR  FAR PULL %s" % [
+		_percent(PlanetDescent.tolerance), PlanetDescent.band_inner, PlanetDescent.band_outer,
+		_percent(PlanetDescent.far_pull)]
+	var lead: PlanetDescent = null
+	for n in tree.get_nodes_in_group(&"planet_descents"):
+		var d := n as PlanetDescent
+		if d and d.leading:
+			lead = d
+	if lead == null:
+		return "DESCENT  (no field)\n" + tune
+	var dust_speed := lead.dust_v.length()
+	var miss := lead.rel_v.distance_to(lead.dust_v) / maxf(dust_speed, 0.001)
+	var band := PlanetDescent.in_band(lead.dist_ratio * lead.planet.radius, lead.planet.radius)
+	var along := lead.dust_v.normalized() if dust_speed > 0.0 else Vector2.ZERO
+	var lines := PackedStringArray([
+		"DESCENT  %s  %s" % [lead.planet.planet_name.to_upper(), PlanetDescent.Layer.keys()[lead.layer]],
+		"depth %.2f   pull %s   parallax %.2f" % [lead.depth, _percent(lead.planet.pull_scale), lead.planet.parallax],
+		"dist %.2fR   %s" % [lead.dist_ratio, "IN BAND" if band else "out of band"],
+		"dust %d   with it %d   across %d" % [
+			roundi(dust_speed), roundi(lead.rel_v.dot(along)), roundi(absf(lead.rel_v.cross(along)))],
+		"miss %s / tol %s   %s" % [_percent(miss), _percent(PlanetDescent.tolerance), "IN STEP" if lead.in_step else "-"],
+		"fins %s" % ("OUT" if lead.fins else "in"),
+		tune,
+	])
+	return "\n".join(lines)
 
 
 # --- WARP --------------------------------------------------------------------

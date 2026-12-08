@@ -113,6 +113,9 @@ var ring_fade := 1.0:
 ## 1 far below (PlanetDescent.parallax_for). Its pull is divided by it (PlanetGravityField), so
 ## an orbit in its own space is the same orbit at any rate.
 var parallax := 1.0
+## The share of its pull this Body has: none far below, whole in orbit (PlanetDescent.pull_for).
+## Bodies with no descent (the Sun) keep 1.
+var pull_scale := 1.0
 ## How far PlanetDescent has shifted this Body from where its orbit puts it (global).
 var parallax_offset := Vector2.ZERO
 
