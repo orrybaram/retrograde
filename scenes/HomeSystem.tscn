@@ -151,6 +151,7 @@ planet_type = 7
 surface = ExtResource("7_rook_surface")
 density_trim = 0.336
 gravity_radius_multiplier = 2.7
+far_zoom = 2.0
 orbital_distance = 20000.0
 period_days = 4
 initial_angle = 180.0

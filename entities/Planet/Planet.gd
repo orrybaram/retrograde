@@ -44,6 +44,9 @@ enum PlanetRole {NONE, FRONTIER, INDUSTRIAL, RESEARCH, MILITARY, HOMEWORLD}
 ## below it is a ghost the ship flies through, and in orbit it grows and is solid. Set on every
 ## planet and moon in the home system, never the Sun.
 @export var descent_enabled := false
+## How much bigger than PlanetDescent.far_scale this body looks far below, in deep space (never
+## past its authored size): 1 for most, 2 for Rook, so SRV-7's own moon fills more of the sky.
+@export var far_zoom := 1.0
 @onready var gravity_field: Area2D = $"GravityField"
 @onready var orbit_visual: OrbitVisual = $"OrbitVisual"
 @onready var gravity_field_visual: GravityFieldVisual = $GravityField/CollisionShape2D/GravityFieldVisual

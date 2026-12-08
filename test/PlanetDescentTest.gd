@@ -148,6 +148,18 @@ func test_far_below_the_giants_fill_the_screen_and_moons_stay_smaller() -> void:
 	assert_float(PlanetDescent.far_scale(10.0)).is_equal(1.0)
 
 
+## A body's own far_zoom makes it that much bigger far below, but never past its authored size.
+func test_far_zoom_grows_a_body_far_below() -> void:
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun, true, 1600.0)
+	veld.far_zoom = 2.0
+	await await_idle_frame()
+	assert_float(PlanetDescent.far_scale_of(veld)).is_equal_approx(PlanetDescent.far_scale(1600.0) * 2.0, 0.0001)
+	assert_float(veld.radius).is_equal_approx(1600.0 * PlanetDescent.far_scale(1600.0) * 2.0, 0.01)
+	veld.far_zoom = 1000.0
+	assert_float(PlanetDescent.far_scale_of(veld)).is_equal(1.0)
+
+
 func test_a_grown_planet_keeps_its_surface_pull() -> void:
 	var sun := _planet("Sun")
 	var veld := _planet("Veld", sun)

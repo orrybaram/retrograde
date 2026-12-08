@@ -187,6 +187,10 @@ static func far_scale(authored: float) -> float:
 	var far := FAR_FIT_PX * sqrt(authored / FAR_REF_RADIUS)
 	return minf(far / authored, 1.0)
 
+## The size far below for `body` itself: far_scale, times its own far_zoom, never past whole.
+static func far_scale_of(body: Planet) -> float:
+	return minf(far_scale(body.authored_radius()) * body.far_zoom, 1.0)
+
 ## The size, as a multiple of its authored radius, at `d` depth for a body that is `far`
 ## (far_scale) far below. Geometric, so each second of sinking grows it by the same factor.
 static func scale_for(d: float, far: float) -> float:
@@ -523,7 +527,7 @@ func _fade_crew(alpha: float) -> void:
 		(crew as CanvasItem).modulate.a = alpha
 
 func _far() -> float:
-	return far_scale(planet.authored_radius())
+	return far_scale_of(planet)
 
 ## Of the descent fields `pos` is in, the innermost (a moon's, inside its planet's), or null.
 static func leads(tree: SceneTree, pos: Vector2) -> PlanetDescent:

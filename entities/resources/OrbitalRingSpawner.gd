@@ -177,7 +177,7 @@ func _slot_radius(slot: Dictionary) -> float:
 	return slot["radius"]
 
 func _far() -> float:
-	return PlanetDescent.far_scale(parent_planet.authored_radius())
+	return PlanetDescent.far_scale_of(parent_planet)
 
 ## A piece at `share` (0 inner, 1 outer) of the descent band round a body `body_radius` across.
 static func band_radius(share: float, body_radius: float) -> float:
