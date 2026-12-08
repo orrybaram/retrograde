@@ -208,6 +208,12 @@ func _ready() -> void:
 		side_thruster_particles.process_material = side_thruster_particles.process_material.duplicate()
 
 var _last_frame_usec := 0
+## The physics frame a planet's layer last carried the ship (carried), and whether the exhaust
+## is riding in the ship's own space for it.
+var _carried_at := -100
+var _wake_local := false
+## A carry this many physics frames ago still counts, whichever of the two ticks first.
+const CARRY_FRAMES := 2
 
 func _process(_dt: float) -> void:
 	# Hitstop slows physics, but orbits keep wall-clock time: keep pace so the ship
@@ -221,6 +227,7 @@ func _process(_dt: float) -> void:
 			global_position += catch_up
 
 func _physics_process(dt: float) -> void:
+	_follow_carry()
 	drive.fitted = has_boost()
 	show_gear()
 	# Delegate to current state
@@ -444,6 +451,30 @@ func docked_port() -> Node2D:
 ## True while sitting on a planet's landing site.
 func is_landed_on_planet() -> bool:
 	return state_machine and state_machine.current_state is PlanetLandedState
+
+## A planet's layer growing or shrinking just moved the ship with it (PlanetDescent.put_ship).
+## Rising out of orbit, that pulls the ship back across the world faster than it flies out,
+## so it would overtake the exhaust it left behind: while the carry lasts the exhaust rides in
+## the ship's own space instead.
+func carried() -> void:
+	_carried_at = Engine.get_physics_frames()
+
+func is_carried() -> bool:
+	return Engine.get_physics_frames() - _carried_at <= CARRY_FRAMES
+
+## Switch the exhausts into (or back out of) the ship's own space as a carry starts (or
+## stops). The trail already out would jump, so a burning jet starts a fresh one.
+func _follow_carry() -> void:
+	var local := is_carried()
+	if local == _wake_local:
+		return
+	_wake_local = local
+	for p: GPUParticles2D in [thruster_particles, boost_particles, side_thruster_particles]:
+		if p == null:
+			continue
+		p.local_coords = local
+		if p.emitting:
+			p.restart()
 
 ## Reset boost particles to original state (after explosion)
 func reset_boost_particles() -> void:

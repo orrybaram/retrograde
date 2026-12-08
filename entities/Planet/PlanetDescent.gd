@@ -396,6 +396,7 @@ func put_ship(ship: Ship, offset: Vector2, rel_velocity: Vector2, rotation: floa
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, planet.linear_velocity + rel_velocity / p)
 	ship.global_position = pos
 	ship.rotation = rotation
+	ship.carried()
 	_place(ship)
 
 func _set_layer(next: Layer) -> void:
