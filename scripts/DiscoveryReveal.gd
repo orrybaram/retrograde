@@ -2,7 +2,7 @@ extends Node
 class_name DiscoveryReveal
 
 ## The first time the ship crosses a body's outer gravity ring (Sightings) is an event: the camera pulls back to take in the whole
-## thing and the ship beside it, the body's name decodes big across the top of the screen
+## thing and the ship beside it (or, for a body already small on screen, closes in on it), the body's name decodes big across the top of the screen
 ## with `> ADDED TO CHART  [M]` under it, and then the view settles back onto the ship.
 ##
 ## Sightings says what is new (`body_sighted`); Main wires the two together. A sighting
@@ -49,6 +49,10 @@ const SLOW_IN_TIME := 0.4
 const FRAME_MARGIN := 1.4
 ## How far out the camera may go, whatever the body: the Sun is 18 000 across.
 const MIN_ZOOM := 0.015
+## A body small on screen (one shrunk far below, PlanetDescent) is zoomed in on instead: its
+## disc fills this share of the screen's short side, no closer in than MAX_ZOOM.
+const FILL_SHARE := 0.8
+const MAX_ZOOM := 4.0
 
 const CHART_TEXT := "> ADDED TO CHART"
 
@@ -193,15 +197,20 @@ static func _ease(x: float) -> float:
 
 # --- Framing ----------------------------------------------------------------
 
-## The view out wide: centred on the box round the body's disc and the ship, zoomed to
-## fit it with FRAME_MARGIN to spare on a screen `view` pixels across. Never closer in
-## than `ship_zoom` and never further out than MIN_ZOOM. {center: Vector2, zoom: float}
+## The view for the reveal on a screen `view` pixels across. A body too big to see whole
+## from the ship: out wide, centred on the box round its disc and the ship, zoomed to fit it
+## with FRAME_MARGIN to spare, never further out than MIN_ZOOM. A body that already fits
+## (one shrunk far below): in close on its disc alone, filling FILL_SHARE of the screen's
+## short side, never closer in than MAX_ZOOM. {center: Vector2, zoom: float}
 static func framing(ship_pos: Vector2, body_pos: Vector2, radius: float, view: Vector2,
 		ship_zoom: float) -> Dictionary:
 	var box := Rect2(body_pos - Vector2.ONE * radius, Vector2.ONE * radius * 2.0).expand(ship_pos)
 	var size := box.size * FRAME_MARGIN
 	var fit := minf(view.x / maxf(size.x, 1.0), view.y / maxf(size.y, 1.0))
-	return {"center": box.get_center(), "zoom": clampf(fit, MIN_ZOOM, ship_zoom)}
+	if fit < ship_zoom:
+		return {"center": box.get_center(), "zoom": maxf(fit, MIN_ZOOM)}
+	var fill := minf(view.x, view.y) * FILL_SHARE / maxf(radius * 2.0, 1.0)
+	return {"center": body_pos, "zoom": clampf(fill, ship_zoom, MAX_ZOOM)}
 
 
 ## Where the camera looks `p` of the way between `from` (at `from_zoom`) and `to` (at

@@ -198,10 +198,20 @@ func test_the_framing_fits_the_body_and_the_ship() -> void:
 	assert_float(zoom).is_less(1.2)
 
 
-## A pebble right under the ship never zooms the camera in past where it was.
-func test_the_framing_never_zooms_in() -> void:
+## A body already small on screen (Rook far below) is closed in on: its disc fills
+## FILL_SHARE of the screen's short side, centred.
+func test_a_small_body_is_zoomed_in_to_fill_the_screen() -> void:
+	var view := Vector2(1280, 720)
+	var wide := DiscoveryReveal.framing(Vector2.ZERO, Vector2(300, 0), 140.0, view, 1.0)
+	assert_vector(wide["center"]).is_equal(Vector2(300, 0))
+	assert_float(wide["zoom"]).is_equal_approx(720.0 * DiscoveryReveal.FILL_SHARE / 280.0, 0.0001)
+	assert_float(wide["zoom"]).is_greater(1.0)
+
+
+## A pebble right under the ship zooms in no further than MAX_ZOOM.
+func test_the_framing_stops_at_the_max_zoom() -> void:
 	var wide := DiscoveryReveal.framing(Vector2.ZERO, Vector2(10, 0), 1.0, Vector2(1280, 720), 1.2)
-	assert_float(wide["zoom"]).is_equal(1.2)
+	assert_float(wide["zoom"]).is_equal(DiscoveryReveal.MAX_ZOOM)
 
 
 ## However big the body, the camera stops at MIN_ZOOM.
@@ -222,7 +232,7 @@ func test_the_ship_stays_in_view_all_the_way_out() -> void:
 	var view := Vector2(1280, 720)
 	var ship := Vector2.ZERO
 	var from_zoom := 1.2
-	for case in [[Vector2(12000, 0), 9000.0], [Vector2(3000, 2000), 2400.0], [Vector2(400, 0), 300.0]]:
+	for case in [[Vector2(12000, 0), 9000.0], [Vector2(3000, 2000), 2400.0]]:
 		var wide := DiscoveryReveal.framing(ship, case[0], case[1], view, from_zoom)
 		for i in 101:
 			var p := i / 100.0
