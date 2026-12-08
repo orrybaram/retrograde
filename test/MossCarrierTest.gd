@@ -206,9 +206,11 @@ func test_aboard_the_carrier_the_menu_is_trader_then_depart_with_no_rest() -> vo
 	assert_array(labels).is_equal(["TRADER", "DEPART"])
 	assert_bool(dialogue.is_trader()).is_true()
 	assert_str(dialogue._frame.title()).contains("M O S S")
-	# TRADER does nothing yet; DEPART closes it
+	# TRADER opens his page (TraderPage, TraderStockTest), BACK returns; DEPART closes it
 	dialogue._activate_selection()
 	assert_bool(dialogue.visible).is_true()
+	assert_str(dialogue._page).is_equal("trader")
+	dialogue._show_page("hub")
 	dialogue._move_selection(1)
 	dialogue._activate_selection()
 	assert_bool(dialogue.visible).is_false()

@@ -83,7 +83,7 @@ func test_buying_the_rig_lights_the_burn_at_once() -> void:
 	_hold_boost(ship)
 	assert_bool(ship.drive.is_lit()).is_false()
 	gs.stores = 2000
-	assert_str(DockStore.buy(gs, Gear.BOOST)).is_empty()
+	assert_str(TraderStock.buy(gs, Gear.BOOST, true, 2)).is_empty()
 	_hold_boost(ship)
 	assert_bool(ship.drive.is_lit()).is_true()
 	assert_bool(ship.drive.try_burn(1.0)).is_true()

@@ -55,7 +55,10 @@ screenshot carrier_02_docked
 assert pt.node("spaceport_dialogue").selected_label() == "TRADER" "the cursor starts on TRADER"
 press enter
 wait 0.2
-assert pt.visible_ui().has("SpacePortDialogue") "TRADER does nothing yet"
+assert pt.node("spaceport_dialogue")._page == "trader" "TRADER opens his page (trader.play)"
+press esc
+wait 0.2
+assert pt.node("spaceport_dialogue").selected_label() == "TRADER" "back on the hub"
 press down
 assert pt.node("spaceport_dialogue").selected_label() == "DEPART" "DEPART last"
 press enter
