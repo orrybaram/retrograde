@@ -45,12 +45,16 @@ var freight: Freight = null
 var _freight_collider: CollisionPolygon2D = null
 ## Blocks coupled on in front of `freight`, nose outward: stack[0] sits on the nose block's
 ## front Lug, the last is the front of the load. Only plain ScrapBlocks stack (stackable),
-## onto a plain block, never aboard a derelict; STACK_MAX counts the nose block too. Each
-## one is folded into the ship as `freight` is (mass, inertia, a collider of its own).
+## onto a plain block, never aboard a derelict. There is no cap, but past STACK_EASY the
+## load overloads the ship (overload). Each one is folded into the ship as `freight` is
+## (mass, inertia, a collider of its own).
 var stack: Array[Freight] = []
 var _stack_colliders: Array[CollisionPolygon2D] = []
-## The most blocks a ship carries at once, the one on the nose included.
-const STACK_MAX := 5
+## The most blocks the ship hauls at its plain laden handling, the one on the nose included.
+## Every block past it overloads the ship (overload), each one worse than the last.
+const STACK_EASY := 5
+## How hard each block past STACK_EASY bites: overload is 1 / (1 + OVERLOAD_BITE * over²).
+const OVERLOAD_BITE := 1.2
 var _turn_ratio := 1.0
 ## The Components on the hull (GameState.fitted, as of the last refit).
 var _fitted := PackedStringArray()
@@ -524,7 +528,7 @@ func _apply_mass(own_mass: float) -> void:
 	mass = c["mass"]
 	center_of_mass = c["com"]
 	inertia = c["inertia"]
-	_turn_ratio = turn_ratio_for(c["own_inertia"], c["inertia"])
+	_turn_ratio = turn_ratio_for(c["own_inertia"], c["inertia"]) * overload()
 
 ## The ship's hull at `own_mass` plus fitted Components `ids` (and the clamped load, with
 ## `laden`), as one body: its mass, centre of mass, inertia about that centre, and the
@@ -578,15 +582,31 @@ func is_carrying() -> bool:
 func load_count() -> int:
 	return (1 if is_carrying() else 0) + stack.size()
 
+## 1.0 up to STACK_EASY blocks on; past that a share of the engines and the turn the ship
+## keeps, on top of what the blocks' mass already costs, that falls off ever faster with
+## each block over: ~0.45 at six, ~0.17 at seven, ~0.08 at eight. Never 0, so an
+## overloaded ship can always crawl to the bay or let go.
+func overload() -> float:
+	return overload_for(load_count())
+
+static func overload_for(count: int) -> float:
+	var over := maxi(count - STACK_EASY, 0)
+	return 1.0 / (1.0 + OVERLOAD_BITE * over * over)
+
+## The ordinary-thrust speed cap (FlyingState.cruise_velocity): cruise_speed, cut down by
+## the overload's square root past STACK_EASY blocks.
+func cruise_cap() -> float:
+	return cruise_speed * sqrt(overload())
+
 ## Whether `f` can go on a stack (Freight.stacks: a plain scrap block).
 static func stackable(f: Freight) -> bool:
 	return f != null and is_instance_valid(f) and f.stacks()
 
 ## Whether another block can couple on in front of the load now: in open flight, with a
-## stackable block on the nose and room under STACK_MAX.
+## stackable block on the nose. There is no cap: past STACK_EASY it only gets heavier.
 func can_stack() -> bool:
 	_prune_stack()
-	return is_carrying() and not is_aboard() and stackable(freight) and load_count() < STACK_MAX
+	return is_carrying() and not is_aboard() and stackable(freight)
 
 ## The front of the load, ship-local: the free Lug of the outermost block, on the side
 ## opposite the one it is held by.

@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 
 ## Stack carry (#359): with a plain block on the nose, more plain blocks couple onto the
-## front of the load (Ship.stack_on, hitched in CarryingState), up to Ship.STACK_MAX in all.
+## front of the load (Ship.stack_on, hitched in CarryingState), with no cap; past
+## Ship.STACK_EASY each block overloads the ship worse (Ship.overload).
 ## The stack is one body with the ship; letting go frees it all, a knock breaks the front
 ## off, and saves, the Void and a tow home keep every block.
 
@@ -91,15 +92,29 @@ func test_out_of_reach_there_is_no_hitch() -> void:
 	assert_object(_carrying().hitch_in_reach()).is_null()
 
 
-func test_the_stack_stops_at_five() -> void:
-	_laden(Ship.STACK_MAX - 2)
+func test_there_is_no_cap_but_past_five_it_overloads_worse_each_block() -> void:
+	_laden(Ship.STACK_EASY - 1)
+	assert_float(_ship.overload()).override_failure_message("five is plain laden handling").is_equal(1.0)
+	assert_float(_ship.cruise_cap()).is_equal(_ship.cruise_speed)
+	var turn_at_easy := _ship.turn_ratio()
 	assert_bool(_ship.can_stack()).is_true()
-	assert_bool(_ship.stack_on(_block(), true)).is_true()
-	assert_int(_ship.load_count()).is_equal(Ship.STACK_MAX)
-	assert_bool(_ship.can_stack()).is_false()
 	_block_off_front()
-	assert_object(_carrying().hitch_in_reach()).override_failure_message("full: no hitch, the hold lets go").is_null()
-	assert_bool(_ship.stack_on(_block(), true)).is_false()
+	assert_object(_carrying().hitch_in_reach()).override_failure_message("a sixth still hitches").is_not_null()
+	var last := 1.0
+	var last_drop := 0.0
+	for n in range(Ship.STACK_EASY + 1, Ship.STACK_EASY + 6):
+		assert_bool(_ship.stack_on(_block(), true)).is_true()
+		assert_int(_ship.load_count()).is_equal(n)
+		var o := _ship.overload()
+		assert_float(o).is_less(last).is_greater(0.0)
+		# Each block over adds more drag (1 / overload) than the one before it
+		var drop := 1.0 / o - 1.0 / last
+		assert_float(drop).is_greater(last_drop)
+		last_drop = drop
+		last = o
+	assert_float(Ship.overload_for(Ship.STACK_EASY + 1)).is_less(0.5)
+	assert_float(_ship.turn_ratio()).is_less(turn_at_easy * last + 0.0001)
+	assert_float(_ship.cruise_cap()).is_less(_ship.cruise_speed * 0.4)
 
 
 func test_every_block_adds_mass_and_slows_the_turn() -> void:

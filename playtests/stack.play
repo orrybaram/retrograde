@@ -1,6 +1,6 @@
 # Stack carry (#359): with a block on the nose, a loose block off the front of the load
-# offers HITCH and a held `action` couples it on, up to five. Each block past the first
-# slows the turn. Let go at SRV-7's cargo bay, the beam takes the stack front first, one
+# offers HITCH and a held `action` couples it on, with no cap. Each block past the first
+# slows the turn, and past five the ship is overloaded: weaker engines, a lower cruise cap. Let go at SRV-7's cargo bay, the beam takes the stack front first, one
 # after another, and pays for every block.
 # Run: tools/play.sh playtests/stack.play   (frames in .playtest/stack_*.png)
 
@@ -55,20 +55,26 @@ assert ship.load_count() == 5 "five on"
 assert ship.turn_ratio() < pt.recall("turn3") and pt.recall("turn3") < pt.recall("turn1") "each block slows the turn"
 log turn ratios
 eval [pt.recall("turn1"), pt.recall("turn3"), ship.turn_ratio()]
-# Full: a sixth offers no HITCH
+assert ship.overload() == 1.0 "five is still plain laden handling"
+# No cap: a sixth hitches on too, and overloads the ship
 eval pt.spawn_block(24, ship.to_global(ship.stack_front()) + Vector2(1, 0).rotated(ship.global_rotation) * 26 - ship.global_position)
 wait 0.2
-assert not str(pt.screen_text()).contains("HITCH") "five is the cap"
+assert str(pt.screen_text()).contains("HITCH") "a sixth still hitches"
+hold action 1.2
+wait 0.2
+assert ship.load_count() == 6 "six on"
+assert ship.overload() < 0.5 "six overloads the ship"
+assert ship.cruise_cap() < ship.cruise_speed "overloaded, the cruise cap drops"
 hold turn_left 0.8
 wait 0.3
-screenshot stack_03_five
+screenshot stack_03_six
 
 # --- A hard knock on the front breaks the front block off, and only that ---
 eval pt.remember("front", ship.stack.back())
 eval ship.set("linear_velocity", Vector2(600, 0).rotated(ship.global_rotation))
 eval pt.spawn_block(30, ship.to_global(ship.stack_front()) + Vector2(1, 0).rotated(ship.global_rotation) * 40 - ship.global_position).set("linear_velocity", Vector2(0, 0))
 wait 0.5
-assert ship.load_count() == 4 "the knock broke one block off"
+assert ship.load_count() == 5 "the knock broke one block off"
 assert pt.recall("front").is_loose() "the front one"
 eval ship.set("linear_velocity", Vector2(0, 0))
 
@@ -83,5 +89,5 @@ wait 0.6
 assert not ship.is_carrying() "let go"
 screenshot stack_04_beam
 wait 7
-assert gs.stores == pt.recall("stores") + 10 + 20 + 21 + 22 "every block on the nose paid"
+assert gs.stores == pt.recall("stores") + 10 + 20 + 21 + 22 + 23 "every block on the nose paid"
 screenshot stack_05_done
