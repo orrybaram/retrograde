@@ -7,8 +7,8 @@ class_name MossCarrier
 ## loves plants. Stern to bow: an engine block, two mast modules that don't match (an old olive
 ## block "03" with a short panel and an antenna, and a newer pale one with a tall panel), each
 ## with an orange solar panel up and a radiator down, the greenhouse capsule (a jungle under
-## hazy glass), then the crew capsule with a pilot pad under it and a bowsprit. Every joint is
-## the same standard coupling (SRV-7's DockingAdapter). Its parts are SRV-7's (hard chamfered
+## hazy glass), then the crew capsule with a pilot pad under it and a bowsprit. Every joint, and
+## the bow, is the same standard coupling (SRV-7's DockingAdapter). Its parts are SRV-7's (hard chamfered
 ## hulls, its solar array, radiators, couplings, windows and pad, at its px) in MOSS's own paint.
 ## Stays run from the engine's anchor lug up to the antenna, across to the tall panel and down
 ## to the bowsprit's tip, lit with round red lights. Pirate marks: a sprout-and-crossbones
@@ -83,15 +83,14 @@ const ANTENNA_TIP := -133.5
 const ANTENNA_BARS: Array[Vector2] = [Vector2(-96.0, 3.6), Vector2(-107.0, 2.8),
 	Vector2(-117.0, 2.4), Vector2(-129.0, 2.0)]
 const ANTENNA_COLLAR := Rect2(-126.5, -125.6, 3.0, 2.2)
-## The standard coupling (SRV-7's DockingAdapter, scaled) at every joint: where each starts.
-const COUPLINGS: Array[float] = [-156.0, -106.0, -58.0, 40.0]
+## The standard coupling (SRV-7's DockingAdapter, scaled) at every joint and on the bow, where
+## the bowsprit roots: where each starts.
+const COUPLINGS: Array[float] = [-156.0, -106.0, -58.0, 40.0, 154.0]
 const COUPLING := Vector2(12.0, 26.0)
 ## The greenhouse capsule and the crew capsule, both chamfered like SRV-7's modules.
 const GLASS := Rect2(-46.0, -24.0, 86.0, 50.0)
 const GLASS_CUT := 9.0
 const CREW := Rect2(52.0, -32.0, 102.0, 62.0)
-## The bow ring.
-const COLLAR := Rect2(154.0, -22.6, 5.2, 45.2)
 ## The crew capsule's windows, SRV-7's size (StationLights.WINDOW, px), along one deck.
 const WINDOW_ROW := "ooo.ooo"
 const WINDOW_Y := -14.0
@@ -102,9 +101,9 @@ const EMBLEM_SCALE := 0.6
 ## turned to face away from SRV-7, on a pedestal.
 const PAD_SCALE := 0.6
 const PEDESTAL := Rect2(90.0, 29.0, 22.0, 2.4)
-## The bowsprit's two rails, off the bow ring, and the stays (from, to): engine lug to the
+## The bowsprit's two rails, off the bow coupling's face, and the stays (from, to): engine lug to the
 ## antenna, the antenna across to the tall panel, the tall panel to the bowsprit's tip.
-const SPRIT := [Vector2(158.6, -21.6), Vector2(206.0, -46.0), Vector2(158.6, -16.6), Vector2(206.0, -41.0)]
+const SPRIT := [Vector2(166.0, -12.0), Vector2(206.0, -46.0), Vector2(166.0, -7.0), Vector2(206.0, -41.0)]
 const STAYS := [
 	[Vector2(-125.0, -124.5), Vector2(-186.0, -25.5)],
 	[Vector2(-125.0, -124.5), Vector2(-93.0, -112.5)],
@@ -322,10 +321,10 @@ func _progress() -> Progress:
 
 # --- Building ---------------------------------------------------------------------------
 
-## The hulls are solid (engine, couplings, modules, greenhouse, crew capsule, bow ring): the
+## The hulls are solid (engine, couplings, modules, greenhouse, crew capsule): the
 ## ship bumps them as it would SRV-7's hull. Panels and radiators are not: it flies past them.
 func _build_shapes() -> void:
-	var rects: Array[Rect2] = [ENGINE, MOD_OLD, MOD_NEW, GLASS, CREW, COLLAR]
+	var rects: Array[Rect2] = [ENGINE, MOD_OLD, MOD_NEW, GLASS, CREW]
 	for x in COUPLINGS:
 		rects.append(Rect2(Vector2(x, -COUPLING.y * 0.5), COUPLING))
 	for r in rects:
@@ -715,7 +714,7 @@ func _draw_engine() -> void:
 
 
 ## The crew capsule (SRV-7's CrewModule: chamfered, dark seams), a deck of SRV-7-sized windows
-## burning, the bow ring and the bowsprit.
+## burning, and the bowsprit.
 func _draw_crew() -> void:
 	_chamfered_plate(CREW, 8.0 * PX, Colors.HULL_MID, Colors.HULL_LIGHT, 2.0)
 	var seam := Color(Colors.HULL_DARK)
@@ -734,7 +733,6 @@ func _draw_crew() -> void:
 			_ci.draw_rect(r, Color(Colors.SUN, 0.9))
 		else:
 			_ci.draw_rect(r, Colors.SPACE_BG)
-	_plate(COLLAR, Colors.HULL_DARK, Colors.HULL_LIGHT, 1.5)
 	_ci.draw_line(SPRIT[0], SPRIT[1], Colors.HULL_LIGHT, 1.5 * PX)
 	_ci.draw_line(SPRIT[2], SPRIT[3], Colors.HULL_LIGHT, 1.5 * PX)
 	_ci.draw_rect(Rect2(204.0, -48.0, 4.0, 9.0), Colors.HULL_LIGHT)

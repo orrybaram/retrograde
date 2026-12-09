@@ -63,7 +63,7 @@ press down
 assert pt.node("spaceport_dialogue").selected_label() == "DEPART" "DEPART last"
 press enter
 wait_until pt.visible_ui().is_empty() 2
-assert pt._action_message.contains("GO ABOARD") "the prompt to go back aboard"
+assert pt._action_message.begins_with("DOCK") "the dock prompt, as at any dock"
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
 assert pt.node("spaceport_dialogue").is_trader() "the action key reopens his menu"

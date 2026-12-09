@@ -506,14 +506,11 @@ func _end_cinematic() -> void:
 func _cinematic_playing() -> bool:
 	return _cinematic != null and is_instance_valid(_cinematic) and _cinematic.is_playing()
 
-## The prompt for the dock's menu: ENTER PORT at a port someone runs, DOCK at a dead one,
-## GO ABOARD at MOSS's carrier.
+## The prompt for the dock's menu: ENTER PORT at a port someone runs, DOCK anywhere else
+## (a dead port, MOSS's carrier).
 func _show_dock_message() -> void:
 	if _quiet_berth:
 		EventBus.action_message_changed.emit("")
-		return
-	if _at_trader():
-		EventBus.action_message_changed.emit(EventBus.action_prompt("GO ABOARD"))
 		return
 	EventBus.action_message_changed.emit(EventBus.action_prompt("ENTER PORT" if _port_is_open() else "DOCK"))
 
