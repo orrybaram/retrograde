@@ -923,8 +923,9 @@ static func descent_readout_text(tree: SceneTree) -> String:
 
 # --- STATION -----------------------------------------------------------------
 
-## SRV-7's own things: a row per plant in the observatory globe (Garden), granted as if
-## bought today (StationGoods.record) or taken back off the ledger, and the stage it shows.
+## SRV-7's own things: a row per plant in the observatory globe (Garden) and one each for
+## the bar ring and the string lights (StationGoodLook), granted as if bought today
+## (StationGoods.record) or taken back off the ledger, and how each shows.
 func _station_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for id in StationGoods.PLANTS:
@@ -948,6 +949,28 @@ func _station_rows() -> Array[Dictionary]:
 				var garden := Garden.find(get_tree())
 				if garden:
 					garden.refresh()
+		))
+	for id in [StationGoods.BAR, StationGoods.LIGHTS]:
+		rows.append(_value_row(
+			"BAR" if id == StationGoods.BAR else "LIGHTS",
+			"Arrows or ENTER grant it as bought today or take it back off the ledger. Shows whether it is up on the station (SHOWN, or HIDDEN on the wreck), or OUT.",
+			func() -> String:
+				if not gs or not StationGoods.owns(gs.progress, id):
+					return "OUT"
+				var look := StationGoodLook.find(get_tree(), id)
+				var shown := "?" if not look else ("SHOWN" if look.shown() else "HIDDEN")
+				return "%s (DAY %d)" % [shown, StationGoods.day_bought(gs.progress, id)],
+			func(_direction: int) -> void:
+				if not gs:
+					return
+				var bought := StationGoods.day_bought(gs.progress, id)
+				if bought < 0:
+					StationGoods.record(gs.progress, id, Calendar.day)
+					return
+				gs.progress.unmark(Progress.STATION_GOODS, "%s%s%d" % [id, StationGoods.SEP, bought])
+				var look := StationGoodLook.find(get_tree(), id)
+				if look:
+					look.refresh()
 		))
 	return rows
 

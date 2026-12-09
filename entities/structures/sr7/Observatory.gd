@@ -2,9 +2,10 @@ extends Node2D
 class_name Observatory
 
 ## The glass globe forward of the crew modules: a room you can see into, with the garden
-## (Garden: a trellis and the plants bought off MOSS's carrier) standing inside the glass.
+## (Garden: a trellis and the plants bought off MOSS's carrier) standing inside the glass, and
+## once bought, the bar's ring (BarRing) on its aft collar, where the med bay meets it.
 ## The storm smashes it (StormDamage): the glass is gone but for a jagged rim at the foot, and
-## the frame shows through. The garden goes with the glass.
+## the frame shows through. The garden and the bar go with the glass.
 
 ## The globe's middle and radius (the Glass polygon's).
 const CENTRE := Vector2(55, 0)

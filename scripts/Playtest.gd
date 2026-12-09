@@ -58,6 +58,8 @@ extends Node
 ##       pt.dock_at_carrier() (park it now, warp onto its berth and dock: MOSS's menu opens),
 ##       pt.garden() (the plants in SRV-7's globe, Garden: StationGoods id -> "none", "sprout",
 ##       "grown" or "full", and "trellis" -> whether the trellis shows),
+##       pt.station_goods() (SRV-7's bar ring and string lights, StationGoodLook: {bar, lights},
+##       each whether it shows on the station now),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SRV-7's intake), pt.intake(),
 ##       pt.caption(text) (on-screen caption for recorded videos),
@@ -994,6 +996,15 @@ func garden() -> Dictionary:
 	var out := {"trellis": g.trellis_shown()}
 	for id in StationGoods.PLANTS:
 		out[id] = Garden.STAGE_NAMES[g.stage(id)]
+	return out
+
+## SRV-7's bar ring and string lights as they show now (StationGoodLook): {"bar": bool,
+## "lights": bool}, each true when bought and up on the station (never on the wreck).
+func station_goods() -> Dictionary:
+	var out := {}
+	for pair in [["bar", StationGoods.BAR], ["lights", StationGoods.LIGHTS]]:
+		var look := StationGoodLook.find(get_tree(), pair[1])
+		out[pair[0]] = look != null and look.shown()
 	return out
 
 ## Dock at MOSS's carrier as a pilot flying in would: any pull-in skipped, the ship put on

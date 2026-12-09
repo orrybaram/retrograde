@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://entities/Ship/SonarSurface.gd" id="17_sonar"]
 [ext_resource type="Script" path="res://entities/structures/ScrapIntake.gd" id="18_intake"]
 [ext_resource type="Script" path="res://entities/structures/MossCarrier.gd" id="19_carrier"]
+[ext_resource type="Script" path="res://entities/structures/sr7/StringLights.gd" id="20_string"]
 [ext_resource type="PackedScene" path="res://entities/structures/sr7/DriveModule.tscn" id="sr7_0"]
 [ext_resource type="PackedScene" path="res://entities/structures/sr7/DockingAdapter.tscn" id="sr7_1"]
 [ext_resource type="PackedScene" path="res://entities/structures/sr7/ArmTower.tscn" id="sr7_2"]
@@ -82,6 +83,9 @@ position = Vector2(195, 0)
 
 [node name="MedBay" parent="Visuals" instance=ExtResource("sr7_5")]
 position = Vector2(305, 0)
+
+[node name="StringLights" type="Node2D" parent="Visuals"]
+script = ExtResource("20_string")
 
 [node name="Observatory" parent="Visuals" instance=ExtResource("sr7_6")]
 position = Vector2(415, 0)
