@@ -1,0 +1,31 @@
+# Ollo hauls stacks (#359): on a prologue shift his runs cut three pieces for real, stack the
+# blocks on his nose and bring them to SRV-7's cargo bay, which takes them one after another
+# and pays the pilot nothing. Nobody says a word about it.
+# Run: tools/play.sh playtests/ollo_stack.play   (frames in .playtest/ollo_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait 1
+assert pt.crew("OLLO") != null "Ollo is out"
+assert pt.crew("OLLO").route.haul == 3 "a hauling route"
+eval pt.remember("stores", gs.stores)
+# Off the berth, so the pilot can keep him in view
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+timescale 4
+wait_until pt.crew("OLLO").hauled_blocks().size() == 3 400
+timescale 1
+assert pt.crew("OLLO").hauled_blocks().size() == 3 "three stacked"
+eval pt.tail_crew("OLLO", 220)
+wait 0.5
+screenshot ollo_01_stacked
+timescale 4
+wait_until pt.crew("OLLO").phase == 9 400
+timescale 1
+eval pt.warp_to(pt.crew("OLLO").global_position + Vector2(-260, -120))
+wait 1.5
+screenshot ollo_02_at_the_bay
+wait_until pt.crew("OLLO").hauled_blocks().is_empty() 20
+wait 2
+screenshot ollo_03_beam
+assert gs.stores == pt.recall("stores") "the pilot is paid nothing"

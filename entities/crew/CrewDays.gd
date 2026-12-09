@@ -106,4 +106,10 @@ static func _route(who: String, field: Vector2, via: Array, delay: float, cut: f
 	r.via = PackedVector2Array(via)
 	r.start_delay = delay
 	r.cut_time = cut
+	if who == "OLLO":
+		r.haul = OLLO_HAUL
 	return r
+
+
+## Ollo brings a stack home every run: nobody says so, but the pilot sees it can be done.
+const OLLO_HAUL := 3
