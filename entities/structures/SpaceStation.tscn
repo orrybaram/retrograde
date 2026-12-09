@@ -262,7 +262,7 @@ script = ExtResource("18_intake")
 claw = NodePath("../DorsalClaw")
 
 [node name="MossCarrier" type="StaticBody2D" parent="."]
-position = Vector2(-313, 250)
+position = Vector2(-313, 270)
 script = ExtResource("19_carrier")
 
 [node name="DorsalClaw" type="Node2D" parent="."]

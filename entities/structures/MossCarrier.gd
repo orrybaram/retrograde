@@ -4,14 +4,16 @@ class_name MossCarrier
 ## MOSS's ship, the LUCKY KETTLE, drawn from the user's sketch (2026-12-09). It is a trader, not
 ## a hauler: a ship that turns up to sell general supplies while the crew is out, an optional
 ## third-party service SRV-7 doesn't depend on. MOSS (he/him) is a sketchy but lovable pirate who
-## loves plants. Stern to bow: an engine block, two mast modules that don't match (an old riveted
-## block and a newer pale one, bolted together through a striped adapter), each with an orange
-## solar panel up and a sage radiator down, the greenhouse capsule, then the crew capsule with a
-## pilot pad under it and a bowsprit. Its parts are SRV-7's (hard chamfered hulls, its solar
-## array, radiators, rings, windows and pad, at its px) in MOSS's own paint. Stays run from the masts to the stern and to the
-## bowsprit's tip, lit with round red lights. Pirate marks: a sprout-and-crossbones pennant, a
-## patched panel, a mismatched plate on the engine, and the name painted on the crew capsule.
-## Design canvas: https://claude.ai/artifact/2QxaicTqQSAEGxeJvbHdM5 ("Your sketch").
+## loves plants. Stern to bow: an engine block, two mast modules that don't match (an old olive
+## block "03" with a short panel and an antenna, and a newer pale one with a tall panel), each
+## with an orange solar panel up and a radiator down, the greenhouse capsule (a jungle under
+## hazy glass), then the crew capsule with a pilot pad under it and a bowsprit. Every joint is
+## the same standard coupling (SRV-7's DockingAdapter). Its parts are SRV-7's (hard chamfered
+## hulls, its solar array, radiators, couplings, windows and pad, at its px) in MOSS's own paint.
+## Stays run from the engine's anchor lug up to the antenna, across to the tall panel and down
+## to the bowsprit's tip, lit with round red lights. Pirate marks: a sprout-and-crossbones
+## painted on the bow, a solar cell missing from the old panel, a mismatched plate on the engine.
+## Design canvas: https://claude.ai/artifact/2QxaicTqQSAEGxeJvbHdM5 ("As built").
 ##
 ## It holds station below SRV-7's container strip, on the side away from the cargo bay's hatch
 ## and the DORSAL ARM, and rides SRV-7's orbit as a part of the ship (a child of SRV-7's scene,
@@ -26,9 +28,12 @@ class_name MossCarrier
 ## its berth (CarrierBerth, on the pad under the crew capsule) takes the ship, and MOSS hails the pilot
 ## once each visit the first time they come near (HELLO).
 ##
-## Drawn in code in the station's palette, in design units (the sketch's, centred on the spine)
-## scaled by SCALE. The plants' layout comes off its own RandomNumberGenerator with a fixed
-## seed, never RNG.rng. Only the spine is solid: the ship flies past the panels and radiators.
+## Drawn in code in the station's palette, in design units (the canvas's, centred on the spine)
+## scaled by SCALE, on three layers: the back (stays, modules, engine), the greenhouse (built
+## once and never redrawn: its jungle is a few thousand leaves) and the front (couplings, crew
+## capsule, lights, pad). The jungle's layout comes off its own RandomNumberGenerator with a
+## fixed seed, never RNG.rng. Only the hulls are solid: the ship flies past the panels and
+## radiators.
 
 ## The one carrier, found by group.
 const GROUP := &"moss_carrier"
@@ -36,8 +41,6 @@ const GROUP := &"moss_carrier"
 const BERTH_GROUP := &"trader_berths"
 ## MOSS's callsign on the crew channel.
 const CALLSIGN := "MOSS"
-## The name painted on the crew capsule.
-const HULL_NAME := "LUCKY KETTLE"
 ## The calendar day it first comes, and how many days apart its visits are.
 const FIRST_DAY := 2
 const EVERY := 3
@@ -56,56 +59,90 @@ const GREET_DISTANCE := 600.0
 const SCALE := 1.15
 
 ## The ship's parts in design units, bow (+x) to stern, the spine along y = 0.
-const ENGINE := Rect2(-190.0, -22.0, 40.0, 44.0)
-const NOZZLES: Array[Rect2] = [Rect2(-204.0, -16.0, 14.0, 10.0), Rect2(-204.0, 6.0, 14.0, 10.0)]
-## The necks between the modules, as one bar under them.
-const SPINE := Rect2(-150.0, -8.0, 204.0, 16.0)
-## The old mast module ("01") and its panel, and the newer one and its panel: SRV-7's solar
-## array (PowerModule), cut down and in MOSS's orange, on its yoke, joint and boom.
-const MOD_OLD := Rect2(-136.0, -16.0, 38.0, 34.0)
-const PANEL_OLD := Rect2(-136.0, -112.0, 38.0, 78.0)
-const MOD_NEW := Rect2(-92.0, -14.0, 36.0, 28.0)
-const PANEL_NEW := Rect2(-91.0, -110.0, 34.0, 76.0)
-## Each module's radiator, down: SRV-7's (DriveModule) mount bar and two finned strips, in sage.
-const RAD_OLD := Rect2(-137.0, 18.0, 40.0, 58.0)
-const RAD_NEW := Rect2(-94.0, 14.0, 40.0, 56.0)
-## The striped adapter that bolts the two modules together.
-const ADAPTER := Rect2(-99.0, -13.0, 8.0, 26.0)
+const ENGINE := Rect2(-196.0, -22.0, 40.0, 44.0)
+## Two thin, tall nozzles; their flames are FLAME_HALF tall either side of the nozzle's middle.
+const NOZZLES: Array[Rect2] = [Rect2(-199.5, -18.0, 3.5, 14.0), Rect2(-199.5, 4.0, 3.5, 14.0)]
+const FLAME_HALF := 4.5
+## The anchor lug on the engine's top that the aft stay ties to, and its eye.
+const LUG := Rect2(-188.5, -25.0, 5.0, 3.0)
+const LUG_EYE := Vector2(-186.0, -26.0)
+## The old mast module ("03") with its short panel, and the newer one with its tall panel:
+## SRV-7's solar array (PowerModule), cut down and in MOSS's orange, on its yoke, joint and boom.
+const MOD_OLD := Rect2(-144.0, -16.0, 38.0, 34.0)
+const PANEL_OLD := Rect2(-144.0, -84.0, 38.0, 50.0)
+const MOD_NEW := Rect2(-94.0, -14.0, 36.0, 28.0)
+const PANEL_NEW := Rect2(-93.0, -112.0, 34.0, 78.0)
+## Each module's radiator, down: SRV-7's (DriveModule) mount bar and two finned strips.
+const RAD_OLD := Rect2(-145.0, 18.0, 40.0, 58.0)
+const RAD_NEW := Rect2(-96.0, 14.0, 40.0, 76.0)
+## The antenna on the old panel (SRV-7's: a thin mast with crossbars and a lamp at its tip):
+## its x, foot and tip, its crossbars (y, half width), and the collar the stays tie to.
+const ANTENNA_X := -125.0
+const ANTENNA_FOOT := -84.0
+const ANTENNA_TIP := -133.5
+const ANTENNA_BARS: Array[Vector2] = [Vector2(-96.0, 3.6), Vector2(-107.0, 2.8),
+	Vector2(-117.0, 2.4), Vector2(-129.0, 2.0)]
+const ANTENNA_COLLAR := Rect2(-126.5, -125.6, 3.0, 2.2)
+## The standard coupling (SRV-7's DockingAdapter, scaled) at every joint: where each starts.
+const COUPLINGS: Array[float] = [-156.0, -106.0, -58.0, 40.0]
+const COUPLING := Vector2(12.0, 26.0)
 ## The greenhouse capsule and the crew capsule, both chamfered like SRV-7's modules.
-const GLASS := Rect2(-42.0, -24.0, 86.0, 50.0)
+const GLASS := Rect2(-46.0, -24.0, 86.0, 50.0)
+const GLASS_CUT := 9.0
 const CREW := Rect2(52.0, -32.0, 102.0, 62.0)
-## SRV-7's module rings (CrewModule's RingAft/RingFore), at each end of the greenhouse and
-## the crew capsule's bow.
-const RINGS: Array[Rect2] = [Rect2(-47.2, -22.6, 5.2, 45.2), Rect2(44.0, -22.6, 5.2, 45.2)]
+## The bow ring.
 const COLLAR := Rect2(154.0, -22.6, 5.2, 45.2)
 ## The crew capsule's windows, SRV-7's size (StationLights.WINDOW, px), along one deck.
 const WINDOW_ROW := "ooo.ooo"
 const WINDOW_Y := -14.0
+## The sprout-and-crossbones painted on the crew capsule's bow panel, and its scale.
+const EMBLEM_AT := Vector2(137.0, 4.0)
+const EMBLEM_SCALE := 0.6
 ## The pilot pad under the crew capsule: SRV-7's own dock (SpacePort at PilotPad's 0.6),
 ## turned to face away from SRV-7, on a pedestal.
 const PAD_SCALE := 0.6
 const PEDESTAL := Rect2(90.0, 29.0, 22.0, 2.4)
-## The bowsprit's two rails, and the stays (from, to).
-const SPRIT := [Vector2(160.0, -24.0), Vector2(206.0, -46.0), Vector2(160.0, -19.0), Vector2(206.0, -41.0)]
-const STAY_AFT := [Vector2(-136.0, -112.0), Vector2(-190.0, -22.0)]
-const STAY_FORE := [Vector2(-56.0, -110.0), Vector2(204.0, -44.0)]
+## The bowsprit's two rails, off the bow ring, and the stays (from, to): engine lug to the
+## antenna, the antenna across to the tall panel, the tall panel to the bowsprit's tip.
+const SPRIT := [Vector2(158.6, -21.6), Vector2(206.0, -46.0), Vector2(158.6, -16.6), Vector2(206.0, -41.0)]
+const STAYS := [
+	[Vector2(-125.0, -124.5), Vector2(-186.0, -25.5)],
+	[Vector2(-125.0, -124.5), Vector2(-93.0, -112.5)],
+	[Vector2(-59.0, -112.0), Vector2(204.0, -44.0)],
+]
 ## The round red lights on the stays, stern to bow (they pulse in that order).
-const STAY_LIGHTS: Array[Vector2] = [Vector2(-163.0, -67.0), Vector2(-20.0, -100.9),
-	Vector2(30.0, -88.2), Vector2(80.0, -75.5), Vector2(130.0, -62.8)]
-## The panels' and radiators' colours: SRV-7's patterns, MOSS's paint.
-const PANEL_FILL := Colors.ORANGE
+const STAY_LIGHTS: Array[Vector2] = [Vector2(-145.33, -91.5), Vector2(-165.67, -58.5),
+	Vector2(-20.0, -101.9), Vector2(30.0, -89.0), Vector2(80.0, -76.1), Vector2(130.0, -63.1)]
+## The panels' and radiators' colours: SRV-7's patterns, MOSS's paint (the orange dulled).
+const PANEL_FILL := Color(0.659, 0.439, 0.290)  # #A8704A
 const PANEL_LINE := Colors.MUSTARD_DARK
-const RADIATOR := Color(0.501, 0.564, 0.395, 0.85)  # Colors.SAGE a quarter toward HULL_DARK, at SRV-7's 0.85
-## Everything drawn, in px about the carrier's middle (flame and pennant included).
-const BOUNDS := Rect2(-214.0 * SCALE, -119.0 * SCALE, 422.0 * SCALE, 197.0 * SCALE)
+const RADIATOR := Color(Colors.HULL_LIGHT, 0.85)  # SRV-7's
+## Everything drawn, in px about the carrier's middle (idle flames and antenna lamp included).
+const BOUNDS := Rect2(-210.0 * SCALE, -137.0 * SCALE, 418.0 * SCALE, 227.0 * SCALE)
 ## The berth in px, under the cradle, facing away from SRV-7.
 const BERTH_AT := Vector2(101.0 * SCALE, 38.0 * SCALE)
 ## SRV-7's px, in design units (line widths, window sizes, the panels' row pitch).
 const PX := 1.0 / SCALE
-## The plants' fixed seed: the same greenhouse every visit.
-const PLANT_SEED := 7
-## The pixel font for the painted name and the "01" stencil.
+## The jungle's fixed seed: the same greenhouse every visit.
+const PLANT_SEED := 23
+## The pixel font for the "03" stencil.
 const FONT := preload("res://assets/fonts/kongtext.ttf")
+
+## The jungle's greens, muted and hazy: back, mid, leaf dark/mid/light, sage, stems, trunks.
+const J_BACK := Color(0.204, 0.282, 0.227)    # #34483A
+const J_MIDD := Color(0.290, 0.388, 0.278)    # #4A6347
+const J_MD := Color(0.431, 0.569, 0.388)      # #6E9163
+const J_LT := Color(0.561, 0.686, 0.494)      # #8FAF7E
+const J_SG := Color(0.557, 0.612, 0.471)      # #8E9C78
+const J_STEM := Color(0.247, 0.416, 0.235)    # #3F6A3C
+const J_TRUNK := Color(0.353, 0.290, 0.165)   # #5A4A2A
+const J_SOIL := Color(0.227, 0.165, 0.102)    # #3A2A1A
+const J_HAZE := Color(0.663, 0.733, 0.722)    # #A9BBB8
+## Dusty flowers: rust, rose, bone.
+const J_FLOWERS: Array[Color] = [Color(0.725, 0.502, 0.353), Color(0.710, 0.408, 0.353),
+	Color(0.847, 0.796, 0.627)]
+## The emblem's sprout.
+const SPROUT_STEM := Color(0.369, 0.604, 0.333)  # #5E9A55
 
 ## A dev override on the schedule (the dev panel's MOSS row): AUTO keeps to in_on.
 enum Force { AUTO, IN, OUT }
@@ -122,9 +159,12 @@ var greeted_day := -1
 
 var _berth: Node2D = null
 var _shapes: Array[CollisionPolygon2D] = []
+## The drawing layers: back, greenhouse, front (_build_layers).
+var _layers: Array[Node2D] = []
 var _clock := 0.0
-## Each plant in the greenhouse: [x, height, leaf colour].
-var _plants: Array[Array] = []
+## The greenhouse's jungle, clipped to the glass, in drawing order: [&"poly", points, colour],
+## [&"line", points, colour, width] or [&"dot", centre, radius, colour].
+var _jungle: Array[Array] = []
 
 
 ## Whether the carrier is in on calendar `day` with the story at `progress`: day 2, 5, 8 ...,
@@ -160,7 +200,7 @@ func _ready() -> void:
 	z_index = 1
 	_build_shapes()
 	_build_berth()
-	_grow_plants()
+	_build_layers()
 	EventBus.day_started.connect(_on_day_started)
 	EventBus.planets_restored.connect(refresh)
 	_apply(false)
@@ -230,7 +270,7 @@ func _apply(solid: bool) -> void:
 	set_process(present or due)
 	for shape in _shapes:
 		shape.set_deferred(&"disabled", not solid)
-	queue_redraw()
+	_update_layers()
 
 
 ## Leaving with the ship still on the berth (only a dev day jump does that: REST isn't
@@ -258,7 +298,7 @@ func _process(delta: float) -> void:
 		if arrival >= 1.0:
 			_apply(true)
 	_greet()
-	queue_redraw()
+	_update_layers()
 
 
 ## MOSS hails the pilot once a visit, the first time they come near while it is parked.
@@ -279,12 +319,15 @@ func _progress() -> Progress:
 	return gs.progress if gs else null
 
 
+
 # --- Building ---------------------------------------------------------------------------
 
-## The spine is solid (engine, modules, greenhouse, crew capsule): the ship bumps it as it
-## would SRV-7's hull. Panels and radiators are not: the ship flies past them.
+## The hulls are solid (engine, couplings, modules, greenhouse, crew capsule, bow ring): the
+## ship bumps them as it would SRV-7's hull. Panels and radiators are not: it flies past them.
 func _build_shapes() -> void:
-	var rects: Array[Rect2] = [ENGINE, SPINE, MOD_OLD, MOD_NEW, GLASS, CREW, COLLAR]
+	var rects: Array[Rect2] = [ENGINE, MOD_OLD, MOD_NEW, GLASS, CREW, COLLAR]
+	for x in COUPLINGS:
+		rects.append(Rect2(Vector2(x, -COUPLING.y * 0.5), COUPLING))
 	for r in rects:
 		var s := Rect2(r.position * SCALE, r.size * SCALE)
 		var shape := CollisionPolygon2D.new()
@@ -305,46 +348,248 @@ func _build_berth() -> void:
 	add_child(_berth)
 
 
-## The greenhouse's plants, one every few units along its trough.
-func _grow_plants() -> void:
-	var rng := RandomNumberGenerator.new()  # its own: never RNG.rng
-	rng.seed = PLANT_SEED
-	var x := GLASS.position.x + 8.0
-	while x < GLASS.end.x - 8.0:
-		var h := rng.randf_range(12.0, GLASS.size.y - 14.0)
-		_plants.append([x, h, Colors.SIGNAL_GREEN if rng.randf() < 0.55 else Colors.SAGE])
-		x += rng.randf_range(5.0, 9.0)
+## The three drawing layers, each in design units (scaled by SCALE) and slid in together while
+## the carrier pulls in. The greenhouse's is drawn once; the others redraw every frame.
+func _build_layers() -> void:
+	_build_jungle()
+	for entry in [["Back", _draw_back], ["Greenhouse", _draw_greenhouse], ["Front", _draw_front]]:
+		var layer := Node2D.new()
+		layer.name = entry[0]
+		layer.scale = Vector2(SCALE, SCALE)
+		layer.draw.connect(entry[1])
+		add_child(layer)
+		_layers.append(layer)
+
+
+## Slides the layers to where the pull-in has the ship, and redraws the moving ones.
+func _update_layers() -> void:
+	var t := 1.0 - pow(1.0 - arrival, 3.0)
+	for layer in _layers:
+		layer.position = ARRIVE_FROM * (1.0 - t)
+	_layers[0].queue_redraw()
+	_layers[2].queue_redraw()
+
+
+# --- The jungle -------------------------------------------------------------------------
+# A jungle at ship scale: dark masses of small leaves filling the glass, leaning palms, mounded
+# undergrowth, clustered flowers, tendrils and swags off the roof. Built once into _jungle as
+# shapes already clipped to the glass, so drawing it is a plain loop.
+
+## The jungle's ground line (the soil's top is 3 under it).
+const _FLOOR := 19.0
+
+var _rng := RandomNumberGenerator.new()
+var _glass_poly := PackedVector2Array()
+## The trough under the soil, clipped to the glass.
+var _trough: Array[PackedVector2Array] = []
+
+
+func _build_jungle() -> void:
+	_rng.seed = PLANT_SEED  # its own: never RNG.rng
+	_glass_poly = _chamfered(GLASS, GLASS_CUT)
+	var left := GLASS.position.x
+	_j_rect(Rect2(left + 6.0, _FLOOR - 3.0, 74.0, 4.0), J_SOIL)
+	# The back: big dark masses filling the glass, more toward the bottom
+	for i in 26:
+		var cx := left + _rng.randf_range(2.0, 84.0)
+		var cy := _rng.randf_range(-18.0, 16.0) - _rng.randf() * 4.0
+		_j_mass(cx, cy, _rng.randf_range(5.0, 10.0), 26, [J_BACK, J_BACK, J_MIDD], Vector2(3.0, 5.5))
+	# Palms: thin trunks that lean, uneven heights
+	for p in [[-27.0, 31.0, 3.0, 11.0], [-5.0, 36.0, -2.0, 12.0], [17.0, 27.0, 4.0, 10.0], [33.0, 19.0, -2.0, 8.0]]:
+		_j_palm(left + 42.0 + p[0], p[1], p[2], p[3])
+	# The middle: masses at uneven heights, mixed greens
+	for i in 22:
+		var cx := left + _rng.randf_range(4.0, 82.0)
+		var cy := _FLOOR - 3.0 - absf(_rng.randfn(0.0, 1.0)) * 12.0
+		_j_mass(cx, cy, _rng.randf_range(3.0, 7.0), 18, [J_MIDD, J_MD, J_MD], Vector2(2.4, 4.6))
+	# The front: bright lumpy undergrowth hugging the soil, mounds of different heights
+	var x := left + 4.0
+	while x < left + 84.0:
+		var h := _rng.randf_range(2.0, 9.0)
+		_j_mass(x, _FLOOR - 2.0 - h * 0.5, _rng.randf_range(2.5, 5.0), int(10.0 + h * 2.0),
+			[J_MD, J_LT, J_LT, J_SG], Vector2(2.0, 3.8))
+		x += _rng.randf_range(3.0, 6.0)
+	# Small flowers, clustered not spaced: [x, y, colour]
+	for f in [[-15, 5, 0], [-13, 7, 0], [8, 9, 1], [24, 1, 0], [26, 3, 0], [-30, 10, 2], [-3, 12, 1],
+			[34, 8, 2], [35, 10, 2]]:
+		var at := Vector2(left + 42.0 + f[0], f[1])
+		var petal: Color = J_FLOWERS[f[2]]
+		for k in 5:
+			_jungle.append([&"dot", at + Vector2.from_angle(k * TAU / 5.0) * 0.7, 0.6, petal])
+		_jungle.append([&"dot", at, 0.4, J_FLOWERS[0] if f[2] == 2 else J_FLOWERS[2]])
+	# Vines that wander off the roof, and swags hung between roof points
+	for i in 14:
+		_j_tendril(left + _rng.randf_range(4.0, 82.0), _rng.randf_range(8.0, 32.0))
+	# The trough the soil sits in, cut to the glass's chamfer
+	var trough := Rect2(left + 6.0, _FLOOR + 1.0, 74.0, 4.0)
+	_trough = Geometry2D.intersect_polygons(PackedVector2Array([trough.position,
+		Vector2(trough.end.x, trough.position.y), trough.end, Vector2(trough.position.x, trough.end.y)]), _glass_poly)
+	for s in [[-36.0, -12.0, 9.0], [-16.0, 10.0, 6.0], [4.0, 30.0, 11.0], [22.0, 42.0, 7.0]]:
+		_j_swag(left + 42.0 + s[0], left + 42.0 + s[1], s[2])
+
+
+## A leaf: a kite from its base at (bx, by), `length` along `angle`, `width` across.
+func _j_leaf(bx: float, by: float, angle: float, length: float, width: float, color: Color) -> void:
+	var d := Vector2.from_angle(angle)
+	var n := Vector2(-d.y, d.x) * width * 0.5
+	var b := Vector2(bx, by)
+	_j_poly(PackedVector2Array([b, b + d * length * 0.35 + n, b + d * length, b + d * length * 0.35 - n]), color)
+
+
+## A stem through `points`, clipped to the glass.
+func _j_stem(points: PackedVector2Array, color: Color, width: float) -> void:
+	for part in Geometry2D.intersect_polyline_with_polygon(points, _glass_poly):
+		if part.size() >= 2:
+			_jungle.append([&"line", part, color, width])
+
+
+## A filled shape, clipped to the glass (dropped if nothing of it is left).
+func _j_poly(points: PackedVector2Array, color: Color) -> void:
+	var inside := true
+	for p in points:
+		if not Geometry2D.is_point_in_polygon(p, _glass_poly):
+			inside = false
+			break
+	var parts: Array = [points] if inside else Geometry2D.intersect_polygons(points, _glass_poly)
+	for part in parts:
+		if _area(part) > 0.01:
+			_jungle.append([&"poly", part, color])
+
+
+func _j_rect(r: Rect2, color: Color) -> void:
+	_j_poly(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end,
+		Vector2(r.position.x, r.end.y)]), color)
+
+
+## A clump of small leaves about (cx, cy), radiating out, with a ragged edge.
+func _j_mass(cx: float, cy: float, r: float, count: int, colors: Array, size: Vector2) -> void:
+	for i in count:
+		var angle := _rng.randf_range(0.0, TAU)
+		var d := r * sqrt(_rng.randf())
+		_j_leaf(cx + cos(angle) * d, cy + sin(angle) * d * 0.8, angle + _rng.randf_range(-0.8, 0.8),
+			_rng.randf_range(size.x, size.y), _rng.randf_range(1.3, 2.4), colors[_rng.randi() % colors.size()])
+
+
+## A palm: a thin trunk `h` tall leaning `lean`, seven drooping fronds about `frond` long.
+func _j_palm(x: float, h: float, lean: float, frond: float) -> void:
+	var top := Vector2(x + lean, _FLOOR - h)
+	_j_stem(PackedVector2Array([Vector2(x, _FLOOR - 2.0), Vector2(x + lean * 0.3, _FLOOR - h * 0.55), top]), J_TRUNK, 1.0)
+	for j in 7:
+		var angle := -PI + 0.25 + j * (PI - 0.5) / 6.0 + _rng.randf_range(-0.2, 0.2)
+		var length := frond * _rng.randf_range(0.75, 1.05)
+		var pts := PackedVector2Array()
+		for i in 9:
+			var t := i / 8.0
+			pts.append(top + Vector2(cos(angle), sin(angle)) * length * t + Vector2(0.0, t * t * _rng.randf_range(4.0, 7.0)))
+		_j_stem(pts, J_STEM, 0.5)
+		for i in range(1, 9):
+			var sz := 2.6 * (1.0 - i / 12.0)
+			_j_leaf(pts[i].x, pts[i].y, angle + 1.4, sz, 1.0, J_MD)
+			_j_leaf(pts[i].x, pts[i].y, angle - 1.4, sz, 1.0, J_LT if i % 2 else J_MD)
+
+
+## A tendril off the roof at `x`, wandering down about `length`, a leaf on every other step.
+func _j_tendril(x: float, length: float) -> void:
+	var p := Vector2(x, GLASS.position.y)
+	var pts := PackedVector2Array([p])
+	var vx := _rng.randf_range(-0.5, 0.5)
+	for i in int(length / 1.6):
+		vx = clampf(vx + _rng.randf_range(-0.35, 0.35), -0.9, 0.9)
+		p += Vector2(vx, 1.6)
+		pts.append(p)
+	_j_stem(pts, J_STEM, 0.45)
+	for i in range(1, pts.size()):
+		if i % 2:
+			_j_leaf(pts[i].x, pts[i].y, _rng.randf_range(0.0, PI), _rng.randf_range(1.8, 2.8),
+				_rng.randf_range(1.3, 1.9), J_LT if _rng.randf() < 0.6 else J_MD)
+
+
+## A vine hung between two roof points, sagging `sag`.
+func _j_swag(x1: float, x2: float, sag: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 15:
+		var t := i / 14.0
+		pts.append(Vector2(lerpf(x1, x2, t), GLASS.position.y + 1.0 + sin(PI * t) * sag))
+	_j_stem(pts, J_STEM, 0.45)
+	for i in range(1, pts.size() - 1):
+		_j_leaf(pts[i].x, pts[i].y, _rng.randf_range(0.3, 2.8), _rng.randf_range(1.8, 2.6),
+			_rng.randf_range(1.2, 1.8), J_LT if _rng.randf() < 0.5 else J_MD)
+
+
+static func _area(pts: PackedVector2Array) -> float:
+	var a := 0.0
+	for i in pts.size():
+		a += pts[i].cross(pts[(i + 1) % pts.size()])
+	return absf(a) * 0.5
 
 
 # --- Drawing ----------------------------------------------------------------------------
 # SRV-7's own parts (its .tscn modules) redrawn at its px: hard chamfered hulls, its solar
-# array, radiators, rings, windows and pilot pad. MOSS's ship differs in its paint (orange
-# panels, sage radiators) and in what it bolts on, not in how its parts are made.
+# array, radiators, docking adapters, windows and pilot pad. MOSS's ship differs in its paint
+# (orange panels) and in what it bolts on, not in how its parts are made. Each layer's draw
+# sets _ci, and every helper draws on it.
 
-func _draw() -> void:
-	var t := 1.0 - pow(1.0 - arrival, 3.0)
-	var off := ARRIVE_FROM * (1.0 - t)
-	draw_set_transform(off, 0.0, Vector2(SCALE, SCALE))
-	draw_line(STAY_AFT[0], STAY_AFT[1], Colors.HULL_LIGHT, PX)
-	draw_line(STAY_FORE[0], STAY_FORE[1], Colors.HULL_LIGHT, PX)
+var _ci: CanvasItem = self
+
+
+## The back: the stays, both mast modules and the engine.
+func _draw_back() -> void:
+	_ci = _layers[0]
+	for stay in STAYS:
+		_ci.draw_line(stay[0], stay[1], Colors.HULL_LIGHT, PX)
 	_draw_old_module()
 	_draw_new_module()
 	_draw_engine()
-	_draw_greenhouse()
+
+
+## The greenhouse: the glass, the jungle under its haze, the trough and the frame.
+func _draw_greenhouse() -> void:
+	_ci = _layers[1]
+	_ci.draw_rect(Rect2(GLASS.position.x + 8.0, GLASS.position.y - 4.0, 70.0, 3.0), Colors.MUSTARD_DARK)
+	_ci.draw_colored_polygon(_glass_poly, Colors.BLUE_DARK)
+	_ci.draw_rect(Rect2(GLASS.position.x + 10.0, GLASS.position.y + 1.0, 66.0, 5.0), Color(Colors.YELLOW, 0.2))
+	for op in _jungle:
+		match op[0]:
+			&"poly":
+				_ci.draw_colored_polygon(op[1], op[2])
+			&"line":
+				_ci.draw_polyline(op[1], op[2], op[3])
+			&"dot":
+				_ci.draw_circle(op[1], op[2], op[3])
+	var haze := PackedColorArray()
+	for p in _glass_poly:
+		haze.append(Color(J_HAZE, lerpf(0.38, 0.14, (p.y - GLASS.position.y) / GLASS.size.y)))
+	_ci.draw_polygon(_glass_poly, haze)
+	for part in _trough:
+		_ci.draw_colored_polygon(part, Colors.MUSTARD_DARK)
+	for x in [-22.0, 0.0, 22.0]:
+		_ci.draw_rect(Rect2(GLASS.position.x + 42.0 + x, GLASS.position.y, 1.5, GLASS.size.y), Color(Colors.HULL_LIGHT, 0.55))
+	_ci.draw_line(Vector2(GLASS.position.x + 12.0, 8.0), Vector2(GLASS.position.x + 24.0, -16.0), Color(Colors.CREAM, 0.18), 1.6)
+	var rim := _glass_poly.duplicate()
+	rim.append(rim[0])
+	_ci.draw_polyline(rim, Colors.HULL_LIGHT, 2.0 * PX)
+
+
+## The front: the couplings, the crew capsule and its emblem, the bowsprit, the stays' lights
+## and the pad.
+func _draw_front() -> void:
+	_ci = _layers[2]
+	for x in COUPLINGS:
+		_coupling(x)
 	_draw_crew()
 	_draw_stay_lights()
-	_draw_pennant()
-	_draw_pad(off)
+	_draw_emblem()
+	_draw_pad()
 
 
 ## A plate: the fill, and a rim `w` px wide.
 func _plate(r: Rect2, fill: Color, rim: Color = Colors.HULL_LIGHT, w: float = 1.0) -> void:
-	draw_rect(r, fill)
-	draw_rect(r, rim, false, w * PX)
+	_ci.draw_rect(r, fill)
+	_ci.draw_rect(r, rim, false, w * PX)
 
 
 ## A box with its corners cut `cut` in, as SRV-7's module hulls are.
-func _chamfered(r: Rect2, cut: float) -> PackedVector2Array:
+static func _chamfered(r: Rect2, cut: float) -> PackedVector2Array:
 	return PackedVector2Array([
 		Vector2(r.position.x + cut, r.position.y), Vector2(r.end.x - cut, r.position.y),
 		Vector2(r.end.x, r.position.y + cut), Vector2(r.end.x, r.end.y - cut),
@@ -355,169 +600,182 @@ func _chamfered(r: Rect2, cut: float) -> PackedVector2Array:
 ## A chamfered plate: the fill and a rim `w` px wide.
 func _chamfered_plate(r: Rect2, cut: float, fill: Color, rim: Color, w: float) -> void:
 	var pts := _chamfered(r, cut)
-	draw_colored_polygon(pts, fill)
+	_ci.draw_colored_polygon(pts, fill)
 	pts.append(pts[0])
-	draw_polyline(pts, rim, w * PX)
+	_ci.draw_polyline(pts, rim, w * PX)
 
 
 ## SRV-7's solar array (PowerModule's SolarArray) in MOSS's orange: rows every 13.64 px, a
 ## spine down the middle, a rim; then its yoke, round joint and boom down to `hull_y`.
 func _solar(r: Rect2, hull_y: float) -> void:
-	draw_rect(r, PANEL_FILL)
+	_ci.draw_rect(r, PANEL_FILL)
 	var y := r.position.y + 13.64 * PX
 	while y < r.end.y - 1.0:
-		draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Color(PANEL_LINE, 0.9), PX)
+		_ci.draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Color(PANEL_LINE, 0.9), PX)
 		y += 13.64 * PX
 	var mid := r.get_center().x
-	draw_line(Vector2(mid, r.position.y), Vector2(mid, r.end.y), Color(Colors.HULL_LIGHT, 0.5), 1.5 * PX)
-	draw_rect(r, PANEL_LINE, false, PX)
+	_ci.draw_line(Vector2(mid, r.position.y), Vector2(mid, r.end.y), Color(Colors.HULL_LIGHT, 0.5), 1.5 * PX)
+	_ci.draw_rect(r, PANEL_LINE, false, PX)
 	_plate(Rect2(mid - 4.0 * PX, r.end.y + 10.0 * PX, 8.0 * PX, hull_y - r.end.y - 10.0 * PX), Colors.HULL_DARK)
 	_plate(Rect2(r.position.x + 3.0 * PX, r.end.y, r.size.x - 6.0 * PX, 5.0 * PX), Colors.HULL_DARK)
 	var joint := Vector2(mid, r.end.y + 6.0 * PX)
-	draw_circle(joint, 6.0 * PX, Colors.HULL_DARK)
-	draw_arc(joint, 6.0 * PX, 0.0, TAU, 12, Colors.HULL_LIGHT, 1.5 * PX)
+	_ci.draw_circle(joint, 6.0 * PX, Colors.HULL_DARK)
+	_ci.draw_arc(joint, 6.0 * PX, 0.0, TAU, 12, Colors.HULL_LIGHT, 1.5 * PX)
 
 
 ## SRV-7's radiator (DriveModule's): a dark mount bar on the hull, then two fin strips 20 px
-## wide with a rib every 20 px, in sage.
+## wide with a rib every 20 px.
 func _radiator(r: Rect2) -> void:
 	var mount := 14.0 * PX
-	draw_rect(Rect2(r.position, Vector2(r.size.x, mount)), Colors.HULL_DARK)
+	_ci.draw_rect(Rect2(r.position, Vector2(r.size.x, mount)), Colors.HULL_DARK)
 	var w := 20.0 * PX
 	for x in [r.position.x, r.end.x - w]:
 		var strip := Rect2(x, r.position.y + mount, w, r.size.y - mount)
-		draw_rect(strip, RADIATOR)
+		_ci.draw_rect(strip, RADIATOR)
 		var y := strip.position.y + 20.0 * PX
 		while y < strip.end.y - 1.0:
-			draw_line(Vector2(strip.position.x, y), Vector2(strip.end.x, y), Color(Colors.HULL_DARK, 0.6), PX)
+			_ci.draw_line(Vector2(strip.position.x, y), Vector2(strip.end.x, y), Color(Colors.HULL_DARK, 0.6), PX)
 			y += 20.0 * PX
 
 
-## The old block: olive and riveted, a patched panel, "01" stencilled on.
+## The standard coupling at `x`: SRV-7's DockingAdapter, a dark block with two bands and a seam.
+func _coupling(x: float) -> void:
+	var r := Rect2(Vector2(x, -COUPLING.y * 0.5), COUPLING)
+	_ci.draw_rect(r, Colors.HULL_DARK)
+	for at in [0.094, 0.75]:
+		_ci.draw_rect(Rect2(x + r.size.x * at, r.position.y, r.size.x * 0.156, r.size.y), Colors.HULL_MID)
+	_ci.draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y), Colors.HULL_LIGHT, PX)
+	_ci.draw_rect(r, Colors.HULL_LIGHT, false, 1.5 * PX)
+
+
+## The old block: olive and riveted, a short panel with a cell gone, "03" stencilled on, and
+## the antenna the stays tie to.
 func _draw_old_module() -> void:
 	_solar(PANEL_OLD, MOD_OLD.position.y)
-	# The patch, stitched over a dead cell
-	draw_rect(Rect2(-132.0, -84.0, 12.0, 10.0), Colors.MUSTARD_PALE)
-	draw_rect(Rect2(-132.0, -84.0, 12.0, 10.0), PANEL_LINE, false, 0.6)
+	_draw_antenna()
+	# The missing cell: the left column's 2nd row, space through the frame, a bare brace across
+	var row := 13.64 * PX
+	var top := PANEL_OLD.position.y + row
+	var cell_w := PANEL_OLD.size.x * 0.5
+	_ci.draw_rect(Rect2(PANEL_OLD.position.x + PX, top + PX * 0.5, cell_w - 1.5 * PX, row - PX), Colors.SPACE_BG)
+	_ci.draw_line(Vector2(PANEL_OLD.position.x, top + row * 0.5), Vector2(PANEL_OLD.position.x + cell_w, top + row * 0.5),
+		Color(PANEL_LINE, 0.8), 0.6)
 	_radiator(RAD_OLD)
 	_plate(MOD_OLD, Colors.MUSTARD_DARK, Colors.HULL_LIGHT, 1.5)
-	draw_rect(Rect2(MOD_OLD.position.x + 2.0, 10.0, MOD_OLD.size.x - 4.0, 6.0), Colors.HULL_DARK)
-	draw_rect(Rect2(-128.0, -8.0, 6.0, 4.0), Color(Colors.YELLOW, 0.85))
-	for p in [Vector2(-134.0, -14.0), Vector2(-101.2, -14.0), Vector2(-134.0, 7.0), Vector2(-101.2, 7.0)]:
-		draw_rect(Rect2(p, Vector2(1.2, 1.2)), Colors.HULL_LIGHT)
-	draw_string(FONT, Vector2(-117.0, 6.0), "01", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Colors.MUSTARD_PALE)
+	var x := MOD_OLD.position.x
+	_ci.draw_rect(Rect2(x + 2.0, 10.0, MOD_OLD.size.x - 4.0, 6.0), Colors.HULL_DARK)
+	_ci.draw_rect(Rect2(x + 8.0, -8.0, 6.0, 4.0), Color(Colors.YELLOW, 0.85))
+	for p in [Vector2(x + 2.0, -14.0), Vector2(MOD_OLD.end.x - 3.2, -14.0), Vector2(x + 2.0, 7.0), Vector2(MOD_OLD.end.x - 3.2, 7.0)]:
+		_ci.draw_rect(Rect2(p, Vector2(1.2, 1.2)), Colors.HULL_LIGHT)
+	_ci.draw_string(FONT, Vector2(x + 19.0, 6.0), "03", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Colors.MUSTARD_PALE)
 
 
-## The newer module: pale and chamfered, and the striped adapter where it meets the old one.
+## SRV-7's antenna on the old panel: a thin mast, its crossbars, the collar the stays tie to,
+## and a yellow lamp blinking at its tip.
+func _draw_antenna() -> void:
+	_ci.draw_line(Vector2(ANTENNA_X, ANTENNA_FOOT), Vector2(ANTENNA_X, ANTENNA_TIP + 0.5), Colors.HULL_LIGHT, 1.1)
+	for bar in ANTENNA_BARS:
+		_ci.draw_line(Vector2(ANTENNA_X - bar.y, bar.x), Vector2(ANTENNA_X + bar.y, bar.x), Colors.HULL_LIGHT, 0.8)
+	_plate(ANTENNA_COLLAR, Colors.HULL_DARK)
+	var blink := 0.65 + 0.35 * cos(_clock * TAU / 1.4)
+	_ci.draw_circle(Vector2(ANTENNA_X, ANTENNA_TIP), 2.6, Color(Colors.YELLOW, 0.25 * blink))
+	_ci.draw_circle(Vector2(ANTENNA_X, ANTENNA_TIP), 1.2, Colors.YELLOW)
+
+
+## The newer module: pale and chamfered, with the tall panel.
 func _draw_new_module() -> void:
 	_solar(PANEL_NEW, MOD_NEW.position.y)
 	_radiator(RAD_NEW)
-	# The necks under both modules, then the module
-	_plate(SPINE, Colors.HULL_DARK, Colors.HULL_LIGHT, 1.0)
 	_chamfered_plate(MOD_NEW, 5.0, Colors.HULL_LIGHT, Colors.MUSTARD_PALE, 1.5)
-	draw_rect(Rect2(MOD_NEW.position.x + 1.0, 5.0, MOD_NEW.size.x - 2.0, 4.0), Colors.HULL_MID)
-	draw_line(Vector2(MOD_NEW.position.x + 12.0, MOD_NEW.position.y), Vector2(MOD_NEW.position.x + 12.0, 5.0), Colors.HULL_MID, 1.5 * PX)
-	draw_line(Vector2(MOD_NEW.end.x - 12.0, MOD_NEW.position.y), Vector2(MOD_NEW.end.x - 12.0, 5.0), Colors.HULL_MID, 1.5 * PX)
-	_plate(ADAPTER, Colors.HULL_DARK, Colors.HULL_LIGHT, 1.0)
-	for i in 5:
-		draw_rect(Rect2(ADAPTER.position.x + 0.5, ADAPTER.position.y + 2.0 + i * 5.0, 7.0, 2.0), Color(Colors.MUSTARD, 0.85))
+	_ci.draw_rect(Rect2(MOD_NEW.position.x + 1.0, 5.0, MOD_NEW.size.x - 2.0, 4.0), Colors.HULL_MID)
+	for x in [MOD_NEW.position.x + 12.0, MOD_NEW.end.x - 12.0]:
+		_ci.draw_line(Vector2(x, MOD_NEW.position.y), Vector2(x, 5.0), Colors.HULL_MID, 1.5 * PX)
 
 
-## The engine block, its two nozzles burning while it pulls in and idling after, and the
-## mismatched plate bolted on it.
+## The engine block, its two thin nozzles burning while it pulls in and idling after, the stay's
+## anchor lug on top and the mismatched plate bolted on.
 func _draw_engine() -> void:
 	var burn := 1.0 - arrival
-	var flame := 6.0 + burn * 18.0 + 2.0 * sin(_clock * 23.0) + sin(_clock * 7.0)
+	var flame := 7.0 + burn * 18.0 + 1.5 * sin(_clock * 23.0) + 0.5 * sin(_clock * 7.0)
 	for n in NOZZLES:
 		var mid := n.get_center().y
-		draw_colored_polygon(PackedVector2Array([Vector2(n.position.x, mid - 3.0),
-			Vector2(n.position.x - flame, mid), Vector2(n.position.x, mid + 3.0)]),
-			Color(Colors.ORANGE, 0.55 + 0.4 * burn))
-		draw_rect(Rect2(n.position.x - flame * 0.4, mid - 1.0, flame * 0.4, 2.0), Colors.YELLOW)
-		_plate(n, Colors.HULL_DARK, Colors.HULL_LIGHT, 1.0)
+		_ci.draw_colored_polygon(PackedVector2Array([Vector2(n.position.x, mid - FLAME_HALF),
+			Vector2(n.position.x - flame, mid), Vector2(n.position.x, mid + FLAME_HALF)]),
+			Color(Colors.ORANGE, 0.6 + 0.35 * burn))
+		_ci.draw_rect(Rect2(n.position.x - flame * 0.4, mid - 1.0, flame * 0.4, 2.0), Colors.YELLOW)
+		_plate(n, Colors.HULL_DARK)
 	_chamfered_plate(ENGINE, 5.0, Colors.HULL_MID, Colors.HULL_LIGHT, 2.0)
-	draw_rect(Rect2(ENGINE.position.x + 2.0, 12.0, ENGINE.size.x - 4.0, 6.0), Colors.HULL_DARK)
-	draw_rect(Rect2(-184.0, -18.0, 16.0, 12.0), Colors.MUSTARD_DARK)
-	for p in [Vector2(-183.0, -17.0), Vector2(-170.0, -17.0), Vector2(-183.0, -8.0), Vector2(-170.0, -8.0)]:
-		draw_rect(Rect2(p, Vector2.ONE), Colors.HULL_LIGHT)
-
-
-## The glass capsule: plants in a trough under grow lamps, the frame over the glass, and a
-## ring at each end.
-func _draw_greenhouse() -> void:
-	draw_rect(Rect2(-34.0, -28.0, 70.0, 3.0), Colors.MUSTARD_DARK)
-	draw_colored_polygon(_chamfered(GLASS, 9.0), Colors.BLUE_DARK)
-	draw_rect(Rect2(GLASS.position.x + 10.0, GLASS.position.y + 1.0, GLASS.size.x - 20.0, 5.0), Color(Colors.YELLOW, 0.2))
-	var floor_y := GLASS.end.y - 7.0
-	var stem := Colors.mix(Colors.SAGE, Colors.HULL_DARK, 0.45)
-	for p in _plants:
-		var x: float = p[0]
-		var h: float = p[1]
-		var leaf: Color = p[2]
-		draw_rect(Rect2(x, floor_y - h, 1.5, h), stem)
-		var y := 3.0
-		var side := -1.0
-		while y < h:
-			draw_rect(Rect2(x + (2.0 if side > 0.0 else -3.0), floor_y - y - 2.0, 3.0, 2.5), leaf)
-			side = -side
-			y += 4.0
-		draw_rect(Rect2(x - 1.0, floor_y - h - 2.0, 3.5, 3.0), leaf)
-	draw_rect(Rect2(GLASS.position.x + 6.0, floor_y, GLASS.size.x - 12.0, 5.0), Colors.MUSTARD_DARK)
-	for x in [-22.0, 0.0, 22.0]:
-		draw_rect(Rect2(x, GLASS.position.y, 1.5, GLASS.size.y), Color(Colors.HULL_LIGHT, 0.55))
-	draw_line(Vector2(-30.0, 8.0), Vector2(-18.0, -16.0), Color(Colors.CREAM, 0.18), 1.6)
-	var rim := _chamfered(GLASS, 9.0)
-	rim.append(rim[0])
-	draw_polyline(rim, Colors.HULL_LIGHT, 2.0 * PX)
-	for ring in RINGS:
-		_plate(ring, Colors.HULL_DARK, Colors.HULL_LIGHT, 1.5)
+	_plate(LUG, Colors.HULL_DARK)
+	_ci.draw_arc(LUG_EYE, 1.3, 0.0, TAU, 12, Colors.HULL_LIGHT, 0.8)
+	var x := ENGINE.position.x
+	_ci.draw_rect(Rect2(x + 2.0, 12.0, ENGINE.size.x - 4.0, 6.0), Colors.HULL_DARK)
+	_ci.draw_rect(Rect2(x + 6.0, -18.0, 16.0, 12.0), Colors.MUSTARD_DARK)
+	for p in [Vector2(x + 7.0, -17.0), Vector2(x + 20.0, -17.0), Vector2(x + 7.0, -8.0), Vector2(x + 20.0, -8.0)]:
+		_ci.draw_rect(Rect2(p, Vector2.ONE), Colors.HULL_LIGHT)
 
 
 ## The crew capsule (SRV-7's CrewModule: chamfered, dark seams), a deck of SRV-7-sized windows
-## burning, the painted name, the bow ring and the bowsprit.
+## burning, the bow ring and the bowsprit.
 func _draw_crew() -> void:
 	_chamfered_plate(CREW, 8.0 * PX, Colors.HULL_MID, Colors.HULL_LIGHT, 2.0)
 	var seam := Color(Colors.HULL_DARK)
 	for x in [CREW.position.x + CREW.size.x / 3.0, CREW.position.x + CREW.size.x * 2.0 / 3.0]:
-		draw_line(Vector2(x, CREW.position.y), Vector2(x, WINDOW_Y - 6.0), seam, 1.5 * PX)
-		draw_line(Vector2(x, 0.0), Vector2(x, CREW.end.y), seam, 1.5 * PX)
-	draw_line(Vector2(CREW.position.x, 17.0), Vector2(CREW.end.x, 17.0), seam, 1.5 * PX)
+		_ci.draw_line(Vector2(x, CREW.position.y), Vector2(x, WINDOW_Y - 6.0), seam, 1.5 * PX)
+		_ci.draw_line(Vector2(x, 0.0), Vector2(x, CREW.end.y), seam, 1.5 * PX)
+	_ci.draw_line(Vector2(CREW.position.x, 17.0), Vector2(CREW.end.x, 17.0), seam, 1.5 * PX)
 	var pitch := (CREW.size.x - 20.0) / float(WINDOW_ROW.length() - 1)
 	var size := Vector2(5.0, 6.0) * PX
 	for i in WINDOW_ROW.length():
 		var at := Vector2(CREW.position.x + 10.0 + i * pitch, WINDOW_Y)
 		var r := Rect2(at - size * 0.5, size)
 		if WINDOW_ROW[i] == "o":
-			draw_rect(r.grow(4.0 * PX), Color(Colors.SUN, 0.08))
-			draw_rect(r.grow(1.5 * PX), Color(Colors.SUN, 0.2))
-			draw_rect(r, Color(Colors.SUN, 0.9))
+			_ci.draw_rect(r.grow(4.0 * PX), Color(Colors.SUN, 0.08))
+			_ci.draw_rect(r.grow(1.5 * PX), Color(Colors.SUN, 0.2))
+			_ci.draw_rect(r, Color(Colors.SUN, 0.9))
 		else:
-			draw_rect(r, Colors.SPACE_BG)
-	draw_string(FONT, Vector2(60.0, 12.0), HULL_NAME, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Colors.MUSTARD_PALE)
+			_ci.draw_rect(r, Colors.SPACE_BG)
 	_plate(COLLAR, Colors.HULL_DARK, Colors.HULL_LIGHT, 1.5)
-	draw_line(SPRIT[0], SPRIT[1], Colors.HULL_LIGHT, 1.5 * PX)
-	draw_line(SPRIT[2], SPRIT[3], Colors.HULL_LIGHT, 1.5 * PX)
-	draw_rect(Rect2(204.0, -48.0, 4.0, 9.0), Colors.HULL_LIGHT)
-	_plate(PEDESTAL, Colors.HULL_DARK, Colors.HULL_LIGHT, 1.0)
+	_ci.draw_line(SPRIT[0], SPRIT[1], Colors.HULL_LIGHT, 1.5 * PX)
+	_ci.draw_line(SPRIT[2], SPRIT[3], Colors.HULL_LIGHT, 1.5 * PX)
+	_ci.draw_rect(Rect2(204.0, -48.0, 4.0, 9.0), Colors.HULL_LIGHT)
+	_plate(PEDESTAL, Colors.HULL_DARK)
 
 
-## SRV-7's pilot pad (SpacePort.tscn at PilotPad's 0.6), drawn in px about the berth and turned
-## with it: the pad, its five chevrons, and the red and green lamps blinking as a port's do.
-func _draw_pad(off: Vector2) -> void:
-	var pad_mid := BERTH_AT - Vector2(0.0, 7.0 * PAD_SCALE)
-	draw_set_transform(off + pad_mid, PI, Vector2(PAD_SCALE, PAD_SCALE))
-	draw_rect(Rect2(-50.0, -7.0, 100.0, 14.0), Colors.HULL_MID)
+## The sprout-and-crossbones painted small on the crew capsule's bow panel.
+func _draw_emblem() -> void:
+	_ci.draw_set_transform(EMBLEM_AT, 0.0, Vector2(EMBLEM_SCALE, EMBLEM_SCALE))
+	var bone := Color(Colors.CREAM, 0.85)
+	for b in [[Vector2(-9.0, -3.0), Vector2(9.0, 9.0)], [Vector2(-9.0, 9.0), Vector2(9.0, -3.0)]]:
+		_ci.draw_line(b[0], b[1], bone, 2.2)
+		for end in b:
+			_ci.draw_circle(end + Vector2(0.0, -1.0), 1.4, bone)
+			_ci.draw_circle(end + Vector2(0.0, 1.0), 1.4, bone)
+	_ci.draw_line(Vector2(0.0, 2.5), Vector2(0.0, -3.5), SPROUT_STEM, 1.4)
+	for leaf in [[Vector2(0.0, -1.5), -2.6], [Vector2(0.0, -3.0), -0.5]]:
+		var d := Vector2.from_angle(leaf[1])
+		var n := Vector2(-d.y, d.x) * 1.7
+		var b: Vector2 = leaf[0]
+		_ci.draw_colored_polygon(PackedVector2Array([b, b + d * 2.1 + n, b + d * 6.0, b + d * 2.1 - n]), Colors.SIGNAL_GREEN)
+	_ci.draw_set_transform(Vector2.ZERO)
+
+
+## SRV-7's pilot pad (SpacePort.tscn at PilotPad's 0.6), drawn in its px about the berth and
+## turned with it: the pad, its five chevrons, and the red and green lamps blinking as a port's do.
+func _draw_pad() -> void:
+	var k := PAD_SCALE / SCALE
+	_ci.draw_set_transform(BERTH_AT / SCALE - Vector2(0.0, 7.0 * k), PI, Vector2(k, k))
+	_ci.draw_rect(Rect2(-50.0, -7.0, 100.0, 14.0), Colors.HULL_MID)
 	var chevron := PackedVector2Array([Vector2(-1, -1), Vector2(-12, 11), Vector2(-5, 11), Vector2(6, -1)])
 	for x in [-28.0, -12.0, 4.0, 20.0, 36.0]:
 		var pts := PackedVector2Array()
 		for q in chevron:
 			pts.append(q + Vector2(x, -5.0))
-		draw_colored_polygon(pts, Colors.MUSTARD)
+		_ci.draw_colored_polygon(pts, Colors.MUSTARD)
 	var red := SpacePort.lamp_level(_clock, 1.0)
 	var green := SpacePort.lamp_level(_clock, SpacePort.RIGHT_PERIOD)
-	draw_rect(Rect2(-54.0, -4.0, 8.0, 8.0), Color(Colors.RUST_RED, red))
-	draw_rect(Rect2(46.0, -4.0, 8.0, 8.0), Color(Colors.SAGE, green))
-	draw_set_transform(off, 0.0, Vector2(SCALE, SCALE))
+	_ci.draw_rect(Rect2(-54.0, -4.0, 8.0, 8.0), Color(Colors.RUST_RED, red))
+	_ci.draw_rect(Rect2(46.0, -4.0, 8.0, 8.0), Color(Colors.SAGE, green))
+	_ci.draw_set_transform(Vector2.ZERO)
 
 
 ## The stays' round red lights, pulsing one after another from stern to bow.
@@ -526,17 +784,6 @@ func _draw_stay_lights() -> void:
 		var p := STAY_LIGHTS[i]
 		var phase := fposmod(_clock - i * 0.3, 2.2) / 2.2
 		var glow := 0.5 + 0.5 * maxf(0.0, 1.0 - absf(phase - 0.12) / 0.3)
-		draw_circle(p, 5.0, Color(Colors.RUST_RED, 0.3 * glow))
-		draw_circle(p, 2.4, Color(Colors.RUST_RED, glow))
-		draw_circle(p, 0.8, Colors.YELLOW)
-
-
-## The sprout-and-crossbones pennant atop the newer mast.
-func _draw_pennant() -> void:
-	draw_line(Vector2(-74.0, -110.0), Vector2(-74.0, -119.0), Colors.HULL_LIGHT, 1.2)
-	var flag := PackedVector2Array([Vector2(-73.0, -119.0), Vector2(-52.0, -117.0),
-		Vector2(-55.0, -113.0), Vector2(-52.0, -109.0), Vector2(-73.0, -110.0)])
-	draw_colored_polygon(flag, Colors.HULL_DARK)
-	draw_line(Vector2(-69.0, -111.0), Vector2(-61.0, -115.0), Colors.CREAM, 1.0)
-	draw_line(Vector2(-69.0, -115.0), Vector2(-61.0, -111.0), Colors.CREAM, 1.0)
-	draw_circle(Vector2(-65.0, -116.6), 1.3, Colors.SIGNAL_GREEN)
+		_ci.draw_circle(p, 5.0, Color(Colors.RUST_RED, 0.3 * glow))
+		_ci.draw_circle(p, 2.4, Color(Colors.RUST_RED, glow))
+		_ci.draw_circle(p, 0.8, Colors.YELLOW)
