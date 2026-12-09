@@ -38,6 +38,7 @@ func enter() -> void:
 		ship.state_machine.change_state("FlyingState")
 
 func exit() -> void:
+	_drop_hitch()
 	if is_ship_valid():
 		ship._release_freight()
 	EventBus.action_message_changed.emit("")
@@ -60,18 +61,103 @@ func physics_process(delta: float) -> void:
 	super.physics_process(delta)
 
 func _update_action() -> void:
+	if _update_hitch():
+		_release_held = 0.0
+		return
 	if _action_armed and Input.is_action_pressed("action") and ControlLock.allows(ControlLock.RELEASE):
 		_release_held += get_physics_process_delta_time()
 	else:
 		_release_held = 0.0
-	var home := home_for(ship.get_tree(), ship.freight)
+	var home := home_for_load(ship)
 	if _release_held >= RELEASE_HOLD:
-		var f := ship.let_go()
-		# Let go within tolerance of its place: the Mount, the Cradle or the intake takes it
-		if home and is_instance_valid(f):
-			home.call("seat", f)
+		var pieces := ship.let_go_all()
+		if home == null or pieces.is_empty():
+			return
+		# Let go within tolerance of its place: the Mount, the Cradle or the intake takes it.
+		# The bay takes a whole stack, front first, one block after another
+		if home is ScrapIntake:
+			(home as ScrapIntake).seat_all(pieces)
+		elif is_instance_valid(pieces.back()):
+			home.call("seat", pieces.back())
 		return
 	EventBus.action_message_changed.emit(action_label(_release_held / RELEASE_HOLD, home != null))
+
+## Where the load would be taken if let go of now (home_for): the nose's block, or failing
+## that any block of its stack in the bay's reach.
+static func home_for_load(s: Ship) -> Node2D:
+	var home := home_for(s.get_tree(), s.freight)
+	if home:
+		return home
+	for f in s.stack:
+		var intake := ScrapIntake.accepting(s.get_tree(), f)
+		if intake:
+			return intake
+	return null
+
+## The block the magnet is drawing onto the front of the stack, or null.
+var _hitching: Freight = null
+
+## Hitching (Ship.stack): with the front of the load in the magnet's reach of a loose
+## stackable block's Lug, the prompt reads HITCH and holding `action` draws it on, as the
+## nose's magnet does; seated, it couples on. Returns true while hitching owns `action`.
+func _update_hitch() -> bool:
+	var holding := _action_armed and Input.is_action_pressed("action") and ControlLock.allows(ControlLock.CLAMP)
+	var front := ship.to_global(ship.stack_front())
+	if _hitching and (not is_instance_valid(_hitching) or not _hitching.is_loose() or not holding \
+			or not ship.can_stack() or not Freight.in_reach(front, _hitching.lug_global(), Freight.MAGNET_HOLD_RANGE)):
+		_drop_hitch()
+	if _hitching == null:
+		var near := hitch_in_reach()
+		if near == null:
+			return false
+		EventBus.action_message_changed.emit(HITCH_LABEL)
+		if not holding:
+			return true
+		_hitching = near
+		near.add_collision_exception_with(ship)
+	EventBus.action_message_changed.emit(HITCH_LABEL)
+	Sfx.hold(&"magnet", 1.0 - clampf(front.distance_to(_hitching.lug_global()) / Freight.MAGNET_RANGE, 0.0, 1.0))
+	if _hitching.magnet_step(ship.global_transform * ship.stack_pose(_hitching), ship.linear_velocity):
+		var f := _hitching
+		_hitching = null
+		ship.stack_on(f)
+		_action_armed = false  # the hold that hitched is not the start of a release
+	return true
+
+const HITCH_LABEL := "HITCH"
+
+## The loose block whose Lug is nearest the front of the load, within the magnet's reach,
+## that could couple on now; null if none, or the stack is full.
+func hitch_in_reach() -> Freight:
+	if not ship.can_stack():
+		return null
+	var front := ship.to_global(ship.stack_front())
+	var best: Freight = null
+	var best_d := INF
+	for node in ship.get_tree().get_nodes_in_group("freight"):
+		var f := node as Freight
+		if f == null or not f.is_loose() or not Ship.stackable(f):
+			continue
+		if f != _hitching:
+			f.offer_lug(front)
+		var d := front.distance_to(f.lug_global())
+		if d <= Freight.MAGNET_RANGE and d < best_d:
+			best = f
+			best_d = d
+	return best
+
+func _drop_hitch() -> void:
+	var f := _hitching
+	_hitching = null
+	if is_instance_valid(f):
+		f.part_from(ship)
+
+## Light the block a hold would hitch now (Freight.reach_lit), as the nose's clamp does.
+func _update_reach() -> void:
+	var f: Freight = null
+	if _hitching == null and ControlLock.allows(ControlLock.CLAMP):
+		f = hitch_in_reach()
+	_show_reach(f)
 
 ## Where `f` would be pulled home if let go of right now - a Section's Mount, a
 ## Component's Cradle, a ScrapBlock's intake in SRV-7's cargo bay - or null.

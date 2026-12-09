@@ -43,6 +43,14 @@ const FREIGHT_TURN_EXPONENT := 0.5
 ## its hold clamped (the ship stays in BoardedState then).
 var freight: Freight = null
 var _freight_collider: CollisionPolygon2D = null
+## Blocks coupled on in front of `freight`, nose outward: stack[0] sits on the nose block's
+## front Lug, the last is the front of the load. Only plain ScrapBlocks stack (stackable),
+## onto a plain block, never aboard a derelict; STACK_MAX counts the nose block too. Each
+## one is folded into the ship as `freight` is (mass, inertia, a collider of its own).
+var stack: Array[Freight] = []
+var _stack_colliders: Array[CollisionPolygon2D] = []
+## The most blocks a ship carries at once, the one on the nose included.
+const STACK_MAX := 5
 var _turn_ratio := 1.0
 ## The Components on the hull (GameState.fitted, as of the last refit).
 var _fitted := PackedStringArray()
@@ -504,12 +512,29 @@ func _apply_mass(own_mass: float) -> void:
 	mass = c["mass"]
 	center_of_mass = c["com"]
 	inertia = c["inertia"]
-	_turn_ratio = turn_ratio_for(c["own_inertia"], c["inertia"])
+	_turn_ratio = turn_ratio_for(c["own_inertia"], c["inertia"]) * _stack_heft(own_mass)
+
+## How much of its turn a stack costs on top of the load on the nose, 1.0 with none. The
+## hull weighs far more than any block, so a load barely turns it; a stack is to be felt, so
+## its blocks are weighed against a hull of STACK_HEFT_MASS: the turn with the whole stack
+## over the turn with the nose's load alone.
+func _stack_heft(own_mass: float) -> float:
+	if stack.is_empty() or own_mass <= 0.0:
+		return 1.0
+	var all := _combined(STACK_HEFT_MASS, _fitted, true)
+	var nose := _combined(STACK_HEFT_MASS, _fitted, true, false)
+	var with_stack := turn_ratio_for(all["own_inertia"], all["inertia"])
+	var without := turn_ratio_for(nose["own_inertia"], nose["inertia"])
+	return with_stack / without if without > 0.0 else 1.0
+
+## The hull's weight a stack is felt against (_stack_heft): what a laden ship's turn was
+## tuned to, not the body's own mass.
+const STACK_HEFT_MASS := 3.0
 
 ## The ship's hull at `own_mass` plus fitted Components `ids` (and the clamped load, with
 ## `laden`), as one body: its mass, centre of mass, inertia about that centre, and the
 ## bare hull's own inertia to compare against. The hull counts as centred on the origin.
-func _combined(own_mass: float, ids: PackedStringArray, laden: bool) -> Dictionary:
+func _combined(own_mass: float, ids: PackedStringArray, laden: bool, stacked := true) -> Dictionary:
 	var hull := _hull_outline()
 	var own_i := Freight.box_inertia(hull, own_mass)
 	var total := own_mass
@@ -520,6 +545,9 @@ func _combined(own_mass: float, ids: PackedStringArray, laden: bool) -> Dictiona
 		pieces.append([Components.fitted_outline(id), Components.fitted_mass(id)])
 	if laden:
 		pieces.append([freight.transform * freight.outline, freight.mass])
+		for f in stack if stacked else []:
+			if is_instance_valid(f):
+				pieces.append([f.transform * f.outline, f.mass])
 	for piece in pieces:
 		var outline: PackedVector2Array = piece[0]
 		var m: float = piece[1]
@@ -550,6 +578,100 @@ func turn_ratio() -> float:
 
 func is_carrying() -> bool:
 	return freight != null and is_instance_valid(freight)
+
+## How many blocks are on: the nose's load and the stack in front of it.
+func load_count() -> int:
+	return (1 if is_carrying() else 0) + stack.size()
+
+## Whether `f` can go on a stack (Freight.stacks: a plain scrap block).
+static func stackable(f: Freight) -> bool:
+	return f != null and is_instance_valid(f) and f.stacks()
+
+## Whether another block can couple on in front of the load now: in open flight, with a
+## stackable block on the nose and room under STACK_MAX.
+func can_stack() -> bool:
+	return is_carrying() and not is_aboard() and stackable(freight) and load_count() < STACK_MAX
+
+## The front of the load, ship-local: the free Lug of the outermost block, on the side
+## opposite the one it is held by.
+func stack_front() -> Vector2:
+	var outer: Freight = stack.back() if not stack.is_empty() else freight
+	if outer == null or not is_instance_valid(outer):
+		return NOSE
+	return outer.transform * outer.front_lug()
+
+## Where `f` rides once coupled onto the front of the load, ship-local, by its current Lug.
+func stack_pose(f: Freight) -> Transform2D:
+	return Freight.clamped_pose(f.lug_position, f.lug_facing, stack_front())
+
+## Couple `f` onto the front of the load (the magnet has drawn it there: CarryingState). It
+## joins the ship as the nose's load did: out of physics, a collider of its own, its mass
+## and momentum shared. `quiet` skips the clunk (a stack put back from a save or a tow).
+## False, doing nothing, if it can't go on.
+func stack_on(f: Freight, quiet := false) -> bool:
+	if not can_stack() or not stackable(f) or f in stack or f == freight:
+		return false
+	var own_mass := mass
+	var shared := (linear_velocity * own_mass + f.linear_velocity * f.mass) / (own_mass + f.mass)
+	var pose := stack_pose(f)
+	stack.append(f)
+	f.handled = true
+	f.process_mode = Node.PROCESS_MODE_DISABLED
+	f.reparent(self, false)
+	f.transform = pose
+	var collider := CollisionPolygon2D.new()
+	collider.name = "StackCollision%d" % stack.size()
+	collider.polygon = f.outline
+	collider.transform = pose
+	add_child(collider)
+	_stack_colliders.append(collider)
+	update_mass()
+	linear_velocity = shared
+	if not quiet:
+		clamp_fx(f)
+	return true
+
+## A hard knock on the load: the front block breaks off, loose and moving as it was. Returns
+## it, or null with nothing stacked (a lone block on the nose stays on).
+func shed_front() -> Freight:
+	if stack.is_empty():
+		return null
+	var f := _unstack_last()
+	if f:
+		release_fx(f)
+	return f
+
+## Stacked blocks, front first, then the nose's load: let go of them all where they are,
+## each moving on as its part of the ship was. Returns them in that order (empty if nothing
+## was clamped). The bay takes them in that order (ScrapIntake.seat_all).
+func let_go_all() -> Array[Freight]:
+	var out: Array[Freight] = []
+	if not is_carrying():
+		return out
+	for i in range(stack.size() - 1, -1, -1):
+		if is_instance_valid(stack[i]):
+			out.append(stack[i])
+	var f := let_go()
+	if f:
+		out.append(f)
+	return out
+
+## A tow home (Session.tow) keeps the load, stack and all: the stacked blocks come off and
+## wait, out of physics, on the nose's load (Freight.STACK_META) until it is clamped again.
+func pack_stack() -> void:
+	if not is_carrying() or stack.is_empty():
+		return
+	var kept: Array = []
+	var world := get_parent()
+	for f in stack:
+		if is_instance_valid(f):
+			var at := f.global_transform
+			f.reparent(world, false)
+			f.global_transform = at
+			kept.append(f)
+	_drop_stack_refs()
+	freight.set_meta(Freight.STACK_META, kept)
+	update_mass()
 
 # --- Verbs: Freight and docking ----------------------------------------------------------
 # What other modules ask of the ship. Each verb owns its state change and hands the next
@@ -687,6 +809,18 @@ func _clamp_freight(f: Freight, quiet := false) -> void:
 		NavSystem.track(f.destination())
 	if not quiet:
 		clamp_fx(f)
+	_restack(f)
+
+## A load clamped back on (a save, a tow) brings back the blocks it had stacked in front of it.
+func _restack(f: Freight) -> void:
+	if not f.has_meta(Freight.STACK_META):
+		return
+	var kept: Array = f.get_meta(Freight.STACK_META)
+	f.remove_meta(Freight.STACK_META)
+	for piece in kept:
+		if piece is Freight and is_instance_valid(piece):
+			(piece as Freight).process_mode = Node.PROCESS_MODE_INHERIT
+			stack_on(piece, true)
 
 ## Let go of whatever is clamped, where it is. It carries on as the ship was moving - the
 ## ship's velocity, the ship's heading, no spin - plus a nudge of RELEASE_DRIFT straight off
@@ -700,6 +834,8 @@ func _release_freight() -> Freight:
 			_detach_freight()
 			update_mass()
 		return null
+	while not stack.is_empty():
+		_unstack_last()
 	var f := freight
 	var carried := global_transform * f.transform
 	var hull_velocity := _velocity_at(global_position, to_global(center_of_mass))
@@ -727,9 +863,20 @@ func _surrender_freight_to_void() -> Freight:
 		return null
 	var f := freight
 	var carried := global_transform * f.transform
+	var at := Freight.void_return_point(carried.origin, VoidZone.sun_position())
+	# The stack turns up with it, laid out as it was on the nose
+	for i in range(stack.size() - 1, -1, -1):
+		var piece: Freight = stack[i]
+		if not is_instance_valid(piece):
+			continue
+		var was: Transform2D = global_transform * piece.transform
+		var loose := _unstack_last_of(piece)
+		if loose:
+			loose.global_transform = Transform2D(was.get_rotation(), at + was.origin - carried.origin)
+			loose.linear_velocity = Vector2.ZERO
+			loose.angular_velocity = 0.0
 	_detach_freight()
 	f.reparent(get_parent(), false)
-	var at := Freight.void_return_point(carried.origin, VoidZone.sun_position())
 	f.global_transform = Transform2D(carried.get_rotation(), at)
 	f.process_mode = Node.PROCESS_MODE_INHERIT
 	f.linear_velocity = Vector2.ZERO
@@ -743,6 +890,8 @@ func _surrender_freight_to_void() -> Freight:
 func _hand_freight_to(holder: Node2D) -> Freight:
 	if not is_carrying():
 		return null
+	while not stack.is_empty():
+		_unstack_last()
 	var f := freight
 	_detach_freight()
 	f.reparent(holder, true)
@@ -750,11 +899,55 @@ func _hand_freight_to(holder: Node2D) -> Freight:
 	return f
 
 func _detach_freight() -> void:
+	_drop_stack_refs()
 	freight = null
 	if _freight_collider:
 		remove_child(_freight_collider)
 		_freight_collider.queue_free()
 		_freight_collider = null
+
+## Take the front block off the stack and let it go where it is, moving as its part of the
+## ship was (no drift: it was never on the nose). Returns it.
+func _unstack_last() -> Freight:
+	if stack.is_empty():
+		return null
+	return _unstack_last_of(stack.back())
+
+## Take `f` (the front of the stack) off and let it go loose where it is.
+func _unstack_last_of(f: Freight) -> Freight:
+	var i := stack.find(f)
+	if i < 0:
+		return null
+	if i != stack.size() - 1:
+		push_error("Ship: only the front of the stack comes off")
+	stack.remove_at(i)
+	var collider: CollisionPolygon2D = _stack_colliders[i]
+	_stack_colliders.remove_at(i)
+	if is_instance_valid(collider):
+		remove_child(collider)
+		collider.queue_free()
+	if not is_instance_valid(f):
+		update_mass()
+		return null
+	var carried := global_transform * f.transform
+	var v := _velocity_at(carried * f.own_center(), to_global(center_of_mass))
+	f.reparent(f.release_parent(get_parent()), false)
+	f.global_transform = carried
+	f.process_mode = Node.PROCESS_MODE_INHERIT
+	f.linear_velocity = v
+	f.angular_velocity = 0.0
+	f.part_from(self)
+	update_mass()
+	return f
+
+## Forget the stack without letting it go anywhere (a discard, a tow packing it away).
+func _drop_stack_refs() -> void:
+	stack.clear()
+	for collider in _stack_colliders:
+		if is_instance_valid(collider):
+			remove_child(collider)
+			collider.queue_free()
+	_stack_colliders.clear()
 
 ## Letting go: smoke and sparks where the Lug leaves the nose, one cream ring, the Lug
 ## glints and the piece jolts, and the camera takes a small bump.
@@ -791,7 +984,8 @@ func clamp_fx(f: Freight, hitstop := true) -> void:
 func is_freight_shape(shape_index: int) -> bool:
 	if _freight_collider == null or shape_index < 0:
 		return false
-	return shape_owner_get_owner(shape_find_owner(shape_index)) == _freight_collider
+	var owner := shape_owner_get_owner(shape_find_owner(shape_index))
+	return owner == _freight_collider or owner in _stack_colliders
 
 ## Where the clamped load's middle is, in world space (the ship's own position if none).
 func freight_center() -> Vector2:

@@ -234,6 +234,7 @@ func tow() -> Launch:
 	var held := {"freight": null}
 	launch.reset = func() -> void:
 		if _ship:
+			_ship.pack_stack()  # the stack comes home with the load
 			held.freight = _ship.let_go()
 			_ship.tow_reset()
 	launch.restore_world = func() -> void:

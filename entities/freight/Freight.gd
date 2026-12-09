@@ -541,6 +541,7 @@ func to_row() -> Dictionary:
 		"label": label, "handled": handled, "clamped": is_clamped(),
 		"section": section, "lodged": lodged, "lodged_x": lodged_offset.x, "lodged_y": lodged_offset.y,
 		"buried": buried, "component": component,
+		"stacked": ship.stack.find(self) + 1 if ship else 0,
 	}
 
 static func from_row(world: Node, row: Dictionary) -> Freight:
@@ -581,6 +582,7 @@ static func snapshot_all(tree: SceneTree) -> Array:
 ## ledger and nothing else, so its row can still be in the save until the next full one.
 static func restore_all(world: Node, rows: Array, progress: Progress = null) -> Freight:
 	var clamped: Freight = null
+	var stacked := {}
 	for row in rows:
 		if not row is Dictionary:
 			continue
@@ -597,9 +599,22 @@ static func restore_all(world: Node, rows: Array, progress: Progress = null) -> 
 		if part != "" and not Components.exists(part):
 			continue
 		var f := from_row(world, row)
-		if bool(row.get("clamped", false)) and clamped == null:
+		var place := int(row.get("stacked", 0))
+		if place > 0:
+			stacked[place] = f  # coupled on in front of the clamped load (Ship.stack)
+		elif bool(row.get("clamped", false)) and clamped == null:
 			clamped = f
 			f.process_mode = Node.PROCESS_MODE_DISABLED  # waits, out of physics, for its ship
+	if clamped and not stacked.is_empty():
+		# The stack waits with the load and couples back on when it is clamped (Ship._restack)
+		var places := stacked.keys()
+		places.sort()
+		var kept: Array = []
+		for place in places:
+			var piece: Freight = stacked[place]
+			piece.process_mode = Node.PROCESS_MODE_DISABLED
+			kept.append(piece)
+		clamped.set_meta(STACK_META, kept)
 	return clamped
 
 ## Take every piece out of the world, including one on the ship's nose: a load or a new
@@ -615,6 +630,10 @@ static func clear_all(tree: SceneTree) -> void:
 		f.remove_from_group("freight")  # gone for saves this frame, not just at free
 		f.queue_free()
 
+## Where a load's stacked blocks wait while it is off the nose (Ship.pack_stack, a save):
+## an Array of Freight, front of the stack last, clamped back on with it (Ship._restack).
+const STACK_META := &"stack_rest"
+
 ## Whether the magnet draws the ship onto this piece's Lug rather than the piece onto the
 ## nose (a container in a derelict's hold, HoldCrate): the piece holds still.
 func draws_ship_in() -> bool:
@@ -628,6 +647,15 @@ func stands_fast() -> bool:
 ## for any Freight but a hold's container, which goes back into its hold.
 func release_parent(fallback: Node) -> Node:
 	return fallback
+
+## Whether another block can couple onto this one's front, or this one onto a stack: only a
+## plain ScrapBlock (Ship.stack).
+func stacks() -> bool:
+	return false
+
+## The Lug facing away from the one it is held by, local: where a stacked block couples on.
+func front_lug() -> Vector2:
+	return lug_position
 
 ## A nose at `nose` (global) is about to take hold: a piece with more than one Lug turns to
 ## the one it should use (ScrapBlock).
