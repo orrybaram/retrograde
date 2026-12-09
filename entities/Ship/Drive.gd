@@ -28,7 +28,7 @@ const CRITICAL_RATIO := 0.10
 const CAPACITY := 150.0
 ## Seconds for an empty tank to fill itself back up, wherever the ship is, while the Aux
 ## cell has charge (Ship). Nothing is bought.
-const RECHARGE_TIME := 180.0
+const RECHARGE_TIME := 30.0
 ## Seconds between coughs while a Burn is being tried on a low tank. Rare when LOW,
 ## frequent when CRITICAL (and a dry tank is CRITICAL).
 const COUGH_GAP := {Level.LOW: Vector2(1.2, 2.8), Level.CRITICAL: Vector2(0.25, 0.8)}
