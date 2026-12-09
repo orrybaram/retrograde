@@ -205,3 +205,24 @@ func test_a_discard_leaves_no_stack_behind() -> void:
 	assert_array(_ship.stack).is_empty()
 	assert_bool(_ship.is_carrying()).is_false()
 	assert_float(_ship.mass).is_equal_approx(_ship.base_mass, 0.001)
+
+
+func test_a_hand_over_lets_the_stack_go_loose() -> void:
+	var blocks := _laden(2)
+	var holder := auto_free(Node2D.new()) as Node2D
+	_world.add_child(holder)
+	var f := _ship.hand_over(holder)
+	assert_object(f).is_same(blocks[0])
+	assert_array(_ship.stack).is_empty()
+	assert_bool(blocks[1].is_loose()).is_true()
+	assert_bool(blocks[2].is_loose()).is_true()
+
+
+func test_a_packed_stack_no_one_clamps_goes_loose() -> void:
+	var blocks := _laden(2)
+	_ship.pack_stack()
+	var f := _ship.let_go()
+	Freight.unpack_stack(f)
+	assert_bool(f.has_meta(Freight.STACK_META)).is_false()
+	for b in [blocks[1], blocks[2]]:
+		assert_int(b.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)
