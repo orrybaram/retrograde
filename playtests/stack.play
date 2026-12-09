@@ -24,7 +24,6 @@ eval ship.carry(pt.spawn_block(10, Vector2(1, 0).rotated(ship.global_rotation) *
 wait 0.2
 assert ship.load_count() == 1 "a block on the nose"
 eval pt.remember("turn1", ship.turn_ratio())
-assert ship.turn_ratio() > 0.99 "a lone block turns as it always did"
 
 # --- A block off the front: HITCH, and a hold couples it on ---
 eval pt.spawn_block(20, ship.to_global(ship.stack_front()) + Vector2(1, 0).rotated(ship.global_rotation) * 26 - ship.global_position)

@@ -496,7 +496,19 @@ func reset_boost_particles() -> void:
 
 ## Set the ship's physics mass: its own, plus its fitted parts and any Freight on the nose.
 func update_mass() -> void:
+	_prune_stack()
 	_apply_mass(base_mass)
+
+## A stacked block freed out from under the clamp (a scenario, a lab) goes off the stack.
+func _prune_stack() -> void:
+	for i in range(stack.size() - 1, -1, -1):
+		if not is_instance_valid(stack[i]):
+			stack.remove_at(i)
+			var collider: CollisionPolygon2D = _stack_colliders[i]
+			_stack_colliders.remove_at(i)
+			if is_instance_valid(collider):
+				remove_child(collider)
+				collider.queue_free()
 
 ## Set the body's mass, centre of mass and inertia from the ship's own mass, its fitted
 ## Components and whatever is clamped to it. Bare and unladen this is exactly the ship as it
@@ -512,29 +524,12 @@ func _apply_mass(own_mass: float) -> void:
 	mass = c["mass"]
 	center_of_mass = c["com"]
 	inertia = c["inertia"]
-	_turn_ratio = turn_ratio_for(c["own_inertia"], c["inertia"]) * _stack_heft(own_mass)
-
-## How much of its turn a stack costs on top of the load on the nose, 1.0 with none. The
-## hull weighs far more than any block, so a load barely turns it; a stack is to be felt, so
-## its blocks are weighed against a hull of STACK_HEFT_MASS: the turn with the whole stack
-## over the turn with the nose's load alone.
-func _stack_heft(own_mass: float) -> float:
-	if stack.is_empty() or own_mass <= 0.0:
-		return 1.0
-	var all := _combined(STACK_HEFT_MASS, _fitted, true)
-	var nose := _combined(STACK_HEFT_MASS, _fitted, true, false)
-	var with_stack := turn_ratio_for(all["own_inertia"], all["inertia"])
-	var without := turn_ratio_for(nose["own_inertia"], nose["inertia"])
-	return with_stack / without if without > 0.0 else 1.0
-
-## The hull's weight a stack is felt against (_stack_heft): what a laden ship's turn was
-## tuned to, not the body's own mass.
-const STACK_HEFT_MASS := 3.0
+	_turn_ratio = turn_ratio_for(c["own_inertia"], c["inertia"])
 
 ## The ship's hull at `own_mass` plus fitted Components `ids` (and the clamped load, with
 ## `laden`), as one body: its mass, centre of mass, inertia about that centre, and the
 ## bare hull's own inertia to compare against. The hull counts as centred on the origin.
-func _combined(own_mass: float, ids: PackedStringArray, laden: bool, stacked := true) -> Dictionary:
+func _combined(own_mass: float, ids: PackedStringArray, laden: bool) -> Dictionary:
 	var hull := _hull_outline()
 	var own_i := Freight.box_inertia(hull, own_mass)
 	var total := own_mass
@@ -545,7 +540,7 @@ func _combined(own_mass: float, ids: PackedStringArray, laden: bool, stacked := 
 		pieces.append([Components.fitted_outline(id), Components.fitted_mass(id)])
 	if laden:
 		pieces.append([freight.transform * freight.outline, freight.mass])
-		for f in stack if stacked else []:
+		for f in stack:
 			if is_instance_valid(f):
 				pieces.append([f.transform * f.outline, f.mass])
 	for piece in pieces:
@@ -590,6 +585,7 @@ static func stackable(f: Freight) -> bool:
 ## Whether another block can couple on in front of the load now: in open flight, with a
 ## stackable block on the nose and room under STACK_MAX.
 func can_stack() -> bool:
+	_prune_stack()
 	return is_carrying() and not is_aboard() and stackable(freight) and load_count() < STACK_MAX
 
 ## The front of the load, ship-local: the free Lug of the outermost block, on the side
@@ -819,7 +815,7 @@ func _restack(f: Freight) -> void:
 	f.remove_meta(Freight.STACK_META)
 	for piece in kept:
 		if piece is Freight and is_instance_valid(piece):
-			(piece as Freight).process_mode = Node.PROCESS_MODE_INHERIT
+			(piece as Freight).process_mode = Node.PROCESS_MODE_INHERIT  # loose, if it won't go on
 			stack_on(piece, true)
 
 ## Let go of whatever is clamped, where it is. It carries on as the ship was moving - the
@@ -831,6 +827,8 @@ func _release_freight() -> Freight:
 		# Freed out from under the clamp (a scenario or a lab clearing it): nothing to let
 		# go of, but the hull still wears its outline and mass
 		if freight != null or _freight_collider != null:
+			while not stack.is_empty():
+				_unstack_last()  # whatever was stacked in front of it goes loose
 			_detach_freight()
 			update_mass()
 		return null

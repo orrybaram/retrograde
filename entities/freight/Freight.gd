@@ -634,6 +634,16 @@ static func clear_all(tree: SceneTree) -> void:
 ## an Array of Freight, front of the stack last, clamped back on with it (Ship._restack).
 const STACK_META := &"stack_rest"
 
+## The stack `f` was keeping (STACK_META) won't be clamped back on (no ship took the load):
+## its blocks go loose where they are.
+static func unpack_stack(f: Freight) -> void:
+	if f == null or not is_instance_valid(f) or not f.has_meta(STACK_META):
+		return
+	for piece in f.get_meta(STACK_META):
+		if piece is Freight and is_instance_valid(piece):
+			(piece as Freight).process_mode = Node.PROCESS_MODE_INHERIT
+	f.remove_meta(STACK_META)
+
 ## Whether the magnet draws the ship onto this piece's Lug rather than the piece onto the
 ## nose (a container in a derelict's hold, HoldCrate): the piece holds still.
 func draws_ship_in() -> bool:

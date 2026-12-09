@@ -106,6 +106,8 @@ func _update_hitch() -> bool:
 	if _hitching and (not is_instance_valid(_hitching) or not _hitching.is_loose() or not holding \
 			or not ship.can_stack() or not Freight.in_reach(front, _hitching.lug_global(), Freight.MAGNET_HOLD_RANGE)):
 		_drop_hitch()
+		if Input.is_action_pressed("action"):
+			_action_armed = false  # the hold that reached for it never turns into a release
 	if _hitching == null:
 		var near := hitch_in_reach()
 		if near == null:
@@ -129,7 +131,7 @@ const HITCH_LABEL := "HITCH"
 ## The loose block whose Lug is nearest the front of the load, within the magnet's reach,
 ## that could couple on now; null if none, or the stack is full.
 func hitch_in_reach() -> Freight:
-	if not ship.can_stack():
+	if not ship.can_stack() or not ControlLock.allows(ControlLock.CLAMP):
 		return null
 	var front := ship.to_global(ship.stack_front())
 	var best: Freight = null
@@ -138,6 +140,8 @@ func hitch_in_reach() -> Freight:
 		var f := node as Freight
 		if f == null or not f.is_loose() or not Ship.stackable(f):
 			continue
+		if front.distance_to(f.global_position) > Freight.MAGNET_HOLD_RANGE + 40.0:
+			continue  # nowhere near: leave its Lug alone
 		if f != _hitching:
 			f.offer_lug(front)
 		var d := front.distance_to(f.lug_global())

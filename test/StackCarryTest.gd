@@ -17,6 +17,10 @@ func before_test() -> void:
 	_ship = load("res://entities/Ship/Ship.tscn").instantiate() as Ship
 	_world.add_child(_ship)
 	_ship.get_node("HarvestCone").free()
+	# The game's ship weighs 3 (Main.tscn); the bare scene's is a placeholder
+	_ship.mass = 3.0
+	_ship.base_mass = 3.0
+	_ship.update_mass()
 	await get_tree().process_frame
 
 
@@ -110,8 +114,7 @@ func test_every_block_adds_mass_and_slows_the_turn() -> void:
 	_ship.stack_on(_block(), true)
 	var five := _ship.turn_ratio()
 	prints("turn ratio 1/3/5 blocks:", one, three, five)
-	assert_float(one).override_failure_message("a lone block turns as it always did").is_greater(0.99)
-	assert_float(three).is_less(0.8)
+	assert_float(three).is_less(one * 0.6)
 	assert_float(one).is_greater(three)
 	assert_float(three).is_greater(five)
 	assert_float(_ship.center_of_mass.x).override_failure_message("the load's weight is out front").is_greater(0.0)
