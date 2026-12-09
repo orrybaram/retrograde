@@ -643,6 +643,24 @@ func test_aboard_dalla_is_clear_but_cut_beside_the_container() -> void:
 	assert_bool(_odd.left_door_opened()).override_failure_message("once").is_false()
 
 
+## The pilot's ping reaching the gate stone in its hold has Dalla tell them to bring the
+## whole thing out, once a day; not before it has been pinged.
+func test_dalla_says_bring_the_stone_out_once_it_is_pinged() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	var stone := HoldCrate.make(HoldCrate.Kind.ARTIFACT, 45.0)
+	add_child(auto_free(stone))
+	await await_idle_frame()
+	assert_bool(_odd.stone_tick()).override_failure_message("not pinged yet").is_false()
+	stone.on_sonar_touched(1.0, 1.0)
+	assert_bool(_odd.stone_tick()).is_true()
+	_drain()
+	assert_array(_crew_heard).contains([[CrewLines.DALLA_STONE[1][0], CrewLines.DALLA_STONE[1][1]]])
+	assert_str(CrewLines.DALLA_STONE[1][1]).contains("whole thing")
+	assert_bool(_odd.stone_tick()).override_failure_message("once").is_false()
+	_odd.restart()
+	assert_bool(_odd.stone_tick()).override_failure_message("again the next day").is_true()
+
+
 ## Coming up on the TALLOW the first time, Dalla says what it is: on the approach shot
 ## (SEEN_DERELICTS newly marked) or near the breach, once, and not after a load that finds it
 ## already seen, nor once it has been boarded.

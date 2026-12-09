@@ -11,10 +11,10 @@ class_name ScrapBlock
 ## (Freight.from_row turns such a row back into a block), and `scrap_cuts`.
 ## Drawn by ScrapArt: the bale shows how clean its cuts were, and they glow while fresh.
 ##
-## The TALLOW's artifact can (`tallow`, make_tallow_can) is one too, once it is towed out
+## The TALLOW's gate stone (`tallow`, make_tallow_can) is one too, once it is towed out
 ## through the derelict's breach (InteriorHost.leave): an artifact (`artifact`: no pay, the
-## arm puts it in the artifact's own container, ScrapIntake), drawn as the hold's container
-## it was (the old make: ScrapArt.old_can_outline, draw_old_can), a Lug on each side as it had aboard, and in the artifact group
+## arm puts it in the artifact's own container, ScrapIntake), drawn as it was in the hold
+## (ScrapArt.gate_stone_outline, draw_gate_stone), a Lug on each side as it had aboard, and in the artifact group
 ## (TALLOW_GROUP) as it was aboard, which is what Dalla's lines key off (ArtifactJam). Its row
 ## carries `scrap_tallow`.
 
@@ -47,11 +47,11 @@ const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vect
 ## A load at least this long (px) is big: SRV-7's arm takes it, not the beam (ScrapIntake).
 const BIG_LENGTH := 80.0
 const ARTIFACT_LABEL := "ARTIFACT"
-## The TALLOW's artifact can, as it was in the hold (HoldCrate's ARTIFACT: two 45 px cells
+## The TALLOW's gate stone, as it was in the hold (HoldCrate's ARTIFACT: two 45 px cells
 ## less HoldCrate.GAP, and its mass; copied, so a block never names the hold's containers).
 const TALLOW_SIZE := Vector2(86, 41)
 const TALLOW_MASS := 3.0
-const TALLOW_LABEL := "ARTIFACT CAN"
+const TALLOW_LABEL := "ARTIFACT"
 ## ArtifactJam.GROUP (by name: a block is loaded early, before the crew's classes).
 const TALLOW_GROUP := &"tallow_artifact"
 ## Stores this block is worth, delivered.
@@ -61,7 +61,7 @@ var trophy := false
 var junk := false
 ## The prologue's buried artifact (BuriedArtifact), or the TALLOW's (`tallow`).
 var artifact := false
-## The TALLOW's artifact can, out of the derelict (make_tallow_can).
+## The TALLOW's gate stone, out of the derelict (make_tallow_can).
 var tallow := false
 ## Index into OUTLINES.
 var shape := 0
@@ -104,13 +104,13 @@ static func make_artifact() -> ScrapBlock:
 	b.art = "artifact"
 	return b
 
-## The TALLOW's artifact can, out in the world, held by the Lug on side `lug_side`
+## The TALLOW's gate stone, out in the world, held by the Lug on side `lug_side`
 ## (LUG_SIDES). Not yet in the tree.
 static func make_tallow_can(lug_side := 0) -> ScrapBlock:
 	var b := make(0, false)
 	b.artifact = true
 	b.tallow = true
-	b.outline = ScrapArt.old_can_outline(TALLOW_SIZE)
+	b.outline = ScrapArt.gate_stone_outline(TALLOW_SIZE)
 	b.edge_color = ScrapArt.STONE_SEAM
 	b.mass = TALLOW_MASS
 	b.label = TALLOW_LABEL
@@ -161,16 +161,16 @@ func _art_scale() -> float:
 func _cut_count() -> int:
 	return TROPHY_CUTS if trophy else CUTS
 
-## The TALLOW's artifact can keeps its own old grey out here too.
+## The TALLOW's gate stone keeps its own stone colour out here too.
 func body_tint() -> Color:
-	return ScrapArt.OLD_CAN if tallow else super.body_tint()
+	return ScrapArt.GATE_STONE if tallow else super.body_tint()
 
 func _details() -> Array[Node2D]:
 	var out: Array[Node2D] = []
 	if tallow:
 		var ribs := Node2D.new()
 		ribs.name = "Ribs"
-		ribs.draw.connect(func() -> void: ScrapArt.draw_old_can(ribs, TALLOW_SIZE))
+		ribs.draw.connect(func() -> void: ScrapArt.draw_gate_stone(ribs, TALLOW_SIZE))
 		out.append(ribs)
 		for i in LUG_SIDES.size():
 			var bracket := Line2D.new()

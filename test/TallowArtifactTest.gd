@@ -79,7 +79,7 @@ func test_towed_out_through_the_breach_it_is_world_freight_on_the_nose() -> void
 	assert_bool(can.is_in_group(ArtifactJam.GROUP)).is_true()
 	assert_bool(ArtifactJam.carried_by(_ship)).is_true()
 	assert_vector(can.lug_facing).override_failure_message("by the same Lug").is_equal(HoldCrate.LUG_SIDES[2])
-	assert_str(can.label).is_equal("ARTIFACT CAN")
+	assert_str(can.label).is_equal("ARTIFACT")
 	# The hold's can is gone with the hold; only the world's is in the group
 	assert_bool(held.is_queued_for_deletion()).is_true()
 	assert_bool(held.is_in_group(ArtifactJam.GROUP)).is_false()
@@ -168,10 +168,11 @@ func test_it_saves_and_loads_like_any_freight() -> void:
 	assert_object(BuriedArtifact.find(get_tree())).is_null()
 
 
-func test_it_looks_like_the_hold_container() -> void:
+func test_it_looks_as_it_did_in_the_hold() -> void:
 	var can := ScrapBlock.make_tallow_can()
 	var held := HoldCrate.make(HoldCrate.Kind.ARTIFACT, 45.0)
-	assert_vector(Freight.bounds(can.outline).size).is_equal(held.size)
+	assert_vector(Freight.bounds(can.outline).size).is_equal_approx(held.size, Vector2.ONE * 0.01)
+	assert_vector(Freight.bounds(can.outline).get_center()).is_equal_approx(Vector2.ZERO, Vector2.ONE * 0.01)
 	assert_float(can.mass).is_equal(HoldCrate.ARTIFACT_MASS)
 	assert_object(can.edge_color).is_equal(held.edge_color)
 	assert_str(can.art).is_equal(held.art)

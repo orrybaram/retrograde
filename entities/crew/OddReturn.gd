@@ -117,6 +117,8 @@ var _remind_in := REMIND_AFTER
 var aboard_said := 0
 var _aboard_time := 0.0
 var _door_said := false
+## Dalla has told the pilot to bring the gate stone out (stone_tick), today.
+var stone_said := false
 ## Dalla's said what the derelict is (DALLA_ARRIVED) this day, and whether it was already seen
 ## (Progress.SEEN_DERELICTS) last frame: -1 not yet looked, so a load that finds it seen isn't
 ## the first sight.
@@ -172,6 +174,7 @@ func restart() -> void:
 	aboard_said = 0
 	_aboard_time = 0.0
 	_door_said = false
+	stone_said = false
 	arrived_said = false
 	_seen_was = -1
 	_escorted_home = false
@@ -268,6 +271,7 @@ func _process(delta: float) -> void:
 func aboard_tick(delta: float, ship: Node2D) -> void:
 	RobotRadio.crew_signal = ArtifactJam.signal_for(ship)
 	_aboard_time += delta
+	stone_tick()
 	if aboard_said >= CrewLines.DALLA_ABOARD.size() or not _chatter_on():
 		return
 	if _aboard_time < ABOARD_FIRST + aboard_said * ABOARD_GAP or RobotRadio.crew_channel.is_active():
@@ -327,6 +331,21 @@ func left_door_opened() -> bool:
 	if _chatter_on():
 		for line in CrewLines.DALLA_LEFT_DOOR:
 			RobotRadio.crew(line[0], line[1])
+	return true
+
+
+## Aboard on plain DAY_3: the pilot's ping has reached the gate stone in its hold (its
+## `revealed`), so Dalla, who sees the sweep on her board, tells them to bring the whole thing
+## out (CrewLines.DALLA_STONE), once a day. Returns whether she said it.
+func stone_tick() -> bool:
+	if stone_said or not _chatter_on():
+		return false
+	var stone := ArtifactJam.find_aboard(get_tree())
+	if stone == null or stone.get("revealed") != true:
+		return false
+	stone_said = true
+	for line in CrewLines.DALLA_STONE:
+		RobotRadio.crew(line[0], line[1])
 	return true
 
 

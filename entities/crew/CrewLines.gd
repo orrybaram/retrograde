@@ -154,7 +154,13 @@ const DALLA_ABOARD := [
 const DALLA_LEFT_DOOR := [
 	["DALLA", "Heard a door go from out here. Whole hull rang with it. Easy in there."],
 ]
-## Coming back out through the breach with the artifact container on the nose.
+## The pilot's ping reaching the TALLOW's gate stone in its hold, once a day
+## (OddReturn.stone_tick): what it is is nobody's guess, so bring all of it out.
+const DALLA_STONE := [
+	["DALLA", "Your sweep just threw something odd back at my board. That's no crate in there."],
+	["DALLA", "Don't go picking at it. Clamp it and bring the whole thing out to me. Might be worth something."],
+]
+## Coming back out through the breach with the gate stone on the nose.
 const DALLA_QUIET := [
 	["DALLA", "There you are. You went quiet in there. Had me talking to myself."],
 	["DALLA", "And what's that on your nose? ...Alright. Bring it home. I'm on your wing."],
@@ -193,10 +199,10 @@ const ARTIFACT_STORED := [
 	["DALLA", "Nobody heard anything, Bex. Leave it shut."],
 ]
 
-## The TALLOW's artifact can has gone into the artifact's container beside the first: the
+## The TALLOW's gate stone has gone into the artifact's container beside the first: the
 ## second one, which pays off Bex's "Nobody buries just one of something" (ARTIFACT_NEAR).
 const SECOND_ARTIFACT := [
-	["BEX", "Same lines as the first. Kept in a can, out on a dead hauler. Told you. Nobody buries just one."],
+	["BEX", "Same lines as the first. Stowed in a hold, out on a dead hauler. Told you. Nobody buries just one."],
 	["FOREMAN", "Two's a pattern, kid. I don't like patterns I didn't draw."],
 	["DALLA", "Sprout towed it all the way home without a word. Least we can do is not drop it."],
 	["BEX", "They're humming. Both of them. Together this time."],

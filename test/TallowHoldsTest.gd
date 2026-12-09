@@ -298,13 +298,13 @@ func test_what_moves_reads_lighter_than_what_doesnt() -> void:
 				assert_object(a.paint).is_not_equal(b.paint)
 
 
-## The hold's work lights go to the lamp with their own colour. The artifact can is an older
-## make (rounded, its own grey) and quiet until a ring reaches it: then it tears, with a soft
+## The hold's work lights go to the lamp with their own colour. The gate stone is
+## its own stone and quiet until a ring reaches it: then it tears, with a soft
 ## purple pool on the deck, and both die away.
 func test_work_lights_and_the_artifact_can_answering_a_ping() -> void:
 	var artifact: HoldCrate = ArtifactJam.find(get_tree())
 	assert_int(artifact.outline.size()).is_greater(4)
-	assert_object(artifact.body_tint()).is_equal(ScrapArt.OLD_CAN)
+	assert_object(artifact.body_tint()).is_equal(ScrapArt.GATE_STONE)
 	var lamp := _in.get_node("Art").material as ShaderMaterial
 	var purple := Vector3(HoldCrate.GLOW.r, HoldCrate.GLOW.g, HoldCrate.GLOW.b)
 	_in._light_lamps()
