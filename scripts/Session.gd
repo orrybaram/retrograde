@@ -188,8 +188,8 @@ func resume(path := "") -> Launch:
 		var aboard := Save.load_aboard(path)
 		if clamped != null:
 			await _spawner.spawn_in_flight(Save.load_spawn_position(path), Save.load_spawn_rotation(path), Save.load_spawn_velocity(path))
-			if is_instance_valid(clamped):
-				_ship.carry(clamped, true)
+			if is_instance_valid(clamped) and not _ship.carry(clamped, true):
+				Freight.unpack_stack(clamped)
 		elif aboard != "":
 			var at := Transform2D(Save.load_spawn_rotation(path), Save.load_spawn_position(path))
 			var d := BigDerelict.find_by_key(_tree, aboard)
@@ -234,6 +234,7 @@ func tow() -> Launch:
 	var held := {"freight": null}
 	launch.reset = func() -> void:
 		if _ship:
+			_ship.pack_stack()  # the stack comes home with the load
 			held.freight = _ship.let_go()
 			_ship.tow_reset()
 	launch.restore_world = func() -> void:
@@ -255,6 +256,8 @@ func tow() -> Launch:
 				_ship.drift_spin = 0.0
 				_ship.carry(load_, true)
 				return
+		if load_ != null and is_instance_valid(load_):
+			Freight.unpack_stack(load_)  # left where it was: so is its stack
 		await _spawner.spawn_home(_gs)
 	return launch
 

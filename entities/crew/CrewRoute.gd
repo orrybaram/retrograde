@@ -46,6 +46,10 @@ class_name CrewRoute
 @export var start_delay := 0.0
 ## Runs to make before staying docked; 0 loops all day.
 @export var runs := 0
+## Blocks to bring home each run: cut for real, stacked on the nose (Ship.stack, as the
+## pilot can) and towed to SRV-7's cargo bay, paying the pilot nothing. 0: the cut is only
+## for show and the ship flies straight back to its berth.
+@export var haul := 0
 
 @export_group("Escort")
 ## Leads the pilot out: waits docked until the pilot undocks, keeps a pace the pilot can

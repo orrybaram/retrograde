@@ -223,6 +223,11 @@ var _meter: Node2D
 ## Where the broken block lies, and how far (0-1) it has come onto the nose.
 var _tow_from := Transform2D.IDENTITY
 var _clamped := 1.0
+## A hauling run's blocks stacked in front of `_tow` (CrewRoute.haul), the front last; where
+## each lay when it was cut, and how far the newest has come on.
+var _haul: Array[ScrapBlock] = []
+var _haul_from: Array[Transform2D] = []
+var _haul_clamped := 1.0
 ## Its last words of the lesson still want a quiet channel (s).
 var _lesson_tail := 0.0
 ## Over the field with its sight lines (CrewRoute.sight_lines) still being said: the lesson
@@ -1092,6 +1097,40 @@ func _end_escort() -> void:
 		_untrack()
 
 
+## Bringing blocks home on this run (CrewRoute.haul): cut for real and stacked. Never while
+## escorting, flanking or called in.
+func hauling() -> bool:
+	return route != null and route.haul > 0 and not recalled and not escorting and not route.flank \
+		and not (lesson and lesson.is_running())
+
+
+## A hauling run with room for another block.
+func _wants_more() -> bool:
+	return hauling() and hauled_blocks().size() < route.haul
+
+
+## The next piece for the stack, from the field; with none left, home with what it has.
+func _next_haul() -> void:
+	_target_node = null
+	_timing = null
+	_pick_target()
+	if target_scrap() == null:
+		_lead_home()
+		return
+	_hover_by_target()
+
+
+## The blocks on the nose, the nose's first and the front of the stack last.
+func hauled_blocks() -> Array[ScrapBlock]:
+	var out: Array[ScrapBlock] = []
+	if _tow and is_instance_valid(_tow):
+		out.append(_tow)
+		for b in _haul:
+			if is_instance_valid(b):
+				out.append(b)
+	return out
+
+
 ## Harvesting alone, for real: once its first lesson is learned it breaks piece after piece
 ## and tows each to the bay, never docking until it is called in.
 func on_own() -> bool:
@@ -1124,12 +1163,18 @@ func _go_again(by: Array = []) -> void:
 func _breaking(delta: float) -> void:
 	if _tow:
 		_clamped = minf(_clamped + delta / CrewLesson.CLAMP_TIME, 1.0)
-		if _clamped >= 1.0:
+		_haul_clamped = minf(_haul_clamped + delta / CrewLesson.CLAMP_TIME, 1.0)
+		if _clamped < 1.0 or _haul_clamped < 1.0:
+			return
+		if not _wants_more():
 			_lead_home()
-		return
+			return
+		# A hauling run: on to the next piece with the stack on the nose
 	var piece := target_scrap() as ScrapNode
 	if recalled:
 		_head_home()
+	elif _tow and (piece == null or not _target_alive()):
+		_next_haul()
 	elif piece == null or not _target_alive():
 		_go_again()
 	elif not _in_cut_reach():
@@ -1140,7 +1185,7 @@ func _breaking(delta: float) -> void:
 
 func _cutting(delta: float) -> void:
 	_hover(delta)
-	if on_own() or _tow:
+	if on_own() or _tow or hauling():
 		_breaking(delta)
 		return
 	_cut_left -= delta
@@ -1174,7 +1219,17 @@ func _hover_off() -> float:
 	var slab := target_scrap() as DebrisNode
 	var shape := slab.get_node_or_null("CollisionShape2D") as CollisionShape2D if slab else null
 	var circle := shape.shape as CircleShape2D if shape else null
-	return route.hover_distance + (circle.radius * slab.scale.x if circle else 0.0)
+	return route.hover_distance + (circle.radius * slab.scale.x if circle else 0.0) + _load_length()
+
+
+## How far a hauling run's stack reaches ahead of the nose, px: the hover stands off by it.
+func _load_length() -> float:
+	if not hauling():
+		return 0.0
+	var length := 0.0
+	for b in hauled_blocks():
+		length += Freight.bounds(b.outline).size.x
+	return length
 
 
 ## Near enough to the piece to cut it.
@@ -1190,16 +1245,24 @@ func _fell(piece: ScrapNode) -> void:
 	if ship and ship.get_parent():
 		world = ship.get_parent()
 	_target_point = piece.global_position
-	_tow = piece.fell_by_crew(world)
+	var block := piece.fell_by_crew(world)
 	_target_node = null
-	_tow.offer_lug(global_position)
-	_tow.remove_from_group(&"freight")
-	_tow.remove_from_group(&"sonar_listeners")
-	_tow.add_to_group(ScrapIntake.CREW_TOW)
-	_tow.freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
-	_tow.freeze = true
-	_tow.collision_layer = 0
-	_tow.collision_mask = 0
+	block.remove_from_group(&"freight")
+	block.remove_from_group(&"sonar_listeners")
+	block.add_to_group(ScrapIntake.CREW_TOW)
+	block.freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+	block.freeze = true
+	block.collision_layer = 0
+	block.collision_mask = 0
+	if _tow and is_instance_valid(_tow):
+		# Hauling: onto the front of the stack, as the pilot's hitch
+		block.offer_lug(to_global(_stack_front()))
+		_haul.append(block)
+		_haul_from.append(block.global_transform)
+		_haul_clamped = 0.0
+		return
+	block.offer_lug(global_position)
+	_tow = block
 	_tow_from = _tow.global_transform
 	_clamped = 0.0
 
@@ -1208,6 +1271,7 @@ func _fell(piece: ScrapNode) -> void:
 func _lead_home() -> void:
 	var intake := _intake()
 	if intake == null:
+		_drop_tow()  # no bay to take it: nothing comes home on the nose
 		_head_home()
 		return
 	_clamped = 1.0
@@ -1229,8 +1293,10 @@ func _lead_home() -> void:
 ## centre on the catch point.
 func _bay_hover(intake: ScrapIntake) -> Vector2:
 	var ahead := 0.0
-	if _tow and is_instance_valid(_tow):
-		ahead = Freight.clamped_pose(_tow.lug_position, _tow.lug_facing, NOSE).origin.length()
+	var load := hauled_blocks()
+	if not load.is_empty():
+		# The front of the load over the catch point: a stack reaches on down the beam from there
+		ahead = _stack_front().length() - Freight.bounds(load.back().outline).size.x * 0.5
 	return intake.intake_point() - _bay_down(intake) * ahead
 
 
@@ -1269,9 +1335,16 @@ func _unloading(delta: float) -> void:
 		if intake.is_arm_busy():
 			return  # hovers until the arm has put the last load away
 		_let_go = true
+		# The front of a stack first, the nose's block last, one after another
+		var wait := 0.0
+		for i in range(_haul.size() - 1, -1, -1):
+			if is_instance_valid(_haul[i]):
+				intake.take_crew(_haul[i], wait)
+				wait += ScrapIntake.STACK_GAP
 		if _tow and is_instance_valid(_tow):
-			intake.take_crew(_tow)
+			intake.take_crew(_tow, wait)
 		_tow = null
+		_clear_haul()
 	_unload_left -= delta
 	if _unload_left > 0.0:
 		return
@@ -1309,10 +1382,39 @@ func _carry_tow() -> void:
 	if _tow == null:
 		return
 	if not is_instance_valid(_tow):
-		_tow = null
+		_drop_tow()  # taken from under it (a load putting the world back): the stack goes too
 		return
-	var held := global_transform * Freight.clamped_pose(_tow.lug_position, _tow.lug_facing, NOSE)
-	_tow.global_transform = _tow_from.interpolate_with(held, smoothstep(0.0, 1.0, _clamped))
+	var pose := Freight.clamped_pose(_tow.lug_position, _tow.lug_facing, NOSE)
+	_tow.global_transform = _tow_from.interpolate_with(global_transform * pose, smoothstep(0.0, 1.0, _clamped))
+	# A hauling run's stack, each block on the front Lug of the one behind it
+	var front := pose * _tow.front_lug()
+	for i in _haul.size():
+		var b := _haul[i]
+		if not is_instance_valid(b):
+			continue
+		var at := Freight.clamped_pose(b.lug_position, b.lug_facing, front)
+		var k := _haul_clamped if i == _haul.size() - 1 else 1.0
+		b.global_transform = _haul_from[i].interpolate_with(global_transform * at, smoothstep(0.0, 1.0, k))
+		front = at * b.front_lug()
+
+
+## The front of the load, ship-local: where the next block couples on.
+func _stack_front() -> Vector2:
+	if _tow == null or not is_instance_valid(_tow):
+		return NOSE
+	var pose := Freight.clamped_pose(_tow.lug_position, _tow.lug_facing, NOSE)
+	var front := pose * _tow.front_lug()
+	for b in _haul:
+		if is_instance_valid(b):
+			var at := Freight.clamped_pose(b.lug_position, b.lug_facing, front)
+			front = at * b.front_lug()
+	return front
+
+
+func _clear_haul() -> void:
+	_haul.clear()
+	_haul_from.clear()
+	_haul_clamped = 1.0
 
 
 ## The tow is given up (the station gone, the ship cleared): the block goes with it.
@@ -1320,6 +1422,10 @@ func _drop_tow() -> void:
 	if _tow and is_instance_valid(_tow):
 		_tow.queue_free()
 	_tow = null
+	for b in _haul:
+		if is_instance_valid(b):
+			b.queue_free()
+	_clear_haul()
 
 
 ## The block on the nose, or null.
@@ -1485,7 +1591,7 @@ func _pick_target() -> void:
 	# beam is never on empty space
 	var claimed := _claimed()
 	for reach in SNAP_WIDEN:
-		_target_node = nearest_scrap(get_tree(), field, route.snap_radius * reach, claimed, escorting, _wants_debris())
+		_target_node = nearest_scrap(get_tree(), field, route.snap_radius * reach, claimed, escorting or hauling(), _wants_debris())
 		if _target_node:
 			return
 

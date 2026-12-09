@@ -232,6 +232,17 @@ func take_lug(i: int) -> void:
 	lug_facing = LUG_SIDES[i]
 	_redraw_lug()
 
+## A plain block stacks (Ship.stack): not an artifact, not too big for the beam, not stuck
+## in the ground.
+func stacks() -> bool:
+	return not artifact and not is_big() and not is_buried()
+
+## The Lug opposite the one it is held by.
+func front_lug() -> Vector2:
+	if _one_lug():
+		return lug_position
+	return lug_at(posmod(maxi(LUG_SIDES.find(lug_facing), 0) + 2, LUG_SIDES.size()))
+
 ## Any of its four sides will do: the Lug nearest `nose`.
 func offer_lug(nose: Vector2) -> void:
 	if _one_lug():

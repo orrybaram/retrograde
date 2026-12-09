@@ -962,3 +962,67 @@ func test_day_one_passes_rooks_ring_far_below() -> void:
 	var seen := nearest * PlanetDescent.FAR_PARALLAX
 	assert_float(seen).is_less(far_radius * 2.7 * 0.85)
 	assert_float(seen).is_greater(far_radius * 1.2)
+
+
+func test_a_hauling_run_stacks_three_blocks_and_brings_them_to_the_bay() -> void:
+	for at in [Vector2(2000, 0), Vector2(2150, 120), Vector2(2100, -150), Vector2(2300, 60)]:
+		_scrap_at(at)
+	await get_tree().process_frame
+	var station := auto_free(Node2D.new()) as Node2D
+	add_child(station)
+	station.global_position = Vector2(0, 400)
+	var intake := ScrapIntake.new()
+	station.add_child(intake)
+	var gs := auto_free(GameState.new()) as GameState
+	add_child(gs)
+	var stores := gs.stores
+	var s := _worker("OLLO", Vector2(2000, 0))
+	s.route.haul = 3
+	assert_bool(_run(s, func() -> bool: return s.hauled_blocks().size() == 3, 240.0)).override_failure_message("three blocks stacked").is_true()
+	var blocks := s.hauled_blocks()
+	# Stacked nose to tail along the nose, not on top of each other
+	var along := Vector2.from_angle(s.rotation)
+	assert_float((blocks[1].global_position - blocks[0].global_position).dot(along)).is_greater(20.0)
+	assert_float((blocks[2].global_position - blocks[1].global_position).dot(along)).is_greater(20.0)
+	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.UNLOADING, 240.0)).is_true()
+	assert_bool(_run(s, func() -> bool: return s.hauled_blocks().is_empty(), 30.0)).override_failure_message("all three let go").is_true()
+	for b in blocks:
+		assert_bool(b.is_in_group(ScrapIntake.CREW_TOW)).override_failure_message("taken by the bay").is_false()
+	assert_int(gs.stores).override_failure_message("the pilot is paid nothing").is_equal(stores)
+	assert_bool(_run(s, func() -> bool: return s.is_home(), 240.0)).override_failure_message("and he docks").is_true()
+
+
+func test_a_recall_drops_a_hauled_stack() -> void:
+	for at in [Vector2(2000, 0), Vector2(2150, 120), Vector2(2100, -150)]:
+		_scrap_at(at)
+	await get_tree().process_frame
+	var s := _worker("OLLO", Vector2(2000, 0))
+	s.route.haul = 3
+	assert_bool(_run(s, func() -> bool: return s.hauled_blocks().size() >= 2, 240.0)).is_true()
+	var blocks := s.hauled_blocks()
+	s.recall()
+	assert_array(s.hauled_blocks()).is_empty()
+	await get_tree().process_frame
+	for b in blocks:
+		assert_bool(is_instance_valid(b)).is_false()
+
+
+func test_ollo_hauls_three_every_prologue_day() -> void:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
+		var ollo := CrewDays.routes(stage).filter(func(r: CrewRoute) -> bool: return r.callsign == "OLLO")
+		assert_int(ollo.size()).is_equal(1)
+		assert_int((ollo[0] as CrewRoute).haul).is_equal(3)
+		for r: CrewRoute in CrewDays.routes(stage):
+			if r.callsign != "OLLO":
+				assert_int(r.haul).is_equal(0)
+
+
+func test_a_hauling_run_leaves_the_good_scrap_alone() -> void:
+	var good := _scrap_at(Vector2(2000, 0))
+	good.is_trophy = true
+	var plain := _scrap_at(Vector2(2250, 0))
+	await get_tree().process_frame
+	var s := _worker("OLLO", Vector2(2000, 0))
+	s.route.haul = 3
+	assert_bool(_run(s, func() -> bool: return s.target_scrap() != null, 60.0)).is_true()
+	assert_object(s.target_scrap()).is_same(plain)

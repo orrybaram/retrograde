@@ -106,4 +106,14 @@ static func _route(who: String, field: Vector2, via: Array, delay: float, cut: f
 	r.via = PackedVector2Array(via)
 	r.start_delay = delay
 	r.cut_time = cut
+	if who == "OLLO":
+		r.haul = OLLO_HAUL
+		r.dock_time = OLLO_DOCK_TIME
 	return r
+
+
+## Ollo brings a stack home every run: nobody says so, but the pilot sees it can be done.
+## His blocks are cut for real (plain scrap only), and the deep cloud refills only at a
+## new day, so he takes a long break between runs to leave the pilot most of it.
+const OLLO_HAUL := 3
+const OLLO_DOCK_TIME := 75.0

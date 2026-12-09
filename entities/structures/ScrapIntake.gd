@@ -204,7 +204,7 @@ func is_hatch_open() -> bool:
 
 ## Take `f`, which has just been let go of within `fits`: the Stores are the player's now
 ## (and in the save), and the block rides the beam down and is freed.
-func seat(f: Freight) -> void:
+func seat(f: Freight, wait := 0.0) -> void:
 	var block := f as ScrapBlock
 	if block == null or block in _taking:
 		return
@@ -219,19 +219,31 @@ func seat(f: Freight) -> void:
 			gs.stores += block.value
 			gs.progress_delivery(block.value)
 			_owed[block] = block.value
-	_take(block, true)
+	_take(block, true, wait)
 	if gs:
 		Save.save_delivery(gs.stores, get_tree())
 	NavSystem.clear()
 
+## Take a whole stack let go of in the bay (Ship.let_go_all), front first: each is paid
+## for at once, as `seat` does, and the beam draws them down one after another, STACK_GAP apart.
+func seat_all(blocks: Array) -> void:
+	var wait := 0.0
+	for f in blocks:
+		if f is ScrapBlock and is_instance_valid(f) and not f in _taking:
+			seat(f, wait)
+			wait += STACK_GAP
+
+## Between two blocks of a stack going down the beam, s.
+const STACK_GAP := 0.8
+
 ## Take a crew ship's block (CrewShip's tow): taken in like any other, but the
 ## pilot is paid nothing and nothing hears of it.
-func take_crew(block: ScrapBlock) -> void:
+func take_crew(block: ScrapBlock, wait := 0.0) -> void:
 	if block == null or block in _taking:
 		return
-	_take(block, false)
+	_take(block, false, wait)
 
-func _take(block: ScrapBlock, paid: bool) -> void:
+func _take(block: ScrapBlock, paid: bool, wait := 0.0) -> void:
 	var value := block.value
 	var artifact := block.artifact
 	var tallow := block.tallow
@@ -267,6 +279,8 @@ func _take(block: ScrapBlock, paid: bool) -> void:
 	var tween := create_tween()
 	_beams.append(tween)
 	tween.finished.connect(func() -> void: _beams.erase(tween))
+	if wait > 0.0:
+		tween.tween_interval(wait)  # a stack's blocks wait their turn where they were let go
 	tween.tween_method(draw_in, 0.0, 1.0, INTAKE_TIME)
 	tween.tween_callback(_swallowed.bind(block, value, paid, artifact, true, tallow))
 

@@ -171,6 +171,10 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 			var speed_along_normal = relative_velocity.dot(collision_normal)
 			var impact_speed: int = abs(speed_along_normal)
 
+			# A hard knock on the load breaks the front of a stack off (Ship.shed_front)
+			if on_load and impact_speed > FREIGHT_KNOCK_SPEED and not ship.stack.is_empty() and not _shedding:
+				_shedding = true
+				_shed_front.call_deferred()
 			var damage := knock_damage(collider, impact_speed, ship.damage_threshold,
 				ship.crash_damage_multiplier, on_load)
 			if damage > 0.0:
@@ -491,6 +495,14 @@ var _latched := false
 ## Coupling, the ship is drawn nose-onto the Lug this stiffly; once it is on, it latches
 ## with the same clunk as any clamp and is held there, rigid, until it lets go.
 const COUPLE_GAIN := 9.0
+
+## A knock this step has already broken a block off: one per knock, after the step.
+var _shedding := false
+
+func _shed_front() -> void:
+	_shedding = false
+	if is_ship_valid():
+		ship.shed_front()
 
 ## The `action` key held now is not for the magnet (or a release) until it comes up.
 func disarm_action() -> void:
