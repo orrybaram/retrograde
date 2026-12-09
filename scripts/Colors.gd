@@ -76,6 +76,9 @@ const DANGER = RUST_RED
 const NAV = BLUE
 ## Friendly ships (SRV-7's crew) on the scope.
 const FRIENDLY = SAGE
+## Loose cargo and important finds (SRV-7's Sections) on the scope: they stand out from
+## the mustard junk, so the pilot can pick what to fly to.
+const CARGO_ECHO = BLUE
 ## The Aux cell's gauge (CellGauge): lit blocks, and the empty ones and the resting bolt.
 const CELL = BLUE
 const CELL_DIM = BLUE_DARK

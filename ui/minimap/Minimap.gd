@@ -402,11 +402,12 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 	var pos: Vector2 = at + e["jitter"]
 	var a := glow(age) * float(e["strength"])
 	var r: float = e["radius"]
+	var tint: Color = e.get("color", Colors.PRIMARY)
 	if e["ping"]:
-		_draw_ping(pos, age, a)
+		_draw_ping(pos, age, a, tint)
 		return
 	if e["discovered"]:
-		_draw_rings(pos, age)
+		_draw_rings(pos, age, tint)
 	var outline: PackedVector2Array = e["outline"]
 	if not outline.is_empty():
 		_draw_shaped_echo(center, outline, age, a, float(e["strength"]), ship_rotation)
@@ -416,7 +417,6 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 	var d := maxf(rel.length(), 0.001)
 	var th := rel.angle()
 	var half := minf(0.9, r * ECHO_SMEAR / d)
-	var tint: Color = e.get("color", Colors.PRIMARY)
 	draw_arc(center, d, th - half, th + half, 6, Color(tint, 0.22 * a), r * 2.6)
 	draw_arc(center, d, th - half * 0.7, th + half * 0.7, 6, Color(tint, 0.95 * a), r * 1.3)
 	if age < HIT_FLASH_TIME:
@@ -522,17 +522,17 @@ func _draw_station(center: Vector2, target: SpaceStationMinimapTarget, ship_rota
 		draw_rect(Rect2(at - Vector2.ONE * BROKEN_PX / 2.0, Vector2.ONE * BROKEN_PX), red)
 
 ## A ping: hollow rings going out from where the beam found it, and a dot left behind.
-func _draw_ping(pos: Vector2, age: float, a: float) -> void:
-	_draw_rings(pos, age)
-	draw_circle(pos, 0.8, Color(Colors.PRIMARY, PING_ALPHA * 0.7 * a))
+func _draw_ping(pos: Vector2, age: float, a: float, tint := Colors.PRIMARY) -> void:
+	_draw_rings(pos, age, tint)
+	draw_circle(pos, 0.8, Color(tint, PING_ALPHA * 0.7 * a))
 
 ## The rings of a ping, `age` seconds after the beam set them off.
-func _draw_rings(pos: Vector2, age: float) -> void:
+func _draw_rings(pos: Vector2, age: float, tint := Colors.PRIMARY) -> void:
 	for i in PING_RINGS:
 		var f := (age - i * PING_DURATION * 0.25) / PING_DURATION
 		if f < 0.0 or f > 1.0:
 			continue
-		draw_arc(pos, 0.5 + f * PING_REACH_PX, 0, TAU, 24, Color(Colors.PRIMARY, PING_ALPHA * (1.0 - f)), PING_LINE_PX, true)
+		draw_arc(pos, 0.5 + f * PING_REACH_PX, 0, TAU, 24, Color(tint, PING_ALPHA * (1.0 - f)), PING_LINE_PX, true)
 
 ## Static on the glass.
 func _draw_grain(center: Vector2) -> void:

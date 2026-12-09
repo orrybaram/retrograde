@@ -510,8 +510,8 @@ func disarm_action() -> void:
 	_action_armed = false
 
 func _update_magnet() -> void:
-	var holding := _action_armed and Input.is_action_pressed("action") and not EventBus.is_harvest_available() \
-		and ControlLock.allows(ControlLock.CLAMP)
+	var holding := _action_armed and Input.is_action_pressed("action") \
+		and (clamp_claims_action() or not EventBus.is_harvest_available()) and ControlLock.allows(ControlLock.CLAMP)
 	var fresh_press := holding and not _was_holding
 	_was_holding = holding
 	if not holding:
@@ -715,6 +715,12 @@ func freight_in_reach() -> Freight:
 			best = f
 			best_d = d
 	return best
+
+## The clamp has a piece to work - one marked in reach, one in its pull, or one it is
+## coupled onto - so `action` is the clamp's: a scrap in the cone beside it doesn't take
+## the press for a cut (ScrapInRangeState). Attaching wins over harvesting.
+func clamp_claims_action() -> bool:
+	return is_instance_valid(_reach) or is_instance_valid(_magnet_target) or is_instance_valid(_coupled)
 
 ## What the magnet can take here: the world's Freight.
 func _magnet_candidates() -> Array[Node]:
