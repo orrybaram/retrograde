@@ -162,13 +162,13 @@ func test_it_parks_alongside_the_container_strip_on_the_side_away_from_the_hatch
 	var strip_right := -86.0
 	var strip_bottom := 74.0
 	var at := _carrier.position
-	var left := at.x + MossCarrier.TAIL_X
-	var right := at.x + MossCarrier.NOSE.end.x
+	var left := at.x + MossCarrier.BOUNDS.position.x
+	var right := at.x + MossCarrier.BOUNDS.end.x
 	assert_float(right - left).is_greater(strip_right - strip_left)  # a little longer than the strip
 	assert_float(right - left).is_less((strip_right - strip_left) * 1.25)
 	assert_float(left).is_greater(-591.0)  # clear of the tower's foot
 	assert_float(right).is_less(-25.0)  # clear of the array's lower wing
-	var top := at.y + MossCarrier.PODS[0].position.y
+	var top := at.y + MossCarrier.BOUNDS.position.y  # the masts' tops
 	assert_float(top).is_greater(strip_bottom + 30.0)
 	var intake := ScrapIntake.find(get_tree())
 	assert_float(intake.position.y).is_less(0.0)  # the hatch is on the far side
