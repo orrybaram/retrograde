@@ -11,9 +11,8 @@ class_name BoardedState
 ## (FlyingState._draw_onto_lug) and clamps it (Ship.carry). The ship stays in this state
 ## laden; holding `action` for CarryingState.RELEASE_HOLD lets go. Laden:
 ## - it is held to LADEN_SPEED;
-## - it moves only straight along the Lug it holds, pushing or pulling the load: no turn and
-##   no strafe, and it is held to the line it clamped on (LANE_GAIN), so the load stays square
-##   to the grid. To move a load the other way, let go and take another of its Lugs;
+## - it moves the load any way it flies (push, pull or strafe), but it doesn't turn: it is
+##   held square to the hold (squared_spin), so the load stays square to the grid;
 ## - the load is kept off the cargo floor's lip (LIP_LAYER), which the ship's own body never
 ##   meets: what would carry the load into it is taken off the ship's velocity.
 ## Leaving the derelict with a load on lets go of it first (into its hold).
@@ -31,19 +30,11 @@ class_name BoardedState
 const CONTAINER_GROUP := &"hold_crates"
 ## Top speed with a container clamped (px/s).
 const LADEN_SPEED := 140.0
-## Laden, how hard the ship is drawn back onto the line it clamped on (per second of
-## offset), and the fastest it is drawn (px/s).
-const LANE_GAIN := 8.0
-const LANE_SPEED := 40.0
 
 var derelict: BigDerelict = null
 var _staged: BigDerelict = null
 var _mask_before := 0
 var _release_held := 0.0
-## The load the ship is held to a line for, and where that line is: the ship's offset across
-## its heading (global px) when it clamped.
-var _lane_load: Freight = null
-var _lane := 0.0
 ## What the prompt under the ship says aboard (the interior shows it: Ship.aboard_prompt).
 var prompt := ""
 
@@ -56,7 +47,6 @@ func enter() -> void:
 	derelict = _staged
 	_staged = null
 	_release_held = 0.0
-	_lane_load = null
 	prompt = ""
 	if not is_ship_valid():
 		return
@@ -72,7 +62,6 @@ func exit() -> void:
 			ship._release_freight()
 		ship.collision_mask = _mask_before
 	derelict = null
-	_lane_load = null
 	prompt = ""
 	super.exit()
 
@@ -116,22 +105,9 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	if not is_ship_valid() or not ship.is_carrying():
 		return
 	var f := ship.freight
-	var rotation := state.transform.get_rotation()
-	var axis := Vector2.RIGHT.rotated(snappedf(rotation, PI / 2.0))
-	if _lane_load != f:
-		_lane_load = f
-		_lane = state.transform.origin.dot(axis.orthogonal())
-	state.angular_velocity = squared_spin(rotation, state.step)
-	state.linear_velocity = on_lane(state.linear_velocity, state.transform.origin, axis, _lane)
+	state.angular_velocity = squared_spin(state.transform.get_rotation(), state.step)
 	state.linear_velocity = kept_off_lip(state.get_space_state(), f, state.transform, state.linear_velocity, state.step)
 	state.linear_velocity = state.linear_velocity.limit_length(LADEN_SPEED)
-
-## `velocity` for a laden ship at `at` heading along `axis` (a quarter turn): only what goes
-## along `axis` kept (a push or a pull), plus a draw back onto the line `lane` across it.
-static func on_lane(velocity: Vector2, at: Vector2, axis: Vector2, lane: float) -> Vector2:
-	var across := axis.orthogonal()
-	var off := at.dot(across) - lane
-	return axis * velocity.dot(axis) + across * clampf(-off * LANE_GAIN, -LANE_SPEED, LANE_SPEED)
 
 ## With a load on, the ship holds square to the hold (the nearest quarter turn) whatever is
 ## held, so the load goes straight down a lane or through a doorway instead of tilted.

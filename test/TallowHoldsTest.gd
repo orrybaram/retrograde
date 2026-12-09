@@ -339,7 +339,7 @@ func _press() -> InputEventAction:
 ## its right Lug and pulled out through the (opened) left door, along the middle hold's band;
 ## let go, clamped again by its bottom Lug and pulled down the lane, the ship backing into
 ## the breach first (Interior.left_through_breach) with it still on the nose: every step
-## on cargo floor, and each leg straight along the Lug it is held by.
+## on cargo floor.
 func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 	_in.door(1).open(false)
 	var artifact: HoldCrate = ArtifactJam.find(get_tree())
@@ -359,14 +359,8 @@ func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 		_ship.linear_velocity = Vector2(minf(90.0, (lane_x - at) * 4.0 + 10.0), 0)
 		await get_tree().physics_frame
 	assert_float(artifact.global_position.x).is_equal_approx(lane_x, 3.0)
-	# Held by its right Lug it won't go down: let go and take its bottom Lug
-	var held_y := artifact.global_position.y
+	# Let go and take its bottom Lug, to back down the lane nose first
 	_ship.linear_velocity = Vector2.ZERO
-	Input.action_press("strafe_left")
-	for i in 40:
-		await get_tree().physics_frame
-	Input.action_release("strafe_left")
-	assert_float(artifact.global_position.y).is_equal_approx(held_y, 1.0)
 	_ship.let_go()
 	await _clamp_by(artifact, Vector2.DOWN)
 	# Pulled down the lane, the ship backing out first: into the breach, still laden

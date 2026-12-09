@@ -2,8 +2,8 @@ extends GdUnitTestSuite
 
 ## Containers in a derelict's hold (HoldCrate) and the Freight magnet aboard (BoardedState):
 ## clamping by any of the four Lugs, no container that budges unclamped, the cargo floor's
-## lip that stops containers but not the ship, and a laden ship that only pushes or pulls
-## along the Lug it holds: no turn, no strafe.
+## lip that stops containers but not the ship, and a laden ship that moves its load any way
+## it flies but doesn't turn.
 
 const TILE := 45.0
 ## A plain room, 10 x 5 cells of deck inside the walls.
@@ -192,36 +192,30 @@ func test_laden_aboard_the_ship_does_not_turn() -> void:
 		assert_float(absf(angle_difference(heading, _ship.rotation))).override_failure_message(a).is_less(0.02)
 
 
-## Clamped by its left Lug, a crate goes east and west (push, pull) and never north or south.
-func test_a_load_moves_only_along_its_lug() -> void:
+## Clamped by its left Lug, a crate goes east and west (push, pull) and sideways too (strafe).
+func test_a_load_moves_any_way_the_ship_flies() -> void:
 	var crate := _crate(Vector2i(5, 3))
 	_park_at_lug(crate, 0)
 	await _clamp()
 	assert_bool(_ship.is_carrying()).is_true()
 	var at := crate.global_position
-	# Strafing does nothing
-	for a in ["strafe_left", "strafe_right"]:
-		Input.action_press(a)
-		await _step(40)
-		Input.action_release(a)
-		assert_float(crate.global_position.y).override_failure_message(a).is_equal_approx(at.y, 0.5)
-	# Even a sideways shove is taken off, and the ship drawn back onto its line
-	BoardedState.place_ship(_ship, _ship.global_transform.translated(Vector2(0, 6)), Vector2(0, 120))
+	# Strafing slides it across
+	Input.action_press("strafe_right")
 	await _step(40)
-	assert_float(crate.global_position.y).is_equal_approx(at.y, 0.5)
+	Input.action_release("strafe_right")
+	assert_float(absf(crate.global_position.y - at.y)).override_failure_message("strafe").is_greater(5.0)
 	# Push: it goes east
+	at = crate.global_position
 	Input.action_press("thrust")
 	await _step(60)
 	Input.action_release("thrust")
 	assert_float(crate.global_position.x).is_greater(at.x + 10.0)
-	assert_float(crate.global_position.y).is_equal_approx(at.y, 0.5)
 	# Pull: it comes back west
 	var pushed := crate.global_position.x
 	Input.action_press("reverse_thrust")
 	await _step(180)  # laden, it is slow to stop and come about
 	Input.action_release("reverse_thrust")
 	assert_float(crate.global_position.x).is_less(pushed - 10.0)
-	assert_float(crate.global_position.y).is_equal_approx(at.y, 0.5)
 
 
 ## A pushed load stops dead against a loose crate: the crate doesn't give.
@@ -236,19 +230,6 @@ func test_a_load_does_not_shove_another_crate() -> void:
 	Input.action_release("thrust")
 	assert_vector(other.global_position).is_equal(at)
 	assert_float(crate.global_position.x + crate.size.x * 0.5).is_less_equal(at.x - other.size.x * 0.5 + 1.0)
-
-
-func test_the_lane_keeps_only_the_push_or_pull() -> void:
-	# Heading east on the line y = 10
-	var lane := Vector2(0, 10).dot(Vector2.RIGHT.orthogonal())
-	var v := BoardedState.on_lane(Vector2(50, 30), Vector2(7, 10), Vector2.RIGHT, lane)
-	assert_vector(v).is_equal(Vector2(50, 0))
-	v = BoardedState.on_lane(Vector2.ZERO, Vector2(0, 12), Vector2.RIGHT, lane)
-	assert_float(v.y).is_less(0.0)  # drawn back up onto the line
-	# Heading north on the line x = 0
-	v = BoardedState.on_lane(Vector2(0, -80), Vector2(3, 0), Vector2.UP, 0.0)
-	assert_float(v.y).is_equal(-80.0)
-	assert_float(v.x).is_less(0.0)
 
 
 func test_laden_speed_is_capped() -> void:
