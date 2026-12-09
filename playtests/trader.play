@@ -1,8 +1,10 @@
 # MOSS's TRADER page (#352): docked at his carrier, TRADER opens MOSS's talk on the left (his
 # greeting, then his word on the item under the cursor) beside his stock and the credits. The
 # cursor moving changes his word, and an item too dear is dim but still his to talk about.
-# The boost rig bought for 200 CR fits the Burn, the gate stone is refused at a million
-# credits, and a fern is bought, kept with the day it was bought. BACK returns to the hub.
+# The boost rig bought for 300 CR fits the Burn, the gate stone is refused at a million
+# credits, a fern is refused until the observatory is bought and then bought, kept with the
+# day it was bought; one case of beer a visit, which the crew answer; mouthwash without end.
+# BACK returns to the hub.
 # Run: PLAYTEST_PORT=7796 tools/play.sh --headless playtests/trader.play
 #      (windowed for frames: .playtest/trader_*.png)
 
@@ -12,6 +14,8 @@ eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 
 # --- Calendar day 2: the carrier is in; dock at it ---
 eval gs.get_node("/root/Calendar").set_day(2)
+# in at once, as a load finds it (on its day it waits for the pilot to leave)
+eval pt.carrier().refresh()
 assert pt.carrier().present "the carrier is in on day 2"
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
@@ -31,6 +35,9 @@ assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("99,999 CR") 
 assert pt.node("spaceport_dialogue").selected_label() == "BOOST RIG" "the cursor on the rig"
 assert pt.node("spaceport_dialogue").trader_remark().contains("mule") "his word on the rig"
 press down
+assert pt.node("spaceport_dialogue").selected_label() == "OBSERVATORY" "on the globe"
+assert pt.node("spaceport_dialogue").trader_remark().contains("glass") "his word on the globe"
+press down
 assert pt.node("spaceport_dialogue").selected_label() == "FERN" "on the fern"
 assert pt.node("spaceport_dialogue").trader_remark().contains("Ferns forgive you") "his word changes with the cursor"
 press down
@@ -39,7 +46,7 @@ assert pt.node("spaceport_dialogue").trader_remark().contains("vine") "his word 
 assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("420 CR") "the credits"
 wait 0.3
 screenshot trader_vine
-press down 4
+press down 5
 assert pt.node("spaceport_dialogue").selected_label() == "GATE STONE" "on the stone"
 assert pt.node("spaceport_dialogue").trader_remark().contains("longer than the tug") "his word on the stone"
 wait 0.3
@@ -55,36 +62,77 @@ assert gs.stores == 1000000 "nothing spent"
 wait 0.2
 screenshot trader_stone_refused
 
-# --- The rig for 200: the Burn is fitted ---
-eval gs.set("stores", 250)
+# --- The rig for 300: the Burn is fitted ---
+eval gs.set("stores", 350)
 eval pt.node("spaceport_dialogue")._update_hub_display()
-press up 6
+press up 8
 assert pt.node("spaceport_dialogue").selected_label() == "BOOST RIG" "back on the rig"
 assert not ship.has_boost() "no Burn yet"
 press enter
 wait 0.2
-assert gs.stores == 50 "200 CR spent"
+assert gs.stores == 50 "300 CR spent"
 assert ship.has_boost() "the Burn is fitted"
 assert pt.node("spaceport_dialogue").trader_remark().contains("Bolted on") "MOSS fits it"
 wait_until gs.ship_log.has_comm_from("MOSS") 10
 
-# --- A fern, too dear, then bought ---
+# --- A fern wants the globe first ---
+press down 2
+assert pt.node("spaceport_dialogue").selected_label() == "FERN" "on the fern"
+press enter
+wait 0.2
+assert pt.node("spaceport_dialogue").trader_remark().contains("glass") "MOSS: no glass to put it under"
+assert gs.progress.count("station_goods") == 0 "not bought"
+press up
+eval gs.set("stores", 600)
+eval pt.node("spaceport_dialogue")._update_hub_display()
+assert pt.node("spaceport_dialogue").selected_label() == "OBSERVATORY" "on the globe"
+press enter
+wait 0.2
+assert gs.stores == 100 "500 CR spent"
+assert pt.station_goods()["globe"] "the globe goes up"
+
+# --- Then the fern: too dear, then bought ---
 press down
 assert pt.node("spaceport_dialogue").selected_label() == "FERN" "on the fern"
 press enter
 wait 0.2
-assert pt.node("spaceport_dialogue").trader_remark() == "You're 10 short." "MOSS: so many short"
-assert gs.progress.count("station_goods") == 0 "not bought"
-eval gs.set("stores", 100)
+assert pt.node("spaceport_dialogue").trader_remark() == "You're 20 short." "MOSS: so many short"
+eval gs.set("stores", 200)
 eval pt.node("spaceport_dialogue")._update_hub_display()
 press enter
 wait 0.2
-assert gs.stores == 40 "60 CR spent"
-assert gs.progress.count("station_goods") == 1 "the fern is the station's"
+assert gs.stores == 80 "120 CR spent"
+assert gs.progress.count("station_goods") == 2 "the globe and the fern are the station's"
 assert gs.progress.holds("station_goods", "fern@2") "bought on day 2"
 assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("OWNED") "shown owned"
 wait 0.2
 screenshot trader_fern
+
+# --- One case of beer, and the crew answer ---
+press down 4
+assert pt.node("spaceport_dialogue").selected_label() == "CASE OF BEER" "on the beer"
+press enter
+wait 0.2
+assert gs.stores == 40 "40 CR spent"
+press enter
+wait 0.2
+assert pt.node("spaceport_dialogue").trader_remark().contains("last case") "only the one case"
+assert gs.stores == 40 "nothing spent"
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("GONE") "shown gone"
+
+# --- Mouthwash: there's always more ---
+press down
+assert pt.node("spaceport_dialogue").selected_label() == "MOUTHWASH" "on the mouthwash"
+press enter
+wait 0.2
+press enter
+wait 0.2
+press enter
+wait 0.2
+assert gs.stores == 25 "three bottles"
+assert pt.node("spaceport_dialogue").trader_remark().contains("pods of it") "MOSS has plenty"
+wait 0.2
+screenshot trader_mouthwash
 
 # --- BACK to the hub, and off ---
 press esc
@@ -93,5 +141,7 @@ assert pt.node("spaceport_dialogue")._page == "hub" "BACK to the hub"
 assert pt.node("spaceport_dialogue").selected_label() == "TRADER" "on TRADER"
 press esc
 wait_until pt.visible_ui().is_empty() 2
+# the crew answer the beer once the channel moves on, out of his menu
+wait_until str(gs.ship_log.entries).contains("Tell me that") 40
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

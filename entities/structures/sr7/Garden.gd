@@ -6,7 +6,8 @@ class_name Garden
 ## in pots at its foot. The vine stands at the trellis's foot and climbs it, arching over the
 ## top once it is full; the fern stands to the left and the marigold to the right.
 ##
-## The trellis is there from the start, empty, before anything is bought. Each plant grows by
+## The trellis comes with the globe (StationGoods.OBSERVATORY), empty until a plant is bought;
+## before the globe is bought the garden isn't there at all (it hides with the glass). Each plant grows by
 ## the days since it was bought (`stage_for`): a sprout on the day, grown the next two days,
 ## full from the third. It is drawn inside the glass, over its dark fill and under its frame
 ## ribs (it sits first among the Glass polygon's children).
@@ -97,9 +98,10 @@ func _ready() -> void:
 func refresh() -> void:
 	wrecked = not is_inside_tree() or StormDamage.shows(get_tree())
 	var progress := _progress()
+	var globe := StationGoods.owns(progress, StationGoods.OBSERVATORY)
 	for id in StationGoods.PLANTS:
-		stages[id] = Stage.NONE if wrecked else stage_of(progress, id, Calendar.day)
-	visible = not wrecked
+		stages[id] = stage_of(progress, id, Calendar.day) if globe and not wrecked else Stage.NONE
+	visible = globe and not wrecked
 	queue_redraw()
 
 
@@ -110,7 +112,7 @@ func stage(id: String) -> Stage:
 
 ## Whether the trellis shows (everywhere but the wreck).
 func trellis_shown() -> bool:
-	return visible and not wrecked
+	return is_visible_in_tree() and not wrecked
 
 
 func _on_day_started(_day: int) -> void:
@@ -118,7 +120,7 @@ func _on_day_started(_day: int) -> void:
 
 
 func _on_goods_bought(id: String) -> void:
-	if id in StationGoods.PLANTS:
+	if id in StationGoods.PLANTS or id == StationGoods.OBSERVATORY:
 		refresh()
 
 

@@ -92,6 +92,22 @@ func _buy(id: String) -> String:
 	return TraderStock.buy(_gs, id, true, Calendar.day)
 
 
+## SRV-7 has its observatory, as if bought (free): plants can be had.
+func _with_globe() -> void:
+	StationGoods.record(_gs.progress, StationGoods.OBSERVATORY, Calendar.day)
+
+
+## Every line on the crew channel now and queued, as [callsign, text].
+func _channel() -> Array:
+	var out := []
+	if RobotRadio.crew_channel.is_active():
+		var l := RobotRadio.crew_channel.current_line()
+		out.append([l.callsign, l.text])
+	for p in RobotRadio.crew_channel.pending():
+		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).text])
+	return out
+
+
 ## A ledger as an old save resumes it: stage `stage` kept, nothing bought.
 func _resumed_at(stage: Progress.Stage) -> Progress:
 	var store := Progress.MemoryStore.new()
@@ -107,8 +123,8 @@ func test_the_stock_and_its_prices() -> void:
 		priced[it["label"]] = int(it["cost"])
 		assert_str(it["remark"]).override_failure_message("a remark on %s" % it["label"]).is_not_empty()
 	assert_dict(priced).is_equal({
-		"BOOST RIG": 300, "FERN": 120, "CLIMBING VINE": 220, "MARIGOLD": 300,
-		"BAR MODULE": 600, "STRING LIGHTS": 180, "GATE STONE": 99999,
+		"BOOST RIG": 300, "OBSERVATORY": 500, "FERN": 120, "CLIMBING VINE": 220, "MARIGOLD": 300,
+		"STRING LIGHTS": 180, "CASE OF BEER": 40, "MOUTHWASH": 5, "GATE STONE": 99999,
 	})
 	assert_str(TraderStock.ITEMS[0]["id"]).is_equal(Gear.BOOST)
 	assert_str(TraderStock.item(Gear.BOOST)["text"]).contains("Tears loose what thrust can't")
@@ -190,6 +206,7 @@ func test_the_cell_light_sits_on_the_booster_and_blinks() -> void:
 
 func test_buying_a_fern_keeps_the_day_it_was_bought() -> void:
 	Calendar.restore(5)
+	_with_globe()
 	var heard: Array[String] = []
 	var on_bought := func(id: String) -> void: heard.append(id)
 	EventBus.station_goods_bought.connect(on_bought)
@@ -210,22 +227,23 @@ func test_station_goods_survive_a_resumed_ledger() -> void:
 	var p := Progress.new(store)
 	p.set_stage(Progress.Stage.DAY_2)
 	StationGoods.record(p, StationGoods.VINE, 2)
-	StationGoods.record(p, StationGoods.BAR, 5)
+	StationGoods.record(p, StationGoods.OBSERVATORY, 5)
 	assert_bool(StationGoods.record(p, StationGoods.VINE, 8)).override_failure_message("owned once").is_false()
 	assert_bool(StationGoods.record(p, "gate_stone", 8)).is_false()
 	var again := p.resumed()
 	assert_int(StationGoods.day_bought(again, StationGoods.VINE)).is_equal(2)
-	assert_int(StationGoods.day_bought(again, StationGoods.BAR)).is_equal(5)
+	assert_int(StationGoods.day_bought(again, StationGoods.OBSERVATORY)).is_equal(5)
 	assert_bool(StationGoods.owns(again, StationGoods.LIGHTS)).is_false()
-	assert_array(StationGoods.owned(again)).is_equal(PackedStringArray([StationGoods.VINE, StationGoods.BAR]))
+	assert_array(StationGoods.owned(again)).is_equal(PackedStringArray([StationGoods.VINE, StationGoods.OBSERVATORY]))
 
 
-## Every good, then all of them owned, and nothing is paid for twice.
+## Every good (the globe first, so the plants can follow), then all of them owned, and
+## nothing is paid for twice.
 func test_each_item_is_owned_once() -> void:
 	for id in [Gear.BOOST] + StationGoods.ALL:
 		assert_str(_buy(id)).override_failure_message(id).is_empty()
 	var left := _gs.stores
-	assert_int(left).is_equal(2000 - 300 - 120 - 220 - 300 - 600 - 180)
+	assert_int(left).is_equal(2000 - 300 - 500 - 120 - 220 - 300 - 180)
 	for id in [Gear.BOOST] + StationGoods.ALL:
 		assert_str(_buy(id)).is_equal(CrewLines.MOSS_OWNED)
 	assert_int(_gs.stores).is_equal(left)
@@ -234,6 +252,7 @@ func test_each_item_is_owned_once() -> void:
 # --- His refusals ------------------------------------------------------------------------
 
 func test_too_few_credits_is_so_many_short() -> void:
+	_with_globe()
 	_gs.stores = 40
 	assert_str(_buy(Gear.BOOST)).is_equal("You're 260 short.")
 	assert_str(_buy(StationGoods.FERN)).is_equal("You're 80 short.")
@@ -339,13 +358,90 @@ func test_an_old_saves_berth_decorations_are_ignored() -> void:
 	assert_bool(Progress.KINDS.has("berth_gift")).is_false()
 
 
+# --- The globe first -------------------------------------------------------------------
+
+## Plants want the observatory: MOSS won't sell one before it is bought, and they are dim.
+func test_no_plants_before_the_globe() -> void:
+	for id in StationGoods.PLANTS:
+		assert_str(_buy(id)).override_failure_message(id).is_equal(CrewLines.MOSS_NEEDS_GLASS)
+	assert_int(_gs.stores).is_equal(2000)
+	assert_str(_buy(StationGoods.LIGHTS)).override_failure_message("the lights need no glass").is_empty()
+	assert_str(_buy(StationGoods.OBSERVATORY)).is_empty()
+	assert_int(_gs.stores).is_equal(2000 - 180 - 500)
+	assert_str(_buy(StationGoods.FERN)).is_empty()
+
+
+func test_the_plants_are_dim_until_the_globe_is_bought() -> void:
+	await _open_trader()
+	assert_bool(_row("FERN")["dim"]).is_true()
+	assert_bool(_row("OBSERVATORY")["dim"]).is_false()
+	_select("OBSERVATORY")
+	_dialogue._activate_selection()
+	assert_str(_row("OBSERVATORY")["right"]).is_equal("OWNED")
+	assert_bool(_row("FERN")["dim"]).is_false()
+
+
+# --- Supplies ----------------------------------------------------------------------------
+
+## One case of beer a visit, and the crew answer it on the channel, each case its own line.
+func test_one_case_of_beer_a_visit_and_the_crew_answer() -> void:
+	assert_str(_buy(TraderStock.BEER)).is_empty()
+	assert_int(_gs.stores).is_equal(2000 - 40)
+	assert_array(_channel()).contains([CrewLines.BEER_CREW[0]])
+	assert_str(_buy(TraderStock.BEER)).is_equal(CrewLines.MOSS_BEER_GONE)
+	assert_int(_gs.stores).is_equal(2000 - 40)
+	Calendar.restore(5)
+	RobotRadio.reset()
+	assert_str(_buy(TraderStock.BEER)).override_failure_message("a new case next visit").is_empty()
+	assert_array(_channel()).contains([CrewLines.BEER_CREW[1]])
+	assert_int(TraderStock.bought(_gs.progress, TraderStock.BEER)).is_equal(2)
+	assert_bool(TraderStock.owns(_gs, TraderStock.BEER)).is_false()
+
+
+## MOSS has no end of mouthwash: buy it as often as the credits go, his line changing as you
+## do, and the crew wonder about it once.
+func test_mouthwash_never_runs_out() -> void:
+	var each: Array = TraderStock.item(TraderStock.MOUTHWASH)["says_each"]
+	for i in 12:
+		assert_str(_buy(TraderStock.MOUTHWASH)).override_failure_message("bottle %d" % i).is_empty()
+		assert_str(TraderStock.says(_gs, TraderStock.MOUTHWASH)).is_equal(each[mini(i, each.size() - 1)])
+	assert_int(_gs.stores).is_equal(2000 - 12 * 5)
+	assert_int(TraderStock.bought(_gs.progress, TraderStock.MOUTHWASH)).is_equal(12)
+	var crew := _channel().filter(func(l: Array) -> bool: return l[0] != MossCarrier.CALLSIGN)
+	assert_array(crew).is_equal([CrewLines.MOUTHWASH_CREW])
+
+
+func test_supplies_are_kept_through_a_resumed_ledger() -> void:
+	_buy(TraderStock.MOUTHWASH)
+	_buy(TraderStock.MOUTHWASH)
+	_buy(TraderStock.BEER)
+	var again := _gs.progress.resumed()
+	assert_int(TraderStock.bought(again, TraderStock.MOUTHWASH)).is_equal(2)
+	assert_int(TraderStock.bought_on(again, TraderStock.BEER, Calendar.day)).is_equal(1)
+
+
+func test_the_page_shows_the_beer_gone_once_bought() -> void:
+	await _open_trader()
+	assert_str(_row("CASE OF BEER")["right"]).is_equal("40 CR")
+	_select("CASE OF BEER")
+	_dialogue._activate_selection()
+	assert_str(_row("CASE OF BEER")["right"]).is_equal("GONE")
+	assert_bool(_row("CASE OF BEER")["dim"]).is_true()
+	_select("MOUTHWASH")
+	_dialogue._activate_selection()
+	_dialogue._activate_selection()
+	assert_str(_row("MOUTHWASH")["right"]).is_equal("5 CR")
+	assert_str(_dialogue.trader_remark()).is_equal(TraderStock.item(TraderStock.MOUTHWASH)["says_each"][1])
+
+
 # --- The TRADER page ---------------------------------------------------------------------
 
 func test_the_page_lists_the_stock_with_prices_and_back() -> void:
+	_with_globe()
 	await _open_trader()
 	var labels := _dialogue._menu_items.map(func(i: Dictionary) -> String: return i["label"])
-	assert_array(labels).is_equal(["BOOST RIG", "FERN", "CLIMBING VINE", "MARIGOLD",
-		"BAR MODULE", "STRING LIGHTS", "GATE STONE", "BACK"])
+	assert_array(labels).is_equal(["BOOST RIG", "OBSERVATORY", "FERN", "CLIMBING VINE", "MARIGOLD",
+		"STRING LIGHTS", "CASE OF BEER", "MOUTHWASH", "GATE STONE", "BACK"])
 	assert_str(_row("GATE STONE")["right"]).is_equal("99,999 CR")
 	assert_str(_row("FERN")["right"]).is_equal("120 CR")
 	assert_bool(_row("GATE STONE")["dim"]).is_true()
@@ -358,6 +454,7 @@ func test_the_page_lists_the_stock_with_prices_and_back() -> void:
 
 ## What can't be afforded is dim, but the cursor still lands on it so MOSS has his say.
 func test_too_dear_is_dim_but_selectable() -> void:
+	_with_globe()
 	_gs.stores = 150
 	await _open_trader()
 	assert_bool(_row("BOOST RIG")["dim"]).is_true()
@@ -365,7 +462,7 @@ func test_too_dear_is_dim_but_selectable() -> void:
 	assert_bool(_row("FERN")["dim"]).is_false()
 	_dialogue._move_selection(1)
 	_dialogue._move_selection(1)
-	assert_str(_dialogue.selected_label()).is_equal("CLIMBING VINE")
+	assert_str(_dialogue.selected_label()).is_equal("FERN")
 
 
 func test_the_page_shows_his_word_on_the_item_under_the_cursor() -> void:
@@ -373,7 +470,7 @@ func test_the_page_shows_his_word_on_the_item_under_the_cursor() -> void:
 	assert_str(_dialogue.selected_label()).is_equal("BOOST RIG")
 	assert_str(_dialogue.trader_remark()).is_equal(TraderStock.item(Gear.BOOST)["remark"])
 	assert_str(_dialogue._trader_page.shown_text()).contains("Fits the Burn").not_contains("{key:")
-	_dialogue._move_selection(1)
+	_select("FERN")
 	assert_str(_dialogue.trader_remark()).is_equal(TraderStock.item(StationGoods.FERN)["remark"])
 	assert_str(_dialogue._trader_page.shown_text()).is_empty()
 	_select("GATE STONE")
@@ -381,6 +478,7 @@ func test_the_page_shows_his_word_on_the_item_under_the_cursor() -> void:
 
 
 func test_the_page_buys_and_moss_answers() -> void:
+	_with_globe()
 	await _open_trader()
 	assert_bool(_dialogue.aboard()).is_true()
 	var saved := [0]
@@ -407,9 +505,9 @@ func test_the_page_refuses_the_stone_and_a_short_purse() -> void:
 	assert_str(_dialogue.trader_remark()).is_equal(CrewLines.MOSS_NOT_FOR_SALE)
 	assert_int(_gs.stores).is_equal(1000000)
 	_gs.stores = 10
-	_select("BAR MODULE")
+	_select("OBSERVATORY")
 	_dialogue._activate_selection()
-	assert_str(_dialogue.trader_remark()).is_equal("You're 590 short.")
+	assert_str(_dialogue.trader_remark()).is_equal("You're 490 short.")
 
 
 ## The rig bought from the page: the channel carries MOSS's line once, not twice.

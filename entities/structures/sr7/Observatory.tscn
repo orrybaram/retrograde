@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://entities/structures/sr7/Observatory.gd" id="1"]
 [ext_resource type="Script" path="res://entities/structures/sr7/Garden.gd" id="2"]
-[ext_resource type="Script" path="res://entities/structures/sr7/BarRing.gd" id="3"]
 
 [node name="Observatory" type="Node2D"]
 script = ExtResource("1")
@@ -46,9 +45,6 @@ points = PackedVector2Array(96, -26, 110, -26, 110, 26, 96, 26)
 closed = true
 width = 1.5
 default_color = Color(0.58, 0.545, 0.451, 1)
-
-[node name="BarRing" type="Node2D" parent="."]
-script = ExtResource("3")
 
 [node name="Interior" type="Node2D" parent="."]
 

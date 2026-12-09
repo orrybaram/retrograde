@@ -2,10 +2,10 @@ extends RefCounted
 class_name StationGoods
 
 ## Station goods: the things for SRV-7 itself that MOSS sells off his carrier (TraderStock),
-## as opposed to ship gear (Gear). Three plants for the observatory globe (FERN, VINE,
-## MARIGOLD), which grow by the days since they were bought, and two looks for the station
-## (BAR, the ring module in the spine, and LIGHTS, strung along the crew modules). Each is
-## owned once.
+## as opposed to ship gear (Gear). The observatory globe itself (OBSERVATORY: until it is
+## bought an empty frame stands in its place in the spine), three plants for it (FERN, VINE,
+## MARIGOLD), which grow by the days since they were bought and can't be had before the globe
+## is (`needs`), and the string lights (LIGHTS, along the crew modules). Each is owned once.
 ##
 ## The ledger keeps them under Progress.STATION_GOODS, one key per good as "<id>@<day>": the
 ## good and the calendar day it was bought on (Calendar.day). Ask `owns` and `day_bought`
@@ -13,23 +13,29 @@ class_name StationGoods
 ##
 ## Names only Progress: anything on SRV-7 can ask it without a class_name cycle.
 
+## The observatory globe: glass, gallery, lift and the garden's trellis, set into the spine
+## forward of the med bay (Observatory).
+const OBSERVATORY := "observatory"
 ## A fern for the globe's trellis.
 const FERN := "fern"
 ## A climbing vine, which climbs the trellis and wraps over its frame.
 const VINE := "vine"
 ## The flowering plant: a marigold.
 const MARIGOLD := "marigold"
-## The bar: a ring module set into the spine between the crew modules and the globe.
-const BAR := "bar_module"
 ## String lights along the crew modules.
 const LIGHTS := "string_lights"
 
-## Every station good, plants first.
-const ALL: Array[String] = [FERN, VINE, MARIGOLD, BAR, LIGHTS]
+## Every station good, the globe first.
+const ALL: Array[String] = [OBSERVATORY, FERN, VINE, MARIGOLD, LIGHTS]
 ## The goods that grow in the globe.
 const PLANTS: Array[String] = [FERN, VINE, MARIGOLD]
 ## What separates a good from its day in a ledger key.
 const SEP := "@"
+
+
+## The good `id` has to stand on: a plant needs the globe. "" for one that needs nothing.
+static func needs(id: String) -> String:
+	return OBSERVATORY if id in PLANTS else ""
 
 
 ## Whether `progress` holds station good `id` (bought on any day).

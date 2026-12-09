@@ -2,8 +2,8 @@ extends Node2D
 class_name StationGoodLook
 
 ## A look on SRV-7 that shows once a station good is bought off MOSS's carrier (StationGoods):
-## the bar ring in the spine (BarRing) and the string lights along the crew modules
-## (StringLights). Look only: nothing to fly into or dock at.
+## the string lights along the crew modules (StringLights). Look only: nothing to fly into or
+## dock at. (The observatory is bought too, but it is a module with a hull: Observatory.)
 ##
 ## It shows at once on the purchase (EventBus.station_goods_bought), after a load or a new
 ## game (planets_restored) and with the rest of the station (SpaceStation.refresh_all). The
@@ -13,7 +13,7 @@ class_name StationGoodLook
 ## Every station good look joins this group (StationGoodLook.find).
 const GROUP := &"station_good_looks"
 
-## The StationGoods id this look shows for (StationGoods.BAR, StationGoods.LIGHTS).
+## The StationGoods id this look shows for (StationGoods.LIGHTS).
 var good := ""
 
 

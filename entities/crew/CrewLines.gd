@@ -461,3 +461,18 @@ const MOSS_CLOSED := "Trade's done from the berth. Come aboard."
 const MOSS_NO_SUCH := "Don't carry that, sorry."
 ## The gate stone, asked for (TraderStock.STONE). Never says what it is.
 const MOSS_NOT_FOR_SALE := "That one's not for sale. Not for credits, anyway."
+## A plant asked for before SRV-7 has its observatory (StationGoods.needs).
+const MOSS_NEEDS_GLASS := "Nowhere to put it yet. Plants want glass over them."
+## A second case of beer on one visit: he only ever has the one.
+const MOSS_BEER_GONE := "That was the last case. Next run."
+## The crew on the channel as a case of beer comes back off MOSS's carrier (TraderStock.
+## crew_answer): one per case, in turn, round again after the last. [callsign, text].
+const BEER_CREW := [
+	["BEX", "Is that a case? Tell me that's a case."],
+	["OLLO", "Warm, isn't it. Moss's always is. Still counts."],
+	["DALLA", "Galley fridge, not the med bay fridge. I'm not saying it twice."],
+	["FOREMAN", "Not before the tally. After the tally, I didn't see a thing."],
+	["BEX", "Moss beer. Tastes like his tug smells. Love it."],
+]
+## The first bottle of mouthwash off MOSS's carrier, on the channel (TraderStock.crew_answer).
+const MOUTHWASH_CREW := ["BEX", "Why does a plant man have a pod full of mouthwash? No, don't ask him."]

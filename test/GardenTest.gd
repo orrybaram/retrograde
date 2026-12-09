@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
-## The garden in SRV-7's observatory globe (#353): the trellis standing empty before anything
-## is bought, each plant going from sprout to grown to full by the days since it was bought
+## The garden in SRV-7's observatory globe (#353): nothing at all before the globe is bought,
+## then the trellis standing empty before any plant is, each plant going from sprout to grown to full by the days since it was bought
 ## (Garden.stage_for), shown at once when bought and kept through a resumed ledger, and none
 ## of it on the wrecked station once the storm has hit.
 
@@ -17,6 +17,7 @@ func before_test() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
 	_gs.make_station_intact()
 	Calendar.restore(Calendar.FIRST_DAY)
+	StationGoods.record(_gs.progress, StationGoods.OBSERVATORY, Calendar.day)
 	_globe = load("res://entities/structures/sr7/Observatory.tscn").instantiate() as Observatory
 	add_child(_globe)
 	await get_tree().process_frame
@@ -49,6 +50,21 @@ func test_the_stage_counts_from_the_day_bought() -> void:
 
 
 # --- In the globe ---------------------------------------------------------------------
+
+func test_no_garden_before_the_globe_is_bought() -> void:
+	var p := _gs.progress
+	p.unmark(Progress.STATION_GOODS, "%s%s%d" % [StationGoods.OBSERVATORY, StationGoods.SEP, Calendar.day])
+	StationGoods.record(p, StationGoods.FERN, Calendar.day)  # a dev grant: no globe to stand in
+	_globe.refresh()
+	_garden.refresh()
+	assert_bool(_globe.built).is_false()
+	assert_bool(_garden.trellis_shown()).override_failure_message("no trellis without the globe").is_false()
+	assert_int(_garden.stage(StationGoods.FERN)).is_equal(Garden.Stage.NONE)
+	StationGoods.record(p, StationGoods.OBSERVATORY, Calendar.day)
+	assert_bool(_globe.built).override_failure_message("the globe up on the purchase").is_true()
+	assert_bool(_garden.trellis_shown()).override_failure_message("the trellis with it").is_true()
+	assert_int(_garden.stage(StationGoods.FERN)).is_equal(Garden.Stage.SPROUT)
+
 
 func test_the_trellis_stands_empty_before_anything_is_bought() -> void:
 	assert_object(_garden).is_not_null()

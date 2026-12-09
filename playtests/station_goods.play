@@ -1,7 +1,7 @@
-# SRV-7's bar ring and string lights (#354): neither shows on a new game; the BAR MODULE and
-# the STRING LIGHTS bought at MOSS's TRADER page go up on the station at once (the ring in the
-# spine between the med bay and the globe, the lights along the crew modules' top), and are
-# still up after a reload.
+# SRV-7's observatory globe and string lights (#354): a new game has an empty frame where the
+# globe goes and no lights; the OBSERVATORY and the STRING LIGHTS bought at MOSS's TRADER page
+# go up on the station at once (the globe forward of the med bay, the lights along the crew
+# modules' top), and are still up after a reload.
 # Run: PLAYTEST_PORT=7798 tools/play.sh --headless playtests/station_goods.play
 #      (windowed for frames, SR-7's middle close up and wide: .playtest/modules_*.png)
 
@@ -10,15 +10,17 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 
 # --- Nothing up before anything is bought ---
-assert not pt.station_goods()["bar"] and not pt.station_goods()["lights"] "no bar, no lights"
+assert not pt.station_goods()["globe"] and not pt.station_goods()["lights"] "no globe, no lights"
 wait 1.5
 eval ship.camera.set("zoom", Vector2(1.6, 1.6))
-eval ship.camera.set("global_position", gs.get_tree().get_first_node_in_group("garden").to_global(Vector2(-110, 0)))
+eval ship.camera.set("global_position", gs.get_tree().get_first_node_in_group("garden").to_global(Vector2(0, 0)))
 wait 0.6
 screenshot modules_before
 
-# --- Calendar day 2: buy the bar and the lights off MOSS ---
+# --- Calendar day 2: buy the globe and the lights off MOSS ---
 eval gs.get_node("/root/Calendar").set_day(2)
+# in at once, as a load finds it (on its day it waits for the pilot to leave)
+eval pt.carrier().refresh()
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
@@ -26,17 +28,18 @@ eval gs.set("stores", 1000)
 press enter
 wait 0.3
 assert pt.node("spaceport_dialogue")._page == "trader" "his page"
-press down 4
-assert pt.node("spaceport_dialogue").selected_label() == "BAR MODULE" "on the bar"
+press down
+assert pt.node("spaceport_dialogue").selected_label() == "OBSERVATORY" "on the globe"
 press enter
 wait 0.2
-assert pt.station_goods()["bar"] "the bar goes up at once"
+assert pt.station_goods()["globe"] "the globe goes up at once"
+assert pt.garden()["trellis"] "its trellis with it"
 assert not pt.station_goods()["lights"] "the lights not yet"
-press down
+press down 4
 assert pt.node("spaceport_dialogue").selected_label() == "STRING LIGHTS" "on the lights"
 press enter
 wait 0.2
-assert gs.stores == 780 "150 + 70 CR spent"
+assert gs.stores == 320 "500 + 180 CR spent"
 assert pt.station_goods()["lights"] "the lights go up at once"
 press esc
 wait 0.2
@@ -51,11 +54,11 @@ press esc
 wait_until pt.visible_ui().is_empty() 2
 wait 3
 eval ship.camera.set("zoom", Vector2(1.6, 1.6))
-eval ship.camera.set("global_position", gs.get_tree().get_first_node_in_group("garden").to_global(Vector2(-110, 0)))
+eval ship.camera.set("global_position", gs.get_tree().get_first_node_in_group("garden").to_global(Vector2(0, 0)))
 wait 0.6
 screenshot modules_after
 eval ship.camera.set("zoom", Vector2(3.5, 3.5))
-eval ship.camera.set("global_position", gs.get_tree().get_first_node_in_group("garden").to_global(Vector2(-60, -30)))
+eval ship.camera.set("global_position", gs.get_tree().get_first_node_in_group("garden").to_global(Vector2(55, 0)))
 wait 0.6
 screenshot modules_close
 eval ship.camera.set("zoom", Vector2(0.45, 0.45))
@@ -66,6 +69,6 @@ screenshot modules_wide
 # --- A reload keeps them ---
 eval pt.save_now()
 reload
-assert pt.station_goods()["bar"] and pt.station_goods()["lights"] "still up after a reload"
+assert pt.station_goods()["globe"] and pt.station_goods()["lights"] "still up after a reload"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

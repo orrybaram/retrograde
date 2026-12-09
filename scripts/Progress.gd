@@ -123,6 +123,9 @@ const GEAR_KEPT := "gear_kept"
 ## Station goods bought from MOSS (StationGoods: plants, the bar, the lights), one key per good
 ## as "<id>@<calendar day bought>". Ask StationGoods.owns and day_bought, not this.
 const STATION_GOODS := "station_goods"
+## Supplies bought off MOSS's carrier, any number of times (TraderStock.SUPPLY): one key per
+## purchase, "<id>@<day>#<n>" (TraderStock.record_supply).
+const SUPPLIES := "supplies"
 
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
@@ -134,7 +137,7 @@ const KINDS: Array[String] = [
 	STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
-	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS,
+	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a

@@ -306,8 +306,9 @@ func _ship_rows() -> void:
 		"separator_before": not _menu_items.is_empty(),
 	})
 
-## TRADER's rows: every item in MOSS's stock with its price (OWNED once it is), then BACK. One
-## that can't be bought now (too dear, owned, the stone) is drawn dim but can still be selected.
+## TRADER's rows: every item in MOSS's stock with its price (OWNED once it is, GONE for the
+## day's case of beer once bought), then BACK. One that can't be bought now (too dear, owned,
+## a plant before the globe, the stone) is drawn dim but can still be selected.
 func _stock_rows() -> void:
 	for it in TraderStock.ITEMS:
 		var id: String = it["id"]
@@ -316,7 +317,7 @@ func _stock_rows() -> void:
 			"enabled": true,
 			"action": _buy.bind(id),
 			"label": it["label"],
-			"right": "OWNED" if owned else "%s CR" % TraderPage.thousands(it["cost"]),
+			"right": "OWNED" if owned else ("GONE" if _sold_out(id) else "%s CR" % TraderPage.thousands(it["cost"])),
 			"stock": id,
 			"dim": TraderStock.refusal(gs, id, aboard()) != "",
 		})
@@ -346,7 +347,11 @@ func _buy(id: String) -> void:
 	Sfx.play("buy")
 	purchased.emit()
 	_update_hub_display()
-	_trader_page.say(TraderStock.item(id)["says"])
+	_trader_page.say(TraderStock.says(gs, id))
+
+## Whether `id` is sold out for this visit (the one case of beer).
+func _sold_out(id: String) -> bool:
+	return id == TraderStock.BEER and gs != null and TraderStock.bought_on(gs.progress, id, Calendar.day) > 0
 
 ## MOSS's word on the row under the cursor, as his page shows it ("" off TRADER).
 func trader_remark() -> String:
