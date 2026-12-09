@@ -118,7 +118,7 @@ static func _flecks(root: Node2D, count: int) -> void:
 
 ## A hold container's ribs (HoldCrate) on `ci`, for a box `size` px centred on its origin: an
 ## inset frame, `ribs` panels across its length, and a stone `seam` down its middle. (The
-## artifact can is an older make: draw_old_can.)
+## TALLOW's artifact is a gate stone: draw_gate_stone.)
 static func draw_can(ci: CanvasItem, size: Vector2, ribs: int, seam: bool) -> void:
 	var h := size * 0.5
 	var inset := Rect2(-h + Vector2(4, 4), size - Vector2(8, 8))
@@ -130,46 +130,71 @@ static func draw_can(ci: CanvasItem, size: Vector2, ribs: int, seam: bool) -> vo
 		ci.draw_line(Vector2(-h.x + 6, 0), Vector2(h.x - 6, 0), STONE_SEAM, 2.0)
 
 
-# --- The TALLOW's artifact can -----------------------------------------------
+# --- The TALLOW's gate stone ------------------------------------------------
 
-## Not a TALLOW can: an older make, rounded at the ends and a duller grey, marked with a
-## serial no one uses now and a small broken ring (the Gates' shape, if you know it).
-const OLD_CAN := Color(0.333, 0.322, 0.290)
-const OLD_CAN_RIB := Color(0.239, 0.227, 0.200)
-const OLD_CAN_PAINT := Color(0.863, 0.839, 0.769)
-const OLD_CAN_CORNER := 9.0
-const OLD_CAN_SERIAL := "KV-0417"
-const OLD_CAN_LOT := "LOT 9 / 2"
-const _FONT := preload("res://assets/fonts/kongtext.ttf")
+## One stone of a Gate's ring, cut loose long ago and stowed in the TALLOW's hold: a slab
+## curved like the ring it came from (its outer face up, -y), ends cut along the ring's
+## radius, the Gates' script along it. Dead stone, the day-2 third's colour.
+const GATE_STONE := Color(0.475, 0.459, 0.420)
+## How far round the ring it reaches either side of its middle (radians): little, so it fills
+## its box and the Lugs sit on its faces.
+const GATE_STONE_SPAN := 0.2
 
-## The old can's outline, `size` px round its origin, its corners rounded.
-static func old_can_outline(size: Vector2) -> PackedVector2Array:
-	var h := size * 0.5
-	var r := minf(OLD_CAN_CORNER, minf(h.x, h.y))
+## The ring the stone is cut from, for a stone `size` px: [outer radius, centre (below the
+## stone, +y), inner radius].
+static func _stone_ring(size: Vector2) -> Array:
+	var r := size.x * 0.5 / sin(GATE_STONE_SPAN)
+	# Its box runs from the outer face's top down to the inner face's ends
+	var inner := (r - size.y) / cos(GATE_STONE_SPAN)
+	return [r, Vector2(0.0, r - size.y * 0.5), inner]
+
+static func _stone_point(size: Vector2, at: float, radius: float) -> Vector2:
+	var ring := _stone_ring(size)
+	return (ring[1] as Vector2) + Vector2(sin(at), -cos(at)) * radius
+
+## The stone's outline, `size` px round its origin (its box: `size`).
+static func gate_stone_outline(size: Vector2) -> PackedVector2Array:
+	var ring := _stone_ring(size)
 	var out := PackedVector2Array()
-	var corners := [Vector2(h.x - r, h.y - r), Vector2(-h.x + r, h.y - r), Vector2(-h.x + r, -h.y + r), Vector2(h.x - r, -h.y + r)]
-	for i in 4:
-		for k in 5:
-			var a := (i + k / 4.0) * PI * 0.5
-			out.append(corners[i] + Vector2(cos(a), sin(a)) * r)
+	for i in 9:
+		out.append(_stone_point(size, lerpf(-GATE_STONE_SPAN, GATE_STONE_SPAN, i / 8.0), ring[0]))
+	for i in range(8, -1, -1):
+		out.append(_stone_point(size, lerpf(-GATE_STONE_SPAN, GATE_STONE_SPAN, i / 8.0), ring[2]))
 	return out
 
-## Its panels and markings on `ci`, `size` px round its origin, long side along x: ribs
-## across it, the ring sigil a third of the way along and the serial stencilled down its
-## length, all in faded paint that the lamp darkens like the rest of it.
-static func draw_old_can(ci: CanvasItem, size: Vector2) -> void:
-	var h := size * 0.5
-	for k in range(1, 5):
-		var x := -h.x + size.x * k / 5.0
-		ci.draw_line(Vector2(x, -h.y + 5), Vector2(x, h.y - 5), OLD_CAN_RIB, 1.0)
-	var paint := Color(OLD_CAN_PAINT, 0.6)
-	var ring := Vector2(-h.x + size.x * 0.3, 4.0)
-	ci.draw_arc(ring, 6.0, PI * 0.35 - PI * 0.5, PI * 2.15 - PI * 0.5, 16, paint, 1.6)
-	ci.draw_rect(Rect2(ring + Vector2(-1, -9), Vector2(2, 2)), paint)
-	var width := _FONT.get_string_size(OLD_CAN_SERIAL, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
-	ci.draw_string(_FONT, Vector2(-width * 0.5, -h.y + 13), OLD_CAN_SERIAL, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(OLD_CAN_PAINT, 0.5))
-	width = _FONT.get_string_size(OLD_CAN_LOT, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x
-	ci.draw_string(_FONT, Vector2(-width * 0.5, -h.y + 19), OLD_CAN_LOT, HORIZONTAL_ALIGNMENT_LEFT, -1, 4, Color(OLD_CAN_PAINT, 0.35))
+## Its seams and script on `ci`, `size` px round its origin: a dark groove under the outer
+## face, a pale edge along the inner, a chip off one end, and the runes between.
+static func draw_gate_stone(ci: CanvasItem, size: Vector2) -> void:
+	var ring := _stone_ring(size)
+	var outer: float = ring[0]
+	var inner: float = ring[2]
+	var span := GATE_STONE_SPAN * 0.92
+	var groove := PackedVector2Array()
+	var edge := PackedVector2Array()
+	for i in 13:
+		var a := lerpf(-span, span, i / 12.0)
+		groove.append(_stone_point(size, a, outer - 4.5))
+		edge.append(_stone_point(size, a, inner + 3.0))
+	ci.draw_polyline(groove, Colors.HULL_DARK, 3.0)
+	ci.draw_polyline(edge, Colors.HULL_LIGHT, 2.0)
+	# The corner it broke at, long ago
+	var chip := _stone_point(size, GATE_STONE_SPAN, inner)
+	ci.draw_colored_polygon(PackedVector2Array([chip, chip + Vector2(-9, 0), chip + Vector2(-2, -9)]), STONE_SEAM)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var mid := (outer + inner) * 0.5
+	var glyphs := 5
+	for g in glyphs:
+		var a := lerpf(-span, span, (g + 0.5) / glyphs) * 0.85
+		var at := _stone_point(size, a, mid - 1.0)
+		var h := rng.randf_range(9.0, 12.0)
+		var up := Vector2(sin(a), -cos(a))
+		var across := up.orthogonal()
+		ci.draw_line(at - up * h * 0.5, at + up * h * 0.5, STONE_SEAM, 2.0)
+		for i in rng.randi_range(1, 3):
+			var y := rng.randf_range(-h / 2 + 1, h / 2 - 1)
+			var w := h * rng.randf_range(0.3, 0.5) * (1.0 if rng.randf() < 0.5 else -1.0)
+			ci.draw_line(at + up * y, at + up * (y + rng.randf_range(-2.0, 2.0)) + across * w, STONE_SEAM, 2.0)
 
 
 # --- The artifact ------------------------------------------------------------

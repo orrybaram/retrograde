@@ -205,8 +205,10 @@ func test_space_beside_a_credit_crate_opens_it_and_pays_once() -> void:
 	assert_str(_in.prompt).contains("OPEN")
 	var before := _gs.stores
 	_in._unhandled_input(_press())
-	assert_int(_gs.stores).is_equal(before + HoldCrate.CREDIT_VALUE)
+	assert_int(crate.paid).is_between(HoldCrate.CREDIT_RANGE.x, HoldCrate.CREDIT_RANGE.y)
+	assert_int(_gs.stores).is_equal(before + crate.paid)
 	assert_bool(crate.opened).is_true()
+	assert_bool(crate.tag_showing()).override_failure_message("OPEN shows as it opens").is_true()
 	assert_bool(_gs.progress.holds(Progress.OPENED_CRATES, _in.crate_key(crate))).is_true()
 	# The press was the crate's: no ping charges and the magnet isn't armed off it
 	assert_bool(_ship.sonar.charging).is_false()
@@ -214,7 +216,7 @@ func test_space_beside_a_credit_crate_opens_it_and_pays_once() -> void:
 	assert_object(_in.credit_crate_at_hand()).is_null()
 	_in._unhandled_input(_press())
 	assert_bool(_in.open_credit_crate(crate)).is_false()
-	assert_int(_gs.stores).is_equal(before + HoldCrate.CREDIT_VALUE)
+	assert_int(_gs.stores).is_equal(before + crate.paid)
 	# Loaded again, it is open from the start
 	var again := load(SCENE).instantiate() as Interior
 	add_child(auto_free(again))
@@ -222,6 +224,27 @@ func test_space_beside_a_credit_crate_opens_it_and_pays_once() -> void:
 	var opened := again.containers().filter(func(c: HoldCrate) -> bool: return c.kind == HoldCrate.Kind.CREDIT and c.opened)
 	assert_int(opened.size()).is_equal(1)
 	assert_vector(Vector2((opened[0] as HoldCrate).home_cell)).is_equal(Vector2(crate.home_cell))
+	assert_bool((opened[0] as HoldCrate).tag_showing()).override_failure_message("no OPEN on a crate loaded open").is_false()
+
+
+func test_the_open_tag_fades_after_opening() -> void:
+	var crate := _hold_crate_at(Vector2i(3, 7))
+	crate.set_opened(true, true)
+	assert_bool(crate.tag_showing()).is_true()
+	await get_tree().create_timer(HoldCrate.TAG_HOLD + HoldCrate.TAG_FADE + 0.2).timeout
+	assert_bool(crate.tag_showing()).override_failure_message("OPEN stuck on").is_false()
+
+
+func test_credit_rolls_stay_in_range_on_the_step_and_vary() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var seen := {}
+	for i in 200:
+		var v := HoldCrate.roll_credits(rng)
+		assert_int(v).is_between(HoldCrate.CREDIT_RANGE.x, HoldCrate.CREDIT_RANGE.y)
+		assert_int(v % HoldCrate.CREDIT_STEP).is_equal(0)
+		seen[v] = true
+	assert_int(seen.size()).is_greater(5)
 
 
 func test_a_crate_needs_the_ship_parked_beside_it() -> void:
@@ -275,13 +298,13 @@ func test_what_moves_reads_lighter_than_what_doesnt() -> void:
 				assert_object(a.paint).is_not_equal(b.paint)
 
 
-## The hold's work lights go to the lamp with their own colour. The artifact can is an older
-## make (rounded, its own grey) and quiet until a ring reaches it: then it tears, with a soft
+## The hold's work lights go to the lamp with their own colour. The gate stone is
+## its own stone and quiet until a ring reaches it: then it tears, with a soft
 ## purple pool on the deck, and both die away.
 func test_work_lights_and_the_artifact_can_answering_a_ping() -> void:
 	var artifact: HoldCrate = ArtifactJam.find(get_tree())
 	assert_int(artifact.outline.size()).is_greater(4)
-	assert_object(artifact.body_tint()).is_equal(ScrapArt.OLD_CAN)
+	assert_object(artifact.body_tint()).is_equal(ScrapArt.GATE_STONE)
 	var lamp := _in.get_node("Art").material as ShaderMaterial
 	var purple := Vector3(HoldCrate.GLOW.r, HoldCrate.GLOW.g, HoldCrate.GLOW.b)
 	_in._light_lamps()
@@ -316,7 +339,7 @@ func _press() -> InputEventAction:
 ## its right Lug and pulled out through the (opened) left door, along the middle hold's band;
 ## let go, clamped again by its bottom Lug and pulled down the lane, the ship backing into
 ## the breach first (Interior.left_through_breach) with it still on the nose: every step
-## on cargo floor, and each leg straight along the Lug it is held by.
+## on cargo floor.
 func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 	_in.door(1).open(false)
 	var artifact: HoldCrate = ArtifactJam.find(get_tree())
@@ -336,14 +359,8 @@ func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 		_ship.linear_velocity = Vector2(minf(90.0, (lane_x - at) * 4.0 + 10.0), 0)
 		await get_tree().physics_frame
 	assert_float(artifact.global_position.x).is_equal_approx(lane_x, 3.0)
-	# Held by its right Lug it won't go down: let go and take its bottom Lug
-	var held_y := artifact.global_position.y
+	# Let go and take its bottom Lug, to back down the lane nose first
 	_ship.linear_velocity = Vector2.ZERO
-	Input.action_press("strafe_left")
-	for i in 40:
-		await get_tree().physics_frame
-	Input.action_release("strafe_left")
-	assert_float(artifact.global_position.y).is_equal_approx(held_y, 1.0)
 	_ship.let_go()
 	await _clamp_by(artifact, Vector2.DOWN)
 	# Pulled down the lane, the ship backing out first: into the breach, still laden

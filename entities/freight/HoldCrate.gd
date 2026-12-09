@@ -23,11 +23,12 @@ class_name HoldCrate
 ##
 ## A credit crate (CREDIT) answers a ping like any container, and from then on it is marked
 ## `revealed`; each ping washes the whole crate a faint yellow through the dark that fades
-## over a few seconds (CrateGlow), until it is opened. Parked by one, the confirm key opens it (Interior.open_credit_crate) and it pays
-## CREDIT_VALUE into Stores, once (`opened`). The artifact can (ARTIFACT) is in
-## ArtifactJam.GROUP, which is what scrambles the crew channel near it. It is not a TALLOW
-## can: an older make, rounded at the ends, with a serial and a ring sigil on its lid
-## (ScrapArt.draw_old_can). A ring reaching it makes it tear like a bad signal, with faint
+## over a few seconds (CrateGlow), until it is opened. Parked by one, the confirm key opens it
+## (Interior.open_credit_crate) and it pays a roll in CREDIT_RANGE into Stores, once (`opened`,
+## `paid`); an OPEN tag shows over it for TAG_HOLD, then fades in TAG_FADE. The artifact (ARTIFACT) is in
+## ArtifactJam.GROUP, which is what scrambles the crew channel near it. It is no container
+## but a stone of a Gate's ring, stowed loose in the hold (ScrapArt.draw_gate_stone): towed
+## out whole, like any load. A ring reaching it makes it tear like a bad signal, with faint
 ## static round it and a soft GLOW pool on the deck (ArtifactTear; glow_light, which the
 ## interior's lamp reads).
 ##
@@ -58,12 +59,17 @@ const GAP := 4.0
 ## Which way each Lug faces, one to a side (as ScrapBlock.LUG_SIDES).
 const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]
 
-## What a credit crate pays into Stores, opened (about one trophy block's worth).
-const CREDIT_VALUE := 120
+## What a credit crate pays into Stores, opened: a roll between these (inclusive), in steps
+## of CREDIT_STEP (about one trophy block's worth on average).
+const CREDIT_RANGE := Vector2i(60, 180)
+const CREDIT_STEP := 5
+## How long the OPEN tag stays over a crate just opened, then how long it takes to fade (s).
+const TAG_HOLD := 1.2
+const TAG_FADE := 0.8
 ## Decoration, and a credit crate's tag, by group.
 const FIXED_GROUP := &"hold_fixtures"
 
-## The artifact can's soft glow as it tears: its colour, and its pool on the deck (px, how
+## The gate stone's soft glow as it tears: its colour, and its pool on the deck (px, how
 ## bright at the ping).
 const GLOW := Colors.PURPLE
 ## Every container stands above both floors (Interior's value ladder) with a bevel and a drop
@@ -84,7 +90,7 @@ const GLOW_RADIUS := 90.0
 const GLOW_STRENGTH := 0.45
 
 const LABELS := {
-	Kind.CRATE: "CRATE", Kind.CAN: "CAN", Kind.CREDIT: "CREDIT CRATE", Kind.ARTIFACT: "ARTIFACT CAN",
+	Kind.CRATE: "CRATE", Kind.CAN: "CAN", Kind.CREDIT: "CREDIT CRATE", Kind.ARTIFACT: "ARTIFACT",
 }
 
 var kind: Kind = Kind.CRATE
@@ -103,10 +109,13 @@ var paint := Color(0, 0, 0, 0)
 ## Its top-left cell where the hold placed it (Interior.add_container): the key a credit
 ## crate's opening is saved under.
 var home_cell := Vector2i.ZERO
-## A credit crate pinged: its contents show.
+## A credit crate pinged: its contents show. The gate stone pinged: Dalla has seen it.
 var revealed := false
 ## A credit crate opened and paid out.
 var opened := false
+## What it paid out when it was opened (Interior.open_credit_crate): 0 until then, and after
+## a reload (not saved).
+var paid := 0
 var _tag: Node2D = null
 var _glow: CrateGlow = null
 var _tear: ArtifactTear = null
@@ -121,7 +130,7 @@ static func make(of_kind: Kind, tile: float) -> HoldCrate:
 	var h := c.size * 0.5
 	c.outline = PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
 	if of_kind == Kind.ARTIFACT:
-		c.outline = ScrapArt.old_can_outline(c.size)
+		c.outline = ScrapArt.gate_stone_outline(c.size)
 	c.lug_position = c.lug_at(0)
 	c.lug_facing = LUG_SIDES[0]
 	c.label = LABELS[of_kind]
@@ -155,6 +164,7 @@ func _ready() -> void:
 		_tag = Node2D.new()
 		_tag.name = "Contents"
 		_tag.z_index = 2
+		_tag.visible = false
 		_tag.draw.connect(_draw_tag)
 		add_child(_tag)
 		_glow = CrateGlow.new()
@@ -179,10 +189,10 @@ func _ready() -> void:
 			if child != _reach_line:
 				(child as CanvasItem).use_parent_material = true
 
-## Movable containers a shade lighter than decoration; the artifact can its own old grey.
+## Movable containers a shade lighter than decoration; the gate stone its own stone.
 func body_tint() -> Color:
 	if kind == Kind.ARTIFACT:
-		return ScrapArt.OLD_CAN
+		return ScrapArt.GATE_STONE
 	if kind == Kind.CREDIT:
 		return CREDIT_TINT
 	if fixed:
@@ -204,7 +214,7 @@ func footprint() -> Rect2:
 	var s := size.rotated(global_rotation).abs() if is_inside_tree() else size
 	return Rect2(global_position - s * 0.5, s)
 
-## The artifact can's soft glow on the deck for the interior's lamp while it tears: global
+## The gate stone's soft glow on the deck for the interior's lamp while it tears: global
 ## x, y, radius and how bright (fading with the tear), or zero otherwise.
 func glow_light() -> Vector4:
 	if _tear == null or not _tear.is_tearing() or not is_inside_tree():
@@ -241,6 +251,8 @@ func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 	super.on_sonar_touched(strength, clarity)
 	if _tear:
 		_tear.tear()
+	if kind == Kind.ARTIFACT:
+		revealed = true  # Dalla sees it on her board (OddReturn.stone_tick)
 	if kind == Kind.CREDIT and not opened:
 		if _glow:
 			_glow.flash()
@@ -248,10 +260,28 @@ func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 			revealed = true
 			_redraw_contents()
 
+## What a credit crate pays: a roll in CREDIT_RANGE, in steps of CREDIT_STEP.
+static func roll_credits(rng: RandomNumberGenerator) -> int:
+	var steps := (CREDIT_RANGE.y - CREDIT_RANGE.x) / CREDIT_STEP
+	return CREDIT_RANGE.x + rng.randi_range(0, steps) * CREDIT_STEP
+
 ## Open (a credit crate): its lid off, empty. `opened` is all; paying is the interior's.
-func set_opened(value := true) -> void:
+## `announce` (it was just opened, not loaded open) shows the OPEN tag over it for a moment.
+func set_opened(value := true, announce := false) -> void:
 	opened = value
+	if _tag:
+		_tag.visible = opened and announce
+		_tag.modulate.a = 1.0
+		if _tag.visible and is_inside_tree():
+			var fade := create_tween()
+			fade.tween_interval(TAG_HOLD)
+			fade.tween_property(_tag, "modulate:a", 0.0, TAG_FADE)
+			fade.tween_callback(_tag.hide)
 	_redraw_contents()
+
+## Whether the OPEN tag is showing over it.
+func tag_showing() -> bool:
+	return _tag != null and _tag.visible and _tag.modulate.a > 0.0
 
 func _redraw_contents() -> void:
 	if _glow and opened:
@@ -263,7 +293,7 @@ func _redraw_contents() -> void:
 
 const _TAG_FONT := preload("res://assets/fonts/kongtext.ttf")
 
-## Over the lamp, at full strength: OPEN once a credit crate is paid out.
+## Over the lamp, at full strength: OPEN as a credit crate is paid out (set_opened fades it).
 func _draw_tag() -> void:
 	if not opened:
 		return
@@ -341,7 +371,7 @@ func _draw_bevel(on: Node2D) -> void:
 		on.draw_line(corners[i], corners[(i + 1) % 4], light if lit else dark, 2.0)
 
 ## Ribs across it, the other Lugs' brackets, and a credit crate's stencil or the artifact
-## can's seam. Under them all, a box's bevel.
+## stone's runes. Under them all, a box's bevel.
 func _details() -> Array[Node2D]:
 	var out: Array[Node2D] = []
 	var h := size * 0.5
@@ -354,7 +384,7 @@ func _details() -> Array[Node2D]:
 	ribs.name = "Ribs"
 	ribs.draw.connect(func() -> void:
 		if kind == Kind.ARTIFACT:
-			ScrapArt.draw_old_can(ribs, size)
+			ScrapArt.draw_gate_stone(ribs, size)
 		else:
 			ScrapArt.draw_can(ribs, size, 4 if is_big() else 2, false)
 		if kind == Kind.CREDIT and opened:

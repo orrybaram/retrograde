@@ -58,13 +58,25 @@ eval pt.remember("stores", gs.stores)
 assert get_tree().get_first_node_in_group("indicator_manager").prompt_text().contains("OPEN") "parked by it: OPEN"
 press action
 wait 0.3
-assert gs.stores == pt.recall("stores") + 120 "it pays 120"
+assert gs.stores - pt.recall("stores") >= 60 and gs.stores - pt.recall("stores") <= 180 "it pays a roll, 60-180"
+eval pt.remember("paid", gs.stores - pt.recall("stores"))
 assert ship.sonar.ring_count() == 0 "and the press sent no ping"
 wait 0.3
 press action
 wait 0.5
-assert gs.stores == pt.recall("stores") + 120 "once"
+assert gs.stores == pt.recall("stores") + pt.recall("paid") "once"
 screenshot tallow_4_left_opened
+wait 2.0
+screenshot tallow_4b_open_tag_gone
+
+# --- The gate stone, pinged: Dalla tells the pilot to bring it out ------------------------
+eval pt.ship_to(Vector2i(2, 3), 0.0)
+wait 0.5
+hold action 0.1
+wait 0.5
+screenshot tallow_5_stone_pinged
+wait 1.5
+screenshot tallow_5b_stone
 
 # --- Saved, reloaded, boarded again ------------------------------------------------------
 eval pt.save_now()
@@ -73,5 +85,5 @@ eval pt.board_derelict()
 wait_until pt.in_interior() 3
 assert pt.door_open(1) "the left door is still open"
 assert pt.credit_crates()["opened"] == 1 "the crate is still open"
-assert gs.stores == pt.recall("stores") + 120 "and paid"
+assert gs.stores == pt.recall("stores") + pt.recall("paid") "and paid"
 quit
