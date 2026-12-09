@@ -130,6 +130,8 @@ var _edge: Line2D
 var _clamp_flash: Tween
 var _lug_glow: Tween
 var _reach_line: Line2D
+## Its blue echo on the minimap (FreightMinimapTarget), while it is in the world's tree.
+var _scope_target: FreightMinimapTarget = null
 
 func _init() -> void:
 	mass = 3.0  # the ship's own mass, so a clamped test piece halves its acceleration
@@ -155,6 +157,40 @@ func _ready() -> void:
 	_visual.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_visual)
 	EventBus.day_started.connect(_on_day_started)
+	_register_scope.call_deferred()
+
+## On the minimap as loose cargo (FreightMinimapTarget). Deferred so a subclass that leaves
+## the `freight` group in its own _ready (HoldCrate: the interior's, not the world's) stays
+## off the scope, and so the minimap is up. Clamping reparents the piece, so this runs
+## again each time it comes back into the tree; the scope keeps one target per piece.
+func _register_scope() -> void:
+	if not is_inside_tree() or not is_in_group("freight"):
+		return
+	var minimap := Minimap.get_instance(get_tree())
+	if minimap == null:
+		return
+	if _scope_target == null:
+		_scope_target = FreightMinimapTarget.new(self)
+	minimap.register_target(_scope_target)
+
+func _enter_tree() -> void:
+	if _scope_target:
+		_register_scope.call_deferred()
+
+func _exit_tree() -> void:
+	if _scope_target and is_inside_tree():
+		var minimap := Minimap.get_instance(get_tree())
+		if minimap:
+			minimap.unregister_target(_scope_target)
+
+## Whether the minimap shows it as loose cargo (FreightMinimapTarget): out in space on its
+## own, and not buried, lodged far below, or a Section (SectionMinimapTarget has those).
+func echoes_on_scope() -> bool:
+	return is_loose() and not buried and not _far_hidden and section == ""
+
+## About how far the piece reaches from its middle, world px.
+func own_radius() -> float:
+	return bounds(outline).size.length() * 0.5
 
 ## A new day has carried `lodged_in` somewhere new: a lodged piece goes straight to its
 ## spot there, rather than being dragged across the gap (and through whatever is in it).

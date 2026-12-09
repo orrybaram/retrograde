@@ -350,6 +350,12 @@ func _in_flight() -> bool:
 	var current := state_machine.current_state if state_machine else null
 	return current is FlyingState or current is HarvestingState
 
+## Loose cargo is in the clamp's reach (or in its pull): `action` attaches to it rather
+## than cutting a scrap beside it (FlyingState.clamp_claims_action).
+func clamp_claims_action() -> bool:
+	var flying := state_machine.current_state as FlyingState if state_machine else null
+	return flying != null and flying.clamp_claims_action()
+
 ## A ping the ship sent costs the Aux cell Cell.PING_COST.
 func _pay_ping() -> void:
 	if gs:

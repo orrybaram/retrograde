@@ -26,6 +26,10 @@ func get_minimap_position() -> Vector2:
 func is_ping() -> bool:
 	return true
 
+## A piece of SRV-7 is worth flying to: it rings out blue, like loose cargo.
+func echo_color() -> Color:
+	return Colors.CARGO_ECHO
+
 func is_minimap_visible() -> bool:
 	if mount == null or not is_instance_valid(mount) or mount.seated or not mount.marks_section():
 		return false
