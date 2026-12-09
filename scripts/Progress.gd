@@ -364,8 +364,8 @@ func flagged(kind: String) -> bool:
 
 
 ## Takes one fact back (`key` of `kind`) and writes the kind through. Returns whether it was
-## held. Only for the dev panel (resetting the derelict) and the storm wrecking SRV-7
-## (GameState.wreck_station): nothing else in play calls it.
+## held. Only for the dev panel (resetting the derelict, taking a plant back off the station)
+## and the storm wrecking SRV-7 (GameState.wreck_station): nothing else in play calls it.
 func unmark(kind: String, key: String) -> bool:
 	var facts: Dictionary = _facts[kind]
 	if not facts.has(key):

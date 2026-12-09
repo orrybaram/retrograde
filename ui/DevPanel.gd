@@ -273,6 +273,7 @@ func _build_sections() -> void:
 		{"name": "DESCENT", "build": _descent_rows},
 		{"name": "PROGRESS", "build": _progress_rows},
 		{"name": "DAYS", "build": _day_rows},
+		{"name": "STATION", "build": _station_rows},
 		{"name": "WARP", "build": _warp_rows},
 		{"name": "LOOK", "build": _look_rows},
 		{"name": "SAVE", "build": _save_rows},
@@ -918,6 +919,37 @@ static func descent_readout_text(tree: SceneTree) -> String:
 		tune,
 	])
 	return "\n".join(lines)
+
+
+# --- STATION -----------------------------------------------------------------
+
+## SRV-7's own things: a row per plant in the observatory globe (Garden), granted as if
+## bought today (StationGoods.record) or taken back off the ledger, and the stage it shows.
+func _station_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for id in StationGoods.PLANTS:
+		rows.append(_value_row(
+			id.to_upper(),
+			"Arrows or ENTER grant it as bought today (a sprout; step DAYS to grow it) or take it back off the ledger. Shows the stage it is at in the globe, or OUT.",
+			func() -> String:
+				if not gs or not StationGoods.owns(gs.progress, id):
+					return "OUT"
+				var garden := Garden.find(get_tree())
+				var shown: String = Garden.STAGE_NAMES[garden.stage(id)] if garden else "?"
+				return "%s (DAY %d)" % [shown.to_upper(), StationGoods.day_bought(gs.progress, id)],
+			func(_direction: int) -> void:
+				if not gs:
+					return
+				var bought := StationGoods.day_bought(gs.progress, id)
+				if bought < 0:
+					StationGoods.record(gs.progress, id, Calendar.day)
+					return
+				gs.progress.unmark(Progress.STATION_GOODS, "%s%s%d" % [id, StationGoods.SEP, bought])
+				var garden := Garden.find(get_tree())
+				if garden:
+					garden.refresh()
+		))
+	return rows
 
 
 # --- WARP --------------------------------------------------------------------

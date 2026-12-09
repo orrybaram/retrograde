@@ -56,6 +56,8 @@ extends Node
 ##       pt.buried_artifact() (day 2's, in Rook or out), pt.grant_gear(id) (store gear, free),
 ##       pt.carrier() (MOSS's carrier, MossCarrier: `present`, is_parked(), settle(), berth()),
 ##       pt.dock_at_carrier() (park it now, warp onto its berth and dock: MOSS's menu opens),
+##       pt.garden() (the plants in SRV-7's globe, Garden: StationGoods id -> "none", "sprout",
+##       "grown" or "full", and "trellis" -> whether the trellis shows),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SRV-7's intake), pt.intake(),
 ##       pt.caption(text) (on-screen caption for recorded videos),
@@ -981,6 +983,18 @@ func gate(planet_name: String) -> Gate:
 ## MOSS's carrier off SRV-7's container strip (MossCarrier), in today or not.
 func carrier() -> MossCarrier:
 	return MossCarrier.find(get_tree())
+
+## The garden in SRV-7's observatory globe as it shows now: each plant's stage by name
+## ("none", "sprout", "grown", "full"; Garden.STAGE_NAMES) and "trellis", whether the
+## trellis shows. Empty with no garden.
+func garden() -> Dictionary:
+	var g := Garden.find(get_tree())
+	if not g:
+		return {}
+	var out := {"trellis": g.trellis_shown()}
+	for id in StationGoods.PLANTS:
+		out[id] = Garden.STAGE_NAMES[g.stage(id)]
+	return out
 
 ## Dock at MOSS's carrier as a pilot flying in would: any pull-in skipped, the ship put on
 ## its berth and docked (not instantly, so his menu opens). False with no carrier in.
