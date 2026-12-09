@@ -205,8 +205,10 @@ func test_space_beside_a_credit_crate_opens_it_and_pays_once() -> void:
 	assert_str(_in.prompt).contains("OPEN")
 	var before := _gs.stores
 	_in._unhandled_input(_press())
-	assert_int(_gs.stores).is_equal(before + HoldCrate.CREDIT_VALUE)
+	assert_int(crate.paid).is_between(HoldCrate.CREDIT_RANGE.x, HoldCrate.CREDIT_RANGE.y)
+	assert_int(_gs.stores).is_equal(before + crate.paid)
 	assert_bool(crate.opened).is_true()
+	assert_bool(crate.tag_showing()).override_failure_message("OPEN shows as it opens").is_true()
 	assert_bool(_gs.progress.holds(Progress.OPENED_CRATES, _in.crate_key(crate))).is_true()
 	# The press was the crate's: no ping charges and the magnet isn't armed off it
 	assert_bool(_ship.sonar.charging).is_false()
@@ -214,7 +216,7 @@ func test_space_beside_a_credit_crate_opens_it_and_pays_once() -> void:
 	assert_object(_in.credit_crate_at_hand()).is_null()
 	_in._unhandled_input(_press())
 	assert_bool(_in.open_credit_crate(crate)).is_false()
-	assert_int(_gs.stores).is_equal(before + HoldCrate.CREDIT_VALUE)
+	assert_int(_gs.stores).is_equal(before + crate.paid)
 	# Loaded again, it is open from the start
 	var again := load(SCENE).instantiate() as Interior
 	add_child(auto_free(again))
@@ -222,6 +224,27 @@ func test_space_beside_a_credit_crate_opens_it_and_pays_once() -> void:
 	var opened := again.containers().filter(func(c: HoldCrate) -> bool: return c.kind == HoldCrate.Kind.CREDIT and c.opened)
 	assert_int(opened.size()).is_equal(1)
 	assert_vector(Vector2((opened[0] as HoldCrate).home_cell)).is_equal(Vector2(crate.home_cell))
+	assert_bool((opened[0] as HoldCrate).tag_showing()).override_failure_message("no OPEN on a crate loaded open").is_false()
+
+
+func test_the_open_tag_fades_after_opening() -> void:
+	var crate := _hold_crate_at(Vector2i(3, 7))
+	crate.set_opened(true, true)
+	assert_bool(crate.tag_showing()).is_true()
+	await get_tree().create_timer(HoldCrate.TAG_HOLD + HoldCrate.TAG_FADE + 0.2).timeout
+	assert_bool(crate.tag_showing()).override_failure_message("OPEN stuck on").is_false()
+
+
+func test_credit_rolls_stay_in_range_on_the_step_and_vary() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var seen := {}
+	for i in 200:
+		var v := HoldCrate.roll_credits(rng)
+		assert_int(v).is_between(HoldCrate.CREDIT_RANGE.x, HoldCrate.CREDIT_RANGE.y)
+		assert_int(v % HoldCrate.CREDIT_STEP).is_equal(0)
+		seen[v] = true
+	assert_int(seen.size()).is_greater(5)
 
 
 func test_a_crate_needs_the_ship_parked_beside_it() -> void:

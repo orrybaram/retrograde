@@ -23,8 +23,9 @@ class_name HoldCrate
 ##
 ## A credit crate (CREDIT) answers a ping like any container, and from then on it is marked
 ## `revealed`; each ping washes the whole crate a faint yellow through the dark that fades
-## over a few seconds (CrateGlow), until it is opened. Parked by one, the confirm key opens it (Interior.open_credit_crate) and it pays
-## CREDIT_VALUE into Stores, once (`opened`). The artifact can (ARTIFACT) is in
+## over a few seconds (CrateGlow), until it is opened. Parked by one, the confirm key opens it
+## (Interior.open_credit_crate) and it pays a roll in CREDIT_RANGE into Stores, once (`opened`,
+## `paid`); an OPEN tag shows over it for TAG_HOLD, then fades in TAG_FADE. The artifact can (ARTIFACT) is in
 ## ArtifactJam.GROUP, which is what scrambles the crew channel near it. It is not a TALLOW
 ## can: an older make, rounded at the ends, with a serial and a ring sigil on its lid
 ## (ScrapArt.draw_old_can). A ring reaching it makes it tear like a bad signal, with faint
@@ -58,8 +59,13 @@ const GAP := 4.0
 ## Which way each Lug faces, one to a side (as ScrapBlock.LUG_SIDES).
 const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]
 
-## What a credit crate pays into Stores, opened (about one trophy block's worth).
-const CREDIT_VALUE := 120
+## What a credit crate pays into Stores, opened: a roll between these (inclusive), in steps
+## of CREDIT_STEP (about one trophy block's worth on average).
+const CREDIT_RANGE := Vector2i(60, 180)
+const CREDIT_STEP := 5
+## How long the OPEN tag stays over a crate just opened, then how long it takes to fade (s).
+const TAG_HOLD := 1.2
+const TAG_FADE := 0.8
 ## Decoration, and a credit crate's tag, by group.
 const FIXED_GROUP := &"hold_fixtures"
 
@@ -107,6 +113,9 @@ var home_cell := Vector2i.ZERO
 var revealed := false
 ## A credit crate opened and paid out.
 var opened := false
+## What it paid out when it was opened (Interior.open_credit_crate): 0 until then, and after
+## a reload (not saved).
+var paid := 0
 var _tag: Node2D = null
 var _glow: CrateGlow = null
 var _tear: ArtifactTear = null
@@ -155,6 +164,7 @@ func _ready() -> void:
 		_tag = Node2D.new()
 		_tag.name = "Contents"
 		_tag.z_index = 2
+		_tag.visible = false
 		_tag.draw.connect(_draw_tag)
 		add_child(_tag)
 		_glow = CrateGlow.new()
@@ -248,10 +258,28 @@ func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 			revealed = true
 			_redraw_contents()
 
+## What a credit crate pays: a roll in CREDIT_RANGE, in steps of CREDIT_STEP.
+static func roll_credits(rng: RandomNumberGenerator) -> int:
+	var steps := (CREDIT_RANGE.y - CREDIT_RANGE.x) / CREDIT_STEP
+	return CREDIT_RANGE.x + rng.randi_range(0, steps) * CREDIT_STEP
+
 ## Open (a credit crate): its lid off, empty. `opened` is all; paying is the interior's.
-func set_opened(value := true) -> void:
+## `announce` (it was just opened, not loaded open) shows the OPEN tag over it for a moment.
+func set_opened(value := true, announce := false) -> void:
 	opened = value
+	if _tag:
+		_tag.visible = opened and announce
+		_tag.modulate.a = 1.0
+		if _tag.visible and is_inside_tree():
+			var fade := create_tween()
+			fade.tween_interval(TAG_HOLD)
+			fade.tween_property(_tag, "modulate:a", 0.0, TAG_FADE)
+			fade.tween_callback(_tag.hide)
 	_redraw_contents()
+
+## Whether the OPEN tag is showing over it.
+func tag_showing() -> bool:
+	return _tag != null and _tag.visible and _tag.modulate.a > 0.0
 
 func _redraw_contents() -> void:
 	if _glow and opened:
@@ -263,7 +291,7 @@ func _redraw_contents() -> void:
 
 const _TAG_FONT := preload("res://assets/fonts/kongtext.ttf")
 
-## Over the lamp, at full strength: OPEN once a credit crate is paid out.
+## Over the lamp, at full strength: OPEN as a credit crate is paid out (set_opened fades it).
 func _draw_tag() -> void:
 	if not opened:
 		return

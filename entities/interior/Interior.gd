@@ -38,7 +38,7 @@ class_name Interior
 ## Credit crates (HoldCrate CREDIT): parked square beside a shut one (off one of its sides,
 ## not its corners, and within CRATE_REACH of its box, so a crate boxed in by others has to
 ## have one moved out of the way first; no faster than CONSOLE_STILL, nothing clamped) the prompt says OPEN and the confirm key
-## (`action`, SPACE) opens it: it pays HoldCrate.CREDIT_VALUE into Stores, once, marked in
+## (`action`, SPACE) opens it: it pays a roll (HoldCrate.roll_credits) into Stores, once, marked in
 ## Progress OPENED_CRATES (crate_key()). That press is the crate's alone: the ship's ping
 ## charge and its magnet ignore it until the key comes up (Ship.swallow_action), so it never
 ## fights the clamp. Opened crates start open on the next load.
@@ -935,21 +935,23 @@ static func is_square_beside(c: HoldCrate, global: Vector2) -> bool:
 	var h := c.size * 0.5
 	return absf(local.x) <= h.x or absf(local.y) <= h.y
 
-## Open credit crate `c`: it pays HoldCrate.CREDIT_VALUE into Stores (shown over the ship),
-## marked opened for good. False if it isn't a shut credit crate.
+## Open credit crate `c`: it pays a roll (HoldCrate.roll_credits off the shared RNG, kept as
+## `c.paid`) into Stores (shown over the ship), marked opened for good. False if it isn't a
+## shut credit crate.
 func open_credit_crate(c: HoldCrate) -> bool:
 	if c == null or not c.can_open():
 		return false
-	c.set_opened(true)
+	c.paid = HoldCrate.roll_credits(RNG.rng)
+	c.set_opened(true, true)
 	c.punch()
 	var gs := _game_state()
 	if gs:
-		gs.stores += HoldCrate.CREDIT_VALUE
+		gs.stores += c.paid
 		gs.progress.mark(Progress.OPENED_CRATES, crate_key(c))
-		EventBus.credits_gained.emit(HoldCrate.CREDIT_VALUE, c.get_global_transform_with_canvas().origin)
+		EventBus.credits_gained.emit(c.paid, c.get_global_transform_with_canvas().origin)
 	var rm := get_tree().get_first_node_in_group("resource_manager") if is_inside_tree() else null
 	if rm and _has_ship():
-		rm.call("show_gain_indicator", HoldCrate.CREDIT_VALUE, ship.global_position, "CR", Colors.PRIMARY, "ST")
+		rm.call("show_gain_indicator", c.paid, ship.global_position, "CR", Colors.PRIMARY, "ST")
 	return true
 
 ## Every container in here, clamped ones aside.
