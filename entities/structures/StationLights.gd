@@ -246,10 +246,24 @@ func window_glow(i: int) -> float:
 			return g * 0.15
 	return g
 
+## Whether a light at `at` (station space) is one of the observatory globe's: its gallery
+## lamps, its lift car and its two running lights.
+static func in_globe(at: Vector2) -> bool:
+	return at.x > GLOBE_X and at.x < GLOBE_X + Observatory.CENTRE.x * 2.0 and absf(at.y) <= Observatory.RADIUS
+
+## Whether the globe's lights are dark because there is no globe yet (Observatory.built).
+## With no observatory in the tree (a test's bare lights) they all show.
+func _globe_missing() -> bool:
+	var globe := Observatory.find(get_tree()) if is_inside_tree() else null
+	return globe != null and not globe.built
+
 func _draw() -> void:
 	if _quirks.size() != windows.size():
 		_quirks = window_quirks(windows.size(), StormDamage.shows(get_tree()))
+	var no_globe := _globe_missing()
 	for i in windows.size():
+		if no_globe and in_globe(windows[i]):
+			continue
 		var size: Vector2 = _quirks[i]["size"]
 		var r := Rect2(windows[i] - size * 0.5, size)
 		var g := window_glow(i)
@@ -262,6 +276,8 @@ func _draw() -> void:
 	var list := beacon_list()
 	for j in beacons.size():
 		var at := beacons[j]
+		if no_globe and in_globe(at):
+			continue
 		var c: Color = list[j][1] if j < list.size() else Colors.SUN
 		if _showing(windows.size() + j):
 			if beacon_flashing(j, _clock):

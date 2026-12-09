@@ -2,9 +2,8 @@ extends Control
 class_name SpacePortDialogue
 
 ## Space Port hub menu: the dock's terminal, the same centered window as SRV-7's cold-core
-## console (CoreTerminal), listing what the dock offers. While the crew are
-## at SRV-7 it offers STORE (StorePage, DockStore) once the store opens (DockStore.is_open:
-## day 1's first block in). At SRV-7, whose
+## console (CoreTerminal), listing what the dock offers. SRV-7 sells nothing: MOSS does, off
+## his carrier. At SRV-7, whose
 ## Cradle is where Components wait, the hub offers SHIP (with a count of what is waiting,
 ## and none when nothing is), then REST, which ends the day (Rest), then DEPART: always
 ## the last row, set apart. SHIP grows the window into ShipPage, where Components are
@@ -12,6 +11,12 @@ class_name SpacePortDialogue
 ## A port nobody runs (SRV-7 before its core starts, SpacePort.is_open) is met by the
 ## core's console instead (CoreTerminal, LandedState); this dialogue only ever shows it
 ## REST and DEPART.
+##
+## Docked at MOSS's carrier (MossCarrier) it opens as his (open_at_trader), titled for the
+## carrier: TRADER, then DEPART. No REST: only a berth at home ends the day. TRADER grows the
+## window into TraderPage, MOSS talking beside his stock (TraderStock): a row per item, which
+## buys it, then BACK to the hub. An item that can't be bought now is drawn dim but can still
+## be put under the cursor, so MOSS has his word on it.
 
 var ship: Ship = null
 var spaceport: SpacePort = null
@@ -19,10 +24,14 @@ var gs: GameState = null
 
 var _selected_index: int = 0
 var _menu_items: Array[Dictionary] = []
-## "hub", "ship" or "store": which page is up.
+## "hub", "ship" or "trader": which page is up.
 var _page := "hub"
+## Open aboard MOSS's carrier (open_at_trader), not at a port.
+var _trader := false
 
 const TITLE := "/ S P A C E   P O R T /"
+## The title aboard MOSS's carrier.
+const TRADER_TITLE := "/ M O S S ' S   C A R R I E R /"
 ## The gap above DEPART.
 const DEPART_GAP := CoreTerminal.DEPART_GAP
 
@@ -30,8 +39,10 @@ const DEPART_GAP := CoreTerminal.DEPART_GAP
 ## the hull's drawing and STATUS above its rows.
 const HUB_SIZE := CoreTerminal.WINDOW_SIZE
 const SHIP_SIZE := Vector2(560, 500)
-const STORE_SIZE := Vector2(720, 340)
-const STORE_RIGHT_WIDTH := 80.0
+## TRADER grows it to fit MOSS's talk beside the stock's rows.
+const TRADER_SIZE := Vector2(640, 350)
+## The price column on TRADER's rows: wide enough for the stone's "99,999 CR".
+const TRADER_RIGHT_WIDTH := 70.0
 const ROW_HEIGHT := CoreTerminal.ROW_HEIGHT
 const RIGHT_WIDTH := CoreTerminal.RIGHT_WIDTH
 
@@ -46,7 +57,7 @@ var _frame: TerminalWindow = null
 var _page_header: Label = null
 var _hub_items_container: VBoxContainer = null
 var _ship_page: ShipPage = null
-var _store_page: StorePage = null
+var _trader_page: TraderPage = null
 
 func _ready() -> void:
 	visible = false
@@ -81,9 +92,9 @@ func _build_ui() -> void:
 	_ship_page.visible = false
 	col.add_child(_ship_page)
 
-	_store_page = StorePage.new()
-	_store_page.visible = false
-	col.add_child(_store_page)
+	_trader_page = TraderPage.new()
+	_trader_page.visible = false
+	col.add_child(_trader_page)
 
 	col.add_child(TerminalWindow.filler())
 
@@ -128,7 +139,7 @@ func _move_selection(direction: int) -> void:
 		attempts += 1
 	if _menu_items[new_index]["enabled"]:
 		_selected_index = new_index
-		_store_page.say("", "")
+		_trader_page.say("")
 
 	_update_menu_display()
 
@@ -142,17 +153,33 @@ func _activate_selection() -> void:
 	if _selected_index >= 0 and _selected_index < _menu_items.size():
 		var item = _menu_items[_selected_index]
 		if item["enabled"] and item["action"]:
-			# A store row sounds its buy (or the refusal), a FIT row the fitting
-			if not item.has("store") and not item.has("fit"):
+			# A stock row sounds its buy (or the refusal), a FIT row the fitting
+			if not item.has("stock") and not item.has("fit"):
 				Sfx.play("ui_select")
 			item["action"].call()
 
 func open_dialogue(target_spaceport: SpacePort) -> void:
 	spaceport = target_spaceport
+	_trader = false
+	_frame.set_title(TITLE)
 	_show_page("hub")
 	visible = true
 	_frame.animate_in()
 	EventBus.action_message_changed.emit("")
+
+## Opens aboard MOSS's carrier: its hub is TRADER and DEPART.
+func open_at_trader() -> void:
+	spaceport = null
+	_trader = true
+	_frame.set_title(TRADER_TITLE)
+	_show_page("hub")
+	visible = true
+	_frame.animate_in()
+	EventBus.action_message_changed.emit("")
+
+## Whether the dialogue is open (or last opened) aboard MOSS's carrier.
+func is_trader() -> bool:
+	return _trader
 
 func close_dialogue() -> void:
 	if _page != "hub":
@@ -166,20 +193,22 @@ func _clear_container(container: VBoxContainer) -> void:
 		container.remove_child(child)
 		child.queue_free()
 
-## Put `page` up ("hub", "ship" or "store"), with the cursor on its first row.
+## Put `page` up ("hub", "ship" or "trader"), with the cursor on its first row.
 func _show_page(page: String) -> void:
 	_page = page
 	var ship_up := page == "ship"
-	var store_up := page == "store"
+	var trader_up := page == "trader"
 	_hub_items_container.visible = page == "hub"
 	_ship_page.visible = ship_up
-	_store_page.visible = store_up
-	_store_page.say("", "")
+	_trader_page.visible = trader_up
+	_trader_page.say("")
+	if trader_up:
+		_trader_page.greet(MossCarrier.visit(Calendar.day))
 	if not ship_up:
 		_ship_page.schematic.show_ship(null, PackedStringArray())  # stop the ghost blinking
-	_page_header.text = TerminalWindow.spaced("SHIP" if ship_up else ("STORE" if store_up else "DOCKED"))
-	_frame.resize(SHIP_SIZE if ship_up else (STORE_SIZE if store_up else HUB_SIZE))
-	_frame.set_hint(Controls.menu_hint("BUY" if store_up else "CONFIRM", "LEAVE" if page == "hub" else "BACK"))
+	_page_header.text = TerminalWindow.spaced("SHIP" if ship_up else ("TRADER" if trader_up else ("ABOARD" if _trader else "DOCKED")))
+	_frame.resize(SHIP_SIZE if ship_up else (TRADER_SIZE if trader_up else HUB_SIZE))
+	_frame.set_hint(Controls.menu_hint("BUY" if trader_up else "CONFIRM", "LEAVE" if page == "hub" else "BACK"))
 	_selected_index = 0
 	_update_hub_display()
 
@@ -190,8 +219,8 @@ func _update_hub_display() -> void:
 
 	if _page == "ship":
 		_ship_rows()
-	elif _page == "store":
-		_store_rows()
+	elif _page == "trader":
+		_stock_rows()
 	else:
 		_hub_rows()
 
@@ -203,11 +232,14 @@ func _update_hub_display() -> void:
 	_update_menu_display()
 
 func _rows() -> VBoxContainer:
-	if _page == "store":
-		return _store_page.rows
+	if _page == "trader":
+		return _trader_page.rows
 	return _ship_page.rows if _page == "ship" else _hub_items_container
 
 func _hub_rows() -> void:
+	if _trader:
+		_trader_rows()
+		return
 	# Nobody runs a closed port: nothing waits for the ship there but sleep
 	var cradle := _cradle() if _is_open() else null
 	if cradle:
@@ -219,13 +251,6 @@ func _hub_rows() -> void:
 			"aside": str(waiting) if waiting > 0 else "",
 			"right": "%d WAITING" % waiting if waiting > 0 else "",
 		})
-	if cradle and DockStore.is_open(gs):
-		_menu_items.append({
-			"enabled": true,
-			"action": _show_page.bind("store"),
-			"label": "STORE",
-			"right": "%d CR" % gs.stores,
-		})
 	_menu_items.append({
 		"enabled": can_rest(),
 		"action": rest_requested.emit,
@@ -233,6 +258,21 @@ func _hub_rows() -> void:
 		"right": "END DAY" if can_rest() else "BATTERY FULL",
 	})
 	# Always last, and set apart: the way out
+	_menu_items.append({
+		"enabled": true,
+		"action": close_dialogue,
+		"label": "DEPART",
+		"right": "UNDOCK",
+		"separator_before": true,
+	})
+
+## Aboard MOSS's carrier: TRADER (his page), then DEPART.
+func _trader_rows() -> void:
+	_menu_items.append({
+		"enabled": true,
+		"action": _show_page.bind("trader"),
+		"label": "TRADER",
+	})
 	_menu_items.append({
 		"enabled": true,
 		"action": close_dialogue,
@@ -266,18 +306,20 @@ func _ship_rows() -> void:
 		"separator_before": not _menu_items.is_empty(),
 	})
 
-## Every item, BACK. One that can't be bought now can still be looked at: it is drawn dim.
-func _store_rows() -> void:
-	for it in DockStore.ITEMS:
+## TRADER's rows: every item in MOSS's stock with its price (OWNED once it is, GONE for the
+## day's case of beer once bought), then BACK. One that can't be bought now (too dear, owned,
+## a plant before the globe, the stone) is drawn dim but can still be selected.
+func _stock_rows() -> void:
+	for it in TraderStock.ITEMS:
 		var id: String = it["id"]
-		var owned := DockStore.owns(gs, id)
+		var owned := TraderStock.owns(gs, id)
 		_menu_items.append({
 			"enabled": true,
 			"action": _buy.bind(id),
 			"label": it["label"],
-			"right": "OWNED" if owned else "%d CR" % it["cost"],
-			"store": id,
-			"dim": DockStore.refusal(gs, id) != "",
+			"right": "OWNED" if owned else ("GONE" if _sold_out(id) else "%s CR" % TraderPage.thousands(it["cost"])),
+			"stock": id,
+			"dim": TraderStock.refusal(gs, id, aboard()) != "",
 		})
 	_menu_items.append({
 		"enabled": true,
@@ -286,18 +328,34 @@ func _store_rows() -> void:
 		"separator_before": true,
 	})
 
-## Buy `id`: its crew member has something to say.
+## Whether the ship is docked at MOSS's carrier now: the dialogue opened as his, on a ship
+## locked to the carrier's berth. Buying needs it (TraderStock.is_open).
+func aboard() -> bool:
+	if not _trader:
+		return false
+	var on := ship if is_instance_valid(ship) else (get_tree().get_first_node_in_group("ship") as Ship if is_inside_tree() else null)
+	var port := on.docked_port() if on else null
+	return port != null and port.is_in_group(MossCarrier.BERTH_GROUP)
+
+## Buy `id` from MOSS: he answers in his column, whether it was bought or not.
 func _buy(id: String) -> void:
-	var why := DockStore.buy(gs, id)
+	var why := TraderStock.buy(gs, id, aboard(), Calendar.day)
 	if why != "":
 		Sfx.play("ui_deny")
-		_store_page.say("", why)
+		_trader_page.say(why)
 		return
 	Sfx.play("buy")
-	var it := DockStore.item(id)
-	_store_page.say(it["who"], it["says"])
 	purchased.emit()
 	_update_hub_display()
+	_trader_page.say(TraderStock.says(gs, id))
+
+## Whether `id` is sold out for this visit (the one case of beer).
+func _sold_out(id: String) -> bool:
+	return id == TraderStock.BEER and gs != null and TraderStock.bought_on(gs.progress, id, Calendar.day) > 0
+
+## MOSS's word on the row under the cursor, as his page shows it ("" off TRADER).
+func trader_remark() -> String:
+	return _trader_page.remark() if _page == "trader" else ""
 
 func _fitted() -> PackedStringArray:
 	return gs.fitted() if gs else PackedStringArray()
@@ -333,9 +391,9 @@ func _stow(id: String) -> void:
 ## SHIP's drawing and STATUS for the row under the cursor: what the hull wears now, and
 ## what it would wear if the row were taken.
 func _preview_selection() -> void:
-	if _page == "store":
-		var id: String = _menu_items[_selected_index].get("store", "")
-		_store_page.show_item(id, gs.stores, id != "" and DockStore.owns(gs, id))
+	if _page == "trader":
+		var id: String = _menu_items[_selected_index].get("stock", "")
+		_trader_page.show_item(id, gs.stores)
 		return
 	if _page != "ship":
 		return
@@ -367,6 +425,6 @@ func _update_menu_display() -> void:
 			container.add_child(TerminalWindow.gap(DEPART_GAP))
 		container.add_child(TerminalWindow.menu_row(
 			item["label"], item.get("right", ""), i == _selected_index and item["enabled"],
-			ROW_HEIGHT, STORE_RIGHT_WIDTH if _page == "store" else RIGHT_WIDTH,
+			ROW_HEIGHT, TRADER_RIGHT_WIDTH if _page == "trader" else RIGHT_WIDTH,
 			item["enabled"] and not item.get("dim", false)))
 	_preview_selection()

@@ -9,8 +9,10 @@ extends RefCounted
 ## from CLEAR_FROM up, scrambled more and more below it, and only carrier hiss under
 ## NO_CARRIER_BELOW (garble()).
 
-## The crew whose names are tinted when a line says them (tint_names).
-const REGULARS: Array[String] = ["FOREMAN", "DALLA", "BEX", "OLLO"]
+## The voices on the channel whose names are tinted when a line says them (tint_names), and
+## who are met (Progress.MET_CREW) when they speak: SRV-7's crew, and MOSS the trader
+## (MossCarrier), who calls in on his visits.
+const REGULARS: Array[String] = ["FOREMAN", "DALLA", "BEX", "OLLO", "MOSS"]
 ## How many lines the log keeps, the one on air included.
 const HISTORY := 4
 const MAX_PENDING := 16
@@ -134,6 +136,8 @@ static func callsign_color(callsign: String) -> Color:
 			return Colors.BLUE
 		"OLLO":
 			return Colors.ORANGE
+		"MOSS":  # green for the greenhouse
+			return Colors.SIGNAL_GREEN
 		"NEW HAND":  # the pilot, at roll call (CrewLines.PILOT)
 			return Colors.CREAM
 	return Colors.TEXT_SECONDARY

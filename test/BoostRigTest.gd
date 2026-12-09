@@ -1,11 +1,10 @@
 extends GdUnitTestSuite
 
-## The boost rig (#325): a stock ship has no Burn and no tank on the gauge until Gear.BOOST is owned,
-## and day 2's buried artifact is the pilot's to find alone: it goes into Rook's far side once
-## the first good scrap is in (no lesson puts it there), answers a Sweep from far off, holds
-## against the Aux, and only the Burn tears it free. Ollo's one hint plays once, and only to a
-## ship without the rig. A bare ledger is POST_STORM and owns everything, so every stock-ship
-## case here sets a prologue stage first.
+## The boost rig (#325): a stock ship has no Burn and no tank on the gauge until Gear.BOOST is owned.
+## The buried artifact is not spawned for now (#350: day 2 is a trophy alone), but its code is
+## kept for a later chapter: buried (BuriedArtifact.ensure) it lies on Rook's far side, answers a
+## Sweep from far off, holds against the Aux, and only the Burn tears it free. A bare ledger is
+## POST_STORM and owns everything, so every stock-ship case here sets a prologue stage first.
 
 const STEP := 1.0 / 60.0
 
@@ -84,7 +83,7 @@ func test_buying_the_rig_lights_the_burn_at_once() -> void:
 	_hold_boost(ship)
 	assert_bool(ship.drive.is_lit()).is_false()
 	gs.stores = 2000
-	assert_str(DockStore.buy(gs, Gear.BOOST)).is_empty()
+	assert_str(TraderStock.buy(gs, Gear.BOOST, true, 2)).is_empty()
 	_hold_boost(ship)
 	assert_bool(ship.drive.is_lit()).is_true()
 	assert_bool(ship.drive.try_burn(1.0)).is_true()
@@ -164,51 +163,46 @@ func _artifact_gone() -> void:
 		piece.free()
 
 
-func test_the_artifact_is_wanted_from_day_2s_first_good_scrap_until_it_is_in() -> void:
-	var p := Progress.new()
-	p.set_stage(Progress.Stage.DAY_2)
-	assert_bool(BuriedArtifact.wanted(p)).is_false()
-	p.record_block(true)
-	assert_bool(BuriedArtifact.wanted(p)).is_true()
-	p.record_block(false, true)
-	assert_bool(BuriedArtifact.wanted(p)).is_false()
-	var day1 := Progress.new()
-	day1.set_stage(Progress.Stage.DAY_1)
-	assert_bool(BuriedArtifact.wanted(day1)).is_false()
+## No chapter wants it yet: not on any prologue day, before or after day 2's good scrap.
+func test_the_artifact_is_never_wanted() -> void:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
+		var p := Progress.new()
+		p.set_stage(stage)
+		assert_bool(BuriedArtifact.wanted(p)).is_false()
+		p.record_block(true)
+		assert_bool(BuriedArtifact.wanted(p)).override_failure_message("stage %d with good scrap in" % stage).is_false()
 
 
-func test_the_first_good_scrap_buries_the_artifact_with_no_lesson() -> void:
+## Day 2's good scrap going in puts nothing in Rook's ground (#350).
+func test_day_2s_good_scrap_buries_no_artifact() -> void:
 	RobotRadio.reset()
 	var gs := _gs(Progress.Stage.DAY_2)
-	var planet := _rook()
-	var fleet := _fleet(gs, planet)
+	var fleet := _fleet(gs, _rook())
 	fleet.sync()
-	assert_object(BuriedArtifact.find(get_tree())).override_failure_message("not before the good scrap").is_null()
 	gs.progress.record_block(true)  # EventBus.progress_marked
 	await get_tree().process_frame
-	var piece := BuriedArtifact.find(get_tree())
+	fleet.sync()  # a respawn, a new day
+	await get_tree().process_frame
+	assert_object(BuriedArtifact.find(get_tree())).is_null()
+	RobotRadio.reset()
+
+
+## Kept for a later chapter: buried by hand, it lies on Rook's far side from SRV-7 and
+## answers the pilot's own Sweep from far past a tap's reach; asked again, it is still one.
+func test_an_artifact_buried_by_hand_lies_on_the_far_side() -> void:
+	var planet := _rook()
+	var station := auto_free(Node2D.new()) as Node2D
+	add_child(station)
+	var piece := BuriedArtifact.ensure(get_tree(), self, planet, station.global_position)
 	assert_object(piece).is_not_null()
 	assert_bool(piece.is_buried()).is_true()
 	assert_float(piece.pull_threshold).is_equal(BuriedArtifact.THRESHOLD)
-	# On Rook's far side from SRV-7
-	var station := fleet.station
 	assert_float(piece.global_position.distance_to(station.global_position)) \
 		.is_greater(planet.global_position.distance_to(station.global_position))
-	# Found by the pilot's own Sweep: it answers from far past a tap's reach
 	assert_float(piece.answer_range).is_equal(BuriedArtifact.ANSWER_RANGE)
 	assert_float(piece.answer_clarity(BuriedArtifact.ANSWER_RANGE * 0.9, SonarPulse.END_RADIUS)).is_greater(0.0)
-	# Nobody leads them to it
-	for s in fleet.ships():
-		assert_bool(s.escorting).is_false()
-	fleet.sync()  # a respawn, a new day: still just the one
-	await get_tree().process_frame
-	var count := 0
-	for n in get_tree().get_nodes_in_group(&"freight"):
-		if n is ScrapBlock and n.artifact and not n.is_queued_for_deletion():
-			count += 1
-	assert_int(count).is_equal(1)
+	assert_object(BuriedArtifact.ensure(get_tree(), self, planet, station.global_position)).is_same(piece)
 	_artifact_gone()
-	RobotRadio.reset()
 
 
 func test_day_2s_dalla_teaches_only_the_good_scrap() -> void:
@@ -233,26 +227,3 @@ func test_the_aux_alone_never_pulls_it_and_the_burn_does() -> void:
 	var burn := FlyingState.pull_force(out, 1.0, out, ship.boost_power_multiplier)
 	assert_float(burn).is_greater_equal(BuriedArtifact.THRESHOLD)
 	assert_bool(piece.pull(burn, BuriedArtifact.PULL_TIME + 0.1)).is_true()
-
-
-# --- The one hint ------------------------------------------------------------------------
-
-func test_ollo_hints_once_on_day_2_after_the_scrap_and_only_without_the_rig() -> void:
-	RobotRadio.reset()
-	var gs := _gs(Progress.Stage.DAY_2)
-	var chatter := auto_free(CrewChatter.new()) as CrewChatter
-	chatter.set_process(false)
-	add_child(chatter)
-	assert_bool(chatter.power_hint_due()).override_failure_message("not before the good scrap").is_false()
-	gs.progress.record_block(true)
-	assert_bool(chatter.power_hint_due()).is_true()
-	Gear.grant(gs.progress, Gear.BOOST)
-	assert_bool(chatter.power_hint_due()).override_failure_message("the rig is on: nothing to hint").is_false()
-	gs.progress.unmark(Progress.OWNED_GEAR, Gear.BOOST)
-	chatter.play_idle()
-	assert_bool(RobotRadio.has_seen(CrewChatter.POWER_HINT_KEY)).is_true()
-	assert_bool(chatter.power_hint_due()).override_failure_message("said once").is_false()
-	var said: String = CrewLines.POWER_HINT[0][1]
-	for word in ["store", "rig", "boost", "artifact", "buy"]:
-		assert_bool(said.to_lower().contains(word)).override_failure_message("subtle: never '%s'" % word).is_false()
-	RobotRadio.reset()

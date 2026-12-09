@@ -1,0 +1,87 @@
+# The garden in SRV-7's observatory globe (#353): no globe and no trellis on a new game; the
+# OBSERVATORY bought at MOSS's TRADER page brings the trellis, empty; the fern, the climbing
+# vine and the marigold bought after it show in the globe as sprouts at once, grown the next
+# day, full from the third, and still full after a reload.
+# Run: PLAYTEST_PORT=7797 tools/play.sh --headless playtests/garden.play
+#      (windowed for frames, the globe close up: .playtest/garden_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+
+# --- No globe, no trellis, before anything is bought ---
+assert not pt.garden()["trellis"] "no trellis without the globe"
+assert pt.garden()["fern"] == "none" and pt.garden()["vine"] == "none" and pt.garden()["marigold"] == "none" "nothing planted"
+eval ship.camera.set("zoom", Vector2(2.5, 2.5))
+eval ship.camera.set("global_position", gs.get_tree().get_first_node_in_group("garden").to_global(Vector2(55, 0)))
+wait 0.2
+screenshot garden_empty
+
+# --- Calendar day 2: buy the globe, then the three plants, off MOSS ---
+eval gs.get_node("/root/Calendar").set_day(2)
+# in at once, as a load finds it (on its day it waits for the pilot to leave)
+eval pt.carrier().refresh()
+eval pt.dock_at_carrier()
+wait_until pt.state_name() == "LandedState" 3
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+eval gs.set("stores", 2000)
+press enter
+wait 0.3
+assert pt.node("spaceport_dialogue")._page == "trader" "his page"
+press down
+assert pt.node("spaceport_dialogue").selected_label() == "OBSERVATORY" "on the globe"
+press enter
+wait 0.2
+assert pt.garden()["trellis"] "the trellis comes with the globe"
+assert pt.garden()["fern"] == "none" "nothing planted yet"
+press down
+assert pt.node("spaceport_dialogue").selected_label() == "FERN" "on the fern"
+press enter
+wait 0.2
+press down
+assert pt.node("spaceport_dialogue").selected_label() == "CLIMBING VINE" "on the vine"
+press enter
+wait 0.2
+press down
+assert pt.node("spaceport_dialogue").selected_label() == "MARIGOLD" "on the marigold"
+press enter
+wait 0.2
+assert gs.stores == 860 "500 + 120 + 220 + 300 CR spent"
+assert pt.garden()["fern"] == "sprout" "the fern sprouts at once"
+assert pt.garden()["vine"] == "sprout" "the vine sprouts at once"
+assert pt.garden()["marigold"] == "sprout" "the marigold sprouts at once"
+press esc
+wait 0.2
+press esc
+wait_until pt.visible_ui().is_empty() 2
+
+# --- Home to SRV-7; the days go by ---
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 3
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+press esc
+wait_until pt.visible_ui().is_empty() 2
+wait 1.5
+eval ship.camera.set("zoom", Vector2(2.5, 2.5))
+eval ship.camera.set("global_position", gs.get_tree().get_first_node_in_group("garden").to_global(Vector2(55, 0)))
+wait 0.2
+screenshot garden_sprouts
+eval gs.get_node("/root/Calendar").set_day(3)
+assert pt.garden()["fern"] == "grown" and pt.garden()["vine"] == "grown" and pt.garden()["marigold"] == "grown" "grown the next day"
+eval gs.get_node("/root/Calendar").set_day(4)
+assert pt.garden()["vine"] == "grown" "still grown on the second day"
+eval gs.get_node("/root/Calendar").set_day(5)
+assert pt.garden()["fern"] == "full" and pt.garden()["vine"] == "full" and pt.garden()["marigold"] == "full" "full from the third day"
+eval ship.camera.set("zoom", Vector2(2.5, 2.5))
+eval ship.camera.set("global_position", gs.get_tree().get_first_node_in_group("garden").to_global(Vector2(55, 0)))
+wait 0.2
+screenshot garden_full
+
+# --- A reload keeps them ---
+eval pt.save_now()
+reload
+assert gs.get_node("/root/Calendar").day == 5 "day 5 back"
+assert pt.garden()["trellis"] "the trellis after a load"
+assert pt.garden()["fern"] == "full" and pt.garden()["vine"] == "full" and pt.garden()["marigold"] == "full" "still full after a reload"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

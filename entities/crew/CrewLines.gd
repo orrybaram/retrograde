@@ -170,19 +170,9 @@ const DALLA_BACK_OUT := [
 	["DALLA", "There you are. Came out empty? Go on back in when you're ready. I'll keep watch."],
 ]
 
-## DAY_2's again, once the good scrap is in but not the artifact. Nobody points the pilot at
-## it: finding it is theirs.
-const MORNING_ARTIFACT := [["FOREMAN", "Morning. Good scrap's in, rookie. Rest of the shift's yours."]]
-
-## The one hint that the artifact needs more than thrust (CrewChatter, in DAY_2's idle talk
-## once the good scrap is in, said once, only to a ship without the boost rig). Never names
-## the store, the rig, or the artifact.
-const POWER_HINT := [["OLLO", "Some things out there don't come up on thrust alone."]]
-
-## The one hint that something waits past Rook on day 3 for a ship that can't yet hear it
-## (CrewChatter, in DAY_3's idle talk while the big cell isn't fitted, said once a save).
-## Never names the store, the cell, or the derelict.
-const SIGNAL_HINT := [["BEX", "Sweep keeps catching half a whisper past Rook. Gone before I can hold it."]]
+## DAY_2's again with the good scrap already in (the pilot died or was towed before resting):
+## the day's job is done, and the rest of the shift is theirs.
+const MORNING_SCRAP_IN := [["FOREMAN", "Morning. Good scrap's in, rookie. Rest of the shift's yours."]]
 
 ## The pilot coming up on the arm with the artifact, once a save (CrewChatter).
 const ARTIFACT_NEAR := [
@@ -407,7 +397,7 @@ const CHECK_IN := {
 }
 
 ## The Foreman's own check-in, which leads into the tally.
-const TALLY_INTRO := "Foreman, bridge. That's all of us. Tally:"
+const TALLY_INTRO := "Foreman. All home. Tally:"
 ## How the Foreman names each one in the tally ("Dalla 48").
 const TALLY_NAMES := {"DALLA": "Dalla", "OLLO": "Ollo", "NEW HAND": "New hand"}
 
@@ -425,9 +415,6 @@ const VERDICT := {
 	"day2_none": [
 		["FOREMAN", "Nothing from you today, kid. Dalla takes it again."],
 		["DALLA", "Again."],
-	],
-	"day2_artifact": [
-		["FOREMAN", "Good scrap's in. Dalla still keeps the board tonight, though."],
 	],
 	"day2_short": [
 		["FOREMAN", "Blocks, but no good scrap. Dalla takes it. Get some tomorrow, rookie."],
@@ -447,3 +434,51 @@ const VERDICT := {
 ## before it (FORECAST_NEAR). Neither says how many days: the pilot's jobs set the pace.
 const FORECAST := ["FOREMAN", "Sweep's got a meteor shower heading our way. Nothing to fret. Sleep."]
 const FORECAST_NEAR := ["FOREMAN", "That shower's getting close. Stay near home. Sleep."]
+
+## MOSS's carrier is due in tomorrow (MossCarrier.in_on): said at the end of roll call before
+## the forecast, or on its own before the dark on a night with no roll call (RollCall). The
+## night before his first visit gets CARRIER_DUE_FIRST, every one after CARRIER_DUE.
+const CARRIER_DUE_FIRST := [
+	["FOREMAN", "Moss is due in tomorrow. Old hauler, trades out of that tug of his. Parks off the strip."],
+	["BEX", "Bet he's still got the plants."],
+]
+const CARRIER_DUE := [
+	["FOREMAN", "Moss's hauler is due in tomorrow. Have something worth his while in the bay."],
+]
+## MOSS hailing the pilot the first time they come near his carrier on a visit
+## (MossCarrier.hello): one per visit in turn, the last from then on.
+const MOSS_HELLO: Array[String] = [
+	"There's the new hand. Come aboard, I've kept the kettle on.",
+	"Back again. Kettle's on. Mind the vines by the hatch.",
+	"Still flying, good. Come in out of the cold a while.",
+]
+## MOSS at the top of his TRADER page (TraderPage): a greeting of two lines per visit
+## (MossCarrier.visit), the last pair from then on.
+const MOSS_TRADER_GREETING: Array[Array] = [
+	["Thought I'd see you.", "Dalla says you cut clean."],
+	["Mind the drip, I've just watered.", "Have a look. No hurry."],
+	["Good to see you in one piece.", "Pods are full. Take your time."],
+]
+## MOSS turning down a buy on his TRADER page (TraderStock.refusal). SHORT takes how many
+## credits the pilot is short.
+const MOSS_SHORT := "You're %d short."
+const MOSS_OWNED := "You've got that one already."
+const MOSS_CLOSED := "Trade's done from the berth. Come aboard."
+const MOSS_NO_SUCH := "Don't carry that, sorry."
+## The gate stone, asked for (TraderStock.STONE). Never says what it is.
+const MOSS_NOT_FOR_SALE := "That one's not for sale. Not for credits, anyway."
+## A plant asked for before SRV-7 has its observatory (StationGoods.needs).
+const MOSS_NEEDS_GLASS := "Nowhere to put it yet. Plants want glass over them."
+## A second case of beer on one visit: he only ever has the one.
+const MOSS_BEER_GONE := "That was the last case. Next run."
+## The crew on the channel as a case of beer comes back off MOSS's carrier (TraderStock.
+## crew_answer): one per case, in turn, round again after the last. [callsign, text].
+const BEER_CREW := [
+	["BEX", "Is that a case? Tell me that's a case."],
+	["OLLO", "Warm, isn't it. Moss's always is. Still counts."],
+	["DALLA", "Galley fridge, not the med bay fridge. I'm not saying it twice."],
+	["FOREMAN", "Not before the tally. After the tally, I didn't see a thing."],
+	["BEX", "Moss beer. Tastes like his tug smells. Love it."],
+]
+## The first bottle of mouthwash off MOSS's carrier, on the channel (TraderStock.crew_answer).
+const MOUTHWASH_CREW := ["BEX", "Why does a plant man have a pod full of mouthwash? No, don't ask him."]

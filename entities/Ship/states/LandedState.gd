@@ -1,7 +1,9 @@
 extends DockingState
 class_name LandedState
 
-## Handles docking behavior when the ship is docked to a dockable entity.
+## Handles docking behavior when the ship is docked to a dockable entity: a space port, or
+## the berth on MOSS's carrier (MossCarrier.BERTH_GROUP), where the dock's menu is the
+## trader's (SpacePortDialogue.open_at_trader): no REST there, as only SRV-7 ends the day.
 
 ## The port docked at (a Dockable).
 var locked_dockable: Node2D = null
@@ -41,7 +43,7 @@ func enter() -> void:
 		return
 
 	locked_dockable = port
-	_quiet_berth = instant and _in_prologue()
+	_quiet_berth = instant and _in_prologue() and not _at_trader()
 	locked_offset_from_target = Vector2.ZERO  # Will be calculated on first frame
 	NavSystem.docked_at(port)  # the dock the tracker pointed at is reached
 	ship.drift_spin = 0.0  # docked is under control, whatever it was doing before
@@ -75,6 +77,14 @@ func enter() -> void:
 	# Auto-save on landing (wait a frame to ensure position is set)
 	await ship.get_tree().process_frame
 	_autosave()
+
+	# Aboard MOSS's carrier: his menu, or its prompt on a load
+	if _at_trader():
+		if instant:
+			_show_dock_message()
+		else:
+			_open_trader_dialogue()
+		return
 
 	# Automatically open SpacePort dialogue if docked to a SpacePort (but not on spawn).
 	# A closed port is met by nobody but the core's own console, which says what is wrong
@@ -138,6 +148,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if _core_cold():
 			_toggle_core_terminal()
+		elif _at_trader():
+			_toggle_trader_dialogue()
 		else:
 			_toggle_dialogue()
 		get_viewport().set_input_as_handled()
@@ -264,6 +276,40 @@ func _port_is_open() -> bool:
 func _at_port() -> bool:
 	return locked_dockable != null and is_instance_valid(locked_dockable) \
 		and locked_dockable.is_in_group("space_ports")
+
+## Docked at the berth on MOSS's carrier.
+func _at_trader() -> bool:
+	return locked_dockable != null and is_instance_valid(locked_dockable) \
+		and locked_dockable.is_in_group(MossCarrier.BERTH_GROUP)
+
+## The dock's dialogue, found once and hooked up to LandedState.
+func _find_dialogue() -> Control:
+	if not _dialogue or not is_instance_valid(_dialogue):
+		var current_scene = ship.get_tree().current_scene
+		if current_scene:
+			_dialogue = current_scene.get_node_or_null("%SpacePortDialogue")
+	if _dialogue and _dialogue.has_method("open_at_trader"):
+		if not _dialogue.dialogue_closed.is_connected(_on_dialogue_closed):
+			_dialogue.dialogue_closed.connect(_on_dialogue_closed)
+		if not _dialogue.purchased.is_connected(_autosave):
+			_dialogue.purchased.connect(_autosave)
+		return _dialogue
+	return null
+
+## Aboard MOSS's carrier: his menu (SpacePortDialogue.open_at_trader).
+func _open_trader_dialogue() -> void:
+	var dialogue := _find_dialogue()
+	if dialogue:
+		dialogue.open_at_trader()
+
+func _toggle_trader_dialogue() -> void:
+	var dialogue := _find_dialogue()
+	if not dialogue:
+		return
+	if dialogue.visible:
+		dialogue.close_dialogue()
+	else:
+		dialogue.open_at_trader()
 
 func _open_spaceport_dialogue() -> void:
 	# A closed port's dialogue is only REST and DEPART (SpacePortDialogue)
@@ -460,10 +506,14 @@ func _end_cinematic() -> void:
 func _cinematic_playing() -> bool:
 	return _cinematic != null and is_instance_valid(_cinematic) and _cinematic.is_playing()
 
-## The prompt for the dock's menu: ENTER PORT at a port someone runs, DOCK at a dead one.
+## The prompt for the dock's menu: ENTER PORT at a port someone runs, DOCK at a dead one,
+## GO ABOARD at MOSS's carrier.
 func _show_dock_message() -> void:
 	if _quiet_berth:
 		EventBus.action_message_changed.emit("")
+		return
+	if _at_trader():
+		EventBus.action_message_changed.emit(EventBus.action_prompt("GO ABOARD"))
 		return
 	EventBus.action_message_changed.emit(EventBus.action_prompt("ENTER PORT" if _port_is_open() else "DOCK"))
 

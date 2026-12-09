@@ -102,6 +102,7 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 		"DALLA", "BEX", "OLLO",  # the crew check in
 		"FOREMAN", "FOREMAN",  # the Foreman's own check-in, the tally
 		"FOREMAN", "DALLA",  # the verdict
+		"FOREMAN", "BEX",  # MOSS's carrier is due tomorrow, day 2 (MossCarrier)
 		"FOREMAN",  # the forecast
 	])
 	assert_str(_heard[1][1]).contains("Galley pad").contains("Home")
@@ -112,17 +113,18 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 	assert_str(_heard[5][1]).starts_with("Dalla")
 	# The forecast: a shower coming, no word of when, nothing to fret
 	assert_str(_heard[-1][1]).contains("heading our way").contains("Nothing to fret")
-	# Read once, after the verdict and before the forecast; not topped
+	# The carrier's word before it: who MOSS is, on the night before his first visit
+	assert_array(_heard.slice(-3, -1)).is_equal(CrewLines.CARRIER_DUE_FIRST)
+	# Read once, after the verdict and before the carrier and the forecast; not topped
 	assert_array(_read).is_equal([[Progress.Stage.DAY_1, false]])
-	assert_array(_read_at).is_equal([_heard.size() - 1])
+	assert_array(_read_at).is_equal([_heard.size() - 3])
 	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
 
 
 ## The shower is pushed past day 3 (#291): day 2's forecast no longer says it is close.
 func test_day_two_with_a_delivery_tops_the_tally_and_forecasts_the_shower_still_off() -> void:
 	_on_day(Progress.Stage.DAY_2)
-	_gs.progress.record_block(true)
-	_gs.progress.record_block(false, true)
+	_gs.progress.record_block(true)  # a trophy, no artifact: the day's job
 	_gs.progress.record_delivery(30)
 	_gs.progress.record_delivery(11)
 	await _roll_call()
@@ -182,10 +184,37 @@ func test_a_hold_after_the_tally_keeps_the_forecast_back_until_released() -> voi
 func test_no_roll_call_on_day_four_or_after_the_storm() -> void:
 	for stage in [Progress.Stage.DAY_4, Progress.Stage.POST_STORM]:
 		_on_day(stage)
+		Calendar.restore(6)  # the night before a day MOSS doesn't come
 		await _roll_call()
 	assert_array(_heard).is_empty()
 	assert_array(_read).is_empty()
 	assert_dict(RollCall.script(Progress.Stage.POST_STORM, _gs.progress, 1)).is_empty()
+
+
+## Day 4 has no roll call, but the night before MOSS's carrier comes (day 5) the Foreman still
+## says so before the dark; the nights before days that it doesn't come say nothing of it.
+func test_a_night_with_no_roll_call_still_hears_the_carrier_is_due() -> void:
+	_on_day(Progress.Stage.DAY_4)  # calendar day 4
+	await _roll_call()
+	assert_array(_heard).is_equal(CrewLines.CARRIER_DUE)
+	assert_array(_read).is_empty()
+	_heard.clear()
+	Calendar.restore(5)
+	await _roll_call()
+	assert_array(_heard).is_empty()
+	# After the storm he never comes, so nobody says he will
+	_gs.progress.flag(Progress.STORM_HIT)
+	Calendar.restore(4)
+	await _roll_call()
+	assert_array(_heard).is_empty()
+
+
+func test_roll_calls_the_night_before_a_day_without_him_say_nothing_of_the_carrier() -> void:
+	_on_day(Progress.Stage.DAY_2)  # calendar day 2: tomorrow is day 3
+	_gs.progress.record_delivery(20)
+	await _roll_call()
+	for line in _heard:
+		assert_str(line[1]).not_contains("Moss")
 
 
 # --- The tally -----------------------------------------------------------------------
@@ -323,7 +352,7 @@ func test_a_rest_on_day_one_plays_roll_call_and_wakes_on_day_two() -> void:
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_2)
 	assert_int(Calendar.day).is_equal(2)
 	# The day turned after the whole roll call had been read
-	assert_array(stages).is_equal([[Progress.Stage.DAY_2, 9]])
+	assert_array(stages).is_equal([[Progress.Stage.DAY_2, 11]])  # the carrier's word included
 	assert_str(_heard[-1][1]).contains("heading our way")
 
 
@@ -344,7 +373,9 @@ func test_a_rest_on_day_three_plays_roll_call_and_moves_on_once_its_job_is_done(
 	_gs.progress.flag(Progress.SIGNAL_FOUND)
 	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
-	assert_str(_heard[-1][1]).is_equal(CrewLines.VERDICT["day3_none"][-1][1])
+	# Calendar day 4's night: MOSS's carrier is due on day 5, said after the verdict
+	assert_str(_heard[-2][1]).is_equal(CrewLines.VERDICT["day3_none"][-1][1])
+	assert_array(_heard[-1]).is_equal(CrewLines.CARRIER_DUE[0])
 	_heard.clear()
 	_gs.progress.end_day_3()
 	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))

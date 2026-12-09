@@ -332,3 +332,30 @@ func test_day_4_is_added_without_moving_older_saves() -> void:
 	assert_bool(resumed.advance_after_rest()).is_true()
 	assert_int(Progress.new(store).resumed().stage()).is_equal(Progress.Stage.DAY_4)
 	assert_bool(resumed.end_day_3()).override_failure_message("only on DAY_3").is_false()
+
+
+## Day 2's job is a trophy delivered, with no artifact (#350): a new game on DAY_2 moves on at
+## rest once good scrap is in, and not before.
+func test_a_new_games_day_2_moves_on_at_rest_with_good_scrap_and_no_artifact() -> void:
+	var ledger := Progress.new(Progress.MemoryStore.new())
+	ledger.set_stage(Progress.Stage.DAY_1)
+	Gear.start(ledger)
+	ledger.set_stage(Progress.Stage.DAY_2)
+	assert_bool(ledger.advance_after_rest()).override_failure_message("nothing in yet").is_false()
+	ledger.record_block(false)  # plain debris
+	assert_bool(ledger.advance_after_rest()).override_failure_message("debris isn't the job").is_false()
+	ledger.record_block(true)  # a trophy
+	assert_bool(ledger.flagged(Progress.ARTIFACT_DELIVERED)).is_false()
+	assert_bool(ledger.outcome_met()).is_true()
+	assert_bool(ledger.advance_after_rest()).is_true()
+	assert_int(ledger.stage()).is_equal(Progress.Stage.DAY_3)
+
+
+## An old save left on DAY_2 with its good scrap in but the artifact never found isn't stuck.
+func test_an_old_day_2_save_waiting_on_the_artifact_moves_on() -> void:
+	var store := Progress.MemoryStore.new()
+	store.write(Progress.STAGE, PackedStringArray(["DAY_2"]))
+	store.write(Progress.SCRAP_DELIVERED, PackedStringArray([Progress.SCRAP_DELIVERED]))
+	var resumed := Progress.new(store).resumed()
+	assert_bool(resumed.advance_after_rest()).is_true()
+	assert_int(resumed.stage()).is_equal(Progress.Stage.DAY_3)

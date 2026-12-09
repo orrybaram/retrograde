@@ -1,9 +1,9 @@
 extends RefCounted
 class_name Gear
 
-## Ship gear bought at SRV-7's store (DockStore): the ids, and whether the pilot owns a piece.
-## The ledger keeps what was bought (Progress.OWNED_GEAR, keyed by these ids), and owned gear
-## stays for good: the store closes at the storm, the gear does not come off.
+## Ship gear bought from MOSS off his carrier (TraderStock): the ids, and whether the pilot owns a
+## piece. The ledger keeps what was bought (Progress.OWNED_GEAR, keyed by these ids), and owned
+## gear stays for good: the carrier stops coming at the storm, the gear does not come off.
 ##
 ## A save from before the store sold gear never bought any, but the story it reached needed
 ## it: one past DAY_2 counts the BOOST rig as owned, one past DAY_3 the big CELL (`by_stage`).

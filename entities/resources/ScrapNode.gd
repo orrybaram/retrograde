@@ -45,7 +45,7 @@ const REVEAL_ECHO_TIME := 1.0
 const REVEAL_ECHO_ALPHA := 0.9
 const REVEAL_ECHO_WIDTH := 2.0
 ## The share of its gems' worth a trophy's cuts pay (cut_value): about twice plain scrap.
-const TROPHY_VALUE_SHARE := 0.4
+const TROPHY_VALUE_SHARE := 0.5
 ## Show-once flag (RobotRadio.has_seen): Dalla has told the pilot how to cut (CrewLesson).
 const CUT_EXPLAINED := &"crew_cut_explained"
 

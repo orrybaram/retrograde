@@ -273,6 +273,7 @@ func _build_sections() -> void:
 		{"name": "DESCENT", "build": _descent_rows},
 		{"name": "PROGRESS", "build": _progress_rows},
 		{"name": "DAYS", "build": _day_rows},
+		{"name": "STATION", "build": _station_rows},
 		{"name": "WARP", "build": _warp_rows},
 		{"name": "LOOK", "build": _look_rows},
 		{"name": "SAVE", "build": _save_rows},
@@ -658,7 +659,7 @@ func _orbit_planets() -> Array[Planet]:
 
 # --- DAYS --------------------------------------------------------------------
 
-## Days: step the Calendar, jump it, and find the sky events (Almanac). Every move starts
+## Days: step the Calendar, jump it, force MOSS's carrier in or out, and find the sky events (Almanac). Every move starts
 ## the day it lands on (Calendar.set_day), so per-day ticks and sky events run as on a rest.
 func _day_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
@@ -676,6 +677,24 @@ func _day_rows() -> Array[Dictionary]:
 		func() -> String: return str(Calendar.day),
 		func(direction: int) -> void:
 			Calendar.set_day(Calendar.day + (DAY_JUMP if direction >= 0 else -DAY_JUMP))
+	))
+
+	rows.append(_value_row(
+		"MOSS",
+		"MOSS's carrier off the strip: arrows force it IN or OUT whatever the day, ENTER goes back to its schedule (day 2, then every 3rd, MossCarrier.in_on). Forcing isn't saved.",
+		func() -> String:
+			var carrier := MossCarrier.find(get_tree())
+			var shown := "IN" if carrier and carrier.present else "OUT"
+			return shown if MossCarrier.force == MossCarrier.Force.AUTO else "%s (FORCED)" % shown,
+		func(direction: int) -> void:
+			if direction == 0:
+				MossCarrier.force = MossCarrier.Force.AUTO
+			else:
+				MossCarrier.force = MossCarrier.Force.IN if direction > 0 else MossCarrier.Force.OUT
+			var carrier := MossCarrier.find(get_tree())
+			if carrier:
+				carrier.refresh()
+				carrier.settle()
 	))
 
 	var cycle: int = Almanac.cycle_length()
@@ -902,6 +921,79 @@ static func descent_readout_text(tree: SceneTree) -> String:
 	return "\n".join(lines)
 
 
+# --- STATION -----------------------------------------------------------------
+
+## SRV-7's own things: the observatory globe (Observatory), a row per plant in it (Garden)
+## and one for the string lights (StationGoodLook), granted as if bought today
+## (StationGoods.record) or taken back off the ledger, and how each shows.
+func _station_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	rows.append(_value_row(
+		"GLOBE",
+		"Arrows or ENTER grant the observatory as bought today or take it back off the ledger. Without it the plants don't show and MOSS won't sell them.",
+		func() -> String:
+			if not gs or not StationGoods.owns(gs.progress, StationGoods.OBSERVATORY):
+				return "OUT"
+			return "UP (DAY %d)" % StationGoods.day_bought(gs.progress, StationGoods.OBSERVATORY),
+		func(_direction: int) -> void:
+			if not gs:
+				return
+			var bought := StationGoods.day_bought(gs.progress, StationGoods.OBSERVATORY)
+			if bought < 0:
+				StationGoods.record(gs.progress, StationGoods.OBSERVATORY, Calendar.day)
+				return
+			gs.progress.unmark(Progress.STATION_GOODS, "%s%s%d" % [StationGoods.OBSERVATORY, StationGoods.SEP, bought])
+			var globe := Observatory.find(get_tree())
+			if globe:
+				globe.refresh()
+	))
+	for id in StationGoods.PLANTS:
+		rows.append(_value_row(
+			id.to_upper(),
+			"Arrows or ENTER grant it as bought today (a sprout; step DAYS to grow it) or take it back off the ledger. Shows the stage it is at in the globe, or OUT.",
+			func() -> String:
+				if not gs or not StationGoods.owns(gs.progress, id):
+					return "OUT"
+				var garden := Garden.find(get_tree())
+				var shown: String = Garden.STAGE_NAMES[garden.stage(id)] if garden else "?"
+				return "%s (DAY %d)" % [shown.to_upper(), StationGoods.day_bought(gs.progress, id)],
+			func(_direction: int) -> void:
+				if not gs:
+					return
+				var bought := StationGoods.day_bought(gs.progress, id)
+				if bought < 0:
+					StationGoods.record(gs.progress, id, Calendar.day)
+					return
+				gs.progress.unmark(Progress.STATION_GOODS, "%s%s%d" % [id, StationGoods.SEP, bought])
+				var garden := Garden.find(get_tree())
+				if garden:
+					garden.refresh()
+		))
+	for id in [StationGoods.LIGHTS]:
+		rows.append(_value_row(
+			"LIGHTS",
+			"Arrows or ENTER grant it as bought today or take it back off the ledger. Shows whether it is up on the station (SHOWN, or HIDDEN on the wreck), or OUT.",
+			func() -> String:
+				if not gs or not StationGoods.owns(gs.progress, id):
+					return "OUT"
+				var look := StationGoodLook.find(get_tree(), id)
+				var shown := "?" if not look else ("SHOWN" if look.shown() else "HIDDEN")
+				return "%s (DAY %d)" % [shown, StationGoods.day_bought(gs.progress, id)],
+			func(_direction: int) -> void:
+				if not gs:
+					return
+				var bought := StationGoods.day_bought(gs.progress, id)
+				if bought < 0:
+					StationGoods.record(gs.progress, id, Calendar.day)
+					return
+				gs.progress.unmark(Progress.STATION_GOODS, "%s%s%d" % [id, StationGoods.SEP, bought])
+				var look := StationGoodLook.find(get_tree(), id)
+				if look:
+					look.refresh()
+		))
+	return rows
+
+
 # --- WARP --------------------------------------------------------------------
 
 func _warp_rows() -> Array[Dictionary]:
@@ -974,13 +1066,13 @@ func _warp_rows() -> Array[Dictionary]:
 const STORY_WARPS := {
 	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SRV-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % "the robot"],
 	Progress.Stage.DAY_2: ["STORY: DAY 2", "A new game on the prologue's second day (calendar day 2): SRV-7 whole and lit, the ship docked. Everything earned is lost."],
-	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SRV-7 whole and lit, the ship docked. The unknown signal (the derelict past Rook) comes up once the pilot heads out with the BIG CELL fitted (grant it under gear). No storm. Everything earned is lost."],
+	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SRV-7 whole and lit, the ship docked. The unknown signal (the derelict past Rook) comes up once the pilot heads out, on any cell. No storm. Everything earned is lost."],
 	Progress.Stage.DAY_4: ["STORY: DAY 4", "A new game on the prologue's fourth day (calendar day 4), a routine shift with nothing scripted yet: SRV-7 whole and lit, the ship docked. Everything earned is lost."],
 	Progress.Stage.POST_STORM: ["STORY: POST-STORM", "A new game after the storm, the restore loop: SRV-7 wrecked and dark, the ship adrift beside it. Everything earned is lost."],
 }
 
 ## The storm's warp: day 3 as it was before the storm moved later in the story.
-const STORM_WARP := ["STORY: DAY 3 + STORM", "A new game on day 3 with the storm set to come (Progress.STORM_ARMED) and the BIG CELL fitted: the shower builds on the way out to the derelict and the crew's storm lines play inside. The TALLOW has no console now: STORM HITS (below) is the wake. Coming out after it runs the aftermath. Everything earned is lost."]
+const STORM_WARP := ["STORY: DAY 3 + STORM", "A new game on day 3 with the storm set to come (Progress.STORM_ARMED): the shower builds on the way out to the derelict and the crew's storm lines play inside. The TALLOW has no console now: STORM HITS (below) is the wake. Coming out after it runs the aftermath. Everything earned is lost."]
 ## The wake, now the derelict has no console to give WAKE UNIT: the storm hits at once.
 const STORM_HITS := ["STORM HITS", "With the storm set to come (STORY: DAY 3 + STORM), the storm hits now, as WAKE UNIT at the old console did (OddReturn.storm_hits): the robot wakes, the crew channel cuts for good, the crew are gone. Use it aboard the derelict: flying out then runs the aftermath. Does nothing without the storm armed."]
 
@@ -998,9 +1090,6 @@ func _warp_to_storm() -> void:
 	var state := get_tree().get_first_node_in_group("game_state") as GameState
 	if state:
 		state.progress.flag(Progress.STORM_ARMED)
-		# the signal it flies to needs the big cell (OddReturn.signal_due): fitted, quietly
-		state.progress.mark(Progress.OWNED_GEAR, Gear.CELL)
-		state.sync_cell()
 
 
 ## The storm hits now (OddReturn.storm_hits), if it is set to come. Returns whether it hit.

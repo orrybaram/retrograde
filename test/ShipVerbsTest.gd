@@ -208,3 +208,30 @@ func test_approach_wants_slow_and_square() -> void:
 	assert_bool(Dockable.approach_ok(berth, square, Vector2(10, 0), deg_to_rad(30.0))).is_true()
 	assert_bool(Dockable.approach_ok(berth, square, Vector2(60, 0), deg_to_rad(30.0))).is_false()
 	assert_bool(Dockable.approach_ok(berth, square + deg_to_rad(45.0), Vector2.ZERO, deg_to_rad(30.0))).is_false()
+
+
+# --- no docking in the flight check ---
+
+## A boot log (the "boot_log" group) owing its diagnostic or not.
+const BOOT_LOG_SOURCE := """extends Node
+var owed := true
+func is_owed() -> bool:
+	return owed
+"""
+
+func test_no_berth_is_offered_while_the_flight_check_is_owed() -> void:
+	var berth := _berth(Vector2(10, 0))
+	_ship.global_position = Vector2.ZERO
+	var script := GDScript.new()
+	script.source_code = BOOT_LOG_SOURCE
+	script.reload()
+	var log := auto_free(Node.new()) as Node
+	log.set_script(script)
+	log.add_to_group(&"boot_log")
+	_world.add_child(log)
+	var flying := _ship.state_machine.current_state as FlyingState
+	flying._check_dockable_proximity()
+	assert_object(flying._nearby_dockable).override_failure_message("no dock off the pad mid-check").is_null()
+	log.set("owed", false)
+	flying._check_dockable_proximity()
+	assert_object(flying._nearby_dockable).is_same(berth)

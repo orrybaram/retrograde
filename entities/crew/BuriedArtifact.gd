@@ -1,14 +1,17 @@
 extends RefCounted
 class_name BuriedArtifact
 
-## Day 2's buried artifact: a ScrapBlock (ScrapBlock.make_artifact) sunk deep in Rook's ground
+## A buried artifact: a ScrapBlock (ScrapBlock.make_artifact) sunk deep in Rook's ground
 ## on the far side from SRV-7 (OFF_FAR_SIDE round from dead opposite), only its back and Lug
 ## up. Nobody shows it to the pilot: it answers a Sweep from past the ring's reach
 ## (ANSWER_RANGE), so the pilot finds it alone. It holds
 ## harder than the Aux can pull (THRESHOLD), so only the Burn tears it free, and the Burn
-## needs the boost rig (Gear.BOOST); then it is towed to the cargo bay like any block. There is
-## one at most, from the first trophy delivered (`wanted`; CrewFleet puts it there) until it is
-## delivered itself, and it is saved like any Freight.
+## needs the boost rig (Gear.BOOST); then it is towed to the cargo bay like any block.
+##
+## It is not spawned for now (`wanted` is always false): day 2 used to wait on it, and now
+## asks only for a trophy (Progress.outcome_met). The code stays for a later chapter, which
+## will say when the story wants it; CrewFleet still asks `wanted` and puts it in the ground
+## then. One already out in an old save is saved like any Freight.
 
 ## See Freight.pull_threshold: over 1 is past the Aux, and the Burn pulls about 2.7.
 const THRESHOLD := 1.6
@@ -25,11 +28,10 @@ const ANSWER_RANGE := 700.0
 const OFF_FAR_SIDE := deg_to_rad(38.0)
 
 
-## Whether the story wants it in the ground: day 2, its good scrap in, and it not yet
-## delivered.
-static func wanted(progress: Progress) -> bool:
-	return progress != null and progress.stage() == Progress.Stage.DAY_2 \
-		and progress.flagged(Progress.SCRAP_DELIVERED) and not progress.flagged(Progress.ARTIFACT_DELIVERED)
+## Whether the story wants it in the ground: never, for now. No chapter buries it yet (day 2
+## no longer does); a later one will say when.
+static func wanted(_progress: Progress) -> bool:
+	return false
 
 
 ## The artifact in the world, or null.

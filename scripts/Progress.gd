@@ -103,22 +103,29 @@ const SIGNAL_PINNED := "signal_pinned"
 const EMPTY_ROLL_CALL := "empty_roll_call"
 
 ## A block of good scrap (not debris) went in at SRV-7's cargo bay on the prologue's DAY_2:
-## half that stage's job (outcome_met). A single-key kind, under the name older saves have.
+## that stage's whole job (outcome_met). A single-key kind, under the name older saves have.
 const SCRAP_DELIVERED := "trophy_delivered"
 
-## The buried artifact went in at the cargo bay (BuriedArtifact), the other half of DAY_2's
-## job. A single-key kind.
+## The buried artifact went in at the cargo bay (BuriedArtifact). It no longer counts toward
+## DAY_2 (the artifact isn't spawned for now); kept because older saves have it. A single-key
+## kind.
 const ARTIFACT_DELIVERED := "artifact_delivered"
 
 ## SRV-7's crew the pilot has heard on the channel, by callsign: each one's Record in the Log.
 const MET_CREW := "met_crew"
 
-## Ship gear bought at SRV-7's store (DockStore), keyed by Gear id. Ask Gear.owns, not this:
+## Ship gear bought from MOSS (TraderStock), keyed by Gear id. Ask Gear.owns, not this:
 ## an old save past the day a piece was needed counts it owned without it being here.
 const OWNED_GEAR := "owned_gear"
 ## This save keeps its gear in OWNED_GEAR alone (a new game since the store sold gear): the
 ## stage never stands in for a purchase (Gear.by_stage). A single-key kind.
 const GEAR_KEPT := "gear_kept"
+## Station goods bought from MOSS (StationGoods: plants, the bar, the lights), one key per good
+## as "<id>@<calendar day bought>". Ask StationGoods.owns and day_bought, not this.
+const STATION_GOODS := "station_goods"
+## Supplies bought off MOSS's carrier, any number of times (TraderStock.SUPPLY): one key per
+## purchase, "<id>@<day>#<n>" (TraderStock.record_supply).
+const SUPPLIES := "supplies"
 
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
@@ -130,7 +137,7 @@ const KINDS: Array[String] = [
 	STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
-	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT,
+	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a
@@ -209,7 +216,7 @@ func set_stage(to: Stage) -> void:
 
 
 ## Whether the pilot has done what the stage they are on asks, so the story can move on:
-## DAY_1 a block delivered, DAY_2 good scrap and the buried artifact
+## DAY_1 a block delivered, DAY_2 good scrap (a trophy)
 ## delivered, DAY_3 its salvage run ended (end_day_3). DAY_4 has no job yet. Days going by
 ## never do: the pilot can rest, die or be towed on any.
 func outcome_met() -> bool:
@@ -217,7 +224,7 @@ func outcome_met() -> bool:
 		Stage.DAY_1:
 			return blocks_delivered(Stage.DAY_1) > 0
 		Stage.DAY_2:
-			return flagged(SCRAP_DELIVERED) and flagged(ARTIFACT_DELIVERED)
+			return flagged(SCRAP_DELIVERED)
 		Stage.DAY_3:
 			return flagged(DAY_3_DONE)
 	return false
@@ -242,8 +249,8 @@ func advance_after_rest() -> bool:
 	return true
 
 
-## A block is going in at SRV-7's cargo bay (ScrapIntake.seat): good scrap, then the
-## artifact, on DAY_2 is that stage's job done.
+## A block is going in at SRV-7's cargo bay (ScrapIntake.seat): good scrap on DAY_2 is that
+## stage's job done. An artifact is noted too (ARTIFACT_DELIVERED), though no day waits on it.
 func record_block(scrap: bool, artifact := false) -> void:
 	if artifact:
 		flag(ARTIFACT_DELIVERED)
@@ -360,8 +367,8 @@ func flagged(kind: String) -> bool:
 
 
 ## Takes one fact back (`key` of `kind`) and writes the kind through. Returns whether it was
-## held. Only for the dev panel (resetting the derelict) and the storm wrecking SRV-7
-## (GameState.wreck_station): nothing else in play calls it.
+## held. Only for the dev panel (resetting the derelict, taking a station good back off SRV-7)
+## and the storm wrecking SRV-7 (GameState.wreck_station): nothing else in play calls it.
 func unmark(kind: String, key: String) -> bool:
 	var facts: Dictionary = _facts[kind]
 	if not facts.has(key):

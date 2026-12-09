@@ -244,11 +244,7 @@ func test_good_scrap_on_day_two_is_that_days_job_done() -> void:
 	var scrap := ScrapBlock.make(30, false)
 	_world.add_child(scrap)
 	_intake.seat(scrap)
-	assert_bool(_gs.progress.outcome_met()).is_false()
-	var artifact := ScrapBlock.make_artifact()
-	_world.add_child(artifact)
-	_intake.seat(artifact)
-	assert_bool(_gs.progress.outcome_met()).is_true()
+	assert_bool(_gs.progress.outcome_met()).override_failure_message("a trophy alone, no artifact (#350)").is_true()
 
 
 func test_the_arm_leaves_a_small_block_to_the_beam() -> void:
@@ -259,7 +255,9 @@ func test_the_arm_leaves_a_small_block_to_the_beam() -> void:
 	_release()
 	assert_object(claw.piece).is_null()
 	assert_bool(_intake.is_taking()).is_true()
-	assert_bool(ScrapBlock.make(5, true).is_big()).is_false()
+	var small := ScrapBlock.make(5, true)
+	assert_bool(small.is_big()).is_false()
+	small.free()
 
 
 func test_the_arm_puts_the_artifact_in_its_own_container_for_no_pay() -> void:

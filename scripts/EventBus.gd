@@ -120,9 +120,13 @@ signal cell_level_changed(level: int)
 ## A load, a new game or the dev panel changes the Stores without it.
 signal credits_gained(amount: int, screen_from: Vector2)
 
-## Gear `id` (Gear) was bought at SRV-7's store, or granted by the dev panel (Gear.grant): its
-## crew fitter has said their line. A load, or a stage that counts it owned, says nothing.
+## Gear `id` (Gear) was bought from MOSS (TraderStock), or granted by the dev panel
+## (Gear.grant). A load, or a stage that counts it owned, says nothing.
 signal gear_fitted(id: String)
+
+## Station good `id` (StationGoods: a plant, the bar, the lights) was bought from MOSS and is
+## SRV-7's from today (StationGoods.record). A load says nothing.
+signal station_goods_bought(id: String)
 
 var _harvestable_nodes: Dictionary = {}  # Track ScrapNodes that can be harvested
 var _registered_nodes: Dictionary = {}  # Track registered ScrapNodes and their callables

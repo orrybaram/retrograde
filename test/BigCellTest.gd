@@ -2,10 +2,9 @@ extends GdUnitTestSuite
 
 ## The big cell (#326): with Gear.CELL owned the Aux cell holds Cell.BIG_CELL (a fifth) more,
 ## a rest fills it to that, a save restores it, and one bought mid-day comes charged with what
-## it adds. A Cell made alone (no GameState) is a stock LENGTH. Day 3's signal waits for it
-## (OddReturnTest), and Bex's one hint plays once while it isn't fitted. A bare ledger is
-## POST_STORM and owns everything, so the stock cases start a new game (Gear.start) on a
-## prologue stage.
+## it adds. A Cell made alone (no GameState) is a stock LENGTH. It is off sale now (#350), but a
+## save that bought it keeps it, so all of this still holds. A bare ledger is POST_STORM and
+## owns everything, so the stock cases start a new game (Gear.start) on a prologue stage.
 
 const SAVE_FILE := "user://big_cell_test_save.cfg"
 
@@ -98,30 +97,3 @@ func test_past_day_3_the_cell_is_big() -> void:
 	old.set_process(false)
 	add_child(old)
 	assert_float(old.cell.capacity).override_failure_message("a bare ledger: POST_STORM").is_equal_approx(Cell.LENGTH * 1.2, 0.001)
-
-
-# --- The one hint ------------------------------------------------------------------------
-
-func test_bex_hints_once_on_day_3_and_only_without_the_cell() -> void:
-	RobotRadio.reset()
-	var gs := _gs(Progress.Stage.DAY_2)
-	var chatter := auto_free(CrewChatter.new()) as CrewChatter
-	chatter.set_process(false)
-	add_child(chatter)
-	assert_bool(chatter.signal_hint_due()).override_failure_message("not on day 2").is_false()
-	gs.progress.set_stage(Progress.Stage.DAY_3)
-	assert_bool(chatter.signal_hint_due()).is_true()
-	Gear.grant(gs.progress, Gear.CELL)
-	assert_bool(chatter.signal_hint_due()).override_failure_message("the cell is in: nothing to hint").is_false()
-	gs.progress.unmark(Progress.OWNED_GEAR, Gear.CELL)
-	gs.progress.flag(Progress.SIGNAL_FOUND)
-	assert_bool(chatter.signal_hint_due()).override_failure_message("the signal is up: nothing to hint").is_false()
-	gs.progress.unmark(Progress.SIGNAL_FOUND, Progress.SIGNAL_FOUND)
-	chatter.play_idle()
-	assert_bool(RobotRadio.has_seen(CrewChatter.SIGNAL_HINT_KEY)).is_true()
-	assert_bool(chatter.signal_hint_due()).override_failure_message("said once").is_false()
-	var said: String = CrewLines.SIGNAL_HINT[0][1]
-	assert_str(CrewLines.SIGNAL_HINT[0][0]).is_equal("BEX")
-	for word in ["store", "cell", "buy", "signal", "derelict"]:
-		assert_bool(said.to_lower().contains(word)).override_failure_message("subtle: never '%s'" % word).is_false()
-	RobotRadio.reset()
