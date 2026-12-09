@@ -216,8 +216,8 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# never burns fuel. Ship nose is +X, so its right side is +Y.
 	var strafe := strafe_axis(ship)
 	if strafe != 0.0:
-		var side := Vector2(0.0, strafe).rotated(ship.rotation) * ship.effective_thrust() * STRAFE_POWER
-		state.linear_velocity = cruise_velocity(state.linear_velocity, side * state.inverse_mass * state.step, ship.cruise_speed)
+		var side := Vector2(0.0, strafe).rotated(ship.rotation) * ship.effective_thrust() * STRAFE_POWER * ship.overload()
+		state.linear_velocity = cruise_velocity(state.linear_velocity, side * state.inverse_mass * state.step, ship.cruise_cap())
 
 	if _coupled and is_instance_valid(_coupled):
 		_hold_coupled(state)
@@ -274,14 +274,15 @@ static func turned_spin(spin: float, turn: float, turn_speed: float, ratio: floa
 ## Thrust in `local_direction`. Ordinary thrust is free and always available; the boost is
 ## the only thing fuel is ever spent on, and the only thing a dry tank or a low-fuel cough
 ## can take away. One helper for both directions, so forward and reverse cannot drift apart.
-## Ordinary thrust is held to `ship.cruise_speed` (see cruise_velocity); the boost is not.
+## Ordinary thrust is held to `ship.cruise_cap()` (see cruise_velocity); the boost is not.
+## An overloaded stack (Ship.overload) weakens both.
 func _apply_thrust(state: PhysicsDirectBodyState2D, local_direction: Vector2) -> void:
-	var force := local_direction.rotated(ship.rotation) * ship.effective_thrust()
+	var force := local_direction.rotated(ship.rotation) * ship.effective_thrust() * ship.overload()
 	if ship.drive.try_burn(state.step):
 		state.apply_central_force(force * ship.boost_power_multiplier)
 		return
 	var dv := force * state.inverse_mass * state.step
-	state.linear_velocity = cruise_velocity(state.linear_velocity, dv, ship.cruise_speed)
+	state.linear_velocity = cruise_velocity(state.linear_velocity, dv, ship.cruise_cap())
 
 ## Velocity after ordinary thrust adds `dv` to `velocity`, held to `cap`: it may speed the
 ## ship up to the cap, but never past it, and never faster than it already was once over
