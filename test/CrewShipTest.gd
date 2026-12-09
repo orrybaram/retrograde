@@ -1015,3 +1015,14 @@ func test_ollo_hauls_three_every_prologue_day() -> void:
 		for r: CrewRoute in CrewDays.routes(stage):
 			if r.callsign != "OLLO":
 				assert_int(r.haul).is_equal(0)
+
+
+func test_a_hauling_run_leaves_the_good_scrap_alone() -> void:
+	var good := _scrap_at(Vector2(2000, 0))
+	good.is_trophy = true
+	var plain := _scrap_at(Vector2(2250, 0))
+	await get_tree().process_frame
+	var s := _worker("OLLO", Vector2(2000, 0))
+	s.route.haul = 3
+	assert_bool(_run(s, func() -> bool: return s.target_scrap() != null, 60.0)).is_true()
+	assert_object(s.target_scrap()).is_same(plain)

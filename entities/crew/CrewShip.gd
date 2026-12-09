@@ -1224,6 +1224,8 @@ func _hover_off() -> float:
 
 ## How far a hauling run's stack reaches ahead of the nose, px: the hover stands off by it.
 func _load_length() -> float:
+	if not hauling():
+		return 0.0
 	var length := 0.0
 	for b in hauled_blocks():
 		length += Freight.bounds(b.outline).size.x
@@ -1269,6 +1271,7 @@ func _fell(piece: ScrapNode) -> void:
 func _lead_home() -> void:
 	var intake := _intake()
 	if intake == null:
+		_drop_tow()  # no bay to take it: nothing comes home on the nose
 		_head_home()
 		return
 	_clamped = 1.0
@@ -1290,8 +1293,10 @@ func _lead_home() -> void:
 ## centre on the catch point.
 func _bay_hover(intake: ScrapIntake) -> Vector2:
 	var ahead := 0.0
-	if _tow and is_instance_valid(_tow):
-		ahead = Freight.clamped_pose(_tow.lug_position, _tow.lug_facing, NOSE).origin.length()
+	var load := hauled_blocks()
+	if not load.is_empty():
+		# The front of the load over the catch point: a stack reaches on down the beam from there
+		ahead = _stack_front().length() - Freight.bounds(load.back().outline).size.x * 0.5
 	return intake.intake_point() - _bay_down(intake) * ahead
 
 
@@ -1586,7 +1591,7 @@ func _pick_target() -> void:
 	# beam is never on empty space
 	var claimed := _claimed()
 	for reach in SNAP_WIDEN:
-		_target_node = nearest_scrap(get_tree(), field, route.snap_radius * reach, claimed, escorting, _wants_debris())
+		_target_node = nearest_scrap(get_tree(), field, route.snap_radius * reach, claimed, escorting or hauling(), _wants_debris())
 		if _target_node:
 			return
 

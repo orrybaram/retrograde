@@ -20,14 +20,14 @@ wait_until pt.state_name() == "FlyingState" 3
 wait 1
 
 # --- One block on the nose, as today ---
-eval ship.carry(pt.spawn_block(10, Vector2.RIGHT.rotated(ship.global_rotation) * 40), true)
+eval ship.carry(pt.spawn_block(10, Vector2(1, 0).rotated(ship.global_rotation) * 40), true)
 wait 0.2
 assert ship.load_count() == 1 "a block on the nose"
 eval pt.remember("turn1", ship.turn_ratio())
 assert ship.turn_ratio() > 0.99 "a lone block turns as it always did"
 
 # --- A block off the front: HITCH, and a hold couples it on ---
-eval pt.spawn_block(20, ship.to_global(ship.stack_front()) + Vector2.RIGHT.rotated(ship.global_rotation) * 26 - ship.global_position)
+eval pt.spawn_block(20, ship.to_global(ship.stack_front()) + Vector2(1, 0).rotated(ship.global_rotation) * 26 - ship.global_position)
 wait 0.2
 assert str(pt.screen_text()).contains("HITCH") "the prompt reads HITCH"
 screenshot stack_01_hitch_prompt
@@ -37,18 +37,18 @@ assert ship.load_count() == 2 "coupled on"
 assert ship.is_carrying() "the hold that hitched didn't let go"
 
 # --- Three more, to five ---
-eval pt.spawn_block(21, ship.to_global(ship.stack_front()) + Vector2.RIGHT.rotated(ship.global_rotation) * 26 - ship.global_position)
+eval pt.spawn_block(21, ship.to_global(ship.stack_front()) + Vector2(1, 0).rotated(ship.global_rotation) * 26 - ship.global_position)
 wait 0.2
 hold action 1.2
 wait 0.2
 assert ship.load_count() == 3 "three on"
 eval pt.remember("turn3", ship.turn_ratio())
 screenshot stack_02_three
-eval pt.spawn_block(22, ship.to_global(ship.stack_front()) + Vector2.RIGHT.rotated(ship.global_rotation) * 26 - ship.global_position)
+eval pt.spawn_block(22, ship.to_global(ship.stack_front()) + Vector2(1, 0).rotated(ship.global_rotation) * 26 - ship.global_position)
 wait 0.2
 hold action 1.2
 wait 0.2
-eval pt.spawn_block(23, ship.to_global(ship.stack_front()) + Vector2.RIGHT.rotated(ship.global_rotation) * 26 - ship.global_position)
+eval pt.spawn_block(23, ship.to_global(ship.stack_front()) + Vector2(1, 0).rotated(ship.global_rotation) * 26 - ship.global_position)
 wait 0.2
 hold action 1.2
 wait 0.2
@@ -57,7 +57,7 @@ assert ship.turn_ratio() < pt.recall("turn3") and pt.recall("turn3") < pt.recall
 log turn ratios
 eval [pt.recall("turn1"), pt.recall("turn3"), ship.turn_ratio()]
 # Full: a sixth offers no HITCH
-eval pt.spawn_block(24, ship.to_global(ship.stack_front()) + Vector2.RIGHT.rotated(ship.global_rotation) * 26 - ship.global_position)
+eval pt.spawn_block(24, ship.to_global(ship.stack_front()) + Vector2(1, 0).rotated(ship.global_rotation) * 26 - ship.global_position)
 wait 0.2
 assert not str(pt.screen_text()).contains("HITCH") "five is the cap"
 hold turn_left 0.8
