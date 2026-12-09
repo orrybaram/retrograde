@@ -128,6 +128,24 @@ func test_a_day_of_its_starting_pulls_it_in_and_the_next_one_takes_it_away() -> 
 	assert_bool(_carrier.present).is_true()
 
 
+func test_on_its_day_it_holds_off_until_the_pilot_has_left_srv7() -> void:
+	_ship.global_position = _carrier.global_position + Vector2(0, MossCarrier.LEAVE_DISTANCE * 0.5)
+	Calendar.set_day(2)
+	assert_bool(_carrier.due).is_true()
+	assert_bool(_carrier.present).override_failure_message("not in while the pilot is home").is_false()
+	assert_bool(_carrier.visible).is_false()
+	_carrier._process(1.0)
+	assert_bool(_carrier.present).override_failure_message("still home").is_false()
+	_ship.global_position = _carrier.global_position + Vector2(0, MossCarrier.LEAVE_DISTANCE + 50.0)
+	_carrier._process(0.1)
+	assert_bool(_carrier.due).is_false()
+	assert_bool(_carrier.present).override_failure_message("in once the pilot is out").is_true()
+	assert_bool(_carrier.is_parked()).override_failure_message("pulls in behind them").is_false()
+	Calendar.set_day(3)
+	assert_bool(_carrier.due).is_false()
+	assert_bool(_carrier.present).is_false()
+
+
 func test_it_stays_away_after_the_storm() -> void:
 	_gs.progress.flag(Progress.STORM_HIT)
 	_restored_on(5)

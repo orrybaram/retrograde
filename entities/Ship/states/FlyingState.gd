@@ -796,6 +796,11 @@ func _check_dockable_proximity() -> void:
 	var in_cooldown = (current_time - _state_enter_time) < DOCK_MESSAGE_COOLDOWN
 	
 	_nearby_dockable = Dockable.nearest(ship.get_tree(), ship.global_position)
+	# No docking during the flight check off the pad: the tutorial's first stretch is flown out
+	# (the boot log, read through its group so nothing here names it)
+	var boot_log := ship.get_tree().get_first_node_in_group(&"boot_log")
+	if _nearby_dockable and boot_log and boot_log.call("is_owed"):
+		_nearby_dockable = null
 	
 	# Slow enough relative to the berth, and lined up with it (within the threshold)
 	if _nearby_dockable and _lined_up_with(_nearby_dockable) and not in_cooldown:

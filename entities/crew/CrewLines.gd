@@ -391,7 +391,7 @@ const CHECK_IN := {
 }
 
 ## The Foreman's own check-in, which leads into the tally.
-const TALLY_INTRO := "Foreman, bridge. That's all of us. Tally:"
+const TALLY_INTRO := "Foreman. All home. Tally:"
 ## How the Foreman names each one in the tally ("Dalla 48").
 const TALLY_NAMES := {"DALLA": "Dalla", "OLLO": "Ollo", "NEW HAND": "New hand"}
 

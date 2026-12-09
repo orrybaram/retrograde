@@ -9,9 +9,10 @@ class_name MossCarrier
 ##
 ## It comes on its days (in_on): calendar day 2, then every 3rd day, while the prologue runs
 ## and before the storm. Nothing about it is saved: where it is follows from the day and the
-## story. It pulls in from off past the tower when a day of its starts (EventBus.day_started),
-## is simply there on a load or a new game (EventBus.planets_restored), and is gone when the
-## day ends. While it is in and parked, its berth (CarrierBerth, under the middle pod) takes
+## story. When a day of its starts (EventBus.day_started) it waits off out of sight until the
+## pilot has left SRV-7 (off the berth and LEAVE_DISTANCE out: on day 2, gone with Dalla),
+## then pulls in from off past the tower behind them. It is simply there on a load or a new
+## game (EventBus.planets_restored), and is gone when the day ends. While it is in and parked, its berth (CarrierBerth, under the middle pod) takes
 ## the ship, and MOSS hails the pilot once each visit the first time they come near (HELLO).
 ##
 ## Drawn in code in the station's palette; the plants' layout comes off its own
@@ -31,6 +32,9 @@ const EVERY := 3
 ## (in SRV-7's space) it sets out: out past the tower, low enough to pass under it.
 const ARRIVE_TIME := 7.0
 const ARRIVE_FROM := Vector2(-1500.0, 320.0)
+## How far out (px from the carrier's middle), off any berth, the pilot has to be before the
+## carrier pulls in on its day.
+const LEAVE_DISTANCE := 900.0
 ## How close the ship comes (px from the carrier's middle) before MOSS hails it.
 const GREET_DISTANCE := 600.0
 
@@ -61,6 +65,8 @@ static var force := Force.AUTO
 var present := false
 ## How far the pull-in has got, 0 (at ARRIVE_FROM) to 1 (parked).
 var arrival := 1.0
+## Its day has started and it is holding off until the pilot leaves (pilot_gone).
+var due := false
 ## The calendar day MOSS last hailed the pilot on (-1: not yet).
 var greeted_day := -1
 
@@ -113,6 +119,7 @@ func _ready() -> void:
 
 ## Puts the carrier where today has it: in or out, at once (a load, a new game, the dev panel).
 func refresh() -> void:
+	due = false
 	_set_present(is_in(Calendar.day, _progress()), false)
 
 
@@ -140,7 +147,21 @@ static func hello(day: int) -> String:
 
 
 func _on_day_started(_day: int) -> void:
-	_set_present(is_in(Calendar.day, _progress()), true)
+	var want := is_in(Calendar.day, _progress())
+	due = want and not present and not pilot_gone()
+	if not due:
+		_set_present(want, true)
+	set_process(present or due)
+
+
+## Whether the pilot is out: off every berth and LEAVE_DISTANCE from here (no ship: out).
+func pilot_gone() -> bool:
+	var ship := get_tree().get_first_node_in_group("ship") as Node2D
+	if ship == null:
+		return true
+	if ship.has_method("docked_port") and ship.call("docked_port") != null:
+		return false
+	return ship.global_position.distance_to(global_position) > LEAVE_DISTANCE
 
 
 func _set_present(want: bool, pull_in: bool) -> void:
@@ -156,7 +177,7 @@ func _set_present(want: bool, pull_in: bool) -> void:
 ## Shown while in; solid and taking ships only once parked.
 func _apply(solid: bool) -> void:
 	visible = present
-	set_process(present)
+	set_process(present or due)
 	for shape in _shapes:
 		shape.set_deferred(&"disabled", not solid)
 	queue_redraw()
@@ -176,6 +197,11 @@ func _cast_off_ship() -> void:
 
 
 func _process(delta: float) -> void:
+	if due:
+		if not pilot_gone():
+			return
+		due = false
+		_set_present(true, true)
 	_clock += delta
 	if arrival < 1.0:
 		arrival = minf(1.0, arrival + delta / ARRIVE_TIME)

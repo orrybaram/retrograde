@@ -40,6 +40,9 @@ const READ_PACE := 0.65
 ## The crew's check-ins go quicker still: one short line each, and the last one stays up
 ## (faded) under the next, so each crew member answers right after the one before.
 const CHECK_IN_PACE := 0.4
+## The tally and the Foreman's verdict go at this pace: the numbers and his word on them,
+## one after another without a pause between.
+const TALLY_PACE := 0.4
 ## Slack on top of the lines' own time before a wait for the channel gives up (s): a channel
 ## nothing plays out (no chatter log) must never hold the rest forever.
 const QUIET_SLACK := 6.0
@@ -234,7 +237,7 @@ static func run(tree: SceneTree, alive := Callable()) -> void:
 	if not await _quiet(tree, alive):
 		return
 	_say(parts["check_ins"], CHECK_IN_PACE)
-	_say(parts["tally"] + parts["verdict"])
+	_say(parts["tally"] + parts["verdict"], TALLY_PACE)
 	if parts["topped"] and stage == Progress.Stage.DAY_2:
 		gs.progress.flag(Progress.TOPPED_TALLY)
 	if not await _quiet(tree, alive):
