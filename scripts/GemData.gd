@@ -9,25 +9,29 @@ class_name GemData
 
 enum Tier { SHARD, GEM, CRYSTAL, ARTIFACT }
 
+## What a block pays, delivered (a sim of these rolls, mean): plain scrap ~56 CR on GOOD cuts,
+## ~110 on all PERFECT; a trophy ~215 / ~340. Before 2026-12-08 PERFECT paid ~3x GOOD and a
+## clean trophy ~975, which bought MOSS's whole stock by day 2.
 ## value: Stores. space: the hold units it once took. size: drawn half-width in px.
 const TIERS := {
 	Tier.SHARD:    {"item_id": "shard",    "display_name": "Shard",    "value": 2,   "space": 1, "size": 3.2},
-	Tier.GEM:      {"item_id": "gem",      "display_name": "Gem",      "value": 8,   "space": 1, "size": 4.4},
-	Tier.CRYSTAL:  {"item_id": "crystal",  "display_name": "Crystal",  "value": 25,  "space": 2, "size": 5.8},
-	Tier.ARTIFACT: {"item_id": "artifact", "display_name": "Artifact", "value": 100, "space": 3, "size": 7.0},
+	Tier.GEM:      {"item_id": "gem",      "display_name": "Gem",      "value": 7,   "space": 1, "size": 4.4},
+	Tier.CRYSTAL:  {"item_id": "crystal",  "display_name": "Crystal",  "value": 18,  "space": 2, "size": 5.8},
+	Tier.ARTIFACT: {"item_id": "artifact", "display_name": "Artifact", "value": 40,  "space": 3, "size": 7.0},
 }
 
 const ROLL_WEIGHTS := {Tier.SHARD: 60, Tier.GEM: 30, Tier.CRYSTAL: 9, Tier.ARTIFACT: 1}
-const PERFECT_ROLL_WEIGHTS := {Tier.SHARD: 25, Tier.GEM: 45, Tier.CRYSTAL: 24, Tier.ARTIFACT: 6}
-const TROPHY_ROLL_WEIGHTS := {Tier.GEM: 50, Tier.CRYSTAL: 35, Tier.ARTIFACT: 15}
+const PERFECT_ROLL_WEIGHTS := {Tier.SHARD: 35, Tier.GEM: 45, Tier.CRYSTAL: 17, Tier.ARTIFACT: 3}
+const TROPHY_ROLL_WEIGHTS := {Tier.GEM: 60, Tier.CRYSTAL: 33, Tier.ARTIFACT: 7}
+const TROPHY_PERFECT_ROLL_WEIGHTS := {Tier.GEM: 45, Tier.CRYSTAL: 42, Tier.ARTIFACT: 13}
 
 const CHIP_MIN := 1
 const CHIP_MAX := 3
 const BREAK_MIN := 5
 const BREAK_MAX := 8
 const PERFECT_CHIP_BONUS := 1
-const PERFECT_BREAK_BONUS := 2
-const TROPHY_BREAK_BONUS := 3
+const PERFECT_BREAK_BONUS := 1
+const TROPHY_BREAK_BONUS := 2
 ## Debris (junk_drops): shards only.
 const JUNK_BREAK_MIN := 2
 const JUNK_BREAK_MAX := 3
@@ -75,13 +79,11 @@ static func junk_drops(grade: HarvestTiming.Grade, final: bool, rng: RandomNumbe
 		drops.append(item_id(Tier.SHARD))
 	return drops
 
-## One gem for a hit of this grade. PERFECT on a trophy takes the best of two trophy rolls.
+## One gem for a hit of this grade. A trophy rolls its own tables (no shards on a clean hit).
 static func roll(grade: HarvestTiming.Grade, trophy: bool, rng: RandomNumberGenerator) -> String:
 	match grade:
 		HarvestTiming.Grade.PERFECT:
-			if trophy:
-				return item_id(maxi(_weighted(TROPHY_ROLL_WEIGHTS, rng), _weighted(TROPHY_ROLL_WEIGHTS, rng)))
-			return item_id(_weighted(PERFECT_ROLL_WEIGHTS, rng))
+			return item_id(_weighted(TROPHY_PERFECT_ROLL_WEIGHTS if trophy else PERFECT_ROLL_WEIGHTS, rng))
 		HarvestTiming.Grade.GOOD:
 			return item_id(_weighted(TROPHY_ROLL_WEIGHTS if trophy else ROLL_WEIGHTS, rng))
 	return item_id(Tier.SHARD)

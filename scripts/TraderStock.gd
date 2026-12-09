@@ -15,9 +15,11 @@ class_name TraderStock
 ## name where it is shown (TraderPage.with_keys).
 ##
 ## Prices, against what a prologue day earns. A day is Cell.LENGTH / GameState.PROLOGUE_CELL_DRAIN
-## = 400 s of cell, and a new hand brings in 2-3 blocks a day at 70-90 CR each: about 180 CR a
-## day (a found trophy makes a day richer). The BOOST is about one day of it; the goods are
-## something to spend the rest on. First guesses, to be tuned.
+## = 400 s of cell. A new hand brings in 2-3 blocks a day at ~55 CR (GOOD cuts): ~150 CR a day;
+## a sharp pilot 4-5 blocks at ~110 (PERFECT cuts) and the odd trophy: ~450-500 (GemData). The
+## BOOST is one sharp day or two slow ones, so it can be had at the first visit (day 2). The
+## whole stock (1720) is meant to take a sharp pilot to the second visit (day 5) and a new hand
+## to the third or later; the bar is the one to save for.
 
 ## The gate stone's id.
 const STONE := "gate_stone"
@@ -29,23 +31,23 @@ const NOT_FOR_SALE := "stone"
 
 ## MOSS's stock, in the order the list shows it.
 const ITEMS: Array[Dictionary] = [
-	{"id": Gear.BOOST, "label": "BOOST RIG", "cost": 200, "sort": GEAR,
+	{"id": Gear.BOOST, "label": "BOOST RIG", "cost": 300, "sort": GEAR,
 		"text": "Fits the Burn: hold {key:boost} with thrust for a hard shove. Tears loose what thrust can't.",
 		"remark": "Hauler's trick. She'll shove like a mule when you need her to.",
 		"says": "Bolted on. Don't go burning a hole in the bay."},
-	{"id": StationGoods.FERN, "label": "FERN", "cost": 60, "sort": GOODS,
+	{"id": StationGoods.FERN, "label": "FERN", "cost": 120, "sort": GOODS,
 		"remark": "Ferns forgive you. Start with a fern.",
 		"says": "Water it when you remember. It'll manage the rest."},
-	{"id": StationGoods.VINE, "label": "CLIMBING VINE", "cost": 90, "sort": GOODS,
+	{"id": StationGoods.VINE, "label": "CLIMBING VINE", "cost": 220, "sort": GOODS,
 		"remark": "That vine? Give it a week and it'll find the light on its own.",
 		"says": "Give it something to climb and stand back."},
-	{"id": StationGoods.MARIGOLD, "label": "MARIGOLD", "cost": 120, "sort": GOODS,
+	{"id": StationGoods.MARIGOLD, "label": "MARIGOLD", "cost": 300, "sort": GOODS,
 		"remark": "Loud little things. They'll warm a cold deck right up.",
 		"says": "Keep it where the light is. It pays you back in colour."},
-	{"id": StationGoods.BAR, "label": "BAR MODULE", "cost": 150, "sort": GOODS,
+	{"id": StationGoods.BAR, "label": "BAR MODULE", "cost": 600, "sort": GOODS,
 		"remark": "A crew needs somewhere to sit that isn't work.",
 		"says": "I'll send it across. Pour one for me."},
-	{"id": StationGoods.LIGHTS, "label": "STRING LIGHTS", "cost": 70, "sort": GOODS,
+	{"id": StationGoods.LIGHTS, "label": "STRING LIGHTS", "cost": 180, "sort": GOODS,
 		"remark": "Strung these down my own pods years back. Never took them down.",
 		"says": "Hang them where the crew can see. Makes a long night shorter."},
 	{"id": STONE, "label": "GATE STONE", "cost": 99999, "sort": NOT_FOR_SALE,

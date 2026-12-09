@@ -107,8 +107,8 @@ func test_the_stock_and_its_prices() -> void:
 		priced[it["label"]] = int(it["cost"])
 		assert_str(it["remark"]).override_failure_message("a remark on %s" % it["label"]).is_not_empty()
 	assert_dict(priced).is_equal({
-		"BOOST RIG": 200, "FERN": 60, "CLIMBING VINE": 90, "MARIGOLD": 120,
-		"BAR MODULE": 150, "STRING LIGHTS": 70, "GATE STONE": 99999,
+		"BOOST RIG": 300, "FERN": 120, "CLIMBING VINE": 220, "MARIGOLD": 300,
+		"BAR MODULE": 600, "STRING LIGHTS": 180, "GATE STONE": 99999,
 	})
 	assert_str(TraderStock.ITEMS[0]["id"]).is_equal(Gear.BOOST)
 	assert_str(TraderStock.item(Gear.BOOST)["text"]).contains("Tears loose what thrust can't")
@@ -133,7 +133,7 @@ func test_buying_the_rig_spends_credits_and_fits_it() -> void:
 	EventBus.gear_fitted.connect(on_fit)
 	assert_str(_buy(Gear.BOOST)).is_empty()
 	EventBus.gear_fitted.disconnect(on_fit)
-	assert_int(_gs.stores).is_equal(2000 - 200)
+	assert_int(_gs.stores).is_equal(2000 - 300)
 	assert_bool(_gs.progress.holds(Progress.OWNED_GEAR, Gear.BOOST)).is_true()
 	assert_bool(TraderStock.owns(_gs, Gear.BOOST)).is_true()
 	assert_bool(_ship.has_boost()).is_true()
@@ -195,7 +195,7 @@ func test_buying_a_fern_keeps_the_day_it_was_bought() -> void:
 	EventBus.station_goods_bought.connect(on_bought)
 	assert_str(_buy(StationGoods.FERN)).is_empty()
 	EventBus.station_goods_bought.disconnect(on_bought)
-	assert_int(_gs.stores).is_equal(2000 - 60)
+	assert_int(_gs.stores).is_equal(2000 - 120)
 	assert_bool(StationGoods.owns(_gs.progress, StationGoods.FERN)).is_true()
 	assert_int(StationGoods.day_bought(_gs.progress, StationGoods.FERN)).is_equal(5)
 	assert_int(StationGoods.days_owned(_gs.progress, StationGoods.FERN, 8)).is_equal(3)
@@ -225,7 +225,7 @@ func test_each_item_is_owned_once() -> void:
 	for id in [Gear.BOOST] + StationGoods.ALL:
 		assert_str(_buy(id)).override_failure_message(id).is_empty()
 	var left := _gs.stores
-	assert_int(left).is_equal(2000 - 200 - 60 - 90 - 120 - 150 - 70)
+	assert_int(left).is_equal(2000 - 300 - 120 - 220 - 300 - 600 - 180)
 	for id in [Gear.BOOST] + StationGoods.ALL:
 		assert_str(_buy(id)).is_equal(CrewLines.MOSS_OWNED)
 	assert_int(_gs.stores).is_equal(left)
@@ -235,8 +235,8 @@ func test_each_item_is_owned_once() -> void:
 
 func test_too_few_credits_is_so_many_short() -> void:
 	_gs.stores = 40
-	assert_str(_buy(Gear.BOOST)).is_equal("You're 160 short.")
-	assert_str(_buy(StationGoods.FERN)).is_equal("You're 20 short.")
+	assert_str(_buy(Gear.BOOST)).is_equal("You're 260 short.")
+	assert_str(_buy(StationGoods.FERN)).is_equal("You're 80 short.")
 	assert_int(_gs.stores).is_equal(40)
 	assert_bool(TraderStock.owns(_gs, Gear.BOOST)).is_false()
 	assert_bool(TraderStock.owns(_gs, StationGoods.FERN)).is_false()
@@ -347,7 +347,7 @@ func test_the_page_lists_the_stock_with_prices_and_back() -> void:
 	assert_array(labels).is_equal(["BOOST RIG", "FERN", "CLIMBING VINE", "MARIGOLD",
 		"BAR MODULE", "STRING LIGHTS", "GATE STONE", "BACK"])
 	assert_str(_row("GATE STONE")["right"]).is_equal("99,999 CR")
-	assert_str(_row("FERN")["right"]).is_equal("60 CR")
+	assert_str(_row("FERN")["right"]).is_equal("120 CR")
 	assert_bool(_row("GATE STONE")["dim"]).is_true()
 	assert_bool(_row("FERN")["dim"]).is_false()
 	assert_str(_dialogue._page_header.text).is_equal(TerminalWindow.spaced("TRADER"))
@@ -358,7 +358,7 @@ func test_the_page_lists_the_stock_with_prices_and_back() -> void:
 
 ## What can't be afforded is dim, but the cursor still lands on it so MOSS has his say.
 func test_too_dear_is_dim_but_selectable() -> void:
-	_gs.stores = 80
+	_gs.stores = 150
 	await _open_trader()
 	assert_bool(_row("BOOST RIG")["dim"]).is_true()
 	assert_bool(_row("BOOST RIG")["enabled"]).is_true()
@@ -409,7 +409,7 @@ func test_the_page_refuses_the_stone_and_a_short_purse() -> void:
 	_gs.stores = 10
 	_select("BAR MODULE")
 	_dialogue._activate_selection()
-	assert_str(_dialogue.trader_remark()).is_equal("You're 140 short.")
+	assert_str(_dialogue.trader_remark()).is_equal("You're 590 short.")
 
 
 ## The rig bought from the page: the channel carries MOSS's line once, not twice.
