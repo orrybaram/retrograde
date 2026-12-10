@@ -1284,6 +1284,16 @@ func freight() -> Array:
 
 ## Every piece that is not a Section of SRV-7, a Component or a chunk of the Veld Gate (a
 ## new game already has those out there: the floater drifts by its hole).
+## How many loose copies of Veld Gate chunk `id` are in the world (Freight, not seated):
+## a reload must never make a second one.
+func chunk_count(id: int) -> int:
+	var n := 0
+	for node in get_tree().get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.chunk == id and not block.is_queued_for_deletion():
+			n += 1
+	return n
+
 func test_freight() -> Array:
 	return freight().filter(func(f): return f.section == "" and f.component == "" \
 		and not (f is ScrapBlock and (f as ScrapBlock).is_chunk()))

@@ -91,6 +91,24 @@ hold thrust 0.6
 wait_until pt.state_name() == "FlyingState" 3
 assert not pt.gate("Veld").is_powered() "the terminal powered nothing"
 
+# --- Saved with the floater still loose: one floater after a reload, not two ------------
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+wait 0.5
+assert pt.chunk_count(3) == 1 "one floater after a reload"
+assert pt.gate("Veld").find_chunk(3).lodged "still lodged to the Gate"
+assert pt.chunk_count(0) + pt.chunk_count(1) + pt.chunk_count(2) == 0 "and no other chunk appeared"
+# A reload resumes docked at the station: undock as at the start
+wait_until pt.state_name() == "LandedState" 5
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.4
+wait_until pt.state_name() == "FlyingState" 3
+
 # --- Clamp the floater ---------------------------------------------------------------------
 wait 0.5
 eval pt.remember("c", pt.gate("Veld").find_chunk(3))
@@ -214,6 +232,8 @@ press esc
 wait_until not pt.node("dev_panel").visible 2
 
 # --- Stone 1, the fourth: the ring powers up and Dalla speaks -----------------------------
+# Counted, not matched on wording: Dalla's lines are placeholders the user is rewriting
+eval pt.remember("rows", pt.node("crew_log").row_texts().size())
 eval pt.remember("c", pt.gate("Veld").spawn_loose_chunk(0))
 eval ship.set("rotation", (-pt.recall("c").lug_facing_global()).angle())
 eval pt.warp_to(pt.recall("c").lug_global() + pt.recall("c").lug_facing_global() * 26.0)
@@ -236,7 +256,7 @@ assert pt.recall("glow") < 0.5 "the glow starts low"
 wait 1.0
 assert pt.gate("Veld").get("_glow") > pt.recall("glow") "and ramps up"
 assert gs.stores == 2000 "it cost no Stores"
-wait_until str(pt.node("crew_log").row_texts()).contains("went purple") 15
+wait_until pt.node("crew_log").row_texts().size() > pt.recall("rows") 15
 assert str(pt.node("crew_log").row_texts()).contains("DALLA") or str(pt.node("crew_log").row_texts()).contains("Dalla") "it's Dalla"
 eval pt.park_at_gate("Veld", 180.0)
 eval ship.camera.set("zoom", Vector2(0.75, 0.75))
