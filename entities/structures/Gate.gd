@@ -35,6 +35,12 @@ class_name Gate
 ## a faint crack round it (Progress.FITTED_STONES). Nothing lights per fit: with the fourth
 ## home the Module comes online for nothing, the ring powers up as any Gate's does, and
 ## Dalla says so (CrewLines.GATE_POWERED). A broken Gate takes no Stores.
+##
+## One chunk, the floater (GateChunks.FLOATER), drifts just outside its own hole until it is
+## fitted, in every save, so the job reads at a glance: lodged to the Gate (Freight.lodge_in)
+## so it keeps pace with the orbit, and found again, re-lodged or put back on every new game
+## and load (ensure_floater, Mount.ensure_section's pattern). The magnet breaks it free like
+## any lodged piece; let go of anywhere else, it stays there.
 
 const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 const MSG_IDENTIFIED = preload("res://entities/Robot/radio/messages/gate_identified.tres")
@@ -148,6 +154,7 @@ func _ready() -> void:
 	if broken:
 		_make_holes()
 		EventBus.planets_restored.connect(_check_stones)
+		EventBus.planets_restored.connect(ensure_floater)
 		_check_stones.call_deferred()
 		_recut_holes()
 
@@ -329,6 +336,73 @@ func chunk_pose(id: int) -> Transform2D:
 ## The hole chunk `id` goes into, or null on a whole Gate.
 func hole_for(id: int) -> GateHole:
 	return _holes.get(id) as GateHole
+
+## How far outside its hole a loose chunk sits (loose_pose): past half its own depth, this
+## much more (px, Gate frame).
+const LOOSE_GAP := 45.0
+## And turned this far off its seated angle (rad), so it reads as loose, not seated.
+const LOOSE_TURN := 0.25
+
+## Where chunk `id` drifts just outside its own hole, in the Gate's frame: its seated pose
+## pushed out along the hole's radial, past the ring's outer face, and turned a little.
+func loose_pose(id: int) -> Transform2D:
+	var seated := GateChunks.seated(id)
+	var depth := Freight.bounds(GateChunks.outline(id)).size.x
+	var out := Vector2.from_angle(GateChunks.mid(id))
+	return Transform2D(seated.get_rotation() + LOOSE_TURN, seated.origin + out * (depth * 0.5 + LOOSE_GAP))
+
+## Chunk `id` loose in the world (a ScrapBlock still in the freight group), or null.
+func find_chunk(id: int) -> ScrapBlock:
+	if not is_inside_tree():
+		return null
+	for node in get_tree().get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.chunk == id and not block.is_queued_for_deletion():
+			return block
+	return null
+
+## Where a chunk spawned for this Gate goes: beside the ship, as any Freight is.
+func _world() -> Node:
+	var ship := get_tree().get_first_node_in_group("ship")
+	if ship:
+		return ship.get_parent()
+	return parent_planet.get_parent() if parent_planet and parent_planet.get_parent() else get_parent()
+
+## Spawn chunk `id` loose at loose_pose (in the world, not lodged).
+func spawn_loose_chunk(id: int) -> ScrapBlock:
+	var block := ScrapBlock.make_chunk(id)
+	_world().add_child(block)
+	block.global_transform = global_transform * loose_pose(id)
+	return block
+
+## The floater is never lost: while it is out of the ring and no copy of it is anywhere in the
+## world (a new game, or a save from before chunks), one is put back drifting beside its hole,
+## lodged to the Gate. A copy put back from a save still lodged is lodged to the Gate again.
+## One let go of elsewhere stays where it is. A loose copy of any chunk already fitted (a dev
+## edit) is freed.
+func ensure_floater() -> void:
+	if not broken or not is_inside_tree() or _game_state() == null:
+		return
+	for id in GateChunks.COUNT:
+		if is_chunk_fitted(id):
+			var stale := find_chunk(id)
+			while stale:
+				var carrier := stale.get_parent()  # untyped: a Ship's states name this class
+				if carrier and carrier.has_method("discard_freight"):
+					carrier.call("discard_freight")
+				stale.remove_from_group("freight")
+				stale.queue_free()
+				stale = find_chunk(id)
+	var floater_id := GateChunks.FLOATER
+	if is_chunk_fitted(floater_id):
+		return
+	var piece := find_chunk(floater_id)
+	var pose := loose_pose(floater_id)
+	if piece == null:
+		piece = spawn_loose_chunk(floater_id)
+		piece.lodge_in(self, pose.origin)
+	elif piece.lodged:
+		piece.lodge_in(self, piece.lodged_offset)
 
 ## A chunk has been drawn all the way in (GateHole): with the last one home, power up.
 func chunk_home(_id: int) -> void:

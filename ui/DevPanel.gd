@@ -53,6 +53,9 @@ const DAY_JUMP := 10
 const ORBIT_DISTANCE := 1.0
 ## Warping to the Void parks this far inside its edge, so the clock is already running.
 const VOID_OVERSHOOT := 2_000.0
+## The order CHUNKS FITTED fits the Veld Gate's chunks in: the floater first, so a count
+## short of four leaves the TALLOW's and the later stones' holes open.
+const CHUNK_ORDER: Array[int] = [GateChunks.FLOATER, GateChunks.STONE_1, GateChunks.STONE_2, GateChunks.STONE_3]
 
 var gs: GameState = null
 
@@ -70,6 +73,8 @@ var _note: Label
 var _row_nodes: Array[Control] = []
 ## The DESCENT section's on-screen readout: stays up with the panel closed, so the numbers
 ## can be watched while flying.
+## What SPAWN CHUNK AT VELD GATE last had to say (nothing to spawn), shown in its note.
+var _chunk_note := ""
 var _descent_readout: Label
 
 
@@ -595,6 +600,20 @@ func _progress_rows() -> Array[Dictionary]:
 		"Puts the Void's depth and shroud back to zero.",
 		func() -> void: VoidZone.reset()
 	))
+
+	rows.append(_value_row(
+		"CHUNKS FITTED",
+		"The Veld Gate's chunks back in its ring: arrows fit or take one out (floater first, then stones 1-3), ENTER all four. At four the Module comes online as a real fourth fit does; below it the ring goes dark again.",
+		func() -> String: return "%d / %d" % [_fitted_chunks(), GateChunks.COUNT],
+		func(direction: int) -> void:
+			_fit_chunks(GateChunks.COUNT if direction == 0 else _fitted_chunks() + direction)
+	))
+
+	rows.append(_action_row(
+		"SPAWN CHUNK AT VELD GATE",
+		"The lowest chunk still out of the ring and nowhere in the world, loose just outside its own hole." + _chunk_note,
+		func() -> void: _spawn_chunk()
+	))
 	return rows
 
 
@@ -610,13 +629,75 @@ func _module_gates() -> Array[Gate]:
 	return gates
 
 
-## Brings up to `count` more Modules online: the first Gates in order not yet powered.
+## Brings up to `count` more Modules online: the first Gates in order not yet powered. A
+## broken Gate gets its chunks back too, or its ring would light round open holes.
 func _power_modules(count: int) -> void:
 	for gate in _module_gates():
 		if count <= 0:
 			return
-		if gs.progress.mark(Progress.POWERED_GATES, gate.save_key()):
-			count -= 1
+		if gs.progress.holds(Progress.POWERED_GATES, gate.save_key()):
+			continue
+		if gate.broken:
+			for id in GateChunks.COUNT:
+				gs.progress.mark(Progress.FITTED_STONES, str(id))
+			gate.ensure_floater()  # frees the chunks still loose
+		gs.progress.mark(Progress.POWERED_GATES, gate.save_key())
+		count -= 1
+
+
+## The broken Gate (Veld's), or null.
+func _broken_gate() -> Gate:
+	for node in get_tree().get_nodes_in_group("gates"):
+		var gate := node as Gate
+		if gate and gate.broken:
+			return gate
+	return null
+
+
+func _fitted_chunks() -> int:
+	var n := 0
+	for id in GateChunks.COUNT:
+		if gs.progress.holds(Progress.FITTED_STONES, str(id)):
+			n += 1
+	return n
+
+
+## Exactly the first `n` of CHUNK_ORDER fitted. Loose copies of the fitted ones go and the
+## floater comes back if it is out again (Gate.ensure_floater). At four the Gate powers up
+## as it does on a real fourth fit (Dalla's lines, once per power-up); below four it is
+## taken off POWERED_GATES so the ring goes dark.
+func _fit_chunks(n: int) -> void:
+	n = clampi(n, 0, GateChunks.COUNT)
+	for i in CHUNK_ORDER.size():
+		if i < n:
+			gs.progress.mark(Progress.FITTED_STONES, str(CHUNK_ORDER[i]))
+		else:
+			gs.progress.unmark(Progress.FITTED_STONES, str(CHUNK_ORDER[i]))
+	var gate := _broken_gate()
+	if gate == null:
+		return
+	if n < GateChunks.COUNT:
+		gs.progress.unmark(Progress.POWERED_GATES, gate.save_key())
+	gate.ensure_floater()
+	if n == GateChunks.COUNT:
+		gate.chunk_home(-1)
+
+
+## Spawn the lowest chunk out of the ring with no copy in the world, loose beside its own
+## hole, and close the panel. With every open hole's chunk already out there, nothing is
+## spawned and the row's note says so.
+func _spawn_chunk() -> void:
+	var gate := _broken_gate()
+	if gate == null:
+		_chunk_note = " (No broken Gate in this world.)"
+		return
+	for id in gate.unfitted_chunks():
+		if gate.find_chunk(id) == null:
+			_chunk_note = ""
+			gate.spawn_loose_chunk(id)
+			close()
+			return
+	_chunk_note = " (Nothing spawned: every chunk out of the ring is already loose.)" if not gate.unfitted_chunks().is_empty() else " (Nothing spawned: all four are fitted.)"
 
 
 ## Every body sighted (the Sun included) and the Void flagged: the whole chart drawn.

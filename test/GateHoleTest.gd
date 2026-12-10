@@ -297,3 +297,103 @@ func test_the_broken_gates_terminal_counts_its_stones() -> void:
 	assert_str(crom_row["label"]).is_equal("POWER GATE")
 	assert_str(crom_row["right"]).is_equal("600 CR")
 	await await_idle_frame()
+
+
+# --- The floater (#371) --------------------------------------------------------
+
+## Every chunk-of-id `id` still in the freight group.
+func _chunks(id: int) -> Array[ScrapBlock]:
+	var out: Array[ScrapBlock] = []
+	for node in get_tree().get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.chunk == id and not block.is_queued_for_deletion():
+			out.append(block)
+	return out
+
+
+func test_a_fresh_broken_gate_has_its_floater_beside_its_hole() -> void:
+	var gate := _gate()
+	EventBus.planets_restored.emit()
+	var found := _chunks(GateChunks.FLOATER)
+	assert_int(found.size()).is_equal(1)
+	var floater := found[0]
+	assert_bool(floater.lodged).is_true()
+	assert_object(floater.lodged_in).is_same(gate)
+	var pose := gate.global_transform * gate.loose_pose(GateChunks.FLOATER)
+	assert_vector(floater.global_position).is_equal_approx(pose.origin, Vector2(0.5, 0.5))
+	# Just outside its hole, out of reach of a fit, and turned off its seated angle
+	var hole := gate.hole_for(GateChunks.FLOATER)
+	var d := floater.global_position.distance_to(hole.global_position)
+	assert_float(d).is_greater(GateHole.FIT_RANGE)
+	assert_float(d).is_less(140.0)
+	assert_float(floater.global_position.distance_to(gate.global_position)).is_greater(Gate.RADIUS + Gate.RING_WIDTH / 2.0)
+	assert_float(absf(wrapf(floater.global_rotation - hole.global_rotation, -PI, PI))).is_equal_approx(Gate.LOOSE_TURN, 0.01)
+	# Again: no second one
+	EventBus.planets_restored.emit()
+	assert_int(_chunks(GateChunks.FLOATER).size()).is_equal(1)
+	# None of the other chunks, and none at a whole Gate
+	for id in [GateChunks.STONE_1, GateChunks.STONE_2, GateChunks.STONE_3]:
+		assert_int(_chunks(id).size()).is_equal(0)
+
+
+func test_a_whole_gate_has_no_floater() -> void:
+	var crom := _gate(false, "Crom")
+	crom.ensure_floater()
+	assert_int(_chunks(GateChunks.FLOATER).size()).is_equal(0)
+
+
+func test_the_floater_survives_a_save_and_load_once() -> void:
+	var gate := _gate()
+	gate.ensure_floater()
+	var before := _chunks(GateChunks.FLOATER)[0].global_position
+	var rows := Freight.snapshot_all(get_tree())
+	Freight.clear_all(get_tree())
+	Freight.restore_all(_world, rows, _gs.progress)
+	EventBus.planets_restored.emit()
+	var found := _chunks(GateChunks.FLOATER)
+	assert_int(found.size()).is_equal(1)
+	assert_bool(found[0].lodged).is_true()
+	assert_object(found[0].lodged_in).is_same(gate)
+	assert_vector(found[0].global_position).is_equal_approx(before, Vector2(0.5, 0.5))
+
+
+func test_the_floater_is_gone_once_fitted() -> void:
+	var gate := _gate()
+	gate.ensure_floater()
+	assert_int(_chunks(GateChunks.FLOATER).size()).is_equal(1)
+	_gs.progress.mark(Progress.FITTED_STONES, str(GateChunks.FLOATER))
+	EventBus.planets_restored.emit()
+	assert_int(_chunks(GateChunks.FLOATER).size()).is_equal(0)
+
+
+func test_the_floater_keeps_pace_with_the_gate() -> void:
+	var gate := _gate()
+	gate.ensure_floater()
+	var floater := _chunks(GateChunks.FLOATER)[0]
+	var moved := Transform2D(0.0, gate.global_position + Vector2(800, -300))
+	PhysicsServer2D.body_set_state(gate.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, moved)
+	gate.global_transform = moved
+	floater._on_day_started(0)  # a new day carries the Gate off: the floater goes with it
+	var spot := gate.global_transform * gate.loose_pose(GateChunks.FLOATER)
+	assert_vector(floater.global_position).is_equal_approx(spot.origin, Vector2(0.5, 0.5))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_float(floater.global_position.distance_to(spot.origin)).is_less(2.0)
+
+
+func test_the_magnet_frees_the_floater_and_it_is_not_put_back() -> void:
+	var gate := _gate()
+	gate.ensure_floater()
+	var floater := _chunks(GateChunks.FLOATER)[0]
+	floater.magnet_step(Transform2D(0.0, floater.global_position + Vector2(200, 0)), Vector2.ZERO)
+	assert_bool(floater.lodged).is_false()
+	assert_object(floater.lodged_in).is_null()
+	# Let go of far off: a load finds it there and leaves it there, no second one
+	var far := gate.global_position + Vector2(3000, 0)
+	floater.global_position = far
+	EventBus.planets_restored.emit()
+	var found := _chunks(GateChunks.FLOATER)
+	assert_int(found.size()).is_equal(1)
+	assert_object(found[0]).is_same(floater)
+	assert_bool(floater.lodged).is_false()
+	assert_vector(floater.global_position).is_equal_approx(far, Vector2(0.5, 0.5))

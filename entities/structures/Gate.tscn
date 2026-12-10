@@ -21,3 +21,4 @@ script = ExtResource("2_readout")
 key = "gate"
 heading = "GATE"
 undecipherable = true
+reach = 400.0
