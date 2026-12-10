@@ -1,0 +1,256 @@
+# The Veld Gate's chunks end to end (#368, #373). Crom's Gate still sells its power for
+# Stores; Veld's is broken: four bare jagged holes, no lights, its terminal counting STONES
+# n/4 and asking no price, and one chunk (the floater) drifting beside its own hole. The
+# floater is clamped like any Freight, gets no RELEASE beside a hole not its own, and is
+# drawn into its own when let go there: in the ledger (FITTED_STONES), seated as rock, the
+# ring still dark. The other three are fitted the same way (stone 2 spawned by the dev
+# panel's SPAWN CHUNK AT VELD GATE, which leaves stone 1 in the TALLOW; stone 3 and stone 1
+# spawned with Gate.spawn_loose_chunk, as day3.play brings stone 1 out for real). The fourth
+# powers the ring up (POWERED_GATES, the glow ramping) and Dalla's placeholder line plays.
+# Run: tools/play.sh --out "$PWD/.playtest/veld_chunks" playtests/veld_chunks.play
+#   (frames veld_chunks_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+# The controls and scrap tutorials pause the game; this scenario isn't about them
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+# A new game opens adrift outside SRV-7. This scenario is not about the opening: skip it,
+# and start docked at a running station.
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.4
+wait_until pt.state_name() == "FlyingState" 3
+eval gs.set("stores", 2000)
+
+# --- Crom's Gate: the bigger ring, and its terminal still sells power ---------------------
+eval pt.park_at_gate("Crom", 180.0)
+# Framed on the whole ring: the camera's undock zoom settles first
+wait 1.5
+eval ship.camera.set("zoom", Vector2(0.75, 0.75))
+wait 0.5
+assert not pt.gate("Crom").broken "Crom's Gate is whole"
+assert pt.gate("Crom").unfitted_chunks().is_empty() "and has no chunks out"
+screenshot veld_chunks_01_crom_ring
+wait 2.2
+eval pt.park_at_gate("Crom", 30.0)
+frames 2
+press action
+wait_until pt.state_name() == "GateDockedState" 3
+wait_until pt.visible_ui().has("GateTerminal") 2
+wait 0.5
+assert pt.screen_text()["GateTerminal"].has("POWER GATE") "Crom's terminal sells power"
+assert pt.screen_text()["GateTerminal"].has("1200 CR") "for its 1200 CR"
+assert not pt.screen_text()["GateTerminal"].has("STONES") "and counts no stones"
+screenshot veld_chunks_02_terminal_crom
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 3
+assert gs.stores == 2000 "nothing bought"
+
+# --- Veld's Gate: four bare holes, the floater beside its own, no lights -----------------
+eval pt.park_at_gate("Veld", 180.0)
+wait 1.5
+eval ship.camera.set("zoom", Vector2(0.75, 0.75))
+wait 0.5
+assert pt.gate("Veld").broken "Veld's Gate is the broken one"
+assert pt.gate("Veld").fitted_count() == 0 "no chunk in its ring"
+assert pt.gate("Veld").unfitted_chunks().size() == 4 "four holes"
+assert not pt.gate("Veld").is_powered() "dark"
+assert pt.gate("Veld").get("_glow") == 0.0 "no lights"
+assert pt.gate("Veld").find_chunk(3) != null "the floater is out there"
+assert pt.gate("Veld").find_chunk(3).lodged "lodged to the Gate"
+assert pt.gate("Veld").find_chunk(3).global_position.distance_to(pt.gate("Veld").hole_for(3).global_position) < 120.0 "just outside its own hole"
+assert pt.gate("Veld").find_chunk(0) == null and pt.gate("Veld").find_chunk(1) == null and pt.gate("Veld").find_chunk(2) == null "the other three are elsewhere"
+screenshot veld_chunks_03_holes_floater
+
+# --- Veld's terminal: STONES n/4, no price -------------------------------------------------
+wait 2.2
+eval pt.park_at_gate("Veld", 30.0)
+frames 2
+press action
+wait_until pt.state_name() == "GateDockedState" 3
+wait_until pt.visible_ui().has("GateTerminal") 2
+wait 0.5
+assert pt.screen_text()["GateTerminal"].has("STONES") "Veld's terminal counts stones"
+assert pt.screen_text()["GateTerminal"].has("0/4") "none of four in"
+assert not pt.screen_text()["GateTerminal"].has("POWER GATE") "nothing to buy"
+assert not pt.screen_text()["GateTerminal"].has(" CR") "and no price"
+screenshot veld_chunks_04_terminal_veld_0
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 3
+assert not pt.gate("Veld").is_powered() "the terminal powered nothing"
+
+# --- Clamp the floater ---------------------------------------------------------------------
+wait 0.5
+eval pt.remember("c", pt.gate("Veld").find_chunk(3))
+eval ship.set("rotation", (-pt.recall("c").lug_facing_global()).angle())
+eval pt.warp_to(pt.recall("c").lug_global() + pt.recall("c").lug_facing_global() * 26.0)
+eval ship.set("linear_velocity", pt.recall("c").linear_velocity)
+wait 0.2
+assert pt.recall("c").reach_lit "the floater's Lug lights in reach of the clamp"
+hold action 0.8
+wait 0.1
+assert pt.state_name() == "CarryingState" "the floater is clamped"
+assert ship.freight == pt.recall("c") "on the nose"
+assert not pt.recall("c").lodged "broken free of its spot"
+assert get_node("/root/NavSystem").get_target().node == pt.gate("Veld").hole_for(3) "the tracker points at its own hole"
+
+# --- Beside a hole not its own: no RELEASE -----------------------------------------------
+eval pt.stage_load_at_hole(40.0, 0)
+frames 3
+assert pt.recall("c").global_position.distance_to(pt.gate("Veld").hole_for(0).global_position) < 70.0 "within fit range of stone 1's hole"
+assert pt.snapshot().action_message != "RELEASE" "no RELEASE beside stone 1's hole"
+wait 0.3
+assert pt.snapshot().action_message != "RELEASE" "still none"
+assert not pt.gate("Veld").hole_for(0).fits(pt.recall("c")) "the hole won't take it"
+eval ship.camera.set("zoom", Vector2(0.8, 0.8))
+wait 0.2
+screenshot veld_chunks_05_wrong_hole
+assert ship.freight == pt.recall("c") "still on the nose"
+
+# --- Beside its own: RELEASE; held, it goes in as rock, nothing lit ---------------------
+eval pt.stage_load_at_hole(40.0)
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "RELEASE beside its own hole"
+wait 0.2
+screenshot veld_chunks_06_release
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "3") 3
+assert gs.progress.holds("fitted_stones", "3") "the floater's fit is in the ledger"
+assert ship.freight == null "let go"
+wait 2.0
+assert pt.gate("Veld").find_chunk(3) == null "drawn in: no longer loose Freight"
+assert pt.gate("Veld").fitted_count() == 1 "one in the ring"
+assert not pt.gate("Veld").is_powered() "one of four powers nothing"
+assert pt.gate("Veld").get("_glow") == 0.0 "and lights nothing"
+assert not gs.progress.holds("powered_gates", pt.gate("Veld").save_key()) "Veld isn't powered"
+eval pt.park_at_gate("Veld", 180.0)
+wait 1.5
+eval ship.camera.set("zoom", Vector2(0.75, 0.75))
+wait 0.5
+assert pt.gate("Veld").find_chunk(3) == null "and no floater comes back"
+screenshot veld_chunks_07_fitted_not_lit
+
+# --- The terminal counts it ---------------------------------------------------------------
+wait 2.2
+eval pt.park_at_gate("Veld", 30.0)
+frames 2
+press action
+wait_until pt.state_name() == "GateDockedState" 3
+wait_until pt.visible_ui().has("GateTerminal") 2
+wait 0.5
+assert pt.screen_text()["GateTerminal"].has("1/4") "one of four in"
+assert not pt.screen_text()["GateTerminal"].has(" CR") "still no price"
+screenshot veld_chunks_08_terminal_veld_1
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- Stone 2, spawned by the dev panel: it passes stone 1 over, still in the TALLOW ------
+eval pt.node("dev_panel")._spawn_chunk()
+assert pt.gate("Veld").find_chunk(0) == null "stone 1 is left in the TALLOW"
+assert pt.gate("Veld").find_chunk(1) != null "stone 2 is spawned beside its hole"
+eval pt.remember("c", pt.gate("Veld").find_chunk(1))
+eval ship.set("rotation", (-pt.recall("c").lug_facing_global()).angle())
+eval pt.warp_to(pt.recall("c").lug_global() + pt.recall("c").lug_facing_global() * 26.0)
+eval ship.set("linear_velocity", pt.recall("c").linear_velocity)
+wait 0.2
+hold action 0.8
+wait 0.1
+assert ship.freight == pt.recall("c") "stone 2 on the nose"
+eval pt.stage_load_at_hole(40.0)
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "RELEASE beside stone 2's hole"
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "1") 3
+wait 2.0
+assert pt.gate("Veld").fitted_count() == 2 "two in"
+assert not pt.gate("Veld").is_powered() "still dark"
+
+# --- Stone 3 ---------------------------------------------------------------------------------
+eval pt.remember("c", pt.gate("Veld").spawn_loose_chunk(2))
+eval ship.set("rotation", (-pt.recall("c").lug_facing_global()).angle())
+eval pt.warp_to(pt.recall("c").lug_global() + pt.recall("c").lug_facing_global() * 26.0)
+eval ship.set("linear_velocity", pt.recall("c").linear_velocity)
+wait 0.2
+hold action 0.8
+wait 0.1
+assert ship.freight == pt.recall("c") "stone 3 on the nose"
+eval pt.stage_load_at_hole(40.0)
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "RELEASE beside stone 3's hole"
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "2") 3
+wait 2.0
+assert pt.gate("Veld").fitted_count() == 3 "three in"
+assert not pt.gate("Veld").is_powered() "three of four: still dark"
+assert pt.gate("Veld").get("_glow") == 0.0 "no lights"
+
+# --- The dev panel's CHUNKS FITTED row reads it --------------------------------------------
+press f1
+wait_until pt.node("dev_panel").visible 2
+press tab 3
+wait 0.1
+eval pt.node("dev_panel").set("_selected", pt.node("dev_panel")._rows.size() - 2)
+eval pt.node("dev_panel")._refresh()
+wait 0.2
+assert pt.node("dev_panel")._rows[pt.node("dev_panel")._selected]["label"] == "CHUNKS FITTED" "on the CHUNKS FITTED row"
+assert pt.screen_text()["DevPanel"].has("3 / 4") "it reads three of four"
+screenshot veld_chunks_09_devpanel
+press esc
+wait_until not pt.node("dev_panel").visible 2
+
+# --- Stone 1, the fourth: the ring powers up and Dalla speaks -----------------------------
+eval pt.remember("c", pt.gate("Veld").spawn_loose_chunk(0))
+eval ship.set("rotation", (-pt.recall("c").lug_facing_global()).angle())
+eval pt.warp_to(pt.recall("c").lug_global() + pt.recall("c").lug_facing_global() * 26.0)
+eval ship.set("linear_velocity", pt.recall("c").linear_velocity)
+wait 0.2
+hold action 0.8
+wait 0.1
+assert ship.freight == pt.recall("c") "stone 1 on the nose"
+eval pt.stage_load_at_hole(40.0)
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "RELEASE beside stone 1's hole"
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "0") 3
+assert not gs.progress.holds("powered_gates", pt.gate("Veld").save_key()) "not powered until the last one is home"
+wait_until gs.progress.holds("powered_gates", pt.gate("Veld").save_key()) 4
+assert pt.gate("Veld").is_powered() "all four home: Veld's Gate is powered"
+assert gs.titan_influence() == 1 "Veld's Module is online"
+eval pt.remember("glow", pt.gate("Veld").get("_glow"))
+assert pt.recall("glow") < 0.5 "the glow starts low"
+wait 1.0
+assert pt.gate("Veld").get("_glow") > pt.recall("glow") "and ramps up"
+assert gs.stores == 2000 "it cost no Stores"
+wait_until str(pt.node("crew_log").row_texts()).contains("went purple") 15
+assert str(pt.node("crew_log").row_texts()).contains("DALLA") or str(pt.node("crew_log").row_texts()).contains("Dalla") "it's Dalla"
+eval pt.park_at_gate("Veld", 180.0)
+eval ship.camera.set("zoom", Vector2(0.75, 0.75))
+wait 1.5
+screenshot veld_chunks_10_powered
+wait 3.0
+assert pt.gate("Veld").get("_glow") > 0.9 "fully lit"
+assert pt.gate("Veld").find_chunk(3) == null "no floater comes back"
+
+# --- Saved: still powered, still whole after a reload ---------------------------------------
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+assert pt.gate("Veld").is_powered() "still powered after a reload"
+assert pt.gate("Veld").fitted_count() == 4 "all four still in"
+assert pt.gate("Veld").find_chunk(3) == null "no floater after a reload"
+state

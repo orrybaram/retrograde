@@ -116,16 +116,18 @@ SRV-7's Cradle is the drop bay worked by the DORSAL ARM's claw; no Component is 
 empty space (`pt.node("system_map").cursor_world`), ENTER takes it as a `WAYPOINT`, ENTER over a body tracks the body instead so
 the target rides its orbit, and DEL hands tracking back to home base (`.playtest/mark_*.png`).
 
-`playtests/gate.play` flies in on Veld's dormant Gate, docks in its berth, pays the 600 ST, and checks the
+`playtests/gate.play` flies in on Crom's dormant Gate, docks in its berth, pays the 1200 ST, and checks the
 boot log brings the Module online (`gs.titan_influence()`), the ring lights purple, ESC leaves the terminal
 without pausing, and the Module survives a reload (`.playtest/gate_*.png`). Helpers: `pt.gate("Veld")`,
 `pt.park_at_gate(planet, dist)` (lined up on the berth, matched to the Gate's orbit). FlyingState refuses to
 dock for ~2s after an undock, so park, `wait 2.2`, park again, then `press action`.
 
+`playtests/veld_chunks.play` is the broken Veld Gate end to end (#368): four bare holes and no lights, the floater beside its own hole (`pt.gate("Veld").find_chunk(id)`, `hole_for(id)`, `fitted_count()`, `spawn_loose_chunk(id)`), its terminal reading `STONES n/4` and no price while Crom's still sells POWER GATE, the floater clamped (warp nose-on to `lug_global()`, `hold action`), no RELEASE beside another chunk's hole (`pt.stage_load_at_hole(gap, hole_id)`), RELEASE and the fit beside its own (`FITTED_STONES`, ring still dark), the dev panel's SPAWN CHUNK (stone 2: stone 1 stays in the TALLOW) and CHUNKS FITTED rows, and the fourth fit powering it (`POWERED_GATES` holds `pt.gate("Veld").save_key()`, which is `Sun/Veld`, `_glow` ramping, Dalla's line in the crew log). `park_at_gate(name, dist)` is `dist` px from the berth toward the centre: 230 is the middle of the ring, a negative `dist` is out past the mouth. Veld's Gate takes no Stores: scenarios that need it powered mark `fitted_stones` 0-3 and `powered_gates` (`.playtest/veld_chunks_*.png`).
+
 `playtests/chart.play` checks the star chart starts black and fills in: the station and only what has been
 sighted (on screen, `Progress.SIGHTED_BODIES`) on a new chart, a planet going on it once it is on screen, powering Veld's Gate drawing the region in a piece at a time, the mark refusing an uncharted planet but
 still taking a waypoint on it, a purple link between two powered Gates, and both regions surviving a reload
-(`.playtest/chart_*.png`). Powering a Gate by hand (`eval pt.gate("Veld").power(gs)`) doesn't save on its own —
+(`.playtest/chart_*.png`). Powering a Gate by hand (`eval pt.gate("Crom").power(gs)`; Veld's is broken and takes no Stores) doesn't save on its own —
 `eval pt.save_now()` before a `reload`.
 
 `playtests/search_area.play` locates the DORSAL ARM from 5000u out: no ping on the minimap rim, a `? ? ?` search area on the chart holding it off centre and riding with it through a day, the mark locking onto the area and ENTER plotting a `???` waypoint, the area clearing for good once the part is in scope range (`gs.progress.holds("pinpointed", id)`, `pt.node("minimap").search_areas()`), and Rook going on the chart once it's on screen (`.playtest/sa_*.png`).

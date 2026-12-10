@@ -71,10 +71,10 @@ var _row_box: VBoxContainer
 var _scroll: ScrollContainer
 var _note: Label
 var _row_nodes: Array[Control] = []
-## The DESCENT section's on-screen readout: stays up with the panel closed, so the numbers
-## can be watched while flying.
 ## What SPAWN CHUNK AT VELD GATE last had to say (nothing to spawn), shown in its note.
 var _chunk_note := ""
+## The DESCENT section's on-screen readout: stays up with the panel closed, so the numbers
+## can be watched while flying.
 var _descent_readout: Label
 
 
@@ -684,20 +684,28 @@ func _fit_chunks(n: int) -> void:
 
 
 ## Spawn the lowest chunk out of the ring with no copy in the world, loose beside its own
-## hole, and close the panel. With every open hole's chunk already out there, nothing is
-## spawned and the row's note says so.
+## hole, and close the panel. Stone 1 only once it is out of the TALLOW (Progress.ARTIFACT_OUT):
+## until then the real one is still in its hold, and a copy would make two. With every open
+## hole's chunk already out there, nothing is spawned and the row's note says so.
 func _spawn_chunk() -> void:
 	var gate := _broken_gate()
 	if gate == null:
 		_chunk_note = " (No broken Gate in this world.)"
 		return
 	for id in gate.unfitted_chunks():
+		if id == GateChunks.STONE_1 and gs.progress.count(Progress.ARTIFACT_OUT) == 0:
+			continue  # still aboard the TALLOW
 		if gate.find_chunk(id) == null:
 			_chunk_note = ""
 			gate.spawn_loose_chunk(id)
 			close()
 			return
-	_chunk_note = " (Nothing spawned: every chunk out of the ring is already loose.)" if not gate.unfitted_chunks().is_empty() else " (Nothing spawned: all four are fitted.)"
+	if gate.unfitted_chunks().is_empty():
+		_chunk_note = " (Nothing spawned: all four are fitted.)"
+	elif gate.unfitted_chunks() == [GateChunks.STONE_1] and gs.progress.count(Progress.ARTIFACT_OUT) == 0:
+		_chunk_note = " (Nothing spawned: stone 1 is still in the TALLOW.)"
+	else:
+		_chunk_note = " (Nothing spawned: every chunk out of the ring is already loose or still in the TALLOW.)"
 
 
 ## Every body sighted (the Sun included) and the Void flagged: the whole chart drawn.

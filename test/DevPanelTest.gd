@@ -514,3 +514,32 @@ func test_spawn_chunk_spawns_the_lowest_one_not_already_out() -> void:
 		if row["label"] == "SPAWN CHUNK AT VELD GATE":
 			note = row["note"]
 	assert_str(note).contains("already loose")
+
+
+func test_spawn_chunk_skips_stone_1_while_it_is_still_in_the_tallow() -> void:
+	var veld := _gate(_planet("Veld"), false, true)
+	veld.ensure_floater()  # the floater is already out
+	_panel_in_tree()
+
+	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
+	assert_array(_chunks()).is_equal([GateChunks.STONE_2, GateChunks.FLOATER])
+
+	# Out of the TALLOW (towed and let go somewhere, then lost): now it can be spawned
+	_gs.progress.mark(Progress.ARTIFACT_OUT, "tallow")
+	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
+	assert_array(_chunks()).is_equal([GateChunks.STONE_1, GateChunks.STONE_2, GateChunks.FLOATER])
+
+
+func test_spawn_chunk_says_stone_1_is_still_in_the_tallow() -> void:
+	_gate(_planet("Veld"), false, true)
+	for id in [GateChunks.STONE_2, GateChunks.STONE_3, GateChunks.FLOATER]:
+		_gs.progress.mark(Progress.FITTED_STONES, str(id))
+	_panel_in_tree()
+
+	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
+	assert_array(_chunks()).is_empty()
+	var note := ""
+	for row in _panel._progress_rows():
+		if row["label"] == "SPAWN CHUNK AT VELD GATE":
+			note = row["note"]
+	assert_str(note).contains("stone 1 is still in the TALLOW")

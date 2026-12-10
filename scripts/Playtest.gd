@@ -50,7 +50,7 @@ extends Node
 ##       pt.park_near_planet(name, dist, [angle_deg]), pt.redock(),
 ##       pt.survey(planet) (surface its dormant seams), pt.ore(planet), pt.hover_over_ore(planet, height, [tilt_deg], [descent]), pt.altitude(planet), pt.rel_speed(planet), pt.seam(),
 ##       pt.stage_freight([gap]) (test Freight on the nose, ready to clamp), pt.spawn_freight(pos, [rot], [vel]),
-##       pt.freight() (every piece), pt.test_freight() (every piece that is not a Section), pt.freight_near(pos, [radius]),
+##       pt.freight() (every piece), pt.test_freight() (every piece that is not a Section, Component or Veld Gate chunk), pt.freight_near(pos, [radius]),
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
 ##       pt.aftermath_state(gs) (state JSON story.aftermath),
 ##       pt.buried_artifact() (day 2's, in Rook or out), pt.grant_gear(id) (store gear, free),
@@ -62,6 +62,8 @@ extends Node
 ##       each whether it shows on the station now),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
 ##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SRV-7's intake), pt.intake(),
+##       pt.stage_load_at_hole([gap], [hole_id]) (the ship's carried Veld Gate chunk `gap` px out from its own
+##       hole, or chunk `hole_id`'s hole),
 ##       pt.caption(text) (on-screen caption for recorded videos),
 ##       pt.crew(callsign) (a prologue CrewShip), pt.crew_ships(), pt.tail_crew(callsign, [dist]) (warp
 ##       behind a crew ship, nose on it; true, so `wait_until` can follow with it),
@@ -1280,10 +1282,11 @@ func stage_freight(gap := 6.0) -> Freight:
 func freight() -> Array:
 	return get_tree().get_nodes_in_group("freight").filter(func(n): return not n.is_queued_for_deletion())
 
-## Every piece that is not a Section of SRV-7 or a Component (a new game already has
-## those out there).
+## Every piece that is not a Section of SRV-7, a Component or a chunk of the Veld Gate (a
+## new game already has those out there: the floater drifts by its hole).
 func test_freight() -> Array:
-	return freight().filter(func(f): return f.section == "" and f.component == "")
+	return freight().filter(func(f): return f.section == "" and f.component == "" \
+		and not (f is ScrapBlock and (f as ScrapBlock).is_chunk()))
 
 ## Section `id`'s Freight, wherever it is (Sections.FUEL_TANK is "fuel_tank"); null once seated.
 func section(id: String) -> Freight:
@@ -1598,13 +1601,14 @@ func stage_load_at_intake(gap := 0.0) -> void:
 
 ## The ship, carrying a chunk of the Veld Gate (the TALLOW's stone too), put where the chunk's
 ## centre sits `gap` px straight out from the middle of its own hole, its Lug (and the ship)
-## outboard, moving with the Gate: within GateHole.FIT_RANGE for a gap under it.
-func stage_load_at_hole(gap := 40.0) -> void:
+## outboard, moving with the Gate: within GateHole.FIT_RANGE for a gap under it. `hole_id`
+## (a GateChunks id) puts it at that chunk's hole instead: a wrong one, for a chunk not its.
+func stage_load_at_hole(gap := 40.0, hole_id := -1) -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	if ship == null or not ship.is_carrying() or not ship.freight is ScrapBlock:
 		return
 	var block := ship.freight as ScrapBlock
-	var hole := GateHole.for_chunk(get_tree(), block.chunk)
+	var hole := GateHole.for_chunk(get_tree(), block.chunk if hole_id < 0 else hole_id)
 	if hole == null:
 		return
 	var gate := hole.get_parent() as RigidBody2D

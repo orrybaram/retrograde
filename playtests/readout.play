@@ -35,9 +35,14 @@ eval pt.save_now()
 reload
 assert pt.mount("fuel_tank").get_node("Readout").is_read() "still read after a reload"
 
-# A Gate is part of the Titan: read, but nothing in it can be made out
-eval pt.park_at_gate("Veld", 230.0)
+# A Gate is part of the Titan: read, but nothing in it can be made out. Read on the way in,
+# outside the ring (RADIUS 230, 60 thick): out past the mouth, beyond its reach (400) first
+eval pt.park_at_gate("Veld", -260.0)
+wait 0.5
+assert not pt.gate("Veld").get_node("Readout").is_read() "not read 490 px out"
+eval pt.park_at_gate("Veld", -110.0)
 wait_until pt.gate("Veld").get_node("Readout").is_read() 3
+assert ship.global_position.distance_to(pt.gate("Veld").global_position) > 300 "read from outside the ring"
 
 # Scrap: found by a Sweep, then read up close like a Mount
 eval pt.warp_to(pt.nearest_kind("Scrap").global_position + Vector2(220, 0))

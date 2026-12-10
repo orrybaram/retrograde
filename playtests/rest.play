@@ -62,7 +62,13 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
 wait_until pt.state_name() == "FlyingState" 3
 eval gs.set("stores", 1000)
-eval gs.progress.mark("powered_gates", "Veld")
+# Veld's Gate is broken: powered by its four chunks back in the ring, not Stores
+eval gs.progress.mark("fitted_stones", "0")
+eval gs.progress.mark("fitted_stones", "1")
+eval gs.progress.mark("fitted_stones", "2")
+eval gs.progress.mark("fitted_stones", "3")
+eval pt.gate("Veld").ensure_floater()
+eval gs.progress.mark("powered_gates", pt.gate("Veld").save_key())
 eval pt.park_at_gate("Veld", 30.0)
 wait 2.2
 eval pt.park_at_gate("Veld", 30.0)
