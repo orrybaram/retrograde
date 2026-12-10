@@ -10,8 +10,8 @@ extends RefCounted
 ## rolls gameplay, and drawing from it shifts loot.
 
 ## Matches Gate.RADIUS / MOUTH_ANGLE / BERTH_HALF so the lab reads at true scale.
-const RADIUS := 100.0
-const MOUTH_ANGLE := deg_to_rad(52.0)
+const RADIUS := 230.0
+const MOUTH_ANGLE := deg_to_rad(50.0)
 const BERTH_HALF := 44.0
 
 ## Short key used for screenshots and the lab's selector.

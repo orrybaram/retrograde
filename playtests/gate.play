@@ -44,7 +44,7 @@ screenshot gate_1_dormant
 wait 2.2
 eval pt.park_at_gate("Veld", 30.0)
 frames 2
-assert pt.nearest("gates").distance < 140 "parked in the ring"
+assert pt.nearest("gates").distance < 260 "parked in the ring"
 press action
 wait_until pt.state_name() == "GateDockedState" 3
 wait_until pt.visible_ui().has("GateTerminal") 2

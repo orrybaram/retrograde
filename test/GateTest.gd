@@ -292,6 +292,23 @@ func test_the_dock_point_is_the_berth_not_the_ring_centre() -> void:
 	assert_float(gate.get_dock_distance()).is_equal(60.0)
 
 
+## The berth's collision follows the ring rather than a number in the scene.
+func test_the_berth_collision_sits_across_the_mouth() -> void:
+	var gate := _gate(_planet("Veld"))
+	var berth := gate.get_node("Berth") as CollisionShape2D
+	assert_vector(berth.position).is_equal_approx(Vector2(0, Gate.RADIUS), Vector2.ONE * 0.01)
+
+
+## The keystone is cut dead opposite the mouth, at the top of the ring.
+func test_the_keystone_sits_at_the_top() -> void:
+	var gate := _gate(_planet("Veld"))
+	var mid: float = gate._bounds[Gate.KEYSTONE]["mid"]
+	var gap := Gate.BLOCK_GAP / Gate.RADIUS
+	# Each block's `to` is pulled back by the joint, so its centre sits half a joint early.
+	assert_float(fposmod(mid + gap / 2.0, TAU)).is_equal_approx(3.0 * PI / 2.0, 0.001)
+	assert_int(gate._bounds.size()).is_equal(Gate.SEGMENTS)
+
+
 func test_drifting_out_of_the_berth_releases_the_ship() -> void:
 	var gate := _gate(_planet("Veld"))
 	var ship := _ship()

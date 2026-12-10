@@ -13,7 +13,7 @@ lock_rotation = true
 script = ExtResource("1")
 
 [node name="Berth" type="CollisionShape2D" parent="."]
-position = Vector2(0, 100)
+position = Vector2(0, 230)
 shape = SubResource("RectangleShape2D_berth")
 
 [node name="Readout" type="Node2D" parent="."]

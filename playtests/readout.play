@@ -36,7 +36,7 @@ reload
 assert pt.mount("fuel_tank").get_node("Readout").is_read() "still read after a reload"
 
 # A Gate is part of the Titan: read, but nothing in it can be made out
-eval pt.park_at_gate("Veld", 120.0)
+eval pt.park_at_gate("Veld", 230.0)
 wait_until pt.gate("Veld").get_node("Readout").is_read() 3
 
 # Scrap: found by a Sweep, then read up close like a Mount

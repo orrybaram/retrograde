@@ -4,10 +4,11 @@ class_name Gate
 ## The dormant Gate in orbit around a planet. Powering it brings that planet's Module
 ## online; a Module never goes back offline, so a Gate is powered once and stays powered.
 ##
-## Drawn in code: seven quarried blocks set in a ring, weathered at the edges, thick
+## Drawn in code: nine quarried blocks set in a ring, weathered at the edges, thick
 ## enough to throw a shadow on their outer face and to show a cut end where each one
 ## stops. The whole inner face is carved with a script nobody has read in a long time.
-## A docking berth lies across the gap they leave at the bottom.
+## A docking berth lies across the gap they leave at the bottom, braced to the two
+## blocks either side of it.
 ##
 ## The block at the top is the keystone: wider than the rest, standing proud of the
 ## ring, carrying a sigil no other block does and the one amber blinker that is still
@@ -31,24 +32,31 @@ class_name Gate
 const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 const MSG_IDENTIFIED = preload("res://entities/Robot/radio/messages/gate_identified.tres")
 
-## Ring radius; the Gate reads about 200 px across.
-const RADIUS := 100.0
+## Ring radius, to the middle of the blocks; the Gate reads about 520 px across, big
+## enough that the ship is small inside it.
+const RADIUS := 230.0
 ## Blocks around the ring, and the mouth they leave open at the bottom.
-const SEGMENTS := 7
-const MOUTH_ANGLE := deg_to_rad(52.0)
+const SEGMENTS := 9
+const MOUTH_ANGLE := deg_to_rad(50.0)
 ## How thick a block is, radially.
-const RING_WIDTH := 42.0
+const RING_WIDTH := 60.0
 ## The keystone: which block it is, how much wider than the others, and how far it
 ## stands out past the ring. SEGMENTS is odd so the middle block sits dead opposite
-## the mouth, at the top.
-const KEYSTONE := 3
+## the mouth, at the top: eight plain blocks and the keystone, about ten block widths
+## round the ring.
+const KEYSTONE := SEGMENTS / 2
 const KEYSTONE_WIDE := 1.5
-const KEYSTONE_PROUD := 9.0
+const KEYSTONE_PROUD := 13.0
+## The open joint between two blocks, px along the ring.
+const BLOCK_GAP := 8.0
 ## The script is laid out by arc length, so a wider block simply carries more of it.
-const GLYPH_SPACING := 13.0
+const GLYPH_SPACING := 17.0
+## How tall a character of the script stands, radially, before the keystone's boost.
+const GLYPH_HEIGHT := Vector2(10.0, 14.0)
 ## How much of the ring the reading head lights behind it, as a share of the whole.
 const READ_TAIL := 0.26
-## Half the width of the docking berth laid across the mouth.
+## Half the width of the docking berth laid across the mouth. Ship-sized, not
+## ring-sized: the mouth is wider than the berth, and braces carry it to the blocks.
 const BERTH_HALF := 44.0
 ## How close the ship has to be to the berth to dock (the port's range).
 const DOCK_DISTANCE := 60.0
@@ -117,6 +125,7 @@ func _ready() -> void:
 		_setup_orbital_motion(parent_planet)
 
 	_cut_the_stone()
+	_place_the_berth()
 
 	# A Gate powered in an earlier session is already lit when the world loads
 	if is_powered():
@@ -168,6 +177,13 @@ func _exit_tree() -> void:
 		if minimap:
 			minimap.unregister_target(minimap_target)
 		minimap_target = null
+
+## The berth's collision sits across the mouth wherever the ring puts it, so the scene
+## never carries its own copy of RADIUS.
+func _place_the_berth() -> void:
+	var berth := get_node_or_null("Berth") as CollisionShape2D
+	if berth:
+		berth.position = Vector2(0, RADIUS)
 
 # --- State -------------------------------------------------------------------
 
@@ -297,7 +313,7 @@ func _draw() -> void:
 	var stone := _stone()
 	# The channel behind the blocks. Dead rock while dormant, and the way the Module's
 	# light gets out once it is running.
-	draw_arc(Vector2.ZERO, RADIUS, _arc_start(), _arc_start() + _arc_span(), 96,
+	draw_arc(Vector2.ZERO, RADIUS, _arc_start(), _arc_start() + _arc_span(), 160,
 		Colors.SPACE_BG.lerp(Colors.TITAN, _glow * 0.6), RING_WIDTH - 16.0, true)
 
 	for i in SEGMENTS:
@@ -320,7 +336,7 @@ func _cut_the_stone() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("gate:" + save_key())
 
-	var gap := deg_to_rad(3.4)
+	var gap := BLOCK_GAP / RADIUS
 	var total := float(SEGMENTS - 1) + KEYSTONE_WIDE
 	var cursor := _arc_start()
 	for i in SEGMENTS:
@@ -335,9 +351,9 @@ func _cut_the_stone() -> void:
 	# The keystone's sigil: one character, larger than the script and barred top and
 	# bottom, set into the block above the writing.
 	var mid: float = _bounds[KEYSTONE]["mid"]
-	var strokes := _rune(r, 20.0)
-	strokes.append(PackedVector2Array([Vector2(-7, 11), Vector2(7, 11)]))
-	strokes.append(PackedVector2Array([Vector2(-5, -12), Vector2(5, -12)]))
+	var strokes := _rune(r, 28.0)
+	strokes.append(PackedVector2Array([Vector2(-10, 15), Vector2(10, 15)]))
+	strokes.append(PackedVector2Array([Vector2(-7, -16), Vector2(7, -16)]))
 	_sigil = _lay_flat(strokes, mid, RADIUS + 3.0)
 
 ## One block: both edges walked with a slow wander, so the rock reads as split and
@@ -346,10 +362,10 @@ func _cut_block(r: RandomNumberGenerator, from: float, to: float, key: bool) -> 
 	var proud: float = KEYSTONE_PROUD if key else 0.0
 	var outer := RADIUS + RING_WIDTH / 2.0 + proud
 	var inner := RADIUS - RING_WIDTH / 2.0 - proud * 0.35
-	var out_wander := _wander(r, 4.5)
-	var in_wander := _wander(r, 3.0)
+	var out_wander := _wander(r, 6.0)
+	var in_wander := _wander(r, 4.0)
 	var pts := PackedVector2Array()
-	var steps := 7
+	var steps := 10
 	for s in steps + 1:
 		var t := float(s) / steps
 		pts.append(_polar(lerpf(from, to, t), outer + _wander_at(out_wander, t)))
@@ -361,12 +377,12 @@ func _cut_block(r: RandomNumberGenerator, from: float, to: float, key: bool) -> 
 ## The writing along one block's inner face. Every character is laid flat against the
 ## ring here and kept as finished line pairs, so drawing it is just lines and a colour.
 func _carve_script(r: RandomNumberGenerator, from: float, to: float, key: bool) -> Array:
-	var band := RADIUS - RING_WIDTH / 2.0 + 12.0
+	var band := RADIUS - RING_WIDTH / 2.0 + 16.0
 	var count := int((to - from) * RADIUS / GLYPH_SPACING)
 	var out: Array = []
 	for g in count:
 		var a: float = lerpf(from, to, (float(g) + 0.5) / count)
-		var height := r.randf_range(7.5, 11.0) * (1.15 if key else 1.0)
+		var height := r.randf_range(GLYPH_HEIGHT.x, GLYPH_HEIGHT.y) * (1.15 if key else 1.0)
 		out.append({
 			"t": (a - _arc_start()) / _arc_span(),
 			"key": key,
@@ -446,10 +462,10 @@ func _draw_block(i: int, stone: Color) -> void:
 
 	draw_colored_polygon(_blocks[i], stone.lightened(0.07) if key else stone)
 	draw_polyline(_blocks[i], stone.darkened(0.55), 2.4, true)
-	draw_arc(Vector2.ZERO, RADIUS + RING_WIDTH / 2.0 + proud - 3.0, from, to, 40,
-		stone.darkened(0.42), 6.0, true)
-	draw_arc(Vector2.ZERO, RADIUS - RING_WIDTH / 2.0 + 4.0, from, to, 40,
-		stone.lightened(0.14 if key else 0.1), 3.0, true)
+	draw_arc(Vector2.ZERO, RADIUS + RING_WIDTH / 2.0 + proud - 4.0, from, to, 48,
+		stone.darkened(0.42), 8.0, true)
+	draw_arc(Vector2.ZERO, RADIUS - RING_WIDTH / 2.0 + 5.0, from, to, 48,
+		stone.lightened(0.14 if key else 0.1), 3.5, true)
 	for a in [from, to]:
 		draw_line(_polar(a, RADIUS - RING_WIDTH / 2.0 - proud * 0.35),
 			_polar(a, RADIUS + RING_WIDTH / 2.0 + proud), stone.darkened(0.5), 3.5)
@@ -480,8 +496,8 @@ func _draw_sigil(stone: Color) -> void:
 	var at := _polar(mid, RADIUS + 3.0)
 	var breath := 0.75 + 0.25 * sin(_clock * 1.2)
 	if _glow > 0.0:
-		draw_circle(at, 20.0, Color(Colors.TITAN, _glow * 0.16 * breath))
-		draw_circle(at, 11.0, Color(Colors.TITAN, _glow * 0.2 * breath))
+		draw_circle(at, 28.0, Color(Colors.TITAN, _glow * 0.16 * breath))
+		draw_circle(at, 15.0, Color(Colors.TITAN, _glow * 0.2 * breath))
 	var color := Color(Colors.PRIMARY, 0.16 * breath).lerp(
 		Color(Colors.TITAN, 0.55 + 0.45 * breath), _glow)
 	var j := 0
@@ -490,8 +506,9 @@ func _draw_sigil(stone: Color) -> void:
 		j += 2
 	# A cut frame down both sides, so the sigil reads as set into the block.
 	var b: Dictionary = _bounds[KEYSTONE]
-	for edge in [b["from"] + 0.05, b["to"] - 0.05]:
-		draw_line(_polar(edge, RADIUS - 14.0), _polar(edge, RADIUS + 18.0),
+	var inset := 9.0 / RADIUS
+	for edge in [b["from"] + inset, b["to"] - inset]:
+		draw_line(_polar(edge, RADIUS - 20.0), _polar(edge, RADIUS + 26.0),
 			stone.darkened(0.45), 2.0)
 
 ## The Module's light, bled out past the rock.
@@ -499,20 +516,24 @@ func _draw_halo() -> void:
 	if _glow <= 0.0:
 		return
 	for i in 3:
-		draw_arc(Vector2.ZERO, RADIUS + RING_WIDTH / 2.0 + i * 5.0,
-			_arc_start(), _arc_start() + _arc_span(), 72,
-			Color(Colors.TITAN, _glow * 0.22 / (i + 1.0)), 4.0, true)
+		draw_arc(Vector2.ZERO, RADIUS + RING_WIDTH / 2.0 + i * 7.0,
+			_arc_start(), _arc_start() + _arc_span(), 128,
+			Color(Colors.TITAN, _glow * 0.22 / (i + 1.0)), 5.0, true)
 
-## The berth across the mouth: a cut stone on two footings, with the ship resting on
-## it. The lit line along its head is the same light the script runs on.
+## The berth across the mouth: a cut stone braced to the cut ends of the two blocks
+## either side of it, with the ship resting on it. The lit line along its head is the
+## same light the script runs on.
 func _draw_berth(stone: Color) -> void:
-	for x in [-BERTH_HALF, BERTH_HALF]:
-		var foot := PackedVector2Array([
-			Vector2(x - 9, RADIUS + 3), Vector2(x + 9, RADIUS + 4),
-			Vector2(x * 1.28 + 10, RADIUS + 26), Vector2(x * 1.28 - 10, RADIUS + 25),
+	for horn in [_bounds[0]["from"], _bounds[SEGMENTS - 1]["to"]]:
+		var side := signf(cos(horn))
+		var brace := PackedVector2Array([
+			Vector2(side * (BERTH_HALF - 4), RADIUS - 6),
+			_polar(horn, RADIUS - 6.0),
+			_polar(horn, RADIUS + 18.0),
+			Vector2(side * (BERTH_HALF - 4), RADIUS + 12),
 		])
-		draw_colored_polygon(foot, stone.darkened(0.3))
-		draw_polyline(foot, stone.darkened(0.55), 2.0, true)
+		draw_colored_polygon(brace, stone.darkened(0.3))
+		draw_polyline(brace, stone.darkened(0.55), 2.0, true)
 	var slab := PackedVector2Array([
 		Vector2(-BERTH_HALF - 10, RADIUS - 8), Vector2(BERTH_HALF + 9, RADIUS - 9),
 		Vector2(BERTH_HALF + 12, RADIUS + 8), Vector2(-BERTH_HALF - 13, RADIUS + 7),
@@ -527,7 +548,7 @@ func _draw_berth(stone: Color) -> void:
 ## Titan's purple.
 func _draw_blinker() -> void:
 	var at := _polar(_bounds[KEYSTONE]["mid"],
-		RADIUS + RING_WIDTH / 2.0 + KEYSTONE_PROUD + 9.0)
+		RADIUS + RING_WIDTH / 2.0 + KEYSTONE_PROUD + 12.0)
 	if _glow >= 1.0:
 		draw_circle(at, 5.0, Color(Colors.TITAN, 0.3))
 		draw_circle(at, 2.5, Colors.TITAN)

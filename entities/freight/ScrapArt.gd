@@ -17,8 +17,10 @@ const CRUST := [Color(0.353, 0.325, 0.290), Color(0.290, 0.267, 0.235), Color(0.
 ## How long a fresh cut glows, cooling (s).
 const COOL_TIME := 3.0
 
-## A Gate's own ring (Gate.RADIUS, RING_WIDTH, MOUTH_ANGLE, SEGMENTS, KEYSTONE_WIDE - copied,
-## so a block never names a structure), drawn at two thirds of its size.
+## The Gates' old ring (radius 100, 42 thick, 52 deg mouth, from before #369 made every Gate
+## bigger) - copied, so a block never names a structure, and deliberately left at the old
+## size: this is the buried artifact's own shape now, not a mirror of Gate. Drawn at two
+## thirds of its size.
 const GATE_SCALE := 0.67
 const RING := 100.0
 const RING_WIDTH := 42.0
