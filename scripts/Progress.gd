@@ -236,9 +236,9 @@ func outcome_met() -> bool:
 
 
 ## Day 3's job is done: the one hook that ends it. The next rest plays roll call and moves
-## the story on to DAY_4 (advance_after_rest). The TALLOW's artifact container going in at
-## SRV-7's cargo bay calls it (ScrapIntake.seat). Only on DAY_3; returns whether this call is
-## what marked it.
+## the story on to DAY_4 (advance_after_rest). The TALLOW's gate stone (chunk STONE_1) fitted
+## back into the Veld Gate calls it (GateHole.seat); in older saves it was the stone going in
+## at SRV-7's cargo bay. Only on DAY_3; returns whether this call is what marked it.
 func end_day_3() -> bool:
 	if _stage != Stage.DAY_3:
 		return false

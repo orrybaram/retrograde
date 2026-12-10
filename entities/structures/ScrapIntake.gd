@@ -15,8 +15,6 @@ class_name ScrapIntake
 ##
 ## The artifact is no scrap: it pays nothing, counts toward no tally, and the arm sets it in a
 ## container of its own (DorsalClaw.locker_x). EventBus.artifact_stored fires once it is in.
-## The TALLOW's artifact can (ScrapBlock.tallow) goes the same way, and its going in is day
-## 3's job done (Progress.end_day_3).
 ##
 ## Any other block's `value` is added to GameState.stores (and the save) and the day's tally at
 ## once, but the pilot sees it paid only as the block disappears: then EventBus.credits_gained
@@ -32,6 +30,7 @@ class_name ScrapIntake
 ## the Cradle: the same contract - `accepting`, `fits`, `seat`, `tracking_target` - and the
 ## prompt reads RELEASE in range before the hold starts. Only SRV-7 takes scrap. A chunk of
 ## the Veld Gate (ScrapBlock.is_chunk) is never taken: it goes back in its own hole (GateHole).
+## The TALLOW's gate stone is one, so day 3 ends at the Gate now, not here (GateHole.seat).
 
 ## Close enough to go in: the block's centre this far from the catch point (catch_point),
 ## world px, at any angle. The mouth of the container.
@@ -217,8 +216,6 @@ func seat(f: Freight, wait := 0.0) -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
 		gs.progress.record_block(not block.junk and not block.artifact, block.artifact)
-		if block.tallow:
-			gs.progress.end_day_3()
 		if block.artifact:
 			gs.write_log(ShipLog.SYS, "ARTIFACT", "STORED", ShipLog.INFO, false)
 		else:

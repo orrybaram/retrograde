@@ -1562,7 +1562,8 @@ func artifact_in_lane(row := 7) -> HoldCrate:
 	else:
 		turn = snappedf(ship.freight.global_rotation, PI / 2.0)
 	can = ship.freight as HoldCrate
-	var mid := inside.to_global((inside.cell_center(Vector2i(10, row - 1)) + inside.cell_center(Vector2i(10, row))) * 0.5)
+	# The middle of the two-cell lane (columns 10 and 11): the stone is wider than one cell
+	var mid := inside.to_global((inside.cell_center(Vector2i(10, row - 1)) + inside.cell_center(Vector2i(11, row))) * 0.5)
 	var at := Transform2D(turn, mid)
 	BoardedState.place_ship(ship, at * can.transform.affine_inverse())
 	return can
@@ -1594,6 +1595,22 @@ func stage_load_at_intake(gap := 0.0) -> void:
 	var out := (intake().intake_point() - intake().hatch_point()).normalized()
 	var at := Transform2D(block.global_rotation, intake().intake_point(block) + out * gap)
 	_stage_load(block, at, _station_body(intake()))
+
+## The ship, carrying a chunk of the Veld Gate (the TALLOW's stone too), put where the chunk's
+## centre sits `gap` px straight out from the middle of its own hole, its Lug (and the ship)
+## outboard, moving with the Gate: within GateHole.FIT_RANGE for a gap under it.
+func stage_load_at_hole(gap := 40.0) -> void:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if ship == null or not ship.is_carrying() or not ship.freight is ScrapBlock:
+		return
+	var block := ship.freight as ScrapBlock
+	var hole := GateHole.for_chunk(get_tree(), block.chunk)
+	if hole == null:
+		return
+	var gate := hole.get_parent() as RigidBody2D
+	var out := (hole.global_position - gate.global_position).normalized()
+	var at := Transform2D(out.angle() - block.lug_facing.angle(), hole.global_position + out * gap)
+	_stage_load(block, at, gate)
 
 ## Put the ship, carrying a fresh ScrapBlock worth `value`, where the block's centre sits
 ## `gap` px straight up off the cargo bay's catch point (the intake's point), the ship above

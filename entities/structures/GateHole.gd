@@ -10,7 +10,9 @@ class_name GateHole
 ## Only its own chunk fits, let go of with its centre within FIT_RANGE of the hole, at any
 ## angle: the Gate turns it to fit. Seated, it is no longer Freight (never saved loose again),
 ## the fit is in the ledger at once (Progress.FITTED_STONES), and it is drawn into the ring
-## over SEAT_TIME and freed. The Gate draws it as rock from then on, and powers up when the
+## over SEAT_TIME and freed. Stone 1 (the TALLOW's) home is day 3's job done
+## (Progress.end_day_3). No ARTIFACT_DELIVERED: that is SRV-7's artifact locker, and the stone
+## never goes in it. The Gate draws it as rock from then on, and powers up when the
 ## last one is home (Gate.chunk_home).
 ##
 ## Names no Gate: the Gate names this class, so it reaches its Gate untyped.
@@ -78,12 +80,15 @@ func seat(f: Freight) -> void:
 	block.lodged_in = null
 	block.remove_from_group("freight")
 	block.remove_from_group("sonar_listeners")
+	block.remove_from_group(ScrapBlock.TALLOW_GROUP)  # home: Dalla's lines are done with it
 	block.process_mode = Node.PROCESS_MODE_DISABLED
 	block.reparent(self, true)
 	_block = block
 	var gs := _game_state()
 	if gs:
 		gs.progress.mark(Progress.FITTED_STONES, str(chunk_id))
+		if chunk_id == GateChunks.STONE_1:
+			gs.progress.end_day_3()  # the TALLOW's stone home is day 3's job done
 		Save.save_delivery(gs.stores, get_tree())
 	NavSystem.clear()
 	var from := block.position

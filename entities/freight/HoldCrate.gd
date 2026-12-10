@@ -27,10 +27,12 @@ class_name HoldCrate
 ## (Interior.open_credit_crate) and it pays a roll in CREDIT_RANGE into Stores, once (`opened`,
 ## `paid`); an OPEN tag shows over it for TAG_HOLD, then fades in TAG_FADE. The artifact (ARTIFACT) is in
 ## ArtifactJam.GROUP, which is what scrambles the crew channel near it. It is no container
-## but a stone of a Gate's ring, stowed loose in the hold (ScrapArt.draw_gate_stone): towed
-## out whole, like any load. A ring reaching it makes it tear like a bad signal, with faint
-## static round it and a soft GLOW pool on the deck (ArtifactTear; glow_light, which the
-## interior's lamp reads).
+## but a chunk of the Veld Gate's ring (GateChunks.STONE_1), stowed loose in the hold on end:
+## its own jagged outline in the chunk's own frame (as it will be on the nose outside), its
+## size that outline's box, a Lug on each of its faces (GateChunks.face_point), drawn with
+## the chunk's carving (ScrapArt.draw_gate_chunk). Towed out whole, like any load. A ring
+## reaching it makes it tear like a bad signal, with faint static round it and a soft GLOW
+## pool on the deck (ArtifactTear; glow_light, which the interior's lamp reads).
 ##
 ## Containers that can be moved are a shade lighter than decoration (body_tint), so the
 ## pilot can tell them apart in the dark.
@@ -53,6 +55,8 @@ const FRICTION := 4.0
 const CRATE_MASS := 1.0
 const CAN_MASS := 2.2
 const ARTIFACT_MASS := 3.0
+## Which chunk of the Veld Gate the artifact is (GateChunks.STONE_1).
+const STONE := GateChunks.STONE_1
 ## A container is this much (px) shorter and narrower than its cells, so it slides down a
 ## lane exactly its width without scraping.
 const GAP := 4.0
@@ -120,8 +124,9 @@ var _tag: Node2D = null
 var _glow: CrateGlow = null
 var _tear: ArtifactTear = null
 
-## A container of `kind` for cells `tile` px square, not yet in the tree. A big one (a can,
-## the artifact) is two cells long along its local x.
+## A container of `kind` for cells `tile` px square, not yet in the tree. A big can is two
+## cells long along its local x; the artifact is chunk STONE_1, standing on end (its long
+## side along local y), whatever the tile.
 static func make(of_kind: Kind, tile: float) -> HoldCrate:
 	var c := HoldCrate.new()
 	c.kind = of_kind
@@ -130,7 +135,8 @@ static func make(of_kind: Kind, tile: float) -> HoldCrate:
 	var h := c.size * 0.5
 	c.outline = PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
 	if of_kind == Kind.ARTIFACT:
-		c.outline = ScrapArt.gate_stone_outline(c.size)
+		c.outline = GateChunks.outline(STONE)
+		c.size = Freight.bounds(c.outline).size
 	c.lug_position = c.lug_at(0)
 	c.lug_facing = LUG_SIDES[0]
 	c.label = LABELS[of_kind]
@@ -315,8 +321,10 @@ func release_parent(fallback: Node) -> Node:
 func _integrate_forces(_state: PhysicsDirectBodyState2D) -> void:
 	pass
 
-## Where the Lug on side `i` (LUG_SIDES) sits: mid-side.
+## Where the Lug on side `i` (LUG_SIDES) sits: mid-side, or on the artifact's jagged face.
 func lug_at(i: int) -> Vector2:
+	if kind == Kind.ARTIFACT:
+		return GateChunks.face_point(STONE, LUG_SIDES[i])
 	return LUG_SIDES[i] * size * 0.5
 
 ## The Lug on side `i` is the one the ship takes hold of.
@@ -384,7 +392,7 @@ func _details() -> Array[Node2D]:
 	ribs.name = "Ribs"
 	ribs.draw.connect(func() -> void:
 		if kind == Kind.ARTIFACT:
-			ScrapArt.draw_gate_stone(ribs, size)
+			ScrapArt.draw_gate_chunk(ribs, STONE, ScrapArt.GATE_STONE)
 		else:
 			ScrapArt.draw_can(ribs, size, 4 if is_big() else 2, false)
 		if kind == Kind.CREDIT and opened:

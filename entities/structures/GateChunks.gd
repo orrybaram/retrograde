@@ -116,3 +116,22 @@ static func outline(id: int) -> PackedVector2Array:
 ## The Gate's centre in the chunk's own frame: the ring it was cut from curves round this.
 static func ring_centre(id: int) -> Vector2:
 	return (-home(id)).rotated(PI - mid(id))
+
+## Where a Lug on side `side` (a unit axis in the chunk's own frame) sits on chunk `id`: on
+## its jagged face, straight out from the middle of its box along `side`. The TALLOW's stone
+## has one on each side (ScrapBlock.lug_at, HoldCrate.lug_at).
+static func face_point(id: int, side: Vector2) -> Vector2:
+	var poly := outline(id)
+	var lo := poly[0]
+	var hi := poly[0]
+	for p in poly:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var from := (lo + hi) * 0.5
+	var to := from + side * (hi - lo).length()
+	var best := from
+	for i in poly.size():
+		var hit: Variant = Geometry2D.segment_intersects_segment(from, to, poly[i], poly[(i + 1) % poly.size()])
+		if hit != null and (hit as Vector2).distance_squared_to(from) > best.distance_squared_to(from):
+			best = hit
+	return best

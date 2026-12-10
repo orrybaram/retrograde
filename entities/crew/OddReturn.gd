@@ -32,8 +32,8 @@ class_name OddReturn
 ##   DerelictApproach marking Progress.SEEN_DERELICTS, or near the breach before it was ever
 ##   boarded), Dalla says what it is (CrewLines.DALLA_ARRIVED). Near it or aboard, idle crew
 ##   talk keeps off the channel (holds_channel, CrewChatter.idle_open), so hers is the first word.
-## - Day 3's job ends when the artifact container goes in at SRV-7's cargo bay
-##   (ScrapIntake.seat: Progress.end_day_3), not on coming out: the next rest plays roll call
+## - Day 3's job ends when the gate stone (chunk STONE_1) is fitted back into the Veld Gate
+##   (GateHole.seat: Progress.end_day_3), not on coming out: the next rest plays roll call
 ##   and moves on to DAY_4.
 ##
 ## The storm no longer comes on day 3 (it moves later in the story). Everything below runs

@@ -98,6 +98,33 @@ func test_containers_come_in_two_sizes_with_four_lugs() -> void:
 	# The interior's, not the world's
 	assert_bool(can.is_in_group("freight")).is_false()
 	assert_bool(can.is_in_group(HoldCrate.GROUP)).is_true()
+	# The artifact is chunk STONE_1 of the Veld Gate, on end as it is in the chunk's own frame
+	# (not turned), its box its size, its Lugs on its jagged faces, as heavy as the ship
+	var stone := placed[4]
+	assert_float(stone.rotation).is_equal(0.0)
+	assert_bool(stone.is_big()).is_true()
+	assert_array(Array(stone.outline)).is_equal(Array(GateChunks.outline(GateChunks.STONE_1)))
+	assert_vector(stone.size).is_equal_approx(Freight.bounds(stone.outline).size, Vector2.ONE * 0.01)
+	assert_float(stone.size.y).override_failure_message("on end: its long side up").is_greater(stone.size.x)
+	assert_float(stone.size.y).override_failure_message("fits a 90 px doorway").is_less_equal(2 * TILE - HoldCrate.GAP)
+	assert_float(stone.mass).is_equal(HoldCrate.ARTIFACT_MASS)
+	for i in 4:
+		var lug := stone.lug_at(i)
+		assert_float(_to_outline(stone.outline, lug)).override_failure_message("Lug %d off the face" % i).is_less(0.01)
+		assert_float((lug - Freight.bounds(stone.outline).get_center()).dot(HoldCrate.LUG_SIDES[i])).is_greater(25.0)
+	# Off the wall on its left, clear of it by the gap; overhanging the open deck to its right
+	var box := Freight.bounds(stone.outline)
+	box.position += stone.position
+	assert_float(box.position.x).is_equal_approx(TILE + HoldCrate.GAP * 0.5, 0.01)
+
+
+## How far `p` is from the nearest edge of `poly`.
+static func _to_outline(poly: PackedVector2Array, p: Vector2) -> float:
+	var best := INF
+	for i in poly.size():
+		var on := Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])
+		best = minf(best, on.distance_to(p))
+	return best
 
 
 func test_clamping_aboard_by_each_lug() -> void:
@@ -117,6 +144,22 @@ func test_clamping_aboard_by_each_lug() -> void:
 		assert_object(crate.get_parent()).is_same(_interior)
 		assert_str(_ship.state_machine.get_current_state_name()).is_equal("BoardedState")
 		crate.free()
+
+
+## The gate stone, in the middle of the room (open deck all round), clamps by each of the
+## Lugs on its jagged faces and holds still while the ship is drawn on.
+func test_the_gate_stone_clamps_by_each_face() -> void:
+	for side in 4:
+		var stone := _interior.add_container(HoldCrate.Kind.ARTIFACT, [Vector2i(5, 2), Vector2i(5, 3)])
+		var at := stone.global_position
+		_park_at_lug(stone, side)
+		await _clamp()
+		assert_bool(_ship.is_carrying()).override_failure_message("side %d did not clamp" % side).is_true()
+		assert_object(_ship.freight).is_same(stone)
+		assert_vector(stone.lug_facing).is_equal(HoldCrate.LUG_SIDES[side])
+		assert_vector(stone.global_position).is_equal_approx(at, Vector2.ONE * 1.0)
+		_ship.let_go()
+		stone.free()
 
 
 func test_a_big_can_clamps_and_tows() -> void:

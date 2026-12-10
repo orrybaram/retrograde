@@ -2,11 +2,12 @@
 # unknown signal (the TALLOW past Rook, heard and open with no cold start) and Dalla tells the
 # pilot to set a waypoint on it: the tracker is not set for them. With it set she flies on
 # their wing. Aboard (she holds outside the breach), a ring through the right hold's grate
-# opens the left door, the artifact can is clamped and towed out through the breach (the
-# tow along the band is TallowHoldsTest's; here it is put in the lane, clamped by its
-# bottom Lug, and the ship backs out with it), and it comes out on
-# the nose as world Freight. Dalla: "you went quiet in there". Home, the arm takes it, the crew
-# react to the second artifact, and the rest's roll call ends day 3 into DAY_4.
+# opens the left door, the gate stone (chunk STONE_1 of the Veld Gate, #372) is clamped and
+# towed out through the breach (the tow along the band is TallowHoldsTest's; here it is put
+# in the lane, clamped by its bottom Lug, and the ship backs out with it), and it comes out on
+# the nose as world Freight. Dalla: "you went quiet in there". The bay won't take it; fitted
+# back into its hole in the Veld Gate, day 3 is done, and the rest's roll call ends it into
+# DAY_4.
 # Run: tools/play.sh --out "$PWD/.playtest/day3" playtests/day3.play   (frames day3_*.png)
 
 eval main.set("new_game_stage", 2)
@@ -64,7 +65,7 @@ wait 0.5
 assert get_tree().root.get_node("RobotRadio").crew_signal < 0.5 "scrambled near the container"
 eval pt.artifact_in_lane()
 wait 0.3
-assert ship.freight != null and ship.freight.is_in_group("tallow_artifact") "the artifact can on the nose"
+assert ship.freight != null and ship.freight.is_in_group("tallow_artifact") "the gate stone on the nose"
 assert get_tree().root.get_node("RobotRadio").crew_signal == 0.0 "NO CARRIER while it is on the nose"
 screenshot day3_02_in_the_lane
 
@@ -89,17 +90,26 @@ reload
 wait 0.5
 assert pt.world_artifact() != null and ship.freight == pt.world_artifact() "still clamped after a load"
 
-# --- Home: the arm takes it, the crew react, day 3 is done ---
+# --- The bay won't take it: no RELEASE there ---
 eval get_tree().root.get_node("RobotRadio").silence()
 eval pt.stage_load_at_intake()
 frames 3
+assert pt.snapshot().action_message != "RELEASE" "no RELEASE at the bay"
+wait 0.3
+assert pt.snapshot().action_message != "RELEASE" "still no RELEASE: the bay won't take it"
+assert not pt.intake().wants_open() "the hatch stays shut for it"
+
+# --- Fitted back into the Veld Gate: day 3 is done ---
+eval pt.stage_load_at_hole()
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "RELEASE by its own hole"
 hold action 1.0
 wait_until gs.progress.flagged("day_3_done") 5
-assert gs.progress.flagged("day_3_done") "day 3's job done at the bay"
-wait_until str(pt.node("crew_log").row_texts()).contains("just one") 30
-wait_until not pt.node("crew_log").is_typing() 5
-screenshot day3_04_delivered
-assert pt.world_artifact() == null "in the artifact's container"
+assert gs.progress.flagged("day_3_done") "day 3's job done at the Gate"
+assert gs.progress.holds("fitted_stones", "0") "stone 1 home"
+wait 2.0
+screenshot day3_04_fitted
+assert pt.world_artifact() == null "in the ring"
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 
 # --- Rest: roll call, then DAY_4 ---

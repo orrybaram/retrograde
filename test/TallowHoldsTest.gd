@@ -335,6 +335,27 @@ func _press() -> InputEventAction:
 	return e
 
 
+## The gate stone (chunk STONE_1, #372) stowed on end in the left hold, on cargo floor clear
+## of the wall: its whole outline over cargo cells, its long side across the band (it fits
+## the 90 px band, door and lane, and never turns aboard).
+func test_the_gate_stone_is_stowed_on_end_on_cargo_floor() -> void:
+	var stone: HoldCrate = ArtifactJam.find(get_tree())
+	assert_int(stone.kind).is_equal(HoldCrate.Kind.ARTIFACT)
+	assert_float(stone.rotation).is_equal(0.0)
+	assert_array(Array(stone.outline)).is_equal(Array(GateChunks.outline(GateChunks.STONE_1)))
+	assert_float(stone.size.y).is_greater(stone.size.x)
+	assert_float(stone.size.y).is_less_equal(2.0 * _in.tile - HoldCrate.GAP)
+	assert_array(_cells(stone)).contains_exactly_in_any_order([Vector2i(1, 4), Vector2i(1, 5)])
+	for p in stone.outline:
+		var cell := _in.cell_of(_in.to_local(stone.to_global(p)))
+		assert_bool(_in.is_cargo(cell)).override_failure_message("%s over %s, not cargo" % [p, cell]).is_true()
+	var box := Freight.bounds(stone.outline)
+	box.position += _in.to_local(stone.global_position)
+	assert_float(box.position.x).is_greater_equal(_in.tile + HoldCrate.GAP * 0.5 - 0.01)
+	# Clear of the crate beside it in the band
+	assert_bool(box.intersects(_hold_crate_at(Vector2i(3, 5)).footprint())).is_false()
+
+
 ## The left hold's 3 moves, the crates put aside by hand, then the artifact can clamped by
 ## its right Lug and pulled out through the (opened) left door, along the middle hold's band;
 ## let go, clamped again by its bottom Lug and pulled down the lane, the ship backing into
@@ -350,8 +371,9 @@ func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 	# Move 3: clamp its right Lug and pull it east
 	await _board(Vector2i(3, 4), PI)
 	await _clamp_by(artifact, Vector2.RIGHT)
-	# East to the middle hold's lane (column 10)
-	var lane_x := _in.to_global(_in.cell_center(Vector2i(10, 4))).x
+	# East to the middle of the middle hold's lane (columns 10 and 11: the stone is wider
+	# than one)
+	var lane_x := _in.to_global(Vector2(11.0 * _in.tile, 0.0)).x
 	for i in 600:
 		var at := artifact.global_position.x
 		if at >= lane_x - 1.0:

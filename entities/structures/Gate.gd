@@ -413,7 +413,10 @@ func chunk_home(_id: int) -> void:
 ## once: a reload finds it powered and says nothing).
 func _check_stones() -> void:
 	var gs := _game_state()
-	if not broken or gs == null or save_key() == "" or fitted_count() < GateChunks.COUNT:
+	if not broken or gs == null or save_key() == "":
+		return
+	_settle_old_save(gs)
+	if fitted_count() < GateChunks.COUNT:
 		return
 	for id in _holes:
 		if (_holes[id] as GateHole).is_seating():
@@ -424,6 +427,18 @@ func _check_stones() -> void:
 	# Placeholder lines (CrewLines.GATE_POWERED): the user is rewriting them
 	for line in CrewLines.GATE_POWERED:
 		RobotRadio.crew(line[0], line[1])
+
+## A save from before the chunks, put right silently (no crew line): a Veld Gate already
+## powered with Stores is whole, all four chunks in; one whose day 3 is done (DAY_3_DONE) had
+## its stone (STONE_1) taken in at SRV-7's cargo bay, so that one is home. ensure_floater (after this on
+## a load) frees any loose copy of a chunk marked here.
+func _settle_old_save(gs: GameState) -> void:
+	if gs.progress.holds(Progress.POWERED_GATES, save_key()):
+		for id in GateChunks.COUNT:
+			gs.progress.mark(Progress.FITTED_STONES, str(id))
+		return
+	if gs.progress.flagged(Progress.DAY_3_DONE) and not is_chunk_fitted(GateChunks.STONE_1) and find_chunk(GateChunks.STONE_1) == null:
+		gs.progress.mark(Progress.FITTED_STONES, str(GateChunks.STONE_1))
 
 ## Which holes are open (not fitted, or a chunk still on its way in), as a key.
 func _open_holes_key() -> String:
