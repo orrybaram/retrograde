@@ -185,6 +185,7 @@ orbital_distance = 29000.0
 geosync_with = NodePath("../Rook")
 
 [node name="Gate" parent="Sun/Veld" unique_id=200000011 instance=ExtResource("3_gate")]
+broken = true
 position = Vector2(-10800, 0)
 power_cost = 600
 orbital_distance = 10800.0

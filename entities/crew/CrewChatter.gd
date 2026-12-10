@@ -282,7 +282,8 @@ func _tick_battery() -> void:
 func _tick_artifact() -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	var held: Variant = ship.get("freight") if ship else null
-	if not is_instance_valid(held) or not held is ScrapBlock or not (held as ScrapBlock).artifact or (held as ScrapBlock).tallow:
+	if not is_instance_valid(held) or not held is ScrapBlock or not (held as ScrapBlock).artifact or (held as ScrapBlock).tallow \
+			or (held as ScrapBlock).is_chunk():
 		return
 	var block := held as ScrapBlock
 	var gs := _gs()

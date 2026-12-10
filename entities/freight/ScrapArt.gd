@@ -199,6 +199,46 @@ static func draw_gate_stone(ci: CanvasItem, size: Vector2) -> void:
 			ci.draw_line(at + up * y, at + up * (y + rng.randf_range(-2.0, 2.0)) + across * w, STONE_SEAM, 2.0)
 
 
+# --- A chunk of the Veld Gate --------------------------------------------------
+
+## Chunk `id`'s seams and script on `ci`, in the chunk's own frame (GateChunks.outline): the
+## ring's groove under its outer face, the pale lip along its inner, and the Gates' script
+## along the band the ring carries it on. Its own generator, seeded by the chunk: the same
+## carving every time, and nothing drawn from the gameplay RNG.
+static func draw_gate_chunk(ci: CanvasItem, id: int) -> void:
+	var home := GateChunks.home(id)
+	var mid := GateChunks.mid(id)
+	var turn := PI - mid
+	# How far round the ring it reaches either side of its middle
+	var reach := 0.0
+	for p in GateChunks.gate_polygon(id):
+		reach = maxf(reach, absf(wrapf(p.angle() - mid, -PI, PI)))
+	var at := func(a: float, radius: float) -> Vector2:
+		return (Vector2(cos(a), sin(a)) * radius - home).rotated(turn)
+	var groove := PackedVector2Array()
+	var edge := PackedVector2Array()
+	for i in 13:
+		var a := mid + lerpf(-reach, reach, i / 12.0) * 0.7
+		groove.append(at.call(a, GateChunks.SCRIPT_RADIUS + 39.5))
+		edge.append(at.call(a, GateChunks.SCRIPT_RADIUS - 13.0))
+	ci.draw_polyline(groove, Colors.HULL_DARK, 3.0)
+	ci.draw_polyline(edge, Colors.HULL_LIGHT, 2.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9431 + id
+	var glyphs := 3
+	for g in glyphs:
+		var a := mid + lerpf(-reach, reach, (g + 0.5) / glyphs) * 0.6
+		var spot: Vector2 = at.call(a, GateChunks.SCRIPT_RADIUS + 10.0)
+		var h := rng.randf_range(9.0, 12.0)
+		# Up the ring's radius, in the chunk's frame
+		var up := Vector2(cos(a), sin(a)).rotated(turn)
+		var across := up.orthogonal()
+		ci.draw_line(spot - up * h * 0.5, spot + up * h * 0.5, STONE_SEAM, 2.0)
+		for i in rng.randi_range(1, 3):
+			var y := rng.randf_range(-h / 2 + 1, h / 2 - 1)
+			var w := h * rng.randf_range(0.3, 0.5) * (1.0 if rng.randf() < 0.5 else -1.0)
+			ci.draw_line(spot + up * y, spot + up * (y + rng.randf_range(-2.0, 2.0)) + across * w, STONE_SEAM, 2.0)
+
 # --- The artifact ------------------------------------------------------------
 
 ## A third of a Gate, its back (and Lug) to -x, for collision and its dark seams.

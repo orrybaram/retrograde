@@ -1,0 +1,299 @@
+extends GdUnitTestSuite
+
+## The broken Veld Gate (#370): four chunks (GateChunks) out of its ring, each a ScrapBlock
+## in the world and a hole in the ring (GateHole). Only a chunk's own hole takes it, let go
+## of near it; the bay never does. Each fit goes in the ledger (Progress.FITTED_STONES), and
+## the fourth powers the Gate for nothing, with Dalla's lines, once.
+
+const SAVE_FILE := "user://gate_hole_test_save.cfg"
+
+var _world: Node2D
+var _gs: GameState
+var _was_active: bool
+var _was_file: String
+var _was_crew_off: bool
+
+
+func before_test() -> void:
+	_world = auto_free(Node2D.new()) as Node2D
+	add_child(_world)
+	_gs = auto_free(GameState.new()) as GameState
+	_gs.set_process(false)
+	add_child(_gs)
+	_was_active = Playtest.active
+	_was_file = Playtest._save_file
+	Playtest.active = true
+	Playtest._save_file = SAVE_FILE
+	_was_crew_off = RobotRadio.crew_off
+	RobotRadio.crew_off = false
+	RobotRadio.silence()
+
+
+func after_test() -> void:
+	Freight.clear_all(get_tree())
+	NavSystem.track_home()
+	RobotRadio.silence()
+	RobotRadio.crew_off = _was_crew_off
+	Playtest.active = _was_active
+	Playtest._save_file = _was_file
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+
+
+func _planet(planet_name := "Veld") -> Planet:
+	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
+	planet.name = planet_name
+	planet.radius = 400.0
+	planet.enable_orbiting = false
+	_world.add_child(planet)
+	for grown in planet.get_ore_deposits():
+		grown.free()
+	return planet
+
+
+func _gate(is_broken := true, planet_name := "Veld") -> Gate:
+	var gate := load("res://entities/structures/Gate.tscn").instantiate() as Gate
+	gate.broken = is_broken
+	gate.enable_orbiting = false
+	_planet(planet_name).add_child(gate)
+	return gate
+
+
+## Chunk `id` loose in the world, its centre `off` px from its seated spot in `gate`.
+func _chunk_near(gate: Gate, id: int, off := Vector2.ZERO) -> ScrapBlock:
+	var block := ScrapBlock.make_chunk(id)
+	_world.add_child(block)
+	var pose := gate.chunk_pose(id)
+	block.global_position = pose.origin + off
+	block.global_rotation = pose.get_rotation() + 0.7
+	return block
+
+
+## Let go of as CarryingState does once the hold is done, then let the Gate draw it home.
+func _fit(gate: Gate, id: int) -> void:
+	var block := _chunk_near(gate, id, Vector2(20, -10))
+	var home := CarryingState.home_for(get_tree(), block)
+	assert_object(home).is_same(gate.hole_for(id))
+	home.call("seat", block)
+	await await_millis(int(GateHole.SEAT_TIME * 1000.0) + 250)
+
+
+func _crew_lines() -> Array:
+	var out := []
+	if RobotRadio.crew_channel.is_active():
+		var l := RobotRadio.crew_channel.current_line()
+		out.append([l.callsign, l.text])
+	for p in RobotRadio.crew_channel.pending():
+		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).text])
+	return out
+
+
+# --- The chunks ---------------------------------------------------------------
+
+func test_a_chunk_row_comes_back_as_the_same_chunk() -> void:
+	for id in GateChunks.COUNT:
+		var block := ScrapBlock.make_chunk(id)
+		_world.add_child(block)
+		block.global_position = Vector2(300, 40)
+		var row := block.to_row()
+		assert_int(int(row["scrap_chunk"])).is_equal(id)
+		var back := Freight.from_row(_world, row) as ScrapBlock
+		assert_object(back).is_not_null()
+		assert_int(back.chunk).is_equal(id)
+		assert_bool(back.is_chunk()).is_true()
+		assert_bool(back.artifact).is_true()
+		assert_bool(back.stacks()).is_false()
+		assert_int(back.value).is_equal(0)
+		assert_str(back.label).is_equal(ScrapBlock.CHUNK_LABEL)
+		assert_int(back.outline.size()).is_equal(GateChunks.POLYGONS[id].size())
+	# Any other block reads back as no chunk
+	var plain := ScrapBlock.make(20, false)
+	_world.add_child(plain)
+	assert_int(int(plain.to_row()["scrap_chunk"])).is_equal(-1)
+	assert_bool((Freight.from_row(_world, plain.to_row()) as ScrapBlock).is_chunk()).is_false()
+
+
+func test_a_chunk_is_towed_by_its_outer_face() -> void:
+	for id in GateChunks.COUNT:
+		var block := ScrapBlock.make_chunk(id)
+		_world.add_child(block)
+		var pose := GateChunks.seated(id)
+		# Seated, its Lug (-x) is on the outside of the ring and its leading face (+x) inside
+		var lug := pose * block.lug_position
+		var lead := pose * Vector2(Freight.bounds(block.outline).end.x, 0.0)
+		assert_float(lug.length()).is_greater(Gate.RADIUS + Gate.RING_WIDTH / 2.0 - 6.0)
+		assert_float(lead.length()).is_less(Gate.RADIUS - Gate.RING_WIDTH / 2.0 + 6.0)
+
+
+func test_the_chunks_clear_the_keystone_the_mouth_and_each_other() -> void:
+	var span := TAU - Gate.MOUTH_ANGLE
+	var unit := span / (float(Gate.SEGMENTS - 1) + Gate.KEYSTONE_WIDE)
+	var key_from := PI / 2.0 + Gate.MOUTH_ANGLE / 2.0 + unit * Gate.KEYSTONE
+	var key_to := key_from + unit * Gate.KEYSTONE_WIDE - Gate.BLOCK_GAP / Gate.RADIUS
+	for id in GateChunks.COUNT:
+		for p in GateChunks.gate_polygon(id):
+			var a := fposmod(p.angle(), TAU)
+			assert_bool(a > key_from and a < key_to).override_failure_message("chunk %d on the keystone" % id).is_false()
+			var off_mouth := absf(wrapf(a - PI / 2.0, -PI, PI))
+			assert_float(off_mouth).is_greater(Gate.MOUTH_ANGLE / 2.0)
+		for other in range(id + 1, GateChunks.COUNT):
+			var overlap := Geometry2D.intersect_polygons(GateChunks.gate_polygon(id), GateChunks.gate_polygon(other))
+			assert_int(overlap.size()).override_failure_message("chunks %d and %d overlap" % [id, other]).is_equal(0)
+
+
+# --- Holes -------------------------------------------------------------------
+
+func test_only_a_broken_gate_has_holes() -> void:
+	var whole := _gate(false, "Crom")
+	assert_int(whole.get_children().filter(func(n: Node) -> bool: return n is GateHole).size()).is_equal(0)
+	assert_array(whole.unfitted_chunks()).is_empty()
+	var veld := _gate()
+	for id in GateChunks.COUNT:
+		assert_object(veld.hole_for(id)).is_not_null()
+	assert_array(veld.unfitted_chunks()).is_equal([0, 1, 2, 3])
+
+
+func test_a_hole_takes_only_its_own_chunk_and_only_near() -> void:
+	var gate := _gate()
+	var own := _chunk_near(gate, GateChunks.STONE_1, Vector2(GateHole.FIT_RANGE - 10.0, 0))
+	assert_object(GateHole.accepting(get_tree(), own)).is_same(gate.hole_for(GateChunks.STONE_1))
+	assert_object(CarryingState.home_for(get_tree(), own)).is_same(gate.hole_for(GateChunks.STONE_1))
+	assert_str(CarryingState.action_label(0.0, true)).is_equal("RELEASE")
+	# Too far off
+	own.global_position = gate.chunk_pose(GateChunks.STONE_1).origin + Vector2(GateHole.FIT_RANGE + 10.0, 0)
+	assert_object(CarryingState.home_for(get_tree(), own)).is_null()
+	# Another chunk at this hole: no home, so no RELEASE
+	var other := _chunk_near(gate, GateChunks.FLOATER)
+	other.global_position = gate.chunk_pose(GateChunks.STONE_1).origin
+	assert_object(CarryingState.home_for(get_tree(), other)).is_null()
+	# Plain scrap is no chunk
+	var plain := ScrapBlock.make(10, false)
+	_world.add_child(plain)
+	plain.global_position = gate.chunk_pose(GateChunks.STONE_1).origin
+	assert_object(GateHole.accepting(get_tree(), plain)).is_null()
+
+
+func test_a_clamped_chunk_points_the_tracker_at_its_hole() -> void:
+	var gate := _gate()
+	var block := _chunk_near(gate, 2, Vector2(600, 0))
+	var target := block.destination() as NodeTrackingTarget
+	assert_object(target).is_same(gate.hole_for(2).tracking_target())
+
+
+func test_fitting_a_chunk_marks_it_and_frees_the_block() -> void:
+	var gate := _gate()
+	var block := _chunk_near(gate, 0, Vector2(10, 10))
+	var hole := gate.hole_for(0)
+	hole.seat(block)
+	# In the ledger at once, and no longer loose freight to save
+	assert_bool(_gs.progress.holds(Progress.FITTED_STONES, "0")).is_true()
+	assert_bool(block.is_in_group("freight")).is_false()
+	assert_array(gate.unfitted_chunks()).is_equal([1, 2, 3])
+	await await_millis(int(GateHole.SEAT_TIME * 1000.0) + 250)
+	assert_bool(is_instance_valid(block)).is_false()
+	# Nothing lights for one fit, and a filled hole takes nothing more
+	assert_bool(gate.is_powered()).is_false()
+	var again := _chunk_near(gate, 0)
+	assert_object(GateHole.accepting(get_tree(), again)).is_null()
+	assert_int(gate.fitted_count()).is_equal(1)
+
+
+func test_the_fourth_fit_powers_the_gate_and_dalla_speaks_once() -> void:
+	var gate := _gate()
+	for id in [3, 0, 1]:
+		await _fit(gate, id)
+	assert_bool(gate.is_powered()).is_false()
+	assert_array(_crew_lines()).is_empty()
+	await _fit(gate, 2)
+	assert_bool(gate.is_powered()).is_true()
+	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Veld")).is_true()
+	assert_array(_crew_lines()).is_equal(CrewLines.GATE_POWERED)
+	# It cost nothing
+	assert_int(_gs.stores).is_equal(0)
+	# Checked again (a reload restores the planets): nothing replays
+	RobotRadio.silence()
+	EventBus.planets_restored.emit()
+	gate.chunk_home(2)
+	assert_array(_crew_lines()).is_empty()
+
+
+func test_a_broken_gate_takes_no_stores_but_a_whole_one_still_does() -> void:
+	_gs.stores = 5000
+	var veld := _gate()
+	assert_bool(veld.power(_gs)).is_false()
+	assert_bool(veld.is_powered()).is_false()
+	var crom := _gate(false, "Crom")
+	crom.power_cost = 1200
+	assert_bool(crom.power(_gs)).is_true()
+	assert_int(_gs.stores).is_equal(3800)
+
+
+func test_an_old_save_has_no_stones_fitted() -> void:
+	var store := Progress.MemoryStore.new()
+	store.write(Progress.POWERED_GATES, PackedStringArray(["Crom"]))
+	var progress := Progress.new(store).resumed()
+	assert_int(progress.count(Progress.FITTED_STONES)).is_equal(0)
+
+
+func test_fitted_stones_survive_a_reload() -> void:
+	var store := Progress.MemoryStore.new()
+	var progress := Progress.new(store).fresh()
+	progress.mark(Progress.FITTED_STONES, "0")
+	progress.mark(Progress.FITTED_STONES, "3")
+	var back := Progress.new(store).resumed()
+	assert_bool(back.holds(Progress.FITTED_STONES, "0")).is_true()
+	assert_bool(back.holds(Progress.FITTED_STONES, "3")).is_true()
+	assert_bool(back.holds(Progress.FITTED_STONES, "1")).is_false()
+
+
+# --- The bay -----------------------------------------------------------------
+
+func test_the_bay_never_takes_a_chunk() -> void:
+	var block := ScrapBlock.make_chunk(0)
+	_world.add_child(block)
+	assert_bool(ScrapIntake.takes(block)).is_false()
+	assert_bool(ScrapIntake.takes(auto_free(ScrapBlock.make_tallow_can()))).is_true()
+
+
+func test_the_bay_at_sr7_refuses_a_chunk_let_go_over_it() -> void:
+	_gs.mark_station_whole()
+	_gs.progress.flag(Progress.CORE_STARTED)
+	var station := load("res://entities/structures/SpaceStation.tscn").instantiate() as SpaceStation
+	_world.add_child(station)
+	await get_tree().process_frame
+	var intake := ScrapIntake.find(get_tree())
+	var block := ScrapBlock.make_chunk(1)
+	_world.add_child(block)
+	block.global_position = intake.catch_point()
+	assert_object(ScrapIntake.accepting(get_tree(), block)).is_null()
+	assert_object(CarryingState.home_for(get_tree(), block)).is_null()
+	# Loose in the bay, nothing draws it in either
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_bool(block.is_in_group("freight")).is_true()
+	station.free()
+
+
+# --- The terminal --------------------------------------------------------------
+
+func _terminal(gate: Gate) -> GateTerminal:
+	var terminal := auto_free(GateTerminal.new()) as GateTerminal
+	add_child(terminal)
+	terminal.gate = gate
+	terminal.gs = _gs
+	terminal._refresh_hub()
+	return terminal
+
+
+func test_the_broken_gates_terminal_counts_its_stones() -> void:
+	var gate := _gate()
+	_gs.stores = 5000
+	_gs.progress.mark(Progress.FITTED_STONES, "1")
+	var row: Dictionary = _terminal(gate)._menu_items[0]
+	assert_str(row["label"]).is_equal("STONES")
+	assert_str(row["right"]).is_equal("1/4")
+	assert_bool(row["enabled"]).is_false()
+	# Any other Gate still asks for Stores
+	var crom_row: Dictionary = _terminal(_gate(false, "Crom"))._menu_items[0]
+	assert_str(crom_row["label"]).is_equal("POWER GATE")
+	assert_str(crom_row["right"]).is_equal("600 CR")
+	await await_idle_frame()

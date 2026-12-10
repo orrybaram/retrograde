@@ -16,6 +16,9 @@ class_name GateTerminal
 ## The Core's Gate at the Sun Station reads the same terminal, but its row asks for
 ## Modules instead of Stores and does nothing yet: see `_core_row()`.
 ##
+## The broken Veld Gate (Gate.broken) takes no Stores either: until its chunks are all back
+## in the ring, its row only counts them (`_stones_row()`).
+##
 ## Built in code; the scene tree holds only the root.
 
 signal terminal_closed
@@ -179,6 +182,8 @@ func _refresh_hub() -> void:
 	_menu_items.clear()
 	if core:
 		_menu_items.append(_core_row())
+	elif gate != null and gate.broken and not powered:
+		_menu_items.append(_stones_row())
 	elif powered:
 		_menu_items.append({
 			"enabled": true,
@@ -275,6 +280,16 @@ func _core_row() -> Dictionary:
 		"action": Callable(),
 		"label": "POWER INSUFFICIENT",
 		"right": "MODULES OFFLINE",
+	}
+
+## A broken Gate's row: how many of its chunks are back in the ring. Nothing to choose: the
+## Gate powers itself with the last one.
+func _stones_row() -> Dictionary:
+	return {
+		"enabled": false,
+		"action": Callable(),
+		"label": "STONES",
+		"right": "%d/%d" % [gate.fitted_count(), GateChunks.COUNT],
 	}
 
 func _on_core_power_pressed() -> void:
