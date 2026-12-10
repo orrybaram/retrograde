@@ -17,8 +17,10 @@ const CRUST := [Color(0.353, 0.325, 0.290), Color(0.290, 0.267, 0.235), Color(0.
 ## How long a fresh cut glows, cooling (s).
 const COOL_TIME := 3.0
 
-## A Gate's own ring (Gate.RADIUS, RING_WIDTH, MOUTH_ANGLE, SEGMENTS, KEYSTONE_WIDE - copied,
-## so a block never names a structure), drawn at two thirds of its size.
+## The Gates' old ring (radius 100, 42 thick, 52 deg mouth, from before #369 made every Gate
+## bigger) - copied, so a block never names a structure, and deliberately left at the old
+## size: this is the buried artifact's own shape now, not a mirror of Gate. Drawn at two
+## thirds of its size.
 const GATE_SCALE := 0.67
 const RING := 100.0
 const RING_WIDTH := 42.0
@@ -118,7 +120,7 @@ static func _flecks(root: Node2D, count: int) -> void:
 
 ## A hold container's ribs (HoldCrate) on `ci`, for a box `size` px centred on its origin: an
 ## inset frame, `ribs` panels across its length, and a stone `seam` down its middle. (The
-## TALLOW's artifact is a gate stone: draw_gate_stone.)
+## TALLOW's artifact is a chunk of the Veld Gate: draw_gate_chunk.)
 static func draw_can(ci: CanvasItem, size: Vector2, ribs: int, seam: bool) -> void:
 	var h := size * 0.5
 	var inset := Rect2(-h + Vector2(4, 4), size - Vector2(8, 8))
@@ -132,70 +134,58 @@ static func draw_can(ci: CanvasItem, size: Vector2, ribs: int, seam: bool) -> vo
 
 # --- The TALLOW's gate stone ------------------------------------------------
 
-## One stone of a Gate's ring, cut loose long ago and stowed in the TALLOW's hold: a slab
-## curved like the ring it came from (its outer face up, -y), ends cut along the ring's
-## radius, the Gates' script along it. Dead stone, the day-2 third's colour.
+## The TALLOW's gate stone (chunk STONE_1 of the Veld Gate) as it stands in the dark hold
+## (HoldCrate): the day-2 third's colour, so it reads under the hold's lamp. Out in the world
+## a chunk is the ring's own rock (CHUNK_STONE).
 const GATE_STONE := Color(0.475, 0.459, 0.420)
-## How far round the ring it reaches either side of its middle (radians): little, so it fills
-## its box and the Lugs sit on its faces.
-const GATE_STONE_SPAN := 0.2
 
-## The ring the stone is cut from, for a stone `size` px: [outer radius, centre (below the
-## stone, +y), inner radius].
-static func _stone_ring(size: Vector2) -> Array:
-	var r := size.x * 0.5 / sin(GATE_STONE_SPAN)
-	# Its box runs from the outer face's top down to the inner face's ends
-	var inner := (r - size.y) / cos(GATE_STONE_SPAN)
-	return [r, Vector2(0.0, r - size.y * 0.5), inner]
 
-static func _stone_point(size: Vector2, at: float, radius: float) -> Vector2:
-	var ring := _stone_ring(size)
-	return (ring[1] as Vector2) + Vector2(sin(at), -cos(at)) * radius
+# --- A chunk of the Veld Gate --------------------------------------------------
 
-## The stone's outline, `size` px round its origin (its box: `size`).
-static func gate_stone_outline(size: Vector2) -> PackedVector2Array:
-	var ring := _stone_ring(size)
-	var out := PackedVector2Array()
-	for i in 9:
-		out.append(_stone_point(size, lerpf(-GATE_STONE_SPAN, GATE_STONE_SPAN, i / 8.0), ring[0]))
-	for i in range(8, -1, -1):
-		out.append(_stone_point(size, lerpf(-GATE_STONE_SPAN, GATE_STONE_SPAN, i / 8.0), ring[2]))
-	return out
+## A chunk loose in the world (ScrapBlock.body_tint): the same rock as the ring it broke from
+## (Gate._stone() dormant, HULL_MID darkened 0.18), a touch lighter (lightened 0.1) so it
+## still reads as a thing to tow. The screen's glow lifts pale stone a long way, so GATE_STONE
+## out here read as cream beside the ring.
+const CHUNK_STONE := Color(0.314, 0.303, 0.271)
 
-## Its seams and script on `ci`, `size` px round its origin: a dark groove under the outer
-## face, a pale edge along the inner, a chip off one end, and the runes between.
-static func draw_gate_stone(ci: CanvasItem, size: Vector2) -> void:
-	var ring := _stone_ring(size)
-	var outer: float = ring[0]
-	var inner: float = ring[2]
-	var span := GATE_STONE_SPAN * 0.92
+## Chunk `id`'s seams and script on `ci`, in the chunk's own frame (GateChunks.outline): the
+## ring's groove under its outer face, the pale lip along its inner, and the Gates' script
+## along the band the ring carries it on, in shades of `stone`, its body. Its own generator, seeded by the chunk: the same
+## carving every time, and nothing drawn from the gameplay RNG.
+static func draw_gate_chunk(ci: CanvasItem, id: int, stone := CHUNK_STONE) -> void:
+	var home := GateChunks.home(id)
+	var mid := GateChunks.mid(id)
+	var turn := PI - mid
+	# How far round the ring it reaches either side of its middle
+	var reach := 0.0
+	for p in GateChunks.gate_polygon(id):
+		reach = maxf(reach, absf(wrapf(p.angle() - mid, -PI, PI)))
+	var at := func(a: float, radius: float) -> Vector2:
+		return (Vector2(cos(a), sin(a)) * radius - home).rotated(turn)
 	var groove := PackedVector2Array()
 	var edge := PackedVector2Array()
 	for i in 13:
-		var a := lerpf(-span, span, i / 12.0)
-		groove.append(_stone_point(size, a, outer - 4.5))
-		edge.append(_stone_point(size, a, inner + 3.0))
-	ci.draw_polyline(groove, Colors.HULL_DARK, 3.0)
-	ci.draw_polyline(edge, Colors.HULL_LIGHT, 2.0)
-	# The corner it broke at, long ago
-	var chip := _stone_point(size, GATE_STONE_SPAN, inner)
-	ci.draw_colored_polygon(PackedVector2Array([chip, chip + Vector2(-9, 0), chip + Vector2(-2, -9)]), STONE_SEAM)
+		var a := mid + lerpf(-reach, reach, i / 12.0) * 0.7
+		groove.append(at.call(a, GateChunks.SCRIPT_RADIUS + 39.5))
+		edge.append(at.call(a, GateChunks.SCRIPT_RADIUS - 13.0))
+	# As the ring draws its own (Gate._draw_block): a dark groove, a lighter lip
+	ci.draw_polyline(groove, stone.darkened(0.42), 3.0)
+	ci.draw_polyline(edge, stone.lightened(0.14), 2.0)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var mid := (outer + inner) * 0.5
-	var glyphs := 5
+	rng.seed = 9431 + id
+	var glyphs := 3
 	for g in glyphs:
-		var a := lerpf(-span, span, (g + 0.5) / glyphs) * 0.85
-		var at := _stone_point(size, a, mid - 1.0)
+		var a := mid + lerpf(-reach, reach, (g + 0.5) / glyphs) * 0.6
+		var spot: Vector2 = at.call(a, GateChunks.SCRIPT_RADIUS + 10.0)
 		var h := rng.randf_range(9.0, 12.0)
-		var up := Vector2(sin(a), -cos(a))
+		# Up the ring's radius, in the chunk's frame
+		var up := Vector2(cos(a), sin(a)).rotated(turn)
 		var across := up.orthogonal()
-		ci.draw_line(at - up * h * 0.5, at + up * h * 0.5, STONE_SEAM, 2.0)
+		ci.draw_line(spot - up * h * 0.5, spot + up * h * 0.5, STONE_SEAM, 2.0)
 		for i in rng.randi_range(1, 3):
 			var y := rng.randf_range(-h / 2 + 1, h / 2 - 1)
 			var w := h * rng.randf_range(0.3, 0.5) * (1.0 if rng.randf() < 0.5 else -1.0)
-			ci.draw_line(at + up * y, at + up * (y + rng.randf_range(-2.0, 2.0)) + across * w, STONE_SEAM, 2.0)
-
+			ci.draw_line(spot + up * y, spot + up * (y + rng.randf_range(-2.0, 2.0)) + across * w, STONE_SEAM, 2.0)
 
 # --- The artifact ------------------------------------------------------------
 

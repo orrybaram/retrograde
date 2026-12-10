@@ -160,6 +160,13 @@ const DALLA_STONE := [
 	["DALLA", "Your sweep just threw something odd back at my board. That's no crate in there."],
 	["DALLA", "Don't go picking at it. Clamp it and bring the whole thing out to me. Might be worth something."],
 ]
+## The last chunk of the Veld Gate's ring is home and the ring powers up (Gate._check_stones),
+## once a save.
+## PLACEHOLDER: the user is rewriting these
+const GATE_POWERED := [
+	["DALLA", "Your board just went purple. What did you do out there?"],
+	["DALLA", "Whatever that ring is, it's awake. Don't you fly into it. Not today."],
+]
 ## Coming back out through the breach with the gate stone on the nose.
 const DALLA_QUIET := [
 	["DALLA", "There you are. You went quiet in there. Had me talking to myself."],

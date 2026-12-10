@@ -26,8 +26,8 @@ class_name InteriorHost
 ##
 ## Any container still clamped on the way out goes back into its hold (BoardedState.exit),
 ## except the artifact can (ArtifactJam.GROUP) towed out through the breach: it comes out
-## into the world on the ship's nose as Freight (ScrapBlock.make_tallow_can, by the same
-## Lug), the ship parked nose straight out so the load clears the hull, and the ship flies
+## into the world on the ship's nose as Freight (ScrapBlock.make_tallow_stone: chunk STONE_1
+## of the Veld Gate, by the same Lug), the ship parked nose straight out so the load clears the hull, and the ship flies
 ## on laden (CarryingState) to tow it home like any large load. From then it is the world's
 ## (saved with the rest of the Freight), and Progress ARTIFACT_OUT keeps the interior from
 ## putting it back in its hold.
@@ -326,11 +326,12 @@ func _take_artifact(ship: Ship) -> int:
 	can.queue_free()
 	return lug
 
-## The artifact can out of `d` with `ship`: world Freight (ScrapBlock.make_tallow_can, held by
-## Lug `lug`) clamped on its nose, the ship laden (CarryingState) and the tracker on the cargo
-## bay; marked out of the derelict for good (Progress.ARTIFACT_OUT). Returns the can.
+## The artifact out of `d` with `ship`: world Freight (ScrapBlock.make_tallow_stone, held by
+## Lug `lug`) clamped on its nose, the ship laden (CarryingState) and the tracker on its hole
+## in the Veld Gate (GateHole); marked out of the derelict for good (Progress.ARTIFACT_OUT).
+## Returns the stone.
 func bring_out_artifact(ship: Ship, d: BigDerelict, lug := 0) -> ScrapBlock:
-	var can := ScrapBlock.make_tallow_can(lug)
+	var can := ScrapBlock.make_tallow_stone(lug)
 	ship.get_parent().add_child(can)
 	can.global_transform = ship.global_transform * Freight.clamped_pose(can.lug_position, can.lug_facing, Ship.NOSE)
 	can.linear_velocity = ship.linear_velocity

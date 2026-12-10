@@ -15,6 +15,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	Freight.clear_all(get_tree())
 	RobotRadio.silence()
 
 
@@ -37,9 +38,10 @@ func _planet(planet_name: String, type := Planet.PlanetType.ROCKY) -> Planet:
 	return planet
 
 
-func _gate(planet: Planet, core := false) -> Gate:
+func _gate(planet: Planet, core := false, broken := false) -> Gate:
 	var gate := auto_free(load("res://entities/structures/Gate.tscn").instantiate()) as Gate
 	gate.is_core = core
+	gate.broken = broken
 	gate.enable_orbiting = false
 	planet.add_child(gate)
 	return gate
@@ -114,6 +116,19 @@ func test_enter_brings_every_module_online() -> void:
 	_run("PROGRESS", "MODULES ONLINE", 0)
 	assert_int(_gs.titan_influence()).is_equal(Gate.MODULE_COUNT)
 	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Sun")).is_false()
+
+
+## Powering the broken Veld Gate here fits its four chunks too, so the ring never lights
+## round open holes, and the loose floater goes.
+func test_modules_online_fits_the_broken_gates_chunks() -> void:
+	var veld := _gate(_planet("Veld"), false, true)
+	veld.ensure_floater()
+	assert_int(_chunks().size()).is_equal(1)
+	_panel_in_tree()
+	_run("PROGRESS", "MODULES ONLINE", 0)
+	assert_bool(veld.is_powered()).is_true()
+	assert_int(veld.fitted_count()).is_equal(GateChunks.COUNT)
+	assert_int(_chunks().size()).is_equal(0)
 
 
 func test_modules_row_never_goes_below_zero() -> void:
@@ -405,3 +420,126 @@ func test_storm_hits_is_the_wake_with_the_storm_armed() -> void:
 	assert_bool(StormAftermath.due(_gs.progress)).override_failure_message("flying out runs the aftermath").is_true()
 	RobotRadio.reset()
 	RobotRadio.guide_awake = false
+
+
+# --- The Veld Gate's chunks (#371) ---------------------------------------------
+
+## Chunks loose in the world, by id.
+func _chunks() -> Array[int]:
+	var out: Array[int] = []
+	for node in get_tree().get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.is_chunk() and not block.is_queued_for_deletion():
+			out.append(block.chunk)
+	out.sort()
+	return out
+
+
+func _fitted() -> Array[int]:
+	var out: Array[int] = []
+	for id in GateChunks.COUNT:
+		if _gs.progress.holds(Progress.FITTED_STONES, str(id)):
+			out.append(id)
+	return out
+
+
+func test_chunks_fitted_steps_through_the_order_and_powers_at_four() -> void:
+	var veld := _gate(_planet("Veld"), false, true)
+	veld.ensure_floater()
+	_panel_in_tree()
+	assert_str(_read("PROGRESS", "CHUNKS FITTED")).is_equal("0 / 4")
+
+	# The floater first: its loose copy goes
+	_run("PROGRESS", "CHUNKS FITTED", 1)
+	assert_array(_fitted()).is_equal([GateChunks.FLOATER])
+	assert_array(_chunks()).is_empty()
+
+	# Stone 1 next, then a loose stone 2 goes as it is fitted
+	_run("PROGRESS", "CHUNKS FITTED", 1)
+	assert_array(_fitted()).is_equal([GateChunks.STONE_1, GateChunks.FLOATER])
+	veld.spawn_loose_chunk(GateChunks.STONE_2)
+	_run("PROGRESS", "CHUNKS FITTED", 1)
+	assert_array(_chunks()).is_empty()
+	assert_bool(veld.is_powered()).is_false()
+
+	# The fourth powers it, as a real fit does
+	RobotRadio.silence()
+	_run("PROGRESS", "CHUNKS FITTED", 1)
+	assert_str(_read("PROGRESS", "CHUNKS FITTED")).is_equal("4 / 4")
+	assert_bool(veld.is_powered()).is_true()
+	_run("PROGRESS", "CHUNKS FITTED", 1)  # capped at four
+	assert_int(_fitted().size()).is_equal(4)
+
+	# Below four the ring goes dark again; at none the floater is back
+	_run("PROGRESS", "CHUNKS FITTED", -1)
+	assert_array(_fitted()).is_equal([GateChunks.STONE_1, GateChunks.STONE_2, GateChunks.FLOATER])
+	assert_bool(veld.is_powered()).is_false()
+	for i in 4:
+		_run("PROGRESS", "CHUNKS FITTED", -1)
+	assert_str(_read("PROGRESS", "CHUNKS FITTED")).is_equal("0 / 4")
+	assert_array(_chunks()).is_equal([GateChunks.FLOATER])
+
+	# ENTER fits all four
+	_run("PROGRESS", "CHUNKS FITTED", 0)
+	assert_int(_fitted().size()).is_equal(4)
+	assert_bool(veld.is_powered()).is_true()
+	assert_array(_chunks()).is_empty()
+
+
+func test_spawn_chunk_spawns_the_lowest_one_not_already_out() -> void:
+	var veld := _gate(_planet("Veld"), false, true)
+	veld.ensure_floater()  # the floater is already out
+	_gs.progress.mark(Progress.FITTED_STONES, str(GateChunks.STONE_1))
+	_panel_in_tree()
+
+	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
+	assert_array(_chunks()).is_equal([GateChunks.STONE_2, GateChunks.FLOATER])
+	# Loose, just outside its own hole
+	var spawned: ScrapBlock = null
+	for node in get_tree().get_nodes_in_group("freight"):
+		if node is ScrapBlock and (node as ScrapBlock).chunk == GateChunks.STONE_2:
+			spawned = node
+	assert_bool(spawned.lodged).is_false()
+	var hole := veld.hole_for(GateChunks.STONE_2)
+	assert_float(spawned.global_position.distance_to(hole.global_position)).is_less(140.0)
+	assert_float(spawned.global_position.distance_to(veld.global_position)).is_greater(Gate.RADIUS)
+
+	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
+	assert_array(_chunks()).is_equal([GateChunks.STONE_2, GateChunks.STONE_3, GateChunks.FLOATER])
+	# Every unfitted chunk is out: nothing more, and the note says so
+	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
+	assert_int(_chunks().size()).is_equal(3)
+	var note := ""
+	for row in _panel._progress_rows():
+		if row["label"] == "SPAWN CHUNK AT VELD GATE":
+			note = row["note"]
+	assert_str(note).contains("already loose")
+
+
+func test_spawn_chunk_skips_stone_1_while_it_is_still_in_the_tallow() -> void:
+	var veld := _gate(_planet("Veld"), false, true)
+	veld.ensure_floater()  # the floater is already out
+	_panel_in_tree()
+
+	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
+	assert_array(_chunks()).is_equal([GateChunks.STONE_2, GateChunks.FLOATER])
+
+	# Out of the TALLOW (towed and let go somewhere, then lost): now it can be spawned
+	_gs.progress.mark(Progress.ARTIFACT_OUT, "tallow")
+	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
+	assert_array(_chunks()).is_equal([GateChunks.STONE_1, GateChunks.STONE_2, GateChunks.FLOATER])
+
+
+func test_spawn_chunk_says_stone_1_is_still_in_the_tallow() -> void:
+	_gate(_planet("Veld"), false, true)
+	for id in [GateChunks.STONE_2, GateChunks.STONE_3, GateChunks.FLOATER]:
+		_gs.progress.mark(Progress.FITTED_STONES, str(id))
+	_panel_in_tree()
+
+	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
+	assert_array(_chunks()).is_empty()
+	var note := ""
+	for row in _panel._progress_rows():
+		if row["label"] == "SPAWN CHUNK AT VELD GATE":
+			note = row["note"]
+	assert_str(note).contains("stone 1 is still in the TALLOW")

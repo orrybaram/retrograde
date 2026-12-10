@@ -1,6 +1,6 @@
-# Transit between powered Gates, and no fuel while docked at one. Power Veld's
-# Gate, bring Crom's Module online too, then take the link from one berth to the other
-# and check the trip cost nothing.
+# Transit between powered Gates, and no fuel while docked at one. Power Crom's
+# Gate, bring Veld's Module online too (its chunks all home), then take the link from one
+# berth to the other and check the trip cost nothing.
 # Run: tools/play.sh playtests/transit.play   (frames land in .playtest/transit_*.png)
 
 press enter
@@ -24,19 +24,25 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
 wait_until pt.state_name() == "FlyingState" 3
 
-# Veld's Gate is the one the ship can reach; Crom's Module is brought online from here.
+# Crom's Gate is the one the ship docks at and pays for; Veld's Module (powered by its
+# chunks, never Stores) is brought online from here.
 # Powering a Gate for real means docking at it, which means flying inside Identifiable.RANGE
 # first, so a transit destination is always already identified. Shortcutting the flight here
 # would leave Crom unidentified and fire the guide's identify call on arrival instead.
-eval gs.set("stores", 1000)
-eval gs.progress.mark("powered_gates", pt.gate("Crom").save_key())
+eval gs.set("stores", 1500)
+eval gs.progress.mark("fitted_stones", "0")
+eval gs.progress.mark("fitted_stones", "1")
+eval gs.progress.mark("fitted_stones", "2")
+eval gs.progress.mark("fitted_stones", "3")
+eval pt.gate("Veld").ensure_floater()
+eval gs.progress.mark("powered_gates", pt.gate("Veld").save_key())
 eval gs.progress.mark("identified_gates", pt.gate("Crom").save_key())
 eval gs.progress.mark("identified_gates", pt.gate("Veld").save_key())
-assert gs.titan_influence() == 1 "Crom's Module is online"
+assert gs.titan_influence() == 1 "Veld's Module is online"
 
-# Dock in Veld's berth and pay for its Gate
+# Dock in Crom's berth and pay for its Gate
 wait 2.2
-eval pt.park_at_gate("Veld", 30.0)
+eval pt.park_at_gate("Crom", 30.0)
 eval ship.drive.set("fuel", 10.0)
 frames 2
 press action
@@ -45,7 +51,7 @@ wait_until pt.visible_ui().has("GateTerminal") 2
 press enter
 wait_until gs.titan_influence() == 2 3
 wait_until not pt.node("gate_terminal").is_booting() 8
-assert gs.stores == 400 "Veld's Gate took its 600 ST"
+assert gs.stores == 300 "Crom's Gate took its 1200 ST"
 
 # A Gate gives no fuel: that is SRV-7's
 assert pt.node("gate_terminal")._menu_items.size() == 3 "a powered Gate offers transit, the door and rest, no fuel"
@@ -57,21 +63,21 @@ screenshot transit_1_hub
 press enter
 frames 2
 assert pt.node("gate_terminal")._menu_items.size() == 1 "one linked Gate to go to"
-assert pt.screen_text()["GateTerminal"].has("CROM") "Crom's Gate is the destination"
+assert pt.screen_text()["GateTerminal"].has("VELD") "Veld's Gate is the destination"
 screenshot transit_2_destinations
 
-# Take it: black-out, then the ship is in Crom's berth having spent nothing
+# Take it: black-out, then the ship is in Veld's berth having spent nothing
 eval pt.remember("fuel", ship.drive.fuel)
 eval pt.remember("cell", gs.cell.left)
 press enter
 wait 0.5
 screenshot transit_3_black
-wait_until ship.global_position.distance_to(pt.gate("Crom").get_dock_position()) < 60 12
+wait_until ship.global_position.distance_to(pt.gate("Veld").get_dock_position()) < 60 12
 assert pt.state_name() == "GateDockedState" "the ship comes out of the dark already docked"
-assert ship.global_position.distance_to(pt.gate("Crom").get_dock_position()) < 60 "in Crom's berth"
+assert ship.global_position.distance_to(pt.gate("Veld").get_dock_position()) < 60 "in Veld's berth"
 assert ship.drive.fuel >= pt.recall("fuel") "transit burns no fuel"
 assert gs.cell.left == pt.recall("cell") "transit costs no cell"
-assert gs.stores == 400 "transit costs no Stores"
+assert gs.stores == 300 "transit costs no Stores"
 assert gs.titan_influence() == 2 "both Modules are still online"
 
 # The guide has something to say the first time, and only the first time

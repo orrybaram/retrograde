@@ -6,8 +6,8 @@ class_name CarryingState
 ## that `action` means one thing here: hold it to let go, anywhere - a deliberate hold, so
 ## a tap never drops the load. Let go within tolerance of its Mount, a Section is pulled
 ## home (Mount.seat), a Component into SRV-7's Cradle (Cradle.seat), a ScrapBlock into SRV-7's
-## cargo bay for Stores (ScrapIntake.seat), and the prompt reads RELEASE there before the hold
-## starts. A carrying ship cannot Sweep, dock, harvest or touch down.
+## cargo bay for Stores (ScrapIntake.seat), a chunk of the Veld Gate into its own hole
+## (GateHole.seat), and the prompt reads RELEASE there before the hold starts. A carrying ship cannot Sweep, dock, harvest or touch down.
 ## The ship is here exactly while it holds Freight: the only way in is Ship.carry, which
 ## stages the piece for enter() to clamp, and leaving lets go of whatever is still on the
 ## nose (the other verbs - surrender_to_void, hand_over, discard_freight - take it off first).
@@ -164,7 +164,8 @@ func _update_reach() -> void:
 	_show_reach(f)
 
 ## Where `f` would be pulled home if let go of right now - a Section's Mount, a
-## Component's Cradle, a ScrapBlock's intake in SRV-7's cargo bay - or null.
+## Component's Cradle, a Veld Gate chunk's own hole (GateHole), a ScrapBlock's intake in
+## SRV-7's cargo bay - or null.
 static func home_for(tree: SceneTree, f: Freight) -> Node2D:
 	var mount := Mount.accepting(tree, f)
 	if mount:
@@ -172,6 +173,9 @@ static func home_for(tree: SceneTree, f: Freight) -> Node2D:
 	var cradle := Cradle.accepting(tree, f)
 	if cradle:
 		return cradle
+	var hole := GateHole.accepting(tree, f)
+	if hole:
+		return hole
 	return ScrapIntake.accepting(tree, f)
 
 ## What the prompt reads: nothing until the hold starts - except RELEASE when the load

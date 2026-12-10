@@ -4,10 +4,11 @@ class_name Gate
 ## The dormant Gate in orbit around a planet. Powering it brings that planet's Module
 ## online; a Module never goes back offline, so a Gate is powered once and stays powered.
 ##
-## Drawn in code: seven quarried blocks set in a ring, weathered at the edges, thick
+## Drawn in code: nine quarried blocks set in a ring, weathered at the edges, thick
 ## enough to throw a shadow on their outer face and to show a cut end where each one
 ## stops. The whole inner face is carved with a script nobody has read in a long time.
-## A docking berth lies across the gap they leave at the bottom.
+## A docking berth lies across the gap they leave at the bottom, braced to the two
+## blocks either side of it.
 ##
 ## The block at the top is the keystone: wider than the rest, standing proud of the
 ## ring, carrying a sigil no other block does and the one amber blinker that is still
@@ -27,28 +28,48 @@ class_name Gate
 ##
 ## One Gate in the system is not a planet's: the Core's Gate at the Sun Station, which
 ## waits on all five Modules rather than on Stores (`is_core`).
+##
+## The Veld Gate is `broken`: four chunks (GateChunks) broke clean out of its ring, and each
+## is a bare jagged hole, nothing lit and nothing in it, with space showing through. A chunk
+## let go of beside its own hole is drawn back in (GateHole) and is plain rock from then on,
+## a faint crack round it (Progress.FITTED_STONES). Nothing lights per fit: with the fourth
+## home the Module comes online for nothing, the ring powers up as any Gate's does, and
+## Dalla says so (CrewLines.GATE_POWERED). A broken Gate takes no Stores.
+##
+## One chunk, the floater (GateChunks.FLOATER), drifts just outside its own hole until it is
+## fitted, in every save, so the job reads at a glance: lodged to the Gate (Freight.lodge_in)
+## so it keeps pace with the orbit, and found again, re-lodged or put back on every new game
+## and load (ensure_floater, Mount.ensure_section's pattern). The magnet breaks it free like
+## any lodged piece; let go of anywhere else, it stays there.
 
 const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 const MSG_IDENTIFIED = preload("res://entities/Robot/radio/messages/gate_identified.tres")
 
-## Ring radius; the Gate reads about 200 px across.
-const RADIUS := 100.0
+## Ring radius, to the middle of the blocks; the Gate reads about 520 px across, big
+## enough that the ship is small inside it.
+const RADIUS := 230.0
 ## Blocks around the ring, and the mouth they leave open at the bottom.
-const SEGMENTS := 7
-const MOUTH_ANGLE := deg_to_rad(52.0)
+const SEGMENTS := 9
+const MOUTH_ANGLE := deg_to_rad(50.0)
 ## How thick a block is, radially.
-const RING_WIDTH := 42.0
+const RING_WIDTH := 60.0
 ## The keystone: which block it is, how much wider than the others, and how far it
 ## stands out past the ring. SEGMENTS is odd so the middle block sits dead opposite
-## the mouth, at the top.
-const KEYSTONE := 3
+## the mouth, at the top: eight plain blocks and the keystone, about ten block widths
+## round the ring.
+const KEYSTONE := SEGMENTS / 2
 const KEYSTONE_WIDE := 1.5
-const KEYSTONE_PROUD := 9.0
+const KEYSTONE_PROUD := 13.0
+## The open joint between two blocks, px along the ring.
+const BLOCK_GAP := 8.0
 ## The script is laid out by arc length, so a wider block simply carries more of it.
-const GLYPH_SPACING := 13.0
+const GLYPH_SPACING := 17.0
+## How tall a character of the script stands, radially, before the keystone's boost.
+const GLYPH_HEIGHT := Vector2(10.0, 14.0)
 ## How much of the ring the reading head lights behind it, as a share of the whole.
 const READ_TAIL := 0.26
-## Half the width of the docking berth laid across the mouth.
+## Half the width of the docking berth laid across the mouth. Ship-sized, not
+## ring-sized: the mouth is wider than the berth, and braces carry it to the blocks.
 const BERTH_HALF := 44.0
 ## How close the ship has to be to the berth to dock (the port's range).
 const DOCK_DISTANCE := 60.0
@@ -70,6 +91,10 @@ const MODULE_COUNT := 5
 ## a transit destination, and powering it is the endgame — still to be designed, so
 ## for now it sits there inert.
 @export var is_core: bool = false
+
+## Chunks of the ring are missing (GateChunks): only the Veld Gate. Powered by fitting them
+## all back (GateHole), never by Stores.
+@export var broken := false
 
 # Orbital parameters (passed to OrbitalMotion component)
 @export var orbital_distance: float = 10000.0
@@ -100,6 +125,14 @@ var _sigil := PackedVector2Array()
 var _clock := 0.0
 var _glow := 0.0  # 0 dormant, 1 fully powered; ramps on power-up
 var _ship: Node2D = null  # cached for the identification check
+## A broken Gate's holes, by chunk id, and the ring as cut by the ones still open: which
+## chunks were open when it was last cut (_holes_key), the cutters, each block's pieces, and
+## the channel's.
+var _holes: Dictionary = {}
+var _holes_key := ""
+var _cutters: Array[PackedVector2Array] = []
+var _cut_blocks: Array = []
+var _cut_channel: Array[PackedVector2Array] = []
 
 ## Get current orbital angle (delegates to OrbitalMotion)
 var orbital_angle: float:
@@ -117,6 +150,13 @@ func _ready() -> void:
 		_setup_orbital_motion(parent_planet)
 
 	_cut_the_stone()
+	_place_the_berth()
+	if broken:
+		_make_holes()
+		EventBus.planets_restored.connect(_check_stones)
+		EventBus.planets_restored.connect(ensure_floater)
+		_check_stones.call_deferred()
+		_recut_holes()
 
 	# A Gate powered in an earlier session is already lit when the world loads
 	if is_powered():
@@ -168,6 +208,13 @@ func _exit_tree() -> void:
 		if minimap:
 			minimap.unregister_target(minimap_target)
 		minimap_target = null
+
+## The berth's collision sits across the mouth wherever the ring puts it, so the scene
+## never carries its own copy of RADIUS.
+func _place_the_berth() -> void:
+	var berth := get_node_or_null("Berth") as CollisionShape2D
+	if berth:
+		berth.position = Vector2(0, RADIUS)
 
 # --- State -------------------------------------------------------------------
 
@@ -235,8 +282,9 @@ func offers_transit() -> bool:
 ## online or the Stores aren't there; nothing is charged in that case.
 func power(gs: GameState) -> bool:
 	# The Core is not a Module, and what happens when it comes online is a later
-	# endgame issue: its Gate charges nothing and brings nothing online yet.
-	if is_core:
+	# endgame issue: its Gate charges nothing and brings nothing online yet. A broken
+	# Gate is powered by its chunks, not Stores (chunk_home).
+	if is_core or broken:
 		return false
 	var key := save_key()
 	if gs == null or key == "" or gs.progress.holds(Progress.POWERED_GATES, key) or not can_afford(gs):
@@ -245,6 +293,233 @@ func power(gs: GameState) -> bool:
 	gs.progress.mark(Progress.POWERED_GATES, key)
 	_glow = 0.0
 	return true
+
+# --- The broken ring -----------------------------------------------------------
+
+func _make_holes() -> void:
+	for id in GateChunks.COUNT:
+		var hole := GateHole.new()
+		hole.name = "Hole%d" % id
+		hole.chunk_id = id
+		hole.transform = GateChunks.seated(id)
+		add_child(hole)
+		_holes[id] = hole
+
+## Whether chunk `id` is back in this broken Gate's ring (in the ledger; it may still be on
+## its way in).
+func is_chunk_fitted(id: int) -> bool:
+	var gs := _game_state()
+	return gs != null and gs.progress.holds(Progress.FITTED_STONES, str(id))
+
+## How many chunks are back in the ring.
+func fitted_count() -> int:
+	var n := 0
+	for id in GateChunks.COUNT:
+		if is_chunk_fitted(id):
+			n += 1
+	return n
+
+## The chunks still out of a broken Gate's ring, by id; none for a whole Gate.
+func unfitted_chunks() -> Array[int]:
+	var out: Array[int] = []
+	if not broken:
+		return out
+	for id in GateChunks.COUNT:
+		if not is_chunk_fitted(id):
+			out.append(id)
+	return out
+
+## Where chunk `id` sits once home, world space: its own frame (Lug outboard) in the ring.
+func chunk_pose(id: int) -> Transform2D:
+	return global_transform * GateChunks.seated(id)
+
+## The hole chunk `id` goes into, or null on a whole Gate.
+func hole_for(id: int) -> GateHole:
+	return _holes.get(id) as GateHole
+
+## How far outside its hole a loose chunk sits (loose_pose): past half its own depth, this
+## much more (px, Gate frame).
+const LOOSE_GAP := 45.0
+## And turned this far off its seated angle (rad), so it reads as loose, not seated.
+const LOOSE_TURN := 0.25
+
+## Where chunk `id` drifts just outside its own hole, in the Gate's frame: its seated pose
+## pushed out along the hole's radial, past the ring's outer face, and turned a little.
+func loose_pose(id: int) -> Transform2D:
+	var seated := GateChunks.seated(id)
+	var depth := Freight.bounds(GateChunks.outline(id)).size.x
+	var out := Vector2.from_angle(GateChunks.mid(id))
+	return Transform2D(seated.get_rotation() + LOOSE_TURN, seated.origin + out * (depth * 0.5 + LOOSE_GAP))
+
+## Chunk `id` loose in the world (a ScrapBlock still in the freight group), or null.
+func find_chunk(id: int) -> ScrapBlock:
+	if not is_inside_tree():
+		return null
+	for node in get_tree().get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.chunk == id and not block.is_queued_for_deletion():
+			return block
+	return null
+
+## Where a chunk spawned for this Gate goes: beside the ship, as any Freight is.
+func _world() -> Node:
+	var ship := get_tree().get_first_node_in_group("ship")
+	if ship:
+		return ship.get_parent()
+	return parent_planet.get_parent() if parent_planet and parent_planet.get_parent() else get_parent()
+
+## Spawn chunk `id` loose at loose_pose (in the world, not lodged).
+func spawn_loose_chunk(id: int) -> ScrapBlock:
+	var block := ScrapBlock.make_chunk(id)
+	_world().add_child(block)
+	block.global_transform = global_transform * loose_pose(id)
+	return block
+
+## The floater is never lost: while it is out of the ring and no copy of it is anywhere in the
+## world (a new game, or a save from before chunks), one is put back drifting beside its hole,
+## lodged to the Gate. A copy put back from a save still lodged is lodged to the Gate again.
+## One let go of elsewhere stays where it is. A loose copy of any chunk already fitted (a dev
+## edit) is freed.
+func ensure_floater() -> void:
+	if not broken or not is_inside_tree() or _game_state() == null:
+		return
+	for id in GateChunks.COUNT:
+		if is_chunk_fitted(id):
+			var stale := find_chunk(id)
+			while stale:
+				var carrier := stale.get_parent()  # untyped: a Ship's states name this class
+				if carrier and carrier.has_method("discard_freight"):
+					carrier.call("discard_freight")
+				stale.remove_from_group("freight")
+				stale.queue_free()
+				stale = find_chunk(id)
+	var floater_id := GateChunks.FLOATER
+	if is_chunk_fitted(floater_id):
+		return
+	var piece := find_chunk(floater_id)
+	var pose := loose_pose(floater_id)
+	if piece == null:
+		piece = spawn_loose_chunk(floater_id)
+		piece.lodge_in(self, pose.origin)
+	elif piece.lodged:
+		piece.lodge_in(self, piece.lodged_offset)
+
+## A chunk has been drawn all the way in (GateHole): with the last one home, power up.
+func chunk_home(_id: int) -> void:
+	_check_stones()
+
+## Every chunk home and the Module not yet online: it comes online for nothing, the ring
+## powers up as any Gate's does (_glow from 0), and Dalla says so, once (the mark is the
+## once: a reload finds it powered and says nothing).
+func _check_stones() -> void:
+	var gs := _game_state()
+	if not broken or gs == null or save_key() == "":
+		return
+	_settle_old_save(gs)
+	if fitted_count() < GateChunks.COUNT:
+		return
+	for id in _holes:
+		if (_holes[id] as GateHole).is_seating():
+			return  # the last one isn't home yet: chunk_home comes back here
+	if not gs.progress.mark(Progress.POWERED_GATES, save_key()):
+		return
+	_glow = 0.0
+	# Placeholder lines (CrewLines.GATE_POWERED): the user is rewriting them
+	for line in CrewLines.GATE_POWERED:
+		RobotRadio.crew(line[0], line[1])
+
+## A save from before the chunks, put right silently (no crew line): a Veld Gate already
+## powered with Stores is whole, all four chunks in; one whose day 3 is done (DAY_3_DONE) had
+## its stone (STONE_1) taken in at SRV-7's cargo bay, so that one is home. ensure_floater (after this on
+## a load) frees any loose copy of a chunk marked here.
+func _settle_old_save(gs: GameState) -> void:
+	if gs.progress.holds(Progress.POWERED_GATES, save_key()):
+		for id in GateChunks.COUNT:
+			gs.progress.mark(Progress.FITTED_STONES, str(id))
+		return
+	if gs.progress.flagged(Progress.DAY_3_DONE) and not is_chunk_fitted(GateChunks.STONE_1) and find_chunk(GateChunks.STONE_1) == null:
+		gs.progress.mark(Progress.FITTED_STONES, str(GateChunks.STONE_1))
+
+## Which holes are open (not fitted, or a chunk still on its way in), as a key.
+func _open_holes_key() -> String:
+	var key := ""
+	for id in GateChunks.COUNT:
+		var hole := _holes.get(id) as GateHole
+		if not is_chunk_fitted(id) or (hole and hole.is_seating()):
+			key += str(id)
+	return key
+
+## Cut the open holes out of the blocks and the channel: clean through, so there is only
+## space where a chunk was. Only when which holes are open changes.
+func _recut_holes() -> void:
+	var key := _open_holes_key() if broken else ""
+	if key == _holes_key and not _cut_blocks.is_empty():
+		return
+	_holes_key = key
+	_cutters.clear()
+	for c in key:
+		_cutters.append(_cutter(int(c)))
+	_cut_blocks.clear()
+	for i in SEGMENTS:
+		_cut_blocks.append(_cut_all([_blocks[i]]))
+	_cut_channel.assign(_cut_all([_channel_polygon()]))
+	for lines in _script_lines:
+		for rune in lines:
+			var pts: PackedVector2Array = rune["lines"]
+			rune["cut"] = _in_hole((pts[0] + pts[1]) * 0.5)
+
+## Chunk `id`'s outline, its outer and inner faces pushed well past the rock's weathered
+## edges so the hole goes clean through, leaving no lip of stone across it.
+func _cutter(id: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in GateChunks.gate_polygon(id):
+		var r := p.length()
+		var at := p
+		if r >= RADIUS + RING_WIDTH / 2.0 - 4.0:
+			at = p.normalized() * (r + 30.0)
+		elif r <= RADIUS - RING_WIDTH / 2.0 + 4.0:
+			at = p.normalized() * (r - 30.0)
+		out.append(at)
+	return out
+
+## `polys` less every open hole. Slivers left between a hole and a joint are dropped.
+func _cut_all(polys: Array) -> Array[PackedVector2Array]:
+	var pieces: Array[PackedVector2Array] = []
+	pieces.assign(polys)
+	for cutter in _cutters:
+		var next: Array[PackedVector2Array] = []
+		for piece in pieces:
+			for left in Geometry2D.clip_polygons(piece, cutter):
+				if not Geometry2D.is_polygon_clockwise(left) and _area(left) >= MIN_PIECE_AREA:
+					next.append(left)
+		pieces = next
+	return pieces
+
+## The smallest piece of a cut block that is still drawn (px²).
+const MIN_PIECE_AREA := 60.0
+
+static func _area(poly: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in poly.size():
+		sum += poly[i].cross(poly[(i + 1) % poly.size()])
+	return absf(sum) * 0.5
+
+func _in_hole(at: Vector2) -> bool:
+	for cutter in _cutters:
+		if Geometry2D.is_point_in_polygon(at, cutter):
+			return true
+	return false
+
+## The channel behind the blocks, as a polygon to cut.
+func _channel_polygon() -> PackedVector2Array:
+	var half := (RING_WIDTH - 16.0) / 2.0
+	var pts := PackedVector2Array()
+	var steps := 160
+	for s in steps + 1:
+		pts.append(_polar(_arc_start() + _arc_span() * s / steps, RADIUS + half))
+	for s in range(steps, -1, -1):
+		pts.append(_polar(_arc_start() + _arc_span() * s / steps, RADIUS - half))
+	return pts
 
 # --- Dockable ----------------------------------------------------------------
 
@@ -282,6 +557,8 @@ func _process(delta: float) -> void:
 		# than carrying the last run's light into the new one.
 		_glow = 0.0
 	_watch_for_the_ship()
+	if broken:
+		_recut_holes()
 	queue_redraw()
 
 ## The only trigger for identification: the player flying within reach of the thing.
@@ -296,12 +573,21 @@ func _watch_for_the_ship() -> void:
 func _draw() -> void:
 	var stone := _stone()
 	# The channel behind the blocks. Dead rock while dormant, and the way the Module's
-	# light gets out once it is running.
-	draw_arc(Vector2.ZERO, RADIUS, _arc_start(), _arc_start() + _arc_span(), 96,
-		Colors.SPACE_BG.lerp(Colors.TITAN, _glow * 0.6), RING_WIDTH - 16.0, true)
+	# light gets out once it is running. Not where a hole is: that is clean through.
+	var channel := Colors.SPACE_BG.lerp(Colors.TITAN, _glow * 0.6)
+	if _cutters.is_empty():
+		draw_arc(Vector2.ZERO, RADIUS, _arc_start(), _arc_start() + _arc_span(), 160,
+			channel, RING_WIDTH - 16.0, true)
+	else:
+		for piece in _cut_channel:
+			draw_colored_polygon(piece, channel)
 
 	for i in SEGMENTS:
 		_draw_block(i, stone)
+	if broken:
+		_draw_fitted(stone)
+	for i in SEGMENTS:
+		_draw_script(i)
 
 	_draw_halo()
 	_draw_sigil(stone)
@@ -320,7 +606,7 @@ func _cut_the_stone() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("gate:" + save_key())
 
-	var gap := deg_to_rad(3.4)
+	var gap := BLOCK_GAP / RADIUS
 	var total := float(SEGMENTS - 1) + KEYSTONE_WIDE
 	var cursor := _arc_start()
 	for i in SEGMENTS:
@@ -335,9 +621,9 @@ func _cut_the_stone() -> void:
 	# The keystone's sigil: one character, larger than the script and barred top and
 	# bottom, set into the block above the writing.
 	var mid: float = _bounds[KEYSTONE]["mid"]
-	var strokes := _rune(r, 20.0)
-	strokes.append(PackedVector2Array([Vector2(-7, 11), Vector2(7, 11)]))
-	strokes.append(PackedVector2Array([Vector2(-5, -12), Vector2(5, -12)]))
+	var strokes := _rune(r, 28.0)
+	strokes.append(PackedVector2Array([Vector2(-10, 15), Vector2(10, 15)]))
+	strokes.append(PackedVector2Array([Vector2(-7, -16), Vector2(7, -16)]))
 	_sigil = _lay_flat(strokes, mid, RADIUS + 3.0)
 
 ## One block: both edges walked with a slow wander, so the rock reads as split and
@@ -346,10 +632,10 @@ func _cut_block(r: RandomNumberGenerator, from: float, to: float, key: bool) -> 
 	var proud: float = KEYSTONE_PROUD if key else 0.0
 	var outer := RADIUS + RING_WIDTH / 2.0 + proud
 	var inner := RADIUS - RING_WIDTH / 2.0 - proud * 0.35
-	var out_wander := _wander(r, 4.5)
-	var in_wander := _wander(r, 3.0)
+	var out_wander := _wander(r, 6.0)
+	var in_wander := _wander(r, 4.0)
 	var pts := PackedVector2Array()
-	var steps := 7
+	var steps := 10
 	for s in steps + 1:
 		var t := float(s) / steps
 		pts.append(_polar(lerpf(from, to, t), outer + _wander_at(out_wander, t)))
@@ -361,12 +647,12 @@ func _cut_block(r: RandomNumberGenerator, from: float, to: float, key: bool) -> 
 ## The writing along one block's inner face. Every character is laid flat against the
 ## ring here and kept as finished line pairs, so drawing it is just lines and a colour.
 func _carve_script(r: RandomNumberGenerator, from: float, to: float, key: bool) -> Array:
-	var band := RADIUS - RING_WIDTH / 2.0 + 12.0
+	var band := RADIUS - RING_WIDTH / 2.0 + 16.0
 	var count := int((to - from) * RADIUS / GLYPH_SPACING)
 	var out: Array = []
 	for g in count:
 		var a: float = lerpf(from, to, (float(g) + 0.5) / count)
-		var height := r.randf_range(7.5, 11.0) * (1.15 if key else 1.0)
+		var height := r.randf_range(GLYPH_HEIGHT.x, GLYPH_HEIGHT.y) * (1.15 if key else 1.0)
 		out.append({
 			"t": (a - _arc_start()) / _arc_span(),
 			"key": key,
@@ -444,17 +730,53 @@ func _draw_block(i: int, stone: Color) -> void:
 	var key := i == KEYSTONE
 	var proud: float = KEYSTONE_PROUD if key else 0.0
 
-	draw_colored_polygon(_blocks[i], stone.lightened(0.07) if key else stone)
-	draw_polyline(_blocks[i], stone.darkened(0.55), 2.4, true)
-	draw_arc(Vector2.ZERO, RADIUS + RING_WIDTH / 2.0 + proud - 3.0, from, to, 40,
-		stone.darkened(0.42), 6.0, true)
-	draw_arc(Vector2.ZERO, RADIUS - RING_WIDTH / 2.0 + 4.0, from, to, 40,
-		stone.lightened(0.14 if key else 0.1), 3.0, true)
+	if _cutters.is_empty():
+		draw_colored_polygon(_blocks[i], stone.lightened(0.07) if key else stone)
+		draw_polyline(_blocks[i], stone.darkened(0.55), 2.4, true)
+	else:
+		# Cut by a hole: each piece left, its broken faces outlined like its own edges
+		for piece: PackedVector2Array in _cut_blocks[i]:
+			draw_colored_polygon(piece, stone.lightened(0.07) if key else stone)
+			var edge := piece.duplicate()
+			edge.append(piece[0])
+			draw_polyline(edge, stone.darkened(0.55), 2.4, true)
+	_draw_arc_cut(RADIUS + RING_WIDTH / 2.0 + proud - 4.0, from, to, stone.darkened(0.42), 8.0)
+	_draw_arc_cut(RADIUS - RING_WIDTH / 2.0 + 5.0, from, to, stone.lightened(0.14 if key else 0.1), 3.5)
 	for a in [from, to]:
+		if _in_hole(_polar(a, RADIUS)):
+			continue
 		draw_line(_polar(a, RADIUS - RING_WIDTH / 2.0 - proud * 0.35),
 			_polar(a, RADIUS + RING_WIDTH / 2.0 + proud), stone.darkened(0.5), 3.5)
 
-	_draw_script(i)
+## An arc along a block, broken off wherever an open hole is.
+func _draw_arc_cut(radius: float, from: float, to: float, color: Color, width: float) -> void:
+	if _cutters.is_empty():
+		draw_arc(Vector2.ZERO, radius, from, to, 48, color, width, true)
+		return
+	var run := PackedVector2Array()
+	for s in 49:
+		var at := _polar(lerpf(from, to, s / 48.0), radius)
+		if _in_hole(at):
+			if run.size() >= 2:
+				draw_polyline(run, color, width, true)
+			run.clear()
+		else:
+			run.append(at)
+	if run.size() >= 2:
+		draw_polyline(run, color, width, true)
+
+## The chunks back in a broken Gate's ring: plain rock like the rest of it, with a faint
+## crack round each. Nothing lights for a fit; once the ring is powered the crack carries a
+## trace of the light.
+func _draw_fitted(stone: Color) -> void:
+	for id in GateChunks.COUNT:
+		if str(id) in _holes_key or not is_chunk_fitted(id):
+			continue
+		var poly := GateChunks.gate_polygon(id)
+		draw_colored_polygon(poly, stone)
+		var crack := poly.duplicate()
+		crack.append(poly[0])
+		draw_polyline(crack, Color(stone.darkened(0.6), 0.5).lerp(Color(Colors.TITAN, 0.5), _glow), 1.2, true)
 
 ## The script on one block. Powered, a reading head runs the whole ring and each
 ## character lights as it passes, fading out behind it. Dormant, nothing runs and the
@@ -462,6 +784,8 @@ func _draw_block(i: int, stone: Color) -> void:
 func _draw_script(i: int) -> void:
 	var head := fmod(_clock * 0.16, 1.0)
 	for rune in _script_lines[i]:
+		if rune.get("cut", false):
+			continue
 		var behind: float = fposmod(head - rune["t"], 1.0)
 		var read: float = clampf(1.0 - behind / READ_TAIL, 0.0, 1.0)
 		var carve := Color(Colors.PRIMARY, 0.1 if rune["key"] else 0.07)
@@ -480,8 +804,8 @@ func _draw_sigil(stone: Color) -> void:
 	var at := _polar(mid, RADIUS + 3.0)
 	var breath := 0.75 + 0.25 * sin(_clock * 1.2)
 	if _glow > 0.0:
-		draw_circle(at, 20.0, Color(Colors.TITAN, _glow * 0.16 * breath))
-		draw_circle(at, 11.0, Color(Colors.TITAN, _glow * 0.2 * breath))
+		draw_circle(at, 28.0, Color(Colors.TITAN, _glow * 0.16 * breath))
+		draw_circle(at, 15.0, Color(Colors.TITAN, _glow * 0.2 * breath))
 	var color := Color(Colors.PRIMARY, 0.16 * breath).lerp(
 		Color(Colors.TITAN, 0.55 + 0.45 * breath), _glow)
 	var j := 0
@@ -490,8 +814,9 @@ func _draw_sigil(stone: Color) -> void:
 		j += 2
 	# A cut frame down both sides, so the sigil reads as set into the block.
 	var b: Dictionary = _bounds[KEYSTONE]
-	for edge in [b["from"] + 0.05, b["to"] - 0.05]:
-		draw_line(_polar(edge, RADIUS - 14.0), _polar(edge, RADIUS + 18.0),
+	var inset := 9.0 / RADIUS
+	for edge in [b["from"] + inset, b["to"] - inset]:
+		draw_line(_polar(edge, RADIUS - 20.0), _polar(edge, RADIUS + 26.0),
 			stone.darkened(0.45), 2.0)
 
 ## The Module's light, bled out past the rock.
@@ -499,20 +824,24 @@ func _draw_halo() -> void:
 	if _glow <= 0.0:
 		return
 	for i in 3:
-		draw_arc(Vector2.ZERO, RADIUS + RING_WIDTH / 2.0 + i * 5.0,
-			_arc_start(), _arc_start() + _arc_span(), 72,
-			Color(Colors.TITAN, _glow * 0.22 / (i + 1.0)), 4.0, true)
+		draw_arc(Vector2.ZERO, RADIUS + RING_WIDTH / 2.0 + i * 7.0,
+			_arc_start(), _arc_start() + _arc_span(), 128,
+			Color(Colors.TITAN, _glow * 0.22 / (i + 1.0)), 5.0, true)
 
-## The berth across the mouth: a cut stone on two footings, with the ship resting on
-## it. The lit line along its head is the same light the script runs on.
+## The berth across the mouth: a cut stone braced to the cut ends of the two blocks
+## either side of it, with the ship resting on it. The lit line along its head is the
+## same light the script runs on.
 func _draw_berth(stone: Color) -> void:
-	for x in [-BERTH_HALF, BERTH_HALF]:
-		var foot := PackedVector2Array([
-			Vector2(x - 9, RADIUS + 3), Vector2(x + 9, RADIUS + 4),
-			Vector2(x * 1.28 + 10, RADIUS + 26), Vector2(x * 1.28 - 10, RADIUS + 25),
+	for horn in [_bounds[0]["from"], _bounds[SEGMENTS - 1]["to"]]:
+		var side := signf(cos(horn))
+		var brace := PackedVector2Array([
+			Vector2(side * (BERTH_HALF - 4), RADIUS - 6),
+			_polar(horn, RADIUS - 6.0),
+			_polar(horn, RADIUS + 18.0),
+			Vector2(side * (BERTH_HALF - 4), RADIUS + 12),
 		])
-		draw_colored_polygon(foot, stone.darkened(0.3))
-		draw_polyline(foot, stone.darkened(0.55), 2.0, true)
+		draw_colored_polygon(brace, stone.darkened(0.3))
+		draw_polyline(brace, stone.darkened(0.55), 2.0, true)
 	var slab := PackedVector2Array([
 		Vector2(-BERTH_HALF - 10, RADIUS - 8), Vector2(BERTH_HALF + 9, RADIUS - 9),
 		Vector2(BERTH_HALF + 12, RADIUS + 8), Vector2(-BERTH_HALF - 13, RADIUS + 7),
@@ -527,7 +856,7 @@ func _draw_berth(stone: Color) -> void:
 ## Titan's purple.
 func _draw_blinker() -> void:
 	var at := _polar(_bounds[KEYSTONE]["mid"],
-		RADIUS + RING_WIDTH / 2.0 + KEYSTONE_PROUD + 9.0)
+		RADIUS + RING_WIDTH / 2.0 + KEYSTONE_PROUD + 12.0)
 	if _glow >= 1.0:
 		draw_circle(at, 5.0, Color(Colors.TITAN, 0.3))
 		draw_circle(at, 2.5, Colors.TITAN)

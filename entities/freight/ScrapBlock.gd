@@ -11,12 +11,18 @@ class_name ScrapBlock
 ## (Freight.from_row turns such a row back into a block), and `scrap_cuts`.
 ## Drawn by ScrapArt: the bale shows how clean its cuts were, and they glow while fresh.
 ##
-## The TALLOW's gate stone (`tallow`, make_tallow_can) is one too, once it is towed out
-## through the derelict's breach (InteriorHost.leave): an artifact (`artifact`: no pay, the
-## arm puts it in the artifact's own container, ScrapIntake), drawn as it was in the hold
-## (ScrapArt.gate_stone_outline, draw_gate_stone), a Lug on each side as it had aboard, and in the artifact group
-## (TALLOW_GROUP) as it was aboard, which is what Dalla's lines key off (ArtifactJam). Its row
-## carries `scrap_tallow`.
+## The TALLOW's gate stone (`tallow`, make_tallow_stone) is one too, once it is towed out
+## through the derelict's breach (InteriorHost.leave): chunk STONE_1 of the Veld Gate (below),
+## shaped and drawn as it was in the hold, a Lug on each of its faces as it had aboard
+## (GateChunks.face_point), and in the artifact group (TALLOW_GROUP) as it was aboard, which
+## is what Dalla's lines key off (ArtifactJam). Its row carries `scrap_tallow` as well as
+## `scrap_chunk`; an older save's row has only `scrap_tallow` (it was a can then), and loads
+## as the stone.
+##
+## A chunk of the Veld Gate's ring (`chunk`, make_chunk: GateChunks) is one too: an artifact
+## (no pay) the bay never takes. It is towed by one Lug on its outer face, its inner face
+## leading, and let go of beside its own hole in the ring (GateHole), which draws it home.
+## Its row carries `scrap_chunk` (the GateChunks id, -1 for any other block).
 
 const LABEL := "SCRAP BLOCK"
 const TROPHY_LABEL := "TROPHY BLOCK"
@@ -47,13 +53,15 @@ const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vect
 ## A load at least this long (px) is big: SRV-7's arm takes it, not the beam (ScrapIntake).
 const BIG_LENGTH := 80.0
 const ARTIFACT_LABEL := "ARTIFACT"
-## The TALLOW's gate stone, as it was in the hold (HoldCrate's ARTIFACT: two 45 px cells
-## less HoldCrate.GAP, and its mass; copied, so a block never names the hold's containers).
-const TALLOW_SIZE := Vector2(86, 41)
+## The TALLOW's gate stone, as it was in the hold (HoldCrate's ARTIFACT: chunk STONE_1, and
+## its mass; copied, so a block never names the hold's containers).
 const TALLOW_MASS := 3.0
 const TALLOW_LABEL := "ARTIFACT"
 ## ArtifactJam.GROUP (by name: a block is loaded early, before the crew's classes).
 const TALLOW_GROUP := &"tallow_artifact"
+## A chunk of the Veld Gate (make_chunk): about the TALLOW stone's weight.
+const CHUNK_MASS := 3.0
+const CHUNK_LABEL := "GATE STONE"
 ## Stores this block is worth, delivered.
 var value := 0
 var trophy := false
@@ -61,8 +69,10 @@ var trophy := false
 var junk := false
 ## The prologue's buried artifact (BuriedArtifact), or the TALLOW's (`tallow`).
 var artifact := false
-## The TALLOW's gate stone, out of the derelict (make_tallow_can).
+## The TALLOW's gate stone, out of the derelict (make_tallow_stone).
 var tallow := false
+## Which chunk of the Veld Gate this is (GateChunks id), or -1 for any other block.
+var chunk := -1
 ## Index into OUTLINES.
 var shape := 0
 ## The grade of each cut (HarvestTiming.Grade), in order. Empty for a crew ship's block.
@@ -104,20 +114,37 @@ static func make_artifact() -> ScrapBlock:
 	b.art = "artifact"
 	return b
 
-## The TALLOW's gate stone, out in the world, held by the Lug on side `lug_side`
-## (LUG_SIDES). Not yet in the tree.
-static func make_tallow_can(lug_side := 0) -> ScrapBlock:
-	var b := make(0, false)
-	b.artifact = true
+## The TALLOW's gate stone, out in the world: chunk STONE_1 of the Veld Gate with a Lug on
+## each face, held by the one on side `lug_side` (LUG_SIDES). Not yet in the tree.
+static func make_tallow_stone(lug_side := 0) -> ScrapBlock:
+	var b := make_chunk(GateChunks.STONE_1)
 	b.tallow = true
-	b.outline = ScrapArt.gate_stone_outline(TALLOW_SIZE)
-	b.edge_color = ScrapArt.STONE_SEAM
 	b.mass = TALLOW_MASS
 	b.label = TALLOW_LABEL
-	b.art = ""
 	b.lug_position = b.lug_at(0)
+	b.lug_facing = LUG_SIDES[0]
 	b.take_lug(lug_side)
 	return b
+
+## Chunk `id` of the Veld Gate's ring (GateChunks), out in the world: its outer face back,
+## where its one Lug is, so the ship pushes it into the ring inner face first. Not yet in the
+## tree.
+static func make_chunk(id: int) -> ScrapBlock:
+	var b := make(0, false)
+	b.artifact = true
+	b.chunk = id
+	b.outline = GateChunks.outline(id)
+	b.lug_position = Vector2(Freight.bounds(b.outline).position.x, 0.0)
+	b.lug_facing = Vector2.LEFT
+	b.edge_color = ScrapArt.STONE_SEAM
+	b.mass = CHUNK_MASS
+	b.label = CHUNK_LABEL
+	b.art = ""
+	return b
+
+## A chunk of the Veld Gate (make_chunk).
+func is_chunk() -> bool:
+	return chunk >= 0
 
 func _ready() -> void:
 	super._ready()
@@ -137,8 +164,11 @@ static func spawn_block(world: Node, v: int, is_trophy: bool, shape_index: int, 
 
 ## A saved block's row, back as a blank block (Freight.from_row fills in the rest).
 static func blank_from_row(row: Dictionary) -> ScrapBlock:
+	var id := int(row.get("scrap_chunk", -1))
 	if bool(row.get("scrap_tallow", false)):
-		return make_tallow_can(int(row.get("scrap_lug", 0)))
+		return make_tallow_stone(int(row.get("scrap_lug", 0)))
+	if GateChunks.exists(id):
+		return make_chunk(id)
 	if bool(row.get("scrap_artifact", false)):
 		return make_artifact()
 	var b := make(int(row.get("scrap_value", 0)), bool(row.get("scrap_trophy", false)),
@@ -161,17 +191,20 @@ func _art_scale() -> float:
 func _cut_count() -> int:
 	return TROPHY_CUTS if trophy else CUTS
 
-## The TALLOW's gate stone keeps its own stone colour out here too.
+## A chunk of the Veld Gate (the TALLOW's stone too) is the ring's own rock out here.
 func body_tint() -> Color:
-	return ScrapArt.GATE_STONE if tallow else super.body_tint()
+	return ScrapArt.CHUNK_STONE if is_chunk() else super.body_tint()
 
 func _details() -> Array[Node2D]:
 	var out: Array[Node2D] = []
-	if tallow:
-		var ribs := Node2D.new()
-		ribs.name = "Ribs"
-		ribs.draw.connect(func() -> void: ScrapArt.draw_gate_stone(ribs, TALLOW_SIZE))
-		out.append(ribs)
+	if is_chunk():
+		var carving := Node2D.new()
+		carving.name = "Carving"
+		var id := chunk
+		carving.draw.connect(func() -> void: ScrapArt.draw_gate_chunk(carving, id))
+		out.append(carving)
+		if not tallow:
+			return out
 		for i in LUG_SIDES.size():
 			var bracket := Line2D.new()
 			bracket.points = _bracket(i)
@@ -200,14 +233,15 @@ func _details() -> Array[Node2D]:
 func _lug_shape() -> PackedVector2Array:
 	return super._lug_shape() if _one_lug() else _bracket(maxi(LUG_SIDES.find(lug_facing), 0))
 
-## The buried artifact has only its own Lug; the TALLOW's can has four, as it had aboard.
+## The buried artifact and a chunk have only their own Lug; the TALLOW's stone has four, as
+## it had aboard.
 func _one_lug() -> bool:
 	return artifact and not tallow
 
 ## Where the Lug on side `i` (LUG_SIDES) sits.
 func lug_at(i: int) -> Vector2:
 	if tallow:
-		return LUG_SIDES[i] * TALLOW_SIZE * 0.5
+		return GateChunks.face_point(chunk, LUG_SIDES[i])
 	if i == 0:
 		return LUG * _art_scale()
 	var box := Freight.bounds(outline)
@@ -235,7 +269,7 @@ func take_lug(i: int) -> void:
 ## A plain block stacks (Ship.stack): not an artifact, not too big for the beam, not stuck
 ## in the ground.
 func stacks() -> bool:
-	return not artifact and not is_big() and not is_buried()
+	return not artifact and not is_chunk() and not is_big() and not is_buried()
 
 ## The Lug opposite the one it is held by.
 func front_lug() -> Vector2:
@@ -277,15 +311,29 @@ func flash_clamped() -> void:
 		_crust = null
 
 ## Where a clamped block is headed: SRV-7's scrap intake (ScrapIntake), by group so this
-## class never names it (the intake names this one).
+## class never names it (the intake names this one). A chunk of the Veld Gate heads for its
+## own hole (GateHole), the same way.
 func destination() -> TrackingTarget:
+	if is_chunk():
+		var hole := _own_hole()
+		return hole.call("tracking_target") if hole else super.destination()
 	var intake := get_tree().get_first_node_in_group("scrap_intakes") if is_inside_tree() else null
 	if intake:
 		return intake.call("tracking_target", self)
 	return super.destination()
 
+## This chunk's hole in the Veld Gate (GateHole, by group), or null.
+func _own_hole() -> Node:
+	if not is_inside_tree():
+		return null
+	for node in get_tree().get_nodes_in_group(&"gate_holes"):
+		if int(node.get("chunk_id")) == chunk:
+			return node
+	return null
+
 func to_row() -> Dictionary:
 	var row := super.to_row()
+	row["scrap_chunk"] = chunk
 	row["scrap_value"] = value
 	row["scrap_trophy"] = trophy
 	if artifact:

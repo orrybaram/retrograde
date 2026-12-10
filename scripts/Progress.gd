@@ -127,6 +127,10 @@ const STATION_GOODS := "station_goods"
 ## purchase, "<id>@<day>#<n>" (TraderStock.record_supply).
 const SUPPLIES := "supplies"
 
+## Chunks of the Veld Gate's ring let go of beside their own holes and drawn back in
+## (GateHole), keyed by GateChunks id as a string. All four power the Gate (Gate.broken).
+const FITTED_STONES := "fitted_stones"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -138,6 +142,7 @@ const KINDS: Array[String] = [
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
 	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
+	FITTED_STONES,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a
@@ -231,9 +236,9 @@ func outcome_met() -> bool:
 
 
 ## Day 3's job is done: the one hook that ends it. The next rest plays roll call and moves
-## the story on to DAY_4 (advance_after_rest). The TALLOW's artifact container going in at
-## SRV-7's cargo bay calls it (ScrapIntake.seat). Only on DAY_3; returns whether this call is
-## what marked it.
+## the story on to DAY_4 (advance_after_rest). The TALLOW's gate stone (chunk STONE_1) fitted
+## back into the Veld Gate calls it (GateHole.seat); in older saves it was the stone going in
+## at SRV-7's cargo bay. Only on DAY_3; returns whether this call is what marked it.
 func end_day_3() -> bool:
 	if _stage != Stage.DAY_3:
 		return false

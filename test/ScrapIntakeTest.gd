@@ -326,31 +326,17 @@ func test_the_artifact_goes_in_upright_and_fits_the_mouth() -> void:
 	claw.piece = null
 
 
-## The TALLOW's artifact can (#295): the arm takes it into the artifact's container for no
-## pay, and its going in is day 3's job done: the next rest moves the story on to DAY_4.
-func test_the_tallow_artifact_can_ends_day_3_at_the_arm() -> void:
-	var claw := _station.get_node("DorsalClaw") as DorsalClaw
-	for t in ["reach_time", "swing_time", "set_time", "open_time", "stow_time", "sink_time", "reset_time"]:
-		claw.set(t, 0.05)
+## The TALLOW's gate stone (#372) is chunk STONE_1 of the Veld Gate: the bay won't take it
+## (no RELEASE, no hatch for it) and day 3 doesn't end here; it ends at the Gate (GateHole).
+func test_the_tallow_stone_is_refused_and_day_3_goes_on() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_3)
-	_gs.stores = 0
-	var stored: Array[bool] = []
-	var on_stored := func(tallow: bool) -> void: stored.append(tallow)
-	EventBus.artifact_stored.connect(on_stored)
-	var can := ScrapBlock.make_tallow_can()
-	_world.add_child(can)
-	assert_bool(_ship.carry(can, true)).is_true()
-	_ship.global_position += _intake.intake_point(can) - can.global_position
-	assert_object(CarryingState.home_for(get_tree(), can)).is_same(_intake)
-	assert_bool(_gs.progress.outcome_met()).is_false()
-	_release()
-	assert_object(claw.piece).override_failure_message("the arm has it").is_same(can)
-	assert_float(claw._slot_pose().origin.x).is_equal_approx(claw.locker_x, 0.1)
-	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_true()
-	await await_millis(900)
-	EventBus.artifact_stored.disconnect(on_stored)
-	assert_array(stored).is_equal([true] as Array[bool])
-	assert_int(_gs.stores).is_equal(0)
-	assert_array(_delivered).is_empty()
-	assert_bool(_gs.progress.advance_after_rest()).is_true()
-	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
+	var stone := ScrapBlock.make_tallow_stone()
+	_world.add_child(stone)
+	assert_bool(_ship.carry(stone, true)).is_true()
+	_ship.global_position += _intake.intake_point(stone) - stone.global_position
+	assert_bool(ScrapIntake.takes(stone)).is_false()
+	assert_object(CarryingState.home_for(get_tree(), stone)).is_null()
+	_intake.seat(stone)
+	assert_bool(_intake.is_taking()).is_false()
+	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_false()
+	assert_bool(_gs.progress.flagged(Progress.ARTIFACT_DELIVERED)).is_false()

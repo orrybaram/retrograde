@@ -762,7 +762,8 @@ func _build_lip() -> void:
 
 ## A container of `kind` (HoldCrate.Kind) on `cells`: one cell for a crate, two side by
 ## side (or one above the other) for a big can. Returns it. Once the interior is in the tree.
-## `fixed` makes it decoration (HoldCrate.fixed).
+## `fixed` makes it decoration (HoldCrate.fixed). The artifact (the gate stone) stands on end
+## as it is, never turned, and is shifted off any wall beside its cells (_clear_of_walls).
 func add_container(kind: HoldCrate.Kind, cells: Array[Vector2i], fixed := false) -> HoldCrate:
 	var c := HoldCrate.make(kind, tile)
 	c.lamp = _lamp
@@ -773,14 +774,41 @@ func add_container(kind: HoldCrate.Kind, cells: Array[Vector2i], fixed := false)
 	c.name = "Container"
 	var r := _cells_rect(cells)
 	c.position = r.get_center()
-	if r.size.y > r.size.x:
+	if kind == HoldCrate.Kind.ARTIFACT:
+		c.position += _clear_of_walls(Freight.bounds(c.outline), r, cells)
+	elif r.size.y > r.size.x:
 		c.rotation = PI / 2.0
 	add_child(c, true)
 	return c
 
+## The artifact stands on end in its own shape (HoldCrate.make), wider than a cell: how far to
+## shift `box` (its outline's box round the middle of its cells `r`) so that wherever it
+## overhangs its cells it overhangs cargo floor, never a wall or the lip, with HoldCrate.GAP
+## to spare.
+func _clear_of_walls(box: Rect2, r: Rect2, cells: Array[Vector2i]) -> Vector2:
+	var inside := r.grow(-HoldCrate.GAP * 0.5)
+	box.position += r.get_center()
+	var shift := Vector2.ZERO
+	for axis in 2:
+		var back := Vector2i.ZERO
+		back[axis] = -1
+		if box.position[axis] < inside.position[axis] and not _all_cargo_beside(cells, back):
+			shift[axis] = inside.position[axis] - box.position[axis]
+		elif box.end[axis] > inside.end[axis] and not _all_cargo_beside(cells, -back):
+			shift[axis] = inside.end[axis] - box.end[axis]
+	return shift
+
+## Whether every cell beside `cells` on side `side` is cargo floor (cells among them aside).
+func _all_cargo_beside(cells: Array[Vector2i], side: Vector2i) -> bool:
+	for cell in cells:
+		var next := cell + side
+		if not cells.has(next) and not is_cargo(next):
+			return false
+	return true
+
 ## Containers from rows as the puzzle workbench writes them, the top-left at `origin`:
-## `s` a crate, `c` a credit crate, `X` the artifact can (two cells), any other capital
-## letter a big can (its two cells), anything else nothing. Once there is cargo floor, a
+## `s` a crate, `c` a credit crate, `X` the artifact (the gate stone, on its two cells:
+## add_container), any other capital letter a big can (its two cells), anything else nothing. Once there is cargo floor, a
 ## container with a cell off it is decoration (fixed). Returns the crates in reading
 ## order, then the cans in the order their letters first appear. Call it once the interior
 ## is in the tree (the containers are drawn through its lamp). `artifact_out`: the artifact

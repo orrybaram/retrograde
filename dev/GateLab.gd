@@ -28,11 +28,12 @@ const STYLE_SCRIPTS := [
 
 const SHOT_DIR := "res://.playtest/gatelab"
 ## Every style draws at this radius (GateStyle.RADIUS), matching Gate.RADIUS.
-const RADIUS := 100.0
+const RADIUS := 230.0
 ## Matches Gate.POWER_UP_TIME, so the ramp reads the way it will in the game.
 const POWER_UP_TIME := 1.6
 const COLUMNS := 3
-const SOLO_SCALE := 1.55
+## Solo fits the ring to the window; 1.55 framed the old 100 px ring.
+const SOLO_SCALE := 1.55 * 100.0 / RADIUS
 
 var _styles: Array = []
 var _selected := 0
@@ -93,8 +94,10 @@ func _draw() -> void:
 func _draw_grid(size: Vector2) -> void:
 	var rows := int(ceil(float(_styles.size()) / COLUMNS))
 	var cell := Vector2(size.x / COLUMNS, (size.y - 104.0) / rows)
-	# A Gate is about 340 x 320 drawn, plus room under it for the two labels.
-	var scale: float = minf(cell.x / 360.0, (cell.y - 52.0) / 330.0)
+	# A Gate is about 340 x 320 drawn at the old 100 px ring, plus room under it for the
+	# two labels; the drawing grows with RADIUS.
+	var grow := RADIUS / 100.0
+	var scale: float = minf(cell.x / (360.0 * grow), (cell.y - 52.0) / (330.0 * grow))
 	for i in _styles.size():
 		var at := Vector2(cell.x * (i % COLUMNS) + cell.x / 2.0,
 			62.0 + cell.y * (i / COLUMNS) + cell.y / 2.0 - 16.0)

@@ -74,7 +74,7 @@ func test_towed_out_through_the_breach_it_is_world_freight_on_the_nose() -> void
 	assert_object(can).override_failure_message("a world block on the nose").is_not_null()
 	assert_bool(can.tallow).is_true()
 	assert_bool(can.artifact).is_true()
-	assert_bool(can.is_big()).override_failure_message("the arm's, not the beam's").is_true()
+	assert_int(can.chunk).override_failure_message("chunk STONE_1 of the Veld Gate").is_equal(GateChunks.STONE_1)
 	assert_bool(can.is_in_group(&"freight")).is_true()
 	assert_bool(can.is_in_group(ArtifactJam.GROUP)).is_true()
 	assert_bool(ArtifactJam.carried_by(_ship)).is_true()
@@ -169,15 +169,22 @@ func test_it_saves_and_loads_like_any_freight() -> void:
 
 
 func test_it_looks_as_it_did_in_the_hold() -> void:
-	var can := ScrapBlock.make_tallow_can()
+	var can := ScrapBlock.make_tallow_stone()
 	var held := HoldCrate.make(HoldCrate.Kind.ARTIFACT, 45.0)
+	# The same chunk of the Veld Gate, the same way up, its box the crate's size
+	assert_int(can.chunk).is_equal(GateChunks.STONE_1)
+	assert_array(Array(can.outline)).is_equal(Array(held.outline))
 	assert_vector(Freight.bounds(can.outline).size).is_equal_approx(held.size, Vector2.ONE * 0.01)
-	assert_vector(Freight.bounds(can.outline).get_center()).is_equal_approx(Vector2.ZERO, Vector2.ONE * 0.01)
+	assert_float(maxf(held.size.x, held.size.y)).override_failure_message("through a 90 px door").is_less_equal(86.0)
 	assert_float(can.mass).is_equal(HoldCrate.ARTIFACT_MASS)
 	assert_object(can.edge_color).is_equal(held.edge_color)
+	# The ring's own rock out in the world (ScrapArt.CHUNK_STONE); its lit stone in the dark hold
+	assert_object(can.body_tint()).is_equal(ScrapArt.CHUNK_STONE)
 	assert_str(can.art).is_equal(held.art)
+	# A Lug on each face, where it was aboard
 	for i in HoldCrate.LUG_SIDES.size():
 		assert_vector(can.lug_at(i)).is_equal(held.lug_at(i))
+		assert_vector(can.lug_at(i)).is_equal(GateChunks.face_point(GateChunks.STONE_1, HoldCrate.LUG_SIDES[i]))
 	can.free()
 	held.free()
 

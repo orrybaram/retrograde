@@ -41,11 +41,11 @@ wait 2.0
 
 # --- 3. Unidentified -----------------------------------------------------------
 eval pt.caption("In scanner range it is only a contact  //  a ring with no name to it")
-eval pt.park_at_gate("Veld", 2600.0)
+eval pt.park_at_gate("Crom", 2600.0)
 wait 3.6
 
 eval pt.caption("Fly to it and the guide finally names it")
-eval pt.park_at_gate("Veld", 520.0)
+eval pt.park_at_gate("Crom", 900.0)
 # gate_identified does not pause the game, so SPACE is not its key: a non-pausing tip
 # is advanced with TAB (radio_next) and auto-dismisses on RadioLine.read_time() anyway.
 wait_until get_tree().root.get_node("RobotRadio").queue.current != null 6
@@ -62,20 +62,21 @@ wait_until not get_tree().root.get_node("RobotRadio").is_active() 20
 wait 1.0
 
 # --- 4. Dock and power ---------------------------------------------------------
-eval pt.caption("Veld's Gate: dark hull, one slow amber blinker, a berth across the mouth")
-eval pt.park_at_gate("Veld", 220.0)
-eval ship.set("linear_velocity", ship.linear_velocity + Vector2(0, 45))
+eval pt.caption("Crom's Gate: dark hull, one slow amber blinker, a berth across the mouth")
+# Out past the mouth (the ring is 230 across the middle), drifting in on the berth
+eval pt.park_at_gate("Crom", -200.0)
+eval ship.set("linear_velocity", ship.linear_velocity + Vector2(0, -1).rotated(pt.gate("Crom").global_rotation) * 45)
 wait 3.0
 
 eval pt.caption("Dock like a port: slow, lined up, [SPACE]")
 wait 2.2
-eval pt.park_at_gate("Veld", 30.0)
+eval pt.park_at_gate("Crom", 30.0)
 frames 2
 press action
 wait_until pt.state_name() == "GateDockedState" 3
 wait 1.4
 
-eval pt.caption("The Gate's own terminal  //  600 ST to bring Veld's Module online")
+eval pt.caption("The Gate's own terminal  //  1200 ST to bring Crom's Module online")
 wait 3.0
 press enter
 wait_until gs.titan_influence() == 1 4
@@ -92,7 +93,7 @@ press esc
 wait_until pt.visible_ui().is_empty() 2
 press m
 wait 3.6
-eval pt.caption("Veld, its orbit, its moons, home's orbit around it  //  all named, all live")
+eval pt.caption("Crom, its orbit, its moons, home's orbit around it  //  all named, all live")
 wait 3.0
 eval pt.caption("")
 press m
@@ -100,8 +101,15 @@ wait 0.8
 
 # --- 6. A second Module, and the link ------------------------------------------
 eval pt.caption("Bring a second Module online and the two Gates link")
-eval pt.gate("Crom").identify()
-eval pt.gate("Crom").power(gs)
+eval pt.gate("Veld").identify()
+# Veld's Gate is broken: it powers up when its four chunks are back in the ring
+# (veld_chunks.play fits them for real), not for Stores
+eval gs.progress.mark("fitted_stones", "0")
+eval gs.progress.mark("fitted_stones", "1")
+eval gs.progress.mark("fitted_stones", "2")
+eval gs.progress.mark("fitted_stones", "3")
+eval pt.gate("Veld").ensure_floater()
+eval pt.gate("Veld").chunk_home(-1)
 wait_until gs.titan_influence() == 2 4
 wait 1.2
 press m
@@ -124,9 +132,9 @@ wait 2.6
 eval pt.caption("")
 press enter
 wait 0.6
-wait_until ship.global_position.distance_to(pt.gate("Crom").get_dock_position()) < 80 15
+wait_until ship.global_position.distance_to(pt.gate("Veld").get_dock_position()) < 80 15
 wait 1.0
-eval pt.caption("Out of the dark, already in Crom's berth  //  no fuel, no hull, no Stores")
+eval pt.caption("Out of the dark, already in Veld's berth  //  no fuel, no hull, no Stores")
 wait 3.4
 
 # The guide calls about the first transit, and that call pauses the game: let it play

@@ -29,7 +29,13 @@ assert pt.node("system_map")._snap_candidates().has(pt.node("system_map")._home_
 # Powering Veld's Gate charts the whole region
 press m
 wait 0.5
-eval pt.gate("Veld").power(gs)
+# Veld's Gate is broken: powered by its four chunks back in the ring, not Stores
+eval gs.progress.mark("fitted_stones", "0")
+eval gs.progress.mark("fitted_stones", "1")
+eval gs.progress.mark("fitted_stones", "2")
+eval gs.progress.mark("fitted_stones", "3")
+eval pt.gate("Veld").ensure_floater()
+eval gs.progress.mark("powered_gates", pt.gate("Veld").save_key())
 assert gs.titan_influence() == 1 "Veld's Module is online"
 press m
 wait 0.45

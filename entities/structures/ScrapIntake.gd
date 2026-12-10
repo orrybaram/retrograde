@@ -15,8 +15,6 @@ class_name ScrapIntake
 ##
 ## The artifact is no scrap: it pays nothing, counts toward no tally, and the arm sets it in a
 ## container of its own (DorsalClaw.locker_x). EventBus.artifact_stored fires once it is in.
-## The TALLOW's artifact can (ScrapBlock.tallow) goes the same way, and its going in is day
-## 3's job done (Progress.end_day_3).
 ##
 ## Any other block's `value` is added to GameState.stores (and the save) and the day's tally at
 ## once, but the pilot sees it paid only as the block disappears: then EventBus.credits_gained
@@ -30,7 +28,9 @@ class_name ScrapIntake
 ## passes the deck. A crew ship's block (take_crew) goes the same way but pays the pilot
 ## nothing. This is the third place CarryingState lets go into, after a Section's Mount and
 ## the Cradle: the same contract - `accepting`, `fits`, `seat`, `tracking_target` - and the
-## prompt reads RELEASE in range before the hold starts. Only SRV-7 takes scrap.
+## prompt reads RELEASE in range before the hold starts. Only SRV-7 takes scrap. A chunk of
+## the Veld Gate (ScrapBlock.is_chunk) is never taken: it goes back in its own hole (GateHole).
+## The TALLOW's gate stone is one, so day 3 ends at the Gate now, not here (GateHole.seat).
 
 ## Close enough to go in: the block's centre this far from the catch point (catch_point),
 ## world px, at any angle. The mouth of the container.
@@ -86,7 +86,7 @@ func _ready() -> void:
 	z_index = 2  # over the claw's pad and the containers
 	_claw = get_node_or_null(claw) as DorsalClaw
 	if _claw:
-		_claw.takes_scrap = func(f: Freight) -> bool: return f is ScrapBlock and (f as ScrapBlock).is_big() and is_open()
+		_claw.takes_scrap = func(f: Freight) -> bool: return takes(f) and (f as ScrapBlock).is_big() and is_open()
 	EventBus.planets_restored.connect(_let_go_all)
 	_drop = Node2D.new()
 	_drop.name = "Catch"
@@ -105,7 +105,7 @@ static func find(tree: SceneTree) -> ScrapIntake:
 
 ## The intake `f` would go into if let go of right now, or null.
 static func accepting(tree: SceneTree, f: Freight) -> ScrapIntake:
-	if not f is ScrapBlock:
+	if not takes(f):
 		return null
 	var intake := find(tree)
 	return intake if intake and intake.fits(f) else null
@@ -113,9 +113,14 @@ static func accepting(tree: SceneTree, f: Freight) -> ScrapIntake:
 ## Whether `f` is a scrap block the arm or the beam could take now, at a station that is
 ## running.
 func fits(f: Freight) -> bool:
-	if not f is ScrapBlock or not is_open():
+	if not takes(f) or not is_open():
 		return false
 	return _arm_reaches(f) or f.global_position.distance_to(catch_point()) <= INTAKE_RANGE
+
+## Whether `f` is anything the bay takes at all: a ScrapBlock, but never a chunk of the Veld
+## Gate (ScrapBlock.is_chunk), which goes back in its own hole (GateHole).
+static func takes(f: Node) -> bool:
+	return f is ScrapBlock and not (f as ScrapBlock).is_chunk()
 
 ## Whether the arm would take `f` where it is.
 func _arm_reaches(f: Freight) -> bool:
@@ -188,7 +193,7 @@ func wants_open() -> bool:
 	var drop := intake_point(_carried())
 	for group in [&"freight", CREW_TOW]:
 		for node in get_tree().get_nodes_in_group(group):
-			if not node is ScrapBlock or _bound_for_locker(node):
+			if not takes(node) or _bound_for_locker(node):
 				continue
 			var at := (node as Node2D).global_position
 			if minf(at.distance_to(over), at.distance_to(drop)) <= OPEN_RANGE:
@@ -206,13 +211,11 @@ func is_hatch_open() -> bool:
 ## (and in the save), and the block rides the beam down and is freed.
 func seat(f: Freight, wait := 0.0) -> void:
 	var block := f as ScrapBlock
-	if block == null or block in _taking:
+	if block == null or not takes(block) or block in _taking:
 		return
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
 		gs.progress.record_block(not block.junk and not block.artifact, block.artifact)
-		if block.tallow:
-			gs.progress.end_day_3()
 		if block.artifact:
 			gs.write_log(ShipLog.SYS, "ARTIFACT", "STORED", ShipLog.INFO, false)
 		else:
