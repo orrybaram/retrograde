@@ -222,20 +222,16 @@ func relaunch() -> Launch:
 
 
 ## The cell's reserve ran out (Cell.depleted) and SRV-7 tows the ship home: the same clone,
-## so unlike a relaunch it keeps the fitted spec, its tank and any Freight on the
-## nose. The day ends as any does (Calendar.end_day) and the cell comes up at
+## so unlike a relaunch it keeps the fitted spec and its tank. Any Freight on the nose,
+## stack and all, is let go where the ship died: it waits out there to be fetched. The day ends as any does (Calendar.end_day) and the cell comes up at
 ## Cell.BAD_SLEEP, the night on the reserve; the tow costs Economy.TOW_COST Stores (never
-## below 0), and the log says so. Home is the dock, as for a relaunch - except with a load
-## clamped, which no dock takes: then the ship comes up hove-to beside SRV-7 (where a new
-## game wakes, still), carrying it.
+## below 0), and the log says so. Home is the dock, as for a relaunch.
 func tow() -> Launch:
 	var launch := Launch.new()
 	launch.boots = StationPower.is_powered(_gs)
-	var held := {"freight": null}
 	launch.reset = func() -> void:
 		if _ship:
-			_ship.pack_stack()  # the stack comes home with the load
-			held.freight = _ship.let_go()
+			_ship.let_go_all()  # the load stays out where the ship died, stack and all
 			_ship.tow_reset()
 	launch.restore_world = func() -> void:
 		Calendar.end_day()
@@ -246,19 +242,8 @@ func tow() -> Launch:
 			_gs.stores -= cost
 			_gs.write_log(ShipLog.SYS, Names.STATION + " TOW", "HOME -%d CR" % cost, ShipLog.WARN)
 	launch.place_ship = func() -> void:
-		if not _spawner:
-			return
-		var load_: Variant = held.freight
-		if load_ != null and is_instance_valid(load_):
-			var station := await _spawner.find_home_station()
-			if station:
-				await _spawner.spawn_adrift(station, false)
-				_ship.drift_spin = 0.0
-				_ship.carry(load_, true)
-				return
-		if load_ != null and is_instance_valid(load_):
-			Freight.unpack_stack(load_)  # left where it was: so is its stack
-		await _spawner.spawn_home(_gs)
+		if _spawner:
+			await _spawner.spawn_home(_gs)
 	return launch
 
 

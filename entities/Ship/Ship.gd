@@ -628,7 +628,7 @@ func stack_pose(f: Freight) -> Transform2D:
 
 ## Couple `f` onto the front of the load (the magnet has drawn it there: CarryingState). It
 ## joins the ship as the nose's load did: out of physics, a collider of its own, its mass
-## and momentum shared. `quiet` skips the clunk (a stack put back from a save or a tow).
+## and momentum shared. `quiet` skips the clunk (a stack put back from a save).
 ## False, doing nothing, if it can't go on.
 func stack_on(f: Freight, quiet := false) -> bool:
 	if not can_stack() or not stackable(f) or f in stack or f == freight:
@@ -677,23 +677,6 @@ func let_go_all() -> Array[Freight]:
 	if f:
 		out.append(f)
 	return out
-
-## A tow home (Session.tow) keeps the load, stack and all: the stacked blocks come off and
-## wait, out of physics, on the nose's load (Freight.STACK_META) until it is clamped again.
-func pack_stack() -> void:
-	if not is_carrying() or stack.is_empty():
-		return
-	var kept: Array = []
-	var world := get_parent()
-	for f in stack:
-		if is_instance_valid(f):
-			var at := f.global_transform
-			f.reparent(world, false)
-			f.global_transform = at
-			kept.append(f)
-	_drop_stack_refs()
-	freight.set_meta(Freight.STACK_META, kept)
-	update_mass()
 
 # --- Verbs: Freight and docking ----------------------------------------------------------
 # What other modules ask of the ship. Each verb owns its state change and hands the next
@@ -833,7 +816,7 @@ func _clamp_freight(f: Freight, quiet := false) -> void:
 		clamp_fx(f)
 	_restack(f)
 
-## A load clamped back on (a save, a tow) brings back the blocks it had stacked in front of it.
+## A load clamped back on (a save) brings back the blocks it had stacked in front of it.
 func _restack(f: Freight) -> void:
 	if not f.has_meta(Freight.STACK_META):
 		return
@@ -964,7 +947,7 @@ func _unstack_last_of(f: Freight) -> Freight:
 	update_mass()
 	return f
 
-## Forget the stack without letting it go anywhere (a discard, a tow packing it away).
+## Forget the stack without letting it go anywhere (a discard).
 func _drop_stack_refs() -> void:
 	stack.clear()
 	for collider in _stack_colliders:

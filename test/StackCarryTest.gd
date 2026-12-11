@@ -203,17 +203,6 @@ func test_the_void_gives_back_every_block() -> void:
 	assert_float(blocks[0].global_position.distance_to(blocks[2].global_position)).is_less(100.0)
 
 
-func test_a_tow_home_keeps_the_stack() -> void:
-	var blocks := _laden(2)
-	_ship.pack_stack()
-	var f := _ship.let_go()
-	_ship.global_position += Vector2(5000, 0)
-	assert_bool(_ship.carry(f, true)).is_true()
-	assert_int(_ship.load_count()).is_equal(3)
-	assert_object(_ship.stack[1]).is_same(blocks[2])
-	assert_float(_ship.global_position.distance_to(blocks[2].global_position)).is_less(150.0)
-
-
 func test_a_discard_leaves_no_stack_behind() -> void:
 	_laden(2)
 	_ship.discard_freight()
@@ -234,10 +223,12 @@ func test_a_hand_over_lets_the_stack_go_loose() -> void:
 
 
 func test_a_packed_stack_no_one_clamps_goes_loose() -> void:
-	var blocks := _laden(2)
-	_ship.pack_stack()
-	var f := _ship.let_go()
+	var f := _block()
+	var blocks: Array[ScrapBlock] = [_block(20), _block(21)]
+	for b in blocks:
+		b.process_mode = Node.PROCESS_MODE_DISABLED  # waiting on the load, as a save keeps it
+	f.set_meta(Freight.STACK_META, blocks)
 	Freight.unpack_stack(f)
 	assert_bool(f.has_meta(Freight.STACK_META)).is_false()
-	for b in [blocks[1], blocks[2]]:
+	for b in blocks:
 		assert_int(b.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)

@@ -669,7 +669,7 @@ static func clear_all(tree: SceneTree) -> void:
 		f.remove_from_group("freight")  # gone for saves this frame, not just at free
 		f.queue_free()
 
-## Where a load's stacked blocks wait while it is off the nose (Ship.pack_stack, a save):
+## Where a load's stacked blocks wait while it is off the nose (a save):
 ## an Array of Freight, front of the stack last, clamped back on with it (Ship._restack).
 const STACK_META := &"stack_rest"
 
