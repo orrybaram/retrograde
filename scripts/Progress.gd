@@ -135,6 +135,10 @@ const SUPPLIES := "supplies"
 ## (GateHole), keyed by GateChunks id as a string. All four power the Gate (Gate.broken).
 const FITTED_STONES := "fitted_stones"
 
+## The junk plating round stone 2's boulder has been put out (GateRock.ensure_plating): once
+## a save, so plating taken away is never put back. A single-key kind.
+const ROCK_PLATING := "rock_plating"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -146,7 +150,7 @@ const KINDS: Array[String] = [
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
 	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
-	FITTED_STONES, CRATES_OUT,
+	FITTED_STONES, CRATES_OUT, ROCK_PLATING,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a

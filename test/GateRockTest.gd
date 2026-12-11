@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 
 var _world: Node2D
 var _gs: GameState
+var _was_crew_off: bool
 
 
 func before_test() -> void:
@@ -15,10 +16,16 @@ func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	_gs.set_process(false)
 	add_child(_gs)
+	_was_crew_off = RobotRadio.crew_off
+	RobotRadio.crew_off = false
+	RobotRadio.silence()
 
 
 func after_test() -> void:
 	Freight.clear_all(get_tree())
+	NavSystem.track_home()
+	RobotRadio.silence()
+	RobotRadio.crew_off = _was_crew_off
 
 
 ## A broken (Veld) or whole Gate on a small planet, moved clear of the planet as one in
@@ -195,3 +202,74 @@ func test_the_rocks_shape_never_rolls_the_games_dice() -> void:
 	# Two rocks are the same rock
 	var again := auto_free(GateRock.new()) as GateRock
 	assert_vector(again.outline[3]).is_equal(rock.outline[3])
+
+
+# --- The plating halo (#392) ----------------------------------------------------
+
+func _plating() -> Array[ScrapBlock]:
+	var out: Array[ScrapBlock] = []
+	for node in get_tree().get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.plating and not block.is_queued_for_deletion():
+			out.append(block)
+	return out
+
+
+func test_junk_plating_drifts_in_a_halo_round_the_rock_once_a_save() -> void:
+	var gate := _gate()
+	var before := RNG.rng.state
+	EventBus.planets_restored.emit()
+	assert_int(RNG.rng.state).is_equal(before)  # a fixed halo, never the game's dice
+	var plating := _plating()
+	assert_int(plating.size()).is_equal(GateRock.PLATING)
+	for block in plating:
+		assert_bool(block.junk).is_true()
+		assert_bool(block.stacks()).override_failure_message("the stack takes it").is_true()
+		assert_int(block.value).is_greater(0)
+		assert_bool(block.lodged).is_true()
+		assert_object(block.lodged_in).is_same(gate.rock)
+		var d := block.global_position.distance_to(gate.rock.global_position)
+		assert_float(d).is_between(GateRock.PLATING_FROM - 1.0, GateRock.PLATING_TO + 1.0)
+	assert_bool(_gs.progress.flagged(Progress.ROCK_PLATING)).is_true()
+	EventBus.planets_restored.emit()
+	assert_int(_plating().size()).is_equal(GateRock.PLATING)
+
+
+func test_plating_survives_a_load_lodged_where_it_was() -> void:
+	var gate := _gate()
+	gate.ensure_stone_2()
+	var spots := _plating().map(func(b: ScrapBlock) -> Vector2: return b.lodged_spot())
+	var rows := Freight.snapshot_all(get_tree())
+	Freight.clear_all(get_tree())
+	Freight.restore_all(_world, rows, _gs.progress)
+	EventBus.planets_restored.emit()
+	var back := _plating()
+	assert_int(back.size()).is_equal(GateRock.PLATING)
+	for block in back:
+		assert_object(block.lodged_in).is_same(gate.rock)
+		assert_float(block.lodged_spin).is_equal(GateRock.plating_spin(block.lodged_offset))
+		var near := INF
+		for spot: Vector2 in spots:
+			near = minf(near, spot.distance_to(block.global_position))
+		assert_float(near).is_less(0.5)
+
+
+func test_plating_taken_away_is_not_put_back() -> void:
+	var gate := _gate()
+	gate.ensure_stone_2()
+	var block := _plating()[0]
+	block.magnet_step(Transform2D(0.0, block.global_position + Vector2(200, 0)), Vector2.ZERO)
+	assert_bool(block.lodged).is_false()
+	block.queue_free()  # delivered, say
+	await get_tree().process_frame
+	EventBus.planets_restored.emit()
+	assert_int(_plating().size()).is_equal(GateRock.PLATING - 1)
+
+
+func test_plating_is_put_out_even_once_stone_2_is_fitted() -> void:
+	var gate := _gate()
+	_gs.progress.mark(Progress.FITTED_STONES, str(GateChunks.STONE_2))
+	gate.ensure_stone_2()
+	assert_int(_plating().size()).is_equal(GateRock.PLATING)
+	assert_int(_stone_2().size()).is_equal(0)
+

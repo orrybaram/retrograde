@@ -13,6 +13,10 @@ class_name GateRock
 ## A child of the Gate, frozen, so it rides the Gate's orbit and nothing shoves it. The chunk
 ## is put back in it on every new game and load while it is still buried (Gate.ensure_stone_2).
 ##
+## Junk plating drifts round it in a loose halo (ensure_plating), put out once a save, lodged
+## to the rock so it rides along: worth a debris block each, and in the way. The magnet and
+## the stack take it like any junk; nothing needs it cleared.
+##
 ## Drawn in code: a lumpy round boulder, its shape fixed by SHAPE_SEED on its own RNG (a visual
 ## roll never touches RNG.rng).
 ##
@@ -36,6 +40,15 @@ const EXPOSED := 30.0
 ## Which way round the rock the chunk is sunk, in the rock's frame: back toward the Gate, a
 ## little off, so a pilot coming from the Gate sees it.
 const SUNK_TURN := deg_to_rad(28.0)
+
+## The plating: how many, and how far out from the rock's middle (px) they drift.
+const PLATING := 8
+const PLATING_FROM := RADIUS + 90.0
+const PLATING_TO := RADIUS + 380.0
+## Its layout and worth are fixed (the same halo in every save), off their own RNG.
+const PLATING_SEED := 943
+## How fast a piece turns where it hangs (rad/s), at most.
+const PLATING_SPIN := 0.06
 
 ## Its outline, rock frame.
 var outline := PackedVector2Array()
@@ -91,6 +104,50 @@ func bury(piece: Freight) -> void:
 	piece.pull_time = PULL_TIME
 	piece.answer_range = ANSWER_RANGE
 	piece.bury_in(self, THRESHOLD)
+
+
+## Put the plating out round the rock once a save (Progress.ROCK_PLATING), into `world`; on a
+## load, plating still lodged is lodged to the rock again where it was. Taken away, it stays
+## wherever it was let go of.
+func ensure_plating(progress: Progress, world: Node) -> void:
+	if progress == null:
+		return
+	if progress.flag(Progress.ROCK_PLATING):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = PLATING_SEED
+		for i in PLATING:
+			var block := ScrapBlock.make(_junk_value(rng), false,
+				rng.randi_range(0, ScrapBlock.OUTLINES.size() - 1))
+			block.junk = true
+			block.plating = true
+			var at := Vector2.from_angle(TAU * (i + rng.randf_range(0.1, 0.9)) / PLATING) \
+				* rng.randf_range(PLATING_FROM, PLATING_TO)
+			world.add_child(block)
+			block.lodge_in(self, at)
+			block.global_position = block.lodged_spot()
+			block.global_rotation = rng.randf() * TAU
+			block.lodged_spin = plating_spin(at)
+		return
+	for node in get_tree().get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.plating and block.lodged and not block.is_queued_for_deletion():
+			block.lodge_in(self, block.lodged_offset)
+			block.lodged_spin = plating_spin(block.lodged_offset)
+
+
+## How fast plating lodged at `at` (rock frame) turns where it hangs: from where it is, so a
+## load turns it the same way again.
+static func plating_spin(at: Vector2) -> float:
+	return PLATING_SPIN * sin(at.angle() * 3.0)
+
+
+## What a block of junk plating is worth: a debris block cut GOOD all the way
+## (InteriorHost.roll_crate_value's sum, off `rng`).
+static func _junk_value(rng: RandomNumberGenerator) -> int:
+	var v := 0
+	for cut in ScrapBlock.CUTS:
+		v += GemData.ids_value(GemData.junk_drops(HarvestTiming.Grade.GOOD, cut == ScrapBlock.CUTS - 1, rng))
+	return v
 
 
 func _shape() -> void:
