@@ -289,11 +289,10 @@ func test_a_tow_takes_only_the_stores_there_are() -> void:
 	assert_int(_gs.stores).is_equal(0)
 	assert_str(_gs.ship_log.entries.back()["value"]).is_equal("HOME -25 CR")
 
-## A load on the nose is kept, clamped: no dock takes one, so the ship comes up hove-to by
-## SRV-7 still carrying it. No wreck, no explosion.
-func test_a_tow_keeps_the_freight_on_the_nose_and_leaves_no_wreck() -> void:
-	_berth()
-	var station := _station()
+## A load on the nose is let go where the ship died, stack and all: the ship comes home
+## docked and unladen, the load waits out there. No wreck, no explosion.
+func test_a_tow_leaves_the_freight_where_it_died_and_comes_home_docked() -> void:
+	var berth := _berth()
 	var load_ := Freight.spawn(_world, Vector2(-5000, 860))
 	load_.label = "TOW LOAD"
 	_ship.global_position = Vector2(-5000, 800)
@@ -301,12 +300,12 @@ func test_a_tow_keeps_the_freight_on_the_nose_and_leaves_no_wreck() -> void:
 	_run_dry()
 	var session := _session()
 	await session.run(session.tow())
-	assert_bool(_ship.is_carrying()).is_true()
-	assert_str(_ship.state_machine.get_current_state_name()).is_equal("CarryingState")
-	assert_str(_ship.freight.label).is_equal("TOW LOAD")
+	assert_bool(_ship.is_carrying()).is_false()
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
+	assert_float(_ship.global_position.distance_to(berth.global_position)).is_less(1.0)
 	assert_int(get_tree().get_nodes_in_group("freight").size()).is_equal(1)
-	assert_float(_ship.global_position.distance_to(station.to_global(ShipSpawner.ADRIFT_OFFSET))).is_less(5.0)
-	assert_float(_ship.drift_spin).is_equal(0.0)
+	assert_bool(load_.is_loose()).is_true()
+	assert_float(load_.global_position.distance_to(Vector2(-5000, 860))).is_less(150.0)
 	assert_bool(_ship.is_gone()).is_false()
 
 ## A hit on the reserve can run it out too (Ship.take_damage spends the cell): that is a
