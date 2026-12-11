@@ -261,6 +261,12 @@ position = Vector2(-457, -74)
 script = ExtResource("18_intake")
 claw = NodePath("../DorsalClaw")
 
+[node name="UndersideIntake" type="Node2D" parent="."]
+position = Vector2(-457, 74)
+rotation = 3.1415927
+script = ExtResource("18_intake")
+underside = true
+
 [node name="MossCarrier" type="StaticBody2D" parent="."]
 position = Vector2(-313, 270)
 script = ExtResource("19_carrier")
