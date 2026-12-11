@@ -6,8 +6,8 @@ extends GdUnitTestSuite
 ## (Progress.ARTIFACT_OUT); it saves and loads like any Freight, clamped or let go; any other
 ## way out leaves it in its hold. A plain crate or can towed out comes out as junk scrap
 ## (ScrapBlock.make_crate) that the hold never puts back (Progress.CRATES_OUT); an unopened
-## credit crate goes back in its hold. Delivered (ScrapIntakeTest), the crew react to a second
-## artifact (CrewLines.SECOND_ARTIFACT).
+## credit crate goes back in its hold. The bay refuses it (ChunkRefusalTest); it fits in the Veld
+## Gate (GateHoleTest).
 
 var _gs: GameState
 var _world: Node2D
@@ -15,7 +15,6 @@ var _veld: Planet
 var _derelict: BigDerelict
 var _ship: Ship
 var _host: InteriorHost
-var _heard: Array = []
 
 func before_test() -> void:
 	RobotRadio.reset()
@@ -36,19 +35,13 @@ func before_test() -> void:
 	_host = InteriorHost.new()
 	_host.name = "InteriorHost"
 	_world.add_child(_host)
-	_heard.clear()
-	RobotRadio.crew_line_started.connect(_on_line)
 	await await_idle_frame()
 
 func after_test() -> void:
-	RobotRadio.crew_line_started.disconnect(_on_line)
 	RobotRadio.reset()
 	_host.leave()
 	Freight.clear_all(get_tree())
 	NavSystem.track_home()
-
-func _on_line(line: RadioLine, _vars: Dictionary) -> void:
-	_heard.append([line.callsign, line.text])
 
 ## Aboard, the hold's artifact can clamped on the nose by its Lug `side`.
 func _board_with_artifact(side := 2) -> HoldCrate:
@@ -241,18 +234,3 @@ func test_it_looks_as_it_did_in_the_hold() -> void:
 	can.free()
 	held.free()
 
-
-func test_the_crew_react_to_the_second_artifact() -> void:
-	var chatter := auto_free(CrewChatter.new()) as CrewChatter
-	chatter.set_process(false)
-	add_child(chatter)
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
-	EventBus.artifact_stored.emit(true)
-	while RobotRadio.crew_channel.is_active():
-		RobotRadio.crew_advance()
-	var want := []
-	for line in CrewLines.SECOND_ARTIFACT:
-		want.append([line[0], line[1]])
-	assert_array(_heard).is_equal(want)
-	assert_bool(_heard.any(func(l: Array) -> bool: return l[0] == "BEX" and "just one" in l[1])).is_true()
-	assert_bool(_heard.any(func(l: Array) -> bool: return l[0] == "NEW HAND")).is_false()

@@ -55,9 +55,9 @@ signal radio_message_requested(conversation: RadioConversation)
 ## Ask the guide robot to radio the player. RobotRadio queues it by priority.
 
 signal scrap_delivered(value: int)
-## An artifact has gone into its own container at SRV-7 (ScrapIntake): no pay. `tallow`:
-## it was the TALLOW's artifact can (ScrapBlock.tallow), the second one, not Rook's.
-signal artifact_stored(tallow: bool)
+## An artifact has gone into its own container at SRV-7 (ScrapIntake): no pay. Only Rook's
+## (an old save's): a gate chunk never goes in.
+signal artifact_stored()
 ## A ScrapBlock let go of at SRV-7's cargo bay went in (ScrapIntake): `value` Stores, already
 ## added to GameState.stores. Fires as the block disappears into the port.
 
@@ -65,6 +65,10 @@ signal section_seated(id: String)
 
 signal component_fitted(id: String)
 ## A Component in SRV-7's Cradle was fitted to the ship (Cradle.fit), with its Components id.
+
+## Chunk `id` (GateChunks) has been drawn all the way into its hole in the Veld Gate
+## (Gate.chunk_home). `powered`: that fit was the last, and powered the Gate.
+signal stone_fitted(id: int, powered: bool)
 
 ## SRV-7's core has caught (CoreHousing): the power comes up from it (StationPower).
 signal core_started()

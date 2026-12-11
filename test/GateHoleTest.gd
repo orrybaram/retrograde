@@ -245,6 +245,61 @@ func test_fitted_stones_survive_a_reload() -> void:
 	assert_bool(back.holds(Progress.FITTED_STONES, "1")).is_false()
 
 
+# --- The crew on stone 1 (#387) ---------------------------------------------
+
+const MAIN_SOURCE := """extends Node
+enum MainGameState { MENU, PLAYING, GAME_OVER }
+var current_game_state := MainGameState.PLAYING
+var force_crew_chatter := true
+"""
+
+
+## The crew listening, as in a real game, on prologue day 3.
+func _crew_on() -> void:
+	var script := GDScript.new()
+	script.source_code = MAIN_SOURCE
+	script.reload()
+	var main := auto_free(Node.new()) as Node
+	main.set_script(script)
+	main.add_to_group("main")
+	add_child(main)
+	var chatter := auto_free(CrewChatter.new()) as CrewChatter
+	add_child(chatter)
+	chatter.set_process(false)  # after: ready turns it back on
+	_gs.progress.set_stage(Progress.Stage.DAY_3)
+
+
+func test_fitting_stone_1_has_the_crew_react_once_and_ends_day_3() -> void:
+	_crew_on()
+	var gate := _gate()
+	await _fit(gate, GateChunks.STONE_1)
+	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_true()
+	assert_bool(gate.is_powered()).is_false()
+	assert_array(_crew_lines()).is_equal(CrewLines.STONE_1_FITTED)
+	# Another chunk home says nothing
+	RobotRadio.silence()
+	await _fit(gate, GateChunks.FLOATER)
+	assert_array(_crew_lines()).is_empty()
+
+
+func test_stone_1_as_the_fourth_fit_plays_only_the_gate_powering_up() -> void:
+	_crew_on()
+	var gate := _gate()
+	for id in [GateChunks.FLOATER, GateChunks.STONE_2, GateChunks.STONE_3]:
+		await _fit(gate, id)
+	assert_array(_crew_lines()).is_empty()
+	await _fit(gate, GateChunks.STONE_1)
+	assert_bool(gate.is_powered()).is_true()
+	assert_array(_crew_lines()).is_equal(CrewLines.GATE_POWERED)
+
+
+func test_no_fit_reaction_once_the_storm_has_hit() -> void:
+	_crew_on()
+	_gs.progress.flag(Progress.STORM_HIT)
+	await _fit(_gate(), GateChunks.STONE_1)
+	assert_array(_crew_lines()).is_empty()
+
+
 # --- The bay -----------------------------------------------------------------
 
 func test_the_bay_never_takes_a_chunk() -> void:

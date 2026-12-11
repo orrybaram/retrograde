@@ -18,6 +18,8 @@ class_name CrewChatter
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
 ## warning as the cell runs LOW and onto RESERVE.
 ## The artifact: Bex on it as the pilot brings it near the arm, and the crew once it is stored.
+## The TALLOW's gate stone fitted in the Veld Gate: the crew react (STONE_1_FITTED), unless that
+## fit powered the Gate (the Gate's own GATE_POWERED says it then).
 ## A gate chunk (ScrapBlock.is_chunk) brought near SRV-7's bay: Bex won't take it and puts the
 ## Veld Gate on the pilot's board (refuse), the whole of it once a save, a short reminder on a
 ## later day, at most once a calendar day.
@@ -89,6 +91,7 @@ func _ready() -> void:
 	EventBus.day_started.connect(_on_day_started)
 	EventBus.scrap_delivered.connect(func(_value: int) -> void: _on_delivered.call_deferred())
 	EventBus.artifact_stored.connect(_on_artifact_stored)
+	EventBus.stone_fitted.connect(_on_stone_fitted)
 
 
 func _process(delta: float) -> void:
@@ -373,12 +376,22 @@ func _crew_talk(gs: GameState) -> bool:
 
 
 ## A block went in at the port (after GameState counted it toward the tally).
-## The artifact is in its container: the crew talk about it. The TALLOW's (`tallow`) is the
-## second one (CrewLines.SECOND_ARTIFACT).
-func _on_artifact_stored(tallow := false) -> void:
+## The artifact is in its container (only Rook's: an old save's): the crew talk about it.
+func _on_artifact_stored() -> void:
 	if _stage() == Progress.Stage.POST_STORM or Rest.is_resting() or not enabled():
 		return
-	for line in CrewLines.SECOND_ARTIFACT if tallow else CrewLines.ARTIFACT_STORED:
+	for line in CrewLines.ARTIFACT_STORED:
+		RobotRadio.crew(line[0], line[1])
+	_since_reaction = 0.0
+
+
+## Chunk `id` is home in the Veld Gate: the TALLOW's stone, on a fit that powered nothing, gets
+## the crew's reaction. Only while the crew talk.
+func _on_stone_fitted(id: int, powered: bool) -> void:
+	var gs := _gs()
+	if id != GateChunks.STONE_1 or powered or gs == null or not _crew_talk(gs):
+		return
+	for line in CrewLines.STONE_1_FITTED:
 		RobotRadio.crew(line[0], line[1])
 	_since_reaction = 0.0
 
