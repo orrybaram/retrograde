@@ -40,6 +40,9 @@ var _reach: Freight = null
 ## The first flight up to a big derelict (DerelictApproach), while it plays: it has the
 ## controls, the camera and the ship's speed.
 var _approach: DerelictApproach = null
+## Watches the magnet's pull for a piece wedged short of the nose (or, hitching, the front of
+## the load): snagged, it lets go before the wedge shoves the ship off ever faster.
+var _snag := MagnetSnag.new()
 
 func enter() -> void:
 	super.enter()
@@ -592,16 +595,29 @@ func _update_magnet() -> void:
 				_couple(near)
 			return
 		_magnet_target = near
+		_snag.reset()
 		near.add_collision_exception_with(ship)
 	Sfx.hold(&"magnet", 1.0 - clampf(nose.distance_to(_magnet_target.lug_global()) / Freight.MAGNET_RANGE, 0.0, 1.0))
 	if _magnet_target.draws_ship_in():
 		return  # integrate_forces draws the ship onto the Lug (_draw_onto_lug)
 	var pose := ship.global_transform * Freight.clamped_pose(_magnet_target.lug_position, _magnet_target.lug_facing, Ship.NOSE)
+	if snagged(_magnet_target, pose):
+		_drop_magnet()
+		return
 	if _magnet_target.magnet_step(pose, ship.linear_velocity):
 		var f := _magnet_target
 		_magnet_target = null
 		_magnet_locked = false
 		ship.carry(f)
+
+## Is the magnet's pull of `f` toward `pose` snagged (MagnetSnag)? If so the hold that was
+## pulling is spent: a fresh press reaches for it again.
+func snagged(f: Freight, pose: Transform2D) -> bool:
+	var short := f.magnet_shortfall(pose)
+	if not _snag.stuck(short.x, short.y, get_physics_process_delta_time()):
+		return false
+	_action_armed = false
+	return true
 
 ## Where the ship sits with `f` clamped by its current Lug: f's own transform, as the
 ## ship's global transform. The magnet draws the ship here when the piece holds still.
@@ -732,6 +748,7 @@ func _tear_free() -> void:
 	ClampFX.burst(ship.get_parent(), f.lug_global(), ship.linear_velocity, 1.6, 2.0)
 	f.break_free(ship)
 	_magnet_target = f
+	_snag.reset()
 	_magnet_locked = true
 
 ## Let go of a piece mid-pull: it stops closing and moves with the ship, and the two can
