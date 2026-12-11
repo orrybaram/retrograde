@@ -1,0 +1,112 @@
+# Day 3 resumed from a save made with the TALLOW's gate stone halfway home (#388): out through
+# the breach with it on the nose (as day3.play), then put halfway between the TALLOW and SRV-7,
+# saved and reloaded. It loads once, still on the nose (no copy left in the hold or the world),
+# the bay still refuses it with Bex's line and the Gate on the board, and fitting it in its hole
+# ends day 3.
+# Run: tools/play.sh --out "$PWD/.playtest/day3_halfway" playtests/day3_halfway.play
+eval main.set("new_game_stage", 2)
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == 2 "day three"
+assert not pt.derelict().heard "no signal yet"
+assert not gs.progress.holds("owned_gear", "big_cell") "a stock cell hears it too (#350)"
+
+# --- The morning, then the signal once out flying ---
+wait_until pt.node("crew_log").row_texts().size() > 0 30
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+wait_until pt.derelict().heard 10
+assert pt.derelict().is_breach_armed() "the unknown signal: heard and open, no cold start"
+assert not gs.progress.flagged("signal_pinned") "the tracker is the pilot's to set"
+assert pt.snapshot().get("tracking", {}).get("label", "") != "UNKNOWN SIGNAL" "not set for them"
+wait_until str(pt.node("crew_log").row_texts()).contains("waypoint") 60
+assert get_tree().root.get_node("RobotRadio").crew_channel.history.size() >= 3 "the Foreman and Dalla on the channel"
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+
+# --- A waypoint on it: Dalla on the pilot's wing ---
+eval pt.pin_signal()
+wait 0.3
+assert gs.progress.flagged("signal_pinned") "pinned"
+wait_until pt.crew("DALLA").is_flanking() 30
+assert pt.crew("DALLA").is_flanking() "Dalla flies out with the pilot"
+assert pt.node("meteor_showers") == null "no shower on day 3"
+
+# --- Into the TALLOW: Dalla holds outside ---
+eval pt.park_at_derelict(120.0)
+wait 0.3
+hold thrust 1.2
+wait_until pt.in_interior() 6
+assert pt.in_interior() "boarded through the breach"
+wait 0.5
+assert pt.crew("DALLA").is_holding() "Dalla holds outside the breach"
+
+# --- The right hold: a ring through the grate opens the left door ---
+eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
+eval pt.ship_to(Vector2i(17, 8), 90.0)
+wait 0.5
+hold action 0.1
+wait_until pt.door_open(1) 4
+assert pt.door_open(1) "the left door opens"
+
+# --- The left hold: the artifact can, clamped; the channel cuts beside it ---
+eval pt.hold_crate(Vector2i(4, 4)).set("global_position", pt.interior().to_global(pt.interior().cell_center(Vector2i(4, 3))))
+eval pt.hold_crate(Vector2i(3, 5)).set("global_position", pt.interior().to_global(pt.interior().cell_center(Vector2i(3, 6))))
+eval pt.ship_to(Vector2i(3, 4), 180.0)
+wait 0.5
+assert get_tree().root.get_node("RobotRadio").crew_signal < 0.5 "scrambled near the container"
+eval pt.artifact_in_lane()
+wait 0.3
+assert ship.freight != null and ship.freight.is_in_group("tallow_artifact") "the gate stone on the nose"
+assert get_tree().root.get_node("RobotRadio").crew_signal == 0.0 "NO CARRIER while it is on the nose"
+
+# --- Out through the breach with it ---
+eval get_tree().root.get_node("RobotRadio").silence()
+hold reverse_thrust 3.0
+wait_until not pt.in_interior() 6
+assert not pt.in_interior() "out through the breach"
+wait 0.5
+assert pt.state_name() == "CarryingState" "towing"
+assert pt.world_artifact() != null and ship.freight == pt.world_artifact() "the can on the nose, out in the world"
+assert gs.progress.holds("artifact_out", "derelict_01") "out of the TALLOW for good"
+assert get_tree().root.get_node("RobotRadio").crew_signal == 1.0 "the channel clear outside"
+wait_until str(pt.node("crew_log").row_texts()).contains("went quiet") 20
+wait 2.0
+assert pt.crew("DALLA").global_position.distance_to(ship.global_position) < 700.0 "Dalla near"
+
+# --- Halfway home, saved and reloaded ---
+eval pt._stage_load(ship.freight, Transform2D(ship.freight.global_rotation, pt.derelict().global_position.lerp(pt.intake().intake_point(), 0.5)), pt._station_body(pt.intake()))
+wait 0.3
+assert ship.global_position.distance_to(pt.derelict().global_position) > 3000.0 "well clear of the TALLOW"
+eval pt.save_now()
+reload
+wait 0.5
+assert pt.world_artifact() != null and ship.freight == pt.world_artifact() "still on the nose after the load"
+assert get_tree().get_nodes_in_group("tallow_artifact").size() == 1 "exactly one stone"
+assert gs.progress.stage() == 2 "still day three"
+assert not gs.progress.flagged("day_3_done") "not done yet"
+screenshot halfway_01_reloaded
+
+# --- The bay refuses it; Bex points at the Gate ---
+eval get_tree().root.get_node("RobotRadio").silence()
+eval get_tree().root.get_node("NavSystem").clear()
+eval pt.stage_load_at_intake()
+wait 0.3
+assert pt.snapshot().action_message != "RELEASE" "the bay won't take it"
+wait_until str(pt.node("crew_log").row_texts()).contains("not touching that") 10
+assert pt.snapshot().get("tracking", {}).get("label", "") == "???" "the Gate on the board"
+screenshot halfway_02_bex
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+
+# --- Fitted: day 3 done ---
+eval pt.stage_load_at_hole()
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "RELEASE by its own hole"
+hold action 1.0
+wait_until gs.progress.flagged("day_3_done") 5
+assert gs.progress.holds("fitted_stones", "0") "stone 1 home"
+wait_until str(pt.node("crew_log").row_texts()).contains("never gone") 15
+screenshot halfway_03_fitted
+assert pt.engine_errors().is_empty() "no engine errors"
+quit
