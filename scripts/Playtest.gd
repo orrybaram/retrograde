@@ -1619,6 +1619,13 @@ func plating_count(lodged_only := false) -> int:
 			n += 1
 	return n
 
+## A block of junk plating still lodged round the rock (GateRock.ensure_plating), or null.
+func first_plating() -> ScrapBlock:
+	for block in blocks():
+		if block.plating and block.lodged:
+			return block
+	return null
+
 ## The boulder past the Veld Gate stone 2 is buried in, or null.
 func gate_rock() -> GateRock:
 	var g := gate("Veld")
@@ -1652,6 +1659,11 @@ func buried_artifact() -> ScrapBlock:
 func grant_gear(id: String) -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	Gear.grant(gs.progress, id)
+
+## Whether the save owns gear `id` (Gear.owns: bought, or come with the story's stage).
+func owns_gear(id: String) -> bool:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	return Gear.owns(gs.progress, id)
 
 ## Station good `id` (StationGoods: "observatory", "string_lights", a plant) granted free
 ## on today's date, as the dev panel's STATION rows do.

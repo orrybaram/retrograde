@@ -304,7 +304,7 @@ func _tick_artifact() -> void:
 ## nothing, gets Bex's line (STONE_2_FITTED). Only while the crew talk.
 func _on_stone_fitted(id: int, powered: bool) -> void:
 	var gs := _gs()
-	if id != GateChunks.STONE_2 or powered or gs == null or not _crew_talk(gs):
+	if id != GateChunks.STONE_2 or powered or gs == null or not _crew_talk(gs) or Rest.is_resting():
 		return
 	for line in CrewLines.STONE_2_FITTED:
 		RobotRadio.crew(line[0], line[1])

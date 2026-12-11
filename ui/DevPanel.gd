@@ -1137,7 +1137,7 @@ func _warp_rows() -> Array[Dictionary]:
 			func() -> void: _warp(func() -> void: Playtest.park_at_gate(planet_name))
 		))
 
-	if _broken_gate() and _broken_gate().rock:
+	if _broken_gate() and _broken_gate().rock and not _broken_gate().is_chunk_fitted(GateChunks.STONE_2):
 		rows.append(_action_row(
 			"GATE ROCK (STONE 2)",
 			"Parks off the boulder past the Veld Gate, still, nose on stone 2's Lug (in the rock or not).",

@@ -26,6 +26,7 @@ assert pt.stone_2().pull_threshold > 1.0 "held past the Aux"
 assert pt.plating_count(true) == 8 "eight junk plating blocks round it"
 eval pt.park_at_rock(420.0)
 eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.remember("rows", pt.node("crew_log").row_texts().size())
 wait 1.5
 eval ship.camera.set("zoom", Vector2(0.55, 0.55))
 wait 0.5
@@ -49,6 +50,21 @@ wait 3.0
 assert pt.stone_2().get("_lug_line").width <= 3.01 "no answer from 1,000 px"
 wait 2.0
 
+# --- The plating is junk the magnet takes like any block (nothing needs it cleared) -------
+eval pt.remember("slab", pt.first_plating())
+eval ship.set("rotation", (-pt.recall("slab").lug_facing_global()).angle())
+eval pt.warp_to(pt.recall("slab").lug_global() + pt.recall("slab").lug_facing_global() * 26.0)
+eval ship.set("linear_velocity", Vector2(0, 0))
+wait 0.2
+hold action 0.8
+wait 0.2
+assert ship.freight == pt.recall("slab") "the magnet takes a block of plating"
+assert not pt.recall("slab").lodged "broken free of its spot by the rock"
+assert pt.plating_count(true) == 7 "seven still round the rock"
+eval ship.discard_freight()
+eval pt.recall("slab").queue_free()
+wait 0.3
+
 # --- Coupled on, the Aux alone: it strains and never comes ----------------------------------
 eval ship.camera.set("zoom", Vector2(1.0, 1.0))
 eval pt.park_at_rock(20.0)
@@ -66,7 +82,7 @@ assert pt.stone_2().is_buried() "five seconds on the Aux: still in the rock"
 assert pt.stone_2().pull_progress == 0.0 "the pull never built"
 
 # --- The boost rig, and the Burn tears it out ----------------------------------------------
-assert gs.progress.holds("owned_gear", "boost_rig") or ship.drive.fitted "the rig is fitted"
+assert pt.owns_gear("boost_rig") "the rig is fitted (day 4 comes with it)"
 eval ship.drive.set("fuel", ship.drive.max_fuel)
 wait 0.3
 down boost
@@ -82,6 +98,8 @@ screenshot stone2_05_torn_free
 wait_until ship.freight == pt.stone_2() 3
 assert pt.state_name() == "CarryingState" "on the nose"
 assert get_tree().root.get_node("NavSystem").get_target().node == pt.gate("Veld").hole_for(1) "the tracker on its own hole"
+wait 2.0
+assert pt.node("crew_log").row_texts().size() == pt.recall("rows") "nobody spoke on finding, straining at or freeing it"
 
 # --- Saved mid-tow: one stone 2, still on the nose ------------------------------------------
 eval pt.save_now()
