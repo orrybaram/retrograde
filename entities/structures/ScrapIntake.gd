@@ -30,7 +30,9 @@ class_name ScrapIntake
 ## the Cradle: the same contract - `accepting`, `fits`, `seat`, `tracking_target` - and the
 ## prompt reads RELEASE in range before the hold starts. Only SRV-7 takes scrap. A chunk of
 ## the Veld Gate (ScrapBlock.is_chunk) is never taken: it goes back in its own hole (GateHole).
-## The TALLOW's gate stone is one, so day 3 ends at the Gate now, not here (GateHole.seat).
+## The TALLOW's gate stone is one, so day 3 ends at the Gate, not here (GateHole.seat): brought
+## near, Bex sends the pilot on there (CrewChatter.refuse). The artifact locker only ever takes
+## Rook's artifact (an old save's).
 ##
 ## SRV-7 has two of these: the one under the arm on top of the strip, and one on its underside
 ## (`underside`, turned over so its hatch opens downward). A block goes to whichever is nearer
@@ -284,7 +286,6 @@ func take_crew(block: ScrapBlock, wait := 0.0) -> void:
 func _take(block: ScrapBlock, paid: bool, wait := 0.0) -> void:
 	var value := block.value
 	var artifact := block.artifact
-	var tallow := block.tallow
 	# From here it is the station's: no saves, marks or Sweep answers, no physics
 	block.handled = false
 	block.remove_from_group("freight")
@@ -293,7 +294,7 @@ func _take(block: ScrapBlock, paid: bool, wait := 0.0) -> void:
 	block.process_mode = Node.PROCESS_MODE_DISABLED
 	_taking.append(block)
 	if _arm_reaches(block):
-		_claw.take_scrap(block, _swallowed.bind(block, value, paid, artifact, false, tallow))
+		_claw.take_scrap(block, _swallowed.bind(block, value, paid, artifact, false))
 		return
 	block.reparent(_well, true)
 	# Freight draws a layer up (Freight._ready), which would lift it out of the well's clip
@@ -321,9 +322,9 @@ func _take(block: ScrapBlock, paid: bool, wait := 0.0) -> void:
 	if wait > 0.0:
 		tween.tween_interval(wait)  # a stack's blocks wait their turn where they were let go
 	tween.tween_method(draw_in, 0.0, 1.0, INTAKE_TIME)
-	tween.tween_callback(_swallowed.bind(block, value, paid, artifact, true, tallow))
+	tween.tween_callback(_swallowed.bind(block, value, paid, artifact, true))
 
-func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clunk := true, tallow := false) -> void:
+func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clunk := true) -> void:
 	_taking.erase(block)
 	var owed: int = _owed.get(block, 0)
 	_owed.erase(block)
@@ -337,7 +338,7 @@ func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clun
 		EventBus.credits_gained.emit(owed, gone_at)
 	if artifact:
 		Sfx.play(&"artifact")
-		EventBus.artifact_stored.emit(tallow)
+		EventBus.artifact_stored.emit()
 	elif paid:
 		Sfx.play(&"deliver", clampf(value / DELIVER_BIG_HAUL, 0.0, 1.0))
 		EventBus.scrap_delivered.emit(value)

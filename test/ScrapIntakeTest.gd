@@ -324,7 +324,7 @@ func test_the_arm_puts_the_artifact_in_its_own_container_for_no_pay() -> void:
 		claw.set(t, 0.05)
 	_gs.stores = 0
 	var stored: Array[bool] = []
-	var on_stored := func(_tallow: bool) -> void: stored.append(true)
+	var on_stored := func() -> void: stored.append(true)
 	EventBus.artifact_stored.connect(on_stored)
 	var block := _carry_block_at(0, Vector2.ZERO, true)
 	_release()

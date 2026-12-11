@@ -18,6 +18,11 @@ class_name CrewChatter
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
 ## warning as the cell runs LOW and onto RESERVE.
 ## The artifact: Bex on it as the pilot brings it near the arm, and the crew once it is stored.
+## The TALLOW's gate stone fitted in the Veld Gate: the crew react (STONE_1_FITTED), unless that
+## fit powered the Gate (the Gate's own GATE_POWERED says it then).
+## A gate chunk (ScrapBlock.is_chunk) brought near SRV-7's bay: Bex won't take it and puts the
+## Veld Gate on the pilot's board (refuse), the whole of it once a save, a short reminder on a
+## later day, at most once a calendar day.
 ## Straying: yelled at once, the first time out past STRAY_AT from SRV-7 (day 3: from SRV-7
 ## or the derelict, whichever is nearer), and never again (show-once STRAY_KEY).
 ## Towed home (Main.tow_home calls on_towed): the crew's TOWED for how far out the ship died
@@ -36,6 +41,10 @@ const STRAY_KEY := &"crew_stray_yell"
 ## The show-once flag of Bex on the artifact, and how near the arm it is when Bex sees it (px).
 const ARTIFACT_KEY := &"crew_artifact_near"
 const ARTIFACT_SIGHT := 600.0
+## The show-once flag of Bex's whole refusal of a gate chunk, and how near a bay the chunk is
+## when she sees it (px). Each day she has said either line is marked too (refused_key).
+const REFUSED_KEY := &"crew_chunk_refused"
+const REFUSE_SIGHT := 600.0
 const BATTERY_KEY := &"crew_battery_tip"
 ## Seconds the pilot has been up before the morning starts.
 const MORNING_BEAT := 2.0
@@ -82,6 +91,7 @@ func _ready() -> void:
 	EventBus.day_started.connect(_on_day_started)
 	EventBus.scrap_delivered.connect(func(_value: int) -> void: _on_delivered.call_deferred())
 	EventBus.artifact_stored.connect(_on_artifact_stored)
+	EventBus.stone_fitted.connect(_on_stone_fitted)
 
 
 func _process(delta: float) -> void:
@@ -90,6 +100,7 @@ func _process(delta: float) -> void:
 		_tick_battery()
 	_tick_stray()
 	_tick_artifact()
+	_tick_refusal()
 	if morning_owed < 0 and not towed_owed:
 		_tick_idle(delta)
 		return
@@ -297,6 +308,58 @@ func _tick_artifact() -> void:
 		RobotRadio.crew(line[0], line[1])
 
 
+## Bex, a gate chunk on the pilot's nose in sight of either of SRV-7's bays (REFUSE_SIGHT).
+## Said over a lesson, too.
+func _tick_refusal() -> void:
+	var ship := get_tree().get_first_node_in_group("ship") as Node2D
+	var held: Variant = ship.get("freight") if ship else null
+	if not is_instance_valid(held) or not held is ScrapBlock or not (held as ScrapBlock).is_chunk():
+		return
+	# Aboard a derelict the ship flies the interior's own space, far from any bay
+	if ship.has_method("is_aboard") and ship.call("is_aboard"):
+		return
+	var gs := _gs()
+	if gs == null or not _crew_talk(gs) or not _pilot_up() or RobotRadio.has_seen(refused_key(Calendar.day)):
+		return
+	if bay_distance(held) <= REFUSE_SIGHT:
+		refuse(held)
+
+
+## How far `block` is from the nearer of SRV-7's bays (ScrapIntake.intake_point), or INF.
+func bay_distance(block: ScrapBlock) -> float:
+	var best := INF
+	for node in get_tree().get_nodes_in_group("scrap_intakes"):
+		var intake := node as ScrapIntake
+		if intake:
+			best = minf(best, block.global_position.distance_to(intake.intake_point(block)))
+	return best
+
+
+## Bex won't take chunk `block`: the whole of it (CHUNK_REFUSED) the first time in a save, the
+## short one (CHUNK_REFUSED_AGAIN) on a later day, nothing more the same day. Either way the
+## tracker goes back on the chunk's hole in the Veld Gate (GateHole, labelled as the Gate is
+## on screen). Returns whether she spoke.
+func refuse(block: ScrapBlock) -> bool:
+	var today := refused_key(Calendar.day)
+	if RobotRadio.has_seen(today):
+		return false
+	RobotRadio.mark_seen(today)
+	var lines: Array = CrewLines.CHUNK_REFUSED_AGAIN if RobotRadio.has_seen(REFUSED_KEY) else CrewLines.CHUNK_REFUSED
+	RobotRadio.mark_seen(REFUSED_KEY)
+	for line in lines:
+		RobotRadio.crew(line[0], line[1])
+	var hole := GateHole.for_chunk(get_tree(), block.chunk)
+	if hole:
+		NavSystem.track(hole.tracking_target())
+	return true
+
+
+## The show-once flag of Bex refusing a chunk on calendar day `day`: kept with the save's
+## other flags, so a reload the same day stays quiet.
+static func refused_key(day: int) -> StringName:
+	return StringName("%s@%d" % [REFUSED_KEY, day])
+
+
 ## The cell stepped: told to head in. Dalla says it if a lesson is hers, so nobody else talks
 ## over her.
 func _on_cell_level(level: int) -> void:
@@ -313,12 +376,22 @@ func _crew_talk(gs: GameState) -> bool:
 
 
 ## A block went in at the port (after GameState counted it toward the tally).
-## The artifact is in its container: the crew talk about it. The TALLOW's (`tallow`) is the
-## second one (CrewLines.SECOND_ARTIFACT).
-func _on_artifact_stored(tallow := false) -> void:
+## The artifact is in its container (only Rook's: an old save's): the crew talk about it.
+func _on_artifact_stored() -> void:
 	if _stage() == Progress.Stage.POST_STORM or Rest.is_resting() or not enabled():
 		return
-	for line in CrewLines.SECOND_ARTIFACT if tallow else CrewLines.ARTIFACT_STORED:
+	for line in CrewLines.ARTIFACT_STORED:
+		RobotRadio.crew(line[0], line[1])
+	_since_reaction = 0.0
+
+
+## Chunk `id` is home in the Veld Gate: the TALLOW's stone, on a fit that powered nothing, gets
+## the crew's reaction. Only while the crew talk.
+func _on_stone_fitted(id: int, powered: bool) -> void:
+	var gs := _gs()
+	if id != GateChunks.STONE_1 or powered or gs == null or not _crew_talk(gs):
+		return
+	for line in CrewLines.STONE_1_FITTED:
 		RobotRadio.crew(line[0], line[1])
 	_since_reaction = 0.0
 

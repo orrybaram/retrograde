@@ -13,7 +13,8 @@ class_name GateHole
 ## over SEAT_TIME and freed. Stone 1 (the TALLOW's) home is day 3's job done
 ## (Progress.end_day_3). No ARTIFACT_DELIVERED: that is SRV-7's artifact locker, and the stone
 ## never goes in it. The Gate draws it as rock from then on, and powers up when the
-## last one is home (Gate.chunk_home).
+## last one is home (Gate.chunk_home); stone 1 home on any other fit has the crew react
+## (EventBus.stone_fitted, CrewChatter).
 ##
 ## Names no Gate: the Gate names this class, so it reaches its Gate untyped.
 

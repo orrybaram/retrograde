@@ -5,8 +5,9 @@
 # opens the left door, the gate stone (chunk STONE_1 of the Veld Gate, #372) is clamped and
 # towed out through the breach (the tow along the band is TallowHoldsTest's; here it is put
 # in the lane, clamped by its bottom Lug, and the ship backs out with it), and it comes out on
-# the nose as world Freight. Dalla: "you went quiet in there". The bay won't take it; fitted
-# back into its hole in the Veld Gate, day 3 is done, and the rest's roll call ends it into
+# the nose as world Freight. Dalla: "you went quiet in there", and she flanks them home. The bay
+# won't take it and Bex points at the Gate (#386); fitted back into its hole in the Veld Gate the
+# crew react (#387), day 3 is done, and the rest's roll call ends it into
 # DAY_4.
 # Run: tools/play.sh --out "$PWD/.playtest/day3" playtests/day3.play   (frames day3_*.png)
 
@@ -90,14 +91,25 @@ reload
 wait 0.5
 assert pt.world_artifact() != null and ship.freight == pt.world_artifact() "still clamped after a load"
 
-# --- The bay won't take it: no RELEASE there ---
+# --- Dalla takes the pilot home first (#385) ---
+wait_until pt.crew("DALLA").is_flanking() 20
+assert pt.crew("DALLA").is_flanking() "Dalla on the pilot's wing, homeward"
+
+# --- The bay won't take it: no RELEASE there, and Bex points at the Gate (#386) ---
 eval get_tree().root.get_node("RobotRadio").silence()
+eval get_tree().root.get_node("NavSystem").clear()
 eval pt.stage_load_at_intake()
 frames 3
 assert pt.snapshot().action_message != "RELEASE" "no RELEASE at the bay"
 wait 0.3
 assert pt.snapshot().action_message != "RELEASE" "still no RELEASE: the bay won't take it"
 assert not pt.intake().wants_open() "the hatch stays shut for it"
+wait_until str(pt.node("crew_log").row_texts()).contains("not touching that") 10
+wait_until str(pt.node("crew_log").row_texts()).contains("busted ring") 20
+assert pt.snapshot().get("tracking", {}).get("label", "") == "???" "the Gate on the pilot's board, unnamed"
+wait_until str(pt.node("crew_log").row_texts()).contains("Take it out there") 20
+screenshot day3_035_bex_refuses
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 
 # --- Fitted back into the Veld Gate: day 3 is done ---
 eval pt.stage_load_at_hole()
@@ -107,6 +119,8 @@ hold action 1.0
 wait_until gs.progress.flagged("day_3_done") 5
 assert gs.progress.flagged("day_3_done") "day 3's job done at the Gate"
 assert gs.progress.holds("fitted_stones", "0") "stone 1 home"
+wait_until str(pt.node("crew_log").row_texts()).contains("never gone") 15
+assert not pt.gate("Veld").is_powered() "one stone in: the ring stays dark"
 wait 2.0
 screenshot day3_04_fitted
 assert pt.world_artifact() == null "in the ring"

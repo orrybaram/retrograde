@@ -188,6 +188,16 @@ const ARTIFACT_NEAR := [
 	["BEX", "Nobody buries just one of something. There's more out there. There has to be. Don't you want to see?"],
 ]
 
+## A gate chunk (ScrapBlock.is_chunk) on the pilot's nose near SRV-7's bay (CrewChatter.refuse):
+## the bay won't take it, and Bex puts the ring it came out of on the pilot's board. The whole
+## of it the first time in a save; CHUNK_REFUSED_AGAIN on a later day, at most once a day.
+const CHUNK_REFUSED := [
+	["BEX", "Whoa, no. I'm not touching that."],
+	["BEX", "Look at the edges. Same lines as that busted ring out past Veld. Putting it on your board."],
+	["FOREMAN", "You heard her, kid. Take it out there."],
+]
+const CHUNK_REFUSED_AGAIN := [["BEX", "Not in my bay, greenhorn. The ring. It's on your board."]]
+
 ## The artifact has gone into its own container.
 const ARTIFACT_STORED := [
 	["BEX", "That's not going in with the scrap. I've put it in a can of its own. Locked it, too."],
@@ -196,14 +206,12 @@ const ARTIFACT_STORED := [
 	["DALLA", "Nobody heard anything, Bex. Leave it shut."],
 ]
 
-## The TALLOW's gate stone has gone into the artifact's container beside the first: the
-## second one, which pays off Bex's "Nobody buries just one of something" (ARTIFACT_NEAR).
-const SECOND_ARTIFACT := [
-	["BEX", "Same lines as the first. Stowed in a hold, out on a dead hauler. Told you. Nobody buries just one."],
-	["FOREMAN", "Two's a pattern, kid. I don't like patterns I didn't draw."],
-	["DALLA", "Sprout towed it all the way home without a word. Least we can do is not drop it."],
-	["BEX", "They're humming. Both of them. Together this time."],
-	["FOREMAN", "Lock it up next to the other one, Bex. That's the shift. Everybody in."],
+## The TALLOW's gate stone (GateChunks.STONE_1) has gone into its hole in the Veld Gate, and the
+## Gate didn't power up on it (CrewChatter): day 3's job done. If it was the last, only
+## GATE_POWERED plays.
+const STONE_1_FITTED := [
+	["BEX", "It went right in. Like it was never gone."],
+	["FOREMAN", "Huh. That's the shift, kid. Everybody in."],
 ]
 
 ## Watching the battery (the cell): what the pilot is told once, after their first delivery,
