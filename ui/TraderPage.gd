@@ -1,107 +1,260 @@
-extends HBoxContainer
+extends VBoxContainer
 class_name TraderPage
 
-## TRADER: MOSS's page aboard his carrier (TraderStock), laid out as MOSS talking beside his
-## list. Down the left runs his talk, a short log: his greeting for the visit, dim, then in
-## bright text his word on the item under the cursor (`show_item`), or what he said back to
-## the last buy (`say`) until the cursor moves. The gear's own text, what it does, sits under
-## his word in small type. On the right are the stock's rows (`rows`, which SpacePortDialogue
-## runs) and the credits at the bottom.
+## MOSS's page aboard his carrier, told as a text adventure in the dock's terminal (#352). A few
+## lines of scene as the pilot comes aboard, MOSS's greeting, then numbered replies
+## (MossTalk.TOPICS) on a TalkLog. "What've you got?" swings his monitor round and brings up his
+## stock (TraderStock) on a StockList in the same window: ENTER buys the row there and then,
+## ESC goes back to talking. Back in the talk he answers what was bought, so his voice stays in
+## the conversation and the stock screen keeps to names, prices and what a thing does.
+## "I should get back." has him see the pilot off; ENTER after that, or ESC any time while
+## talking, leaves (`leave_requested`).
+##
+## The place and the credits sit across the top, the only place the credits show. SpacePortDialogue
+## opens it (`open`), passes it the keys (`handle`) and shows its key hint (`hint_changed`).
 
-## The left column's width: MOSS's talk.
-const TALK_WIDTH := 250.0
+## The pilot wants off: SpacePortDialogue closes.
+signal leave_requested
+## Something was bought (SpacePortDialogue saves).
+signal bought(id: String)
+## The key hint for the window's bottom border.
+signal hint_changed(text: String)
 
-var rows: VBoxContainer
-var _greeting: Label
-var _remark: Label
-var _text: Label
+enum Mode { TALK, STOCK, LEAVING }
+
+var mode := Mode.TALK
+var _gs: GameState = null
+var _aboard := Callable()
+var _place: Label
 var _credits: Label
-var _id := ""
-## MOSS's answer to the last buy, shown in place of his remark ("" for none).
-var _reply := ""
+var _talk: TalkLog
+var _stock: StockList
+## The topics asked this time aboard, and what was bought while the stock was up.
+var _asked: Array[String] = []
+var _bought_now: Array[String] = []
+var _bought_here: Array[String] = []
+## The reply ids offered last, in order.
+var _offered: Array[String] = []
+## A refusal shown on the stock until the cursor moves.
+var _refused := ""
+## What he said as each thing was bought, by id (a supply's line moves on each time).
+var _says := {}
+## The calendar day the pilot was last aboard: back the same day, MOSS knows.
+static var _met_day := -1
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 14)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-
-	var talk := VBoxContainer.new()
-	talk.custom_minimum_size.x = TALK_WIDTH
-	talk.add_theme_constant_override("separation", 8)
-	add_child(talk)
-	talk.add_child(TerminalWindow.label(MossCarrier.CALLSIGN, TerminalWindow.TEXT_SIZE,
-		CrewChannel.callsign_color(MossCarrier.CALLSIGN)))
-	_greeting = _talk_label(TerminalWindow.SMALL_SIZE, Colors.HULL_LIGHT)
-	talk.add_child(_greeting)
-	_remark = _talk_label(TerminalWindow.TEXT_SIZE, Colors.CREAM)
-	talk.add_child(_remark)
-	_text = _talk_label(TerminalWindow.SMALL_SIZE, Colors.CREAM_SOFT)
-	talk.add_child(_text)
-
-	add_child(TerminalWindow.rule(true))
-
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
-	add_child(list)
-	rows = VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 2)
-	list.add_child(rows)
-	list.add_child(TerminalWindow.filler())
-	var foot := HBoxContainer.new()
-	list.add_child(foot)
-	foot.add_child(TerminalWindow.label("CREDITS", TerminalWindow.TEXT_SIZE, Colors.PRIMARY_DIM))
-	foot.add_child(TerminalWindow.spacer())
-	_credits = TerminalWindow.label("", TerminalWindow.TEXT_SIZE, Colors.PRIMARY)
-	foot.add_child(_credits)
+	add_theme_constant_override("separation", 10)
+	var top := HBoxContainer.new()
+	add_child(top)
+	_place = TerminalWindow.label("", TerminalWindow.SMALL_SIZE, Colors.HULL_LIGHT)
+	top.add_child(_place)
+	top.add_child(TerminalWindow.spacer())
+	_credits = TerminalWindow.label("", TerminalWindow.SMALL_SIZE, Colors.PRIMARY)
+	top.add_child(_credits)
+	add_child(TerminalWindow.rule())
+	_talk = TalkLog.new()
+	_talk.chosen.connect(_on_chosen)
+	_talk.changed.connect(_emit_hint)
+	add_child(_talk)
+	_stock = StockList.new(MossTalk.STOCK_HEADING)
+	_stock.picked.connect(_on_picked)
+	_stock.moved.connect(func(_i: int) -> void: _refused = ""; _show_detail())
+	add_child(_stock)
 
 
-## A wrapping label for MOSS's column.
-static func _talk_label(font_size: int, color: Color) -> Label:
-	var l := TerminalWindow.label("", font_size, color)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = TALK_WIDTH
-	return l
+## Comes aboard: `gs` pays, `aboard` says whether the ship is at his berth (TraderStock.is_open).
+## The scene for the first time aboard, a later visit, or back again the same day.
+func open(gs: GameState, aboard: Callable) -> void:
+	_gs = gs
+	_aboard = aboard
+	_asked.clear()
+	_bought_here.clear()
+	_talk.clear()
+	_show_mode(Mode.TALK)
+	var visit := MossCarrier.visit(Calendar.day)
+	if _met_day == Calendar.day:
+		_talk.write_all(MossTalk.ARRIVE_AGAIN)
+	else:
+		var greeting: Array = CrewLines.MOSS_TRADER_GREETING[clampi(visit, 0, CrewLines.MOSS_TRADER_GREETING.size() - 1)]
+		_talk.write_all(MossTalk.ARRIVE_FIRST if visit == 0 else MossTalk.ARRIVE)
+		_talk.write(TalkLog.Kind.SPEECH, " ".join(PackedStringArray(greeting)), MossCarrier.CALLSIGN)
+	_met_day = Calendar.day
+	_offer_topics()
 
 
-## MOSS's greeting for visit `visit` (MossCarrier.visit): CrewLines.MOSS_TRADER_GREETING.
-func greet(visit: int) -> void:
-	var lines: Array = CrewLines.MOSS_TRADER_GREETING[clampi(visit, 0, CrewLines.MOSS_TRADER_GREETING.size() - 1)]
-	_greeting.text = "\n".join(PackedStringArray(lines))
+## Forget the last time aboard (a new game, a test).
+static func forget() -> void:
+	_met_day = -1
 
 
-## The item `id` under the cursor ("" for none: BACK), with `credits` left: MOSS's remark on it
-## and what it does, unless he is answering a buy.
-func show_item(id: String, credits: int) -> void:
-	_id = id
-	_credits.text = "%s CR" % thousands(credits)
-	var it := TraderStock.item(id)
-	_remark.text = _reply if _reply != "" else it.get("remark", "")
-	_text.text = "" if _reply != "" else with_keys(it.get("text", ""))
-	_text.visible = _text.text != ""
+## The keys, while it is up. Returns whether it took the event.
+func handle(event: InputEvent) -> bool:
+	var back := Controls.menu_action(event) == &"menu_back"
+	match mode:
+		Mode.STOCK:
+			if back:
+				Sfx.play("ui_back")
+				_close_stock()
+				return true
+			return _stock.handle(event)
+		Mode.LEAVING:
+			if _talk.handle(event):
+				return true
+			if back or Controls.menu_action(event) == &"menu_accept" or event.is_action_pressed(&"action"):
+				leave_requested.emit()
+				return true
+			return false
+	if back:
+		Sfx.play("ui_back")
+		leave_requested.emit()
+		return true
+	return _talk.handle(event)
 
 
-## MOSS answers a buy with `text` (a purchase's line or a refusal); "" goes back to his remark.
-func say(text: String) -> void:
-	_reply = text
-	_remark.text = text if text != "" else TraderStock.item(_id).get("remark", "")
-	_text.text = "" if text != "" else with_keys(TraderStock.item(_id).get("text", ""))
-	_text.visible = _text.text != ""
+func _offer_topics() -> void:
+	var replies: Array[Dictionary] = []
+	_offered.clear()
+	for t in MossTalk.TOPICS:
+		if t.has("after") and not t["after"] in _asked:
+			continue
+		_offered.append(t["id"])
+		replies.append({"text": t["text"], "dim": t["id"] in _asked and t["id"] != MossTalk.STOCK})
+	_talk.offer(replies)
 
 
-## What MOSS is saying in bright text now: his remark on the item, or his answer to a buy.
-func remark() -> String:
-	return _remark.text
+func _on_chosen(index: int) -> void:
+	var id := _offered[index]
+	_talk.write(TalkLog.Kind.YOU, MossTalk.TOPICS.filter(func(t: Dictionary) -> bool: return t["id"] == id)[0]["text"])
+	match id:
+		MossTalk.LEAVE:
+			_talk.write(TalkLog.Kind.SPEECH, MossTalk.BYE_LOADED if not _bought_here.is_empty() else MossTalk.BYE, MossCarrier.CALLSIGN)
+			_talk.write(TalkLog.Kind.PROSE, MossTalk.LEAVING)
+			_show_mode(Mode.LEAVING)
+			return
+		MossTalk.STOCK:
+			_talk.write_all(MossTalk.STOCK_OPEN)
+			_talk.then(_open_stock)
+			return
+	_talk.write_all(MossTalk.ANSWERS[id] if not id in _asked else MossTalk.ASKED_AGAIN)
+	if not id in _asked:
+		_asked.append(id)
+	_offer_topics()
 
 
-## His greeting, as shown.
-func greeting() -> String:
-	return _greeting.text
+func _open_stock() -> void:
+	_bought_now.clear()
+	_refused = ""
+	_stock.select(0)
+	_show_mode(Mode.STOCK)
+	_refresh_stock()
 
 
-## The small line under his word: what a piece of gear does.
-func shown_text() -> String:
-	return _text.text
+func _close_stock() -> void:
+	_show_mode(Mode.TALK)
+	if _bought_now.is_empty():
+		_talk.write_all(MossTalk.STOCK_NOTHING)
+	else:
+		var spent := 0
+		var names := PackedStringArray()
+		for id in _bought_now:
+			spent += int(TraderStock.item(id)["cost"])
+			if not TraderStock.item(id)["label"] in names:
+				names.append(TraderStock.item(id)["label"])
+		_talk.write(TalkLog.Kind.NOTE, "[color=#%s]BOUGHT[/color]   %s   %s CR" % [
+			Colors.PRIMARY.to_html(false), ", ".join(names), thousands(spent)])
+		_talk.write(TalkLog.Kind.PROSE, MossTalk.STOCK_BOUGHT)
+		# His word on the last two things bought, without saying the same thing twice
+		var said := PackedStringArray()
+		for id in _bought_now.slice(-2):
+			var line := _says[id] as String
+			if line != "" and not line in said:
+				said.append(line)
+				_talk.write(TalkLog.Kind.SPEECH, line, MossCarrier.CALLSIGN)
+		_talk.write(TalkLog.Kind.SPEECH, MossTalk.ANYTHING_ELSE, MossCarrier.CALLSIGN)
+	_asked.append(MossTalk.STOCK)
+	_offer_topics()
+
+
+
+func _on_picked(index: int) -> void:
+	var id: String = TraderStock.ITEMS[index]["id"]
+	var why := TraderStock.buy(_gs, id, _aboard.call() if _aboard.is_valid() else false, Calendar.day)
+	if why != "":
+		Sfx.play("ui_deny")
+		_refused = why
+	else:
+		Sfx.play("buy")
+		_refused = ""
+		_bought_now.append(id)
+		_bought_here.append(id)
+		_says[id] = TraderStock.says(_gs, id)
+		bought.emit(id)
+	_refresh_stock()
+
+
+func _refresh_stock() -> void:
+	var rows: Array[Dictionary] = []
+	for it in TraderStock.ITEMS:
+		var id: String = it["id"]
+		var done := TraderStock.owns(_gs, id) or TraderStock.sold_out(_gs, id)
+		rows.append({
+			"label": it["label"],
+			"right": ("OWNED" if TraderStock.owns(_gs, id) else "GONE") if done else thousands(it["cost"]),
+			"price": StockList.Price.DONE if done else (StockList.Price.SHORT if _credits_now() < int(it["cost"]) else StockList.Price.OK),
+		})
+	_stock.show_items(rows)
+	_show_detail()
+	_credits.text = "%s CR" % thousands(_credits_now())
+
+
+func _show_detail() -> void:
+	var it: Dictionary = TraderStock.ITEMS[_stock.selected()]
+	var warn := ""
+	if _refused != "":
+		warn = "%s: %s" % [MossCarrier.CALLSIGN, _refused]
+	elif not (TraderStock.owns(_gs, it["id"]) or TraderStock.sold_out(_gs, it["id"])) and _credits_now() < int(it["cost"]):
+		warn = "%s SHORT." % thousands(int(it["cost"]) - _credits_now())
+	_stock.set_detail(with_keys(it["text"]), warn)
+
+
+func _credits_now() -> int:
+	return _gs.stores if _gs else 0
+
+
+func _show_mode(m: Mode) -> void:
+	mode = m
+	_talk.visible = m != Mode.STOCK
+	_stock.visible = m == Mode.STOCK
+	_place.text = TerminalWindow.spaced(MossTalk.PLACE) + ("      " + TerminalWindow.spaced("STOCK") if m == Mode.STOCK else "")
+	_credits.text = "%s CR" % thousands(_credits_now())
+	_emit_hint()
+
+
+func _emit_hint() -> void:
+	hint_changed.emit(hint())
+
+
+## The key hint for what is up now.
+func hint() -> String:
+	if mode == Mode.STOCK:
+		return Controls.menu_hint("BUY", "BACK")
+	if _talk.busy():
+		return "%s SKIP" % Controls.label(&"menu_accept")
+	if mode == Mode.LEAVING:
+		return "%s LEAVE" % Controls.label(&"menu_accept")
+	return Controls.menu_hint("SAY", "LEAVE")
+
+
+## The talk, for asking what is said and offered.
+func talk() -> TalkLog:
+	return _talk
+
+
+## The stock, for asking what it shows.
+func stock() -> StockList:
+	return _stock
 
 
 ## `text` with each `{key:<action>}` filled with that action's key (Controls.label).

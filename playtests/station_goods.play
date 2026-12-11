@@ -1,7 +1,7 @@
 # SRV-7's observatory globe and string lights (#354): a new game has an empty frame where the
-# globe goes and no lights; the OBSERVATORY and the STRING LIGHTS bought at MOSS's TRADER page
-# go up on the station at once (the globe forward of the med bay, the lights along the crew
-# modules' top), and are still up after a reload.
+# globe goes and no lights; the OBSERVATORY bought off MOSS's stock goes up on the station at
+# once, forward of the med bay; the STRING LIGHTS (no longer sold: granted as the dev panel
+# does) go up along the crew modules' top; both are still up after a reload.
 # Run: PLAYTEST_PORT=7798 tools/play.sh --headless playtests/station_goods.play
 #      (windowed for frames, SR-7's middle close up and wide: .playtest/modules_*.png)
 
@@ -17,29 +17,32 @@ eval ship.camera.set("global_position", gs.get_tree().get_first_node_in_group("g
 wait 0.6
 screenshot modules_before
 
-# --- Calendar day 2: buy the globe and the lights off MOSS ---
+# --- Calendar day 2: buy the globe off MOSS; the lights granted ---
 eval gs.get_node("/root/Calendar").set_day(2)
 # in at once, as a load finds it (on its day it waits for the pilot to leave)
 eval pt.carrier().refresh()
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
-eval gs.set("stores", 1000)
-press enter
-wait 0.3
+eval gs.set("stores", 10500)
 assert pt.node("spaceport_dialogue")._page == "trader" "his page"
-press down
-assert pt.node("spaceport_dialogue").selected_label() == "OBSERVATORY" "on the globe"
+eval pt.trader().talk().skip()
 press enter
 wait 0.2
+eval pt.trader().talk().skip()
+wait 0.2
+assert pt.trader().mode == 1 "his stock is up"
+press down 2
+assert pt.trader().stock().labels()[pt.trader().stock().selected()] == "OBSERVATORY" "on the globe"
+press enter
+wait 0.2
+assert gs.stores == 500 "10,000 CR spent"
 assert pt.station_goods()["globe"] "the globe goes up at once"
 assert pt.garden()["trellis"] "its trellis with it"
 assert not pt.station_goods()["lights"] "the lights not yet"
-press down 4
-assert pt.node("spaceport_dialogue").selected_label() == "STRING LIGHTS" "on the lights"
-press enter
+assert not pt.trader().stock().labels().has("STRING LIGHTS") "MOSS doesn't sell the lights"
+eval pt.grant_good("string_lights")
 wait 0.2
-assert gs.stores == 320 "500 + 180 CR spent"
 assert pt.station_goods()["lights"] "the lights go up at once"
 press esc
 wait 0.2

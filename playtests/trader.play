@@ -1,10 +1,11 @@
-# MOSS's TRADER page (#352): docked at his carrier, TRADER opens MOSS's talk on the left (his
-# greeting, then his word on the item under the cursor) beside his stock and the credits. The
-# cursor moving changes his word, and an item too dear is dim but still his to talk about.
-# The boost rig bought for 300 CR fits the Burn, the gate stone is refused at a million
-# credits, a fern is refused until the observatory is bought and then bought, kept with the
-# day it was bought; one case of beer a visit, which the crew answer; mouthwash without end.
-# BACK returns to the hub.
+# MOSS's page (#352): docked at his carrier, the dialogue opens straight onto his page, told as
+# a text adventure: the scene types out as the pilot comes aboard (ENTER finishes it), then his
+# greeting, then numbered replies. Asking about the plants brings up a new reply. "What've you
+# got?" swings his monitor round onto his stock (TraderStock) in the same window: ENTER buys a
+# row there and then (the rig for 800 fits the Burn, the big cell for 500, a fern before any
+# observatory, one case of beer a visit, mouthwash without end), a short purse is refused in
+# his words, ESC goes back to the talk where he answers what was bought. "I should get back."
+# has him see the pilot off; ENTER closes. The crew answer the beer once the menu is shut.
 # Run: PLAYTEST_PORT=7796 tools/play.sh --headless playtests/trader.play
 #      (windowed for frames: .playtest/trader_*.png)
 
@@ -17,129 +18,124 @@ eval gs.get_node("/root/Calendar").set_day(2)
 # in at once, as a load finds it (on its day it waits for the pilot to leave)
 eval pt.carrier().refresh()
 assert pt.carrier().present "the carrier is in on day 2"
+eval gs.set("stores", 1400)
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
-assert pt.node("spaceport_dialogue").is_trader() "his menu"
-assert pt.node("spaceport_dialogue").selected_label() == "TRADER" "the cursor starts on TRADER"
-eval gs.set("stores", 420)
-press enter
-wait 0.3
-assert pt.node("spaceport_dialogue")._page == "trader" "TRADER opens his page"
-assert pt.node("spaceport_dialogue").aboard() "docked at his berth"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("MOSS") "MOSS's talk"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("CREDITS") "the credits"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("99,999 CR") "the stone's price"
+assert pt.node("spaceport_dialogue").is_trader() "his page"
+assert pt.node("spaceport_dialogue")._page == "trader" "straight onto his page, no hub"
+assert pt.trader().mode == 0 "talking"
+assert pt.trader().talk().busy() "the scene types out"
+wait 1.2
+screenshot trader_01_typing
 
-# --- His word follows the cursor ---
-assert pt.node("spaceport_dialogue").selected_label() == "BOOST RIG" "the cursor on the rig"
-assert pt.node("spaceport_dialogue").trader_remark().contains("mule") "his word on the rig"
-press down
-assert pt.node("spaceport_dialogue").selected_label() == "OBSERVATORY" "on the globe"
-assert pt.node("spaceport_dialogue").trader_remark().contains("glass") "his word on the globe"
-press down
-assert pt.node("spaceport_dialogue").selected_label() == "FERN" "on the fern"
-assert pt.node("spaceport_dialogue").trader_remark().contains("Ferns forgive you") "his word changes with the cursor"
-press down
-assert pt.node("spaceport_dialogue").selected_label() == "CLIMBING VINE" "on the vine"
-assert pt.node("spaceport_dialogue").trader_remark().contains("vine") "his word on the vine"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("420 CR") "the credits"
-wait 0.3
-screenshot trader_vine
-press down 5
-assert pt.node("spaceport_dialogue").selected_label() == "UNKNOWN STONE" "on the stone"
-assert pt.node("spaceport_dialogue").trader_remark().contains("longer than the tug") "his word on the stone"
-wait 0.3
-screenshot trader_stone
-
-# --- The stone: never for sale, even at a million ---
-eval gs.set("stores", 1000000)
-eval pt.node("spaceport_dialogue")._update_hub_display()
+# --- ENTER finishes the scene: his greeting, then the replies ---
 press enter
 wait 0.2
-assert pt.node("spaceport_dialogue").trader_remark().contains("not for sale") "MOSS turns the stone down"
-assert gs.stores == 1000000 "nothing spent"
-wait 0.2
-screenshot trader_stone_refused
+assert not pt.trader().talk().busy() "all typed"
+assert str(pt.trader().talk().transcript()).contains("The airlock cycles") "the scene"
+assert pt.trader().talk().last_said("MOSS").contains("Thought I'd see you") "his greeting"
+assert pt.trader().talk().replies().size() == 5 "five replies"
+assert pt.trader().talk().replies()[0] == "What've you got?" "his stock first"
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("1,400 CR") "the credits, once, at the top"
+screenshot trader_02_talk
 
-# --- The rig for 300: the Burn is fitted ---
-eval gs.set("stores", 350)
-eval pt.node("spaceport_dialogue")._update_hub_display()
-press up 8
-assert pt.node("spaceport_dialogue").selected_label() == "BOOST RIG" "back on the rig"
+# --- Ask about the plants: his answer, and the mint comes up ---
+press down 2
+press enter
+wait 0.3
+eval pt.trader().talk().skip()
+assert pt.trader().talk().last_said("MOSS").contains("alive") "his answer"
+assert pt.trader().talk().replies().size() == 6 "the mint now"
+wait 0.2
+screenshot trader_03_plants
+
+# --- What've you got? The stock ---
+press enter
+wait 0.3
+eval pt.trader().talk().skip()
+wait 0.2
+assert pt.trader().mode == 1 "his stock is up"
+assert pt.trader().stock().labels().size() == 8 "eight things"
+assert pt.trader().stock().labels()[0] == "BOOST RIG" "the rig first"
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("10,000") "the observatory's price"
+screenshot trader_04_stock
+
+# --- The rig for 800: the Burn is fitted ---
 assert not ship.has_boost() "no Burn yet"
 press enter
 wait 0.2
-assert gs.stores == 50 "300 CR spent"
+assert gs.stores == 600 "800 CR spent"
 assert ship.has_boost() "the Burn is fitted"
-assert pt.node("spaceport_dialogue").trader_remark().contains("Bolted on") "MOSS fits it"
-wait_until gs.ship_log.has_comm_from("MOSS") 10
+assert pt.trader().stock().row(0)["right"] == "OWNED" "shown owned"
 
-# --- A fern wants the globe first ---
-press down 2
-assert pt.node("spaceport_dialogue").selected_label() == "FERN" "on the fern"
-press enter
-wait 0.2
-assert pt.node("spaceport_dialogue").trader_remark().contains("glass") "MOSS: no glass to put it under"
-assert gs.progress.count("station_goods") == 0 "not bought"
-press up
-eval gs.set("stores", 600)
-eval pt.node("spaceport_dialogue")._update_hub_display()
-assert pt.node("spaceport_dialogue").selected_label() == "OBSERVATORY" "on the globe"
+# --- The big cell for 500 ---
+press down
 press enter
 wait 0.2
 assert gs.stores == 100 "500 CR spent"
-assert pt.station_goods()["globe"] "the globe goes up"
+assert gs.cell_capacity() > 1200.0 "a fifth more cell"
 
-# --- Then the fern: too dear, then bought ---
+# --- The observatory: far too dear ---
 press down
-assert pt.node("spaceport_dialogue").selected_label() == "FERN" "on the fern"
 press enter
 wait 0.2
-assert pt.node("spaceport_dialogue").trader_remark() == "You're 20 short." "MOSS: so many short"
-eval gs.set("stores", 200)
-eval pt.node("spaceport_dialogue")._update_hub_display()
-press enter
-wait 0.2
-assert gs.stores == 80 "120 CR spent"
-assert gs.progress.count("station_goods") == 2 "the globe and the fern are the station's"
-assert gs.progress.holds("station_goods", "fern@2") "bought on day 2"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("OWNED") "shown owned"
-wait 0.2
-screenshot trader_fern
+assert pt.trader().stock().detail().contains("short") "MOSS: so many short"
+assert gs.stores == 100 "nothing spent"
+screenshot trader_05_short
 
-# --- One case of beer, and the crew answer ---
-press down 4
-assert pt.node("spaceport_dialogue").selected_label() == "CASE OF BEER" "on the beer"
+# --- A fern, with no globe to put it in ---
+eval gs.set("stores", 1000)
+press down
 press enter
 wait 0.2
-assert gs.stores == 40 "40 CR spent"
+assert gs.stores == 880 "120 CR spent"
+assert gs.progress.holds("station_goods", "fern@2") "bought on day 2"
+assert pt.garden()["fern"] == "none" "it lives in the cabin till there's a globe"
+
+# --- One case of beer ---
+press down 3
 press enter
 wait 0.2
-assert pt.node("spaceport_dialogue").trader_remark().contains("last case") "only the one case"
-assert gs.stores == 40 "nothing spent"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("GONE") "shown gone"
+assert gs.stores == 840 "40 CR spent"
+press enter
+wait 0.2
+assert pt.trader().stock().detail().contains("last case") "only the one case"
+assert gs.stores == 840 "nothing spent"
+assert pt.trader().stock().row(6)["right"] == "GONE" "shown gone"
 
 # --- Mouthwash: there's always more ---
 press down
-assert pt.node("spaceport_dialogue").selected_label() == "MOUTHWASH" "on the mouthwash"
 press enter
 wait 0.2
 press enter
 wait 0.2
 press enter
 wait 0.2
-assert gs.stores == 25 "three bottles"
-assert pt.node("spaceport_dialogue").trader_remark().contains("pods of it") "MOSS has plenty"
-wait 0.2
-screenshot trader_mouthwash
+assert gs.stores == 825 "three bottles"
+screenshot trader_06_bought
 
-# --- BACK to the hub, and off ---
+# --- ESC: back to the talk, where he answers what was bought ---
 press esc
+wait 0.3
+assert pt.trader().mode == 0 "talking again"
+eval pt.trader().talk().skip()
+assert str(pt.trader().talk().transcript()).contains("BOUGHT") "what was bought"
+assert str(pt.trader().talk().transcript()).contains("pods of it") "his word on the mouthwash"
+assert pt.trader().talk().last_said("MOSS") == "Anything else?" "anything else"
 wait 0.2
-assert pt.node("spaceport_dialogue")._page == "hub" "BACK to the hub"
-assert pt.node("spaceport_dialogue").selected_label() == "TRADER" "on TRADER"
-press esc
+screenshot trader_07_after
+
+# --- I should get back ---
+press up
+press enter
+wait 0.3
+eval pt.trader().talk().skip()
+assert pt.trader().mode == 2 "leaving"
+assert pt.trader().talk().last_said("MOSS").contains("that lot") "he sees the pilot off"
+wait 0.2
+screenshot trader_08_leaving
+press enter
 wait_until pt.visible_ui().is_empty() 2
 # the crew answer the beer once the channel moves on, out of his menu
 wait_until str(gs.ship_log.entries).contains("Tell me that") 40

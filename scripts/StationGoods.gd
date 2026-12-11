@@ -4,8 +4,9 @@ class_name StationGoods
 ## Station goods: the things for SRV-7 itself that MOSS sells off his carrier (TraderStock),
 ## as opposed to ship gear (Gear). The observatory globe itself (OBSERVATORY: until it is
 ## bought an empty frame stands in its place in the spine), three plants for it (FERN, VINE,
-## MARIGOLD), which grow by the days since they were bought and can't be had before the globe
-## is (`needs`), and the string lights (LIGHTS, along the crew modules). Each is owned once.
+## MARIGOLD), which grow by the days since they were bought and show only once the globe is up
+## (Garden), and the string lights (LIGHTS, along the crew modules; MOSS no longer sells them,
+## the dev panel still grants them). Each is owned once.
 ##
 ## The ledger keeps them under Progress.STATION_GOODS, one key per good as "<id>@<day>": the
 ## good and the calendar day it was bought on (Calendar.day). Ask `owns` and `day_bought`
@@ -31,11 +32,6 @@ const ALL: Array[String] = [OBSERVATORY, FERN, VINE, MARIGOLD, LIGHTS]
 const PLANTS: Array[String] = [FERN, VINE, MARIGOLD]
 ## What separates a good from its day in a ledger key.
 const SEP := "@"
-
-
-## The good `id` has to stand on: a plant needs the globe. "" for one that needs nothing.
-static func needs(id: String) -> String:
-	return OBSERVATORY if id in PLANTS else ""
 
 
 ## Whether `progress` holds station good `id` (bought on any day).

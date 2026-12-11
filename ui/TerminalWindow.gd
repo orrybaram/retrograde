@@ -247,6 +247,48 @@ static func menu_row(text: String, right: String, selected: bool, height := 26.0
 	return panel
 
 
+## A row picked by a solid bar, as a conversation's replies and a trader's stock are: the
+## selected one filled in PRIMARY with its text dark, the rest plain. `right` sits flush right
+## (a price), joined to `text` by a dotted leader when `dots`. The colours are a plain row's;
+## on the bar everything is dark, and a `right` drawn PRIMARY_DIM (can't pay yet) stays faded.
+static func pick_row(text: String, right: String, selected: bool, font_size := TEXT_SIZE,
+		text_color := Colors.CREAM, right_color := Colors.PRIMARY, dots := false) -> Control:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := box(Colors.PRIMARY if selected else Color.TRANSPARENT, Colors.PRIMARY, 0)
+	bg.content_margin_left = PICK_PAD
+	bg.content_margin_right = PICK_PAD
+	bg.content_margin_top = 3
+	bg.content_margin_bottom = 3
+	panel.add_theme_stylebox_override("panel", bg)
+	var ink := Colors.SPACE_BG
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(row)
+	var name_label := label(text, font_size, ink if selected else text_color)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if right == "" else TextServer.AUTOWRAP_OFF
+	if right == "":
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_label)
+	if right == "":
+		return panel
+	if dots:
+		var leader := label(".".repeat(160), font_size, Color(ink, 0.35) if selected else Colors.PRIMARY_SUBTLE)
+		leader.clip_text = true
+		leader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(leader)
+	else:
+		row.add_child(spacer())
+	var faded := right_color == Colors.PRIMARY_DIM
+	row.add_child(label(right, font_size, Color(ink, 0.5 if faded else 1.0) if selected else right_color))
+	return panel
+
+
+## The inset of a pick_row's text from its bar's left edge.
+const PICK_PAD := 8
+
+
 static func header(text: String) -> Label:
 	return label(text, HEADER_SIZE, Colors.PRIMARY)
 

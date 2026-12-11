@@ -55,7 +55,10 @@ extends Node
 ##       pt.aftermath_state(gs) (state JSON story.aftermath),
 ##       pt.buried_artifact() (day 2's, in Rook or out), pt.grant_gear(id) (store gear, free),
 ##       pt.carrier() (MOSS's carrier, MossCarrier: `present`, is_parked(), settle(), berth()),
-##       pt.dock_at_carrier() (park it now, warp onto its berth and dock: MOSS's menu opens),
+##       pt.dock_at_carrier() (park it now, warp onto its berth and dock: MOSS's page opens),
+##       pt.trader() (MOSS's page, TraderPage: `mode` 0 TALK / 1 STOCK / 2 LEAVING, talk()
+##       (TalkLog: busy(), skip(), replies(), transcript(), last_said(callsign)), stock()
+##       (StockList: labels(), row(i), selected(), detail())), pt.grant_good(id) (a station good, free),
 ##       pt.garden() (the plants in SRV-7's globe, Garden: StationGoods id -> "none", "sprout",
 ##       "grown" or "full", and "trellis" -> whether the trellis shows),
 ##       pt.station_goods() (SRV-7's observatory globe and string lights: {globe, lights},
@@ -1023,6 +1026,11 @@ func dock_at_carrier() -> bool:
 	warp_to(berth.get_dock_position() + Vector2.from_angle(rot) * 30.0)
 	return ship.dock_at(berth)
 
+## MOSS's page in the dock's dialogue (TraderPage), up or not.
+func trader() -> TraderPage:
+	var d := node("spaceport_dialogue") as SpacePortDialogue
+	return d.trader_page() if d else null
+
 ## Park the ship on the approach to a Gate's berth: `dist` px off it, lined up on the
 ## dock and matched to its orbit, which is where a player flying in ends up.
 func park_at_gate(planet_name: String, dist := 30.0) -> void:
@@ -1598,6 +1606,12 @@ func buried_artifact() -> ScrapBlock:
 func grant_gear(id: String) -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	Gear.grant(gs.progress, id)
+
+## Station good `id` (StationGoods: "observatory", "string_lights", a plant) granted free
+## on today's date, as the dev panel's STATION rows do.
+func grant_good(id: String) -> void:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	StationGoods.record(gs.progress, id, Calendar.day)
 
 ## The ship, carrying whatever it carries, put where its load sits `gap` px up off the place
 ## the cargo bay takes it (the arm's drop point for a big load), moving with the station.

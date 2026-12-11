@@ -2,8 +2,8 @@
 # container strip on calendar day 2 and every 3rd day after, while the prologue runs. Day 1
 # has none, and its roll call ends on the Foreman saying MOSS is due tomorrow. The rest wakes
 # on day 2 with the carrier pulling in; MOSS hails the pilot on the crew channel once it is
-# parked, its berth takes the ship and opens his menu (TRADER, DEPART: no REST), and DEPART
-# and thrust take the ship off again. SRV-7's port docks as before. A rest takes it away
+# parked, its berth takes the ship and opens his page (talking to him aboard; no hub, no
+# REST), ESC leaves it, and thrust takes the ship off again. SRV-7's port docks as before. A rest takes it away
 # (day 3), and it is back on day 5.
 # Run: PLAYTEST_PORT=7795 tools/play.sh --headless playtests/carrier.play
 #      (windowed for frames: .playtest/carrier_*.png)
@@ -42,31 +42,23 @@ wait_until gs.ship_log.has_comm_from("MOSS") 30
 assert gs.progress.holds("met_crew", "MOSS") "MOSS hails the pilot from nearby, and is met"
 screenshot carrier_01_day2
 
-# --- Docked at the carrier: his menu, no REST ---
+# --- Docked at the carrier: his page, no REST ---
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
 assert ship.docked_port() == pt.carrier().berth() "docked on the carrier's berth"
-assert pt.node("spaceport_dialogue").is_trader() "his menu"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("TRADER") "TRADER"
+assert pt.node("spaceport_dialogue").is_trader() "his page"
+assert pt.node("spaceport_dialogue")._page == "trader" "straight onto his page (trader.play)"
+eval pt.trader().talk().skip()
 assert not str(pt.screen_text().get("SpacePortDialogue", [])).contains("REST") "no REST aboard"
 wait 0.6
 screenshot carrier_02_docked
-assert pt.node("spaceport_dialogue").selected_label() == "TRADER" "the cursor starts on TRADER"
-press enter
-wait 0.2
-assert pt.node("spaceport_dialogue")._page == "trader" "TRADER opens his page (trader.play)"
 press esc
-wait 0.2
-assert pt.node("spaceport_dialogue").selected_label() == "TRADER" "back on the hub"
-press down
-assert pt.node("spaceport_dialogue").selected_label() == "DEPART" "DEPART last"
-press enter
 wait_until pt.visible_ui().is_empty() 2
 assert pt._action_message.begins_with("DOCK") "the dock prompt, as at any dock"
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-assert pt.node("spaceport_dialogue").is_trader() "the action key reopens his menu"
+assert pt.node("spaceport_dialogue").is_trader() "the action key reopens his page"
 press esc
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.5
