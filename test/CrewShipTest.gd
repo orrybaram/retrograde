@@ -317,13 +317,14 @@ func test_the_lesson_shows_each_step_and_waits_for_the_pilot() -> void:
 	assert_bool(CrewShip.lesson_running(get_tree())).is_false()
 
 
-func test_her_cut_runs_the_meter_and_shows_it() -> void:
+## Only the player's harvest shows a meter: hers runs the timing with no bar.
+func test_her_cut_runs_the_timing_without_a_meter() -> void:
 	await _debris_pair()
 	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
 	var piece := s.target_scrap() as ScrapNode
 	assert_bool(_run(s, func() -> bool: return s._timing != null, 10.0)).is_true()
 	assert_bool(s.is_cutting()).is_true()
-	assert_bool((s.get_node("CutMeter") as Node2D).visible).is_true()
+	assert_object(s.get_node_or_null("CutMeter")).is_null()
 	assert_bool(_run(s, func() -> bool: return s._timing == null, 3.0)).is_true()
 	assert_int(piece.hits_left).is_equal(ScrapNode.NORMAL_HITS - 1)
 	var bursts := piece.get_node("SparkleParticles").get_children().filter(func(c: Node) -> bool: return c is GPUParticles2D)
