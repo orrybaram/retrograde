@@ -7,7 +7,8 @@ class_name Minimap
 ## - **The chart** (MinimapTarget.is_charted). Planets, the Sun, stations and Gates are drawn
 ##   steady at their live positions every frame, never waiting on the beam: planets as dim
 ##   discs at true scale, a station traced as its own outline so home can be picked out (a diamond
-##   once it is too small to read), a Gate as a small ring.
+##   once it is too small to read), MOSS's carrier traced the same way in the friendly green
+##   while it is in, a Gate as a small ring.
 ##   The beam still lights a planet's near face as it passes - a crescent return that
 ##   fades - the way real sonar only hears the side turned toward it.
 ## - **Solid echoes.** Every hull, chunk of scrap and bit of debris comes back as the same
@@ -492,8 +493,8 @@ func _draw_chart(center: Vector2, ship_rotation: float) -> void:
 		if target.is_body():
 			draw_circle(pos, r, Color(Colors.PRIMARY, CHART_FILL_ALPHA))
 			draw_arc(pos, r, 0, TAU, 48, Color(Colors.PRIMARY, CHART_LINE_ALPHA), 1.0, true)
-		elif target is SpaceStationMinimapTarget and r >= HOME_MIN_PX:
-			_draw_station(center, target as SpaceStationMinimapTarget, ship_rotation)
+		elif r >= HOME_MIN_PX and not target.chart_outline().is_empty():
+			_draw_outline(center, target, ship_rotation)
 		elif target.echo_is_diamond():
 			var h := maxf(r, HOME_MIN_PX)
 			var points := PackedVector2Array([pos + Vector2(0, -h), pos + Vector2(h, 0), pos + Vector2(0, h), pos + Vector2(-h, 0)])
@@ -503,11 +504,12 @@ func _draw_chart(center: Vector2, ship_rotation: float) -> void:
 			draw_colored_polygon(halo, Color(Colors.PRIMARY, 0.18 * CHART_HOME_ALPHA))
 			draw_colored_polygon(points, Color(Colors.PRIMARY, CHART_HOME_ALPHA))
 		else:
-			draw_arc(pos, r, 0, TAU, 16, Color(Colors.PRIMARY, CHART_LINE_ALPHA * 1.5), 1.0, true)
+			draw_arc(pos, r, 0, TAU, 16, Color(target.echo_color(), CHART_LINE_ALPHA * 1.5), 1.0, true)
 
-## A station as its own outline: the merged silhouette, traced in a single line.
-func _draw_station(center: Vector2, target: SpaceStationMinimapTarget, ship_rotation: float) -> void:
-	var line := Color(Colors.PRIMARY, CHART_HOME_ALPHA)
+## Something charted as its own outline (a station, MOSS's carrier): the merged silhouette,
+## traced in a single line in its colour, with anything broken on it in red.
+func _draw_outline(center: Vector2, target: MinimapTarget, ship_rotation: float) -> void:
+	var line := Color(target.echo_color(), CHART_HOME_ALPHA)
 	for contour in target.chart_outline():
 		var points := PackedVector2Array()
 		for p in contour:

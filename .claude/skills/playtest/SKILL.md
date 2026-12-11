@@ -136,6 +136,8 @@ still taking a waypoint on it, a purple link between two powered Gates, and both
 
 `playtests/minimap.play` screenshots the minimap markers (ship arrow, station silhouette + beacon, shaded planets, scrap chunks, a far derelict off the scope, not pinned to the rim).
 
+`playtests/moss_minimap.play` forces MOSS in on day 2, undocks and checks his carrier is charted on the scope as its hull in the friendly green (`pt.carrier()._scope_target`, `MossCarrierMinimapTarget`) beside SRV-7's outline, and gone on day 3 (`.playtest/moss_minimap_*.png`).
+
 `playtests/alerts.play` forces low fuel and screenshots the vapor trail and engine sputter (`.playtest/alert_*.png`).
 
 `playtests/radio.play` departs the dock and checks the guide robot's transmission: typing, ENTER skip, TAB (`press radio_next`) advance/close, low-fuel auto-dismiss, the paused scrap tutorial, the explosion (the ship relaunches on its own, then the guide's call plays with nothing to confirm), and hiding behind menus (`.playtest/radio_*.png`). The controls (on undock) and scrap tutorials pause the game, so other scenarios first run `eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")` / `("first_scrap")`. `press space` (or `enter`/`radio_next`) finishes a line, then moves on. A lost ship relaunches on its own (no GameOverMenu, no radio confirm). UNIT-7 is off until the end of Act 1 and `pt.skip_opening()` leaves it off, so a scenario that needs its calls runs `eval get_tree().root.get_node("RobotRadio").set("guide_awake", true)`. The panel is `pt.node("radio_panel")`; the queue is `get_tree().root.get_node("RobotRadio")`. Expressions can't use `&"..."` literals — compare StringNames to plain strings.

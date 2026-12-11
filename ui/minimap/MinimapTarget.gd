@@ -36,6 +36,17 @@ func echo_strength() -> float:
 func echo_outline() -> PackedVector2Array:
 	return PackedVector2Array()
 
+## Its outline on the chart, world space, for something charted big enough that its shape
+## matters: closed contours, traced in echo_color once it is HOME_MIN_PX across on the scope.
+## Empty for a plain ring or diamond.
+func chart_outline() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	return out
+
+## Broken parts of a charted outline, world space: each a red square on it. Empty for most.
+func broken_points() -> PackedVector2Array:
+	return PackedVector2Array()
+
 ## The colour its smudge comes back in: the scope's own, unless it is a friend.
 func echo_color() -> Color:
 	return Colors.PRIMARY

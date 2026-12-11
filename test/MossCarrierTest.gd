@@ -97,6 +97,33 @@ func test_the_dev_override_forces_it_in_or_out_whatever_the_day() -> void:
 	assert_bool(MossCarrier.is_in(2, p)).is_true()
 
 
+# --- On the minimap ---------------------------------------------------------------------
+
+func test_the_minimap_charts_it_as_its_green_hull_only_while_it_is_in() -> void:
+	var t := MossCarrierMinimapTarget.new(_carrier, MossCarrier.hull_boxes(), MossCarrier.spine_box())
+	assert_bool(t.is_charted()).is_true()
+	assert_object(t.echo_color()).is_equal(Colors.FRIENDLY)
+	_restored_on(3)
+	assert_bool(t.is_minimap_visible()).override_failure_message("out: not on the scope").is_false()
+	assert_bool(t.chart_outline().is_empty()).is_true()
+	_restored_on(2)
+	assert_bool(t.is_minimap_visible()).is_true()
+	assert_vector(t.get_minimap_position()).is_equal(_carrier.global_position)
+	var outline := t.chart_outline()
+	assert_int(outline.size()).override_failure_message("one joined hull").is_equal(1)
+	var hull := Rect2(outline[0][0], Vector2.ZERO)
+	for p in outline[0]:
+		hull = hull.expand(p)
+	for box in MossCarrier.hull_boxes():
+		var at := _carrier.global_transform * box.get_center()
+		assert_bool(hull.grow(1.0).has_point(at)).override_failure_message("covers every hull").is_true()
+
+
+func test_its_hull_boxes_all_join_on_the_spine() -> void:
+	var shape := MossCarrierMinimapTarget.silhouette(MossCarrier.hull_boxes(), MossCarrier.spine_box())
+	assert_bool(shape.is_empty()).is_false()
+
+
 # --- In and out by the day ---------------------------------------------------------------
 
 func test_it_is_part_of_srv7_and_in_only_on_its_days() -> void:

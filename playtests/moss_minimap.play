@@ -1,0 +1,24 @@
+# MOSS's carrier on the minimap: charted as its hull in the friendly green, beside SRV-7's
+# outline, only while it is in. Force it in, fly off a little, look at the scope.
+# Run: PLAYTEST_PORT=7791 tools/play.sh playtests/moss_minimap.play  (.playtest/moss_minimap_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval gs.get_node("/root/Calendar").set_day(2)
+eval pt.carrier().refresh()
+wait 0.2
+assert pt.carrier().present "MOSS in on day 2"
+assert pt.node("minimap").targets.has(pt.carrier()._scope_target) "registered on the scope"
+assert pt.carrier()._scope_target.chart_outline().size() == 1 "traced as its hull"
+hold thrust 0.4
+wait_until pt.state_name() == "FlyingState" 5
+eval ship.set("global_position", pt.carrier().global_position + Vector2(0, 700))
+eval ship.set("linear_velocity", Vector2(0, 0))
+wait 1.5
+assert pt.state_name() == "FlyingState" "off the dock"
+screenshot moss_minimap_in
+eval gs.get_node("/root/Calendar").set_day(3)
+wait 0.5
+assert not pt.carrier()._scope_target.is_minimap_visible() "gone with MOSS"
+screenshot moss_minimap_out
