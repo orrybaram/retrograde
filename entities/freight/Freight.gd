@@ -96,7 +96,8 @@ var lodged_in: Node2D = null
 ## lodged it, each load (Gate.ensure_floater); not saved.
 var lodged_spin := 0.0
 
-## Buried in a planet's ground (the SOLAR ARRAY, lying in Rook). The magnet reaches it but
+## Buried in a planet's ground (the SOLAR ARRAY, lying in Rook), or a rock's (GateRock: stone 2
+## out past the Veld Gate). The magnet reaches it but
 ## can't lift it: a ship coupled onto its Lug has to fly away from the ground and keep
 ## pulling harder than `pull_threshold` for PULL_TIME to tear it free (pull). Saved.
 var buried := false
@@ -397,12 +398,24 @@ func bury_in(planet: Node2D, threshold := 0.0) -> void:
 		add_collision_exception_with(body)
 
 ## Where it goes into the ground (global): the ground point under the middle of the piece.
+## The ground is a planet's, or any host's that has a `ground_radius` (GateRock).
 func ground_point() -> Vector2:
-	var planet := lodged_in as Planet
-	if planet == null:
+	var radius := ground_radius_of(lodged_in)
+	if radius <= 0.0:
 		return global_position
-	var dir := (global_position - planet.global_position).normalized()
-	return planet.global_position + dir * Mount.ground_radius(planet)
+	var dir := (global_position - lodged_in.global_position).normalized()
+	return lodged_in.global_position + dir * radius
+
+## How far out `host`'s ground lies from its centre (px), or 0 when it has none: a planet's
+## (Mount.ground_radius), or a host's own `ground_radius()` (GateRock).
+static func ground_radius_of(host: Node2D) -> float:
+	if not is_instance_valid(host):
+		return 0.0
+	if host is Planet:
+		return Mount.ground_radius(host as Planet)
+	if host.has_method("ground_radius"):
+		return float(host.call("ground_radius"))
+	return 0.0
 
 ## One step (`dt` s) of a coupled ship pulling with `force` (FlyingState.pull_force). Past
 ## `pull_threshold` the pull builds; short of it, it drains. True once it has built all

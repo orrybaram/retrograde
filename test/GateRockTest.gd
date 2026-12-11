@@ -1,0 +1,197 @@
+extends GdUnitTestSuite
+
+## Stone 2 (#391): the Veld Gate's chunk GateChunks.STONE_2, buried in a boulder (GateRock)
+## out past the ring, from the first day in every save until it is fitted. It answers a
+## Sweep from ANSWER_RANGE, the Aux never tears it out and the Burn does, and a load puts it
+## back where it was, once.
+
+var _world: Node2D
+var _gs: GameState
+
+
+func before_test() -> void:
+	_world = auto_free(Node2D.new()) as Node2D
+	add_child(_world)
+	_gs = auto_free(GameState.new()) as GameState
+	_gs.set_process(false)
+	add_child(_gs)
+
+
+func after_test() -> void:
+	Freight.clear_all(get_tree())
+
+
+## A broken (Veld) or whole Gate on a small planet, moved clear of the planet as one in
+## orbit is (the test parks it at the planet's centre).
+func _gate(is_broken := true) -> Gate:
+	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
+	planet.name = "Veld" if is_broken else "Crom"
+	planet.radius = 400.0
+	planet.enable_orbiting = false
+	_world.add_child(planet)
+	for grown in planet.get_ore_deposits():
+		grown.free()
+	var gate := load("res://entities/structures/Gate.tscn").instantiate() as Gate
+	gate.broken = is_broken
+	gate.enable_orbiting = false
+	planet.add_child(gate)
+	_move(gate, Vector2(6000, 0))
+	return gate
+
+
+func _move(gate: Gate, to: Vector2) -> void:
+	var t := Transform2D(gate.global_rotation, to)
+	PhysicsServer2D.body_set_state(gate.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, t)
+	gate.global_transform = t
+
+
+func _stone_2() -> Array[ScrapBlock]:
+	var out: Array[ScrapBlock] = []
+	for node in get_tree().get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.chunk == GateChunks.STONE_2 and not block.is_queued_for_deletion():
+			out.append(block)
+	return out
+
+
+func test_a_fresh_veld_gate_has_stone_2_buried_in_its_rock() -> void:
+	var gate := _gate()
+	EventBus.planets_restored.emit()
+	assert_object(gate.rock).is_not_null()
+	assert_float(gate.rock.global_position.distance_to(gate.global_position)).is_equal_approx(GateRock.DISTANCE, 1.0)
+	var found := _stone_2()
+	assert_int(found.size()).is_equal(1)
+	var stone := found[0]
+	assert_bool(stone.is_buried()).is_true()
+	assert_object(stone.lodged_in).is_same(gate.rock)
+	assert_float(stone.pull_threshold).is_equal(GateRock.THRESHOLD)
+	assert_float(stone.answer_range).is_equal(GateRock.ANSWER_RANGE)
+	# Its Lug out of the rock, the rest sunk in it
+	var lug_out := stone.lug_global().distance_to(gate.rock.global_position)
+	assert_float(lug_out).is_greater(GateRock.RADIUS)
+	assert_float(lug_out).is_less(GateRock.RADIUS + GateRock.EXPOSED + 4.0)
+	assert_float(stone.global_position.distance_to(gate.rock.global_position)).is_less(GateRock.RADIUS)
+	# Facing back toward the Gate, so the pilot comes on it from there
+	var out := (stone.lug_global() - gate.rock.global_position).normalized()
+	assert_float(out.dot((gate.global_position - gate.rock.global_position).normalized())).is_greater(0.8)
+	# Its ground is the rock's
+	assert_float(stone.ground_point().distance_to(gate.rock.global_position)).is_equal_approx(GateRock.RADIUS, 1.0)
+	# Asked again: still one
+	EventBus.planets_restored.emit()
+	assert_int(_stone_2().size()).is_equal(1)
+
+
+func test_a_whole_gate_has_no_rock_and_no_stone_2() -> void:
+	var gate := _gate(false)
+	gate.ensure_stone_2()
+	assert_object(gate.rock).is_null()
+	assert_int(_stone_2().size()).is_equal(0)
+
+
+func test_it_answers_a_sweep_from_the_rocks_range_and_no_further() -> void:
+	_gate().ensure_stone_2()
+	var stone := _stone_2()[0]
+	assert_float(stone.answer_clarity(650.0, SonarPulse.END_RADIUS)).is_greater(0.0)
+	assert_float(stone.answer_clarity(1000.0, SonarPulse.END_RADIUS)).is_equal(0.0)
+
+
+func test_the_aux_never_tears_it_out_and_the_burn_does() -> void:
+	_gate().ensure_stone_2()
+	var stone := _stone_2()[0]
+	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	var out := Vector2.UP
+	var aux := FlyingState.pull_force(out, 1.0, out)
+	assert_bool(stone.pull(aux, 60.0)).override_failure_message("a minute on the Aux").is_false()
+	assert_float(stone.pull_progress).is_equal(0.0)
+	var burn := FlyingState.pull_force(out, 1.0, out, ship.boost_power_multiplier)
+	assert_bool(stone.pull(burn, GateRock.PULL_TIME + 0.1)).is_true()
+
+
+func test_torn_out_it_is_not_put_back() -> void:
+	var gate := _gate()
+	gate.ensure_stone_2()
+	var stone := _stone_2()[0]
+	stone.break_free(null)
+	stone.lodged = false
+	stone.lodged_in = null
+	var far := gate.global_position + Vector2(-2000, 500)
+	stone.global_position = far
+	EventBus.planets_restored.emit()
+	var found := _stone_2()
+	assert_int(found.size()).is_equal(1)
+	assert_object(found[0]).is_same(stone)
+	assert_bool(stone.is_buried()).is_false()
+	assert_vector(stone.global_position).is_equal_approx(far, Vector2(0.5, 0.5))
+
+
+func test_buried_it_survives_a_save_and_load_once_in_the_same_spot() -> void:
+	var gate := _gate()
+	gate.ensure_stone_2()
+	var stone := _stone_2()[0]
+	# Partly pulled: the rise it won is kept
+	stone.pull(5.0, GateRock.PULL_TIME * 0.5)
+	var before := stone.lodged_spot()
+	var rows := Freight.snapshot_all(get_tree())
+	Freight.clear_all(get_tree())
+	Freight.restore_all(_world, rows, _gs.progress)
+	EventBus.planets_restored.emit()
+	var found := _stone_2()
+	assert_int(found.size()).is_equal(1)
+	assert_bool(found[0].is_buried()).is_true()
+	assert_object(found[0].lodged_in).is_same(gate.rock)
+	assert_float(found[0].pull_threshold).is_equal(GateRock.THRESHOLD)
+	assert_float(found[0].answer_range).is_equal(GateRock.ANSWER_RANGE)
+	assert_vector(found[0].global_position).is_equal_approx(before, Vector2(0.5, 0.5))
+
+
+func test_on_tow_it_survives_a_save_and_load_once_where_it_was() -> void:
+	var gate := _gate()
+	gate.ensure_stone_2()
+	var stone := _stone_2()[0]
+	stone.break_free(null)
+	stone.magnet_step(Transform2D(0.0, stone.global_position + Vector2(200, 0)), Vector2.ZERO)
+	var at := gate.global_position + Vector2(-900, 0)
+	stone.global_position = at
+	var rows := Freight.snapshot_all(get_tree())
+	Freight.clear_all(get_tree())
+	Freight.restore_all(_world, rows, _gs.progress)
+	EventBus.planets_restored.emit()
+	var found := _stone_2()
+	assert_int(found.size()).is_equal(1)
+	assert_bool(found[0].is_buried()).is_false()
+	assert_bool(found[0].lodged).is_false()
+	assert_vector(found[0].global_position).is_equal_approx(at, Vector2(0.5, 0.5))
+
+
+func test_once_fitted_it_is_gone_and_not_put_back() -> void:
+	var gate := _gate()
+	gate.ensure_stone_2()
+	_gs.progress.mark(Progress.FITTED_STONES, str(GateChunks.STONE_2))
+	EventBus.planets_restored.emit()
+	assert_int(_stone_2().size()).is_equal(0)
+
+
+func test_the_rock_and_stone_keep_pace_with_the_gate() -> void:
+	var gate := _gate()
+	gate.ensure_stone_2()
+	var stone := _stone_2()[0]
+	var offset := gate.rock.global_position - gate.global_position
+	_move(gate, gate.global_position + Vector2(800, -300))
+	stone._on_day_started(0)
+	assert_vector(gate.rock.global_position - gate.global_position).is_equal_approx(offset, Vector2(0.5, 0.5))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	# The rock's body went with it, not just its node
+	var body: Transform2D = PhysicsServer2D.body_get_state(gate.rock.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM)
+	assert_vector(body.origin).is_equal_approx(gate.rock.global_position, Vector2(1.0, 1.0))
+	assert_float(stone.global_position.distance_to(stone.lodged_spot())).is_less(2.0)
+
+
+func test_the_rocks_shape_never_rolls_the_games_dice() -> void:
+	var before := RNG.rng.state
+	var rock := auto_free(GateRock.new()) as GateRock
+	assert_int(RNG.rng.state).is_equal(before)
+	assert_int(rock.outline.size()).is_equal(GateRock.SIDES)
+	# Two rocks are the same rock
+	var again := auto_free(GateRock.new()) as GateRock
+	assert_vector(again.outline[3]).is_equal(rock.outline[3])
