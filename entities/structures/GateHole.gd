@@ -23,7 +23,7 @@ const FIT_RANGE := 70.0
 const SEAT_TIME := 1.6
 ## The tracker goes quiet this close (px): the chunk rides ahead of the ship, over the hole.
 const TRACK_ARRIVAL := FIT_RANGE + 80.0
-const TRACK_LABEL := "GATE"
+const TRACK_LABEL := Names.GATE_SHOWN
 
 ## Which chunk this hole takes (GateChunks id).
 var chunk_id := 0

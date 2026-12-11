@@ -92,6 +92,9 @@ const FAINTEST_ANSWER := 0.2
 var lodged := false
 var lodged_offset := Vector2.ZERO
 var lodged_in: Node2D = null
+## How fast a lodged piece turns where it hangs (rad/s; 0 holds it still). Set by whoever
+## lodged it, each load (Gate.ensure_floater); not saved.
+var lodged_spin := 0.0
 
 ## Buried in a planet's ground (the SOLAR ARRAY, lying in Rook). The magnet reaches it but
 ## can't lift it: a ship coupled onto its Lug has to fly away from the ground and keep
@@ -533,7 +536,7 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		# Keep pace: close on the lodged spot within the step
 		var spot := lodged_spot()
 		state.linear_velocity = (spot - state.transform.origin) / maxf(state.step, 0.0001)
-		state.angular_velocity = 0.0
+		state.angular_velocity = lodged_spin
 		return
 	var held := held_at_edge(state.transform.origin, state.linear_velocity, VoidZone.sun_position())
 	if held.is_empty():

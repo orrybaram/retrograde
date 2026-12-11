@@ -47,7 +47,7 @@ assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("420 CR") "th
 wait 0.3
 screenshot trader_vine
 press down 5
-assert pt.node("spaceport_dialogue").selected_label() == "GATE STONE" "on the stone"
+assert pt.node("spaceport_dialogue").selected_label() == "UNKNOWN STONE" "on the stone"
 assert pt.node("spaceport_dialogue").trader_remark().contains("longer than the tug") "his word on the stone"
 wait 0.3
 screenshot trader_stone

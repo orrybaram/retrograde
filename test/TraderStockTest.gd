@@ -124,7 +124,7 @@ func test_the_stock_and_its_prices() -> void:
 		assert_str(it["remark"]).override_failure_message("a remark on %s" % it["label"]).is_not_empty()
 	assert_dict(priced).is_equal({
 		"BOOST RIG": 300, "OBSERVATORY": 500, "FERN": 120, "CLIMBING VINE": 220, "MARIGOLD": 300,
-		"STRING LIGHTS": 180, "CASE OF BEER": 40, "MOUTHWASH": 5, "GATE STONE": 99999,
+		"STRING LIGHTS": 180, "CASE OF BEER": 40, "MOUTHWASH": 5, "UNKNOWN STONE": 99999,
 	})
 	assert_str(TraderStock.ITEMS[0]["id"]).is_equal(Gear.BOOST)
 	assert_str(TraderStock.item(Gear.BOOST)["text"]).contains("Tears loose what thrust can't")
@@ -441,10 +441,10 @@ func test_the_page_lists_the_stock_with_prices_and_back() -> void:
 	await _open_trader()
 	var labels := _dialogue._menu_items.map(func(i: Dictionary) -> String: return i["label"])
 	assert_array(labels).is_equal(["BOOST RIG", "OBSERVATORY", "FERN", "CLIMBING VINE", "MARIGOLD",
-		"STRING LIGHTS", "CASE OF BEER", "MOUTHWASH", "GATE STONE", "BACK"])
-	assert_str(_row("GATE STONE")["right"]).is_equal("99,999 CR")
+		"STRING LIGHTS", "CASE OF BEER", "MOUTHWASH", "UNKNOWN STONE", "BACK"])
+	assert_str(_row("UNKNOWN STONE")["right"]).is_equal("99,999 CR")
 	assert_str(_row("FERN")["right"]).is_equal("120 CR")
-	assert_bool(_row("GATE STONE")["dim"]).is_true()
+	assert_bool(_row("UNKNOWN STONE")["dim"]).is_true()
 	assert_bool(_row("FERN")["dim"]).is_false()
 	assert_str(_dialogue._page_header.text).is_equal(TerminalWindow.spaced("TRADER"))
 	assert_str(_dialogue._trader_page.greeting()).is_equal("\n".join(PackedStringArray(CrewLines.MOSS_TRADER_GREETING[0])))
@@ -473,7 +473,7 @@ func test_the_page_shows_his_word_on_the_item_under_the_cursor() -> void:
 	_select("FERN")
 	assert_str(_dialogue.trader_remark()).is_equal(TraderStock.item(StationGoods.FERN)["remark"])
 	assert_str(_dialogue._trader_page.shown_text()).is_empty()
-	_select("GATE STONE")
+	_select("UNKNOWN STONE")
 	assert_str(_dialogue.trader_remark()).is_equal(TraderStock.item(TraderStock.STONE)["remark"])
 
 
@@ -500,7 +500,7 @@ func test_the_page_buys_and_moss_answers() -> void:
 func test_the_page_refuses_the_stone_and_a_short_purse() -> void:
 	_gs.stores = 1000000
 	await _open_trader()
-	_select("GATE STONE")
+	_select("UNKNOWN STONE")
 	_dialogue._activate_selection()
 	assert_str(_dialogue.trader_remark()).is_equal(CrewLines.MOSS_NOT_FOR_SALE)
 	assert_int(_gs.stores).is_equal(1000000)

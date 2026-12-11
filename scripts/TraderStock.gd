@@ -27,8 +27,10 @@ class_name TraderStock
 ## hand to the third or later; the globe is the one to save for, and the plants come after it.
 ## Supplies are pocket change.
 
-## The gate stone's id.
+## The gate stone's id. It is a chunk of a Gate, but MOSS never says so, and the stock list
+## never names it (Names.GATE_SHOWN): it is only an unknown stone.
 const STONE := "gate_stone"
+const UNKNOWN_STONE := "UNKNOWN STONE"
 
 ## What sort of thing an item is (its "sort").
 const GEAR := "gear"
@@ -74,7 +76,8 @@ const ITEMS: Array[Dictionary] = [
 		"remark": "Plenty of that. Take as much as you like.",
 		"says_each": ["There's more.", "Plenty more.", "Take another. There's pods of it.", "Don't ask.",
 			"I've got more than I'll ever need.", "Mint."]},
-	{"id": STONE, "label": "GATE STONE", "cost": 99999, "sort": NOT_FOR_SALE,
+	{"id": STONE, "label": UNKNOWN_STONE, "cost": 99999, "sort": NOT_FOR_SALE,
+		"text": "A slab of grey rock, broken off something curved. Jagged at both ends. One face is cut with marks nobody reads.",
 		"remark": "Had that one longer than the tug. Some nights I'd swear it's warm.",
 		"says": ""},
 ]

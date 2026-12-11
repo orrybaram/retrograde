@@ -20,6 +20,9 @@ const DERELICT := "TALLOW"
 const GUIDE := "UNIT-7"
 ## What the player sees instead: the robot has no name. GUIDE is only the key it is saved under.
 const GUIDE_SHOWN := "???"
+## What a Gate, and a chunk of one, is called on screen: nothing anyone knows. The HUD, chart
+## and trackers never name it; the crew call it what they like in their own lines.
+const GATE_SHOWN := "???"
 
 ## The placeholders `fill` replaces, and what with.
 const VARS := {

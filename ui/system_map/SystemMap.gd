@@ -1040,10 +1040,9 @@ func _draw_gate_links(c: Control, rect: Rect2, powered: Array[Gate]) -> void:
 			var reveal := minf(_reveal(_gate_key(powered[i]), Reveal.GATE), _reveal(_gate_key(powered[j]), Reveal.GATE))
 			c.draw_line(leg[0], leg[1], Color(gate_color, 0.3 * reveal), 1.0, true)
 
-## A Gate is named for the Module it powers.
-func _gate_label(gate: Gate) -> String:
-	var planet := gate.parent_planet
-	return "%s GATE" % (planet.planet_name if planet else gate.save_key()).to_upper()
+## A Gate is never named on the chart: nobody knows what it is.
+func _gate_label(_gate: Gate) -> String:
+	return Names.GATE_SHOWN
 
 ## Every open search area, from the scope (Minimap.search_areas).
 func _search_areas() -> Array[Dictionary]:

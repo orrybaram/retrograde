@@ -28,7 +28,7 @@ assert pt.gate("Crom").power_cost == 1200 "Crom's Gate asks for 1200 ST"
 eval gs.set("stores", 2000)
 
 # In scanner range of Crom's Gate: nothing on the minimap until Crom has been scanned,
-# then it shows as a ring with its blinker
+# then it shows as a ring
 eval pt.park_at_gate("Crom", 3000.0)
 frames 2
 assert not pt.gate("Crom").minimap_target.is_minimap_visible() "an unscanned planet's Gate is not on the minimap"
