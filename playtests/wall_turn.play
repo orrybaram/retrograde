@@ -1,0 +1,40 @@
+# Turning against a wall (the TALLOW's corridor ceiling) never flings the ship off it: the
+# turn is set straight onto the spin, and the wall's push back used to be kept, so a ship
+# at rest against a wall left it at ~58 px/s. Now it eases out of the wall and stays put.
+# Run: tools/play.sh --headless playtests/wall_turn.play
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+hold action 0.1
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press up
+press enter
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.4
+wait_until pt.state_name() == "FlyingState" 3
+wait_until pt.big_derelict().is_breach_armed() 2
+eval pt.board_derelict()
+wait_until pt.in_interior() 6
+wait 0.5
+# Nose into the corridor ceiling, pressed against it, then stopped dead
+eval pt.ship_to(Vector2i(2, 3), -90.0)
+hold thrust 1.5
+wait 0.3
+eval ship.set("linear_velocity", Vector2(0, 0))
+wait 0.2
+eval pt.remember("p0", pt.interior_position())
+eval pt.interior_position()
+eval ship.linear_velocity.length()
+hold turn_left 1.0
+eval ship.linear_velocity.length()
+hold turn_right 1.0
+eval ship.linear_velocity.length()
+wait 1.0
+eval ship.linear_velocity.length()
+eval pt.interior_position().distance_to(pt.recall("p0"))
+assert ship.linear_velocity.length() < 5.0 "turning against the wall leaves the ship nearly still"
+assert pt.interior_position().distance_to(pt.recall("p0")) < 25.0 "it hasn't been flung across the hold"

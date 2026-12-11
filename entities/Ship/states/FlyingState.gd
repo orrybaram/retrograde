@@ -48,6 +48,8 @@ func enter() -> void:
 	_action_armed = false
 	_magnet_target = null
 	_seating = null
+	_left_spin = 0.0  # a stale spin from the last flight would hold the ship to a stale speed
+	_boost_dv = Vector2.ZERO
 	# _ground_grace is deliberately left alone: PlanetLandedState sets it on the way out,
 	# before this runs.
 
@@ -139,10 +141,54 @@ static func has_stick_input(ship: Ship) -> bool:
 static func strafe_axis(ship: Ship) -> float:
 	return (1.0 if ship.want_strafe_right else 0.0) - (1.0 if ship.want_strafe_left else 0.0)
 
+## The velocity this step left the ship with, the boost's push included: what the next
+## step starts from before contacts are solved (see wall_turn_velocity).
+var _left_velocity := Vector2.ZERO
+## The spin this step left the ship with.
+var _left_spin := 0.0
+
 func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	if not is_ship_valid():
 		return
-	
+	_settle_wall_turn(state)
+	_integrate(state)
+	_left_velocity = state.linear_velocity + _boost_dv
+	_left_spin = state.angular_velocity
+	_boost_dv = Vector2.ZERO
+
+## Turning is set straight onto the spin every step, so a hull turning into a wall can't
+## be slowed by it: the solver pushes the ship off instead, and the next step's turn pushes
+## again, flinging it away (painful in a derelict's tight holds). Against static bodies
+## (walls, doors, grates, the lip), a spinning ship keeps none of that push: the walls only
+## ever stop it. Positional correction still lifts the hull out of the wall.
+func _settle_wall_turn(state: PhysicsDirectBodyState2D) -> void:
+	if absf(_left_spin) < 0.01:
+		return
+	var normals: Array[Vector2] = []
+	for i in state.get_contact_count():
+		var collider := state.get_contact_collider_object(i)
+		if collider != null and collider != ship and not collider is RigidBody2D:
+			normals.append(state.get_contact_local_normal(i))
+	if not normals.is_empty():
+		state.linear_velocity = wall_turn_velocity(state.linear_velocity, _left_velocity, normals)
+
+## The ship's velocity after the contact solve, `solved`, with what static walls added to it
+## taken back out. `before` is what the ship had going in; `normals` point from each wall
+## into the ship. A wall may stop the ship but never send it off faster, or away from
+## itself faster than it was already leaving.
+static func wall_turn_velocity(solved: Vector2, before: Vector2, normals: Array[Vector2]) -> Vector2:
+	var v := solved
+	for n in normals:
+		var leaving := maxf(before.dot(n), 0.0)
+		var out := v.dot(n)
+		if out > leaving:
+			v -= n * (out - leaving)
+	return v.limit_length(before.length())
+
+## One step of flight: knocks, turn, thrust, strafe, the magnet. A state built on this one
+## overrides this rather than integrate_forces, so the step's last word on the velocity is
+## what the next step's wall check starts from.
+func _integrate(state: PhysicsDirectBodyState2D) -> void:
 	# Handle collision damage
 	if state.get_contact_count() > 0:
 		for i in state.get_contact_count():
@@ -276,10 +322,14 @@ static func turned_spin(spin: float, turn: float, turn_speed: float, ratio: floa
 ## can take away. One helper for both directions, so forward and reverse cannot drift apart.
 ## Ordinary thrust is held to `ship.cruise_cap()` (see cruise_velocity); the boost is not.
 ## An overloaded stack (Ship.overload) weakens both.
+## The speed the boost's force adds over the coming step (wall_turn_velocity's baseline).
+var _boost_dv := Vector2.ZERO
+
 func _apply_thrust(state: PhysicsDirectBodyState2D, local_direction: Vector2) -> void:
 	var force := local_direction.rotated(ship.rotation) * ship.effective_thrust() * ship.overload()
 	if ship.drive.try_burn(state.step):
 		state.apply_central_force(force * ship.boost_power_multiplier)
+		_boost_dv += force * ship.boost_power_multiplier * state.inverse_mass * state.step
 		return
 	var dv := force * state.inverse_mass * state.step
 	state.linear_velocity = cruise_velocity(state.linear_velocity, dv, ship.cruise_cap())

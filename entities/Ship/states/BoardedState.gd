@@ -100,9 +100,9 @@ func _update_reach() -> void:
 func allows_sonar() -> bool:
 	return not (is_ship_valid() and ship.is_carrying()) and super.allows_sonar()
 
-func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
-	super.integrate_forces(state)
-	if not is_ship_valid() or not ship.is_carrying():
+func _integrate(state: PhysicsDirectBodyState2D) -> void:
+	super._integrate(state)
+	if not ship.is_carrying():
 		return
 	var f := ship.freight
 	state.angular_velocity = squared_spin(state.transform.get_rotation(), state.step)
