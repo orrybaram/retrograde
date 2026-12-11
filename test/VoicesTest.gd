@@ -208,6 +208,24 @@ func test_the_chatter_log_waits_while_the_robot_is_on_air() -> void:
 	RobotRadio.guide_awake = awake
 
 
+func test_enter_finishes_a_crew_line_then_moves_on() -> void:
+	var log: CrewLog = auto_free(CrewLog.new())
+	add_child(log)
+	RobotRadio.crew("FOREMAN", "Morning, scrappers.")
+	RobotRadio.crew("DALLA", "Stay off my tail.")
+	await get_tree().process_frame
+	assert_bool(log.is_typing()).is_true()
+	var enter := InputEventAction.new()
+	enter.action = &"menu_accept"
+	enter.pressed = true
+	log._input(enter)  # finishes the typing
+	assert_bool(log.is_typing()).is_false()
+	assert_str(RobotRadio.crew_channel.current_line().callsign).is_equal("FOREMAN")
+	log._input(enter)  # on to the next line
+	assert_str(RobotRadio.crew_channel.current_line().callsign).is_equal("DALLA")
+	assert_bool(log.is_typing()).is_true()
+
+
 func test_the_prologue_learns_scrap_by_delivering_it() -> void:
 	var radio := _radio(false)
 	radio.check_scrap_delivered()

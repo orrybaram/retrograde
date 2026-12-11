@@ -18,7 +18,9 @@ extends Control
 ## row of `<  NAME  >` in mustard, with a hint below it. The log stays up while it shows,
 ## however quiet the channel goes. The log draws it; whoever asked takes the keys.
 ##
-## Takes no input, so flight is never blocked. While UNIT-7 is on air its RadioPanel wins,
+## Its only key is CONFIRM (ENTER): it finishes the newest line's typing, or else moves the
+## channel on, as the radio panel's does (skip). SPACE stays the flight action key, so
+## flight is never blocked. While UNIT-7 is on air its RadioPanel wins,
 ## and the log hides and holds its place (the typing and read time wait) until the robot
 ## is done. Steps aside for a menu as RadioPanel does. Pauses with the game. Added to the
 ## HUD at runtime. Only as tall as what it shows, sitting SCREEN_MARGIN above the bottom.
@@ -412,6 +414,29 @@ func _process(delta: float) -> void:
 	_hold_left -= delta
 	if _hold_left <= 0.0:
 		RobotRadio.crew_advance()
+
+func _input(event: InputEvent) -> void:
+	if not event.is_action_pressed(&"menu_accept") or event.is_echo():
+		return
+	if skip():
+		get_viewport().set_input_as_handled()
+
+## One press: finish the newest line's typing, or else end it and play the next. Not while
+## a choice is up (whoever asked takes the keys) or while the log is held. Whether it did.
+func skip() -> bool:
+	if not RobotRadio.crew_channel.is_active() or is_choosing() or _is_held() \
+			or _row_nodes.is_empty():
+		return false
+	Sfx.play(&"advance")
+	if _typing:
+		_shown = _message_length()
+		_typing = false
+		var entry: Dictionary = RobotRadio.crew_channel.current
+		_hold_left = (entry["line"] as RadioLine).read_time(entry["vars"])
+		_show_typed()
+	else:
+		RobotRadio.crew_advance()
+	return true
 
 ## UNIT-7 is on air (its panel wins the corner), a menu is up, or the ship's manual
 ## diagnostic is typing (one thing at a time; the prologue's is Dalla's, on this channel):
