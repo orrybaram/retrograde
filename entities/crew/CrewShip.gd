@@ -113,8 +113,9 @@ const FLANK_WANDER_AHEAD := 50.0
 const FLANK_PACE_EASE := 1.1
 ## Holding station (hold_at): within this of the spot it stops and turns to face.
 const HOLD_SETTLE := 6.0
-## The beat between the pilot undocking and the escort moving off (s).
-const ESCORT_BEAT := 1.2
+## The beat between the pilot undocking and the escort moving off (s): short, so she is
+## off the pad as they clear theirs, even with the morning's talk still going.
+const ESCORT_BEAT := 0.3
 
 ## Speed in and out of the berth (px/s), and acceleration in flight (px/s²).
 const BERTH_SPEED := 42.0
@@ -237,6 +238,8 @@ var _saying_sights := false
 var _let_go := false
 var _unloaded := false
 var _since_lag_line := INF
+## Out with the escort's start line still to say: it waits for the morning's talk.
+var _start_line_owed := false
 var _clock := 0.0
 var _color := Colors.CREAM_SOFT
 var _minimap_target: MinimapTarget = null
@@ -410,6 +413,10 @@ func advance(delta: float) -> void:
 	_clock += delta
 	_since_lag_line += delta
 	_lesson_tail = maxf(_lesson_tail - delta, 0.0)
+	if _start_line_owed and _morning_said():
+		_start_line_owed = false
+		if escorting:
+			RobotRadio.crew(route.callsign, route.escort_start_line)
 	if lesson and lesson.is_running():
 		lesson.tick(delta)
 	match phase:
@@ -490,7 +497,7 @@ func _docked(delta: float) -> void:
 	if route.next and lesson and not RobotRadio.has_seen(route.escort_key()):
 		return  # shown: in the berth until the pilot has brought theirs in
 	if _escort_pending:
-		if not _pilot_undocked():
+		if not _pilot_off_berth():
 			_wait = maxf(_wait, ESCORT_BEAT)
 			return
 		_wait -= delta
@@ -1742,23 +1749,35 @@ static func diagnostic_owed(tree: SceneTree) -> bool:
 ## Off the berth, through the ship's manual diagnostic (BootLog), and the crew channel
 ## quiet: the escort is the next thing that happens, never on top of either.
 func _pilot_undocked() -> bool:
+	return _pilot_off_berth() and _morning_said()
+
+
+## Off the berth and through the ship's manual diagnostic (BootLog): an escort waiting in
+## its berth moves off now; its line waits for the morning (_morning_said).
+func _pilot_off_berth() -> bool:
 	if pilot == null or not is_instance_valid(pilot) or not pilot.is_inside_tree():
 		return false
 	if diagnostic_owed(get_tree()):
 		return false
-	var chatter := get_tree().get_first_node_in_group(&"crew_chatter")
-	if chatter and (int(chatter.get("morning_owed")) >= 0 or chatter.get("towed_owed")):
-		return false  # the morning is still to be said
-	if RobotRadio.crew_channel.is_active():
-		return false  # the morning's talk finishes before she says hers
 	if pilot.has_method("docked_port"):
 		return pilot.call("docked_port") == null
 	return true
 
 
+## The morning's crew talk is said and the channel quiet.
+func _morning_said() -> bool:
+	var chatter := get_tree().get_first_node_in_group(&"crew_chatter")
+	if chatter and (int(chatter.get("morning_owed")) >= 0 or chatter.get("towed_owed")):
+		return false  # the morning is still to be said
+	return not RobotRadio.crew_channel.is_active()
+
+
 func _start_escort() -> void:
 	if route.escort_start_line != "":
-		RobotRadio.crew(route.callsign, route.escort_start_line)
+		if _morning_said():
+			RobotRadio.crew(route.callsign, route.escort_start_line)
+		else:
+			_start_line_owed = true
 	NavSystem.track(NodeTrackingTarget.new(self, route.callsign, ESCORT_TRACK_RADIUS))
 
 
