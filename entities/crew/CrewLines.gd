@@ -459,23 +459,19 @@ const MOSS_HELLO: Array[String] = [
 	"Back again. Kettle's on. Mind the vines by the hatch.",
 	"Still flying, good. Come in out of the cold a while.",
 ]
-## MOSS at the top of his TRADER page (TraderPage): a greeting of two lines per visit
+## MOSS greeting the pilot aboard (TraderPage), after the scene: two lines per visit
 ## (MossCarrier.visit), the last pair from then on.
 const MOSS_TRADER_GREETING: Array[Array] = [
 	["Thought I'd see you.", "Dalla says you cut clean."],
 	["Mind the drip, I've just watered.", "Have a look. No hurry."],
 	["Good to see you in one piece.", "Pods are full. Take your time."],
 ]
-## MOSS turning down a buy on his TRADER page (TraderStock.refusal). SHORT takes how many
+## MOSS turning down a buy on his stock screen (TraderStock.refusal). SHORT takes how many
 ## credits the pilot is short.
 const MOSS_SHORT := "You're %d short."
 const MOSS_OWNED := "You've got that one already."
 const MOSS_CLOSED := "Trade's done from the berth. Come aboard."
 const MOSS_NO_SUCH := "Don't carry that, sorry."
-## The gate stone, asked for (TraderStock.STONE). Never says what it is.
-const MOSS_NOT_FOR_SALE := "That one's not for sale. Not for credits, anyway."
-## A plant asked for before SRV-7 has its observatory (StationGoods.needs).
-const MOSS_NEEDS_GLASS := "Nowhere to put it yet. Plants want glass over them."
 ## A second case of beer on one visit: he only ever has the one.
 const MOSS_BEER_GONE := "That was the last case. Next run."
 ## The crew on the channel as a case of beer comes back off MOSS's carrier (TraderStock.

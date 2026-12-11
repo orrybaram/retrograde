@@ -1,41 +1,33 @@
 class_name TraderStock
 
-## What MOSS sells off his carrier (MossCarrier), on the TRADER page (TraderPage, which
-## SpacePortDialogue runs while the ship is docked at the carrier's berth), and how a thing is
-## bought with credits (GameState.stores). There are four sorts:
-##   - ship gear (Gear): the BOOST rig. Owned in Progress.OWNED_GEAR (Gear.grant).
-##   - station goods (StationGoods): the observatory globe, three plants for it (not before the
-##     globe is bought: StationGoods.needs) and the string lights. Owned in
-##     Progress.STATION_GOODS with the day bought (StationGoods.record).
+## What MOSS sells off his carrier (MossCarrier), on the stock screen of his page (TraderPage,
+## which SpacePortDialogue runs while the ship is docked at the carrier's berth), and how a
+## thing is bought with credits (GameState.stores). There are three sorts:
+##   - ship gear (Gear): the BOOST rig and the big CELL. Owned in Progress.OWNED_GEAR
+##     (Gear.grant).
+##   - station goods (StationGoods): the observatory globe and three plants. Owned in
+##     Progress.STATION_GOODS with the day bought (StationGoods.record). A plant can be had
+##     before the globe: it lives loose in the crew cabin until then, and only shows in the
+##     globe once there is one (Garden).
 ##   - supplies (SUPPLY): bought any number of times, never owned. A case of BEER (one a visit:
 ##     MOSS has the one case each run) that the crew answer on the channel, and MOUTHWASH, of
 ##     which MOSS has no end, and never says why. Each purchase is a key in Progress.SUPPLIES.
-##   - the gate stone (STONE): priced past anything a hauler earns, and never sold at any
-##     count of credits. MOSS never says what it is.
 ##
-## Gear and goods are owned once. MOSS has a word on each item while the cursor is on it
-## (`remark`) and a line when it is bought (`says`, or for supplies the next of `says_each`:
-## TraderStock.says); the gear's line also goes out on the crew channel. His refusals are in
-## CrewLines (MOSS_SHORT and the rest). `text` may hold `{key:<action>}`, filled with the key's
-## name where it is shown (TraderPage.with_keys).
+## Gear and goods are owned once. `text` is what a thing is, on the stock screen; it may hold
+## `{key:<action>}`, filled with the key's name where it is shown (TraderPage.with_keys).
+## MOSS has a line when a thing is bought (`says`, or for supplies the next of `says_each`:
+## TraderStock.says), which he says back in the talk. His refusals are in CrewLines
+## (MOSS_SHORT and the rest).
 ##
 ## Prices, against what a prologue day earns. A day is Cell.LENGTH / GameState.PROLOGUE_CELL_DRAIN
 ## = 400 s of cell. A new hand brings in 2-3 blocks a day at ~55 CR (GOOD cuts): ~150 CR a day;
 ## a sharp pilot 4-5 blocks at ~110 (PERFECT cuts) and the odd trophy: ~450-500 (GemData). The
-## BOOST is one sharp day or two slow ones, so it can be had at the first visit (day 2). The
-## owned-once stock (1620) is meant to take a sharp pilot to the second visit (day 5) and a new
-## hand to the third or later; the globe is the one to save for, and the plants come after it.
-## Supplies are pocket change.
-
-## The gate stone's id. It is a chunk of a Gate, but MOSS never says so, and the stock list
-## never names it (Names.GATE_SHOWN): it is only an unknown stone.
-const STONE := "gate_stone"
-const UNKNOWN_STONE := "UNKNOWN STONE"
+## gear is a couple of days' work each; the observatory is the long thing to save for, far past
+## the prologue's days. The plants and supplies are small change beside it. Untuned.
 
 ## What sort of thing an item is (its "sort").
 const GEAR := "gear"
 const GOODS := "goods"
-const NOT_FOR_SALE := "stone"
 const SUPPLY := "supply"
 
 ## The supplies' ids.
@@ -47,39 +39,31 @@ const SUPPLY_COUNT := "#"
 
 ## MOSS's stock, in the order the list shows it.
 const ITEMS: Array[Dictionary] = [
-	{"id": Gear.BOOST, "label": "BOOST RIG", "cost": 300, "sort": GEAR,
+	{"id": Gear.BOOST, "label": "BOOST RIG", "cost": 800, "sort": GEAR,
 		"text": "Fits the Burn: hold {key:boost} with thrust for a hard shove. Tears loose what thrust can't.",
-		"remark": "Hauler's trick. She'll shove like a mule when you need her to.",
 		"says": "Bolted on. Don't go burning a hole in the bay."},
-	{"id": StationGoods.OBSERVATORY, "label": "OBSERVATORY", "cost": 500, "sort": GOODS,
-		"text": "A glass globe for SRV-7's spine, forward of the med bay. Lift, gallery and a trellis. Plants need it.",
-		"remark": "Can't grow a thing in the dark. Put some glass up and I'll sell you something to put in it.",
+	{"id": Gear.CELL, "label": "BIG CELL", "cost": 500, "sort": GEAR,
+		"text": "A fifth more Aux cell. A little longer every shift.",
+		"says": "Fifth more juice in her. Your shifts'll run long now."},
+	{"id": StationGoods.OBSERVATORY, "label": "OBSERVATORY", "cost": 10000, "sort": GOODS,
+		"text": "A glass globe for SRV-7's spine, forward of the med bay. Lift, gallery and a trellis.",
 		"says": "Glass is the easy part. Keep it clean and the light does the rest."},
 	{"id": StationGoods.FERN, "label": "FERN", "cost": 120, "sort": GOODS,
-		"remark": "Ferns forgive you. Start with a fern.",
+		"text": "Hardy. Grows in over three days.",
 		"says": "Water it when you remember. It'll manage the rest."},
 	{"id": StationGoods.VINE, "label": "CLIMBING VINE", "cost": 220, "sort": GOODS,
-		"remark": "That vine? Give it a week and it'll find the light on its own.",
+		"text": "Climbs whatever it can reach.",
 		"says": "Give it something to climb and stand back."},
 	{"id": StationGoods.MARIGOLD, "label": "MARIGOLD", "cost": 300, "sort": GOODS,
-		"remark": "Loud little things. They'll warm a cold deck right up.",
+		"text": "Orange flowers.",
 		"says": "Keep it where the light is. It pays you back in colour."},
-	{"id": StationGoods.LIGHTS, "label": "STRING LIGHTS", "cost": 180, "sort": GOODS,
-		"remark": "Strung these down my own pods years back. Never took them down.",
-		"says": "Hang them where the crew can see. Makes a long night shorter."},
 	{"id": BEER, "label": "CASE OF BEER", "cost": 40, "sort": SUPPLY,
-		"text": "Twenty-four cans, warm. For the crew.",
-		"remark": "Last case on the tug. There's always a last case.",
+		"text": "Twenty-four cans, warm. For the crew. One case a visit.",
 		"says_each": ["Don't tell them where you got it.", "Last one till next run.", "Share it round."]},
 	{"id": MOUTHWASH, "label": "MOUTHWASH", "cost": 5, "sort": SUPPLY,
 		"text": "Mint. One bottle.",
-		"remark": "Plenty of that. Take as much as you like.",
 		"says_each": ["There's more.", "Plenty more.", "Take another. There's pods of it.", "Don't ask.",
 			"I've got more than I'll ever need.", "Mint."]},
-	{"id": STONE, "label": UNKNOWN_STONE, "cost": 99999, "sort": NOT_FOR_SALE,
-		"text": "A slab of grey rock, broken off something curved. Jagged at both ends. One face is cut with marks nobody reads.",
-		"remark": "Had that one longer than the tug. Some nights I'd swear it's warm.",
-		"says": ""},
 ]
 
 
@@ -92,7 +76,7 @@ static func item(id: String) -> Dictionary:
 
 
 ## Whether the pilot already owns `id`: gear by Gear.owns, goods by StationGoods.owns. Nobody
-## owns the stone or a supply.
+## owns a supply.
 static func owns(gs: GameState, id: String) -> bool:
 	match item(id).get("sort", ""):
 		GEAR:
@@ -110,30 +94,30 @@ static func is_open(gs: GameState, aboard: bool) -> bool:
 
 
 ## Why `id` can't be bought now, as MOSS puts it; "" when it can. `aboard`: the ship is docked
-## at his carrier. The stone is never for sale, whatever the credits.
+## at his carrier.
 static func refusal(gs: GameState, id: String, aboard: bool) -> String:
 	var it := item(id)
 	if it.is_empty():
 		return CrewLines.MOSS_NO_SUCH
 	if not is_open(gs, aboard):
 		return CrewLines.MOSS_CLOSED
-	if it["sort"] == NOT_FOR_SALE:
-		return CrewLines.MOSS_NOT_FOR_SALE
 	if owns(gs, id):
 		return CrewLines.MOSS_OWNED
-	var needs := StationGoods.needs(id) if it["sort"] == GOODS else ""
-	if needs != "" and not StationGoods.owns(gs.progress, needs):
-		return CrewLines.MOSS_NEEDS_GLASS
-	if id == BEER and bought_on(gs.progress, BEER, Calendar.day) > 0:
+	if sold_out(gs, id):
 		return CrewLines.MOSS_BEER_GONE
 	if gs.stores < int(it["cost"]):
 		return CrewLines.MOSS_SHORT % (int(it["cost"]) - gs.stores)
 	return ""
 
 
+## Whether `id` is gone for this visit: the one case of beer, once bought today.
+static func sold_out(gs: GameState, id: String) -> bool:
+	return id == BEER and gs != null and bought_on(gs.progress, BEER, Calendar.day) > 0
+
+
 ## Buys `id` on calendar `day`: the credits spent and the item owned. Gear is granted
-## (Gear.grant) and MOSS says its line on the crew channel (RobotRadio.crew); a station good is
-## recorded with `day` (StationGoods.record). Returns what refusal would: "" when it was
+## (Gear.grant), a station good recorded with `day` (StationGoods.record), a supply counted
+## and answered by the crew on the channel (crew_answer). Returns what refusal would: "" when it was
 ## bought. Saving is the caller's (SpacePortDialogue.purchased).
 static func buy(gs: GameState, id: String, aboard: bool, day: int) -> String:
 	var why := refusal(gs, id, aboard)
@@ -144,7 +128,6 @@ static func buy(gs: GameState, id: String, aboard: bool, day: int) -> String:
 	match it["sort"]:
 		GEAR:
 			Gear.grant(gs.progress, id)
-			RobotRadio.crew(MossCarrier.CALLSIGN, it["says"])
 		SUPPLY:
 			record_supply(gs.progress, id, day)
 			var answer := crew_answer(gs.progress, id)

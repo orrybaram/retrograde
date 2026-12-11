@@ -1,5 +1,6 @@
-# The garden in SRV-7's observatory globe (#353): no globe and no trellis on a new game; the
-# OBSERVATORY bought at MOSS's TRADER page brings the trellis, empty; the fern, the climbing
+# The garden in SRV-7's observatory globe (#353): no globe and no trellis on a new game; a fern
+# bought off MOSS's stock before there is a globe doesn't show (it lives loose in the crew
+# cabin till then); the OBSERVATORY bought brings the trellis with the fern in it; the climbing
 # vine and the marigold bought after it show in the globe as sprouts at once, grown the next
 # day, full from the third, and still full after a reload.
 # Run: PLAYTEST_PORT=7797 tools/play.sh --headless playtests/garden.play
@@ -24,29 +25,36 @@ eval pt.carrier().refresh()
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
-eval gs.set("stores", 2000)
+eval gs.set("stores", 20000)
+eval pt.trader().talk().skip()
+assert pt.trader().talk().replies()[0] == "What've you got?" "his stock first"
 press enter
-wait 0.3
-assert pt.node("spaceport_dialogue")._page == "trader" "his page"
-press down
-assert pt.node("spaceport_dialogue").selected_label() == "OBSERVATORY" "on the globe"
+wait 0.2
+eval pt.trader().talk().skip()
+wait 0.2
+assert pt.trader().mode == 1 "his stock is up"
+press down 3
+assert pt.trader().stock().labels()[pt.trader().stock().selected()] == "FERN" "on the fern"
+press enter
+wait 0.2
+assert gs.stores == 19880 "the fern for 120"
+assert not pt.garden()["trellis"] and pt.garden()["fern"] == "none" "no globe to show it in yet"
+press up
+assert pt.trader().stock().labels()[pt.trader().stock().selected()] == "OBSERVATORY" "on the globe"
 press enter
 wait 0.2
 assert pt.garden()["trellis"] "the trellis comes with the globe"
-assert pt.garden()["fern"] == "none" "nothing planted yet"
-press down
-assert pt.node("spaceport_dialogue").selected_label() == "FERN" "on the fern"
+assert pt.garden()["fern"] == "sprout" "the fern in it at once"
+assert pt.garden()["vine"] == "none" "nothing else planted yet"
+press down 2
+assert pt.trader().stock().labels()[pt.trader().stock().selected()] == "CLIMBING VINE" "on the vine"
 press enter
 wait 0.2
 press down
-assert pt.node("spaceport_dialogue").selected_label() == "CLIMBING VINE" "on the vine"
+assert pt.trader().stock().labels()[pt.trader().stock().selected()] == "MARIGOLD" "on the marigold"
 press enter
 wait 0.2
-press down
-assert pt.node("spaceport_dialogue").selected_label() == "MARIGOLD" "on the marigold"
-press enter
-wait 0.2
-assert gs.stores == 860 "500 + 120 + 220 + 300 CR spent"
+assert gs.stores == 9360 "120 + 10,000 + 220 + 300 CR spent"
 assert pt.garden()["fern"] == "sprout" "the fern sprouts at once"
 assert pt.garden()["vine"] == "sprout" "the vine sprouts at once"
 assert pt.garden()["marigold"] == "sprout" "the marigold sprouts at once"

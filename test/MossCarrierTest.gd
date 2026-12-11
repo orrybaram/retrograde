@@ -243,27 +243,27 @@ func test_leaving_with_the_ship_still_docked_lets_it_go() -> void:
 
 # --- The trader's dock menu -------------------------------------------------------------
 
-func test_aboard_the_carrier_the_menu_is_trader_then_depart_with_no_rest() -> void:
+## Aboard the carrier the dialogue opens straight on MOSS's page (TraderPage, TraderStockTest):
+## no hub, no REST. ESC closes it.
+func test_aboard_the_carrier_it_opens_on_his_page_with_no_rest() -> void:
 	var dialogue := load("res://ui/SpacePortDialogue.tscn").instantiate() as SpacePortDialogue
 	add_child(dialogue)
 	dialogue.open_at_trader()
-	var labels := dialogue._menu_items.map(func(i: Dictionary) -> String: return i["label"])
-	assert_array(labels).is_equal(["TRADER", "DEPART"])
 	assert_bool(dialogue.is_trader()).is_true()
-	assert_str(dialogue._frame.title()).contains("M O S S")
-	# TRADER opens his page (TraderPage, TraderStockTest), BACK returns; DEPART closes it
-	dialogue._activate_selection()
-	assert_bool(dialogue.visible).is_true()
 	assert_str(dialogue._page).is_equal("trader")
-	dialogue._show_page("hub")
-	dialogue._move_selection(1)
-	dialogue._activate_selection()
+	assert_array(dialogue._menu_items).is_empty()
+	assert_str(dialogue._frame.title()).contains("M O S S")
+	var esc := InputEventAction.new()
+	esc.action = &"menu_back"
+	esc.pressed = true
+	dialogue._input(esc)
 	assert_bool(dialogue.visible).is_false()
 	# Back at a port it is the port's menu again, REST and all
 	dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
-	labels = dialogue._menu_items.map(func(i: Dictionary) -> String: return i["label"])
+	var labels := dialogue._menu_items.map(func(i: Dictionary) -> String: return i["label"])
 	assert_array(labels).contains(["REST", "DEPART"]).not_contains(["TRADER"])
 	assert_bool(dialogue.is_trader()).is_false()
+	assert_str(dialogue._page).is_equal("hub")
 	dialogue.free()
 	await get_tree().process_frame  # the rows it replaced go at the frame's end
 
