@@ -31,6 +31,11 @@ class_name ScrapIntake
 ## prompt reads RELEASE in range before the hold starts. Only SRV-7 takes scrap. A chunk of
 ## the Veld Gate (ScrapBlock.is_chunk) is never taken: it goes back in its own hole (GateHole).
 ## The TALLOW's gate stone is one, so day 3 ends at the Gate now, not here (GateHole.seat).
+##
+## SRV-7 has two of these: the one under the arm on top of the strip, and one on its underside
+## (`underside`, turned over so its hatch opens downward). A block goes to whichever is nearer
+## (nearest), so the pilot comes in from either side and only that side's hatch opens. The
+## underside one has no arm and never takes the artifact: that goes to the arm's locker on top.
 
 ## Close enough to go in: the block's centre this far from the catch point (catch_point),
 ## world px, at any angle. The mouth of the container.
@@ -64,6 +69,8 @@ const TRACK_LABEL := "CARGO BAY"
 
 ## The arm that takes blocks, when it can.
 @export var claw: NodePath
+## The second bay, on SRV-7's underside: no arm, no artifact, and not the one `find` gives.
+@export var underside := false
 
 var _tracking: NodeTrackingTarget
 var _claw: DorsalClaw
@@ -99,21 +106,43 @@ func _ready() -> void:
 	_well.z_index = -1
 	add_child(_well)
 
-## SRV-7's intake in `tree`, or null.
+## SRV-7's main intake in `tree`, the one under the arm (not the underside's), or null.
 static func find(tree: SceneTree) -> ScrapIntake:
-	return tree.get_first_node_in_group("scrap_intakes") as ScrapIntake
+	var any: ScrapIntake = null
+	for node in tree.get_nodes_in_group("scrap_intakes"):
+		var intake := node as ScrapIntake
+		if intake and not intake.underside:
+			return intake
+		if any == null:
+			any = intake
+	return any
+
+## The intake `block` is bound for: of those that would take it, the one whose catch point is
+## nearest it. Which side of the station the pilot comes from picks the bay.
+static func nearest(tree: SceneTree, block: Node2D) -> ScrapIntake:
+	var best: ScrapIntake = null
+	var best_d := INF
+	for node in tree.get_nodes_in_group("scrap_intakes"):
+		var intake := node as ScrapIntake
+		if intake == null or not intake.takes_here(block):
+			continue
+		var d := block.global_position.distance_squared_to(intake.catch_point())
+		if d < best_d:
+			best = intake
+			best_d = d
+	return best
 
 ## The intake `f` would go into if let go of right now, or null.
 static func accepting(tree: SceneTree, f: Freight) -> ScrapIntake:
 	if not takes(f):
 		return null
-	var intake := find(tree)
+	var intake := nearest(tree, f)
 	return intake if intake and intake.fits(f) else null
 
 ## Whether `f` is a scrap block the arm or the beam could take now, at a station that is
 ## running.
 func fits(f: Freight) -> bool:
-	if not takes(f) or not is_open():
+	if not takes_here(f) or not is_open():
 		return false
 	return _arm_reaches(f) or f.global_position.distance_to(catch_point()) <= INTAKE_RANGE
 
@@ -121,6 +150,11 @@ func fits(f: Freight) -> bool:
 ## Gate (ScrapBlock.is_chunk), which goes back in its own hole (GateHole).
 static func takes(f: Node) -> bool:
 	return f is ScrapBlock and not (f as ScrapBlock).is_chunk()
+
+## Whether this bay takes `f` at all: the underside's never takes the artifact, which is the
+## arm's to put away.
+func takes_here(f: Node) -> bool:
+	return takes(f) and not (underside and (f as ScrapBlock).artifact)
 
 ## Whether the arm would take `f` where it is.
 func _arm_reaches(f: Freight) -> bool:
@@ -172,7 +206,7 @@ func _physics_process(_dt: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_drop.global_position = intake_point(_carried())
+	_drop.global_position = _bay_point(_carried())
 	var want := 1.0 if wants_open() else 0.0
 	var was := hatch
 	hatch = move_toward(hatch, want, delta / HATCH_TIME)
@@ -180,7 +214,8 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 ## Whether the hatch should stand open: the station running and a block on its way in, or
-## one near (a clamped or loose ScrapBlock, or a crew ship's tow).
+## one near (a clamped or loose ScrapBlock, or a crew ship's tow) that is bound here and not
+## for the other bay (nearest).
 func wants_open() -> bool:
 	for block in _taking:
 		if not _bound_for_locker(block):
@@ -193,7 +228,7 @@ func wants_open() -> bool:
 	var drop := intake_point(_carried())
 	for group in [&"freight", CREW_TOW]:
 		for node in get_tree().get_nodes_in_group(group):
-			if not takes(node) or _bound_for_locker(node):
+			if not takes(node) or _bound_for_locker(node) or nearest(get_tree(), node) != self:
 				continue
 			var at := (node as Node2D).global_position
 			if minf(at.distance_to(over), at.distance_to(drop)) <= OPEN_RANGE:
@@ -265,7 +300,8 @@ func _take(block: ScrapBlock, paid: bool, wait := 0.0) -> void:
 	block.z_index = 0
 	var from := block.global_position
 	var turn := block.global_rotation
-	var level := global_rotation
+	# Level with the deck, right side up: the underside's hatch is turned over
+	var level := global_rotation + (PI if underside else 0.0)
 	var size := block.scale
 	# The beam's pull: easing off the catch, steady down the shaft, settling into the hatch
 	var draw_in := func(t: float) -> void:
@@ -342,11 +378,22 @@ func is_taking() -> bool:
 	return not _taking.is_empty()
 
 ## Where a clamped ScrapBlock is headed (ScrapBlock.destination): the tracker points here.
+## There is one, the main bay's (find), whichever bay asks: it follows the pilot to the bay
+## nearer them as they come round (_bay_point).
 func tracking_target(block: ScrapBlock = null) -> NodeTrackingTarget:
+	var main := find(get_tree()) if underside and is_inside_tree() else null
+	if main and main != self:
+		return main.tracking_target(block)
 	if _tracking == null:
 		_tracking = NodeTrackingTarget.new(_drop, TRACK_LABEL, TRACK_ARRIVAL)
-	_drop.global_position = intake_point(block)
+	_drop.global_position = _bay_point(block)
 	return _tracking
+
+## Where `block` would be brought, world space: this bay's intake point, or the other bay's if
+## that one is nearer it (nearest).
+func _bay_point(block: ScrapBlock) -> Vector2:
+	var bay := nearest(get_tree(), block) if block and is_inside_tree() else null
+	return bay.intake_point(block) if bay and bay != self else intake_point(block)
 
 # --- Drawing -------------------------------------------------------------------------------
 

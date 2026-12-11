@@ -84,9 +84,9 @@ func _release() -> Freight:
 	return f
 
 
-func test_sr7_has_one_intake_at_its_cargo_bay() -> void:
+func test_sr7s_main_intake_is_at_its_cargo_bay() -> void:
 	assert_object(_intake).is_not_null()
-	assert_int(get_tree().get_nodes_in_group("scrap_intakes").size()).is_equal(1)
+	assert_bool(_intake.underside).is_false()
 	assert_object(_intake.get_parent()).is_same(_station)
 	# On the bay's hatch, between the claw's turntable and the right mast, caught above it
 	var claw := _station.get_node("DorsalClaw")
@@ -229,6 +229,64 @@ func test_the_hatch_opens_only_with_a_block_near() -> void:
 	block.global_position = _intake.intake_point()
 	_gs.progress = _gs.progress.fresh()
 	assert_bool(_intake.wants_open()).is_false()
+
+
+## SRV-7's second bay, on the strip's underside.
+func _underside() -> ScrapIntake:
+	for node in get_tree().get_nodes_in_group("scrap_intakes"):
+		if (node as ScrapIntake).underside:
+			return node
+	return null
+
+
+func test_sr7_has_a_second_bay_on_its_underside_opening_down() -> void:
+	var under := _underside()
+	assert_object(under).is_not_null()
+	assert_object(under.get_parent()).is_same(_station)
+	var top := _station.to_local(_intake.hatch_point())
+	var bottom := _station.to_local(under.hatch_point())
+	assert_float(bottom.x).is_equal_approx(top.x, 1.0)
+	assert_float(bottom.y).is_greater(top.y)
+	# Its beam catches below its hatch
+	assert_float(_station.to_local(under.catch_point()).y).is_greater(bottom.y)
+
+
+func test_only_the_bay_on_the_side_you_come_from_opens() -> void:
+	var under := _underside()
+	var block := _carry_block_at(10, Vector2(0, -(ScrapIntake.OPEN_RANGE - 60.0)))
+	assert_bool(_intake.wants_open()).is_true()
+	assert_bool(under.wants_open()).override_failure_message("came from above").is_false()
+	assert_object(under.tracking_target(block)).is_same(_intake.tracking_target(block))
+	assert_vector(_intake.tracking_target(block).node.global_position).is_equal_approx(_intake.intake_point(), Vector2.ONE)
+	# Come round underneath: the same tracker now points at the underside bay
+	block.global_position = under.catch_point() + Vector2(0, 150.0)
+	assert_bool(under.wants_open()).is_true()
+	assert_bool(_intake.wants_open()).override_failure_message("came from below").is_false()
+	assert_vector(_intake.tracking_target(block).node.global_position).is_equal_approx(under.intake_point(), Vector2.ONE)
+
+
+func test_a_block_let_go_under_the_station_goes_in_the_underside_bay() -> void:
+	_gs.stores = 0
+	var under := _underside()
+	var block := _carry_block_at(30, Vector2.ZERO)
+	_ship.global_position += under.catch_point() - block.global_position
+	assert_object(ScrapIntake.accepting(get_tree(), block)).is_same(under)
+	_release()
+	assert_bool(under.is_taking()).is_true()
+	assert_bool(_intake.is_taking()).is_false()
+	assert_int(_gs.stores).is_equal(30)
+	await await_millis(int(ScrapIntake.INTAKE_TIME * 1000.0) + 200)
+	assert_bool(is_instance_valid(block)).is_false()
+	assert_array(_delivered).contains_exactly([30])
+
+
+func test_the_underside_bay_never_takes_the_artifact() -> void:
+	var under := _underside()
+	var block := _carry_block_at(0, Vector2.ZERO, true)
+	_ship.global_position += under.catch_point() - block.global_position
+	assert_bool(under.fits(block)).is_false()
+	assert_object(ScrapIntake.nearest(get_tree(), block)).is_same(_intake)
+	assert_bool(under.wants_open()).is_false()
 
 
 func test_good_scrap_on_day_two_is_that_days_job_done() -> void:

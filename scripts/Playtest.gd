@@ -61,7 +61,8 @@ extends Node
 ##       pt.station_goods() (SRV-7's observatory globe and string lights: {globe, lights},
 ##       each whether it shows on the station now),
 ##       pt.stage_at_mount(id, [offset], [turn_deg]) (the ship carrying the Section, placed at its Mount),
-##       pt.stage_at_intake(value, [gap]) (the ship carrying a new ScrapBlock, placed by SRV-7's intake), pt.intake(),
+##       pt.stage_at_intake(value, [gap], [under]) (the ship carrying a new ScrapBlock, placed by SRV-7's intake, or its
+##       underside bay with `under`), pt.intake(), pt.underside_intake(),
 ##       pt.stage_load_at_hole([gap], [hole_id]) (the ship's carried Veld Gate chunk `gap` px out from its own
 ##       hole, or chunk `hole_id`'s hole),
 ##       pt.caption(text) (on-screen caption for recorded videos),
@@ -1544,6 +1545,13 @@ func stage_at_cradle(id: String, offset := Vector2.ZERO, turn_deg := 0.0) -> voi
 func intake() -> ScrapIntake:
 	return ScrapIntake.find(get_tree())
 
+## SRV-7's second bay, on the strip's underside, or null.
+func underside_intake() -> ScrapIntake:
+	for node in get_tree().get_nodes_in_group("scrap_intakes"):
+		if (node as ScrapIntake).underside:
+			return node
+	return null
+
 ## Day 3: a waypoint on the unknown signal, as setting one on the chart's derelict does
 ## (OddReturn.on_signal pins it).
 func pin_signal() -> void:
@@ -1630,10 +1638,11 @@ func stage_load_at_hole(gap := 40.0, hole_id := -1) -> void:
 ## Put the ship, carrying a fresh ScrapBlock worth `value`, where the block's centre sits
 ## `gap` px straight up off the cargo bay's catch point (the intake's point), the ship above
 ## it pointing down into the bay, moving with the station. Returns the block.
-func stage_at_intake(value: int, gap := 30.0) -> ScrapBlock:
-	var out := (intake().intake_point() - intake().hatch_point()).normalized()
+func stage_at_intake(value: int, gap := 30.0, under := false) -> ScrapBlock:
+	var bay := underside_intake() if under else intake()
+	var out := (bay.intake_point() - bay.hatch_point()).normalized()
 	var block := spawn_block(value, Vector2(200, 0))
-	_stage_load(block, Transform2D((-out).angle(), intake().intake_point() + out * gap), _station_body(intake()))
+	_stage_load(block, Transform2D((-out).angle(), bay.intake_point() + out * gap), _station_body(bay))
 	return block
 
 func _station_body(node: Node) -> RigidBody2D:
