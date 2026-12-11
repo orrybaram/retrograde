@@ -188,6 +188,16 @@ const ARTIFACT_NEAR := [
 	["BEX", "Nobody buries just one of something. There's more out there. There has to be. Don't you want to see?"],
 ]
 
+## A gate chunk (ScrapBlock.is_chunk) on the pilot's nose near SRV-7's bay (CrewChatter.refuse):
+## the bay won't take it, and Bex puts the ring it came out of on the pilot's board. The whole
+## of it the first time in a save; CHUNK_REFUSED_AGAIN on a later day, at most once a day.
+const CHUNK_REFUSED := [
+	["BEX", "Whoa, no. I'm not touching that."],
+	["BEX", "Look at the edges. Same lines as that busted ring out past Veld. Putting it on your board."],
+	["FOREMAN", "You heard her, kid. Take it out there."],
+]
+const CHUNK_REFUSED_AGAIN := [["BEX", "Not in my bay, greenhorn. The ring. It's on your board."]]
+
 ## The artifact has gone into its own container.
 const ARTIFACT_STORED := [
 	["BEX", "That's not going in with the scrap. I've put it in a can of its own. Locked it, too."],

@@ -21,7 +21,9 @@ class_name OddReturn
 ##   BigDerelict.breach_position: CrewShip.hold_at). Once the pilot is headed home (the day's
 ##   job done, or the artifact container out of the Tallow: Progress.ARTIFACT_OUT) she flanks
 ##   them back to SRV-7 and docks. Each frame decides what she does from where things stand (dalla_task), so a load,
-##   a death or a rest picks it up again from her berth.
+##   a death or a rest picks it up again from her berth. The bay won't take the gate stone:
+##   brought near it, Bex sends the pilot on to the Veld Gate (CrewChatter.refuse), and the
+##   stone fitted there is day 3's job done (GateHole.seat).
 ## - Aboard (no storm), her radio is clear except near the artifact container (ArtifactJam:
 ##   scrambled, then NO CARRIER right beside it and while it is on the nose). She chats now and
 ##   then by time aboard (CrewLines.DALLA_ABOARD, aboard_tick: the world outside is frozen, this
