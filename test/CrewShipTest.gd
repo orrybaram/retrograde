@@ -202,6 +202,33 @@ func test_escort_waits_docked_for_the_pilot_then_holds_when_they_lag() -> void:
 	assert_bool(RobotRadio.has_seen(r.escort_key())).is_true()
 
 
+## The morning's talk still on air as the pilot clears the berth: she moves off at once,
+## and her start line waits until the talk is done (day 2: she was sat on the pad for it).
+func test_escort_moves_off_at_once_and_says_her_line_after_the_morning() -> void:
+	var r := _route(Vector2(2000, 0), PackedVector2Array())
+	r.runs = 0
+	r.callsign = "TESTER"
+	r.escort = true
+	r.escort_start_line = "On me."
+	var s := _ship(r)
+	var pilot := _DockedPilot.new()
+	add_child(pilot)
+	auto_free(pilot)
+	s.pilot = pilot
+	RobotRadio.crew_channel.clear()
+	RobotRadio.crew("FOREMAN", "Morning.")
+	pilot.docked = false
+	_run(s, func() -> bool: return false, CrewShip.ESCORT_BEAT + 0.2)
+	assert_int(s.phase).override_failure_message("off the pad while the morning is said").is_not_equal(CrewShip.Phase.DOCKED)
+	assert_bool(s.escorting).is_true()
+	assert_int(RobotRadio.crew_channel.pending_count()).override_failure_message("her line waits").is_equal(0)
+	RobotRadio.crew_advance()  # the morning's last line is read
+	s.advance(STEP)
+	assert_bool(RobotRadio.crew_channel.is_active()).is_true()
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal("On me.")
+	RobotRadio.crew_channel.clear()
+
+
 class _Flyer:
 	extends _DockedPilot
 	var freight: Node = null
