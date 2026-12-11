@@ -116,10 +116,15 @@ func _update_hitch() -> bool:
 		if not holding:
 			return true
 		_hitching = near
+		_snag.reset()
 		near.add_collision_exception_with(ship)
 	EventBus.action_message_changed.emit(HITCH_LABEL)
 	Sfx.hold(&"magnet", 1.0 - clampf(front.distance_to(_hitching.lug_global()) / Freight.MAGNET_RANGE, 0.0, 1.0))
-	if _hitching.magnet_step(ship.global_transform * ship.stack_pose(_hitching), ship.linear_velocity):
+	var pose := ship.global_transform * ship.stack_pose(_hitching)
+	if snagged(_hitching, pose):
+		_drop_hitch()
+		return true
+	if _hitching.magnet_step(pose, ship.linear_velocity):
 		var f := _hitching
 		_hitching = null
 		ship.stack_on(f)

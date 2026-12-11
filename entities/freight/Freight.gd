@@ -743,6 +743,12 @@ func magnet_step(target: Transform2D, carrier_velocity: Vector2) -> bool:
 	angular_velocity = pull[1]
 	return false
 
+## How far this piece is from `target` (as magnet_step takes it): x the gap in px, y the
+## turn left in radians. What a MagnetSnag watches for headway.
+func magnet_shortfall(target: Transform2D) -> Vector2:
+	var gap := target.origin - global_position
+	return Vector2(gap.length(), wrapf(target.get_rotation() - global_rotation, -PI, PI))
+
 ## The magnet's velocity (relative to the carrier) and spin for a piece `gap` px and
 ## `turn` radians away from its pose: proportional, capped, and never stalling short.
 static func magnet_motion(gap: Vector2, turn: float) -> Array:
