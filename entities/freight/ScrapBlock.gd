@@ -23,6 +23,10 @@ class_name ScrapBlock
 ## (no pay) the bay never takes. It is towed by one Lug on its outer face, its inner face
 ## leading, and let go of beside its own hole in the ring (GateHole), which draws it home.
 ## Its row carries `scrap_chunk` (the GateChunks id, -1 for any other block).
+##
+## A crate or can towed out of a derelict's hold (`crate_size`, make_crate) is one too: junk,
+## worth what a debris block is (InteriorHost.roll_crate_value), drawn as the container it
+## was, a Lug mid-side on each side. Its row carries `scrap_crate_w` and `scrap_crate_h`.
 
 const LABEL := "SCRAP BLOCK"
 const TROPHY_LABEL := "TROPHY BLOCK"
@@ -74,6 +78,9 @@ var artifact := false
 var tallow := false
 ## Which chunk of the Veld Gate this is (GateChunks id), or -1 for any other block.
 var chunk := -1
+## A container out of a derelict's hold (make_crate): its size, long side along x; zero for
+## any other block.
+var crate_size := Vector2.ZERO
 ## Index into OUTLINES.
 var shape := 0
 ## The grade of each cut (HarvestTiming.Grade), in order. Empty for a crew ship's block.
@@ -127,6 +134,32 @@ static func make_tallow_stone(lug_side := 0) -> ScrapBlock:
 	b.take_lug(lug_side)
 	return b
 
+## HoldCrate.MOVABLE_TINT and CAN_MASS, copied: a block never names the hold's containers.
+const CRATE_TINT := Color(0.624, 0.518, 0.137)
+const CAN_MASS := 2.2
+const CRATE_LABEL := "CRATE"
+const CAN_LABEL := "CAN"
+
+## A crate (or a can, `big`) of `size` out of a derelict's hold, worth `v` as junk, held by
+## the Lug on side `lug_side` (LUG_SIDES). Not yet in the tree.
+static func make_crate(size: Vector2, big: bool, v: int, lug_side := 0) -> ScrapBlock:
+	var b := make(v, false)
+	b.junk = true
+	b.crate_size = size
+	var h := size * 0.5
+	b.outline = PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
+	b.mass = CAN_MASS if big else MASS
+	b.label = CAN_LABEL if big else CRATE_LABEL
+	b.art = ""
+	b.lug_position = b.lug_at(0)
+	b.lug_facing = LUG_SIDES[0]
+	b.take_lug(lug_side)
+	return b
+
+## A container out of a derelict's hold (make_crate).
+func is_crate() -> bool:
+	return crate_size != Vector2.ZERO
+
 ## Chunk `id` of the Veld Gate's ring (GateChunks), out in the world: its outer face back,
 ## where its one Lug is, so the ship pushes it into the ring inner face first. Not yet in the
 ## tree.
@@ -174,6 +207,10 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 		return make_chunk(id)
 	if bool(row.get("scrap_artifact", false)):
 		return make_artifact()
+	if row.has("scrap_crate_w"):
+		var size := Vector2(float(row["scrap_crate_w"]), float(row.get("scrap_crate_h", 0.0)))
+		return make_crate(size, str(row.get("label", "")) == CAN_LABEL, int(row.get("scrap_value", 0)),
+			int(row.get("scrap_lug", 0)))
 	var b := make(int(row.get("scrap_value", 0)), bool(row.get("scrap_trophy", false)),
 		int(row.get("scrap_shape", 0)))
 	b.junk = bool(row.get("scrap_junk", false))
@@ -196,6 +233,8 @@ func _cut_count() -> int:
 
 ## A chunk of the Veld Gate (the TALLOW's stone too) is the ring's own rock out here.
 func body_tint() -> Color:
+	if is_crate():
+		return CRATE_TINT
 	return ScrapArt.CHUNK_STONE if is_chunk() else super.body_tint()
 
 func _details() -> Array[Node2D]:
@@ -208,6 +247,19 @@ func _details() -> Array[Node2D]:
 		out.append(carving)
 		if not tallow:
 			return out
+		for i in LUG_SIDES.size():
+			var bracket := Line2D.new()
+			bracket.points = _bracket(i)
+			bracket.width = 2.0
+			bracket.default_color = Colors.HULL_MID
+			out.append(bracket)
+		return out
+	if is_crate():
+		var ribs := Node2D.new()
+		ribs.name = "Ribs"
+		var size := crate_size
+		ribs.draw.connect(func() -> void: ScrapArt.draw_can(ribs, size, 4 if size.x > size.y * 1.5 else 2, false))
+		out.append(ribs)
 		for i in LUG_SIDES.size():
 			var bracket := Line2D.new()
 			bracket.points = _bracket(i)
@@ -245,6 +297,8 @@ func _one_lug() -> bool:
 func lug_at(i: int) -> Vector2:
 	if tallow:
 		return GateChunks.face_point(chunk, LUG_SIDES[i])
+	if is_crate():
+		return LUG_SIDES[i] * crate_size * 0.5
 	if i == 0:
 		return LUG * _art_scale()
 	var box := Freight.bounds(outline)
@@ -347,4 +401,7 @@ func to_row() -> Dictionary:
 	row["scrap_junk"] = junk
 	row["scrap_lug"] = LUG_SIDES.find(lug_facing)
 	row["scrap_cuts"] = cuts.duplicate()
+	if is_crate():
+		row["scrap_crate_w"] = crate_size.x
+		row["scrap_crate_h"] = crate_size.y
 	return row

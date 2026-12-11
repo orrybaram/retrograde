@@ -232,6 +232,14 @@ func glow_light() -> Vector4:
 func tear() -> ArtifactTear:
 	return _tear
 
+## Whether it comes out through the breach on the ship's nose as scrap (InteriorHost.leave):
+## a movable crate or can, or a credit crate once it has paid out. The artifact comes out
+## its own way; an unopened credit crate stays in its hold.
+func leaves_as_scrap() -> bool:
+	if fixed:
+		return false
+	return kind == Kind.CRATE or kind == Kind.CAN or (kind == Kind.CREDIT and opened)
+
 func is_big() -> bool:
 	return kind == Kind.CAN or kind == Kind.ARTIFACT
 

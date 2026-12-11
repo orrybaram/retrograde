@@ -869,8 +869,8 @@ func _off_cargo(cells: Array[Vector2i]) -> bool:
 	return false
 
 ## The HoldLayout children: all their cargo floor, then their containers (but the artifact
-## can once it is out of here, Progress ARTIFACT_OUT), then credit crates already opened
-## (Progress OPENED_CRATES) shown open.
+## can once it is out of here, Progress ARTIFACT_OUT, and crates towed out, CRATES_OUT), then
+## credit crates already opened (Progress OPENED_CRATES) shown open.
 func _build_holds() -> void:
 	var all := holds()
 	if all.is_empty():
@@ -883,6 +883,9 @@ func _build_holds() -> void:
 	var out := gs != null and gs.progress.holds(Progress.ARTIFACT_OUT, derelict_key)
 	for h in all:
 		place_containers(h.rows, h.origin, out)
+	for c in containers():
+		if gs and gs.progress.holds(Progress.CRATES_OUT, crate_key(c)):
+			c.free()
 	paint_fixed()
 	for c in containers():
 		if c.kind == HoldCrate.Kind.CREDIT and gs and gs.progress.holds(Progress.OPENED_CRATES, crate_key(c)):
