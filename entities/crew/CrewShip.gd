@@ -140,8 +140,6 @@ const BAY_APPROACH := Vector2(-250.0, -600.0)
 const BAY_LEAVE: Array[Vector2] = [Vector2(-250.0, -560.0), Vector2(60.0, -430.0)]
 ## Towing cruise, as a share of the route's speed: a load on the nose.
 const TOW_PACE := 0.7
-## The meter's size while it breaks a piece (HarvestMeter's, at the ship's scale).
-const METER := Vector2(100.0, 7.0)
 ## Seconds the ship holds over the bay after letting go, while the beam takes the block.
 const UNLOAD_HOLD := 1.0
 ## How far past its route's snap_radius a ship looks for scrap when the field has none
@@ -219,7 +217,6 @@ var _hit_in := 0.0
 ## The beam on a piece it is really breaking (_work), null between hits, and where it lets go.
 var _timing: HarvestTiming = null
 var _strike_at := 0.0
-var _meter: Node2D
 ## Where the broken block lies, and how far (0-1) it has come onto the nose.
 var _tow_from := Transform2D.IDENTITY
 var _clamped := 1.0
@@ -348,13 +345,6 @@ func _build_fx() -> void:
 	_arc_root.name = "CutArcs"
 	_arc_root.top_level = true
 	add_child(_arc_root)
-	_meter = Node2D.new()
-	_meter.name = "CutMeter"
-	_meter.top_level = true
-	_meter.z_index = 2
-	_meter.visible = false
-	_meter.draw.connect(_draw_meter)
-	add_child(_meter)
 	_sonar = SonarPulse.new()
 	_sonar.name = "SonarPulse"
 	_sonar.sweep = false
@@ -1851,10 +1841,6 @@ func is_cutting() -> bool:
 
 func _tick_fx(delta: float) -> void:
 	_tick_engine(delta)
-	_meter.visible = _timing != null
-	if _timing:
-		_meter.global_position = global_position
-		_meter.queue_redraw()
 	if is_cutting() and _arc_root:
 		_arc_root.global_position = target_position()
 		_arc_in -= delta
@@ -1866,16 +1852,6 @@ func _tick_fx(delta: float) -> void:
 		_ping_in -= delta
 		if _ping_in <= 0.0:
 			ping()
-
-
-## The pilot's own meter (HarvestMeter), under a ship breaking a piece.
-func _draw_meter() -> void:
-	if _timing == null:
-		return
-	var rect := Rect2(Vector2(-METER.x / 2.0, 30.0), METER)
-	_meter.draw_rect(rect, Colors.UI_BACKGROUND)
-	HarvestMeter.draw_sweep(_meter, rect, _timing, 1.0)
-	_meter.draw_rect(rect, Colors.UI_BORDER, false, 1.0)
 
 
 ## The main thruster while the ship speeds up or slows down (out the nose when the push is
