@@ -32,6 +32,10 @@ class_name InteriorHost
 ## (saved with the rest of the Freight), and Progress ARTIFACT_OUT keeps the interior from
 ## putting it back in its hold.
 ##
+## A crate or can towed out the same way (HoldCrate.leaves_as_scrap) comes out as junk scrap
+## (ScrapBlock.make_crate), worth what a debris block is (roll_crate_value, a can twice that),
+## to sell at SRV-7's bay like any block; Progress CRATES_OUT keeps it out of its hold.
+##
 ## The way in and out is smooth (fly_in, fly_out): the screen fades to black over FADE_OUT
 ## while the ship flies on (it passes through the hull or the walls meanwhile, so the cut
 ## never lands on a crash), the switch happens in the dark, and it fades back over FADE_IN
@@ -298,6 +302,7 @@ func leave(through_breach := false) -> void:
 		var heading := ship.rotation
 		var velocity := ship.linear_velocity
 		var lug := _take_artifact(ship) if through_breach and d and is_instance_valid(d) else -1
+		var crate := _take_crate(ship, inside) if through_breach and lug < 0 and d and is_instance_valid(d) else {}
 		if ship.sonar:
 			ship.sonar.enter_realm(null)
 		if ship.state_machine and ship.state_machine.current_state is BoardedState:
@@ -305,10 +310,13 @@ func leave(through_breach := false) -> void:
 			ship.hold_ping_until_released()
 			if d and is_instance_valid(d):
 				var park := d.breach_park()
-				var turn := park.get_rotation() if lug >= 0 else turn_out(heading, d, inward)
+				var straight := lug >= 0 or not crate.is_empty()
+				var turn := park.get_rotation() if straight else turn_out(heading, d, inward)
 				BoardedState.place_ship(ship, Transform2D(turn, park.origin), carry_out(velocity, d, inward))
 				if lug >= 0:
 					bring_out_artifact(ship, d, lug)
+				elif not crate.is_empty():
+					bring_out_crate(ship, crate)
 		_settle_camera(ship)
 	_put_away_hud(false)
 	left.emit()
@@ -325,6 +333,42 @@ func _take_artifact(ship: Ship) -> int:
 	can.remove_from_group(ArtifactJam.GROUP)
 	can.queue_free()
 	return lug
+
+## The crate or can on `ship`'s nose aboard `inside` that comes out as scrap
+## (HoldCrate.leaves_as_scrap), taken off it, freed and marked out of its hold for good
+## (Progress.CRATES_OUT): {size, big, lug}, or empty with none on the nose.
+func _take_crate(ship: Ship, inside: Interior) -> Dictionary:
+	var can := ship.freight as HoldCrate
+	if can == null or not can.leaves_as_scrap():
+		return {}
+	var out := {"size": can.size, "big": can.is_big(), "lug": maxi(HoldCrate.LUG_SIDES.find(can.lug_facing), 0)}
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if gs:
+		gs.progress.mark(Progress.CRATES_OUT, inside.crate_key(can))
+	ship.discard_freight()
+	can.queue_free()
+	return out
+
+## A crate taken off the ship aboard (`crate`, from _take_crate) out in the world as scrap
+## (ScrapBlock.make_crate) clamped on `ship`'s nose by the same Lug, the ship laden. Returns
+## the block.
+func bring_out_crate(ship: Ship, crate: Dictionary) -> ScrapBlock:
+	var big: bool = crate["big"]
+	var block := ScrapBlock.make_crate(crate["size"], big, roll_crate_value(big, RNG.rng), crate["lug"])
+	ship.get_parent().add_child(block)
+	block.global_transform = ship.global_transform * Freight.clamped_pose(block.lug_position, block.lug_facing, Ship.NOSE)
+	block.linear_velocity = ship.linear_velocity
+	ship.carry(block, true)
+	return block
+
+## What a crate out of a hold sells for: a debris block's worth (its cuts' shards, cleanly
+## cut: GemData.junk_drops), a can two of them.
+static func roll_crate_value(big: bool, rng: RandomNumberGenerator) -> int:
+	var v := 0
+	for block in 2 if big else 1:
+		for cut in ScrapBlock.CUTS:
+			v += GemData.ids_value(GemData.junk_drops(HarvestTiming.Grade.GOOD, cut == ScrapBlock.CUTS - 1, rng))
+	return v
 
 ## The artifact out of `d` with `ship`: world Freight (ScrapBlock.make_tallow_stone, held by
 ## Lug `lug`) clamped on its nose, the ship laden (CarryingState) and the tracker on its hole

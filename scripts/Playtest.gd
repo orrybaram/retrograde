@@ -1364,9 +1364,10 @@ func reset_derelict() -> void:
 		for key in gs.progress.list(Progress.OPENED_DOORS):
 			if key.begins_with(d.key + "/"):
 				gs.progress.unmark(Progress.OPENED_DOORS, key)
-		for key in gs.progress.list(Progress.OPENED_CRATES):
-			if key.begins_with(d.key + "/"):
-				gs.progress.unmark(Progress.OPENED_CRATES, key)
+		for kind in [Progress.OPENED_CRATES, Progress.CRATES_OUT]:
+			for key in gs.progress.list(kind):
+				if key.begins_with(d.key + "/"):
+					gs.progress.unmark(kind, key)
 		gs.progress.unmark(Progress.BOARDED_DERELICTS, d.key)
 		gs.progress.unmark(Progress.SEEN_DERELICTS, d.key)
 		gs.progress.unmark(Progress.ARTIFACT_OUT, d.key)

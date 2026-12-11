@@ -60,6 +60,10 @@ const OPENED_CRATES := "opened_crates"
 ## by BigDerelict.key: from then on it is world Freight (ScrapBlock.tallow, saved with the
 ## rest), and the interior never puts it back in its hold.
 const ARTIFACT_OUT := "artifact_out"
+## Crates and cans towed out of a derelict through its breach (InteriorHost.leave), keyed as
+## credit crates are (Interior.crate_key): out there they are scrap (ScrapBlock.make_crate),
+## and the interior never puts them back in their hold.
+const CRATES_OUT := "crates_out"
 ## Derelict computers whose logs have been read, keyed by BigDerelict.computer_key(). The
 ## first one's NAV LOG names the hauler down on Veld (HaulerWreck.heard).
 const READ_COMPUTERS := "read_computers"
@@ -142,7 +146,7 @@ const KINDS: Array[String] = [
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
 	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
-	FITTED_STONES,
+	FITTED_STONES, CRATES_OUT,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a

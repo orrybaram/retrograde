@@ -4,7 +4,9 @@ extends GdUnitTestSuite
 ## breach it comes into the world clamped on the ship's nose as Freight (ScrapBlock.tallow),
 ## still in the artifact group, laden like any large load; the interior never puts it back
 ## (Progress.ARTIFACT_OUT); it saves and loads like any Freight, clamped or let go; any other
-## way out leaves it in its hold. Delivered (ScrapIntakeTest), the crew react to a second
+## way out leaves it in its hold. A plain crate or can towed out comes out as junk scrap
+## (ScrapBlock.make_crate) that the hold never puts back (Progress.CRATES_OUT); an unopened
+## credit crate goes back in its hold. Delivered (ScrapIntakeTest), the crew react to a second
 ## artifact (CrewLines.SECOND_ARTIFACT).
 
 var _gs: GameState
@@ -99,18 +101,69 @@ func test_without_the_breach_or_the_artifact_containers_go_back_in_the_hold() ->
 	assert_bool(_ship.is_carrying()).is_false()
 	assert_object(_world_can()).is_null()
 	assert_bool(_gs.progress.holds(Progress.ARTIFACT_OUT, _derelict.key)).is_false()
-	# Out through the breach with a plain container: it goes back in its hold
-	assert_bool(_host.board(_derelict)).is_true()
-	var crate: HoldCrate = null
+	# An unopened credit crate would go back in its hold too; paid out, it comes out
+	var credit := auto_free(HoldCrate.make(HoldCrate.Kind.CREDIT, 45.0)) as HoldCrate
+	assert_bool(credit.leaves_as_scrap()).is_false()
+	credit.opened = true
+	assert_bool(credit.leaves_as_scrap()).is_true()
+	credit.fixed = true
+	assert_bool(credit.leaves_as_scrap()).override_failure_message("decoration never").is_false()
+
+
+## The first movable container of `kind` aboard.
+func _aboard(kind: HoldCrate.Kind) -> HoldCrate:
 	for c in _host.interior.containers():
-		if c.kind == HoldCrate.Kind.CRATE and not c.fixed:
-			crate = c
-			break
+		if c.kind == kind and not c.fixed:
+			return c
+	return null
+
+
+func test_a_crate_towed_out_is_junk_scrap_on_the_nose_and_stays_out() -> void:
+	assert_bool(_host.board(_derelict)).is_true()
+	var crate := _aboard(HoldCrate.Kind.CRATE)
+	var key := _host.interior.crate_key(crate)
+	var size := crate.size
+	crate.take_lug(1)
 	assert_bool(_ship.carry(crate, true)).is_true()
 	_host.leave(true)
-	assert_bool(_ship.is_carrying()).is_false()
-	assert_str(_ship.state_machine.get_current_state_name()).is_equal("FlyingState")
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("CarryingState")
+	var block := _ship.freight as ScrapBlock
+	assert_object(block).is_not_null()
+	assert_bool(block.is_crate()).is_true()
+	assert_bool(block.junk).is_true()
+	assert_bool(block.artifact).is_false()
+	assert_bool(ScrapIntake.takes(block)).override_failure_message("the bay buys it").is_true()
+	assert_vector(block.crate_size).is_equal(size)
+	assert_vector(block.lug_facing).is_equal(HoldCrate.LUG_SIDES[1])
+	assert_str(block.label).is_equal("CRATE")
+	assert_int(block.value).is_between(1, 20)
+	assert_bool(_gs.progress.holds(Progress.CRATES_OUT, key)).is_true()
 	assert_object(_world_can()).is_null()
+	# Saved and loaded, it is the same crate
+	var rows := Freight.snapshot_all(get_tree())
+	assert_int(rows.size()).is_equal(1)
+	_ship.discard_freight()
+	block.free()
+	var back := Freight.from_row(_world, rows[0]) as ScrapBlock
+	assert_bool(back.is_crate()).is_true()
+	assert_vector(back.crate_size).is_equal(size)
+	assert_int(back.value).is_equal(int(rows[0]["scrap_value"]))
+	back.free()
+	# Boarded again, that crate isn't in its hold
+	assert_bool(_host.board(_derelict)).is_true()
+	for c in _host.interior.containers():
+		assert_str(_host.interior.crate_key(c)).is_not_equal(key)
+
+
+func test_a_can_sells_for_two_debris_blocks() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 50:
+		var crate := InteriorHost.roll_crate_value(false, rng)
+		var can := InteriorHost.roll_crate_value(true, rng)
+		# A debris block's 3 cuts crack off 2 to 5 shards (GemData.junk_drops)
+		assert_int(crate).is_between(2 * GemData.value_of("shard"), 5 * GemData.value_of("shard"))
+		assert_int(can).is_between(4 * GemData.value_of("shard"), 10 * GemData.value_of("shard"))
 
 
 func test_once_out_the_interior_never_puts_it_back() -> void:
