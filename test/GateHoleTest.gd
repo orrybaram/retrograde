@@ -341,6 +341,55 @@ func test_a_fresh_broken_gate_has_its_floater_beside_its_hole() -> void:
 		assert_int(_chunks(id).size()).is_equal(0)
 
 
+func test_the_floater_turns_slowly_where_it_hangs() -> void:
+	var gate := _gate()
+	# Clear of the planet (the test parks the Gate at its centre), as a Gate in orbit is
+	var clear := Transform2D(0.0, Vector2(3000, 0))
+	PhysicsServer2D.body_set_state(gate.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, clear)
+	gate.global_transform = clear
+	gate.ensure_floater()
+	var floater := _chunks(GateChunks.FLOATER)[0]
+	assert_float(floater.lodged_spin).is_equal(Gate.FLOATER_SPIN)
+	var before := floater.global_rotation
+	for i in 30:
+		await get_tree().physics_frame
+	var turned := wrapf(floater.global_rotation - before, -PI, PI)
+	assert_float(turned).is_greater(0.0)
+	assert_float(turned).is_less(0.1)
+	var spot := gate.global_transform * gate.loose_pose(GateChunks.FLOATER)
+	assert_float(floater.global_position.distance_to(spot.origin)).is_less(2.0)
+
+
+func test_the_floater_sheds_dust_until_the_magnet_takes_it() -> void:
+	var gate := _gate()
+	var before := RNG.rng.state
+	gate.ensure_floater()
+	gate.ensure_floater()  # a second pass keeps the one
+	var dust: Array = gate.get_children().filter(func(c): return c is ChunkDust)
+	assert_int(dust.size()).is_equal(1)
+	var shed := dust[0] as ChunkDust
+	await await_millis(600)
+	assert_int(shed.mote_count()).is_greater(0)
+	assert_int(RNG.rng.state).is_equal(before)  # its own randomness, never the game's
+	var floater := _chunks(GateChunks.FLOATER)[0]
+	floater.magnet_step(Transform2D(0.0, floater.global_position + Vector2(200, 0)), Vector2.ZERO)
+	assert_bool(shed.is_shedding()).is_false()
+
+
+func test_the_gate_and_its_chunks_go_unnamed() -> void:
+	var gate := _gate()
+	gate.ensure_floater()
+	assert_str(_chunks(GateChunks.FLOATER)[0].label).is_equal("???")
+	assert_str(GateHole.TRACK_LABEL).is_equal("???")
+	# A save from before keeps its old label in the row: it loads unnamed anyway
+	var rows := Freight.snapshot_all(get_tree())
+	for row in rows:
+		row["label"] = "GATE STONE"
+	Freight.clear_all(get_tree())
+	Freight.restore_all(_world, rows, _gs.progress)
+	assert_str(_chunks(GateChunks.FLOATER)[0].label).is_equal("???")
+
+
 func test_a_whole_gate_has_no_floater() -> void:
 	var crom := _gate(false, "Crom")
 	crom.ensure_floater()

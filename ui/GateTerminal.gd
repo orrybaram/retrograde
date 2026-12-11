@@ -72,7 +72,7 @@ func _ready() -> void:
 # --- Layout ------------------------------------------------------------------
 
 func _build_ui() -> void:
-	_frame = TerminalWindow.new(WINDOW_SIZE, TerminalWindow.spaced_title("GATE"), "")
+	_frame = TerminalWindow.new(WINDOW_SIZE, TerminalWindow.spaced_title(Names.GATE_SHOWN), "")
 	add_child(_frame)
 
 	var col := VBoxContainer.new()

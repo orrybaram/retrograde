@@ -11,8 +11,7 @@ class_name Gate
 ## blocks either side of it.
 ##
 ## The block at the top is the keystone: wider than the rest, standing proud of the
-## ring, carrying a sigil no other block does and the one amber blinker that is still
-## running while the Gate is dead. It is what a pilot lines up on coming in.
+## ring and carrying a sigil no other block does. It is what a pilot lines up on coming in.
 ##
 ## Powering the Module lights what is cut into the Gate, not the rock: the script wakes
 ## up and a reading head travels it, the sigil comes up, and the channel behind the
@@ -38,7 +37,7 @@ class_name Gate
 ##
 ## One chunk, the floater (GateChunks.FLOATER), drifts just outside its own hole until it is
 ## fitted, in every save, so the job reads at a glance: lodged to the Gate (Freight.lodge_in)
-## so it keeps pace with the orbit, and found again, re-lodged or put back on every new game
+## so it keeps pace with the orbit, turning slowly where it hangs (FLOATER_SPIN) and shedding dust (ChunkDust), and found again, re-lodged or put back on every new game
 ## and load (ensure_floater, Mount.ensure_section's pattern). The magnet breaks it free like
 ## any lodged piece; let go of anywhere else, it stays there.
 
@@ -75,9 +74,6 @@ const BERTH_HALF := 44.0
 const DOCK_DISTANCE := 60.0
 ## Seconds for the ring to come up to full once the Module is online.
 const POWER_UP_TIME := 1.6
-## One slow blinker while dormant: seconds per cycle, and the share of it lit.
-const BLINK_PERIOD := 2.4
-const BLINK_DUTY := 0.18
 
 ## The Modules the Titan is made of, one per planet. The Core is a separate, final
 ## state, not a sixth Module.
@@ -339,9 +335,11 @@ func hole_for(id: int) -> GateHole:
 
 ## How far outside its hole a loose chunk sits (loose_pose): past half its own depth, this
 ## much more (px, Gate frame).
-const LOOSE_GAP := 45.0
+const LOOSE_GAP := 60.0
 ## And turned this far off its seated angle (rad), so it reads as loose, not seated.
 const LOOSE_TURN := 0.25
+## The floater turns slowly where it hangs (rad/s): about two and a half minutes a turn.
+const FLOATER_SPIN := 0.04
 
 ## Where chunk `id` drifts just outside its own hole, in the Gate's frame: its seated pose
 ## pushed out along the hole's radial, past the ring's outer face, and turned a little.
@@ -403,6 +401,9 @@ func ensure_floater() -> void:
 		piece.lodge_in(self, pose.origin)
 	elif piece.lodged:
 		piece.lodge_in(self, piece.lodged_offset)
+	if piece.lodged:
+		piece.lodged_spin = FLOATER_SPIN
+		ChunkDust.shed(self, piece)
 
 ## A chunk has been drawn all the way in (GateHole): with the last one home, power up.
 func chunk_home(_id: int) -> void:
@@ -592,7 +593,6 @@ func _draw() -> void:
 	_draw_halo()
 	_draw_sigil(stone)
 	_draw_berth(stone)
-	_draw_blinker()
 
 # --- The stonework -----------------------------------------------------------
 
@@ -798,7 +798,7 @@ func _draw_script(i: int) -> void:
 			j += 2
 
 ## The sigil on the keystone, and the light behind it. It is the one character that is
-## lit while the Gate is dead — faintly, the way the blinker is.
+## lit while the Gate is dead, and only faintly.
 func _draw_sigil(stone: Color) -> void:
 	var mid: float = _bounds[KEYSTONE]["mid"]
 	var at := _polar(mid, RADIUS + 3.0)
@@ -850,17 +850,3 @@ func _draw_berth(stone: Color) -> void:
 	draw_polyline(slab, stone.darkened(0.55), 2.4, true)
 	draw_line(Vector2(-BERTH_HALF, RADIUS - 4), Vector2(BERTH_HALF, RADIUS - 4),
 		Color(Colors.PRIMARY, 0.12).lerp(Color(Colors.TITAN, 0.8), _glow), 2.0)
-
-## The blinker sits on the keystone, so the thing that marks the top of the Gate and
-## the thing a pilot lines up on are the same object. Powered, it holds steady in the
-## Titan's purple.
-func _draw_blinker() -> void:
-	var at := _polar(_bounds[KEYSTONE]["mid"],
-		RADIUS + RING_WIDTH / 2.0 + KEYSTONE_PROUD + 12.0)
-	if _glow >= 1.0:
-		draw_circle(at, 5.0, Color(Colors.TITAN, 0.3))
-		draw_circle(at, 2.5, Colors.TITAN)
-		return
-	var lit := fmod(_clock, BLINK_PERIOD) < BLINK_PERIOD * BLINK_DUTY
-	draw_circle(at, 4.0, Color(Colors.PRIMARY, 0.25 if lit else 0.06))
-	draw_circle(at, 2.0, Colors.PRIMARY if lit else Colors.PRIMARY_DIM)

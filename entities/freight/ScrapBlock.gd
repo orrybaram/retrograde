@@ -61,7 +61,8 @@ const TALLOW_LABEL := "ARTIFACT"
 const TALLOW_GROUP := &"tallow_artifact"
 ## A chunk of the Veld Gate (make_chunk): about the TALLOW stone's weight.
 const CHUNK_MASS := 3.0
-const CHUNK_LABEL := "GATE STONE"
+## Unnamed on screen (Names.GATE_SHOWN), even in a save that kept an older label.
+const CHUNK_LABEL := Names.GATE_SHOWN
 ## Stores this block is worth, delivered.
 var value := 0
 var trophy := false
@@ -150,6 +151,8 @@ func _ready() -> void:
 	super._ready()
 	if tallow:
 		add_to_group(TALLOW_GROUP)
+	elif is_chunk():
+		label = CHUNK_LABEL
 
 ## Spawn a block worth `v` into `world` at `pos`, turned to `rot`, moving at `velocity`.
 static func spawn_block(world: Node, v: int, is_trophy: bool, shape_index: int, pos: Vector2,

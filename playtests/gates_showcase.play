@@ -62,7 +62,7 @@ wait_until not get_tree().root.get_node("RobotRadio").is_active() 20
 wait 1.0
 
 # --- 4. Dock and power ---------------------------------------------------------
-eval pt.caption("Crom's Gate: dark hull, one slow amber blinker, a berth across the mouth")
+eval pt.caption("Crom's Gate: dark hull, a berth across the mouth")
 # Out past the mouth (the ring is 230 across the middle), drifting in on the berth
 eval pt.park_at_gate("Crom", -200.0)
 eval ship.set("linear_velocity", ship.linear_velocity + Vector2(0, -1).rotated(pt.gate("Crom").global_rotation) * 45)
