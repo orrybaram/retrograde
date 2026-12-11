@@ -188,6 +188,13 @@ const ARTIFACT_NEAR := [
 	["BEX", "Nobody buries just one of something. There's more out there. There has to be. Don't you want to see?"],
 ]
 
+## Stone 2 (GateChunks.STONE_2), torn out of its boulder (GateRock), has gone into its hole in
+## the Veld Gate, and the Gate didn't power up on it (CrewChatter). If it was the last, only
+## GATE_POWERED plays. Fits come in any order: nothing here counts them.
+const STONE_2_FITTED := [
+	["BEX", "That one's been out there a while. There's still rock in the cracks."],
+]
+
 ## The artifact has gone into its own container.
 const ARTIFACT_STORED := [
 	["BEX", "That's not going in with the scrap. I've put it in a can of its own. Locked it, too."],

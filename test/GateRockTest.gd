@@ -273,3 +273,70 @@ func test_plating_is_put_out_even_once_stone_2_is_fitted() -> void:
 	assert_int(_plating().size()).is_equal(GateRock.PLATING)
 	assert_int(_stone_2().size()).is_equal(0)
 
+
+# --- Bex on stone 2 (#393) --------------------------------------------------------
+
+const MAIN_SOURCE := """extends Node
+enum MainGameState { MENU, PLAYING, GAME_OVER }
+var current_game_state := MainGameState.PLAYING
+var force_crew_chatter := true
+"""
+
+
+## The crew listening, as in a real game, on prologue day 4.
+func _crew_listening() -> void:
+	var script := GDScript.new()
+	script.source_code = MAIN_SOURCE
+	script.reload()
+	var main := auto_free(Node.new()) as Node
+	main.set_script(script)
+	main.add_to_group("main")
+	add_child(main)
+	var chatter := auto_free(CrewChatter.new()) as CrewChatter
+	add_child(chatter)
+	chatter.set_process(false)
+	_gs.progress.set_stage(Progress.Stage.DAY_4)
+
+
+## Chunk `id` let go of beside its own hole, and drawn home.
+func _fit_chunk(gate: Gate, id: int) -> void:
+	var block := ScrapBlock.make_chunk(id)
+	_world.add_child(block)
+	var pose := gate.chunk_pose(id)
+	block.global_position = pose.origin + Vector2(20, -10)
+	block.global_rotation = pose.get_rotation() + 0.7
+	gate.hole_for(id).call("seat", block)
+	await await_millis(int(GateHole.SEAT_TIME * 1000.0) + 250)
+
+
+func _said() -> Array:
+	var out := []
+	if RobotRadio.crew_channel.is_active():
+		var l := RobotRadio.crew_channel.current_line()
+		out.append([l.callsign, l.text])
+	for p in RobotRadio.crew_channel.pending():
+		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).text])
+	return out
+
+
+func test_fitting_stone_2_has_bex_speak_once() -> void:
+	_crew_listening()
+	var gate := _gate()
+	await _fit_chunk(gate, GateChunks.STONE_2)
+	assert_bool(_gs.progress.holds(Progress.FITTED_STONES, str(GateChunks.STONE_2))).is_true()
+	assert_bool(gate.is_powered()).is_false()
+	assert_array(_said()).is_equal(CrewLines.STONE_2_FITTED)
+	RobotRadio.silence()
+	await _fit_chunk(gate, GateChunks.FLOATER)
+	assert_array(_said()).is_empty()
+
+
+func test_stone_2_as_the_fourth_fit_plays_only_the_gate_powering_up() -> void:
+	_crew_listening()
+	var gate := _gate()
+	for id in [GateChunks.FLOATER, GateChunks.STONE_1, GateChunks.STONE_3]:
+		await _fit_chunk(gate, id)
+	RobotRadio.silence()
+	await _fit_chunk(gate, GateChunks.STONE_2)
+	assert_bool(gate.is_powered()).is_true()
+	assert_array(_said()).is_equal(CrewLines.GATE_POWERED)

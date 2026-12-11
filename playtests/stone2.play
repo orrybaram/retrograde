@@ -1,0 +1,116 @@
+# Stone 2 end to end (#390-#393), on day 4 (stone2_day1.play checks day one). Stone 2 (GateChunks.STONE_2) is already buried in a
+# boulder (GateRock) 2,500 px out past the Veld Gate, with junk plating drifting round it. A
+# Sweep from 600 px gets its answer; from 1,000 px, none. Coupled on with the Aux alone it
+# strains and never comes. With the boost rig, the Burn tears it out, a reload keeps it on the
+# nose, and fitted in its own hole Bex has her line.
+# Run: tools/play.sh --out "$PWD/.playtest/stone2" playtests/stone2.play   (frames stone2_*.png)
+
+eval main.set("new_game_stage", 3)
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == 3 "a routine prologue day (day 4): the crew talk"
+# Day 4 comes with the boost rig (Gear.by_stage): the Aux pull below simply holds no boost
+wait_until pt.node("crew_log").row_texts().size() > 0 30
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- Stone 2 in its boulder, out past the Gate, plating round it (day one: stone2_day1.play)
+assert pt.gate_rock() != null "the Veld Gate has its boulder"
+assert absf(pt.gate_rock().global_position.distance_to(pt.gate("Veld").global_position) - 2500.0) < 2.0 "2,500 px off the Gate"
+assert pt.chunk_count(1) == 1 "one stone 2"
+assert pt.stone_2().is_buried() "buried"
+assert pt.stone_2().lodged_in == pt.gate_rock() "in the boulder"
+assert pt.stone_2().pull_threshold > 1.0 "held past the Aux"
+assert pt.plating_count(true) == 8 "eight junk plating blocks round it"
+eval pt.park_at_rock(420.0)
+eval get_tree().root.get_node("RobotRadio").silence()
+wait 1.5
+eval ship.camera.set("zoom", Vector2(0.55, 0.55))
+wait 0.5
+screenshot stone2_01_boulder
+
+# --- A Sweep from 600 px: it answers -----------------------------------------------------------
+eval pt.park_at_rock(600.0)
+wait 2.0
+assert pt.stone_2().get("_lug_line").width <= 3.01 "quiet before the Sweep"
+hold action 0.1
+wait_until pt.stone_2().get("_lug_line").width > 3.2 4
+assert pt.stone_2().get("_lug_line").width > 3.2 "the Lug answers the Sweep from 600 px"
+screenshot stone2_02_answer
+wait 2.5
+
+# --- From 1,000 px: silence --------------------------------------------------------------------
+eval pt.park_at_rock(1000.0)
+wait 2.0
+hold action 0.1
+wait 3.0
+assert pt.stone_2().get("_lug_line").width <= 3.01 "no answer from 1,000 px"
+wait 2.0
+
+# --- Coupled on, the Aux alone: it strains and never comes ----------------------------------
+eval ship.camera.set("zoom", Vector2(1.0, 1.0))
+eval pt.park_at_rock(20.0)
+wait 0.3
+hold action 0.8
+wait 0.5
+assert ship.state_machine.current_state.get("_coupled") == pt.stone_2() "coupled on its Lug"
+assert ship.state_machine.current_state.get("_latched") "latched"
+down reverse_thrust
+wait 1.5
+screenshot stone2_03_aux_strain
+wait 3.0
+up reverse_thrust
+assert pt.stone_2().is_buried() "five seconds on the Aux: still in the rock"
+assert pt.stone_2().pull_progress == 0.0 "the pull never built"
+
+# --- The boost rig, and the Burn tears it out ----------------------------------------------
+assert gs.progress.holds("owned_gear", "boost_rig") or ship.drive.fitted "the rig is fitted"
+eval ship.drive.set("fuel", ship.drive.max_fuel)
+wait 0.3
+down boost
+down reverse_thrust
+wait 1.0
+screenshot stone2_04_burn
+wait_until not pt.stone_2().is_buried() 4
+up reverse_thrust
+up boost
+assert not pt.stone_2().is_buried() "the Burn tore it out"
+wait 0.5
+screenshot stone2_05_torn_free
+wait_until ship.freight == pt.stone_2() 3
+assert pt.state_name() == "CarryingState" "on the nose"
+assert get_tree().root.get_node("NavSystem").get_target().node == pt.gate("Veld").hole_for(1) "the tracker on its own hole"
+
+# --- Saved mid-tow: one stone 2, still on the nose ------------------------------------------
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+wait 0.5
+assert pt.chunk_count(1) == 1 "one stone 2 after a reload"
+assert not pt.stone_2().is_buried() "not put back in the rock"
+
+# --- Fitted in its hole: Bex -------------------------------------------------------------------
+wait_until ship.freight == pt.stone_2() 3
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.stage_load_at_hole(40.0)
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "RELEASE beside its own hole"
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "1") 3
+assert gs.progress.holds("fitted_stones", "1") "stone 2 home"
+assert not pt.gate("Veld").is_powered() "one stone in: the ring stays dark"
+wait_until str(pt.node("crew_log").row_texts()).contains("still rock in the cracks") 15
+assert str(pt.node("crew_log").row_texts()).contains("still rock in the cracks") "Bex's line"
+eval pt.park_at_gate("Veld", 180.0)
+wait 1.5
+eval ship.camera.set("zoom", Vector2(0.75, 0.75))
+wait 0.5
+screenshot stone2_06_fitted
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+wait 0.5
+assert pt.chunk_count(1) == 0 "fitted: no stone 2 comes back"
+assert pt.gate("Veld").fitted_count() == 1 "still in the ring"

@@ -493,22 +493,21 @@ func test_spawn_chunk_spawns_the_lowest_one_not_already_out() -> void:
 	_panel_in_tree()
 
 	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
-	assert_array(_chunks()).is_equal([GateChunks.STONE_2, GateChunks.FLOATER])
+	# Stone 2 is never spawned: it lives in its boulder (Gate.ensure_stone_2)
+	assert_array(_chunks()).is_equal([GateChunks.STONE_3, GateChunks.FLOATER])
 	# Loose, just outside its own hole
 	var spawned: ScrapBlock = null
 	for node in get_tree().get_nodes_in_group("freight"):
-		if node is ScrapBlock and (node as ScrapBlock).chunk == GateChunks.STONE_2:
+		if node is ScrapBlock and (node as ScrapBlock).chunk == GateChunks.STONE_3:
 			spawned = node
 	assert_bool(spawned.lodged).is_false()
-	var hole := veld.hole_for(GateChunks.STONE_2)
+	var hole := veld.hole_for(GateChunks.STONE_3)
 	assert_float(spawned.global_position.distance_to(hole.global_position)).is_less(140.0)
 	assert_float(spawned.global_position.distance_to(veld.global_position)).is_greater(Gate.RADIUS)
 
+	# Every chunk it spawns is out: nothing more, and the note says so
 	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
-	assert_array(_chunks()).is_equal([GateChunks.STONE_2, GateChunks.STONE_3, GateChunks.FLOATER])
-	# Every unfitted chunk is out: nothing more, and the note says so
-	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
-	assert_int(_chunks().size()).is_equal(3)
+	assert_int(_chunks().size()).is_equal(2)
 	var note := ""
 	for row in _panel._progress_rows():
 		if row["label"] == "SPAWN CHUNK AT VELD GATE":
@@ -522,12 +521,12 @@ func test_spawn_chunk_skips_stone_1_while_it_is_still_in_the_tallow() -> void:
 	_panel_in_tree()
 
 	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
-	assert_array(_chunks()).is_equal([GateChunks.STONE_2, GateChunks.FLOATER])
+	assert_array(_chunks()).is_equal([GateChunks.STONE_3, GateChunks.FLOATER])  # stone 2 lives in its rock
 
 	# Out of the TALLOW (towed and let go somewhere, then lost): now it can be spawned
 	_gs.progress.mark(Progress.ARTIFACT_OUT, "tallow")
 	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
-	assert_array(_chunks()).is_equal([GateChunks.STONE_1, GateChunks.STONE_2, GateChunks.FLOATER])
+	assert_array(_chunks()).is_equal([GateChunks.STONE_1, GateChunks.STONE_3, GateChunks.FLOATER])
 
 
 func test_spawn_chunk_says_stone_1_is_still_in_the_tallow() -> void:

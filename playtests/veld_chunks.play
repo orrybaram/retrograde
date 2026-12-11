@@ -3,9 +3,10 @@
 # n/4 and asking no price, and one chunk (the floater) drifting beside its own hole. The
 # floater is clamped like any Freight, gets no RELEASE beside a hole not its own, and is
 # drawn into its own when let go there: in the ledger (FITTED_STONES), seated as rock, the
-# ring still dark. The other three are fitted the same way (stone 2 spawned by the dev
-# panel's SPAWN CHUNK AT VELD GATE, which leaves stone 1 in the TALLOW; stone 3 and stone 1
-# spawned with Gate.spawn_loose_chunk, as day3.play brings stone 1 out for real). The fourth
+# ring still dark. The other three are fitted the same way (stone 3 spawned by the dev
+# panel's SPAWN CHUNK AT VELD GATE, which leaves stone 1 in the TALLOW and stone 2 in its
+# boulder; stone 2 torn out of its rock by hand, as stone2.play tears it out for real; stone
+# 1 spawned with Gate.spawn_loose_chunk, as day3.play brings stone 1 out for real). The fourth
 # powers the ring up (POWERED_GATES, the glow ramping) and Dalla's placeholder line plays.
 # Run: tools/play.sh --out "$PWD/.playtest/veld_chunks" playtests/veld_chunks.play
 #   (frames veld_chunks_*.png)
@@ -68,7 +69,8 @@ assert pt.gate("Veld").get("_glow") == 0.0 "no lights"
 assert pt.gate("Veld").find_chunk(3) != null "the floater is out there"
 assert pt.gate("Veld").find_chunk(3).lodged "lodged to the Gate"
 assert pt.gate("Veld").find_chunk(3).global_position.distance_to(pt.gate("Veld").hole_for(3).global_position) < 120.0 "just outside its own hole"
-assert pt.gate("Veld").find_chunk(0) == null and pt.gate("Veld").find_chunk(1) == null and pt.gate("Veld").find_chunk(2) == null "the other three are elsewhere"
+assert pt.gate("Veld").find_chunk(0) == null and pt.gate("Veld").find_chunk(2) == null "stones 1 and 3 are elsewhere"
+assert pt.gate("Veld").find_chunk(1).is_buried() "stone 2 is in its boulder, out past the ring (#391)"
 screenshot veld_chunks_03_holes_floater
 
 # --- Veld's terminal: STONES n/4, no price -------------------------------------------------
@@ -98,7 +100,8 @@ wait_until main.current_game_state == 1 10
 wait 0.5
 assert pt.chunk_count(3) == 1 "one floater after a reload"
 assert pt.gate("Veld").find_chunk(3).lodged "still lodged to the Gate"
-assert pt.chunk_count(0) + pt.chunk_count(1) + pt.chunk_count(2) == 0 "and no other chunk appeared"
+assert pt.chunk_count(0) + pt.chunk_count(2) == 0 "and no other chunk appeared"
+assert pt.chunk_count(1) == 1 "one stone 2, still in its rock"
 # A reload resumes docked at the station: undock as at the start
 wait_until pt.state_name() == "LandedState" 5
 press action
@@ -177,29 +180,13 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.6
 wait_until pt.state_name() == "FlyingState" 3
 
-# --- Stone 2, spawned by the dev panel: it passes stone 1 over, still in the TALLOW ------
+# --- Stone 3, spawned by the dev panel: it passes stone 1 over (still in the TALLOW) and
+# stone 2 (in its rock) ---------------------------------------------------------------------
 eval pt.node("dev_panel")._spawn_chunk()
 assert pt.gate("Veld").find_chunk(0) == null "stone 1 is left in the TALLOW"
-assert pt.gate("Veld").find_chunk(1) != null "stone 2 is spawned beside its hole"
-eval pt.remember("c", pt.gate("Veld").find_chunk(1))
-eval ship.set("rotation", (-pt.recall("c").lug_facing_global()).angle())
-eval pt.warp_to(pt.recall("c").lug_global() + pt.recall("c").lug_facing_global() * 26.0)
-eval ship.set("linear_velocity", pt.recall("c").linear_velocity)
-wait 0.2
-hold action 0.8
-wait 0.1
-assert ship.freight == pt.recall("c") "stone 2 on the nose"
-eval pt.stage_load_at_hole(40.0)
-frames 3
-assert pt.snapshot().action_message == "RELEASE" "RELEASE beside stone 2's hole"
-hold action 1.0
-wait_until gs.progress.holds("fitted_stones", "1") 3
-wait 2.0
-assert pt.gate("Veld").fitted_count() == 2 "two in"
-assert not pt.gate("Veld").is_powered() "still dark"
-
-# --- Stone 3 ---------------------------------------------------------------------------------
-eval pt.remember("c", pt.gate("Veld").spawn_loose_chunk(2))
+assert pt.chunk_count(1) == 1 and pt.gate("Veld").find_chunk(1).is_buried() "stone 2 is left in its rock"
+assert pt.gate("Veld").find_chunk(2) != null "stone 3 is spawned beside its hole"
+eval pt.remember("c", pt.gate("Veld").find_chunk(2))
 eval ship.set("rotation", (-pt.recall("c").lug_facing_global()).angle())
 eval pt.warp_to(pt.recall("c").lug_global() + pt.recall("c").lug_facing_global() * 26.0)
 eval ship.set("linear_velocity", pt.recall("c").linear_velocity)
@@ -212,6 +199,25 @@ frames 3
 assert pt.snapshot().action_message == "RELEASE" "RELEASE beside stone 3's hole"
 hold action 1.0
 wait_until gs.progress.holds("fitted_stones", "2") 3
+wait 2.0
+assert pt.gate("Veld").fitted_count() == 2 "two in"
+assert not pt.gate("Veld").is_powered() "still dark"
+
+# --- Stone 2, torn out of its rock by hand (stone2.play burns it out) -----------------------
+eval pt.stone_2().break_free(null)
+eval pt.remember("c", pt.stone_2())
+eval ship.set("rotation", (-pt.recall("c").lug_facing_global()).angle())
+eval pt.warp_to(pt.recall("c").lug_global() + pt.recall("c").lug_facing_global() * 26.0)
+eval ship.set("linear_velocity", pt.recall("c").linear_velocity)
+wait 0.2
+hold action 0.8
+wait 0.1
+assert ship.freight == pt.recall("c") "stone 2 on the nose"
+eval pt.stage_load_at_hole(40.0)
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "RELEASE beside stone 2's hole"
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "1") 3
 wait 2.0
 assert pt.gate("Veld").fitted_count() == 3 "three in"
 assert not pt.gate("Veld").is_powered() "three of four: still dark"

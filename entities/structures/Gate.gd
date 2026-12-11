@@ -441,9 +441,13 @@ func ensure_stone_2() -> void:
 	if piece.is_buried():
 		rock.bury(piece)
 
-## A chunk has been drawn all the way in (GateHole): with the last one home, power up.
-func chunk_home(_id: int) -> void:
+## A chunk has been drawn all the way in (GateHole): with the last one home, power up. Either
+## way the fit is announced (EventBus.stone_fitted), for the crew to react to one that powered
+## nothing (CrewChatter).
+func chunk_home(id: int) -> void:
+	var was_powered := is_powered()
 	_check_stones()
+	EventBus.stone_fitted.emit(id, is_powered() and not was_powered)
 
 ## Every chunk home and the Module not yet online: it comes online for nothing, the ring
 ## powers up as any Gate's does (_glow from 0), and Dalla says so, once (the mark is the

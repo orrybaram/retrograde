@@ -1,0 +1,13 @@
+# Stone 2 is out there from the very first day of a new game (#391, #392): buried in its
+# boulder 2,500 px past the Veld Gate, eight junk plating blocks round it, no boost rig yet.
+# Run: tools/play.sh --headless playtests/stone2_day1.play
+press enter
+wait_until main.current_game_state == 1 15
+assert gs.progress.stage() == 0 "day one"
+assert not gs.progress.holds("owned_gear", "boost_rig") "no boost rig"
+wait_until pt.stone_2() != null 5
+assert pt.chunk_count(1) == 1 "one stone 2"
+assert pt.stone_2().is_buried() "buried"
+assert pt.stone_2().lodged_in == pt.gate_rock() "in the boulder"
+assert absf(pt.gate_rock().global_position.distance_to(pt.gate("Veld").global_position) - 2500.0) < 2.0 "2,500 px off the Gate"
+assert pt.plating_count(true) == 8 "eight junk plating blocks round it"
