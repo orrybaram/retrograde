@@ -398,6 +398,40 @@ func test_the_artifact_can_comes_out_through_the_middle_to_the_breach() -> void:
 	assert_float(artifact.global_position.x).is_equal_approx(lane_x, 3.0)
 
 
+## The same way out, but pushed: clamped by its top Lug and shoved down the lane load first.
+## The stone stops at the lip and the ship behind it never reaches the breach, so the stone
+## reaching it is what lets the ship out (Interior.load_at_breach), still laden.
+func test_the_artifact_can_comes_out_pushed_load_first() -> void:
+	_in.door(1).open(false)
+	var artifact: HoldCrate = ArtifactJam.find(get_tree())
+	_hold_crate_at(Vector2i(4, 4)).global_position = _in.to_global(_in.cell_center(Vector2i(4, 3)))
+	_hold_crate_at(Vector2i(3, 5)).global_position = _in.to_global(_in.cell_center(Vector2i(3, 6)))
+	await get_tree().physics_frame
+	await _board(Vector2i(3, 4), PI)
+	await _clamp_by(artifact, Vector2.RIGHT)
+	var lane_x := _in.to_global(Vector2(11.0 * _in.tile, 0.0)).x
+	for i in 600:
+		var at := artifact.global_position.x
+		if at >= lane_x - 1.0:
+			break
+		_ship.linear_velocity = Vector2(minf(90.0, (lane_x - at) * 4.0 + 10.0), 0)
+		await get_tree().physics_frame
+	_ship.linear_velocity = Vector2.ZERO
+	_ship.let_go()
+	# Take its top Lug: the ship above it, nose down, pushing
+	await _clamp_by(artifact, Vector2.UP)
+	var left := [false]
+	_in.left_through_breach.connect(func() -> void: left[0] = true)
+	for i in 600:
+		if left[0]:
+			break
+		_ship.linear_velocity = Vector2(0, 90.0)
+		await get_tree().physics_frame
+	assert_bool(left[0]).override_failure_message("pushed, never got out").is_true()
+	assert_object(_ship.freight).is_same(artifact)
+	assert_float(_ship.global_position.y).is_less(artifact.global_position.y)
+
+
 ## The ship parked off container `c`'s Lug on its `side` (global), nose facing it, held there
 ## until the magnet clamps it.
 func _clamp_by(c: HoldCrate, side: Vector2) -> void:

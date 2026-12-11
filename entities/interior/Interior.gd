@@ -213,7 +213,7 @@ func _physics_process(_dt: float) -> void:
 	var at := ship_position()
 	if not _exit_armed and at.distance_to(_spawn) > EXIT_ARM_DISTANCE:
 		_exit_armed = true
-	if _exit_armed and cell_char(cell_of(at)) == BREACH:
+	if _exit_armed and (cell_char(cell_of(at)) == BREACH or load_at_breach()):
 		_left = true
 		prompt = ""
 		left_through_breach.emit()
@@ -416,6 +416,28 @@ func depth_at(local: Vector2) -> float:
 	if span <= 0.0:
 		return 0.0
 	return clampf(1.0 - local.distance_to(console_position()) / span, 0.0, 1.0)
+
+## Whether the load on the ship's nose has been pushed up to the breach: its box, grown by
+## the lip it is held off (LIP_DEPTH) and a little more, over a breach cell. Pushed load first,
+## the ship is behind it and never reaches the breach itself; pulled, the ship gets there first.
+func load_at_breach() -> bool:
+	if not _has_ship() or not ship.has_method("is_carrying") or not ship.call("is_carrying"):
+		return false
+	var f := ship.get("freight") as Freight
+	if f == null or not is_instance_valid(f) or not f.is_inside_tree():
+		return false
+	var box := Freight.bounds(f.outline)
+	var to_here := get_global_transform().affine_inverse() * f.get_global_transform()
+	var corners := [box.position, box.position + Vector2(box.size.x, 0.0), box.end,
+			box.position + Vector2(0.0, box.size.y)]
+	var reach := Rect2(to_here * box.position, Vector2.ZERO)
+	for c: Vector2 in corners:
+		reach = reach.expand(to_here * c)
+	reach = reach.grow(LIP_DEPTH + 2.0)
+	for cell in cells_of(BREACH):
+		if reach.intersects(cell_rect(cell)):
+			return true
+	return false
 
 ## Whether the breach lets the ship out yet (it has been far enough from the start).
 func is_exit_armed() -> bool:
