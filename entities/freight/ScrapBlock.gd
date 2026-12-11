@@ -72,6 +72,10 @@ var value := 0
 var trophy := false
 ## Cut from dead plating (DebrisNode), not scrap a Sweep found.
 var junk := false
+## Junk plating drifting round stone 2's boulder (GateRock.ensure_plating): lodged to the
+## rock until the magnet takes it, put back in it on a load while still lodged. Saved
+## (`scrap_plating`).
+var plating := false
 ## The prologue's buried artifact (BuriedArtifact), or the TALLOW's (`tallow`).
 var artifact := false
 ## The TALLOW's gate stone, out of the derelict (make_tallow_stone).
@@ -214,6 +218,7 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 	var b := make(int(row.get("scrap_value", 0)), bool(row.get("scrap_trophy", false)),
 		int(row.get("scrap_shape", 0)))
 	b.junk = bool(row.get("scrap_junk", false))
+	b.plating = bool(row.get("scrap_plating", false))
 	b.take_lug(int(row.get("scrap_lug", 0)))
 	for grade in row.get("scrap_cuts", []):
 		b.cuts.append(int(grade))
@@ -399,6 +404,8 @@ func to_row() -> Dictionary:
 		row["scrap_tallow"] = true
 	row["scrap_shape"] = shape
 	row["scrap_junk"] = junk
+	if plating:
+		row["scrap_plating"] = true
 	row["scrap_lug"] = LUG_SIDES.find(lug_facing)
 	row["scrap_cuts"] = cuts.duplicate()
 	if is_crate():

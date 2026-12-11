@@ -1605,6 +1605,51 @@ func world_artifact() -> ScrapBlock:
 			return node
 	return null
 
+## Stone 2 (GateChunks.STONE_2), in its boulder (GateRock) or out of it, or null.
+func stone_2() -> ScrapBlock:
+	var g := gate("Veld")
+	return g.find_chunk(GateChunks.STONE_2) if g else null
+
+## How many blocks of junk plating (GateRock.ensure_plating) are in the world, and how many of
+## them are still lodged round the rock.
+func plating_count(lodged_only := false) -> int:
+	var n := 0
+	for block in blocks():
+		if block.plating and (block.lodged or not lodged_only):
+			n += 1
+	return n
+
+## A block of junk plating still lodged round the rock (GateRock.ensure_plating), or null.
+func first_plating() -> ScrapBlock:
+	for block in blocks():
+		if block.plating and block.lodged:
+			return block
+	return null
+
+## The boulder past the Veld Gate stone 2 is buried in, or null.
+func gate_rock() -> GateRock:
+	var g := gate("Veld")
+	return g.rock if g else null
+
+## Park the ship still, `dist` px straight out from stone 2's Lug, nose on it: off the rock,
+## where a hold of action couples on (FlyingState). The dev panel's GATE ROCK (STONE 2).
+func park_at_rock(dist := 26.0) -> void:
+	var stone := stone_2()
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if stone == null or ship == null:
+		return
+	var out := stone.lug_facing_global()
+	var rot := (-out).angle()
+	var pos := stone.lug_global() + out * dist - Vector2.from_angle(rot) * Ship.NOSE.x
+	var rid := ship.get_rid()
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rot, pos))
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
+	ship.global_position = pos
+	ship.rotation = rot
+	ship.linear_velocity = Vector2.ZERO
+	ship.angular_velocity = 0.0
+
 ## The buried artifact (BuriedArtifact; not spawned for now), in the ground or out of it, or null.
 func buried_artifact() -> ScrapBlock:
 	return BuriedArtifact.find(get_tree())
@@ -1614,6 +1659,11 @@ func buried_artifact() -> ScrapBlock:
 func grant_gear(id: String) -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	Gear.grant(gs.progress, id)
+
+## Whether the save owns gear `id` (Gear.owns: bought, or come with the story's stage).
+func owns_gear(id: String) -> bool:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	return Gear.owns(gs.progress, id)
 
 ## Station good `id` (StationGoods: "observatory", "string_lights", a plant) granted free
 ## on today's date, as the dev panel's STATION rows do.

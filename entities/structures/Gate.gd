@@ -40,6 +40,11 @@ class_name Gate
 ## so it keeps pace with the orbit, turning slowly where it hangs (FLOATER_SPIN) and shedding dust (ChunkDust), and found again, re-lodged or put back on every new game
 ## and load (ensure_floater, Mount.ensure_section's pattern). The magnet breaks it free like
 ## any lodged piece; let go of anywhere else, it stays there.
+##
+## Another, stone 2 (GateChunks.STONE_2), is buried in a boulder out past the ring (GateRock,
+## a child of this Gate, so it rides the orbit), from the first day in every save until it is
+## fitted: only the Burn tears it out. It is put back in the rock on every new game and load
+## while still buried, or while no copy of it is anywhere (ensure_stone_2).
 
 const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 const MSG_IDENTIFIED = preload("res://entities/Robot/radio/messages/gate_identified.tres")
@@ -129,6 +134,8 @@ var _holes_key := ""
 var _cutters: Array[PackedVector2Array] = []
 var _cut_blocks: Array = []
 var _cut_channel: Array[PackedVector2Array] = []
+## The boulder stone 2 is buried in (GateRock): only on a broken Gate.
+var rock: GateRock = null
 
 ## Get current orbital angle (delegates to OrbitalMotion)
 var orbital_angle: float:
@@ -149,8 +156,10 @@ func _ready() -> void:
 	_place_the_berth()
 	if broken:
 		_make_holes()
+		_place_the_rock()
 		EventBus.planets_restored.connect(_check_stones)
 		EventBus.planets_restored.connect(ensure_floater)
+		EventBus.planets_restored.connect(ensure_stone_2)
 		_check_stones.call_deferred()
 		_recut_holes()
 
@@ -405,9 +414,40 @@ func ensure_floater() -> void:
 		piece.lodged_spin = FLOATER_SPIN
 		ChunkDust.shed(self, piece)
 
-## A chunk has been drawn all the way in (GateHole): with the last one home, power up.
-func chunk_home(_id: int) -> void:
+## The boulder stone 2 is buried in, out along its hole (GateRock.home).
+func _place_the_rock() -> void:
+	rock = GateRock.new()
+	rock.name = "Rock"
+	rock.position = GateRock.home()
+	add_child(rock)
+
+## Stone 2 is never lost: while it is out of the ring and no copy of it is anywhere in the
+## world (a new game, or a save from before it), one is buried in the rock (GateRock.bury). A
+## copy put back from a save still buried is sunk in the rock again where it was. One torn out
+## stays wherever it is. The rock's junk plating is put out once a save, too
+## (GateRock.ensure_plating).
+func ensure_stone_2() -> void:
+	var id := GateChunks.STONE_2
+	if not broken or rock == null or not is_inside_tree() or _game_state() == null:
+		return
+	rock.ensure_plating(_game_state().progress, _world())
+	if is_chunk_fitted(id):
+		return
+	var piece := find_chunk(id)
+	if piece == null:
+		piece = ScrapBlock.make_chunk(id)
+		_world().add_child(piece)
+		piece.buried = true
+	if piece.is_buried():
+		rock.bury(piece)
+
+## A chunk has been drawn all the way in (GateHole): with the last one home, power up. Either
+## way the fit is announced (EventBus.stone_fitted), for the crew to react to one that powered
+## nothing (CrewChatter).
+func chunk_home(id: int) -> void:
+	var was_powered := is_powered()
 	_check_stones()
+	EventBus.stone_fitted.emit(id, is_powered() and not was_powered)
 
 ## Every chunk home and the Module not yet online: it comes online for nothing, the ring
 ## powers up as any Gate's does (_glow from 0), and Dalla says so, once (the mark is the

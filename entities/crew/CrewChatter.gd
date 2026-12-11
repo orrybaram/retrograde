@@ -18,6 +18,8 @@ class_name CrewChatter
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
 ## warning as the cell runs LOW and onto RESERVE.
 ## The artifact: Bex on it as the pilot brings it near the arm, and the crew once it is stored.
+## Stone 2 fitted in the Veld Gate: Bex (STONE_2_FITTED), unless that fit powered the Gate (the
+## Gate's own GATE_POWERED says it then).
 ## Straying: yelled at once, the first time out past STRAY_AT from SRV-7 (day 3: from SRV-7
 ## or the derelict, whichever is nearer), and never again (show-once STRAY_KEY).
 ## Towed home (Main.tow_home calls on_towed): the crew's TOWED for how far out the ship died
@@ -82,6 +84,7 @@ func _ready() -> void:
 	EventBus.day_started.connect(_on_day_started)
 	EventBus.scrap_delivered.connect(func(_value: int) -> void: _on_delivered.call_deferred())
 	EventBus.artifact_stored.connect(_on_artifact_stored)
+	EventBus.stone_fitted.connect(_on_stone_fitted)
 
 
 func _process(delta: float) -> void:
@@ -295,6 +298,17 @@ func _tick_artifact() -> void:
 	RobotRadio.mark_seen(ARTIFACT_KEY)
 	for line in CrewLines.ARTIFACT_NEAR:
 		RobotRadio.crew(line[0], line[1])
+
+
+## Chunk `id` is home in the Veld Gate: stone 2 (out of its boulder), on a fit that powered
+## nothing, gets Bex's line (STONE_2_FITTED). Only while the crew talk.
+func _on_stone_fitted(id: int, powered: bool) -> void:
+	var gs := _gs()
+	if id != GateChunks.STONE_2 or powered or gs == null or not _crew_talk(gs) or Rest.is_resting():
+		return
+	for line in CrewLines.STONE_2_FITTED:
+		RobotRadio.crew(line[0], line[1])
+	_since_reaction = 0.0
 
 
 ## The cell stepped: told to head in. Dalla says it if a lesson is hers, so nobody else talks

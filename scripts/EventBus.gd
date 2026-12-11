@@ -66,6 +66,10 @@ signal section_seated(id: String)
 signal component_fitted(id: String)
 ## A Component in SRV-7's Cradle was fitted to the ship (Cradle.fit), with its Components id.
 
+## Chunk `id` (GateChunks) has been drawn all the way into its hole in the Veld Gate
+## (Gate.chunk_home). `powered`: that fit was the last, and powered the Gate.
+signal stone_fitted(id: int, powered: bool)
+
 ## SRV-7's core has caught (CoreHousing): the power comes up from it (StationPower).
 signal core_started()
 ## A piece of SRV-7 went home: a Section pulled into its Mount, or the hanging wing locked

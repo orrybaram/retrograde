@@ -684,7 +684,8 @@ func _fit_chunks(n: int) -> void:
 
 
 ## Spawn the lowest chunk out of the ring with no copy in the world, loose beside its own
-## hole, and close the panel. Stone 1 only once it is out of the TALLOW (Progress.ARTIFACT_OUT):
+## hole, and close the panel. Stone 2 never is: it is always out there, in its boulder or torn
+## out of it (Gate.ensure_stone_2; GATE ROCK warps to it). Stone 1 only once it is out of the TALLOW (Progress.ARTIFACT_OUT):
 ## until then the real one is still in its hold, and a copy would make two. With every open
 ## hole's chunk already out there, nothing is spawned and the row's note says so.
 func _spawn_chunk() -> void:
@@ -695,6 +696,8 @@ func _spawn_chunk() -> void:
 	for id in gate.unfitted_chunks():
 		if id == GateChunks.STONE_1 and gs.progress.count(Progress.ARTIFACT_OUT) == 0:
 			continue  # still aboard the TALLOW
+		if id == GateChunks.STONE_2:
+			continue  # in its rock, or out of it
 		if gate.find_chunk(id) == null:
 			_chunk_note = ""
 			gate.spawn_loose_chunk(id)
@@ -705,7 +708,7 @@ func _spawn_chunk() -> void:
 	elif gate.unfitted_chunks() == [GateChunks.STONE_1] and gs.progress.count(Progress.ARTIFACT_OUT) == 0:
 		_chunk_note = " (Nothing spawned: stone 1 is still in the TALLOW.)"
 	else:
-		_chunk_note = " (Nothing spawned: every chunk out of the ring is already loose or still in the TALLOW.)"
+		_chunk_note = " (Nothing spawned: every chunk out of the ring is already loose, in its rock (stone 2) or still in the TALLOW.)"
 
 
 ## Every body sighted (the Sun included) and the Void flagged: the whole chart drawn.
@@ -1132,6 +1135,13 @@ func _warp_rows() -> Array[Dictionary]:
 			"CORE GATE" if gate.is_core else "GATE: %s" % planet_name.to_upper(),
 			"Parks on the approach to that Gate's berth, lined up and matched to its orbit.",
 			func() -> void: _warp(func() -> void: Playtest.park_at_gate(planet_name))
+		))
+
+	if _broken_gate() and _broken_gate().rock and not _broken_gate().is_chunk_fitted(GateChunks.STONE_2):
+		rows.append(_action_row(
+			"GATE ROCK (STONE 2)",
+			"Parks off the boulder past the Veld Gate, still, nose on stone 2's Lug (in the rock or not).",
+			func() -> void: _warp(func() -> void: Playtest.park_at_rock())
 		))
 
 	for planet in _orbit_planets():

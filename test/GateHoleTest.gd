@@ -336,8 +336,8 @@ func test_a_fresh_broken_gate_has_its_floater_beside_its_hole() -> void:
 	# Again: no second one
 	EventBus.planets_restored.emit()
 	assert_int(_chunks(GateChunks.FLOATER).size()).is_equal(1)
-	# None of the other chunks, and none at a whole Gate
-	for id in [GateChunks.STONE_1, GateChunks.STONE_2, GateChunks.STONE_3]:
+	# Stone 2 is in its rock (GateRockTest); none of the others are out
+	for id in [GateChunks.STONE_1, GateChunks.STONE_3]:
 		assert_int(_chunks(id).size()).is_equal(0)
 
 
