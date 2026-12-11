@@ -158,6 +158,8 @@ var greeted_day := -1
 
 var _berth: Node2D = null
 var _shapes: Array[CollisionPolygon2D] = []
+## Its trace on the minimap's chart (MossCarrierMinimapTarget), shown while it is in.
+var _scope_target: MinimapTarget = null
 ## The drawing layers: back, greenhouse, front (_build_layers).
 var _layers: Array[Node2D] = []
 var _clock := 0.0
@@ -204,6 +206,41 @@ func _ready() -> void:
 	EventBus.planets_restored.connect(refresh)
 	_apply(false)
 	refresh.call_deferred()
+	_register_minimap.call_deferred()
+
+
+func _exit_tree() -> void:
+	var minimap := Minimap.get_instance(get_tree()) if is_inside_tree() else null
+	if minimap and _scope_target:
+		minimap.unregister_target(_scope_target)
+	_scope_target = null
+
+
+## On the minimap's chart as its hull (MossCarrierMinimapTarget): the same boxes it is solid
+## in, joined along the couplings' spine.
+func _register_minimap() -> void:
+	if not is_inside_tree() or _scope_target:
+		return
+	var minimap := Minimap.get_instance(get_tree())
+	if minimap == null:
+		return
+	_scope_target = MossCarrierMinimapTarget.new(self, hull_boxes(), spine_box())
+	minimap.register_target(_scope_target)
+
+
+## The solid hulls in px about its middle: engine, both mast modules, greenhouse, crew capsule.
+static func hull_boxes() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for r in [ENGINE, MOD_OLD, MOD_NEW, GLASS, CREW]:
+		out.append(Rect2(r.position * SCALE, r.size * SCALE))
+	return out
+
+
+## The band the couplings make along the spine, engine to bow coupling, in px.
+static func spine_box() -> Rect2:
+	var aft := ENGINE.position.x
+	var fore := COUPLINGS[COUPLINGS.size() - 1] + COUPLING.x
+	return Rect2(Vector2(aft, -COUPLING.y * 0.5) * SCALE, Vector2(fore - aft, COUPLING.y) * SCALE)
 
 
 ## Puts the carrier where today has it: in or out, at once (a load, a new game, the dev panel).
