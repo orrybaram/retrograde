@@ -139,6 +139,18 @@ const FITTED_STONES := "fitted_stones"
 ## a save, so plating taken away is never put back. A single-key kind.
 const ROCK_PLATING := "rock_plating"
 
+## The ship has had the CALLOW's seed drawer (ScrapBlock.make_seeds) on its nose: earns the
+## Record on it (Records.HAULER_STORES). A single-key kind.
+const SEEDS_FOUND := "seeds_found"
+## The seed drawer is out of the world for good, put by in SRV-7's bay (hold_seeds): its pod
+## (CallowPod) never puts another out, and frees any copy an older row brings back. A
+## single-key kind.
+const SEEDS_HELD := "seeds_held"
+## MOSS has the seeds, and the stone that held his hatch is the pilot's (TraderPage): he trades
+## once, and while it is in no hole the stone is never lost (MossCarrier.ensure_stone). SEEDS_HELD
+## stays set. A single-key kind.
+const SEEDS_TRADED := "seeds_traded"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -150,7 +162,8 @@ const KINDS: Array[String] = [
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
 	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
-	FITTED_STONES, CRATES_OUT, ROCK_PLATING,
+	FITTED_STONES, CRATES_OUT, ROCK_PLATING, SEEDS_FOUND, SEEDS_HELD,
+	SEEDS_TRADED,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a
@@ -170,6 +183,9 @@ const TALLY := "prologue_tally"
 ## How many scrap blocks the pilot has ever brought in to SRV-7 (record_delivery): what its
 ## containers show (ContainerLamps). A count, kept in the Store as one number.
 const BANKED := "blocks_banked"
+## The hard knocks the seed drawer had taken when the bay took it (hold_seeds). A count, kept in
+## the Store as one number. Until then the drawer keeps its own (ScrapBlock.bumps).
+const SEED_BUMPS := "seed_bumps"
 
 var _store: Store
 ## kind -> {key: true}, each in the order it was marked.
@@ -178,6 +194,7 @@ var _stage := Stage.POST_STORM
 ## Stage name -> [stores, blocks] delivered on that prologue day.
 var _tally := {}
 var _banked := 0
+var _seed_bumps := 0
 
 
 ## An empty ledger, as a new game starts, writing through to `store` (memory if none).
@@ -204,6 +221,8 @@ func resumed() -> Progress:
 	ledger._tally = tally_named(held.get(TALLY, PackedStringArray()))
 	var banked: PackedStringArray = held.get(BANKED, PackedStringArray())
 	ledger._banked = banked[0].to_int() if not banked.is_empty() else 0
+	var bumps: PackedStringArray = held.get(SEED_BUMPS, PackedStringArray())
+	ledger._seed_bumps = bumps[0].to_int() if not bumps.is_empty() else 0
 	return ledger
 
 
@@ -292,6 +311,24 @@ func blocks_banked() -> int:
 
 func banked_keys() -> PackedStringArray:
 	return PackedStringArray([str(_banked)])
+
+
+## The seed drawer is in SRV-7's bay (ScrapIntake), having taken `bumps` hard knocks on the way.
+## The count first: a drawer held always has its own.
+func hold_seeds(bumps: int) -> void:
+	_seed_bumps = maxi(bumps, 0)
+	_store.write(SEED_BUMPS, seed_bump_keys())
+	flag(SEEDS_HELD)
+
+
+## How many hard knocks the seed drawer in the bay took on its way there (SEEDS_HELD); 0 while
+## it isn't there.
+func seed_bumps() -> int:
+	return _seed_bumps if flagged(SEEDS_HELD) else 0
+
+
+func seed_bump_keys() -> PackedStringArray:
+	return PackedStringArray([str(_seed_bumps)])
 
 
 ## Stores the pilot delivered on prologue day `on` (Stage).
@@ -477,6 +514,7 @@ class FileStore extends Store:
 		held[STAGE] = take(cfg, STAGE)
 		held[TALLY] = take(cfg, TALLY)
 		held[BANKED] = take(cfg, BANKED)
+		held[SEED_BUMPS] = take(cfg, SEED_BUMPS)
 		return held
 
 	func write(kind: String, keys: PackedStringArray) -> void:

@@ -17,6 +17,8 @@ class_name TraderPage
 signal leave_requested
 ## Something was bought (SpacePortDialogue saves).
 signal bought(id: String)
+## The seeds went for his stone (SpacePortDialogue saves).
+signal traded
 ## The key hint for the window's bottom border.
 signal hint_changed(text: String)
 
@@ -116,9 +118,7 @@ func handle(event: InputEvent) -> bool:
 func _offer_topics() -> void:
 	var replies: Array[Dictionary] = []
 	_offered.clear()
-	for t in MossTalk.TOPICS:
-		if t.has("after") and not t["after"] in _asked:
-			continue
+	for t in MossTalk.topics(_gs.progress if _gs else null, _asked):
 		_offered.append(t["id"])
 		replies.append({"text": t["text"], "dim": t["id"] in _asked and t["id"] != MossTalk.STOCK})
 	_talk.offer(replies)
@@ -126,7 +126,7 @@ func _offer_topics() -> void:
 
 func _on_chosen(index: int) -> void:
 	var id := _offered[index]
-	_talk.write(TalkLog.Kind.YOU, MossTalk.TOPICS.filter(func(t: Dictionary) -> bool: return t["id"] == id)[0]["text"])
+	_talk.write(TalkLog.Kind.YOU, MossTalk.said(id))
 	match id:
 		MossTalk.LEAVE:
 			_talk.write(TalkLog.Kind.SPEECH, MossTalk.BYE_LOADED if not _bought_here.is_empty() else MossTalk.BYE, MossCarrier.CALLSIGN)
@@ -137,10 +137,28 @@ func _on_chosen(index: int) -> void:
 			_talk.write_all(MossTalk.STOCK_OPEN)
 			_talk.then(_open_stock)
 			return
+		MossTalk.SEEDS:
+			_trade_seeds()
+			_offer_topics()
+			return
 	_talk.write_all(MossTalk.ANSWERS[id] if not id in _asked else MossTalk.ASKED_AGAIN)
 	if not id in _asked:
 		_asked.append(id)
 	_offer_topics()
+
+
+## The seeds for his stone, once. All of it is done before he has said a word of it, so leaving,
+## undocking or quitting while the lines type out changes nothing: the ledger first (from then
+## on he has traded, and MossCarrier.ensure_stone owes the world a stone), then the stone out by
+## the berth, then the save.
+func _trade_seeds() -> void:
+	if not _gs.progress.flagged(Progress.SEEDS_HELD) or not _gs.progress.flag(Progress.SEEDS_TRADED):
+		return
+	_talk.write_all(MossTalk.seeds_lines(_gs.progress.seed_bumps()))
+	var carrier := MossCarrier.find(get_tree())
+	if carrier:
+		carrier.ensure_stone()
+	traded.emit()
 
 
 func _open_stock() -> void:

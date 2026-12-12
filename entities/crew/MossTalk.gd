@@ -21,17 +21,21 @@ const ARRIVE_AGAIN: Array = [
 	[MossCarrier.CALLSIGN, "Forget something?"],
 ]
 
-## The replies' ids that do something rather than ask: his stock, and leaving.
+## The replies' ids that do something rather than ask: his stock, the seeds, and leaving.
 const STOCK := "stock"
+const SEEDS := "seeds"
 const LEAVE := "leave"
 
-## What the pilot can say, in order. "after": only once that topic has been asked.
+## What the pilot can say, in order (topics). "after": only once that topic has been asked.
+## "with" and "without": only while that single-key kind of the ledger is set, or isn't.
 const TOPICS: Array[Dictionary] = [
 	{"id": STOCK, "text": "What've you got?"},
 	{"id": "who", "text": "Who are you, exactly?"},
 	{"id": "plants", "text": "What's with all the plants?"},
-	{"id": "rock", "text": "What's the rock by the hatch?"},
+	{"id": "rock", "text": "What's the rock by the hatch?", "without": Progress.SEEDS_TRADED},
+	{"id": "hatch", "text": "What's holding the hatch now?", "with": Progress.SEEDS_TRADED},
 	{"id": "mint", "text": "Why does it smell like mint in here?", "after": "plants"},
+	{"id": SEEDS, "text": "I've got something you might want.", "with": Progress.SEEDS_HELD, "without": Progress.SEEDS_TRADED},
 	{"id": LEAVE, "text": "I should get back."},
 ]
 
@@ -51,6 +55,10 @@ const ANSWERS := {
 		[MossCarrier.CALLSIGN, "Had that one longer than the tug. Not for sale. Not for credits, anyway."],
 		["", "He doesn't look at it while he says it."],
 	],
+	"hatch": [
+		["", "A crate of mouthwash, wedged in where the stone was. It sloshes when he leans on it."],
+		[MossCarrier.CALLSIGN, "Holds better, if you ask me."],
+	],
 	"mint": [
 		[MossCarrier.CALLSIGN, "Don't ask."],
 		["", "Behind him, a pod hatch is held shut with a strap. It's labelled MINT."],
@@ -58,6 +66,23 @@ const ANSWERS := {
 }
 ## A topic asked twice.
 const ASKED_AGAIN: Array = [[MossCarrier.CALLSIGN, "Told you already. Go on, ask me something new."]]
+
+## The seeds, handed over: the scene, his word on the state of them by how many hard knocks they
+## took (seeds_word), then what he gives for them. Nobody says why, here or anywhere.
+const SEEDS_OPEN: Array = [
+	["", "You set the drawer on his bench. He wipes his hands before he touches it."],
+	["", "He reads the labels, all of them, moving his lips."],
+]
+const SEEDS_WHOLE := "Not one cell cracked. You flew that like it was asleep."
+const SEEDS_SHAKEN := "Bit shaken up. So am I. They'll take."
+const SEEDS_BATTERED := "What did you do, play a tune on it? ...No. No, they're fine. Seeds are tougher than us."
+## The fewest knocks that get SEEDS_BATTERED; any fewer, short of none, is SEEDS_SHAKEN.
+const BATTERED_FROM := 4
+const SEEDS_TRADE: Array = [
+	[MossCarrier.CALLSIGN, "Beans. Who sends beans to space and then loses them."],
+	["", "He works the grey stone loose with his boot and out through the lock. The hatch swings shut for the first time in years."],
+	[MossCarrier.CALLSIGN, "Not for credits, I said."],
+]
 
 ## Asking what he has: he brings the stock up.
 const STOCK_OPEN: Array = [
@@ -82,3 +107,31 @@ const LEAVING := "You leave him to his kettle. The airlock cycles behind you."
 const STOCK_HEADING := "KETTLE STOCK 1.4"
 ## The place, at the top of his page.
 const PLACE := "LUCKY KETTLE"
+
+
+## What the pilot can say now, in order (TOPICS): `asked` this time aboard, with the story at
+## `progress`.
+static func topics(progress: Progress, asked: Array[String]) -> Array[Dictionary]:
+	return TOPICS.filter(func(t: Dictionary) -> bool:
+		if t.has("after") and not t["after"] in asked:
+			return false
+		if t.has("with") and not (progress and progress.flagged(t["with"])):
+			return false
+		return not (t.has("without") and progress and progress.flagged(t["without"])))
+
+
+## The pilot's words for topic `id`.
+static func said(id: String) -> String:
+	return TOPICS.filter(func(t: Dictionary) -> bool: return t["id"] == id)[0]["text"]
+
+
+## What he says of seeds that took `bumps` hard knocks.
+static func seeds_word(bumps: int) -> String:
+	if bumps <= 0:
+		return SEEDS_WHOLE
+	return SEEDS_BATTERED if bumps >= BATTERED_FROM else SEEDS_SHAKEN
+
+
+## The whole of the trade, for seeds that took `bumps` hard knocks.
+static func seeds_lines(bumps: int) -> Array:
+	return SEEDS_OPEN + [[MossCarrier.CALLSIGN, seeds_word(bumps)]] + SEEDS_TRADE

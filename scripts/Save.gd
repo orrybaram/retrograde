@@ -96,6 +96,7 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 	# What the pilot delivered on each prologue day, for roll call's tally
 	Progress.FileStore.put(cfg, Progress.TALLY, gs.progress.tally_keys())
 	Progress.FileStore.put(cfg, Progress.BANKED, gs.progress.banked_keys())
+	Progress.FileStore.put(cfg, Progress.SEED_BUMPS, gs.progress.seed_bump_keys())
 	cfg.set_value(SECTION_SECTION, SECTION_CRADLE_KEY, gs.cradled)
 	cfg.set_value(SHIP_LOG_SECTION, SHIP_LOG_ENTRIES_KEY, gs.ship_log.to_array())
 	cfg.set_value(SHIP_LOG_SECTION, SHIP_LOG_TIME_KEY, gs.mission_time)

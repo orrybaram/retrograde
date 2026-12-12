@@ -27,6 +27,13 @@ class_name ScrapBlock
 ## A crate or can towed out of a derelict's hold (`crate_size`, make_crate) is one too: junk,
 ## worth what a debris block is (InteriorHost.roll_crate_value), drawn as the container it
 ## was, a Lug mid-side on each side. Its row carries `scrap_crate_w` and `scrap_crate_h`.
+##
+## The CALLOW's seed drawer (`seeds`, make_seeds) is one too: a steel cassette of sealed cells,
+## a Lug mid-side on each side, out of the hauler's stores pod (CallowPod). Worth nothing, it
+## never stacks, and the bay puts it by unpaid (ScrapIntake). Its row carries `scrap_seeds`. A
+## hard knock on the nose rattles it (knocked) and is counted on it (`bumps`, its row's
+## `scrap_bumps`): it never breaks, and the count is only ever the drawer's own, so a save
+## holds the two as they were together.
 
 const LABEL := "SCRAP BLOCK"
 const TROPHY_LABEL := "TROPHY BLOCK"
@@ -67,6 +74,16 @@ const TALLOW_GROUP := &"tallow_artifact"
 const CHUNK_MASS := 3.0
 ## Unnamed on screen (Names.GATE_SHOWN), even in a save that kept an older label.
 const CHUNK_LABEL := Names.GATE_SHOWN
+## The CALLOW's seed drawer (make_seeds): its size, long side along x, and how far off (px) a
+## Sweep still gets its answer (Freight.answer_range): from past the screen's edge.
+const SEEDS_SIZE := Vector2(60, 24)
+const SEEDS_MASS := 1.4
+const SEEDS_LABEL := "SEED DRAWER"
+const SEEDS_ANSWER_RANGE := 900.0
+## Knocks on the seed drawer closer together than this (s) are one: a scrape along a hull is a
+## single bump, however long it grinds on.
+const KNOCK_GAP := 0.5
+const SEEDS_STEEL := Color(0.435, 0.424, 0.376)
 ## Stores this block is worth, delivered.
 var value := 0
 var trophy := false
@@ -85,6 +102,11 @@ var chunk := -1
 ## A container out of a derelict's hold (make_crate): its size, long side along x; zero for
 ## any other block.
 var crate_size := Vector2.ZERO
+## The CALLOW's seed drawer (make_seeds). Saved (`scrap_seeds`).
+var seeds := false
+## How many hard knocks the seed drawer has taken on the nose (knocked). Saved (`scrap_bumps`).
+var bumps := 0
+var _knocked_at := -INF
 ## Index into OUTLINES.
 var shape := 0
 ## The grade of each cut (HarvestTiming.Grade), in order. Empty for a crew ship's block.
@@ -150,8 +172,7 @@ static func make_crate(size: Vector2, big: bool, v: int, lug_side := 0) -> Scrap
 	var b := make(v, false)
 	b.junk = true
 	b.crate_size = size
-	var h := size * 0.5
-	b.outline = PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
+	b.outline = _box_outline(size)
 	b.mass = CAN_MASS if big else MASS
 	b.label = CAN_LABEL if big else CRATE_LABEL
 	b.art = ""
@@ -159,6 +180,25 @@ static func make_crate(size: Vector2, big: bool, v: int, lug_side := 0) -> Scrap
 	b.lug_facing = LUG_SIDES[0]
 	b.take_lug(lug_side)
 	return b
+
+## The CALLOW's seed drawer, held by the Lug on side `lug_side` (LUG_SIDES). Not yet in the
+## tree.
+static func make_seeds(lug_side := 0) -> ScrapBlock:
+	var b := make(0, false)
+	b.seeds = true
+	b.outline = _box_outline(SEEDS_SIZE)
+	b.mass = SEEDS_MASS
+	b.label = SEEDS_LABEL
+	b.art = ""
+	b.answer_range = SEEDS_ANSWER_RANGE
+	b.lug_position = b.lug_at(0)
+	b.lug_facing = LUG_SIDES[0]
+	b.take_lug(lug_side)
+	return b
+
+static func _box_outline(size: Vector2) -> PackedVector2Array:
+	var h := size * 0.5
+	return PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
 
 ## A container out of a derelict's hold (make_crate).
 func is_crate() -> bool:
@@ -209,6 +249,10 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 		return make_tallow_stone(int(row.get("scrap_lug", 0)))
 	if GateChunks.exists(id):
 		return make_chunk(id)
+	if bool(row.get("scrap_seeds", false)):
+		var drawer := make_seeds(int(row.get("scrap_lug", 0)))
+		drawer.bumps = maxi(int(row.get("scrap_bumps", 0)), 0)
+		return drawer
 	if bool(row.get("scrap_artifact", false)):
 		return make_artifact()
 	if row.has("scrap_crate_w"):
@@ -223,6 +267,22 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 	for grade in row.get("scrap_cuts", []):
 		b.cuts.append(int(grade))
 	return b
+
+## The seed drawer rattles: one more bump, the sound of it, and a puff of specks. Only the first
+## of a run of knocks counts (KNOCK_GAP).
+func knocked(velocity: Vector2) -> void:
+	if not seeds:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var fresh := now - _knocked_at >= KNOCK_GAP
+	_knocked_at = now
+	if not fresh:
+		return
+	bumps += 1
+	Sfx.play(&"seed_rattle")
+	var ship := get_parent()
+	if is_inside_tree() and ship.get_parent():
+		SeedSpecks.puff(ship.get_parent(), global_transform, SEEDS_SIZE, velocity)
 
 ## Whether this is too big for the cargo bay's beam: work for the arm.
 func is_big() -> bool:
@@ -240,6 +300,8 @@ func _cut_count() -> int:
 func body_tint() -> Color:
 	if is_crate():
 		return CRATE_TINT
+	if seeds:
+		return SEEDS_STEEL
 	return ScrapArt.CHUNK_STONE if is_chunk() else super.body_tint()
 
 func _details() -> Array[Node2D]:
@@ -250,14 +312,15 @@ func _details() -> Array[Node2D]:
 		var id := chunk
 		carving.draw.connect(func() -> void: ScrapArt.draw_gate_chunk(carving, id))
 		out.append(carving)
-		if not tallow:
-			return out
-		for i in LUG_SIDES.size():
-			var bracket := Line2D.new()
-			bracket.points = _bracket(i)
-			bracket.width = 2.0
-			bracket.default_color = Colors.HULL_MID
-			out.append(bracket)
+		if tallow:
+			out.append_array(_brackets(2.0, Colors.HULL_MID))
+		return out
+	if seeds:
+		var cells := Node2D.new()
+		cells.name = "Cells"
+		cells.draw.connect(func() -> void: ScrapArt.draw_seed_drawer(cells, SEEDS_SIZE))
+		out.append(cells)
+		out.append_array(_brackets(2.0, Colors.HULL_MID))
 		return out
 	if is_crate():
 		var ribs := Node2D.new()
@@ -265,12 +328,7 @@ func _details() -> Array[Node2D]:
 		var size := crate_size
 		ribs.draw.connect(func() -> void: ScrapArt.draw_can(ribs, size, 4 if size.x > size.y * 1.5 else 2, false))
 		out.append(ribs)
-		for i in LUG_SIDES.size():
-			var bracket := Line2D.new()
-			bracket.points = _bracket(i)
-			bracket.width = 2.0
-			bracket.default_color = Colors.HULL_MID
-			out.append(bracket)
+		out.append_array(_brackets(2.0, Colors.HULL_MID))
 		return out
 	if artifact:
 		_art_root = ScrapArt.third()
@@ -281,11 +339,17 @@ func _details() -> Array[Node2D]:
 		return out
 	_art_root = ScrapArt.bale(shape, _art_scale(), cuts, _cut_count())
 	out.append(_art_root)
+	out.append_array(_brackets(3.0, Colors.HULL_LIGHT))
+	return out
+
+## The bracket on every side's Lug, under the one it is held by.
+func _brackets(width: float, color: Color) -> Array[Node2D]:
+	var out: Array[Node2D] = []
 	for i in LUG_SIDES.size():
 		var bracket := Line2D.new()
 		bracket.points = _bracket(i)
-		bracket.width = 3.0
-		bracket.default_color = Colors.HULL_LIGHT
+		bracket.width = width
+		bracket.default_color = color
 		out.append(bracket)
 	return out
 
@@ -304,6 +368,8 @@ func lug_at(i: int) -> Vector2:
 		return GateChunks.face_point(chunk, LUG_SIDES[i])
 	if is_crate():
 		return LUG_SIDES[i] * crate_size * 0.5
+	if seeds:
+		return LUG_SIDES[i] * SEEDS_SIZE * 0.5
 	if i == 0:
 		return LUG * _art_scale()
 	var box := Freight.bounds(outline)
@@ -328,10 +394,10 @@ func take_lug(i: int) -> void:
 	lug_facing = LUG_SIDES[i]
 	_redraw_lug()
 
-## A plain block stacks (Ship.stack): not an artifact, not too big for the beam, not stuck
-## in the ground.
+## A plain block stacks (Ship.stack): not an artifact, not the seed drawer, not too big for the
+## beam, not stuck in the ground.
 func stacks() -> bool:
-	return not artifact and not is_chunk() and not is_big() and not is_buried()
+	return not artifact and not seeds and not is_chunk() and not is_big() and not is_buried()
 
 ## The Lug opposite the one it is held by.
 func front_lug() -> Vector2:
@@ -339,9 +405,10 @@ func front_lug() -> Vector2:
 		return lug_position
 	return lug_at(posmod(maxi(LUG_SIDES.find(lug_facing), 0) + 2, LUG_SIDES.size()))
 
-## Any of its four sides will do: the Lug nearest `nose`.
+## Any of its four sides will do: the Lug nearest `nose`. The seed drawer still in its pod has
+## only the one sticking out of it.
 func offer_lug(nose: Vector2) -> void:
-	if _one_lug():
+	if _one_lug() or (seeds and lodged):
 		return
 	var best := 0
 	for i in LUG_SIDES.size():
@@ -411,4 +478,7 @@ func to_row() -> Dictionary:
 	if is_crate():
 		row["scrap_crate_w"] = crate_size.x
 		row["scrap_crate_h"] = crate_size.y
+	if seeds:
+		row["scrap_seeds"] = true
+		row["scrap_bumps"] = bumps
 	return row

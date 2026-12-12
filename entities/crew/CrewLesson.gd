@@ -121,7 +121,12 @@ func is_waiting() -> bool:
 ## Whether the pilot has a block on the nose.
 func pilot_carries() -> bool:
 	var pilot: Node2D = ship.pilot
-	return pilot != null and is_instance_valid(pilot) and pilot.get("freight") is ScrapBlock
+	return pilot != null and is_instance_valid(pilot) and _is_scrap(pilot.get("freight"))
+
+
+## A block the lesson could be about: never the CALLOW's seed drawer, which is no delivery.
+static func _is_scrap(piece: Variant) -> bool:
+	return is_instance_valid(piece) and piece is ScrapBlock and not (piece as ScrapBlock).seeds
 
 
 ## Watches the pilot's block from CLAMP_WAIT on: true once it has been gone LOST_AFTER.
@@ -129,7 +134,7 @@ func lost_block(delta: float) -> bool:
 	var out := pilot_carries()
 	if not out:
 		for n in ship.get_tree().get_nodes_in_group(&"freight"):
-			if n is ScrapBlock and not n.is_queued_for_deletion():
+			if _is_scrap(n) and not n.is_queued_for_deletion():
 				out = true
 				break
 	_missing = 0.0 if out else _missing + delta

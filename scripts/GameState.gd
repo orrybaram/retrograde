@@ -66,6 +66,7 @@ func _ready() -> void:
 	cell.level_changed.connect(_on_cell_level)
 	EventBus.gear_fitted.connect(func(_id: String) -> void: sync_cell())
 	sync_cell()
+	EventBus.freight_clamped.connect(_on_freight_clamped)
 	RobotRadio.crew_line_started.connect(_log_crew_line)
 	RobotRadio.line_started.connect(_log_robot_line)
 
@@ -134,6 +135,12 @@ func write_log(source: String, name: String, value: String, status := ShipLog.IN
 func open_ship_log(cue := false) -> void:
 	write_log(ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR, cue)
 	_log_missing(cue)
+
+## The CALLOW's seed drawer is on the nose (ScrapBlock.seeds, asked by name: this class names
+## no freight): the first time, its Record is earned and the log says so, with the HUD's cue.
+func _on_freight_clamped(freight: Node) -> void:
+	if freight.get(&"seeds") == true and progress.flag(Progress.SEEDS_FOUND):
+		write_log(ShipLog.SYS, Names.HAULER_STORES, "RECORDED")
 
 ## Whether the log tells of the station's parts yet - finds and seatings: only once the fuel
 ## tank is seated, which writes FUEL TANK SEATED and SECTIONS MISSING 2.
