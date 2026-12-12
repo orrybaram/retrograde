@@ -22,7 +22,7 @@ class_name MossCarrier
 ## It comes on its days (in_on): calendar day 2, then every 3rd day, while the prologue runs
 ## and before the storm. Nothing about it is saved: where it is follows from the day and the
 ## story. When a day of its starts (EventBus.day_started) it waits off out of sight until the
-## pilot has left SRV-7 (off the berth and LEAVE_DISTANCE out: on day 2, gone with Dalla),
+## pilot has left SRV-7 (off the berth and LEAVE_DISTANCE out: on day 2, out on shift),
 ## then pulls in from off past the tower behind them. It is simply there on a load or a new
 ## game (EventBus.planets_restored), and is gone when the day ends. While it is in and parked,
 ## its berth (CarrierBerth, on the pad under the crew capsule) takes the ship, and MOSS hails the pilot

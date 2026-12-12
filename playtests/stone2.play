@@ -131,4 +131,4 @@ reload
 wait_until main.current_game_state == 1 10
 wait 0.5
 assert pt.chunk_count(1) == 0 "fitted: no stone 2 comes back"
-assert pt.gate("Veld").fitted_count() == 1 "still in the ring"
+assert pt.gate("Veld").fitted_count() == 2 "still in the ring, with the TALLOW's"
