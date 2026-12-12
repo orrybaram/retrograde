@@ -414,12 +414,17 @@ func ensure_floater() -> void:
 		piece.lodged_spin = FLOATER_SPIN
 		ChunkDust.shed(self, piece)
 
-## The boulder stone 2 is buried in, out along its hole (GateRock.home).
+## The boulder stone 2 is buried in, out along its hole (GateRock.home), and the grit it shed on
+## the way there (StoneTrail).
 func _place_the_rock() -> void:
 	rock = GateRock.new()
 	rock.name = "Rock"
 	rock.position = GateRock.home()
 	add_child(rock)
+	var trail := StoneTrail.new()
+	trail.name = "StoneTrail"
+	trail.lay_toward(rock.position, GateRock.RADIUS)
+	add_child(trail)
 
 ## Stone 2 is never lost: while it is out of the ring and no copy of it is anywhere in the
 ## world (a new game, or a save from before it), one is buried in the rock (GateRock.bury). A
