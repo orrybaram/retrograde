@@ -246,7 +246,7 @@ func test_the_crew_react_to_the_second_artifact() -> void:
 	var chatter := auto_free(CrewChatter.new()) as CrewChatter
 	chatter.set_process(false)
 	add_child(chatter)
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	EventBus.artifact_stored.emit(true)
 	while RobotRadio.crew_channel.is_active():
 		RobotRadio.crew_advance()

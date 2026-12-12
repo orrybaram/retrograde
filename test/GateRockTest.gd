@@ -295,7 +295,7 @@ func _crew_listening() -> void:
 	var chatter := auto_free(CrewChatter.new()) as CrewChatter
 	add_child(chatter)
 	chatter.set_process(false)
-	_gs.progress.set_stage(Progress.Stage.DAY_4)
+	_gs.progress.set_stage(Progress.Stage.OPEN)
 
 
 ## Chunk `id` let go of beside its own hole, and drawn home.

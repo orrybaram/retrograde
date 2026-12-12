@@ -20,7 +20,7 @@ class_name BigDerelict
 ##
 ## Boarding: the `Breach` Area2D (breach_area()) sits in the gap, inert until
 ## `arm_breach()`, which happens once the core has started (the dish has pinged it, or a
-## load of a game past that), or on the prologue's DAY_3, when it is Sweep's unknown signal the
+## load of a game past that), or in the prologue once the heading is given, when it is Sweep's unknown signal the
 ## Foreman sends the pilot to (heard_on, OddReturn); then a ship flying into it emits `breach_entered`, and the
 ## InteriorHost loads `interior_scene` and flies the ship in (BoardedState); it comes back
 ## out at breach_park(). The host marks Progress.BOARDED_DERELICTS with `key` (mark_boarded()),
@@ -209,8 +209,8 @@ func on_dish_ping() -> void:
 
 ## A load, a new game or the story's stage moving on: the dish has already pinged if the
 ## core is running (a load skips the wake, so no ping will come to set it). Not in the
-## prologue's first days: SRV-7 runs then, but nothing has heard the derelict yet. On DAY_3
-## it is Sweep's unknown signal: heard, pinned and open with no cold start (heard_on). The
+## prologue's first days: SRV-7 runs then, but nothing has heard the derelict yet. Once the
+## heading is given it is Sweep's unknown signal: heard, pinned and open with no cold start (heard_on). The
 ## breach is open exactly while it is heard.
 func restore_heard() -> void:
 	var gs := _game_state()
@@ -218,8 +218,8 @@ func restore_heard() -> void:
 	arm_breach(heard)
 
 ## Whether a game at `progress` has heard the derelict: SRV-7's core running after the
-## prologue (the dish answered), or in the prologue once Sweep's unknown signal is up on
-## DAY_3 (Progress.SIGNAL_FOUND, which holds into DAY_4), or any time
+## prologue (the dish answered), or in the prologue once Sweep's unknown signal is up
+## (Progress.SIGNAL_FOUND, which holds from then on), or any time
 ## after the storm hit (Progress.STORM_HIT): the pilot has been inside, and the wreck the
 ## storm leaves (StormAftermath) has a dead core, so its breach must not close on them
 ## until the cold start. The computer is still to be read then.

@@ -278,7 +278,7 @@ func cut_explained() -> bool:
 	if not _on_first_day() or RobotRadio.has_seen(CUT_EXPLAINED):
 		return true
 	var progress: Progress = get_tree().get_first_node_in_group(&"game_state").get("progress")
-	return progress.blocks_delivered(Progress.Stage.DAY_1) > 0
+	return progress.blocks_today() > 0
 
 ## A trophy made ordinary scrap.
 func _make_plain() -> void:
@@ -553,12 +553,6 @@ func crew_hit() -> bool:
 		_shape_instance.modulate = Color(REVEAL_FLASH, REVEAL_FLASH, REVEAL_FLASH)
 		create_tween().tween_property(_shape_instance, "modulate", Color.WHITE, 0.35)
 	return hits_left <= 0
-
-## Made plain, and dark: what Dalla hides for the pilot to ping (CrewLesson.SCRAP).
-func hide_as_plain() -> void:
-	if is_trophy:
-		_make_plain()
-	_go_dark()
 
 ## A crew ship's cut has felled this piece (CrewLesson): its block into `world`,
 ## and the piece spent, as the pilot's last cut leaves it.

@@ -32,7 +32,7 @@ class_name ScrapIntake
 ## the Cradle: the same contract - `accepting`, `fits`, `seat`, `tracking_target` - and the
 ## prompt reads RELEASE in range before the hold starts. Only SRV-7 takes scrap. A chunk of
 ## the Veld Gate (ScrapBlock.is_chunk) is never taken: it goes back in its own hole (GateHole).
-## The TALLOW's gate stone is one, so day 3 ends at the Gate now, not here (GateHole.seat).
+## The TALLOW's gate stone is one, so its job ends at the Gate now, not here (GateHole.seat).
 ##
 ## SRV-7 has two of these: the one under the arm on top of the strip, and one on its underside
 ## (`underside`, turned over so its hatch opens downward). A block goes to whichever is nearer
@@ -255,8 +255,8 @@ func seat(f: Freight, wait := 0.0) -> void:
 		return
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
-		gs.progress.record_block(not block.junk and not block.artifact, block.artifact)
 		if block.artifact:
+			gs.progress.record_artifact()
 			gs.write_log(ShipLog.SYS, "ARTIFACT", "STORED", ShipLog.INFO, false)
 		else:
 			gs.stores += block.value

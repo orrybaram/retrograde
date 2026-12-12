@@ -1,4 +1,4 @@
-# Day 3 of the prologue (#289): no shower and no storm. On a stock cell (#350), undocked, the Foreman reports the
+# The heading (#289, #400): the day the big cell brings it. No shower and no storm. Undocked, the Foreman reports the
 # unknown signal (the TALLOW past Rook, heard and open with no cold start) and Dalla tells the
 # pilot to set a waypoint on it: the tracker is not set for them. With it set she flies on
 # their wing. Aboard (she holds outside the breach), a ring through the right hold's grate
@@ -6,17 +6,16 @@
 # towed out through the breach (the tow along the band is TallowHoldsTest's; here it is put
 # in the lane, clamped by its bottom Lug, and the ship backs out with it), and it comes out on
 # the nose as world Freight. Dalla: "you went quiet in there". The bay won't take it; fitted
-# back into its hole in the Veld Gate, day 3 is done, and the rest's roll call ends it into
-# DAY_4.
+# back into its hole in the Veld Gate, her job is done, and the rest wakes on an open shift.
 # Run: tools/play.sh --out "$PWD/.playtest/day3" playtests/day3.play   (frames day3_*.png)
 
-eval main.set("new_game_stage", 2)
+eval main.set("new_game_stage", pt.stage_id("HEADING"))
 eval main.set("force_crew_chatter", true)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
-assert gs.progress.stage() == 2 "day three"
+assert gs.progress.stage() == pt.stage_id("HEADING") "the heading"
 assert not pt.derelict().heard "no signal yet"
-assert not gs.progress.holds("owned_gear", "big_cell") "a stock cell hears it too (#350)"
+assert gs.progress.holds("owned_gear", "big_cell") "the cell that brings it"
 
 # --- The morning, then the signal once out flying ---
 wait_until pt.node("crew_log").row_texts().size() > 0 30
@@ -38,7 +37,7 @@ wait 0.3
 assert gs.progress.flagged("signal_pinned") "pinned"
 wait_until pt.crew("DALLA").is_flanking() 30
 assert pt.crew("DALLA").is_flanking() "Dalla flies out with the pilot"
-assert pt.node("meteor_showers") == null "no shower on day 3"
+assert pt.node("meteor_showers") == null "no shower"
 
 # --- Into the TALLOW: Dalla holds outside ---
 eval pt.park_at_derelict(120.0)
@@ -99,20 +98,20 @@ wait 0.3
 assert pt.snapshot().action_message != "RELEASE" "still no RELEASE: the bay won't take it"
 assert not pt.intake().wants_open() "the hatch stays shut for it"
 
-# --- Fitted back into the Veld Gate: day 3 is done ---
+# --- Fitted back into the Veld Gate: her job is done ---
 eval pt.stage_load_at_hole()
 frames 3
 assert pt.snapshot().action_message == "RELEASE" "RELEASE by its own hole"
 hold action 1.0
 wait_until gs.progress.flagged("day_3_done") 5
-assert gs.progress.flagged("day_3_done") "day 3's job done at the Gate"
+assert gs.progress.flagged("day_3_done") "her job done at the Gate"
 assert gs.progress.holds("fitted_stones", "0") "stone 1 home"
 wait 2.0
 screenshot day3_04_fitted
 assert pt.world_artifact() == null "in the ring"
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 
-# --- Rest: roll call, then DAY_4 ---
+# --- Rest: roll call, then an open shift ---
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 5
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
@@ -120,7 +119,7 @@ wait 0.3
 press up 2
 assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
 press enter
-wait_until gs.progress.stage() == 3 120
-assert gs.progress.stage() == 3 "DAY_4"
+wait_until gs.progress.stage() == pt.stage_id("OPEN") 120
+assert gs.progress.stage() == pt.stage_id("OPEN") "an open shift"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

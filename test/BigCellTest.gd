@@ -46,7 +46,7 @@ func test_a_cell_alone_is_stock() -> void:
 
 
 func test_the_big_cell_holds_a_fifth_more() -> void:
-	var gs := _gs(Progress.Stage.DAY_3)
+	var gs := _gs(Progress.Stage.HEADING)
 	assert_float(gs.cell.capacity).override_failure_message("stock").is_equal(Cell.LENGTH)
 	assert_float(gs.cell.left).is_equal(Cell.LENGTH)
 	Gear.grant(gs.progress, Gear.CELL)
@@ -66,7 +66,7 @@ func test_the_big_cell_holds_a_fifth_more() -> void:
 ## Bought mid-day it comes charged with what it adds: the seconds left grow by the fifth, so a
 ## full cell stays full, and the change is quiet (a jump, no level warning).
 func test_a_cell_bought_mid_day_adds_its_fifth_quietly() -> void:
-	var gs := _gs(Progress.Stage.DAY_3)
+	var gs := _gs(Progress.Stage.HEADING)
 	gs.cell.set_left(Cell.LENGTH * 0.25)  # LOW
 	var levels := []
 	gs.cell.level_changed.connect(func(l: Cell.Level) -> void: levels.append(l))
@@ -79,7 +79,7 @@ func test_a_cell_bought_mid_day_adds_its_fifth_quietly() -> void:
 
 
 func test_the_save_restores_the_big_cell() -> void:
-	var gs := _gs(Progress.Stage.DAY_3)
+	var gs := _gs(Progress.Stage.HEADING)
 	Gear.grant(gs.progress, Gear.CELL)
 	gs.cell.restore(1300.0)
 	Save.save(gs, null, SAVE_FILE)
@@ -89,10 +89,8 @@ func test_the_save_restores_the_big_cell() -> void:
 	assert_float(gs.cell.left).override_failure_message("past a stock cell's length").is_equal_approx(1300.0, 0.001)
 
 
-## An old save past DAY_3 counts the cell owned (Gear.by_stage); a new game at DAY_4 is given it.
-func test_past_day_3_the_cell_is_big() -> void:
-	var gs := _gs(Progress.Stage.DAY_4)
-	assert_float(gs.cell.capacity).is_equal_approx(Cell.LENGTH * 1.2, 0.001)
+## A bare ledger, the game as it was before gear was sold, has the big cell.
+func test_past_the_storm_the_cell_is_big() -> void:
 	var old := auto_free(GameState.new()) as GameState
 	old.set_process(false)
 	add_child(old)

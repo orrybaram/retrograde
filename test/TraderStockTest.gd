@@ -31,7 +31,7 @@ func before_test() -> void:
 	_ship.global_position = Vector2(50000, 50000)  # well away, so MOSS doesn't hail it
 	_station = load("res://entities/structures/SpaceStation.tscn").instantiate() as SpaceStation
 	add_child(_station)
-	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
 	Gear.start(_gs.progress)
 	_gs.make_station_intact()
 	Calendar.restore(2)
@@ -250,7 +250,7 @@ func test_buying_a_fern_keeps_the_day_it_was_bought() -> void:
 func test_station_goods_survive_a_resumed_ledger() -> void:
 	var store := Progress.MemoryStore.new()
 	var p := Progress.new(store)
-	p.set_stage(Progress.Stage.DAY_2)
+	p.set_stage(Progress.Stage.ORDINARY)
 	StationGoods.record(p, StationGoods.VINE, 2)
 	StationGoods.record(p, StationGoods.OBSERVATORY, 5)
 	assert_bool(StationGoods.record(p, StationGoods.VINE, 8)).override_failure_message("owned once").is_false()
@@ -321,36 +321,43 @@ func test_a_new_game_owns_no_gear() -> void:
 	p.set_stage(Progress.Stage.DAY_1)
 	for id in Gear.ALL:
 		assert_bool(Gear.owns(p, id)).is_false()
-	p.set_stage(Progress.Stage.DAY_2)
+	p.set_stage(Progress.Stage.ORDINARY)
 	assert_bool(Gear.owns(p, Gear.BOOST)).is_false()
 
 
+## A save from before gear was sold, left on old day `day`.
+func _old_save(day: String) -> Progress:
+	var store := Progress.MemoryStore.new()
+	store.write(Progress.STAGE, PackedStringArray([day]))
+	return Progress.new(store).resumed()
+
+
 func test_an_old_save_past_day_2_owns_the_boost_and_past_day_3_the_cell() -> void:
-	assert_bool(Gear.owns(_resumed_at(Progress.Stage.DAY_2), Gear.BOOST)).is_false()
-	assert_bool(Gear.owns(_resumed_at(Progress.Stage.DAY_3), Gear.BOOST)).is_true()
-	assert_bool(Gear.owns(_resumed_at(Progress.Stage.DAY_3), Gear.CELL)).is_false()
-	for stage in [Progress.Stage.DAY_4, Progress.Stage.POST_STORM]:
+	assert_bool(Gear.owns(_old_save("DAY_2"), Gear.BOOST)).is_false()
+	assert_bool(Gear.owns(_old_save("DAY_3"), Gear.BOOST)).is_true()
+	assert_bool(Gear.owns(_old_save("DAY_3"), Gear.CELL)).is_false()
+	for day in ["DAY_4", "POST_STORM"]:
 		for id in Gear.ALL:
-			assert_bool(Gear.owns(_resumed_at(stage), id)).is_true()
+			assert_bool(Gear.owns(_old_save(day), id)).override_failure_message("%s %s" % [day, id]).is_true()
 
 
-## A new game keeps gear in the ledger alone: a pilot who reaches DAY_3 or DAY_4 without
+## A new game keeps gear in the ledger alone: a pilot who gets there without
 ## buying still has to buy, and MOSS still sells it to them.
 func test_a_new_game_past_day_2_still_has_to_buy_its_gear() -> void:
 	var p := Progress.new()
 	p.set_stage(Progress.Stage.DAY_1)
 	Gear.start(p)
-	for stage in [Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
+	for stage in [Progress.Stage.HEADING, Progress.Stage.OPEN]:
 		p.set_stage(stage)
 		for id in Gear.ALL:
 			assert_bool(Gear.owns(p, id)).is_false()
 	assert_bool(Gear.owns(p.resumed(), Gear.BOOST)).is_false()
 
 
-## A new game warped past where gear was needed is given it, and can take it back off.
-func test_a_new_game_started_past_day_3_is_given_the_gear_it_skipped() -> void:
+## A new game started past the storm is given it, and can take it back off.
+func test_a_new_game_started_past_the_storm_is_given_the_gear_it_skipped() -> void:
 	var p := Progress.new()
-	p.set_stage(Progress.Stage.DAY_4)
+	p.set_stage(Progress.Stage.POST_STORM)
 	Gear.start(p)
 	for id in Gear.ALL:
 		assert_bool(Gear.owns(p, id)).is_true()
@@ -367,7 +374,7 @@ func test_a_bare_ledger_owns_all_gear() -> void:
 func test_bought_gear_is_kept_in_the_save() -> void:
 	var store := Progress.MemoryStore.new()
 	var p := Progress.new(store)
-	p.set_stage(Progress.Stage.DAY_2)
+	p.set_stage(Progress.Stage.ORDINARY)
 	Gear.grant(p, Gear.CELL)
 	var again := p.resumed()
 	assert_bool(Gear.owns(again, Gear.CELL)).is_true()
@@ -589,7 +596,7 @@ func test_leaving() -> void:
 
 ## SRV-7's dock menu has no STORE row on any day (#350).
 func test_the_dock_menu_has_no_store_row() -> void:
-	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4, Progress.Stage.POST_STORM]:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.ORDINARY, Progress.Stage.HEADING, Progress.Stage.OPEN, Progress.Stage.POST_STORM]:
 		_gs.progress.set_stage(stage)
 		_dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
 		assert_bool(_hub_row("SHIP").is_empty() and _hub_row("REST").is_empty()) \

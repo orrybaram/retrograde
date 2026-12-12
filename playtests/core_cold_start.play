@@ -7,7 +7,7 @@
 # Run: PLAYTEST_PORT=7794 tools/play.sh --headless playtests/core_cold_start.play
 
 # The post-storm opening (Progress.Stage.POST_STORM): SRV-7 wrecked, the ship adrift
-eval main.set("new_game_stage", 3)
+eval main.set("new_game_stage", pt.stage_id("POST_STORM"))
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert pt.state_name() == "FlyingState" "a new game wakes adrift"

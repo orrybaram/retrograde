@@ -56,7 +56,7 @@ extends Node
 ##       pt.callow_pod() (the CALLOW's stores pod over Veld), pt.seed_drawer() (its drawer, in it or out),
 ##       pt.seed_drawers() (how many there are), pt.seed_bumps() (the hard knocks it has taken, in the bay or out), pt.park_at_drawer([dist]) (still, nose on the drawer's Lug),
 ##       pt.stone_3() (the Veld Gate's stone MOSS trades for the seeds, off his berth or wherever it is), pt.park_at_stone_3([dist]),
-##       pt.buried_artifact() (day 2's, in Rook or out), pt.grant_gear(id) (store gear, free),
+##       pt.buried_artifact() (in Rook or out), pt.grant_gear(id) (store gear, free), pt.stage_id(name) (a Progress.Stage by name),
 ##       pt.carrier() (MOSS's carrier, MossCarrier: `present`, is_parked(), settle(), berth()),
 ##       pt.dock_at_carrier() (park it now, warp onto its berth and dock: MOSS's page opens),
 ##       pt.trader() (MOSS's page, TraderPage: `mode` 0 TALK / 1 STOCK / 2 LEAVING, talk()
@@ -1563,7 +1563,7 @@ func underside_intake() -> ScrapIntake:
 			return node
 	return null
 
-## Day 3: a waypoint on the unknown signal, as setting one on the chart's derelict does
+## A waypoint on the unknown signal, as setting one on the chart's derelict does
 ## (OddReturn.on_signal pins it).
 func pin_signal() -> void:
 	var d := big_derelict()
@@ -1700,6 +1700,13 @@ func buried_artifact() -> ScrapBlock:
 func grant_gear(id: String) -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	Gear.grant(gs.progress, id)
+
+## The Progress.Stage called `stage_name`, for expressions: a number in a scenario goes stale when
+## a stage is added.
+func stage_id(stage_name: String) -> int:
+	assert(Progress.Stage.has(stage_name), "no stage " + stage_name)
+	return Progress.Stage[stage_name]
+
 
 ## Whether the save owns gear `id` (Gear.owns: bought, or come with the story's stage).
 func owns_gear(id: String) -> bool:

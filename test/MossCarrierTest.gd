@@ -66,7 +66,7 @@ func _restored_on(day: int) -> void:
 # --- The schedule ---------------------------------------------------------------------
 
 func test_it_comes_on_day_two_then_every_third_day() -> void:
-	var p := _progress_at(Progress.Stage.DAY_2)
+	var p := _progress_at(Progress.Stage.ORDINARY)
 	for day in [2, 5, 8, 11]:
 		assert_bool(MossCarrier.in_on(day, p)).override_failure_message("in on day %d" % day).is_true()
 	for day in [1, 3, 4, 6, 7, 9]:
@@ -77,7 +77,7 @@ func test_it_comes_on_day_two_then_every_third_day() -> void:
 
 
 func test_it_never_comes_once_the_storm_has_hit_or_after_the_prologue() -> void:
-	var hit := _progress_at(Progress.Stage.DAY_4)
+	var hit := _progress_at(Progress.Stage.OPEN)
 	hit.flag(Progress.STORM_HIT)
 	assert_bool(MossCarrier.in_on(5, hit)).is_false()
 	assert_bool(MossCarrier.in_on(8, hit)).is_false()

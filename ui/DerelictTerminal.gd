@@ -11,8 +11,8 @@ class_name DerelictTerminal
 ## minimap marker (HaulerWreck), the goal moves on (Objectives), and UNIT-7 says so on the
 ## radio (MSG_NAV_LOG, show-once). Read again, it marks and says nothing.
 ##
-## On the prologue's DAY_3 with the storm set to come, before it hits (OddReturn.wake_pending:
-## not plain day 3 any more, only the dev panel's storm warp), the robot is here,
+## In the prologue with the storm set to come, before it hits (OddReturn.wake_pending:
+## not in plain play, only the dev panel's storm warp), the robot is here,
 ## dormant: the boot log names it (WAKE_BOOT_LINE) and the menu is only WAKE UNIT and
 ## DISCONNECT, the last of the aux power going to the unit. WAKE UNIT types its page, closes
 ## the terminal, and the robot waking is the storm hitting (OddReturn.storm_hits). The logs
@@ -35,7 +35,7 @@ const HAULER_NAME := "CALLOW"
 const HAULER_PLANET := "VELD"
 const DAYS_SINCE_LOG := "2,113"
 
-## The boot log's extra line while the robot is dormant here (DAY_3, before the storm).
+## The boot log's extra line while the robot is dormant here (before the storm).
 const WAKE_BOOT_LINE := "UNIT IN CRADLE ... DORMANT"
 const WAKE_LABEL := "WAKE UNIT"
 ## Seconds the WAKE UNIT page holds on its last line before the terminal closes.
@@ -242,7 +242,7 @@ func _boot_lines() -> Array[String]:
 	return lines
 
 ## Whether the robot here is still to be woken (OddReturn.wake_pending): the prologue's
-## DAY_3, before the storm.
+## before the storm.
 func wake_pending() -> bool:
 	var gs := _game_state()
 	return gs != null and OddReturn.wake_pending(gs.progress)

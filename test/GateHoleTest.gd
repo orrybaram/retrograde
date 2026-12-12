@@ -455,27 +455,26 @@ func test_the_magnet_frees_the_floater_and_it_is_not_put_back() -> void:
 
 # --- Stone 1, the TALLOW's (#372) ----------------------------------------------
 
-## Fitting the stone towed out of the TALLOW is day 3's job done (Progress.end_day_3). It is
+## Fitting the stone towed out of the TALLOW is her job done (Progress.finish_tallow). It is
 ## not stored at SRV-7, so the artifact locker's ARTIFACT_DELIVERED stays unmarked. Any other
-## chunk's fit leaves day 3 running.
-func test_fitting_stone_1_ends_day_3() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+## chunk's fit leaves it running.
+func test_fitting_stone_1_ends_the_tallow_job() -> void:
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	var gate := _gate()
 	var other := _chunk_near(gate, GateChunks.STONE_2, Vector2(5, 5))
 	gate.hole_for(GateChunks.STONE_2).seat(other)
-	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_false()
+	assert_bool(_gs.progress.flagged(Progress.TALLOW_DONE)).is_false()
 	var stone := ScrapBlock.make_tallow_stone(3)
 	_world.add_child(stone)
 	stone.global_position = gate.chunk_pose(GateChunks.STONE_1).origin + Vector2(15, -20)
 	assert_bool(stone.is_in_group(ScrapBlock.TALLOW_GROUP)).is_true()
 	assert_object(CarryingState.home_for(get_tree(), stone)).is_same(gate.hole_for(GateChunks.STONE_1))
 	gate.hole_for(GateChunks.STONE_1).seat(stone)
-	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_true()
+	assert_bool(_gs.progress.flagged(Progress.TALLOW_DONE)).is_true()
 	assert_bool(_gs.progress.holds(Progress.FITTED_STONES, str(GateChunks.STONE_1))).is_true()
 	assert_bool(_gs.progress.flagged(Progress.ARTIFACT_DELIVERED)).is_false()
 	assert_bool(stone.is_in_group(ScrapBlock.TALLOW_GROUP)).override_failure_message("home: out of Dalla's group").is_false()
-	assert_bool(_gs.progress.advance_after_rest()).is_true()
-	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
+	assert_int(Mornings.pick(_gs.progress)).is_equal(Progress.Stage.OPEN)
 
 
 ## The stone's row round-trips as itself; a save from before (a `scrap_tallow` row with no
@@ -517,8 +516,8 @@ func test_an_old_save_with_veld_powered_loads_fully_fitted_and_quiet() -> void:
 ## A save from before the chunks whose day 3 was done at the bay: the stone went into SRV-7's
 ## locker, so its hole counts as filled (the Gate can still be finished).
 func test_an_old_save_past_day_3_has_stone_1_home() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
-	_gs.progress.end_day_3()
+	_gs.progress.set_stage(Progress.Stage.HEADING)
+	_gs.progress.finish_tallow()
 	var gate := _gate()
 	EventBus.planets_restored.emit()
 	assert_bool(gate.is_chunk_fitted(GateChunks.STONE_1)).is_true()

@@ -34,7 +34,7 @@ func before_test() -> void:
 	_ship.global_position = Vector2(50000, 50000)
 	_station = load("res://entities/structures/SpaceStation.tscn").instantiate() as SpaceStation
 	add_child(_station)
-	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
 	Gear.start(_gs.progress)
 	_gs.make_station_intact()
 	Calendar.restore(2)

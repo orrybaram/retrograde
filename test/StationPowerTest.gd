@@ -325,7 +325,7 @@ func test_the_dish_keeps_quiet_in_the_prologue() -> void:
 	var gs := auto_free(GameState.new()) as GameState
 	gs.add_to_group("game_state")
 	add_child(gs)
-	gs.progress.set_stage(Progress.Stage.DAY_2)
+	gs.progress.set_stage(Progress.Stage.ORDINARY)
 	var dish := _powered_dish()
 	dish._process(CommDish.PING_COOLDOWN + 0.1)
 	var before: int = dish.get_node("Ping").ring_count()
