@@ -106,12 +106,12 @@ signal progress_marked(kind: String, key: String)
 
 signal prologue_stage_changed(stage: int)
 ## The story moved to Progress.Stage `stage` (Progress.set_stage): a new game, a dev warp,
-## a rest with the stage's job done (Progress.advance_after_rest), and later the storm. A load
+## a new day picking a different shift (Mornings.pick), and later the storm. A load
 ## restores the stage without it.
 
 signal storm_hit
 ## The storm hit SRV-7 the moment the pilot woke the robot at the derelict's console on
-## DAY_3 (OddReturn.storm_hits): Progress.STORM_HIT is marked, UNIT-7 is awake and the crew
+## a TALLOW day (OddReturn.storm_hits): Progress.STORM_HIT is marked, UNIT-7 is awake and the crew
 ## channel is cut for good. The pilot is still inside the derelict (InteriorHost), parked at
 ## the console; the aftermath waits for them to leave it (InteriorHost.left).
 

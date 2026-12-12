@@ -129,7 +129,7 @@ func _saved() -> ConfigFile:
 	return cfg
 
 
-func _crew_listening(stage := Progress.Stage.DAY_4) -> void:
+func _crew_listening(stage := Progress.Stage.OPEN) -> void:
 	var script := GDScript.new()
 	script.source_code = MAIN_SOURCE
 	script.reload()
@@ -277,7 +277,7 @@ func test_the_bumps_go_with_the_drawer_through_a_save() -> void:
 # --- Put by in the bay -----------------------------------------------------------------------------
 
 func test_the_bay_takes_it_and_nothing_counts_it() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
 	_gs.stores = 15
 	Save.save(_gs, _ship)
 	var drawer := _carry_drawer(2)
@@ -294,7 +294,7 @@ func test_the_bay_takes_it_and_nothing_counts_it() -> void:
 	assert_array(_heard).is_empty()
 	assert_int(_gs.stores).is_equal(15)
 	assert_int(_gs.progress.blocks_banked()).is_equal(0)
-	assert_int(_gs.progress.blocks_delivered(Progress.Stage.DAY_2)).is_equal(0)
+	assert_int(_gs.progress.blocks_today()).is_equal(0)
 	assert_bool(_gs.progress.flagged(Progress.SCRAP_DELIVERED)).is_false()
 	assert_bool(_gs.progress.outcome_met()).override_failure_message("no day's job").is_false()
 	assert_bool(_gs.progress.flagged(Progress.ARTIFACT_DELIVERED)).is_false()

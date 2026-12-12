@@ -254,7 +254,8 @@ func test_sections_are_empty_without_a_ship() -> void:
 	assert_array(_panel._ship_rows()).is_empty()
 	# Only the story warps, which start a new game rather than move the ship
 	assert_array(_panel._warp_rows().map(func(r: Dictionary) -> String: return r["label"])) \
-		.contains_exactly(["STORY: DAY 1", "STORY: DAY 2", "STORY: DAY 3", "STORY: DAY 4", "STORY: POST-STORM", "STORY: DAY 3 + STORM", "STORM HITS"])
+		.contains_exactly(["STORY: DAY 1", "STORY: DAY 2", "STORY: ORDINARY SHIFT", "STORY: HEADING", "STORY: REMINDER",
+		"STORY: STONE OUT", "STORY: OPEN SHIFT", "STORY: POST-STORM", "STORY: HEADING + STORM", "STORM HITS"])
 
 
 ## It only opens during play, so it can't pause over the start menu.
@@ -367,9 +368,12 @@ func test_the_story_warps_start_a_new_game_at_their_stage() -> void:
 	_panel_in_tree()
 	var warps := {
 		"STORY: DAY 1": Progress.Stage.DAY_1,
-		"STORY: DAY 2": Progress.Stage.DAY_2,
-		"STORY: DAY 3": Progress.Stage.DAY_3,
-		"STORY: DAY 4": Progress.Stage.DAY_4,
+		"STORY: DAY 2": Progress.Stage.JOB,
+		"STORY: ORDINARY SHIFT": Progress.Stage.ORDINARY,
+		"STORY: HEADING": Progress.Stage.HEADING,
+		"STORY: REMINDER": Progress.Stage.REMIND,
+		"STORY: STONE OUT": Progress.Stage.STONE_OUT,
+		"STORY: OPEN SHIFT": Progress.Stage.OPEN,
 		"STORY: POST-STORM": Progress.Stage.POST_STORM,
 	}
 	for label in warps:
@@ -392,11 +396,11 @@ func test_the_story_warps_start_a_new_game_at_their_stage() -> void:
 func test_the_storm_warp_starts_day_3_with_the_storm_on() -> void:
 	var main := _main()
 	_panel_in_tree()
-	_run("WARP", "STORY: DAY 3 + STORM", 0)
+	_run("WARP", "STORY: HEADING + STORM", 0)
 	for i in 6:
 		await await_idle_frame()
-	assert_array(main.get("asked").back()).is_equal([Progress.Stage.DAY_3, false])
-	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
+	assert_array(main.get("asked").back()).is_equal([Progress.Stage.HEADING, false])
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.HEADING)
 	assert_bool(_gs.progress.flagged(Progress.STORM_ARMED)).is_true()
 	assert_bool(OddReturn.storm_on(_gs.progress)).is_true()
 	assert_bool(OddReturn.wake_pending(_gs.progress)).is_true()
@@ -410,7 +414,7 @@ func test_storm_hits_is_the_wake_with_the_storm_armed() -> void:
 	odd.set_process(false)
 	add_child(odd)
 	_panel_in_tree()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_run("WARP", "STORM HITS", 0)
 	assert_bool(_gs.progress.flagged(Progress.STORM_HIT)).override_failure_message("plain day 3: no storm").is_false()
 	_gs.progress.flag(Progress.STORM_ARMED)

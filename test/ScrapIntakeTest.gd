@@ -289,22 +289,6 @@ func test_the_underside_bay_never_takes_the_artifact() -> void:
 	assert_bool(under.wants_open()).is_false()
 
 
-func test_good_scrap_on_day_two_is_that_days_job_done() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_1)
-	_gs.progress.record_block(true)
-	assert_bool(_gs.progress.flagged(Progress.SCRAP_DELIVERED)).is_false()
-	_gs.progress.set_stage(Progress.Stage.DAY_2)
-	var plain := ScrapBlock.make(10, false)
-	plain.junk = true
-	_world.add_child(plain)
-	_intake.seat(plain)
-	assert_bool(_gs.progress.outcome_met()).is_false()
-	var scrap := ScrapBlock.make(30, false)
-	_world.add_child(scrap)
-	_intake.seat(scrap)
-	assert_bool(_gs.progress.outcome_met()).override_failure_message("a trophy alone, no artifact (#350)").is_true()
-
-
 func test_the_arm_leaves_a_small_block_to_the_beam() -> void:
 	var claw := _station.get_node("DorsalClaw") as DorsalClaw
 	var block := _carry_block_at(25, Vector2.ZERO)
@@ -387,7 +371,7 @@ func test_the_artifact_goes_in_upright_and_fits_the_mouth() -> void:
 ## The TALLOW's gate stone (#372) is chunk STONE_1 of the Veld Gate: the bay won't take it
 ## (no RELEASE, no hatch for it) and day 3 doesn't end here; it ends at the Gate (GateHole).
 func test_the_tallow_stone_is_refused_and_day_3_goes_on() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	var stone := ScrapBlock.make_tallow_stone()
 	_world.add_child(stone)
 	assert_bool(_ship.carry(stone, true)).is_true()
@@ -396,5 +380,5 @@ func test_the_tallow_stone_is_refused_and_day_3_goes_on() -> void:
 	assert_object(CarryingState.home_for(get_tree(), stone)).is_null()
 	_intake.seat(stone)
 	assert_bool(_intake.is_taking()).is_false()
-	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_false()
+	assert_bool(_gs.progress.flagged(Progress.TALLOW_DONE)).is_false()
 	assert_bool(_gs.progress.flagged(Progress.ARTIFACT_DELIVERED)).is_false()

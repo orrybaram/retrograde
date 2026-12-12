@@ -75,7 +75,7 @@ func _process(delta: float) -> void:
 	sync_cell()
 
 ## Seconds in a full Aux cell now: a fifth more with the big cell (Gear.CELL, bought, or an
-## old save past DAY_3).
+## a save that came with it).
 func cell_capacity() -> float:
 	return Cell.LENGTH * (Cell.BIG_CELL if Gear.owns(progress, Gear.CELL) else 1.0)
 
@@ -88,9 +88,11 @@ func sync_cell() -> void:
 ## A day has started: seams count one day nearer their refill, and the cell refills - full,
 ## or only Cell.BAD_SLEEP if it was run onto its reserve. A lost clone's relaunch fills it
 ## before the day ends, so it comes up full. A load restores the day without starting one
-## (Calendar.restore), so it regrows nothing. A day alone never moves the prologue on (Rest,
-## Progress.advance_after_rest).
+## (Calendar.restore), so it regrows nothing. In the prologue the morning's shift is picked from
+## what the pilot has now (Mornings.pick), however the night went: a rest, a lost clone, a tow.
 func _on_day_started(_day: int) -> void:
+	if progress.in_prologue():
+		progress.start_day(Mornings.pick(progress))
 	tick_ore_regrowth()
 	sync_cell()
 	cell.refill(cell.rest_ratio())

@@ -15,12 +15,10 @@ extends Node
 ##   from the Sun is each outer planet's closest pass by each inner one, so that day is the
 ##   middle of a retrograde for every pair (Calendar.is_retrograde). The longest is Crom and
 ##   Veld, each seen from the other: about four months, days 91 to 206.
-## - METEOR_SHOWER: the shower that ends the prologue, due SHOWER_STAGE stages in (two past
-##   DAY_4: day 6 if the pilot does each stage's job in a day), whatever the calendar says, and
-##   only while the story is still in its prologue: not made of the planets, and it never comes
-##   round again. Roll call reads it as the forecast (RollCall). The storm left day 3 (#290)
-##   and has no stage of its own yet, so it is a later, unplaced day: while the story sits on
-##   DAY_4 it stays two days off.
+## - METEOR_SHOWER: the shower that ends the prologue: not made of the planets, and it never
+##   comes round again. The storm has no place in the story yet (#290) and the prologue's
+##   ordinary shifts go on as long as the pilot likes, so it stays SHOWER_AHEAD days off all
+##   through the prologue. Roll call reads it as the forecast (RollCall).
 ##
 ## A new game starts on day 1 by restoring the count (Calendar.restore), and a load does the
 ## same, so neither starts a day: `sky_event_began` is only emitted for an event a day turns
@@ -40,9 +38,8 @@ const LINE_TOLERANCE := 0.05
 ## The one day the five stand in line: HomeSystem.tscn's angles are solved for it.
 const ALIGNMENT_DAY := 150
 const PLANET_GROUP := &"planets"
-## The prologue stage the meteor shower is due on, by its number (this names no class): two
-## past Progress.Stage.DAY_4 (3), a stage not written yet.
-const SHOWER_STAGE := 5
+## How many days off the meteor shower stays while the story is in its prologue.
+const SHOWER_AHEAD := 2
 
 ## Test seam: when set, answers whether the story is in its prologue instead of the
 ## GameState's ledger (found by group: this autoload names no class).
@@ -141,13 +138,9 @@ func _shower_on(on_day: int) -> bool:
 	return on_day == _shower_day()
 
 
-## The day the shower falls on if the pilot does each stage's job in a day: today on
-## SHOWER_STAGE. -1 out of the prologue.
+## The day the shower falls on: always SHOWER_AHEAD off. -1 out of the prologue.
 func _shower_day() -> int:
-	if not in_prologue():
-		return -1
-	var gs := get_tree().get_first_node_in_group("game_state") if is_inside_tree() else null
-	return Calendar.day + SHOWER_STAGE - int(gs.progress.stage()) if gs else -1
+	return Calendar.day + SHOWER_AHEAD if in_prologue() else -1
 
 
 func _happens(event: Event, bodies: Array, on_day: int) -> bool:

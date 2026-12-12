@@ -30,7 +30,7 @@ wait_until str(gs.ship_log.entries).contains("Moss is due in tomorrow") 90
 assert gs.get_node("/root/Calendar").day == 1 "said before the day turns"
 wait_until gs.get_node("/root/Calendar").day == 2 60
 wait_until not main.get_node("FadeLayer/FadeRect").visible 20
-assert gs.progress.stage() == 1 "woke on DAY_2"
+assert gs.progress.stage() == pt.stage_id("JOB") "woke on day 2"
 
 # --- Day 2: in, pulling in, then parked off the strip ---
 assert pt.carrier().present "the carrier is in on day 2"

@@ -108,7 +108,8 @@ func run(launch: Launch) -> void:
 ## (Progress.Stage). A new game opens on the prologue, DAY_1: SRV-7 whole and running
 ## (GameState.make_station_intact), its core started with no cold start, so UNIT-7 stays
 ## asleep; the ship docked at the station's port, and the boot terminal covers the spawn.
-## DAY_2 to DAY_4 (the dev panel's warps) are the same on that day of the calendar.
+## The prologue's later stages (the dev panel's warps) are the same on a later day, with what
+## the story would have given the pilot by then (Mornings.seed_for, day_for).
 ## POST_STORM is the game as it opened before the prologue (the station wrecked, see
 ## GameState.wreck_station): the ship adrift outside SRV-7 with its dock's arm still in, SRV-7
 ## dark, so nothing boots and the dark covers the spawn. Either way the planets are
@@ -122,6 +123,7 @@ func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 		_clear_world()
 		if _gs:
 			_gs.reset_all_state()
+			Mornings.seed_for(_gs.progress, stage)
 			_gs.progress.set_stage(stage)
 			Gear.start(_gs.progress)
 			_gs.sync_cell()
@@ -133,7 +135,7 @@ func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 		if field:
 			field.reset()
 		# Every body where the scene starts it, on the prologue's own day
-		Calendar.restore(Calendar.FIRST_DAY + (stage if prologue else 0))
+		Calendar.restore(Mornings.day_for(stage))
 		Rest.clear()
 		if _ship:
 			_ship.reset_to_initial_state()

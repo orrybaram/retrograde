@@ -4,7 +4,7 @@
 # after a reload there is no drawer anywhere, the pod's slot empty.
 # Run: tools/play.sh --out "$PWD/.playtest/seeds_bay" playtests/seeds_bay.play   (frames seeds_bay_*.png)
 
-eval main.set("new_game_stage", 3)
+eval main.set("new_game_stage", pt.stage_id("OPEN"))
 eval main.set("force_crew_chatter", true)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
@@ -79,7 +79,7 @@ screenshot seeds_bay_03_bex
 assert gs.stores == pt.recall("stores") "no credits"
 assert gs.progress.blocks_banked() == pt.recall("banked") "not a block banked"
 assert gs.progress.delivered_total() == pt.recall("total") "nothing on the tally"
-assert gs.progress.blocks_delivered(3) == 0 "nor today's"
+assert gs.progress.blocks_today() == 0 "nor today's"
 assert gs.progress.seed_bumps() == 1 "the ledger has its bump"
 assert str(gs.ship_log.entries).contains("somewhere cold") "her line is in the log"
 

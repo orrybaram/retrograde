@@ -5,11 +5,10 @@ class_name Rest
 ## REST on the port's dialogue, SRV-7's core console and a Gate's terminal; the docked
 ## state runs it. The pilot sleeps where the ship sits:
 ##
-##   (prologue DAY_1 to DAY_3: roll call on the crew channel, and on the night before
-##    MOSS's carrier comes, word that it is due: RollCall) ->
-##   fade to black -> the prologue moves on if its job is done (Progress.advance_after_rest) ->
-##     Calendar.end_day() (bodies placed, the ship carried with its dock,
-##     then day_started) -> save -> `DAY NNN` typed in the dark -> wake from black
+##   (in the prologue: roll call on the crew channel, and on the night before MOSS's carrier
+##    comes, word that it is due: RollCall) ->
+##   fade to black -> Calendar.end_day() (bodies placed, the ship carried with its dock,
+##     then day_started, on which GameState picks the prologue's next shift: Mornings) -> save -> `DAY NNN` typed in the dark -> wake from black
 ##
 ## The ship never leaves its berth: Calendar carries it with whatever it is docked to
 ## before the new day is announced (Ship.ride_day), so the encounter field rebuilds round
@@ -55,10 +54,6 @@ static func run(ship: Ship, screen: Object = null, save := Callable()) -> void:
 		await main._fade_to_black(FADE_OUT)
 	if main:
 		await tree.create_timer(DARK_HOLD, true, false, true).timeout
-	# Before the day turns, so the new day starts on the new stage
-	var gs := tree.get_first_node_in_group("game_state") as GameState
-	if gs:
-		gs.progress.advance_after_rest()
 	Calendar.end_day()
 	if is_instance_valid(ship):
 		ship.drive.fill()  # a night is long enough for a full recharge

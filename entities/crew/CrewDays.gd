@@ -1,8 +1,8 @@
 extends RefCounted
 class_name CrewDays
 
-## Who flies where on each day of the prologue: one CrewRoute per crew ship. CrewFleet
-## builds the day's roster from `routes(stage)`. Author a day here; the route frame and the
+## Who flies where on each kind of day in the prologue: one CrewRoute per crew ship. CrewFleet
+## builds the day's roster from `routes(stage)`. Author a shift here; the route frame and the
 ## berths are explained in CrewRoute.
 ##
 ## Only Dalla and Ollo fly besides the pilot. The Foreman runs the shift from SRV-7's bridge and
@@ -23,40 +23,36 @@ const BERTHS := {
 ## Clear of the bridge, its mast and antennas.
 const OVER_THE_BOW := Vector2(950.0, -330.0)
 
-## Dalla leading the pilot out: setting off (day 1, day 2) and holding for a pilot who has
-## fallen behind. Her lessons over the scrap are CrewLines.LESSON.
+## Dalla leading the pilot out on day 1: setting off, and holding for a pilot who has fallen
+## behind. Her lesson over the scrap is CrewLines.LESSON.
 const DALLA_ON_ME := "On me. Stay close."
 ## Day 1, coming up on Rook for the first time.
 const DALLA_ROOK: Array[String] = [
 	"There she is. Welcome to Rook. Beautiful, isn't she?",
 	"Eleven years I've been coming out. Still slow down for it. Alright, let's get to work.",
 ]
-const DALLA_SCRAP_DAY := "On me. Today I show you how to find the good stuff."
 const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
-## Day 3, flanking a pilot who has turned back or wandered off (OddReturn sends her).
+## Flanking a pilot out to the TALLOW who has turned back or wandered off (OddReturn
+## sends her).
 const DALLA_FLANK_WAIT := "Signal's the other way. I'll sit here till you're done sightseeing."
 
 
-## The roster for prologue `stage` (Progress.Stage); empty outside DAY_1..DAY_4. DAY_4 is a
-## routine shift, nothing scripted: Dalla and Ollo out cutting.
+## The roster for prologue `stage` (Progress.Stage); empty once it is over. Day 1 is Dalla's
+## lesson; while the pilot is being sent to the TALLOW she goes with them; any other shift has
+## her and Ollo out cutting.
 static func routes(stage: int) -> Array[CrewRoute]:
 	match stage:
 		Progress.Stage.DAY_1:
 			return [
-				_dalla_escort(CrewLesson.CUT, DALLA_ON_ME),
+				_dalla_escort(),
 				_route("OLLO", Vector2(3700.0, -1200.0), [Vector2(2900.0, -850.0)], 2.0, 15.0),
 			]
-		Progress.Stage.DAY_2:
-			return [
-				_dalla_day_2(),
-				_route("OLLO", Vector2(3700.0, 1200.0), [OVER_THE_BOW, Vector2(3000.0, 900.0)], 16.0, 14.0),
-			]
-		Progress.Stage.DAY_3:
+		Progress.Stage.HEADING, Progress.Stage.REMIND:
 			return [
 				_dalla_flank(),
 				_route("OLLO", Vector2(3600.0, -1250.0), [Vector2(2900.0, -900.0)], 1.0, 15.0),
 			]
-		Progress.Stage.DAY_4:
+		Progress.Stage.JOB, Progress.Stage.ORDINARY, Progress.Stage.STONE_OUT, Progress.Stage.OPEN:
 			return [
 				_route("DALLA", Vector2(3400.0, -1100.0), [Vector2(2900.0, -800.0)], 2.0, 16.0),
 				_route("OLLO", Vector2(3700.0, 1100.0), [OVER_THE_BOW, Vector2(3000.0, 850.0)], 4.0, 14.0),
@@ -64,26 +60,22 @@ static func routes(stage: int) -> Array[CrewRoute]:
 	return []
 
 
-## Dalla leading the pilot out to a lesson: waits for them to undock, then out at an easy
-## pace to the ring straight out from SRV-7. Day 1 teaches the whole cut on debris (CrewLesson.CUT),
-## day 2 pinging for good scrap (CrewLesson.SCRAP).
-static func _dalla_escort(lesson: StringName, start_line: String) -> CrewRoute:
+## Day 1: Dalla leading the pilot out to learn the whole cut on debris (CrewLesson). She waits
+## for them to undock, then goes out at an easy pace to the ring straight out from SRV-7.
+static func _dalla_escort() -> CrewRoute:
 	var r := _route("DALLA", Vector2(3300.0, -1100.0), [OVER_THE_BOW, Vector2(2900.0, -800.0)], 1.5, 30.0)
 	r.speed = 150.0
 	r.escort = true
-	r.lesson = lesson
-	r.escort_start_line = start_line
+	r.lesson = CrewLesson.CUT
+	r.escort_start_line = DALLA_ON_ME
 	r.escort_lag_line = DALLA_KEEP_UP
 	r.snap_radius = 2000.0
-	if lesson == CrewLesson.CUT:
-		r.sight_lines = DALLA_ROOK
-		r.sight_key = &"crew_dalla_rook"
-	if lesson == CrewLesson.SCRAP:
-		r.hover_distance = 150.0
+	r.sight_lines = DALLA_ROOK
+	r.sight_key = &"crew_dalla_rook"
 	return r
 
 
-## Day 3: Dalla goes out with the pilot to the unknown signal (OddReturn sends her once they
+## Dalla going out with the pilot to the unknown signal (OddReturn sends her once they
 ## have put a waypoint on it): at their side, holding at the derelict's breach while they are
 ## aboard, and home with them after. Docked until then.
 static func _dalla_flank() -> CrewRoute:
@@ -92,12 +84,6 @@ static func _dalla_flank() -> CrewRoute:
 	r.speed = 220.0
 	r.escort_lag_line = DALLA_FLANK_WAIT
 	return r
-
-
-## Day 2: the good scrap. Once the pilot has brought some in she flies her own runs out of
-## the same field like any shift (out, cut, home, dock).
-static func _dalla_day_2() -> CrewRoute:
-	return _dalla_escort(CrewLesson.SCRAP, DALLA_SCRAP_DAY)
 
 
 static func _route(who: String, field: Vector2, via: Array, delay: float, cut: float) -> CrewRoute:

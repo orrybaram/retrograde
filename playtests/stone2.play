@@ -5,11 +5,11 @@
 # nose, and fitted in its own hole Bex has her line.
 # Run: tools/play.sh --out "$PWD/.playtest/stone2" playtests/stone2.play   (frames stone2_*.png)
 
-eval main.set("new_game_stage", 3)
+eval main.set("new_game_stage", pt.stage_id("OPEN"))
 eval main.set("force_crew_chatter", true)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
-assert gs.progress.stage() == 3 "a routine prologue day (day 4): the crew talk"
+assert gs.progress.stage() == pt.stage_id("OPEN") "an open shift (day 4): the crew talk"
 # Day 4 comes with the boost rig (Gear.by_stage): the Aux pull below simply holds no boost
 wait_until pt.node("crew_log").row_texts().size() > 0 30
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
@@ -26,6 +26,8 @@ assert pt.stone_2().pull_threshold > 1.0 "held past the Aux"
 assert pt.plating_count(true) == 8 "eight junk plating blocks round it"
 eval pt.park_at_rock(420.0)
 eval get_tree().root.get_node("RobotRadio").silence()
+# Idle talk comes when it likes: held off, so that anything said from here is about the stone
+eval get_tree().get_first_node_in_group("crew_chatter").set("idle_in", 600.0)
 eval pt.remember("rows", pt.node("crew_log").row_texts().size())
 wait 1.5
 eval ship.camera.set("zoom", Vector2(0.55, 0.55))
@@ -131,4 +133,4 @@ reload
 wait_until main.current_game_state == 1 10
 wait 0.5
 assert pt.chunk_count(1) == 0 "fitted: no stone 2 comes back"
-assert pt.gate("Veld").fitted_count() == 1 "still in the ring"
+assert pt.gate("Veld").fitted_count() == 2 "still in the ring, with the TALLOW's"

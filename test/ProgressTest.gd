@@ -294,12 +294,12 @@ func test_the_stage_round_trips_through_the_store_and_is_announced() -> void:
 	EventBus.prologue_stage_changed.connect(on_stage)
 	var store := Progress.MemoryStore.new()
 	var ledger := Progress.new(store)
-	ledger.set_stage(Progress.Stage.DAY_2)
-	ledger.set_stage(Progress.Stage.DAY_2)
+	ledger.set_stage(Progress.Stage.ORDINARY)
+	ledger.set_stage(Progress.Stage.ORDINARY)
 	EventBus.prologue_stage_changed.disconnect(on_stage)
-	assert_array(heard).contains_exactly([Progress.Stage.DAY_2])
+	assert_array(heard).contains_exactly([Progress.Stage.ORDINARY])
 	var resumed := Progress.new(store).resumed()
-	assert_int(resumed.stage()).is_equal(Progress.Stage.DAY_2)
+	assert_int(resumed.stage()).is_equal(Progress.Stage.ORDINARY)
 	assert_bool(resumed.in_prologue()).is_true()
 
 
@@ -310,52 +310,29 @@ func test_the_stage_in_the_save_file() -> void:
 	cfg.set_value("stats", "stores", 1)
 	cfg.save(SAVE_FILE)
 	assert_int(Progress.new(Progress.FileStore.new(SAVE_FILE)).resumed().stage()).is_equal(Progress.Stage.POST_STORM)
-	Progress.new(Progress.FileStore.new(SAVE_FILE)).set_stage(Progress.Stage.DAY_3)
+	Progress.new(Progress.FileStore.new(SAVE_FILE)).set_stage(Progress.Stage.HEADING)
 	cfg.load(SAVE_FILE)
-	assert_array(Array(cfg.get_value("progress", Progress.STAGE))).is_equal(["DAY_3"])
-	assert_int(Progress.new(Progress.FileStore.new(SAVE_FILE)).resumed().stage()).is_equal(Progress.Stage.DAY_3)
+	assert_array(Array(cfg.get_value("progress", Progress.STAGE))).is_equal(["HEADING"])
+	assert_int(Progress.new(Progress.FileStore.new(SAVE_FILE)).resumed().stage()).is_equal(Progress.Stage.HEADING)
 	assert_int(Progress.stage_named(PackedStringArray(["DAY_9"]))).is_equal(Progress.Stage.POST_STORM)
 
 
-## DAY_4 sits between DAY_3 and POST_STORM (#290). Stages are kept by name, so a save from
-## before it still reads its own stage, POST_STORM included, and DAY_3's job done survives a
-## continue.
-func test_day_4_is_added_without_moving_older_saves() -> void:
-	assert_int(Progress.stage_named(PackedStringArray(["POST_STORM"]))).is_equal(Progress.Stage.POST_STORM)
-	assert_int(Progress.stage_named(PackedStringArray(["DAY_3"]))).is_equal(Progress.Stage.DAY_3)
+## A save from when the prologue ran on fixed days reads as the shift it stands at now, and
+## POST_STORM as itself.
+func test_old_days_read_as_todays_stages() -> void:
+	for pair in [["DAY_1", Progress.Stage.DAY_1], ["DAY_2", Progress.Stage.ORDINARY],
+			["DAY_3", Progress.Stage.HEADING], ["DAY_4", Progress.Stage.OPEN],
+			["POST_STORM", Progress.Stage.POST_STORM]]:
+		assert_int(Progress.stage_named(PackedStringArray([pair[0]]))).override_failure_message(pair[0]).is_equal(pair[1])
+
+
+## The TALLOW's job is done once, on any day of the prologue, and survives a continue.
+func test_the_tallow_job_is_done_once_and_kept() -> void:
 	var store := Progress.MemoryStore.new()
 	var ledger := Progress.new(store)
-	ledger.set_stage(Progress.Stage.DAY_3)
-	assert_bool(ledger.end_day_3()).is_true()
-	var resumed := Progress.new(store).resumed()
-	assert_bool(resumed.outcome_met()).is_true()
-	assert_bool(resumed.advance_after_rest()).is_true()
-	assert_int(Progress.new(store).resumed().stage()).is_equal(Progress.Stage.DAY_4)
-	assert_bool(resumed.end_day_3()).override_failure_message("only on DAY_3").is_false()
-
-
-## Day 2's job is a trophy delivered, with no artifact (#350): a new game on DAY_2 moves on at
-## rest once good scrap is in, and not before.
-func test_a_new_games_day_2_moves_on_at_rest_with_good_scrap_and_no_artifact() -> void:
-	var ledger := Progress.new(Progress.MemoryStore.new())
-	ledger.set_stage(Progress.Stage.DAY_1)
-	Gear.start(ledger)
-	ledger.set_stage(Progress.Stage.DAY_2)
-	assert_bool(ledger.advance_after_rest()).override_failure_message("nothing in yet").is_false()
-	ledger.record_block(false)  # plain debris
-	assert_bool(ledger.advance_after_rest()).override_failure_message("debris isn't the job").is_false()
-	ledger.record_block(true)  # a trophy
-	assert_bool(ledger.flagged(Progress.ARTIFACT_DELIVERED)).is_false()
-	assert_bool(ledger.outcome_met()).is_true()
-	assert_bool(ledger.advance_after_rest()).is_true()
-	assert_int(ledger.stage()).is_equal(Progress.Stage.DAY_3)
-
-
-## An old save left on DAY_2 with its good scrap in but the artifact never found isn't stuck.
-func test_an_old_day_2_save_waiting_on_the_artifact_moves_on() -> void:
-	var store := Progress.MemoryStore.new()
-	store.write(Progress.STAGE, PackedStringArray(["DAY_2"]))
-	store.write(Progress.SCRAP_DELIVERED, PackedStringArray([Progress.SCRAP_DELIVERED]))
-	var resumed := Progress.new(store).resumed()
-	assert_bool(resumed.advance_after_rest()).is_true()
-	assert_int(resumed.stage()).is_equal(Progress.Stage.DAY_3)
+	assert_bool(ledger.finish_tallow()).override_failure_message("not after the storm").is_false()
+	ledger.set_stage(Progress.Stage.HEADING)
+	assert_bool(ledger.outcome_met()).is_false()
+	assert_bool(ledger.finish_tallow()).is_true()
+	assert_bool(ledger.finish_tallow()).override_failure_message("once").is_false()
+	assert_bool(Progress.new(store).resumed().outcome_met()).is_true()

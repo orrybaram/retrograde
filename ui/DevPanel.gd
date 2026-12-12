@@ -1260,16 +1260,19 @@ func _warp_rows() -> Array[Dictionary]:
 ## The story's warps (Progress.Stage -> [label, note]): each starts a new game there.
 const STORY_WARPS := {
 	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SRV-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % "the robot"],
-	Progress.Stage.DAY_2: ["STORY: DAY 2", "A new game on the prologue's second day (calendar day 2): SRV-7 whole and lit, the ship docked. Everything earned is lost."],
-	Progress.Stage.DAY_3: ["STORY: DAY 3", "A new game on the prologue's third day (calendar day 3): SRV-7 whole and lit, the ship docked. The unknown signal (the derelict past Rook) comes up once the pilot heads out, on any cell. No storm. Everything earned is lost."],
-	Progress.Stage.DAY_4: ["STORY: DAY 4", "A new game on the prologue's fourth day (calendar day 4), a routine shift with nothing scripted yet: SRV-7 whole and lit, the ship docked. Everything earned is lost."],
+	Progress.Stage.JOB: ["STORY: DAY 2", "A new game on the morning after day 1 (calendar day 2), an ordinary shift: the Foreman's job isn't told yet. Every morning from here on is picked from what the pilot has (Mornings). Everything earned is lost."],
+	Progress.Stage.ORDINARY: ["STORY: ORDINARY SHIFT", "A new game on an ordinary shift with the job told (calendar day 2) and no big cell. Everything earned is lost."],
+	Progress.Stage.HEADING: ["STORY: HEADING", "A new game on the day the big cell brings the heading (calendar day 3), both rigs owned: the unknown signal (the derelict past Rook) comes up once the pilot heads out. No storm. Everything earned is lost."],
+	Progress.Stage.REMIND: ["STORY: REMINDER", "A new game with the heading given and the TALLOW's stone still aboard her (calendar day 4). Everything earned is lost."],
+	Progress.Stage.STONE_OUT: ["STORY: STONE OUT", "A new game with the TALLOW's stone out and not fitted (calendar day 4): it is loose by its hole at the Veld Gate. Everything earned is lost."],
+	Progress.Stage.OPEN: ["STORY: OPEN SHIFT", "A new game with the TALLOW's stone fitted in the Veld Gate (calendar day 4): open shifts from here on. Everything earned is lost."],
 	Progress.Stage.POST_STORM: ["STORY: POST-STORM", "A new game after the storm, the restore loop: SRV-7 wrecked and dark, the ship adrift beside it. Everything earned is lost."],
 }
 
-## The storm's warp: day 3 as it was before the storm moved later in the story.
-const STORM_WARP := ["STORY: DAY 3 + STORM", "A new game on day 3 with the storm set to come (Progress.STORM_ARMED): the shower builds on the way out to the derelict and the crew's storm lines play inside. The TALLOW has no console now: STORM HITS (below) is the wake. Coming out after it runs the aftermath. Everything earned is lost."]
+## The storm's warp: the heading as it was before the storm moved later in the story.
+const STORM_WARP := ["STORY: HEADING + STORM", "A new game on the heading's day with the storm set to come (Progress.STORM_ARMED): the shower builds on the way out to the derelict and the crew's storm lines play inside. The TALLOW has no console now: STORM HITS (below) is the wake. Coming out after it runs the aftermath. Everything earned is lost."]
 ## The wake, now the derelict has no console to give WAKE UNIT: the storm hits at once.
-const STORM_HITS := ["STORM HITS", "With the storm set to come (STORY: DAY 3 + STORM), the storm hits now, as WAKE UNIT at the old console did (OddReturn.storm_hits): the robot wakes, the crew channel cuts for good, the crew are gone. Use it aboard the derelict: flying out then runs the aftermath. Does nothing without the storm armed."]
+const STORM_HITS := ["STORM HITS", "With the storm set to come (STORY: HEADING + STORM), the storm hits now, as WAKE UNIT at the old console did (OddReturn.storm_hits): the robot wakes, the crew channel cuts for good, the crew are gone. Use it aboard the derelict: flying out then runs the aftermath. Does nothing without the storm armed."]
 
 ## A new game at `stage`, through Main (Main.start_game), without the manual diagnostic.
 func _warp_to_stage(stage: Progress.Stage) -> void:
@@ -1277,11 +1280,25 @@ func _warp_to_stage(stage: Progress.Stage) -> void:
 	var main := get_tree().get_first_node_in_group("main")
 	if main and main.has_method("start_game"):
 		await main.start_game(stage, false)
+		if stage == Progress.Stage.STONE_OUT:
+			_put_stone_out()
 
 
-## A new game on DAY_3 with the storm set to come (OddReturn.storm_on).
+## The TALLOW's stone out of her, loose by its hole in the Veld Gate.
+func _put_stone_out() -> void:
+	var d := BigDerelict.find(get_tree())
+	var state := get_tree().get_first_node_in_group("game_state") as GameState
+	if state == null or d == null:
+		return
+	state.progress.mark(Progress.ARTIFACT_OUT, d.key)
+	var gate := _broken_gate()
+	if gate and gate.find_chunk(GateChunks.STONE_1) == null:
+		gate.spawn_loose_chunk(GateChunks.STONE_1)
+
+
+## A new game on the heading's day with the storm set to come (OddReturn.storm_on).
 func _warp_to_storm() -> void:
-	await _warp_to_stage(Progress.Stage.DAY_3)
+	await _warp_to_stage(Progress.Stage.HEADING)
 	var state := get_tree().get_first_node_in_group("game_state") as GameState
 	if state:
 		state.progress.flag(Progress.STORM_ARMED)

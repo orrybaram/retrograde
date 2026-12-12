@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
 ## Day 3 of the prologue (#264): Sweep's unknown signal is the big derelict, heard, pinned and
-## open on DAY_3 with no cold start. Day 3 ends into DAY_4 once its job is done (#290): the
+## open on HEADING with no cold start. Day 3 ends into OPEN once its job is done (#290): the
 ## artifact container delivered (#295), not coming back out.
 ## With the storm set to come (Progress.STORM_ARMED, no longer plain day 3's), inside it the
 ## crew channel fades with depth while the storm plays over it, a line at a time; waking the
@@ -73,22 +73,22 @@ func _interior() -> Interior:
 	return i
 
 
-## Day 3 with the storm set to come (the dev panel's STORY: DAY 3 + STORM): plain DAY_3 has
+## Day 3 with the storm set to come (the dev panel's STORY: HEADING + STORM): plain HEADING has
 ## no storm now (#290).
 func _storm_day() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_gs.progress.flag(Progress.STORM_ARMED)
 
 
 ## Day 3: the signal comes up once the pilot sets out (OddReturn.find_signal), on any cell.
 func _day_3() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 
 
 ## A new game's day 3 (Gear.start: only what was bought counts) on a stock cell.
 func _new_game_day_3() -> void:
 	_gs.progress = Progress.new()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	Gear.start(_gs.progress)
 
 
@@ -108,7 +108,7 @@ func _until(done: Callable, frames := 900) -> void:
 
 func test_day_3_arms_and_pins_the_derelict_without_a_cold_start() -> void:
 	var d := _derelict()
-	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
 	_gs.make_station_intact()  # the prologue's running SRV-7: no cold start
 	assert_bool(d.heard).override_failure_message("day 2: nothing has heard it").is_false()
 	_day_3()
@@ -137,7 +137,7 @@ func test_a_load_on_day_3_has_it_armed() -> void:
 
 func test_days_1_and_2_leave_it_unheard() -> void:
 	_gs.make_station_intact()
-	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2]:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.ORDINARY]:
 		_gs.progress.set_stage(stage)
 		assert_bool(BigDerelict.heard_on(_gs.progress)).is_false()
 	_day_3()
@@ -247,7 +247,7 @@ func test_the_signal_falls_with_depth() -> void:
 		last = s
 	assert_float(OddReturn.signal_at(0.0)).is_equal(1.0)
 	assert_float(OddReturn.signal_at(1.0)).override_failure_message("NO CARRIER at the console").is_less(CrewChannel.NO_CARRIER_BELOW)
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_odd.inside_tick(0.5)
 	assert_float(RobotRadio.crew_signal).is_equal_approx(OddReturn.signal_at(0.5), 0.0001)
 	_odd.inside_tick(0.95)
@@ -304,7 +304,7 @@ func test_the_wake_is_the_storm_hitting() -> void:
 	assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("the channel cut").is_false()
 	assert_array(RobotRadio.crew_channel.history).is_empty()
 	assert_float(RobotRadio.crew_signal).is_equal(0.0)
-	assert_int(_gs.progress.stage()).override_failure_message("still DAY_3 until the pilot leaves").is_equal(Progress.Stage.DAY_3)
+	assert_int(_gs.progress.stage()).override_failure_message("still HEADING until the pilot leaves").is_equal(Progress.Stage.HEADING)
 	# Once only
 	assert_bool(_odd.storm_hits()).is_false()
 	assert_int(_hits[0]).is_equal(1)
@@ -321,15 +321,15 @@ func test_after_the_wake_the_crew_stay_silent() -> void:
 	var fleet: CrewFleet = auto_free(CrewFleet.new())
 	fleet.station = station
 	add_child(fleet)
-	fleet.build(Progress.Stage.DAY_3, [])
-	assert_int(fleet.stage()).is_equal(Progress.Stage.DAY_3)
+	fleet.build(Progress.Stage.HEADING, [])
+	assert_int(fleet.stage()).is_equal(Progress.Stage.HEADING)
 	_odd.storm_hits()
 	_crew_heard.clear()
 	assert_int(fleet.stage()).override_failure_message("the fleet is gone").is_equal(-1)
 	fleet.sync()
-	assert_int(fleet.stage()).override_failure_message("and is not rebuilt on DAY_3").is_equal(-1)
+	assert_int(fleet.stage()).override_failure_message("and is not rebuilt on HEADING").is_equal(-1)
 	RobotRadio.crew("DALLA", "Anyone?")
-	chatter.morning_owed = Progress.Stage.DAY_3
+	chatter.morning_owed = Progress.Stage.HEADING
 	chatter.play_morning()
 	RobotRadio.request(RadioConversation.make(&"late", [RadioLine.crew_line("BEX", "Hello?")] as Array[RadioLine]))
 	await RollCall.run(get_tree())
@@ -342,7 +342,7 @@ func test_after_the_wake_the_crew_stay_silent() -> void:
 ## Day 3 no longer has the storm (#290): no shower, no storm lines, no wake at the console,
 ## and the channel stays clear inside.
 func test_plain_day_3_has_no_storm() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	assert_bool(OddReturn.running_on(_gs.progress)).override_failure_message("the signal still runs").is_true()
 	assert_bool(OddReturn.storm_on(_gs.progress)).is_false()
 	assert_bool(OddReturn.wake_pending(_gs.progress)).is_false()
@@ -358,35 +358,26 @@ func test_plain_day_3_has_no_storm() -> void:
 	add_child(t)
 	assert_bool(t.wake_pending()).override_failure_message("no WAKE UNIT at the console").is_false()
 	# Day 4 has none either
-	_gs.progress.set_stage(Progress.Stage.DAY_4)
+	_gs.progress.set_stage(Progress.Stage.OPEN)
 	assert_bool(OddReturn.storm_on(_gs.progress)).is_false()
 	assert_bool(_odd.storm_hits()).is_false()
 	assert_array(_crew_heard.filter(func(l: Array) -> bool: return CrewLines.STORM.any(func(s: Array) -> bool: return s[2] == l[1]) \
 		or CrewLines.SHOWER_BUILDUP.any(func(s: Array) -> bool: return s[2] == l[1]))).is_empty()
 
 
-## Day 3's job done (Progress.end_day_3: the artifact container delivered, ScrapIntake) the next
-## rest moves the story on to DAY_4.
-func test_day_3_done_moves_on_into_day_4() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_2)
-	assert_bool(_gs.progress.end_day_3()).override_failure_message("not on day 2").is_false()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
-	assert_bool(_gs.progress.outcome_met()).is_false()
-	assert_bool(_gs.progress.advance_after_rest()).is_false()
-	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
-	assert_bool(_gs.progress.end_day_3()).is_true()
-	assert_bool(_gs.progress.end_day_3()).override_failure_message("once").is_false()
-	assert_bool(_gs.progress.outcome_met()).is_true()
-	assert_bool(_gs.progress.advance_after_rest()).is_true()
-	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
-	# DAY_4 has no job yet: rests never move it on
-	assert_bool(_gs.progress.advance_after_rest()).is_false()
-	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_4)
-	assert_bool(_gs.progress.in_prologue()).is_true()
+## With her stone already out, nobody nags the pilot about the signal or sends Dalla with them.
+func test_the_day_after_her_stone_comes_out_sends_nobody_back() -> void:
+	var d := _derelict()
+	_gs.progress.flag(Progress.SIGNAL_FOUND)
+	_gs.progress.mark(Progress.ARTIFACT_OUT, d.key)
+	_gs.progress.set_stage(Progress.Stage.STONE_OUT)
+	_odd._remind(OddReturn.REMIND_AFTER + 1.0)
+	assert_int(_odd.reminders_said).is_equal(0)
+	assert_bool(_odd.track_odd_return() and _odd._homeward(d)).is_true()
 
 
 func test_not_before_day_3() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
 	assert_bool(_odd.storm_hits()).is_false()
 	_gs.progress.set_stage(Progress.Stage.POST_STORM)
 	assert_bool(_odd.storm_hits()).is_false()
@@ -423,7 +414,7 @@ func test_a_load_after_the_wake_keeps_the_robot_awake_and_the_crew_silent() -> v
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 0)
 	cfg.save(SAVE_FILE)
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_gs.make_station_intact()
 	_gs.progress.flag(Progress.STORM_HIT)
 	RobotRadio.guide_awake = false
@@ -442,7 +433,7 @@ func test_an_old_save_loads_as_before() -> void:
 	assert_bool(RobotRadio.guide_awake).is_true()
 	assert_bool(RobotRadio.crew_off).is_false()
 	# A day-3 save before the wake: the robot sleeps
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	Save.load_into(_gs, null, SAVE_FILE)
 	assert_bool(RobotRadio.guide_awake).is_false()
 
@@ -513,8 +504,8 @@ func test_the_crew_see_a_shower_building_on_the_way_out() -> void:
 ## Only an exit through the breach is coming back out (Dalla's word): leaving any other way
 ## (a load, a warp or a tow taken aboard, InteriorHost.leave) says nothing. Neither ends day 3:
 ## that waits for the artifact container at the cargo bay (#295).
-func test_dalla_hears_only_an_exit_through_the_breach_and_it_does_not_end_day_3() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+func test_dalla_hears_only_an_exit_through_the_breach_and_it_does_not_finish_tallow() -> void:
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_odd._was_inside = true
 	_odd._process(0.016)
 	assert_array(_crew_heard).override_failure_message("left by a load, not the breach").is_empty()
@@ -527,7 +518,7 @@ func test_dalla_hears_only_an_exit_through_the_breach_and_it_does_not_end_day_3(
 	_odd._process(0.016)
 	_drain()
 	assert_array(_crew_heard).contains([[CrewLines.DALLA_BACK_OUT[0][0], CrewLines.DALLA_BACK_OUT[0][1]]])
-	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_false()
+	assert_bool(_gs.progress.flagged(Progress.TALLOW_DONE)).is_false()
 	assert_bool(_gs.progress.outcome_met()).is_false()
 
 
@@ -597,7 +588,7 @@ func test_dalla_holds_outside_the_breach() -> void:
 	assert_float((spot - mouth).dot(d.breach_outward())).is_greater(OddReturn.HOLD_OUT - 1.0)
 	assert_bool(Geometry2D.is_point_in_polygon(d.to_local(spot), PackedVector2Array(BigDerelict.HULL))).is_false()
 	# A flank ship told to hold there flies there and stays
-	var r := CrewDays.routes(Progress.Stage.DAY_3)[0]
+	var r := CrewDays.routes(Progress.Stage.HEADING)[0]
 	assert_str(r.callsign).is_equal("DALLA")
 	assert_bool(r.flank).is_true()
 	var s := CrewShip.make(r, spot + Vector2(-600, 300), 0.0, Transform2D.IDENTITY)
@@ -613,7 +604,7 @@ func test_dalla_holds_outside_the_breach() -> void:
 ## Aboard, the radio is clear but for the artifact container (ArtifactJam), and Dalla chats
 ## now and then by time aboard; back out it clears.
 func test_aboard_dalla_is_clear_but_cut_beside_the_container() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	var ship := _odd_node()
 	ship.global_position = Vector2(2000, 0)
 	_odd.aboard_tick(0.1, ship)
@@ -635,7 +626,7 @@ func test_aboard_dalla_is_clear_but_cut_beside_the_container() -> void:
 ## The pilot's ping reaching the gate stone in its hold has Dalla tell them to bring the
 ## whole thing out, once a day; not before it has been pinged.
 func test_dalla_says_bring_the_stone_out_once_it_is_pinged() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	var stone := HoldCrate.make(HoldCrate.Kind.ARTIFACT, 45.0)
 	add_child(auto_free(stone))
 	await await_idle_frame()
@@ -656,7 +647,7 @@ func test_dalla_says_bring_the_stone_out_once_it_is_pinged() -> void:
 func test_dalla_names_the_derelict_on_first_sight() -> void:
 	var d := _derelict()
 	await await_idle_frame()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_gs.progress.flag(Progress.SIGNAL_FOUND)  # the signal is up
 	var far := d.global_position + Vector2(OddReturn.QUIET_RANGE * 2.0, 0.0)
 	assert_bool(_odd.arrive_tick(far, d)).override_failure_message("far off, unseen").is_false()
@@ -676,12 +667,12 @@ func test_dalla_names_the_derelict_on_first_sight() -> void:
 	assert_bool(_odd.arrive_tick(d.breach_position(), d)).is_false()
 
 
-## Near the derelict or aboard on plain DAY_3, idle crew talk keeps off the channel, so the
+## Near the derelict or aboard on plain HEADING, idle crew talk keeps off the channel, so the
 ## first word out there is Dalla's; the Bex line that named Veld no longer does.
 func test_idle_talk_keeps_off_the_channel_at_the_derelict() -> void:
 	var d := _derelict()
 	await await_idle_frame()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_gs.progress.flag(Progress.SIGNAL_FOUND)  # the signal is up
 	var ship := _odd_node()
 	ship.add_to_group("ship")
@@ -689,6 +680,6 @@ func test_idle_talk_keeps_off_the_channel_at_the_derelict() -> void:
 	assert_bool(_odd.holds_channel()).is_false()
 	ship.global_position = d.global_position + Vector2(OddReturn.QUIET_RANGE * 0.5, 0.0)
 	assert_bool(_odd.holds_channel()).is_true()
-	_gs.progress.flag(Progress.DAY_3_DONE)
+	_gs.progress.flag(Progress.TALLOW_DONE)
 	assert_bool(_odd.holds_channel()).override_failure_message("headed home").is_false()
-	assert_str(str(CrewLines.IDLE[Progress.Stage.DAY_3])).not_contains("Veld")
+	assert_str(str(CrewLines.IDLE[Progress.Stage.HEADING])).not_contains("Veld")
