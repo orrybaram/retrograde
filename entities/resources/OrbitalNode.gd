@@ -203,6 +203,8 @@ func _on_collision_area_entered(_body_rid: RID, hit: Node2D, body_shape: int, _l
 		# Reflect the body's velocity off the collision normal
 		var collision_normal = (hit_at - global_position).normalized()
 		var velocity_along_normal = relative_velocity.dot(collision_normal)
+		if on_load:
+			ship.knock_load(-velocity_along_normal)
 
 		# Only bounce if moving toward the debris
 		if velocity_along_normal < 0:

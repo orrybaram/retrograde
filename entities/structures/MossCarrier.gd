@@ -28,6 +28,9 @@ class_name MossCarrier
 ## its berth (CarrierBerth, on the pad under the crew capsule) takes the ship, and MOSS hails the pilot
 ## once each visit the first time they come near (HELLO).
 ##
+## The stone that held his hatch open, chunk STONE_3 of the Veld Gate, is put out off the berth
+## once he has traded it for the seeds (ensure_stone). It hangs there whether he is in or not.
+##
 ## Drawn in code in the station's palette, in design units (the canvas's, centred on the spine)
 ## scaled by SCALE, on three layers: the back (stays, modules, engine), the greenhouse (built
 ## once and never redrawn: its jungle is a few thousand leaves) and the front (couplings, crew
@@ -120,6 +123,12 @@ const RADIATOR := Color(Colors.HULL_LIGHT, 0.85)  # SRV-7's
 const BOUNDS := Rect2(-210.0 * SCALE, -137.0 * SCALE, 418.0 * SCALE, 227.0 * SCALE)
 ## The berth in px, under the cradle, facing away from SRV-7.
 const BERTH_AT := Vector2(101.0 * SCALE, 38.0 * SCALE)
+## Where his stone hangs once traded (px about the carrier's middle), and how it is turned: ahead
+## and to the side of a ship leaving the berth, its Lug back toward the berth. Clear of the hulls,
+## the panels, the way out and SRV-7, and over 600 px from either of SRV-7's bays, so it is out of
+## a bay's sight where it hangs.
+const STONE_AT := Vector2(340.0, 265.0)
+const STONE_TURN := PI / 4.0
 ## SRV-7's px, in design units (line widths, window sizes, the panels' row pitch).
 const PX := 1.0 / SCALE
 ## The jungle's fixed seed: the same greenhouse every visit.
@@ -204,6 +213,7 @@ func _ready() -> void:
 	_build_layers()
 	EventBus.day_started.connect(_on_day_started)
 	EventBus.planets_restored.connect(refresh)
+	EventBus.planets_restored.connect(ensure_stone)
 	_apply(false)
 	refresh.call_deferred()
 	_register_minimap.call_deferred()
@@ -264,6 +274,42 @@ func settle() -> void:
 ## The berth (a Dockable), in or not.
 func berth() -> Node2D:
 	return _berth
+
+
+## His stone is never lost: once he has traded it, while it is out of the Veld Gate's ring and no
+## copy of it is anywhere in the world (just traded, or a save made before it was written down),
+## one is put out at STONE_AT, lodged to the carrier, which is there in SRV-7's frame in or out, so
+## it keeps pace with the orbit through every day. A copy put back from a save still lodged is
+## lodged again. One the pilot has taken stays wherever it was left.
+func ensure_stone() -> void:
+	var progress := _progress()
+	var id := GateChunks.STONE_3
+	if progress == null or not progress.flagged(Progress.SEEDS_TRADED) \
+			or progress.holds(Progress.FITTED_STONES, str(id)):
+		return
+	var piece := find_stone(get_tree())
+	if piece == null:
+		piece = ScrapBlock.make_chunk(id)
+		var ship := get_tree().get_first_node_in_group("ship")
+		(ship.get_parent() if ship else get_parent().get_parent()).add_child(piece)
+		var at := global_transform * Transform2D(STONE_TURN, STONE_AT)
+		piece.global_transform = at
+		PhysicsServer2D.body_set_state(piece.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, at)
+		piece.lodge_in(self, STONE_AT)
+	elif piece.lodged:
+		piece.lodge_in(self, piece.lodged_offset)
+	if piece.lodged:
+		# Off SRV-7, not off this: the carrier is hidden while MOSS is away
+		ChunkDust.shed(get_parent() as Node2D, piece)
+
+
+## Chunk STONE_3 anywhere in the world as Freight (loose, or on a nose), or null.
+static func find_stone(tree: SceneTree) -> ScrapBlock:
+	for node in tree.get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.chunk == GateChunks.STONE_3 and not block.is_queued_for_deletion():
+			return block
+	return null
 
 
 ## What MOSS says on `day`'s visit when the pilot first comes near (CrewLines.MOSS_HELLO):

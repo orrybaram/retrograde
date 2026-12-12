@@ -220,6 +220,8 @@ func _integrate(state: PhysicsDirectBodyState2D) -> void:
 			var speed_along_normal = relative_velocity.dot(collision_normal)
 			var impact_speed: int = abs(speed_along_normal)
 
+			if on_load:
+				ship.knock_load(impact_speed)
 			# A hard knock on the load breaks the front of a stack off (Ship.shed_front)
 			if on_load and impact_speed > FREIGHT_KNOCK_SPEED and not ship.stack.is_empty() and not _shedding:
 				_shedding = true

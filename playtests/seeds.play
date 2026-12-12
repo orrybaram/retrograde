@@ -1,0 +1,199 @@
+# The CALLOW's seeds end to end, on day 4 with the crew talking: the pod over Veld answering a
+# Sweep, the drawer clamped and its Record earned, one hard knock, SRV-7's bay and Bex; then
+# aboard MOSS's carrier on a visit day the one extra reply, his word on the seeds, and his
+# stone for them. Leaving mid-sentence changes nothing: he has traded, once, and the stone hangs
+# off his berth, there after a reload and after he has gone. Towed to the Veld Gate it goes into
+# its own hole, and with the other three already in it powers the Gate. (seeds_pod.play and
+# seeds_bay.play have the first half in detail.)
+# Run: tools/play.sh --out "$PWD/.playtest/seeds" playtests/seeds.play   (frames seeds_*.png)
+
+eval main.set("new_game_stage", pt.stage_id("OPEN"))
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait_until pt.node("crew_log").row_texts().size() > 0 30
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- The pod, the Sweep, the clamp, the Record -------------------------------------------------
+eval pt.park_at_drawer(600.0)
+wait 2.0
+hold action 0.1
+wait_until pt.seed_drawer().get("_lug_line").width > 3.2 4
+wait 2.5
+eval pt.park_at_drawer(20.0)
+wait 0.4
+down action
+wait_until ship.freight == pt.seed_drawer() 4
+up action
+assert gs.progress.flagged("seeds_found") "the Record is earned"
+hold reverse_thrust 1.2
+wait 2.0
+
+# --- One hard knock -----------------------------------------------------------------------------
+eval pt.remember("out", Vector2(0, 1).rotated(pt.callow_pod().global_rotation))
+eval ship.set("rotation", (-pt.recall("out")).angle())
+eval pt.warp_to(pt.callow_pod().global_position + pt.recall("out") * 260.0)
+eval ship.set("angular_velocity", 0.0)
+wait 0.2
+eval ship.set("linear_velocity", -pt.recall("out") * 650.0)
+wait_until pt.seed_bumps() > 0 3
+wait 1.5
+assert pt.seed_bumps() == 1 "one bump"
+
+# --- SRV-7's bay, and Bex ----------------------------------------------------------------------
+eval get_tree().root.get_node("RobotRadio").silence()
+eval ship.set("global_rotation", (pt.intake().hatch_point() - pt.intake().intake_point()).angle())
+eval pt.stage_load_at_intake(40)
+wait 0.4
+hold action 1.0
+wait_until not ship.is_carrying() 2
+wait_until not pt.intake().is_taking() 5
+wait_until str(pt.node("crew_log").row_texts()).contains("somewhere cold") 8
+assert gs.progress.flagged("seeds_held") "put by in the bay"
+assert pt.chunk_count(2) == 0 "no stone 3 anywhere yet"
+
+# --- Aboard MOSS's carrier on a visit day: one more reply ---------------------------------------
+eval gs.get_node("/root/Calendar").set_day(5)
+eval pt.carrier().refresh()
+assert pt.carrier().present "day 5 is a visit"
+eval pt.dock_at_carrier()
+wait_until pt.state_name() == "LandedState" 3
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait 0.5
+press enter
+wait 0.3
+assert pt.trader().talk().replies().size() == 6 "one more than ever"
+assert pt.trader().talk().replies()[0] == "What've you got?" "the stock still first"
+assert pt.trader().talk().replies()[4] == "I've got something you might want." "the seeds, before leaving"
+press 4
+wait 0.1
+press enter
+wait 0.3
+assert pt.trader().talk().last_said("MOSS").contains("Not for credits, anyway") "his stone isn't for sale"
+screenshot seeds_01_reply
+
+# --- The trade -------------------------------------------------------------------------------------
+eval pt.remember("stores", gs.stores)
+press 5
+frames 2
+assert gs.progress.flagged("seeds_traded") "traded before he has said a word"
+assert pt.chunk_count(2) == 1 "the stone is out"
+wait_until pt.trader().talk().last_said("MOSS").contains("Bit shaken up") 15
+wait 1.5
+screenshot seeds_02_reaction
+wait_until not pt.trader().talk().busy() 25
+wait 0.3
+assert pt.trader().talk().last_said("MOSS") == "Not for credits, I said." "and that is all he says"
+assert gs.stores == pt.recall("stores") "not a credit moved"
+assert not pt.trader().talk().replies().has("I've got something you might want.") "no second trade"
+screenshot seeds_03_traded
+press 4
+wait 0.1
+press enter
+wait 0.3
+assert pt.trader().talk().transcript().has("> What's holding the hatch now?") "the hatch, not the rock"
+assert pt.trader().talk().last_said("MOSS") == "Holds better, if you ask me." "his answer"
+screenshot seeds_04_hatch
+
+# --- Off the berth: the stone in sight ---------------------------------------------------------------
+press esc
+wait_until pt.visible_ui().is_empty() 2
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.remember("hits", ship.get("_last_hit_time"))
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 3
+wait 1.0
+assert pt.stone_3().lodged and pt.stone_3().lodged_in == pt.carrier() "hanging off the berth"
+assert pt.stone_3().global_position.distance_to(ship.global_position) < 450.0 "close by"
+assert ship.get("_last_hit_time") == pt.recall("hits") "and not in the way out"
+screenshot seeds_05_stone_by_the_kettle
+
+# --- Quit: one stone, where it was; MOSS gone: still there ---------------------------------------------
+reload
+wait_until main.current_game_state == 1 10
+assert gs.progress.flagged("seeds_traded") "still traded"
+# SRV-7 settles onto its orbit first; what is lodged to it trails it there
+wait_until pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 10
+assert pt.chunk_count(2) == 1 "one stone after a quit"
+assert pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 "off the berth"
+eval gs.get_node("/root/Calendar").set_day(6)
+wait_until pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 10
+assert not pt.carrier().present "MOSS has gone"
+assert pt.chunk_count(2) == 1 and pt.stone_3().lodged "his stone hasn't"
+assert pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 "and keeps its place off SRV-7"
+eval pt.park_at_stone_3(150.0)
+wait 1.5
+screenshot seeds_06_moss_gone
+
+# --- Back on a visit: he pulls in past it ------------------------------------------------------------------
+eval pt.warp_to(pt.carrier().global_position + Vector2(0, 1500))
+eval gs.get_node("/root/Calendar").set_day(8)
+wait_until pt.carrier().is_parked() 12
+wait_until pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 10
+assert pt.chunk_count(2) == 1 and pt.stone_3().lodged "the stone where it was"
+assert pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 "not touched"
+
+# --- On the nose, saved and loaded --------------------------------------------------------------------------
+eval pt.park_at_stone_3(20.0)
+wait 0.4
+down action
+wait_until ship.freight == pt.stone_3() 4
+up action
+assert ship.freight == pt.stone_3() "stone 3 on the nose"
+assert not pt.stone_3().lodged "free of its spot"
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+wait_until ship.freight != null 5
+assert pt.chunk_count(2) == 1 and ship.freight == pt.stone_3() "one stone, still on the nose"
+
+# --- Into its own hole ----------------------------------------------------------------------------------------
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.stage_load_at_hole(40.0)
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "RELEASE beside its own hole"
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "2") 3
+wait 2.0
+assert pt.gate("Veld").fitted_count() == 1 "stone 3 home"
+assert not pt.gate("Veld").is_powered() "one of four powers nothing"
+eval pt.park_at_gate("Veld", 180.0)
+wait 1.5
+eval ship.camera.set("zoom", Vector2(0.75, 0.75))
+wait 0.5
+screenshot seeds_07_fitted
+reload
+wait_until main.current_game_state == 1 10
+wait 1.0
+assert pt.chunk_count(2) == 0 "fitted: no stone 3 comes back off the berth"
+assert pt.gate("Veld").fitted_count() == 1 "still in the ring"
+
+# --- With the other three in, it powers the Gate ---------------------------------------------------------------
+# Off whatever berth the last save had the ship on
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 3
+eval pt.node("dev_panel")._fit_chunks(0)
+eval pt.carrier().ensure_stone()
+assert pt.chunk_count(2) == 1 "out of the ring: off the berth again"
+eval pt.node("dev_panel")._fit_chunks(3)
+assert pt.gate("Veld").unfitted_chunks() == [2] "only stone 3 is missing"
+eval pt.park_at_stone_3(20.0)
+wait 0.4
+down action
+wait_until ship.freight == pt.stone_3() 4
+up action
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.remember("rows", pt.node("crew_log").row_texts().size())
+eval pt.stage_load_at_hole(40.0)
+frames 3
+hold action 1.0
+wait_until gs.progress.holds("powered_gates", pt.gate("Veld").save_key()) 6
+assert pt.gate("Veld").is_powered() "the fourth powers the Gate"
+wait_until pt.node("crew_log").row_texts().size() > pt.recall("rows") 15
+eval pt.park_at_gate("Veld", 180.0)
+wait 3.0
+eval ship.camera.set("zoom", Vector2(0.75, 0.75))
+wait 0.5
+screenshot seeds_08_powered

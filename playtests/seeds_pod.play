@@ -1,0 +1,146 @@
+# The CALLOW's stores pod (CallowPod) and the seed drawer in it, from day one: the pod circles
+# Veld in deep space, across it from the Veld Gate and far nearer in. A Sweep from 700 px gets
+# the drawer's answer, the Aux alone (no boost rig) slides it out onto the nose, and the first
+# clamp earns its Record and the LOG UPDATED cue. One drawer through a reload mid-tow. Sinking
+# into Veld's orbit takes the pod out of sight and reach, and flying back up at it does no harm.
+# Run: tools/play.sh --out "$PWD/.playtest/seeds_pod" playtests/seeds_pod.play   (frames seeds_pod_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == 0 "day one"
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+wait_until pt.state_name() == "LandedState" 10
+wait 1.0
+eval get_tree().root.get_node("RobotRadio").silence()
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- Where it is -------------------------------------------------------------------------------
+assert pt.callow_pod() != null "the pod is out there"
+eval pt.remember("veld", pt.planet("Veld").get_node("Descent").call("_true_global"))
+eval pt.remember("out", pt.callow_pod().global_position - pt.recall("veld"))
+eval pt.remember("gate", pt.gate("Veld").global_position - pt.recall("veld"))
+assert absf(pt.recall("out").length() - 1400.0) < 2.0 "1,400 px from Veld's centre"
+assert pt.recall("out").length() < pt.recall("gate").length() * 0.5 "far nearer Veld than the Gate"
+assert pt.recall("out").normalized().dot(pt.recall("gate").normalized()) < -0.99 "half a turn round from the Gate"
+assert pt.seed_drawers() == 1 "one seed drawer"
+assert pt.seed_drawer().lodged and pt.seed_drawer().lodged_in == pt.callow_pod() "lodged in the pod"
+assert not pt.seed_drawer().is_buried() "not buried: nothing to tear it out of"
+assert not pt.owns_gear("boost_rig") "no boost rig on day one"
+assert not gs.progress.flagged("seeds_found") "not found yet"
+
+# --- Nobody near it sinks by accident --------------------------------------------------------
+eval pt.park_at_drawer(150.0)
+wait 1.5
+assert pt.planet("Veld").get_node("Descent").get("dist_ratio") > 2.5 "clear of Veld's dust band, and of where a ship leaving orbit comes up"
+assert pt.planet("Veld").get_node("Descent").get("depth") == 0.0 "still in deep space"
+screenshot seeds_pod_01_pod
+wait_until pt.callow_pod().get("_lit") 5
+screenshot seeds_pod_02_beacon
+
+# --- Down in Veld's orbit: gone with the rest of deep space, drawer and all; back up after ----
+eval pt.park_near_planet("Veld", 270.0, 140.0, true)
+wait 0.2
+eval pt.planet("Veld").get_node("Descent").call("_set_layer", 3)
+wait 1.0
+assert not pt.callow_pod().is_solid() "sinking: the pod isn't solid"
+wait_until pt.planet("Veld").get_node("Descent").layer == 1 6
+wait 0.3
+assert pt.callow_pod().modulate.a < 0.01 and pt.seed_drawer().modulate.a < 0.01 "in orbit neither is seen"
+assert pt.seed_drawer().get("collision_layer") == 0 "nor touched"
+assert not pt.seed_drawer().answers_sweep() "nor heard"
+assert pt.callow_pod().global_position.distance_to(ship.global_position) > 8000.0 "and far out of reach"
+assert pt.seed_drawer().lodged "the drawer still in it"
+screenshot seeds_pod_03_in_orbit
+eval pt.remember("dir", (pt.callow_pod().global_position - pt.planet("Veld").global_position).normalized())
+eval pt.remember("hits", ship.get("_last_hit_time"))
+# Out of orbit at full tilt straight at the pod
+eval pt.park_near_planet("Veld", 5900.0, rad_to_deg(pt.recall("dir").angle()))
+eval ship.set("linear_velocity", pt.recall("dir") * 450.0)
+down thrust
+wait_until pt.planet("Veld").get_node("Descent").layer == 0 10
+up thrust
+assert ship.get("_last_hit_time") == pt.recall("hits") "nothing hit on the way up"
+eval pt.park_at_drawer(400.0)
+wait 0.5
+assert pt.callow_pod().is_solid() "solid again up in deep space"
+assert absf((pt.callow_pod().global_position - pt.recall("veld")).length() - 1400.0) < 2.0 "back where it was"
+assert pt.seed_drawer().modulate.a > 0.99 and pt.seed_drawer().get("collision_layer") != 0 "the drawer too"
+assert pt.seed_drawer().global_position.distance_to(pt.seed_drawer().lodged_spot()) < 2.0 "in the pod"
+
+# --- A Sweep from 700 px: the drawer answers ------------------------------------------------
+eval pt.park_at_drawer(700.0)
+wait 2.0
+assert pt.seed_drawer().get("_lug_line").width <= 3.01 "quiet before the Sweep"
+hold action 0.1
+wait_until pt.seed_drawer().get("_lug_line").width > 3.2 4
+assert pt.seed_drawer().get("_lug_line").width > 3.2 "the drawer answers the Sweep"
+wait 2.5
+
+# --- The Aux alone slides it out -------------------------------------------------------------
+eval pt.park_at_drawer(20.0)
+wait 0.4
+eval pt.remember("hits", ship.get("_last_hit_time"))
+down action
+wait_until ship.freight == pt.seed_drawer() 4
+up action
+assert ship.freight == pt.seed_drawer() "on the nose"
+assert pt.state_name() == "CarryingState" "carrying"
+assert gs.progress.flagged("seeds_found") "found"
+assert pt.node("log_cue").is_showing() or pt.node("log_cue").is_pending() "LOG UPDATED"
+assert str(gs.ship_log.entries).contains("CALLOW STORES 3") "the log has it"
+hold reverse_thrust 1.2
+wait 0.6
+assert ship.freight == pt.seed_drawer() "backed out of the pod with it"
+assert ship.get("_last_hit_time") == pt.recall("hits") "without a knock"
+assert ship.global_position.distance_to(pt.callow_pod().global_position) > 150.0 "and clear of it"
+screenshot seeds_pod_04_on_the_nose
+
+# --- Saved mid-tow: one drawer, on the nose, none in the pod ---------------------------------
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+wait_until ship.freight != null 5
+assert pt.seed_drawers() == 1 "one drawer after a reload"
+assert ship.freight == pt.seed_drawer() "still on the nose"
+assert not pt.seed_drawer().lodged "not put back in the pod"
+assert gs.progress.flagged("seeds_found") "still found"
+
+# --- The Record ------------------------------------------------------------------------------------
+press i
+wait_until pt.visible_ui().has("LogUI") 3
+press tab
+press tab
+frames 2
+assert pt.node("log_ui").active_tab_title() == "RECORDS" "on Records"
+# One row down a poll; `or` runs both sides, so the poll that finds it moves one on too
+wait_until pt.node("log_ui")._tabs[3].selected_key() == "callow_stores" or not pt.node("log_ui")._tabs[3].handle_action("menu_down") 5
+press up
+wait 0.4
+assert pt.node("log_ui")._tabs[3].selected_key() == "callow_stores" "the drawer's Record"
+assert str(pt.screen_text()["LogUI"]).contains("CALLOW STORES 3") "titled"
+assert not str(pt.screen_text()["LogUI"]).contains("MOSS") "and not a word of MOSS"
+screenshot seeds_pod_05_record
+press escape
+wait_until not pt.visible_ui().has("LogUI") 3
+
+# --- Let go of by Veld, and Veld grown over it: not thrown off ------------------------------
+hold action 1.0
+wait_until ship.freight == null 3
+wait 0.5
+eval pt.park_near_planet("Veld", 270.0, 140.0, true)
+wait 0.2
+eval pt.remember("was", pt.seed_drawer().global_position)
+eval pt.planet("Veld").get_node("Descent").call("_set_layer", 3)
+wait_until pt.planet("Veld").get_node("Descent").layer == 1 6
+wait 4.0
+assert pt.seed_drawer().global_position.distance_to(pt.recall("was")) < 2500.0 "lifted clear of the ground, still near by"
+assert pt.seed_drawer().linear_velocity.length() < 150.0 "and not flung off"
+
+# --- It stays where it was let go through a reload --------------------------------------------
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+wait 1.0
+assert pt.seed_drawers() == 1 "one drawer, loose"
+assert not pt.seed_drawer().lodged "not back in the pod"

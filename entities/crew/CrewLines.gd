@@ -215,6 +215,12 @@ const STONE_2_FITTED := [
 	["BEX", "That one's been out there a while. There's still rock in the cracks."],
 ]
 
+## The CALLOW's seed drawer has gone down into the bay, unpaid (CrewChatter._on_seeds_stored).
+## Bex only puts it by: the line points at nobody who might want it.
+const SEEDS_STORED := [
+	["BEX", "Seeds? Huh. Not scrap, then. I'll keep them somewhere cold."],
+]
+
 ## The artifact has gone into its own container.
 const ARTIFACT_STORED := [
 	["BEX", "That's not going in with the scrap. I've put it in a can of its own. Locked it, too."],

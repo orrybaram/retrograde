@@ -421,6 +421,12 @@ func _ship_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_action_row(
+		"SPAWN SEED DRAWER",
+		"The CALLOW's seed drawer with its Lug just ahead of the nose, out of its pod or from wherever it lies: there is only ever one. SPACE clamps it.",
+		func() -> void: _spawn_seed_drawer(ship)
+	))
+
+	rows.append(_action_row(
 		"STRAND SHIP",
 		"Empties the tank, which is what puts the abandon-ship call on the radio.",
 		func() -> void:
@@ -601,6 +607,27 @@ func _progress_rows() -> Array[Dictionary]:
 		func() -> void: VoidZone.reset()
 	))
 
+	rows.append(_toggle_row(
+		"SEEDS IN THE BAY",
+		"ON puts the CALLOW's seed drawer by in SRV-7's bay from wherever it is, its bumps with it, as if towed there (Bex says nothing). OFF puts it back in its pod, unbumped, and undoes the trade with MOSS.",
+		func() -> bool: return gs.progress.flagged(Progress.SEEDS_HELD),
+		func(on: bool) -> void: _hold_seeds(on)
+	))
+
+	rows.append(_value_row(
+		"SEED BUMPS",
+		"The hard knocks the seed drawer has taken, in the bay or out of it: arrows change the count, ENTER clears it.",
+		func() -> String: return str(Playtest.seed_bumps()),
+		func(direction: int) -> void: _set_seed_bumps(Playtest.seed_bumps() + direction if direction != 0 else 0)
+	))
+
+	rows.append(_toggle_row(
+		"SEEDS TRADED",
+		"ON has MOSS swap his stone for the seeds (put by in the bay first if they aren't), as if said aboard: it hangs off his berth. OFF takes the stone back, unless it is fitted, so he can be asked again.",
+		func() -> bool: return gs.progress.flagged(Progress.SEEDS_TRADED),
+		func(on: bool) -> void: _trade_seeds(on)
+	))
+
 	rows.append(_value_row(
 		"CHUNKS FITTED",
 		"The Veld Gate's chunks back in its ring: arrows fit or take one out (floater first, then stones 1-3), ENTER all four. At four the Module comes online as a real fourth fit does; below it the ring goes dark again.",
@@ -615,6 +642,68 @@ func _progress_rows() -> Array[Dictionary]:
 		func() -> void: _spawn_chunk()
 	))
 	return rows
+
+
+func _hold_seeds(on: bool) -> void:
+	if on == gs.progress.flagged(Progress.SEEDS_HELD):
+		return
+	if on:
+		gs.progress.flag(Progress.SEEDS_FOUND)
+		gs.progress.hold_seeds(Playtest.seed_bumps())
+		CallowPod.clear_drawers(get_tree())
+		return
+	_trade_seeds(false)
+	gs.progress.clear(Progress.SEEDS_HELD)
+	var pod := CallowPod.find(get_tree())
+	if pod:
+		pod.ensure_drawer()
+
+
+func _trade_seeds(on: bool) -> void:
+	if on == gs.progress.flagged(Progress.SEEDS_TRADED):
+		return
+	if on:
+		_hold_seeds(true)
+		gs.progress.flag(Progress.SEEDS_TRADED)
+		var carrier := MossCarrier.find(get_tree())
+		if carrier:
+			carrier.ensure_stone()
+		return
+	gs.progress.clear(Progress.SEEDS_TRADED)
+	var stone := MossCarrier.find_stone(get_tree())
+	if stone == null:
+		return
+	var ship := _ship()
+	if ship and ship.freight == stone:
+		ship.discard_freight()
+	stone.remove_from_group("freight")
+	stone.queue_free()
+
+
+func _set_seed_bumps(n: int) -> void:
+	if gs.progress.flagged(Progress.SEEDS_HELD):
+		gs.progress.hold_seeds(n)
+		return
+	var drawer := CallowPod.find_drawer(get_tree())
+	if drawer:
+		drawer.bumps = maxi(n, 0)
+
+
+## The seed drawer (ScrapBlock.make_seeds) to the ship's nose: the one in the world if it is
+## loose or in its pod, a new one if there is none (out of the bay, if that has it). One already
+## on a nose stays there.
+func _spawn_seed_drawer(ship: Ship) -> void:
+	var drawer := CallowPod.find_drawer(get_tree())
+	if drawer == null:
+		drawer = ScrapBlock.make_seeds()
+		drawer.bumps = gs.progress.seed_bumps() if gs else 0
+		if gs:
+			_trade_seeds(false)
+			gs.progress.clear(Progress.SEEDS_HELD)
+		ship.get_parent().add_child(drawer)
+	if drawer.is_loose():
+		drawer.place_ahead_of(ship)
+	close()
 
 
 ## Every Gate that stands for a Module, in save-key order so the panel always brings
@@ -1142,6 +1231,13 @@ func _warp_rows() -> Array[Dictionary]:
 			"GATE ROCK (STONE 2)",
 			"Parks off the boulder past the Veld Gate, still, nose on stone 2's Lug (in the rock or not).",
 			func() -> void: _warp(func() -> void: Playtest.park_at_rock())
+		))
+
+	if CallowPod.find(get_tree()) and CallowPod.find_drawer(get_tree()):
+		rows.append(_action_row(
+			"CALLOW POD (SEED DRAWER)",
+			"Parks off the CALLOW's stores pod over Veld, still, nose on the seed drawer's Lug (in the pod or not).",
+			func() -> void: _warp(func() -> void: Playtest.park_at_drawer())
 		))
 
 	for planet in _orbit_planets():
