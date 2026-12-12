@@ -26,6 +26,8 @@ assert pt.stone_2().pull_threshold > 1.0 "held past the Aux"
 assert pt.plating_count(true) == 8 "eight junk plating blocks round it"
 eval pt.park_at_rock(420.0)
 eval get_tree().root.get_node("RobotRadio").silence()
+# Idle talk comes when it likes: held off, so that anything said from here is about the stone
+eval get_tree().get_first_node_in_group("crew_chatter").set("idle_in", 600.0)
 eval pt.remember("rows", pt.node("crew_log").row_texts().size())
 wait 1.5
 eval ship.camera.set("zoom", Vector2(0.55, 0.55))

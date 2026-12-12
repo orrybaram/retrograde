@@ -157,8 +157,8 @@ assert pt.snapshot().action_message == "RELEASE" "RELEASE beside its own hole"
 hold action 1.0
 wait_until gs.progress.holds("fitted_stones", "2") 3
 wait 2.0
-assert pt.gate("Veld").fitted_count() == 1 "stone 3 home"
-assert not pt.gate("Veld").is_powered() "one of four powers nothing"
+assert pt.gate("Veld").fitted_count() == 2 "stone 3 home, beside the TALLOW's (in already on an open shift)"
+assert not pt.gate("Veld").is_powered() "two of four power nothing"
 eval pt.park_at_gate("Veld", 180.0)
 wait 1.5
 eval ship.camera.set("zoom", Vector2(0.75, 0.75))
@@ -168,7 +168,7 @@ reload
 wait_until main.current_game_state == 1 10
 wait 1.0
 assert pt.chunk_count(2) == 0 "fitted: no stone 3 comes back off the berth"
-assert pt.gate("Veld").fitted_count() == 1 "still in the ring"
+assert pt.gate("Veld").fitted_count() == 2 "still in the ring"
 
 # --- With the other three in, it powers the Gate ---------------------------------------------------------------
 # Off whatever berth the last save had the ship on
@@ -185,13 +185,13 @@ down action
 wait_until ship.freight == pt.stone_3() 4
 up action
 eval get_tree().root.get_node("RobotRadio").silence()
-eval pt.remember("rows", pt.node("crew_log").row_texts().size())
 eval pt.stage_load_at_hole(40.0)
 frames 3
 hold action 1.0
 wait_until gs.progress.holds("powered_gates", pt.gate("Veld").save_key()) 6
 assert pt.gate("Veld").is_powered() "the fourth powers the Gate"
-wait_until pt.node("crew_log").row_texts().size() > pt.recall("rows") 15
+# Not a row count: the log never shows more than two
+wait_until "purple" in "".join(pt.node("crew_log").row_texts()) 15
 eval pt.park_at_gate("Veld", 180.0)
 wait 3.0
 eval ship.camera.set("zoom", Vector2(0.75, 0.75))
