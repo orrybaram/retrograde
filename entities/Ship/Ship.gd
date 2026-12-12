@@ -653,6 +653,13 @@ func stack_on(f: Freight, quiet := false) -> bool:
 		clamp_fx(f)
 	return true
 
+## The clamped load met something, closing at `speed` px/s: past FlyingState.FREIGHT_KNOCK_SPEED
+## it is a hard knock, and the piece on the nose hears of it (Freight.knocked), whether or not
+## the hull was hurt. Deferred: this is called in the middle of a physics step.
+func knock_load(speed: float) -> void:
+	if speed > FlyingState.FREIGHT_KNOCK_SPEED and is_carrying():
+		freight.knocked.call_deferred(linear_velocity)
+
 ## A hard knock on the load: the front block breaks off, loose and moving as it was. Returns
 ## it, or null with nothing stacked (a lone block on the nose stays on).
 func shed_front() -> Freight:

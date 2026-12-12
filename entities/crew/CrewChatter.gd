@@ -18,6 +18,7 @@ class_name CrewChatter
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
 ## warning as the cell runs LOW and onto RESERVE.
 ## The artifact: Bex on it as the pilot brings it near the arm, and the crew once it is stored.
+## The CALLOW's seed drawer put by in the bay: Bex, one line (SEEDS_STORED).
 ## Stone 2 fitted in the Veld Gate: Bex (STONE_2_FITTED), unless that fit powered the Gate (the
 ## Gate's own GATE_POWERED says it then).
 ## Straying: yelled at once, the first time out past STRAY_AT from SRV-7 (day 3: from SRV-7
@@ -83,6 +84,7 @@ func _ready() -> void:
 	EventBus.prologue_stage_changed.connect(_on_stage_changed)
 	EventBus.day_started.connect(_on_day_started)
 	EventBus.scrap_delivered.connect(func(_value: int) -> void: _on_delivered.call_deferred())
+	EventBus.seeds_stored.connect(_on_seeds_stored)
 	EventBus.artifact_stored.connect(_on_artifact_stored)
 	EventBus.stone_fitted.connect(_on_stone_fitted)
 
@@ -307,6 +309,18 @@ func _on_stone_fitted(id: int, powered: bool) -> void:
 	if id != GateChunks.STONE_2 or powered or gs == null or not _crew_talk(gs) or Rest.is_resting():
 		return
 	for line in CrewLines.STONE_2_FITTED:
+		RobotRadio.crew(line[0], line[1])
+	_since_reaction = 0.0
+
+
+## The CALLOW's seed drawer is in the bay: Bex's line. There is one drawer, so it is said once a
+## save, over a lesson too. Silent once nobody is there to say it (_crew_talk), or if a new game
+## took the drawer back meanwhile.
+func _on_seeds_stored() -> void:
+	var gs := _gs()
+	if gs == null or not _crew_talk(gs) or Rest.is_resting() or not gs.progress.flagged(Progress.SEEDS_HELD):
+		return
+	for line in CrewLines.SEEDS_STORED:
 		RobotRadio.crew(line[0], line[1])
 	_since_reaction = 0.0
 

@@ -607,6 +607,20 @@ func _progress_rows() -> Array[Dictionary]:
 		func() -> void: VoidZone.reset()
 	))
 
+	rows.append(_toggle_row(
+		"SEEDS IN THE BAY",
+		"ON puts the CALLOW's seed drawer by in SRV-7's bay from wherever it is, its bumps with it, as if towed there (Bex says nothing). OFF puts it back in its pod, unbumped.",
+		func() -> bool: return gs.progress.flagged(Progress.SEEDS_HELD),
+		func(on: bool) -> void: _hold_seeds(on)
+	))
+
+	rows.append(_value_row(
+		"SEED BUMPS",
+		"The hard knocks the seed drawer has taken, in the bay or out of it: arrows change the count, ENTER clears it.",
+		func() -> String: return str(Playtest.seed_bumps()),
+		func(direction: int) -> void: _set_seed_bumps(Playtest.seed_bumps() + direction if direction != 0 else 0)
+	))
+
 	rows.append(_value_row(
 		"CHUNKS FITTED",
 		"The Veld Gate's chunks back in its ring: arrows fit or take one out (floater first, then stones 1-3), ENTER all four. At four the Module comes online as a real fourth fit does; below it the ring goes dark again.",
@@ -623,12 +637,39 @@ func _progress_rows() -> Array[Dictionary]:
 	return rows
 
 
+func _hold_seeds(on: bool) -> void:
+	if on == gs.progress.flagged(Progress.SEEDS_HELD):
+		return
+	if on:
+		gs.progress.flag(Progress.SEEDS_FOUND)
+		gs.progress.hold_seeds(Playtest.seed_bumps())
+		CallowPod.clear_drawers(get_tree())
+		return
+	gs.progress.clear(Progress.SEEDS_HELD)
+	var pod := CallowPod.find(get_tree())
+	if pod:
+		pod.ensure_drawer()
+
+
+func _set_seed_bumps(n: int) -> void:
+	if gs.progress.flagged(Progress.SEEDS_HELD):
+		gs.progress.hold_seeds(n)
+		return
+	var drawer := CallowPod.find_drawer(get_tree())
+	if drawer:
+		drawer.bumps = maxi(n, 0)
+
+
 ## The seed drawer (ScrapBlock.make_seeds) to the ship's nose: the one in the world if it is
-## loose or in its pod, a new one if there is none. One already on a nose stays there.
+## loose or in its pod, a new one if there is none (out of the bay, if that has it). One already
+## on a nose stays there.
 func _spawn_seed_drawer(ship: Ship) -> void:
 	var drawer := CallowPod.find_drawer(get_tree())
 	if drawer == null:
 		drawer = ScrapBlock.make_seeds()
+		drawer.bumps = gs.progress.seed_bumps() if gs else 0
+		if gs:
+			gs.progress.clear(Progress.SEEDS_HELD)
 		ship.get_parent().add_child(drawer)
 	if drawer.is_loose():
 		drawer.place_ahead_of(ship)

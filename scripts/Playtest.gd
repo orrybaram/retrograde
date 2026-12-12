@@ -54,7 +54,7 @@ extends Node
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
 ##       pt.aftermath_state(gs) (state JSON story.aftermath),
 ##       pt.callow_pod() (the CALLOW's stores pod over Veld), pt.seed_drawer() (its drawer, in it or out),
-##       pt.seed_drawers() (how many there are), pt.park_at_drawer([dist]) (still, nose on the drawer's Lug),
+##       pt.seed_drawers() (how many there are), pt.seed_bumps() (the hard knocks it has taken, in the bay or out), pt.park_at_drawer([dist]) (still, nose on the drawer's Lug),
 ##       pt.buried_artifact() (day 2's, in Rook or out), pt.grant_gear(id) (store gear, free),
 ##       pt.carrier() (MOSS's carrier, MossCarrier: `present`, is_parked(), settle(), berth()),
 ##       pt.dock_at_carrier() (park it now, warp onto its berth and dock: MOSS's page opens),
@@ -1645,6 +1645,15 @@ func callow_pod() -> CallowPod:
 ## The CALLOW's seed drawer (ScrapBlock.make_seeds), in the pod or out of it, or null.
 func seed_drawer() -> ScrapBlock:
 	return CallowPod.find_drawer(get_tree())
+
+## The hard knocks the seed drawer has taken: the ledger's count once the bay has it
+## (Progress.seed_bumps), its own until then (ScrapBlock.bumps).
+func seed_bumps() -> int:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if gs and gs.progress.flagged(Progress.SEEDS_HELD):
+		return gs.progress.seed_bumps()
+	var drawer := seed_drawer()
+	return drawer.bumps if drawer else 0
 
 ## How many seed drawers are in the world: a reload must never make a second one.
 func seed_drawers() -> int:

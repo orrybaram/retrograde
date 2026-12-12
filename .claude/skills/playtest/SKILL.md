@@ -126,6 +126,8 @@ dock for ~2s after an undock, so park, `wait 2.2`, park again, then `press actio
 
 `playtests/seeds_pod.play` covers the CALLOW's stores pod over Veld and the seed drawer in it, from day one: across Veld from the Gate at 1,400 px, gone from sight and reach in Veld's orbit, the Sweep's answer, the magnet alone sliding it out, its Record and the LOG UPDATED cue, one drawer through reloads (`.playtest/seeds_pod_*.png`). Helpers: `pt.callow_pod()`, `pt.seed_drawer()`, `pt.seed_drawers()` (how many), `pt.park_at_drawer([dist])` (still, nose on its Lug).
 
+`playtests/seeds_bay.play` brings the seed drawer home on day 4: a soft knock counts nothing and a hard one (over 400 px/s) one bump with its specks, the count kept through a reload, SRV-7's bay taking it unpaid, Bex's line, and no drawer anywhere after (`.playtest/seeds_bay_*.png`). `pt.seed_bumps()` is the count, in the bay or out of it.
+
 `playtests/chart.play` checks the star chart starts black and fills in: the station and only what has been
 sighted (on screen, `Progress.SIGHTED_BODIES`) on a new chart, a planet going on it once it is on screen, powering Veld's Gate drawing the region in a piece at a time, the mark refusing an uncharted planet but
 still taking a waypoint on it, a purple link between two powered Gates, and both regions surviving a reload

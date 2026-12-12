@@ -581,3 +581,32 @@ func test_the_seed_drawer_is_warped_to_and_brought_to_the_nose() -> void:
 	assert_int(_seed_drawers().size()).is_equal(1)
 	Freight.clear_all(get_tree())
 	NavSystem.track_home()
+
+
+## SEEDS IN THE BAY and SEED BUMPS set up the trade's two facts without the tow: the count
+## follows the drawer into the bay, and OFF starts the drawer over in its pod.
+func test_the_seeds_go_in_the_bay_and_back_with_their_bumps() -> void:
+	var pod := auto_free(CallowPod.new()) as CallowPod
+	_planet("Veld").add_child(pod)
+	pod.ensure_drawer()
+	_panel_in_tree()
+	_run("PROGRESS", "SEED BUMPS", 1)
+	_run("PROGRESS", "SEED BUMPS", 1)
+	assert_int(_seed_drawers()[0].bumps).is_equal(2)
+
+	_run("PROGRESS", "SEEDS IN THE BAY", 1)
+	assert_int(_seed_drawers().size()).is_equal(0)
+	assert_bool(_gs.progress.flagged(Progress.SEEDS_HELD)).is_true()
+	assert_bool(_gs.progress.flagged(Progress.SEEDS_FOUND)).is_true()
+	assert_int(_gs.progress.seed_bumps()).is_equal(2)
+	_run("PROGRESS", "SEED BUMPS", 1)
+	assert_int(_gs.progress.seed_bumps()).is_equal(3)
+	assert_str(_read("PROGRESS", "SEED BUMPS")).is_equal("3")
+	_run("PROGRESS", "SEED BUMPS", 0)
+	assert_int(_gs.progress.seed_bumps()).is_equal(0)
+
+	_run("PROGRESS", "SEEDS IN THE BAY", -1)
+	assert_int(_seed_drawers().size()).is_equal(1)
+	assert_object(_seed_drawers()[0].lodged_in).is_same(pod)
+	assert_str(_read("PROGRESS", "SEED BUMPS")).is_equal("0")
+	Freight.clear_all(get_tree())

@@ -277,7 +277,7 @@ func test_the_seed_drawer_is_freight_of_its_own_kind() -> void:
 	assert_bool(drawer.stacks()).is_false()
 	assert_bool(drawer.is_big()).is_false()
 	assert_bool(drawer.artifact or drawer.junk or drawer.is_crate() or drawer.is_chunk()).is_false()
-	assert_bool(ScrapIntake.takes(drawer)).override_failure_message("the bay doesn't take it").is_false()
+	assert_bool(ScrapIntake.takes(drawer)).override_failure_message("the bay puts it by").is_true()
 	assert_vector(Freight.bounds(drawer.outline).size).is_equal(ScrapBlock.SEEDS_SIZE)
 
 

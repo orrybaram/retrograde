@@ -222,9 +222,9 @@ func _process(_delta: float) -> void:
 ## until the body grows back: at full size it would dwarf the little world it sits in.
 var _far_hidden := false
 var _far_layers := Vector2i.ZERO
-## Lodged in something up in deep space (CallowPod, by its group `callow_pods`; SR-7 keeps its Sections as they are): as the ship sinks
-## into the body below, the piece fades with its host, and is out of reach while the host is
-## (the host empties its own collision layer).
+## Lodged in something up in deep space (CallowPod, by its group `callow_pods`; SR-7 keeps its
+## Sections as they are): as the ship sinks into the body below, the piece fades with its host,
+## and is out of reach while the host is (the host empties its own collision layer).
 var _deep := false
 
 func _sync_far() -> void:
@@ -310,6 +310,11 @@ static func long_answer_clarity(distance: float, ring_reach: float, answer_reach
 		return 0.0
 	var t := (distance - ring_reach) / maxf(answer_reach - ring_reach, 0.001)
 	return lerpf(1.0, FAINTEST_ANSWER, t)
+
+## A hard knock took it on the ship's nose (Ship.knock_load), the ship flying at `velocity`.
+## Nothing by itself; the seed drawer rattles (ScrapBlock).
+func knocked(_velocity: Vector2) -> void:
+	pass
 
 ## The clunk of being clamped or let go: a short punch in scale. `amount` is how far past
 ## its own size it jolts.

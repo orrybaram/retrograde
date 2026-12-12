@@ -16,6 +16,8 @@ class_name ScrapIntake
 ## The artifact is no scrap: it pays nothing, counts toward no tally, and the arm sets it in a
 ## container of its own (DorsalClaw.locker_x). EventBus.artifact_stored fires once it is in.
 ##
+## The CALLOW's seed drawer (ScrapBlock.seeds) is no scrap either: put by unpaid (_seat_seeds).
+##
 ## Any other block's `value` is added to GameState.stores (and the save) and the day's tally at
 ## once, but the pilot sees it paid only as the block disappears: then EventBus.credits_gained
 ## flies it into the HUD's readout as chips and EventBus.scrap_delivered fires. Until then the
@@ -149,8 +151,6 @@ func fits(f: Freight) -> bool:
 ## Whether `f` is anything the bay takes at all: a ScrapBlock, but never a chunk of the Veld
 ## Gate (ScrapBlock.is_chunk), which goes back in its own hole (GateHole).
 static func takes(f: Node) -> bool:
-	if f is ScrapBlock and (f as ScrapBlock).seeds:
-		return false  # the CALLOW's seed drawer: not scrap
 	return f is ScrapBlock and not (f as ScrapBlock).is_chunk()
 
 ## Whether this bay takes `f` at all: the underside's never takes the artifact, which is the
@@ -250,6 +250,9 @@ func seat(f: Freight, wait := 0.0) -> void:
 	var block := f as ScrapBlock
 	if block == null or not takes(block) or block in _taking:
 		return
+	if block.seeds:
+		_seat_seeds(block, wait)
+		return
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
 		gs.progress.record_block(not block.junk and not block.artifact, block.artifact)
@@ -260,6 +263,20 @@ func seat(f: Freight, wait := 0.0) -> void:
 			gs.progress_delivery(block.value)
 			_owed[block] = block.value
 	_take(block, true, wait)
+	if gs:
+		Save.save_delivery(gs.stores, get_tree())
+	NavSystem.clear()
+
+## The CALLOW's seed drawer, let go of within `fits`: it rides the beam down like any block, but
+## it is put by, not delivered. No pay, no tally, no scrap_delivered: nothing that counts
+## blocks hears of it. The ledger holds it, its bumps with it, from this moment
+## (Progress.hold_seeds), and the save loses its row in the same step, so quitting with it
+## still in the beam neither loses it nor brings it back. EventBus.seeds_stored fires once it is in.
+func _seat_seeds(drawer: ScrapBlock, wait: float) -> void:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if gs:
+		gs.progress.hold_seeds(drawer.bumps)
+	_take(drawer, false, wait)
 	if gs:
 		Save.save_delivery(gs.stores, get_tree())
 	NavSystem.clear()
@@ -334,6 +351,8 @@ func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clun
 	var gone_at := get_global_transform_with_canvas().origin
 	if is_instance_valid(block):
 		gone_at = block.get_global_transform_with_canvas().origin
+		if block is ScrapBlock and (block as ScrapBlock).seeds:
+			EventBus.seeds_stored.emit()
 		block.queue_free()
 	if owed > 0:
 		EventBus.credits_gained.emit(owed, gone_at)

@@ -40,6 +40,9 @@ signal freight_answered()
 ## A Sweep's ring reached a piece of Freight and its Lug answered (the ship's manual check
 ## logs the contact, BootLog).
 
+signal seeds_stored()
+## The CALLOW's seed drawer has gone down into SRV-7's bay (ScrapIntake), put by and unpaid.
+
 signal freight_clamped(freight: Node)
 ## A piece of Freight was taken onto the ship's nose (Ship._clamp_freight), a load put back
 ## there from a save included.

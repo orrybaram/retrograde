@@ -30,7 +30,10 @@ class_name ScrapBlock
 ##
 ## The CALLOW's seed drawer (`seeds`, make_seeds) is one too: a steel cassette of sealed cells,
 ## a Lug mid-side on each side, out of the hauler's stores pod (CallowPod). Worth nothing, it
-## never stacks and the bay doesn't take it (ScrapIntake.takes). Its row carries `scrap_seeds`.
+## never stacks, and the bay puts it by unpaid (ScrapIntake). Its row carries `scrap_seeds`. A
+## hard knock on the nose rattles it (knocked) and is counted on it (`bumps`, its row's
+## `scrap_bumps`): it never breaks, and the count is only ever the drawer's own, so a save
+## holds the two as they were together.
 
 const LABEL := "SCRAP BLOCK"
 const TROPHY_LABEL := "TROPHY BLOCK"
@@ -77,6 +80,9 @@ const SEEDS_SIZE := Vector2(60, 24)
 const SEEDS_MASS := 1.4
 const SEEDS_LABEL := "SEED DRAWER"
 const SEEDS_ANSWER_RANGE := 900.0
+## Knocks on the seed drawer closer together than this (s) are one: a scrape along a hull is a
+## single bump, however long it grinds on.
+const KNOCK_GAP := 0.5
 const SEEDS_STEEL := Color(0.435, 0.424, 0.376)
 ## Stores this block is worth, delivered.
 var value := 0
@@ -98,6 +104,9 @@ var chunk := -1
 var crate_size := Vector2.ZERO
 ## The CALLOW's seed drawer (make_seeds). Saved (`scrap_seeds`).
 var seeds := false
+## How many hard knocks the seed drawer has taken on the nose (knocked). Saved (`scrap_bumps`).
+var bumps := 0
+var _knocked_at := -INF
 ## Index into OUTLINES.
 var shape := 0
 ## The grade of each cut (HarvestTiming.Grade), in order. Empty for a crew ship's block.
@@ -241,7 +250,9 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 	if GateChunks.exists(id):
 		return make_chunk(id)
 	if bool(row.get("scrap_seeds", false)):
-		return make_seeds(int(row.get("scrap_lug", 0)))
+		var drawer := make_seeds(int(row.get("scrap_lug", 0)))
+		drawer.bumps = maxi(int(row.get("scrap_bumps", 0)), 0)
+		return drawer
 	if bool(row.get("scrap_artifact", false)):
 		return make_artifact()
 	if row.has("scrap_crate_w"):
@@ -256,6 +267,22 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 	for grade in row.get("scrap_cuts", []):
 		b.cuts.append(int(grade))
 	return b
+
+## The seed drawer rattles: one more bump, the sound of it, and a puff of specks. Only the first
+## of a run of knocks counts (KNOCK_GAP).
+func knocked(velocity: Vector2) -> void:
+	if not seeds:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var fresh := now - _knocked_at >= KNOCK_GAP
+	_knocked_at = now
+	if not fresh:
+		return
+	bumps += 1
+	Sfx.play(&"seed_rattle")
+	var ship := get_parent()
+	if is_inside_tree() and ship.get_parent():
+		SeedSpecks.puff(ship.get_parent(), global_transform, SEEDS_SIZE, velocity)
 
 ## Whether this is too big for the cargo bay's beam: work for the arm.
 func is_big() -> bool:
@@ -453,4 +480,5 @@ func to_row() -> Dictionary:
 		row["scrap_crate_h"] = crate_size.y
 	if seeds:
 		row["scrap_seeds"] = true
+		row["scrap_bumps"] = bumps
 	return row

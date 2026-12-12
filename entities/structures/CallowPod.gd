@@ -21,7 +21,8 @@ class_name CallowPod
 ##
 ## The drawer is never lost: while the story hasn't taken it (Progress.SEEDS_HELD) and no copy
 ## of it is anywhere in the world, one is put in the pod (ensure_drawer), on every new game and
-## load. Taken out, it stays wherever it is let go of, and the pod stays, empty.
+## load. Taken out, it stays wherever it is let go of, and the pod stays, empty. Once the story
+## has it, any copy a save still had a row for (on a wreck's nose, say) is freed the same way.
 ##
 ## Drawn in code. Its scorching is off its own RNG (a visual roll never touches RNG.rng).
 
@@ -156,6 +157,18 @@ static func find_drawer(tree: SceneTree) -> ScrapBlock:
 	return null
 
 
+## Take every seed drawer out of the world, off a ship's nose too.
+static func clear_drawers(tree: SceneTree) -> void:
+	var drawer := find_drawer(tree)
+	while drawer:
+		var ship := drawer.get_parent() as Ship
+		if ship:
+			ship.discard_freight()
+		drawer.remove_from_group("freight")  # gone for saves this frame, not just at free
+		drawer.queue_free()
+		drawer = find_drawer(tree)
+
+
 ## A new game, a load or a new day: facing out from where the day has put it, the drawer in it.
 func _settle() -> void:
 	_face_out()
@@ -166,7 +179,10 @@ func _settle() -> void:
 ## class doc. One still lodged is lodged again where it was.
 func ensure_drawer() -> void:
 	var gs := _game_state()
-	if gs == null or gs.progress.flagged(Progress.SEEDS_HELD):
+	if gs == null:
+		return
+	if gs.progress.flagged(Progress.SEEDS_HELD):
+		clear_drawers(get_tree())
 		return
 	var piece := find_drawer(get_tree())
 	if piece == null:
