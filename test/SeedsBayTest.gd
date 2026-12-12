@@ -183,8 +183,13 @@ func test_a_hard_knock_on_the_nose_is_one_bump() -> void:
 
 
 func test_a_soft_knock_is_none() -> void:
-	var drawer := await _fly_into_hull(250.0)
+	var drawer := await _fly_into_hull(130.0)
 	assert_int(drawer.bumps).is_equal(0)
+
+
+func test_a_hit_at_a_laden_ships_cruise_counts() -> void:
+	var drawer := await _fly_into_hull(290.0)
+	assert_int(drawer.bumps).is_equal(1)
 
 
 func test_it_counts_with_the_hull_past_hurting() -> void:
@@ -204,11 +209,11 @@ func test_a_bodiless_derelict_bumps_it_by_the_same_measure() -> void:
 			break
 	assert_int(on_load).is_greater(-1)
 	var toward := (wreck.global_position - _ship.freight_center()).normalized()
-	_ship.linear_velocity = toward * (FlyingState.FREIGHT_KNOCK_SPEED - 20.0)
+	_ship.linear_velocity = toward * (Ship.LOAD_KNOCK_SPEED - 20.0)
 	wreck._on_collision_area_entered(RID(), _ship, on_load, 0)
 	await get_tree().process_frame
 	assert_int(drawer.bumps).is_equal(0)
-	_ship.linear_velocity = toward * (FlyingState.FREIGHT_KNOCK_SPEED + 20.0)
+	_ship.linear_velocity = toward * (Ship.LOAD_KNOCK_SPEED + 20.0)
 	wreck._on_collision_area_entered(RID(), _ship, on_load, 0)
 	await get_tree().process_frame
 	assert_int(drawer.bumps).is_equal(1)

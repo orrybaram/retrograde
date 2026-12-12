@@ -653,11 +653,17 @@ func stack_on(f: Freight, quiet := false) -> bool:
 		clamp_fx(f)
 	return true
 
-## The clamped load met something, closing at `speed` px/s: past FlyingState.FREIGHT_KNOCK_SPEED
-## it is a hard knock, and the piece on the nose hears of it (Freight.knocked), whether or not
-## the hull was hurt. Deferred: this is called in the middle of a physics step.
+## How fast (px/s) the clamped load has to meet something for the piece on the nose to hear of
+## it (knock_load). Under a laden ship's cruise (about 290), so flying into things counts and
+## setting the load down gently doesn't; far under FlyingState.FREIGHT_KNOCK_SPEED, which is
+## what hurts.
+const LOAD_KNOCK_SPEED := 180.0
+
+## The clamped load met something, closing at `speed` px/s: past LOAD_KNOCK_SPEED the piece on
+## the nose hears of it (Freight.knocked), whether or not the hull was hurt. Deferred: this is
+## called in the middle of a physics step.
 func knock_load(speed: float) -> void:
-	if speed > FlyingState.FREIGHT_KNOCK_SPEED and is_carrying():
+	if speed > LOAD_KNOCK_SPEED and is_carrying():
 		freight.knocked.call_deferred(linear_velocity)
 
 ## A hard knock on the load: the front block breaks off, loose and moving as it was. Returns

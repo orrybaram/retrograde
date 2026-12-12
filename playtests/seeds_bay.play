@@ -30,9 +30,9 @@ eval pt.remember("out", Vector2(0, 1).rotated(pt.callow_pod().global_rotation))
 eval ship.set("rotation", (-pt.recall("out")).angle())
 eval pt.warp_to(pt.callow_pod().global_position + pt.recall("out") * 260.0)
 wait 0.2
-eval ship.set("linear_velocity", -pt.recall("out") * 200.0)
+eval ship.set("linear_velocity", -pt.recall("out") * 120.0)
 wait 1.5
-assert pt.seed_bumps() == 0 "a nudge at 200 is no bump"
+assert pt.seed_bumps() == 0 "a nudge at 120 is no bump"
 eval ship.set("rotation", (-pt.recall("out")).angle())
 eval pt.warp_to(pt.callow_pod().global_position + pt.recall("out") * 260.0)
 eval ship.set("angular_velocity", 0.0)
