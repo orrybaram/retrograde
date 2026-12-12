@@ -542,3 +542,42 @@ func test_spawn_chunk_says_stone_1_is_still_in_the_tallow() -> void:
 		if row["label"] == "SPAWN CHUNK AT VELD GATE":
 			note = row["note"]
 	assert_str(note).contains("stone 1 is still in the TALLOW")
+
+
+# --- The CALLOW's seed drawer --------------------------------------------------------
+
+func _seed_drawers() -> Array[ScrapBlock]:
+	var out: Array[ScrapBlock] = []
+	for node in get_tree().get_nodes_in_group("freight"):
+		var block := node as ScrapBlock
+		if block and block.seeds and not block.is_queued_for_deletion():
+			out.append(block)
+	return out
+
+
+## SPAWN SEED DRAWER brings the one there is to the nose, out of its pod, and only makes one
+## when there is none; CALLOW POD parks nose-on to its Lug.
+func test_the_seed_drawer_is_warped_to_and_brought_to_the_nose() -> void:
+	var pod := auto_free(CallowPod.new()) as CallowPod
+	_planet("Veld").add_child(pod)
+	pod.ensure_drawer()
+	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	add_child(ship)
+	_panel_in_tree()
+
+	_run("WARP", "CALLOW POD (SEED DRAWER)", 0)
+	var drawer := _seed_drawers()[0]
+	assert_float(ship.to_global(Ship.NOSE).distance_to(drawer.lug_global())).is_less(Freight.MAGNET_RANGE)
+	assert_float(Vector2.RIGHT.rotated(ship.rotation).dot(drawer.lug_facing_global())).is_equal_approx(-1.0, 0.001)
+
+	ship.global_position = Vector2(5000, 5000)
+	_run("SHIP", "SPAWN SEED DRAWER", 0)
+	assert_int(_seed_drawers().size()).is_equal(1)
+	assert_bool(drawer.lodged).is_false()
+	assert_float(ship.to_global(Ship.NOSE).distance_to(drawer.lug_global())).is_less(10.0)
+
+	Freight.clear_all(get_tree())
+	_run("SHIP", "SPAWN SEED DRAWER", 0)
+	assert_int(_seed_drawers().size()).is_equal(1)
+	Freight.clear_all(get_tree())
+	NavSystem.track_home()

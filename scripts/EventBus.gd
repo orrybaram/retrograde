@@ -40,6 +40,10 @@ signal freight_answered()
 ## A Sweep's ring reached a piece of Freight and its Lug answered (the ship's manual check
 ## logs the contact, BootLog).
 
+signal freight_clamped(freight: Node)
+## A piece of Freight was taken onto the ship's nose (Ship._clamp_freight), a load put back
+## there from a save included.
+
 signal scrap_swept()
 ## A Sweep's ring reached a live chunk of scrap, found just now or long since: whether the
 ## ship can cut it is another matter (RobotRadio's no-hold call).

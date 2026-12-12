@@ -132,6 +132,36 @@ static func draw_can(ci: CanvasItem, size: Vector2, ribs: int, seam: bool) -> vo
 		ci.draw_line(Vector2(-h.x + 6, 0), Vector2(h.x - 6, 0), STONE_SEAM, 2.0)
 
 
+# --- The CALLOW's seed drawer ------------------------------------------------
+
+const BRASS := Color(0.690, 0.541, 0.263)
+## What shows through each cell's window, two rows of SEED_COLUMNS, top row first.
+const SEED_COLUMNS := 6
+const SEED_COLORS := [
+	Colors.SAGE, Colors.MUSTARD, Colors.ORANGE, Colors.CREAM, Colors.SIGNAL_GREEN, Colors.MUSTARD,
+	Colors.CREAM, Colors.SIGNAL_GREEN, Colors.SAGE, Colors.ORANGE, Colors.MUSTARD, Colors.SAGE,
+]
+## A cell's width, and from one to the next (px).
+const SEED_CELL := 6.0
+const SEED_PITCH := 7.0
+
+## The seed drawer (ScrapBlock.make_seeds) on `ci`, `size` px centred on its origin: a brass
+## label across its -x end, then two rows of sealed cells, the seeds showing in each.
+static func draw_seed_drawer(ci: CanvasItem, size: Vector2) -> void:
+	var h := size * 0.5
+	var plate := Rect2(-h.x + 5.0, -h.y + 4.0, 8.0, size.y - 8.0)
+	ci.draw_rect(plate, BRASS)
+	for i in 3:
+		var x := plate.position.x + 2.0 + i * 2.0
+		ci.draw_line(Vector2(x, plate.position.y + 2.0), Vector2(x, plate.end.y - 2.0 - i * 3.0), Colors.SPACE, 1.0)
+	var from := plate.end.x + 2.0
+	ci.draw_rect(Rect2(from, -h.y + 3.0, SEED_COLUMNS * SEED_PITCH + 1.0, size.y - 6.0), Colors.SPACE)
+	for i in SEED_COLORS.size():
+		var cell := Rect2(from + 1.0 + (i % SEED_COLUMNS) * SEED_PITCH, -h.y + 4.0 + (i / SEED_COLUMNS) * 9.0, SEED_CELL, 7.0)
+		ci.draw_rect(cell, Colors.HULL_DARK)
+		ci.draw_rect(Rect2(cell.position + Vector2(1, 2), Vector2(SEED_CELL - 2.0, 4.0)), SEED_COLORS[i])
+
+
 # --- The TALLOW's gate stone ------------------------------------------------
 
 ## The TALLOW's gate stone (chunk STONE_1 of the Veld Gate) as it stands in the dark hold

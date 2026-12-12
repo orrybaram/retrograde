@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://entities/structures/HaulerWreck.gd" id="5_hauler"]
 [ext_resource type="PackedScene" path="res://entities/structures/BigDerelict.tscn" id="6_derelict"]
 [ext_resource type="Resource" path="res://assets/planets/rook_surface.tres" id="7_rook_surface"]
+[ext_resource type="Script" path="res://entities/structures/CallowPod.gd" id="8_callow_pod"]
 
 [node name="HomeSystem" type="Node2D" unique_id=1363253957]
 
@@ -191,6 +192,11 @@ power_cost = 600
 orbital_distance = 10800.0
 period_days = 4
 initial_angle_degrees = 180.0
+geosync_with = NodePath("../Rook")
+
+[node name="CallowPod" type="RigidBody2D" parent="Sun/Veld" unique_id=200000022]
+position = Vector2(1400, 0)
+script = ExtResource("8_callow_pod")
 geosync_with = NodePath("../Rook")
 
 [node name="Gate" parent="Sun/Crom" unique_id=200000012 instance=ExtResource("3_gate")]

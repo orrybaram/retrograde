@@ -139,6 +139,14 @@ const FITTED_STONES := "fitted_stones"
 ## a save, so plating taken away is never put back. A single-key kind.
 const ROCK_PLATING := "rock_plating"
 
+## The ship has had the CALLOW's seed drawer (ScrapBlock.make_seeds) on its nose: earns the
+## Record on it (Records.HAULER_STORES). A single-key kind.
+const SEEDS_FOUND := "seeds_found"
+## The seed drawer is out of the world for good, put by at SRV-7: its pod (CallowPod) never
+## puts another out. Nothing marks it yet: the cargo bay doesn't take the drawer
+## (ScrapIntake.takes). A single-key kind.
+const SEEDS_HELD := "seeds_held"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -150,7 +158,7 @@ const KINDS: Array[String] = [
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
 	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
-	FITTED_STONES, CRATES_OUT, ROCK_PLATING,
+	FITTED_STONES, CRATES_OUT, ROCK_PLATING, SEEDS_FOUND, SEEDS_HELD,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a

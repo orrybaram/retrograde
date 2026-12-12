@@ -42,8 +42,12 @@ var initialized: bool = false  ## Public for spawner access
 ## Phase lock. With this set, the orbit takes its angle from another orbit around the
 ## same body instead of its own, so it shares that orbit's period and phase and the two
 ## always read out along one line from that body. The radius stays this orbit's own: a
-## locked orbit rides inside or outside the one it follows, never beside it.
+## locked orbit rides inside or outside the one it follows (or across from it: angle_offset),
+## never beside it.
 var angle_source: OrbitalMotion = null
+## How far round from `angle_source` a locked orbit rides (rad): PI keeps it across the body
+## from the one it follows (CallowPod, opposite the Veld Gate).
+var angle_offset := 0.0
 
 ## How much slower than `period_days` alone the sky turns from one day to the next. A body
 ## that once jumped a third of the way round its planet overnight (SRV-7 round Rook) now
@@ -68,7 +72,8 @@ func effective_period() -> int:
 ## it was every effective_period() days, however far the count has run.
 func angle_on(day: int) -> float:
 	if is_phase_locked():
-		return angle_source.angle_on(day)
+		var along := angle_source.angle_on(day)
+		return along if angle_offset == 0.0 else fposmod(along + angle_offset, TAU)
 	if period_days <= 0:
 		return fposmod(initial_angle, TAU)
 	# Day 1 sits a whole period-step on from `initial_angle` (as it always has); every day

@@ -149,6 +149,8 @@ func fits(f: Freight) -> bool:
 ## Whether `f` is anything the bay takes at all: a ScrapBlock, but never a chunk of the Veld
 ## Gate (ScrapBlock.is_chunk), which goes back in its own hole (GateHole).
 static func takes(f: Node) -> bool:
+	if f is ScrapBlock and (f as ScrapBlock).seeds:
+		return false  # the CALLOW's seed drawer: not scrap
 	return f is ScrapBlock and not (f as ScrapBlock).is_chunk()
 
 ## Whether this bay takes `f` at all: the underside's never takes the artifact, which is the

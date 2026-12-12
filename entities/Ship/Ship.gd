@@ -815,6 +815,7 @@ func _clamp_freight(f: Freight, quiet := false) -> void:
 	if not quiet:
 		clamp_fx(f)
 	_restack(f)
+	EventBus.freight_clamped.emit(f)
 
 ## A load clamped back on (a save) brings back the blocks it had stacked in front of it.
 func _restack(f: Freight) -> void:

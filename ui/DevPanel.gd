@@ -421,6 +421,12 @@ func _ship_rows() -> Array[Dictionary]:
 	))
 
 	rows.append(_action_row(
+		"SPAWN SEED DRAWER",
+		"The CALLOW's seed drawer with its Lug just ahead of the nose, out of its pod or from wherever it lies: there is only ever one. SPACE clamps it.",
+		func() -> void: _spawn_seed_drawer(ship)
+	))
+
+	rows.append(_action_row(
 		"STRAND SHIP",
 		"Empties the tank, which is what puts the abandon-ship call on the radio.",
 		func() -> void:
@@ -615,6 +621,18 @@ func _progress_rows() -> Array[Dictionary]:
 		func() -> void: _spawn_chunk()
 	))
 	return rows
+
+
+## The seed drawer (ScrapBlock.make_seeds) to the ship's nose: the one in the world if it is
+## loose or in its pod, a new one if there is none. One already on a nose stays there.
+func _spawn_seed_drawer(ship: Ship) -> void:
+	var drawer := CallowPod.find_drawer(get_tree())
+	if drawer == null:
+		drawer = ScrapBlock.make_seeds()
+		ship.get_parent().add_child(drawer)
+	if drawer.is_loose():
+		drawer.place_ahead_of(ship)
+	close()
 
 
 ## Every Gate that stands for a Module, in save-key order so the panel always brings
@@ -1142,6 +1160,13 @@ func _warp_rows() -> Array[Dictionary]:
 			"GATE ROCK (STONE 2)",
 			"Parks off the boulder past the Veld Gate, still, nose on stone 2's Lug (in the rock or not).",
 			func() -> void: _warp(func() -> void: Playtest.park_at_rock())
+		))
+
+	if CallowPod.find(get_tree()) and CallowPod.find_drawer(get_tree()):
+		rows.append(_action_row(
+			"CALLOW POD (SEED DRAWER)",
+			"Parks off the CALLOW's stores pod over Veld, still, nose on the seed drawer's Lug (in the pod or not).",
+			func() -> void: _warp(func() -> void: Playtest.park_at_drawer())
 		))
 
 	for planet in _orbit_planets():

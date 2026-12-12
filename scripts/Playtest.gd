@@ -50,9 +50,11 @@ extends Node
 ##       pt.park_near_planet(name, dist, [angle_deg]), pt.redock(),
 ##       pt.survey(planet) (surface its dormant seams), pt.ore(planet), pt.hover_over_ore(planet, height, [tilt_deg], [descent]), pt.altitude(planet), pt.rel_speed(planet), pt.seam(),
 ##       pt.stage_freight([gap]) (test Freight on the nose, ready to clamp), pt.spawn_freight(pos, [rot], [vel]),
-##       pt.freight() (every piece), pt.test_freight() (every piece that is not a Section, Component or Veld Gate chunk), pt.freight_near(pos, [radius]),
+##       pt.freight() (every piece), pt.test_freight() (every piece that is not a Section, Component, Veld Gate chunk or the seed drawer), pt.freight_near(pos, [radius]),
 ##       pt.chart_marks() (the ship's own marks on the Chart), pt.section(id) (a Section's Freight), pt.mount(id),
 ##       pt.aftermath_state(gs) (state JSON story.aftermath),
+##       pt.callow_pod() (the CALLOW's stores pod over Veld), pt.seed_drawer() (its drawer, in it or out),
+##       pt.seed_drawers() (how many there are), pt.park_at_drawer([dist]) (still, nose on the drawer's Lug),
 ##       pt.buried_artifact() (day 2's, in Rook or out), pt.grant_gear(id) (store gear, free),
 ##       pt.carrier() (MOSS's carrier, MossCarrier: `present`, is_parked(), settle(), berth()),
 ##       pt.dock_at_carrier() (park it now, warp onto its berth and dock: MOSS's page opens),
@@ -1291,8 +1293,6 @@ func stage_freight(gap := 6.0) -> Freight:
 func freight() -> Array:
 	return get_tree().get_nodes_in_group("freight").filter(func(n): return not n.is_queued_for_deletion())
 
-## Every piece that is not a Section of SRV-7, a Component or a chunk of the Veld Gate (a
-## new game already has those out there: the floater drifts by its hole).
 ## How many loose copies of Veld Gate chunk `id` are in the world (Freight, not seated):
 ## a reload must never make a second one.
 func chunk_count(id: int) -> int:
@@ -1303,9 +1303,11 @@ func chunk_count(id: int) -> int:
 			n += 1
 	return n
 
+## Every piece that is not a Section of SRV-7, a Component, a chunk of the Veld Gate or the
+## CALLOW's seed drawer (a new game already has those out there).
 func test_freight() -> Array:
 	return freight().filter(func(f): return f.section == "" and f.component == "" \
-		and not (f is ScrapBlock and (f as ScrapBlock).is_chunk()))
+		and not (f is ScrapBlock and ((f as ScrapBlock).is_chunk() or (f as ScrapBlock).seeds)))
 
 ## Section `id`'s Freight, wherever it is (Sections.FUEL_TANK is "fuel_tank"); null once seated.
 func section(id: String) -> Freight:
@@ -1634,13 +1636,33 @@ func gate_rock() -> GateRock:
 ## Park the ship still, `dist` px straight out from stone 2's Lug, nose on it: off the rock,
 ## where a hold of action couples on (FlyingState). The dev panel's GATE ROCK (STONE 2).
 func park_at_rock(dist := 26.0) -> void:
-	var stone := stone_2()
+	_park_at_lug(stone_2(), dist)
+
+## The CALLOW's stores pod circling Veld (CallowPod), or null.
+func callow_pod() -> CallowPod:
+	return CallowPod.find(get_tree())
+
+## The CALLOW's seed drawer (ScrapBlock.make_seeds), in the pod or out of it, or null.
+func seed_drawer() -> ScrapBlock:
+	return CallowPod.find_drawer(get_tree())
+
+## How many seed drawers are in the world: a reload must never make a second one.
+func seed_drawers() -> int:
+	return blocks().filter(func(b: ScrapBlock) -> bool: return b.seeds).size()
+
+## Park the ship still, `dist` px straight out from the seed drawer's Lug, nose on it, where a
+## hold of action pulls it out of the pod. The dev panel's CALLOW POD (SEED DRAWER).
+func park_at_drawer(dist := 20.0) -> void:
+	_park_at_lug(seed_drawer(), dist)
+
+## Park the ship still, `dist` px straight out from `piece`'s Lug, nose on it.
+func _park_at_lug(piece: Freight, dist: float) -> void:
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
-	if stone == null or ship == null:
+	if piece == null or ship == null:
 		return
-	var out := stone.lug_facing_global()
+	var out := piece.lug_facing_global()
 	var rot := (-out).angle()
-	var pos := stone.lug_global() + out * dist - Vector2.from_angle(rot) * Ship.NOSE.x
+	var pos := piece.lug_global() + out * dist - Vector2.from_angle(rot) * Ship.NOSE.x
 	var rid := ship.get_rid()
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rot, pos))
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)

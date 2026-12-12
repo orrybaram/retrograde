@@ -222,14 +222,26 @@ func _process(_delta: float) -> void:
 ## until the body grows back: at full size it would dwarf the little world it sits in.
 var _far_hidden := false
 var _far_layers := Vector2i.ZERO
+## Lodged in something up in deep space (CallowPod, group `deep_space`): as the ship sinks
+## into the body below, the piece fades with its host, and is out of reach while the host is
+## (the host empties its own collision layer).
+var _deep := false
 
 func _sync_far() -> void:
-	var planet := lodged_in as Planet if lodged and is_instance_valid(lodged_in) else null
+	var host: Node2D = lodged_in if lodged and is_instance_valid(lodged_in) else null
+	var planet := host as Planet
 	var far := planet != null and planet.size_scale < 0.999
+	var was_deep := _deep
+	_deep = host is CollisionObject2D and host.is_in_group(&"deep_space")
+	if _deep:
+		modulate.a = host.modulate.a
+		far = (host as CollisionObject2D).collision_layer == 0
+	elif was_deep:
+		modulate.a = 1.0
 	if far == _far_hidden:
 		return
 	_far_hidden = far
-	visible = not far
+	visible = _deep or not far
 	if far:
 		_far_layers = Vector2i(collision_layer, collision_mask)
 		collision_layer = 0
@@ -274,8 +286,10 @@ var reach_lit := false:
 			_reach_line.visible = value
 
 ## Whether a Sweep can get an answer from it at all: a piece that needs SRV-7's power is
-## dead to it until the core's cold start.
+## dead to it until the core's cold start, and one up in deep space while the ship is in orbit.
 func answers_sweep() -> bool:
+	if _deep and _far_hidden:
+		return false  # up in deep space, the ship in orbit below it
 	if not answers_needs_power:
 		return true
 	return StationPower.is_powered(get_tree().get_first_node_in_group("game_state") as GameState)
@@ -489,17 +503,23 @@ static func _shake(ship: Ship, intensity: float) -> void:
 ## Spawn a piece with its Lug `gap` px ahead of `ship`'s nose, facing it, moving with it:
 ## a moment's hold of `action` from clamped.
 static func spawn_ahead_of(ship: Ship, gap := 6.0) -> Freight:
-	var nose := ship.to_global(Ship.NOSE)
-	var heading := Vector2.RIGHT.rotated(ship.global_rotation)
 	var f := Freight.new()
-	# Turn it so the Lug faces straight back at the nose
-	var rot := (-heading).angle() - f.lug_facing.angle()
-	var pos := nose + heading * gap - f.lug_position.rotated(rot)
 	ship.get_parent().add_child(f)
-	f.global_position = pos
-	f.global_rotation = rot
-	f.linear_velocity = ship.linear_velocity
+	f.place_ahead_of(ship, gap)
 	return f
+
+## Put this loose piece with its Lug `gap` px ahead of `ship`'s nose, facing it, moving with it.
+func place_ahead_of(ship: Ship, gap := 6.0) -> void:
+	lodged = false
+	lodged_in = null
+	var heading := Vector2.RIGHT.rotated(ship.global_rotation)
+	# Turn it so the Lug faces straight back at the nose
+	var rot := (-heading).angle() - lug_facing.angle()
+	var at := Transform2D(rot, ship.to_global(Ship.NOSE) + heading * gap - lug_position.rotated(rot))
+	global_transform = at
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, at)
+	linear_velocity = ship.linear_velocity
+	angular_velocity = 0.0
 
 ## Riding on a ship's nose.
 func is_clamped() -> bool:
