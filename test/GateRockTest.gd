@@ -194,6 +194,52 @@ func test_the_rock_and_stone_keep_pace_with_the_gate() -> void:
 	assert_float(stone.global_position.distance_to(stone.lodged_spot())).is_less(2.0)
 
 
+func _trail(gate: Gate) -> StoneTrail:
+	return gate.get_node_or_null("StoneTrail") as StoneTrail
+
+
+func test_grit_runs_from_stone_2s_hole_to_the_rock() -> void:
+	var gate := _gate()
+	var trail := _trail(gate)
+	assert_object(trail).is_not_null()
+	assert_int(trail.grains.size()).is_greater(250)
+	var line := GateRock.home().normalized()
+	var thirds := [0, 0, 0]
+	var third := (GateRock.DISTANCE - GateRock.RADIUS - StoneTrail.FROM) / 3.0
+	for grain in trail.grains:
+		var at := gate.to_local(trail.to_global(grain))
+		var out := at.dot(line)
+		assert_float(out).is_between(StoneTrail.FROM - 1.0, GateRock.DISTANCE - GateRock.RADIUS + 1.0)
+		assert_float(absf(at.cross(line))).is_less(StoneTrail.SPREAD * 3.0 + 1.0)
+		thirds[clampi(int((out - StoneTrail.FROM) / third), 0, 2)] += 1
+	assert_int(thirds[0]).override_failure_message("thickest by the ring: %s" % [thirds]).is_greater(thirds[2])
+	assert_int(thirds[2]).override_failure_message("and it gets there: %s" % [thirds]).is_greater(40)
+
+
+func test_the_grit_is_only_for_show_and_stays_once_stone_2_is_home() -> void:
+	_gs.progress.mark(Progress.FITTED_STONES, str(GateChunks.STONE_2))
+	var gate := _gate()
+	var trail := _trail(gate)
+	assert_object(trail).is_not_null()
+	assert_array(trail.get_groups()).is_empty()
+	assert_int(trail.get_child_count()).override_failure_message("nothing to hit").is_equal(0)
+
+
+func test_the_grit_is_the_same_every_time_off_its_own_dice() -> void:
+	RNG.rng.seed = 5
+	var before := RNG.rng.state
+	var a := auto_free(StoneTrail.new()) as StoneTrail
+	var b := auto_free(StoneTrail.new()) as StoneTrail
+	a.lay_toward(GateRock.home(), GateRock.RADIUS)
+	b.lay_toward(GateRock.home(), GateRock.RADIUS)
+	assert_bool(a.grains == b.grains).is_true()
+	assert_int(RNG.rng.state).is_equal(before)
+
+
+func test_a_whole_gate_has_no_grit() -> void:
+	assert_object(_trail(_gate(false))).is_null()
+
+
 func test_the_rocks_shape_never_rolls_the_games_dice() -> void:
 	var before := RNG.rng.state
 	var rock := auto_free(GateRock.new()) as GateRock
