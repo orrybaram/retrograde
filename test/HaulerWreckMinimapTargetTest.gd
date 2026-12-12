@@ -123,7 +123,7 @@ func test_once_heard_it_is_a_search_area() -> void:
 
 func test_nobody_names_it_in_the_prologue_even_with_the_core_running() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
-	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
 	var wreck := _wreck()
 	assert_bool(wreck.identify()).is_false()
 	assert_bool(wreck.is_identified()).is_false()

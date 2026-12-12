@@ -3,8 +3,10 @@ class_name CrewLines
 
 ## What SRV-7's crew say through the prologue, as data: each day's morning, their reactions to
 ## the pilot's deliveries, and roll call at rest. Each line is [callsign, text]; CrewChatter
-## and RollCall put them on the crew channel (RobotRadio.crew). Lines are keyed by prologue
-## Stage (Progress.Stage). Author a day's talk here.
+## and RollCall put them on the crew channel (RobotRadio.crew). A day's talk is keyed by
+## the prologue's Progress.Stage, as a pool: a list of takes, one a day in turn (`turn`), so a
+## shift that comes round again doesn't say the same thing. A stage with no entry of its own
+## talks like another (LIKE). Read a table with `pool`. Author a shift's talk here.
 ##
 ## The voice: blue-collar, terse, warm, a little ribbing - long-haul cab talk. Nobody calls
 ## the pilot by a name; each regular has their own handles for the new one. The Foreman:
@@ -15,7 +17,7 @@ class_name CrewLines
 ##
 ## Day 1's morning sends the pilot after Dalla; her escort lines (CrewDays: "On me. Stay
 ## close.") take it from there once the pilot undocks, so the morning only gets them ready.
-## Day 3 sends the pilot (SIGNAL) to Sweep's unknown signal (the big derelict past Rook,
+## The heading (Progress.Stage.HEADING) sends the pilot (SIGNAL) to Sweep's unknown signal (the big derelict past Rook,
 ## OddReturn): Dalla teaches them to put a waypoint on it, flies out at their side, and keeps
 ## watch outside while they are aboard (DALLA_ABOARD). With the storm set to come (the dev
 ## panel's), the shower builds over the channel on the way out (SHOWER_BUILDUP), turns deadly
@@ -28,8 +30,28 @@ const PILOT := "NEW HAND"
 ## The crew who check in at roll call, in the order they answer.
 const CHECK_IN_ORDER: Array[String] = ["DALLA", "BEX", "OLLO"]
 
-## What Dalla says at each step of her lessons (CrewLesson.Step), and when the pilot loses
-## their block (LOST) or is through (CUT_DONE, SCRAP_DONE).
+## Stages that talk like another where they have nothing of their own to say.
+const LIKE := {
+	Progress.Stage.JOB: Progress.Stage.ORDINARY,
+	Progress.Stage.OPEN: Progress.Stage.ORDINARY,
+	Progress.Stage.REMIND: Progress.Stage.HEADING,
+	Progress.Stage.STONE_OUT: Progress.Stage.HEADING,
+}
+
+
+## What `table` has for `stage`: its own pool, or the one it talks like (LIKE). Empty when
+## the crew aren't there to say it.
+static func pool(table: Dictionary, stage: int) -> Array:
+	return table.get(stage, table.get(LIKE.get(stage, -1), []))
+
+
+## The take of `takes` for calendar day `day`: one a day, in turn. Null with none.
+static func turn(takes: Array, day: int) -> Variant:
+	return takes[posmod(day - 2, takes.size())] if not takes.is_empty() else null
+
+
+## What Dalla says at each step of day 1's lesson (CrewLesson.Step), and when the pilot loses
+## their block (LOST) or is through (CUT_DONE).
 const LESSON := {
 	"BREAK": "Dead plate. Two slabs of it, easy to start on. Watch me first. Hit it, hit it again, till it folds.",
 	"BREAK_WAIT": "Your turn. Get close, hold {key:action}, let go in the band. Three hits, it folds.",
@@ -38,11 +60,8 @@ const LESSON := {
 	"TOW": "That's a tow. Follow me home. Easy on the turns.",
 	"DROP": "Cargo bay. Bring it in over the hatch and let go. The beam does the rest.",
 	"DROP_WAIT": "Mine's in. Now yours. Over the hatch, hold {key:action} to let go.",
-	"PING_WAIT": "There's good scrap round here, hiding dark with the debris. Come in close and tap {key:action} to ping.",
-	"SCRAP_WAIT": "See it light up? That's good scrap. Same three hits, pays a lot better. All yours.",
 	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
 	"CUT_DONE": "And that's the whole job. Break it, clamp it, bring it home. I'm going back out for more.",
-	"SCRAP_DONE": "That's how you spot them. Now bring it home like I showed you. See you at the bay.",
 }
 
 ## Dalla talking the pilot through the flight controls once they are off the berth
@@ -75,41 +94,49 @@ const FLIGHT_CHECK_EAGER := {
 	"STRAFE": "Sideways now. {key:strafe_left} and {key:strafe_right}.",
 }
 
-## When each prologue day starts (CrewChatter), once the pilot is up. DAY_4 is a routine
-## shift with nothing scripted yet.
+## When each day starts (CrewChatter), once the pilot is up.
 const MORNING := {
-	Progress.Stage.DAY_1: [
+	Progress.Stage.DAY_1: [[
 		["FOREMAN", "Morning, crew. Shift's open."],
 		["FOREMAN", "Rookie, you're flying with Dalla today. Go where she goes, cut what she tells you."],
 		["DALLA", "I'm on the galley pad, right next to you. I'll talk you off the berth."],
 		["BEX", "Be nice to them, Dalla."],
+	]],
+	Progress.Stage.ORDINARY: [
+		[
+			["FOREMAN", "Morning. Tally's back to zero."],
+			["OLLO", "Loser cooks tonight."],
+			["DALLA", "Ollo cooks every night."],
+		],
+		[
+			["FOREMAN", "Morning, crew. Shift's open. Usual fields."],
+		],
+		[
+			["FOREMAN", "Morning. Board's wide open."],
+			["BEX", "Bring a good piece in and you might even beat her, fresh paint."],
+		],
 	],
-	Progress.Stage.DAY_2: [
-		["FOREMAN", "Morning. Tally's back to zero."],
-		["OLLO", "Loser cooks tonight."],
-		["DALLA", "Ollo cooks every night."],
-		["FOREMAN", "Rookie, out with Dalla again. She'll show you how to find the good scrap."],
-		["BEX", "Bring a piece in and you might even beat her, fresh paint."],
-	],
-	Progress.Stage.DAY_3: [
+	Progress.Stage.HEADING: [[
 		["FOREMAN", "Morning. Quiet sky for once. Let's keep it that way."],
 		["FOREMAN", "Kid, you know the job now. Head out to Rook and get cutting."],
 		["OLLO", "Cut close to home today, the rest of you."],
-	],
-	Progress.Stage.DAY_4: [
-		["FOREMAN", "Morning, crew. Shift's open. Usual fields."],
-	],
+	]],
+	Progress.Stage.REMIND: [[
+		["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Pin it on your map and go have a look."],
+	]],
+	# PLACEHOLDER: the crew's talk about the stone comes with #403
+	Progress.Stage.STONE_OUT: [[
+		["OLLO", "That thing you pulled off the hauler. Any idea what it is?"],
+		["DALLA", "Old. That's all I've got."],
+	]],
 }
 
-## A new day with the story still on the same stage (the pilot rested, died or was towed
-## before its job was done): what is still to do.
-const MORNING_AGAIN := {
-	Progress.Stage.DAY_1: [["FOREMAN", "Fresh start, rookie. Still owe the bay your first block. Dalla'll take you out."]],
-	Progress.Stage.DAY_2: [["FOREMAN", "Still no good scrap from you, rookie. Stick with Dalla till you land some."]],
-	Progress.Stage.DAY_3: [["FOREMAN", "Morning, kid. Head out to Rook and get cutting."]],
-}
+## A new day still on DAY_1 (the pilot rested, died or was towed before a block went in).
+const MORNING_AGAIN := [
+	["FOREMAN", "Fresh start, rookie. Still owe the bay your first block. Dalla'll take you out."],
+]
 
-## Day 3, once the pilot has set out toward Rook: the unknown signal comes up (OddReturn).
+## The heading, once the pilot has set out toward Rook: the unknown signal comes up (OddReturn).
 ## The pilot is told to set the waypoint themselves (the tracker is not set for them).
 const SIGNAL := [
 	["FOREMAN", "Kid, hold on. Sweep's got an unknown signal past Rook. Go have a look. Dalla, go with them."],
@@ -128,9 +155,6 @@ const SIGNAL_REMIND := [
 const SIGNAL_PINNED := [
 	["DALLA", "There's your heading. You lead. I'm coming up on your wing."],
 ]
-## DAY_3's again, once the signal has come up.
-const MORNING_SIGNAL := [["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Pin it on your map and go have a look."]]
-
 ## The pilot coming up on the derelict for the first time (OddReturn.arrive_tick): the signal
 ## is a ship. Dalla says it first, whatever else the crew were on about; idle talk keeps off
 ## the channel out there (OddReturn.holds_channel), so nothing gets in ahead of her.
@@ -176,10 +200,6 @@ const DALLA_QUIET := [
 const DALLA_BACK_OUT := [
 	["DALLA", "There you are. Came out empty? Go on back in when you're ready. I'll keep watch."],
 ]
-
-## DAY_2's again with the good scrap already in (the pilot died or was towed before resting):
-## the day's job is done, and the rest of the shift is theirs.
-const MORNING_SCRAP_IN := [["FOREMAN", "Morning. Good scrap's in, rookie. Rest of the shift's yours."]]
 
 ## The pilot coming up on the arm with the artifact, once a save (CrewChatter).
 const ARTIFACT_NEAR := [
@@ -268,7 +288,7 @@ const TOWED := [
 	],
 ]
 
-## Day 3, the flight out to the unknown signal: the shower comes early, and the crew go from
+## With the storm set to come, the flight out to the unknown signal: the shower comes early, and the crew go from
 ## enjoying it to uneasy. Each is [how far out (0 at SRV-7, 1 at the derelict), callsign,
 ## text], said once the pilot is that far along (OddReturn).
 const SHOWER_BUILDUP := [
@@ -277,7 +297,7 @@ const SHOWER_BUILDUP := [
 	[0.95, "FOREMAN", "It's early. Everyone keep it close. Rookie, quick look and straight home."],
 ]
 
-## Day 3, inside the derelict: the shower turns deadly over a channel that weakens the
+## And inside the derelict: the shower turns deadly over a channel that weakens the
 ## deeper the pilot goes (RobotRadio.crew_signal). Each is [how deep (Interior.depth: 0 at
 ## the breach, 1 at the console), callsign, text], said in turn once the pilot is that
 ## deep, one at a time (OddReturn). The robot's wake cuts whatever is left.
@@ -294,10 +314,12 @@ const STORM := [
 
 ## The first block the pilot delivers on each day.
 const FIRST_DELIVERY := {
-	Progress.Stage.DAY_1: ["FOREMAN", "Bay's got your first block, rookie. Good. Now do it again."],
-	Progress.Stage.DAY_2: ["BEX", "Fresh paint's on the board. Watch your back, Dalla."],
-	Progress.Stage.DAY_3: ["FOREMAN", "Block in. Keep them coming, but keep them close."],
-	Progress.Stage.DAY_4: ["FOREMAN", "Block in. Good start, kid."],
+	Progress.Stage.DAY_1: [["FOREMAN", "Bay's got your first block, rookie. Good. Now do it again."]],
+	Progress.Stage.ORDINARY: [
+		["BEX", "Fresh paint's on the board. Watch your back, Dalla."],
+		["FOREMAN", "Block in. Good start, kid."],
+	],
+	Progress.Stage.HEADING: [["FOREMAN", "Block in. Keep them coming, but keep them close."]],
 }
 
 ## Any later delivery, taken in turn (CrewChatter rate-limits them).
@@ -307,27 +329,23 @@ const DELIVERY := {
 		["DALLA", "Clean tow. Keep the nose steady and you'll live."],
 		["OLLO", "Another one? Dalla, you're training a menace."],
 	],
-	Progress.Stage.DAY_2: [
+	Progress.Stage.ORDINARY: [
 		["DALLA", "Don't get cocky. Shift's long."],
 		["OLLO", "Rate you're going, tenderfoot, I'll be cutting your lunch."],
 		["FOREMAN", "Steady, greenhorn. A dropped block counts for nothing."],
-		["BEX", "Ollo, they're beating you. Just so you know."],
+		["BEX", "Got it. Keep them coming."],
+		["DALLA", "Clean tow. You're getting the hang of it."],
 	],
-	Progress.Stage.DAY_3: [
+	Progress.Stage.HEADING: [
 		["OLLO", "Sky's gone a funny colour out past the ring. Pretty, though."],
 		["DALLA", "Nice one. Don't wander."],
 		["BEX", "Another block. Somebody wants off cooking."],
-	],
-	Progress.Stage.DAY_4: [
-		["DALLA", "Clean tow. You're getting the hang of it."],
-		["BEX", "Got it. Keep them coming."],
 	],
 }
 
 ## Idle talk while everyone is out on shift (CrewChatter): one exchange now and then while
 ## the channel is quiet, taken in a shuffled turn without repeats until the day's pool runs
-## out. Each exchange is one or more [callsign, text] lines said in a row. Day 3's run only
-## until the shower starts building (OddReturn).
+## out. Each exchange is one or more [callsign, text] lines said in a row.
 const IDLE := {
 	Progress.Stage.DAY_1: [
 		[["OLLO", "Anyone else's coffee taste like coolant today?"],
@@ -341,7 +359,7 @@ const IDLE := {
 			["OLLO", "Your patch? Since when do you own a patch?"]],
 		[["OLLO", "Rook looks bigger today. Or I'm closer. One of those."]],
 	],
-	Progress.Stage.DAY_2: [
+	Progress.Stage.ORDINARY: [
 		[["BEX", "Tally check. Who's winning? Don't answer that, Dalla."],
 			["DALLA", "I'm not saying anything. I'm cutting."]],
 		[["OLLO", "If I win, nobody gets to complain about my stew for a week."]],
@@ -353,10 +371,8 @@ const IDLE := {
 		[["BEX", "Anyone seen my good wrench? The one with the tape."],
 			["OLLO", "Dalla's got it. Dalla's always got it."]],
 	],
-	Progress.Stage.DAY_3: [
+	Progress.Stage.HEADING: [
 		[["OLLO", "Quiet out here today. Nice."]],
-		[["OLLO", "That thing in the locked can. Is it meant to glow?"],
-			["BEX", "Stop looking at it, Ollo."]],
 		[["BEX", "Sky's doing something funny out past Rook. Anyone else seeing that?"],
 			["FOREMAN", "Keep your eyes on the arm, Bex."]],
 		[["DALLA", "Don't love the light today. Can't say why."]],
@@ -364,7 +380,7 @@ const IDLE := {
 }
 
 ## What each crew member says back when the pilot's Sweep washes over their ship (CrewShip),
-## taken in turn. Dalla answers through her own lessons too, so hers fit any point of the shift.
+## taken in turn. Dalla answers through her own lesson too, so hers fit any point of the shift.
 const PINGED := {
 	"DALLA": [
 		"I see you. Point that at the scrap.",
@@ -385,29 +401,39 @@ const PINGED := {
 
 ## Roll call, opened by the Foreman as the crew come in.
 const ROLL_CALL_OPEN := {
-	Progress.Stage.DAY_1: ["FOREMAN", "That's the shift. Bring it in. Roll call."],
-	Progress.Stage.DAY_2: ["FOREMAN", "Shift's done. Everyone home. Roll call."],
-	Progress.Stage.DAY_3: ["FOREMAN", "That's the shift. Everyone in. Roll call."],
+	Progress.Stage.DAY_1: [["FOREMAN", "That's the shift. Bring it in. Roll call."]],
+	Progress.Stage.ORDINARY: [
+		["FOREMAN", "Shift's done. Everyone home. Roll call."],
+		["FOREMAN", "That's the shift. Everyone in. Roll call."],
+	],
+	Progress.Stage.HEADING: [["FOREMAN", "That's the shift. Everyone in. Roll call."]],
 }
 
 ## Each check-in, per callsign: name, pad (or post, for Bex, who works
 ## the arm), home.
 const CHECK_IN := {
-	Progress.Stage.DAY_1: {
+	Progress.Stage.DAY_1: [{
 		"DALLA": "Dalla. Galley pad. Home.",
 		"BEX": "Bex. Tower. Arm's stowed, and I'm starving.",
 		"OLLO": "Ollo. Med bay pad. Home.",
-	},
-	Progress.Stage.DAY_2: {
-		"DALLA": "Dalla. Galley pad. Home.",
-		"BEX": "Bex. Tower. Arm's stowed. Somebody owes me dinner.",
-		"OLLO": "Ollo. Med bay pad. Home, and sore.",
-	},
-	Progress.Stage.DAY_3: {
+	}],
+	Progress.Stage.HEADING: [{
 		"DALLA": "Dalla. Galley pad. Home.",
 		"BEX": "Bex. Tower. Arm's stowed.",
 		"OLLO": "Ollo. Med bay pad. Home.",
-	},
+	}],
+	Progress.Stage.ORDINARY: [
+		{
+			"DALLA": "Dalla. Galley pad. Home.",
+			"BEX": "Bex. Tower. Arm's stowed. Somebody owes me dinner.",
+			"OLLO": "Ollo. Med bay pad. Home, and sore.",
+		},
+		{
+			"DALLA": "Dalla. Galley pad. Home.",
+			"BEX": "Bex. Tower. Arm's stowed.",
+			"OLLO": "Ollo. Med bay pad. Home.",
+		},
+	],
 }
 
 ## The Foreman's own check-in, which leads into the tally.
@@ -415,33 +441,43 @@ const TALLY_INTRO := "Foreman. All home. Tally:"
 ## How the Foreman names each one in the tally ("Dalla 48").
 const TALLY_NAMES := {"DALLA": "Dalla", "OLLO": "Ollo", "NEW HAND": "New hand"}
 
-## After the tally, by how the pilot did (RollCall.verdict).
+## After the tally, by how the pilot did (RollCall.verdict): a pool each, one a night in turn.
 const VERDICT := {
-	"day1_none": [["FOREMAN", "Nothing in from you yet, rookie. First day. Tomorrow you tow."]],
-	"day1_last": [
+	"day1_none": [[["FOREMAN", "Nothing in from you yet, rookie. First day. Tomorrow you tow."]]],
+	"day1_last": [[
 		["FOREMAN", "Bottom of the board, but you brought it home. That's a first day done."],
 		["DALLA", "They kept up. Mostly."],
+	]],
+	"top": [
+		[
+			["FOREMAN", "The rookie tops the board. Dalla, you hearing this?"],
+			["DALLA", "I heard. Enjoy it while it lasts."],
+		],
+		[
+			["FOREMAN", "New hand takes the board tonight. Somebody write that down."],
+			["BEX", "Already did. In ink."],
+		],
 	],
-	"day2_top": [
-		["FOREMAN", "The rookie tops the board. Dalla, you hearing this?"],
-		["DALLA", "I heard. Enjoy it while it lasts."],
+	"short": [
+		[["FOREMAN", "Dalla takes it. Get her tomorrow, rookie."]],
+		[["FOREMAN", "Steady shift, kid. Same again tomorrow."]],
 	],
-	"day2_none": [
-		["FOREMAN", "Nothing from you today, kid. Dalla takes it again."],
-		["DALLA", "Again."],
+	"none": [
+		[
+			["FOREMAN", "Nothing from you today, kid. Dalla takes it again."],
+			["DALLA", "Again."],
+		],
+		[["FOREMAN", "Quiet one from you, kid. The board'll still be there tomorrow."]],
 	],
-	"day2_short": [
-		["FOREMAN", "Blocks, but no good scrap. Dalla takes it. Get some tomorrow, rookie."],
-	],
-	"day3_done": [
-		["FOREMAN", "And the kid went and had a look at that signal. Good work. Get some sleep."],
-	],
-	"day3_none": [
+	"signal_waiting": [[
 		["FOREMAN", "That signal's still sitting out past Rook, kid. Go have a look tomorrow."],
-	],
-	"day3_quiet": [
-		["FOREMAN", "Steady shift, kid. Same again tomorrow."],
-	],
+	]],
+	"stone_out": [[
+		["FOREMAN", "So that signal was a dead hauler, and you pulled something out of her. It'll keep. Get some sleep, kid."],
+	]],
+	"tallow_done": [[
+		["FOREMAN", "And the kid went and had a look at that signal. Good work. Get some sleep."],
+	]],
 }
 
 ## The forecast that ends roll call: the shower is coming (FORECAST), or it is the last night

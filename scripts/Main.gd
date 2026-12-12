@@ -87,7 +87,7 @@ func _ready() -> void:
 	var chatter := CrewChatter.new()
 	chatter.name = "CrewChatter"
 	add_child(chatter)
-	# Day 3: Sweep's unknown signal, the storm over the channel, and the robot's wake
+	# The TALLOW job: Sweep's unknown signal, the storm over the channel, and the robot's wake
 	var odd_return := OddReturn.new()
 	odd_return.name = "OddReturn"
 	add_child(odd_return)

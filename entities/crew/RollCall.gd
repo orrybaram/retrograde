@@ -1,7 +1,7 @@
 extends RefCounted
 class_name RollCall
 
-## Roll call at rest in the prologue's first three days, on the crew channel. The pilot asks to
+## Roll call at rest, every night of the prologue, on the crew channel. The pilot asks to
 ## REST at SRV-7; before the dark comes down (Rest.run) the Foreman calls the crew home
 ## (CrewFleet.recall_all), and the chatter log plays:
 ##
@@ -9,27 +9,24 @@ class_name RollCall
 ##   -> the Foreman's own check-in and the tally -> his verdict
 ##   -> EventBus.tally_read(stage, topped), and any hold -> MOSS due tomorrow? -> the forecast
 ##
-## The rest waits for it to finish, so the pilot sees it all in the berth. DAY_3 ends like the
-## others (its job, Progress.end_day_3). DAY_4, a routine day with nothing scripted yet, has
-## none. After the storm, the first rest plays it once more, empty (run_empty):
+## The rest waits for it to finish, so the pilot sees it all in the berth. After the storm, the first rest plays it once more, empty (run_empty):
 ## the crew slots go by with nobody in them. Nothing after that.
 ##
-## The tally reads the Stores the pilot delivered that day (Progress.delivered) against
-## scripted crew numbers derived from it (standings), so it reads as a race: on DAY_1 the
-## pilot comes in last; on DAY_2 a pilot who delivered good scrap (Progress.outcome_met) tops it,
-## narrowly, and one who didn't does not. Topping DAY_2 marks Progress.TOPPED_TALLY.
+## The tally reads the Stores the pilot delivered that day (Progress.delivered_today) against
+## the crew's (standings). On DAY_1 the crew's numbers are scripted from the pilot's, who comes
+## in last. From then on it is a race: the crew have numbers of their own, by the day, and a
+## pilot who brings in more than Dalla tops it, narrowly. Topping it marks Progress.TOPPED_TALLY.
 ##
 ## Only those who fly are on the tally: Dalla, Ollo and the pilot (CrewDays).
 ##
 ## The forecast is the Almanac's METEOR_SHOWER (Almanac.days_until_shower), read only when
-## the day's job is done and the story is about to move on.
+## the day asked something of the pilot and it is done (Progress.outcome_met): an ordinary night
+## has none, however many go by.
 ##
 ## When MOSS's carrier comes in tomorrow (MossCarrier.in_on), the Foreman says so before the
-## forecast (CrewLines.CARRIER_DUE). A rest with no roll call (DAY_4, or the days after a
-## stage's job is done on a later calendar day) still hears that line on its own, before the
-## dark (carrier_due).
+## forecast (CrewLines.CARRIER_DUE).
 ##
-## Lines are data (CrewLines). Nothing here rolls a random number.
+## Lines are data (CrewLines), taken by the calendar day. Nothing here rolls a random number.
 
 ## Longest the roll call waits for the crew to fly home before the check-ins (s). Anyone still
 ## out then is put in their berth: nobody checks in from anywhere else.
@@ -53,15 +50,12 @@ const DAY_1_CREW := [
 	["DALLA", 64, 1.5, 6],
 	["OLLO", 42, 1.08, 2],
 ]
-## Day 2 when the pilot delivered: each crew member trails the pilot by
-## max(min_gap, ceil(pilot * share)) - [callsign, min_gap, share]. Dalla runs them closest.
-const DAY_2_CHASE := [
-	["DALLA", 1, 0.04],
-	["OLLO", 4, 0.3],
-]
-## Day 2 without good scrap: the crew's own numbers, at least this far ahead of the pilot.
-const DAY_2_LEAD := 3
-const DAY_2_CREW := [["DALLA", 58], ["OLLO", 44]]
+## After day 1, what the crew bring in on their own: [callsign, by the day in turn]. Dalla is
+## always the one to beat.
+const CREW_DAY := [["DALLA", [47, 58, 52, 64]], ["OLLO", [39, 44, 36, 51]]]
+## A pilot who beats Dalla has the crew right behind them: each trails by no more than
+## max(min_gap, ceil(pilot * share)) - [min_gap, share]. Dalla runs them closest.
+const CHASE := {"DALLA": [1, 0.04], "OLLO": [4, 0.3]}
 
 ## The empty roll call after the storm (run_empty): [callsign, text] in the order the slots
 ## go by. The crew's slots come and go with nothing in them, the pilot checks in as always,
@@ -83,9 +77,9 @@ const ROBOT_SLACK := 4.0
 static var _holds := {}
 
 
-## Whether a rest on prologue `stage` (Progress.Stage) plays a roll call: DAY_1 to DAY_3.
+## Whether a rest on `stage` (Progress.Stage) plays a roll call: any of the prologue.
 static func plays_on(stage: int) -> bool:
-	return stage == Progress.Stage.DAY_1 or stage == Progress.Stage.DAY_2 or stage == Progress.Stage.DAY_3
+	return stage != Progress.Stage.POST_STORM
 
 
 ## Holds the roll call after the tally (EventBus.tally_read) until release(`reason`), for
@@ -103,20 +97,22 @@ static func is_held() -> bool:
 	return not _holds.is_empty()
 
 
-## The tally on `stage` when the pilot delivered `pilot` Stores, `done` with the stage's job or not: every
+## The tally on `stage`, calendar day `day`, when the pilot delivered `pilot` Stores: every
 ## name (crew callsigns and CrewLines.PILOT) with its Stores, highest first. Ties keep the
 ## crew ahead of the pilot.
-static func standings(stage: int, pilot: int, done: bool) -> Array:
+static func standings(stage: int, pilot: int, day: int) -> Array:
 	var rows := []
-	if stage == Progress.Stage.DAY_2 and done:
-		for c in DAY_2_CHASE:
-			rows.append([c[0], maxi(0, pilot - maxi(c[1], ceili(pilot * c[2])))])
-	elif stage == Progress.Stage.DAY_2:
-		for c in DAY_2_CREW:
-			rows.append([c[0], maxi(c[1], pilot + DAY_2_LEAD)])
-	else:
+	if stage == Progress.Stage.DAY_1:
 		for c in DAY_1_CREW:
 			rows.append([c[0], maxi(c[1], ceili(pilot * c[2]) + c[3])])
+	else:
+		var beaten: bool = pilot > int(CrewLines.turn(CREW_DAY[0][1], day))
+		for c in CREW_DAY:
+			var own: int = CrewLines.turn(c[1], day)
+			var behind: Array = CHASE[c[0]]
+			if beaten:
+				own = maxi(own, pilot - maxi(behind[0], ceili(pilot * behind[1])))
+			rows.append([c[0], own])
 	rows.append([CrewLines.PILOT, pilot])
 	# Stable: insertion sort, highest first, the pilot after anyone they only tie
 	var out := []
@@ -141,19 +137,20 @@ static func tally_text(rows: Array) -> String:
 	return ". ".join(parts) + "."
 
 
-## Which verdict (CrewLines.VERDICT) follows the tally. On DAY_3 `done` is the day's job
-## (Progress.DAY_3_DONE), and `heard` whether the signal has come up (Progress.SIGNAL_FOUND):
-## a day 3 before it is a plain shift that names no signal.
-static func verdict(stage: int, blocks: int, is_top: bool, done := false, heard := true) -> String:
-	if stage == Progress.Stage.DAY_3:
-		if done:
-			return "day3_done"
-		return "day3_none" if heard else "day3_quiet"
-	if stage == Progress.Stage.DAY_2:
-		if is_top:
-			return "day2_top"
-		return "day2_short" if blocks > 0 else "day2_none"
-	return "day1_last" if blocks > 0 else "day1_none"
+## Which verdict (CrewLines.VERDICT) follows the tally. A TALLOW day speaks of her once the
+## signal has come up; before that, and on any other day, it is how the pilot did on the board.
+static func verdict(progress: Progress, is_top: bool) -> String:
+	var blocks := progress.blocks_today()
+	if progress.stage() == Progress.Stage.DAY_1:
+		return "day1_last" if blocks > 0 else "day1_none"
+	if progress.on_tallow_job() and progress.outcome_met():
+		return "tallow_done"
+	# Her stone out as the day began is old news: that day is judged on the board
+	if progress.stage() in [Progress.Stage.HEADING, Progress.Stage.REMIND] and progress.flagged(Progress.SIGNAL_FOUND):
+		return "stone_out" if progress.count(Progress.ARTIFACT_OUT) > 0 else "signal_waiting"
+	if is_top:
+		return "top"
+	return "short" if blocks > 0 else "none"
 
 
 ## The forecast for a shower `days` away (Almanac.days_until_shower); none when it is not due.
@@ -171,29 +168,26 @@ static func carrier_due(tomorrow: int, progress: Progress) -> Array:
 	return (CrewLines.CARRIER_DUE_FIRST if MossCarrier.visit(tomorrow) == 0 else CrewLines.CARRIER_DUE).duplicate()
 
 
-## Roll call's lines on `stage` for what `progress` holds, with the shower `shower_days` off,
-## in parts: {open, check_ins, tally, verdict, carrier, forecast} (each [[callsign, text], ...])
-## and `topped`. `carrier` is carrier_due for `tomorrow` (no word with -1). Empty when
-## `stage` has no roll call.
-static func script(stage: int, progress: Progress, shower_days: int, tomorrow := -1) -> Dictionary:
+## Roll call's lines on calendar day `day` for what `progress` holds, with the shower
+## `shower_days` off, in parts: {open, check_ins, tally, verdict, carrier, forecast} (each
+## [[callsign, text], ...]) and `topped`. Empty when the stage has no roll call.
+static func script(progress: Progress, shower_days: int, day: int) -> Dictionary:
+	var stage := progress.stage()
 	if not plays_on(stage):
 		return {}
-	var pilot := progress.delivered(stage)
-	var blocks := progress.blocks_delivered(stage)
-	var done := progress.stage() == stage and progress.outcome_met()
-	var rows := standings(stage, pilot, done)
+	var rows := standings(stage, progress.delivered_today(), day)
 	var is_top := topped(rows)
 	var check_ins := []
-	var lines: Dictionary = CrewLines.CHECK_IN[stage]
+	var lines: Dictionary = CrewLines.turn(CrewLines.pool(CrewLines.CHECK_IN, stage), day)
 	for who in CrewLines.CHECK_IN_ORDER:
 		check_ins.append([who, lines[who]])
 	return {
-		"open": [CrewLines.ROLL_CALL_OPEN[stage]],
+		"open": [CrewLines.turn(CrewLines.pool(CrewLines.ROLL_CALL_OPEN, stage), day)],
 		"check_ins": check_ins,
 		"tally": [["FOREMAN", CrewLines.TALLY_INTRO], ["FOREMAN", tally_text(rows)]],
-		"verdict": CrewLines.VERDICT[verdict(stage, blocks, is_top, done, progress.flagged(Progress.SIGNAL_FOUND))].duplicate(),
-		"carrier": carrier_due(tomorrow, progress) if tomorrow >= 0 else [],
-		"forecast": forecast(shower_days) if done else [],
+		"verdict": CrewLines.turn(CrewLines.VERDICT[verdict(progress, is_top)], day).duplicate(),
+		"carrier": carrier_due(day + 1, progress),
+		"forecast": forecast(shower_days) if progress.outcome_met() else [],
 		"topped": is_top,
 		"standings": rows,
 	}
@@ -208,25 +202,18 @@ static func sequence(parts: Dictionary) -> Array:
 
 
 ## Plays roll call for the stage the story is on, if it has one, and returns once the
-## forecast has been read. A night with no roll call still hears that MOSS is due tomorrow,
-## if he is (carrier_due). `alive` (optional, -> bool) false stops it where it is: the rest
+## forecast has been read. `alive` (optional, -> bool) false stops it where it is: the rest
 ## was cut off (a new game, a load).
 static func run(tree: SceneTree, alive := Callable()) -> void:
 	var gs := tree.get_first_node_in_group("game_state") as GameState
 	if gs and plays_empty(gs.progress):
 		await run_empty(tree, alive)
 		return
-	if gs == null:
-		return
-	if not plays_on(gs.progress.stage()):
-		var due := carrier_due(Calendar.day + 1, gs.progress)
-		if not due.is_empty():
-			_say(due)
-			await _quiet(tree, alive)
+	if gs == null or not plays_on(gs.progress.stage()):
 		return
 	_holds.clear()
 	var stage := gs.progress.stage()
-	var parts := script(stage, gs.progress, Almanac.days_until_shower(), Calendar.day + 1)
+	var parts := script(gs.progress, Almanac.days_until_shower(), Calendar.day)
 	var fleet := CrewFleet.find(tree)
 	_say(parts["open"])
 	if fleet:
@@ -238,7 +225,7 @@ static func run(tree: SceneTree, alive := Callable()) -> void:
 		return
 	_say(parts["check_ins"], CHECK_IN_PACE)
 	_say(parts["tally"] + parts["verdict"], TALLY_PACE)
-	if parts["topped"] and stage == Progress.Stage.DAY_2:
+	if parts["topped"]:
 		gs.progress.flag(Progress.TOPPED_TALLY)
 	if not await _quiet(tree, alive):
 		return

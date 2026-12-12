@@ -5,11 +5,11 @@
 # nose, and fitted in its own hole Bex has her line.
 # Run: tools/play.sh --out "$PWD/.playtest/stone2" playtests/stone2.play   (frames stone2_*.png)
 
-eval main.set("new_game_stage", 3)
+eval main.set("new_game_stage", pt.stage_id("OPEN"))
 eval main.set("force_crew_chatter", true)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
-assert gs.progress.stage() == 3 "a routine prologue day (day 4): the crew talk"
+assert gs.progress.stage() == pt.stage_id("OPEN") "an open shift (day 4): the crew talk"
 # Day 4 comes with the boost rig (Gear.by_stage): the Aux pull below simply holds no boost
 wait_until pt.node("crew_log").row_texts().size() > 0 30
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60

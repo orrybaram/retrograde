@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ArtifactJam
 
-## The crew channel aboard the TALLOW (day 3, OddReturn): Dalla's radio is clear in there,
+## The crew channel aboard the TALLOW (OddReturn): Dalla's radio is clear in there,
 ## except near the artifact container. As the ship nears it the odd character flickers into
 ## noise (never more than MAX_SHARE of a line: barely there, on purpose), and it cuts to NO
 ## CARRIER right beside it, and stays cut while the container is on the ship's nose aboard.

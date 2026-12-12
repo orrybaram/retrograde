@@ -482,8 +482,8 @@ func test_a_new_game_opens_on_day_one_of_the_prologue_docked_at_a_whole_sr7() ->
 func test_a_new_game_at_a_later_prologue_day_is_on_that_day() -> void:
 	_home_port(_station())
 	var session := _session()
-	await session.run(session.new_game(Progress.Stage.DAY_3))
-	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
+	await session.run(session.new_game(Progress.Stage.HEADING))
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.HEADING)
 	assert_int(Calendar.day).is_equal(3)
 	assert_bool(_gs.station_whole()).is_true()
 
@@ -508,7 +508,7 @@ func test_a_save_without_a_stage_resumes_post_storm() -> void:
 func test_a_saved_stage_round_trips() -> void:
 	_berth()
 	_gs.progress = Progress.new(Progress.FileStore.new(SAVE_PATH))  # as Main points it
-	for stage in [Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.POST_STORM]:
+	for stage in [Progress.Stage.ORDINARY, Progress.Stage.HEADING, Progress.Stage.POST_STORM]:
 		_gs.progress.set_stage(stage)
 		_save_and_forget()
 		assert_int(_gs.progress.stage()).is_equal(Progress.Stage.POST_STORM)  # forgotten

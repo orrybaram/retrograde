@@ -1,13 +1,13 @@
 extends Node
 class_name OddReturn
 
-## Day 3 of the prologue: Sweep's unknown signal, and (only when it is set to come) the
+## The prologue's TALLOW job (Progress.on_tallow_job): Sweep's unknown signal, and (only when it is set to come) the
 ## storm. One in Main, in GROUP.
 ##
-## - The unknown signal is the big derelict past Rook (BigDerelict). It comes up on DAY_3 once
-##   the pilot has undocked, with any cell (the stock one hears it); a save that already has
-##   it up keeps it. Until then day 3 is plain shifts: nothing is heard, nobody mentions it,
-##   and Dalla flies her own runs (CrewShip.shift). Once up it is heard, pinned and its
+## - The unknown signal is the big derelict past Rook (BigDerelict). It comes up on the day the
+##   story gives the heading (Mornings: Progress.Stage.HEADING), once the pilot has undocked; a
+##   save that already has it up keeps it. Until then nothing is heard, nobody mentions it, and
+##   Dalla flies her own runs (CrewShip.shift). Once up it is heard, pinned and its
 ##   breach open with no core cold start (BigDerelict.heard_on, Progress.SIGNAL_FOUND), the
 ##   Foreman sends the pilot and Dalla tells them to open the map and set a waypoint on it
 ##   (CrewLines.SIGNAL). The tracker is NOT set for them: the pilot does it on the chart
@@ -15,7 +15,7 @@ class_name OddReturn
 ##   marked and Dalla says so (CrewLines.SIGNAL_PINNED). Until then she reminds them now and
 ##   then (CrewLines.SIGNAL_REMIND, REMIND_AFTER). A resumed day with it pinned puts the
 ##   tracker back on the derelict (track_odd_return), once a day.
-## - Dalla (her DAY_3 route is a flank, CrewDays) waits on her pad until the waypoint is set,
+## - Dalla (her route is a flank until the stone is out of the Tallow, CrewDays) waits on her pad until the waypoint is set,
 ##   then flies at the pilot's side, the pilot leading (CrewShip.flank_to). Near the breach,
 ##   and all the while the pilot is aboard, she holds outside it (hold_spot, from
 ##   BigDerelict.breach_position: CrewShip.hold_at). Once the pilot is headed home (the day's
@@ -32,13 +32,14 @@ class_name OddReturn
 ##   DerelictApproach marking Progress.SEEN_DERELICTS, or near the breach before it was ever
 ##   boarded), Dalla says what it is (CrewLines.DALLA_ARRIVED). Near it or aboard, idle crew
 ##   talk keeps off the channel (holds_channel, CrewChatter.idle_open), so hers is the first word.
-## - Day 3's job ends when the gate stone (chunk STONE_1) is fitted back into the Veld Gate
-##   (GateHole.seat: Progress.end_day_3), not on coming out: the next rest plays roll call
-##   and moves on to DAY_4.
+## - The job ends when the gate stone (chunk STONE_1) is fitted back into the Veld Gate
+##   (GateHole.seat: Progress.finish_tallow), not on coming out: the mornings after are open
+##   shifts. A day that starts with it out but not fitted (STONE_OUT) has Dalla back on her own
+##   runs, and nobody sends the pilot anywhere.
 ##
-## The storm no longer comes on day 3 (it moves later in the story). Everything below runs
+## The storm has no place in the story yet. Everything below runs
 ## only while it is set to come (storm_on: Progress.STORM_ARMED, which only the dev panel's
-## STORY: DAY 3 + STORM warp marks for now):
+## STORY: HEADING + STORM warp marks for now):
 ## - The flight out: the shower comes early, over the crew channel, at fractions of the way
 ##   from SRV-7 to the derelict (CrewLines.SHOWER_BUILDUP, way_out).
 ## - Inside the derelict (InteriorHost): the crew channel weakens with depth
@@ -50,7 +51,7 @@ class_name OddReturn
 ##   channel is cut for good (RobotRadio.cut_crew), the crew fleet is gone (CrewFleet), the
 ##   robot is awake and says so (RobotRadio.wake_guide, MSG_WAKE; its first_wake at SRV-7
 ##   is marked seen, RobotRadio.mark_storm_seen), and EventBus.storm_hit fires. The stage
-##   stays DAY_3: leaving the derelict is the aftermath's (StormAftermath).
+##   stays as it was: leaving the derelict is the aftermath's (StormAftermath).
 ##
 ## Crew talk here obeys CrewChatter.enabled (the playtest driver runs without it unless a
 ## scenario asks). Nothing here rolls anything: no RNG at all.
@@ -91,7 +92,7 @@ const ABOARD_GAP := 40.0
 ## middle, holds_channel): well before the approach shot (DerelictApproach.START_GAP off the hull).
 const QUIET_RANGE := 4500.0
 
-## What Dalla does on day 3 (dalla_task).
+## What Dalla does on the job (dalla_task).
 enum DallaTask { BERTH, FLANK_OUT, HOLD, FLANK_HOME }
 
 ## How many SHOWER_BUILDUP and STORM lines have been said this day.
@@ -134,6 +135,7 @@ static func find(tree: SceneTree) -> OddReturn:
 func _ready() -> void:
 	add_to_group(GROUP)
 	EventBus.prologue_stage_changed.connect(func(_s: int) -> void: restart())
+	EventBus.day_started.connect(func(_d: int) -> void: restart())
 	EventBus.planets_restored.connect(restart)
 	EventBus.ship_respawned.connect(restart)
 	_listen_host.call_deferred()
@@ -157,7 +159,7 @@ func _on_left_through_breach() -> void:
 	_through_breach = true
 
 
-## The day starts over (a new game, a load, a warp, the stage moving on): nothing said yet,
+## The day starts over (a new day, a new game, a load, a warp, the stage moving on): nothing said yet,
 ## the tracker owed, and the channel as clear as the story leaves it.
 func restart() -> void:
 	_end_shower()
@@ -181,14 +183,14 @@ func restart() -> void:
 	RobotRadio.crew_signal = 0.0 if gs and gs.progress.flagged(Progress.STORM_HIT) else 1.0
 
 
-## Whether day 3's story is running: DAY_3 and the storm not yet hit.
+## Whether the job's story is running: a TALLOW day and the storm not yet hit.
 static func running_on(progress: Progress) -> bool:
-	return progress.stage() == Progress.Stage.DAY_3 and not progress.flagged(Progress.STORM_HIT)
+	return progress.on_tallow_job() and not progress.flagged(Progress.STORM_HIT)
 
 
 ## Whether the storm's story runs (the shower building, the STORM lines, the channel fading
-## inside, the wake): day 3's story with the storm set to come (Progress.STORM_ARMED). Plain
-## DAY_3 has none of it.
+## inside, the wake): the job's story with the storm set to come (Progress.STORM_ARMED). A
+## plain TALLOW day has none of it.
 static func storm_on(progress: Progress) -> bool:
 	return running_on(progress) and progress.flagged(Progress.STORM_ARMED)
 
@@ -259,7 +261,7 @@ func _process(delta: float) -> void:
 		_direct_dalla(inside)
 
 
-## One frame aboard on plain DAY_3 (`delta` s, `ship` the pilot's): Dalla's radio by how near
+## One frame aboard on a plain TALLOW day (`delta` s, `ship` the pilot's): Dalla's radio by how near
 ## the artifact container is (ArtifactJam), and her next line once it is due by time aboard.
 func aboard_tick(delta: float, ship: Node2D) -> void:
 	RobotRadio.crew_signal = ArtifactJam.signal_for(ship)
@@ -274,14 +276,14 @@ func aboard_tick(delta: float, ship: Node2D) -> void:
 	RobotRadio.crew(line[0], line[1])
 
 
-## One frame out flying on plain DAY_3, the pilot at `at`: the first sight of derelict `d`
+## One frame out flying on a plain TALLOW day, the pilot at `at`: the first sight of derelict `d`
 ## (its approach shot just starting: Progress.SEEN_DERELICTS newly marked, or the pilot near
 ## the breach) has Dalla say what it is, once a day, and never once it has been boarded or the
 ## pilot is headed home. Returns whether she said it.
 func arrive_tick(at: Vector2, d: BigDerelict) -> bool:
 	var gs := _gs()
 	if not gs.progress.flagged(Progress.SIGNAL_FOUND):
-		return false  # no signal yet: just a dead hull past Rook, as on days 1 and 2
+		return false  # no signal yet: just a dead hull past Rook, as on any other day
 	var seen := gs.progress.holds(Progress.SEEN_DERELICTS, d.key)
 	var first_sight := _seen_was == 0 and seen
 	_seen_was = int(seen)
@@ -296,8 +298,8 @@ func arrive_tick(at: Vector2, d: BigDerelict) -> bool:
 	return true
 
 
-## Whether day 3's derelict keeps idle crew talk off the channel (CrewChatter.idle_open): plain
-## DAY_3, not yet headed home, and the pilot aboard or within QUIET_RANGE of it.
+## Whether the job's derelict keeps idle crew talk off the channel (CrewChatter.idle_open): no storm,
+## not yet headed home, and the pilot aboard or within QUIET_RANGE of it.
 func holds_channel() -> bool:
 	var gs := _gs()
 	if gs == null or not running_on(gs.progress) or storm_on(gs.progress) \
@@ -315,7 +317,7 @@ func holds_channel() -> bool:
 
 ## The hook for the TALLOW's interior (#294): call it when the left hold's door opens. Dalla,
 ## holding outside, hears it through the hull (CrewLines.DALLA_LEFT_DOOR), once a day, on
-## plain DAY_3. Returns whether she said it.
+## a plain TALLOW day. Returns whether she said it.
 func left_door_opened() -> bool:
 	var gs := _gs()
 	if gs == null or not running_on(gs.progress) or storm_on(gs.progress) or _door_said:
@@ -327,7 +329,7 @@ func left_door_opened() -> bool:
 	return true
 
 
-## Aboard on plain DAY_3: the pilot's ping has reached the gate stone in its hold (its
+## Aboard on a plain TALLOW day: the pilot's ping has reached the gate stone in its hold (its
 ## `revealed`), so Dalla, who sees the sweep on her board, tells them to bring the whole thing
 ## out (CrewLines.DALLA_STONE), once a day. Returns whether she said it.
 func stone_tick() -> bool:
@@ -379,7 +381,7 @@ func _outbound(storm: bool) -> void:
 		return
 	if not _gs().progress.flagged(Progress.SIGNAL_FOUND):
 		find_signal()
-	# With the storm (the dev panel's) the tracker goes on as it used to; plain day 3 leaves it
+	# With the storm (the dev panel's) the tracker goes on as it used to; a plain day leaves it
 	# to the pilot, and only puts it back on a resumed day they had already pinned it
 	if not _tracked and (storm or _gs().progress.flagged(Progress.SIGNAL_PINNED)) and not _homeward(d):
 		track_odd_return()
@@ -441,7 +443,7 @@ static func on_signal(target: TrackingTarget, d: Node2D) -> bool:
 	return target.get_position().distance_to(d.global_position) <= PIN_REACH
 
 
-## The pilot set a waypoint: on the signal, with it up on plain DAY_3, it is pinned
+## The pilot set a waypoint: on the signal, with it up on a plain TALLOW day, it is pinned
 ## (Progress.SIGNAL_PINNED) and Dalla says so, once.
 func _on_target_changed(target: TrackingTarget) -> void:
 	var gs := _gs()
@@ -462,7 +464,7 @@ func _remind(delta: float) -> void:
 	var gs := _gs()
 	if not gs.progress.flagged(Progress.SIGNAL_FOUND) or gs.progress.flagged(Progress.SIGNAL_PINNED):
 		return
-	if reminders_said >= CrewLines.SIGNAL_REMIND.size() or not _pilot_flying():
+	if reminders_said >= CrewLines.SIGNAL_REMIND.size() or not _pilot_flying() or _homeward(BigDerelict.find(get_tree())):
 		return
 	if RobotRadio.crew_channel.is_active():
 		return
@@ -475,7 +477,7 @@ func _remind(delta: float) -> void:
 	RobotRadio.crew(line[0], line[1])
 
 
-## What Dalla does on day 3, from where things stand: on her pad until the signal is
+## What Dalla does on the job, from where things stand: on her pad until the signal is
 ## `pinned`; with the pilot `aboard` (or `near_breach`), holding outside the breach; once they
 ## are `homeward` (the job done or the container on the nose), at their side home, until they
 ## are `near_home` (then back to her pad); otherwise at their side out to it. Whenever the
@@ -500,7 +502,7 @@ static func hold_spot(mouth: Vector2, outward: Vector2) -> Vector2:
 	return mouth + out * HOLD_OUT + out.orthogonal() * HOLD_ASIDE
 
 
-## Dalla, sent where dalla_task says (plain DAY_3, a flank route). Until the signal is up she
+## Dalla, sent where dalla_task says (a plain TALLOW day, a flank route). Until the signal is up she
 ## flies an ordinary shift of runs off her route (CrewShip.shift); once it is, she finishes
 ## the run she is on and waits on her pad for the waypoint as before.
 func _direct_dalla(aboard: bool) -> void:
@@ -538,13 +540,13 @@ func _direct_dalla(aboard: bool) -> void:
 				dalla.hold_at(spot, (d.breach_position() - spot).angle(), aboard)
 
 
-## Whether the pilot is done at derelict `d` today: day 3's job done, or its artifact
+## Whether the pilot is done at derelict `d`: the job done, or its artifact
 ## container out of it (Progress.ARTIFACT_OUT: on the nose, or let go somewhere outside).
 func _homeward(d: BigDerelict) -> bool:
 	var gs := _gs()
 	if gs == null:
 		return false
-	return gs.progress.flagged(Progress.DAY_3_DONE) or (d != null and gs.progress.holds(Progress.ARTIFACT_OUT, d.key))
+	return gs.progress.flagged(Progress.TALLOW_DONE) or (d != null and gs.progress.holds(Progress.ARTIFACT_OUT, d.key))
 
 
 ## The tracker on the derelict (the unknown signal), if there is one. Returns whether it did.
@@ -560,7 +562,7 @@ func track_odd_return() -> bool:
 ## The pilot wakes the robot at the derelict's console (DerelictTerminal): the storm hits.
 ## Marks Progress.STORM_HIT, cuts the crew channel for good, clears the crew fleet and the
 ## day's chatter, takes the tracker off the derelict, wakes the robot with its derelict
-## lines, and fires EventBus.storm_hit. Only on DAY_3 before the storm; returns whether
+## lines, and fires EventBus.storm_hit. Only with the storm set to come (wake_pending); returns whether
 ## this call is what hit it.
 func storm_hits() -> bool:
 	var gs := _gs()

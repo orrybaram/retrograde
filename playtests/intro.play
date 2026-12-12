@@ -8,7 +8,7 @@ eval main.set("force_wake_sequence", true)
 eval main.set("force_boot_log", true)
 assert main.current_game_state == 0 "boots to menu"
 # The post-storm opening (Progress.Stage.POST_STORM): SRV-7 wrecked, the ship adrift
-eval main.set("new_game_stage", 3)
+eval main.set("new_game_stage", pt.stage_id("POST_STORM"))
 press enter
 
 # A few lines typed out close up, before anything boots. It waits on ENTER.

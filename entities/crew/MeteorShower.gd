@@ -7,7 +7,7 @@ class_name MeteorShower
 ## here collides, damages or rolls gameplay: no bodies or areas, and every roll is on its own
 ## RandomNumberGenerator, never RNG.rng.
 ##
-## It also comes ahead of the storm (OddReturn, day 3's flight out): a building shower
+## It also comes ahead of the storm (OddReturn, the flight out to the TALLOW): a building shower
 ## (start_building) whose rate follows `level` (0..1 of BUILD_RATE) instead of its age, never
 ## done until it is freed, so the crew aren't talking about a sky with nothing in it.
 ##

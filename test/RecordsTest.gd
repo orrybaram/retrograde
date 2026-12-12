@@ -80,7 +80,7 @@ func test_the_hauler_needs_seeing_and_naming() -> void:
 func test_the_storm_line_waits_for_the_pilot_to_be_home() -> void:
 	var dalla := _record("DALLA")
 	assert_bool(Records.has_storm_line(dalla, _gs)).is_false()
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_gs.progress.flag(Progress.STORM_HIT)
 	assert_bool(Records.has_storm_line(dalla, _gs)).override_failure_message("still inside the derelict").is_false()
 	_gs.progress.set_stage(Progress.Stage.POST_STORM)

@@ -31,7 +31,7 @@ func before_test() -> void:
 	_aftermath = auto_free(StormAftermath.new()) as StormAftermath
 	add_child(_aftermath)
 	# The prologue's day 3, SRV-7 whole and running
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_gs.make_station_intact()
 	await get_tree().process_frame
 	SpaceStation.refresh_all(get_tree())
@@ -123,7 +123,7 @@ func test_it_runs_once() -> void:
 func test_leaving_before_the_wake_changes_nothing() -> void:
 	_host.left.emit()
 	assert_int(_aftermath.runs).is_equal(0)
-	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_3)
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.HEADING)
 	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_true()
 	assert_int(_sections_out().size()).is_equal(0)
 

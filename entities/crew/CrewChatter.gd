@@ -2,17 +2,16 @@ extends Node
 class_name CrewChatter
 
 ## SRV-7's crew talking through the prologue's day, on the crew channel (CrewLines' data):
-## - each day's morning, once the story moves to a new prologue day (a new game, a rest, a
-##   dev warp: EventBus.prologue_stage_changed), held until the pilot is up and flying the
+## - each day's morning, by the shift it brings (EventBus.prologue_stage_changed, or a new day
+##   on the same one: EventBus.day_started), held until the pilot is up and flying the
 ##   day (no rest under way, the game running, the wake faded in, no diagnostic on screen)
-##   and then a beat more (MORNING_BEAT); a new day still on the same stage gets its
-##   MORNING_AGAIN;
+##   and then a beat more (MORNING_BEAT); DAY_1 over again gets MORNING_AGAIN;
 ## - a crew reaction to the pilot's deliveries (EventBus.scrap_delivered): always to the
 ##   day's first block, then one of the day's lines in turn, at most one per REACTION_GAP.
 ## - idle talk while the crew are out on shift: one of the day's CrewLines.IDLE exchanges every
 ##   IDLE_GAP seconds or so (rolled on its own generator, never RNG.rng) while the pilot is
 ##   up, the crew channel is quiet and the fleet is flying, in a shuffled order that doesn't
-##   repeat until the day's pool runs out. Day 3's stops once the shower starts building
+##   repeat until the shift's pool runs out. A TALLOW day's stops once the shower starts building
 ##   (OddReturn's first line), and none plays once the storm has hit.
 ## Idle talk and reactions keep off the channel while a lesson runs (CrewShip.lesson_running).
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
@@ -20,7 +19,7 @@ class_name CrewChatter
 ## The artifact: Bex on it as the pilot brings it near the arm, and the crew once it is stored.
 ## Stone 2 fitted in the Veld Gate: Bex (STONE_2_FITTED), unless that fit powered the Gate (the
 ## Gate's own GATE_POWERED says it then).
-## Straying: yelled at once, the first time out past STRAY_AT from SRV-7 (day 3: from SRV-7
+## Straying: yelled at once, the first time out past STRAY_AT from SRV-7 (with the signal up: from SRV-7
 ## or the derelict, whichever is nearer), and never again (show-once STRAY_KEY).
 ## Towed home (Main.tow_home calls on_towed): the crew's TOWED for how far out the ship died
 ## (TowReach), before the morning.
@@ -50,7 +49,7 @@ const IDLE_FIRST := Vector2(25.0, 45.0)
 
 ## The prologue Stage whose morning is still owed, or -1.
 var morning_owed := -1
-## The morning owed is its stage's second or later (MORNING_AGAIN).
+## The morning owed is DAY_1's second or later (MORNING_AGAIN).
 var _again := false
 var _up_for := 0.0
 ## The battery tip is owed.
@@ -65,9 +64,10 @@ var _since_reaction := INF
 var _said := {}
 ## Seconds until the next idle line may play (counted only while one could).
 var idle_in := 0.0
-## The idle lines still to say this day (indices into CrewLines.IDLE[stage]), shuffled.
+## The idle lines still to say this day (indices into its CrewLines.IDLE pool), shuffled.
 var _idle_queue: Array[int] = []
-var _idle_stage := -1
+## The pool they are from: shifts that share one go on through it, day after day.
+var _idle_pool := []
 var _idle_rng := RandomNumberGenerator.new()
 
 
@@ -145,14 +145,14 @@ func _tick_stray() -> void:
 		stray_tick(distance_out(ship.global_position))
 
 
-## How far from home a ship at `at` is: on day 3 the way out to the derelict is the job.
+## How far from home a ship at `at` is: with the signal up the way out to the derelict is the job.
 func distance_out(at: Vector2) -> float:
 	var home := get_tree().get_first_node_in_group("space_stations") as Node2D
 	if home == null:
 		return 0.0
 	var out := at.distance_to(home.global_position)
 	var gs := _gs()
-	if _stage() == Progress.Stage.DAY_3 and gs and gs.progress.flagged(Progress.SIGNAL_FOUND):
+	if gs and gs.progress.on_tallow_job() and gs.progress.flagged(Progress.SIGNAL_FOUND):
 		var d := get_tree().get_first_node_in_group("big_derelicts") as Node2D
 		if d:
 			out = minf(out, at.distance_to(d.global_position))
@@ -178,38 +178,30 @@ func play_morning() -> void:
 	_up_for = 0.0
 	if stage != _stage() or not enabled():
 		return
-	if _again and stage == Progress.Stage.DAY_2 and _gs().progress.flagged(Progress.SCRAP_DELIVERED):
-		for line in CrewLines.MORNING_SCRAP_IN:
-			RobotRadio.crew(line[0], line[1])
-		return
-	if _again and stage == Progress.Stage.DAY_3 and _gs().progress.flagged(Progress.SIGNAL_FOUND):
-		for line in CrewLines.MORNING_SIGNAL:
-			RobotRadio.crew(line[0], line[1])
-		return
-	var lines: Dictionary = CrewLines.MORNING_AGAIN if _again else CrewLines.MORNING
-	for line in lines.get(stage, []):
+	for line in CrewLines.MORNING_AGAIN if _again else CrewLines.turn(CrewLines.pool(CrewLines.MORNING, stage), Calendar.day):
 		RobotRadio.crew(line[0], line[1])
 
 
 ## The story moved on: a prologue day's morning is owed; after the prologue, nothing is.
 func _on_stage_changed(stage: int) -> void:
-	_again = false
-	morning_owed = stage if CrewLines.MORNING.has(stage) else -1
-	_up_for = 0.0
-	_since_reaction = INF
-	idle_in = _idle_rng.randf_range(IDLE_FIRST.x, IDLE_FIRST.y)
+	_owe_morning(stage, false)
 
 
-## A new day the story didn't move on for: the pilot hears what is still to do. (A rest that
-## moves it on has changed the stage before the day starts, so its morning is already owed.)
+## A new day. One that brings another stage has its morning owed from that (_on_stage_changed,
+## whichever of the two comes first); one on the same stage is owed here.
 func _on_day_started(_day: int) -> void:
 	var gs := _gs()
 	if morning_owed >= 0 or gs == null or gs.progress.flagged(Progress.STORM_HIT):
 		return
-	if CrewLines.MORNING_AGAIN.has(_stage()) and not gs.progress.outcome_met():
-		_again = true
-		morning_owed = _stage()
-		_up_for = 0.0
+	_owe_morning(_stage(), _stage() == Progress.Stage.DAY_1)
+
+
+func _owe_morning(stage: int, again: bool) -> void:
+	_again = again
+	morning_owed = stage if not CrewLines.pool(CrewLines.MORNING, stage).is_empty() else -1
+	_up_for = 0.0
+	_since_reaction = INF
+	idle_in = _idle_rng.randf_range(IDLE_FIRST.x, IDLE_FIRST.y)
 
 
 ## Count down to the next idle line while one could play, and play it when it is due.
@@ -221,12 +213,11 @@ func _tick_idle(delta: float) -> void:
 		play_idle()
 
 
-## Whether idle talk can play now: in the prologue (a day with IDLE lines, the storm not
-## hit, day 3's shower not yet building, nor the pilot out at day 3's derelict), the pilot up,
+## Whether idle talk can play now: in the prologue (the storm not
+## hit, its shower not yet building, nor the pilot out at the TALLOW on her job), the pilot up,
 ## the channel quiet, and crew out.
 func idle_open() -> bool:
-	var stage := _stage()
-	if not CrewLines.IDLE.has(stage) or not enabled() or not _pilot_up():
+	if CrewLines.pool(CrewLines.IDLE, _stage()).is_empty() or not enabled() or not _pilot_up():
 		return false
 	if CrewShip.lesson_running(get_tree()):
 		return false
@@ -234,10 +225,10 @@ func idle_open() -> bool:
 	if gs == null or gs.progress.flagged(Progress.STORM_HIT):
 		return false
 	var odd := get_tree().get_first_node_in_group(&"odd_return")
-	if stage == Progress.Stage.DAY_3 and odd and int(odd.get("buildup_said")) > 0:
+	if gs.progress.on_tallow_job() and odd and int(odd.get("buildup_said")) > 0:
 		return false
 	# Out at the derelict (or aboard), the channel is Dalla's (OddReturn.holds_channel)
-	if stage == Progress.Stage.DAY_3 and odd and odd.call("holds_channel"):
+	if odd and odd.call("holds_channel"):
 		return false
 	if RobotRadio.crew_off or RobotRadio.crew_channel.is_active():
 		return false
@@ -248,12 +239,11 @@ func idle_open() -> bool:
 ## The next idle line of the day, now, and the wait for the one after.
 func play_idle() -> void:
 	idle_in = _idle_rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
-	var stage := _stage()
-	var pool: Array = CrewLines.IDLE.get(stage, [])
+	var pool := CrewLines.pool(CrewLines.IDLE, _stage())
 	if pool.is_empty():
 		return
-	if _idle_stage != stage or _idle_queue.is_empty():
-		_idle_stage = stage
+	if not is_same(_idle_pool, pool) or _idle_queue.is_empty():
+		_idle_pool = pool
 		_idle_queue.clear()
 		for i in pool.size():
 			_idle_queue.append(i)
@@ -339,21 +329,21 @@ func _on_artifact_stored(tallow := false) -> void:
 
 func _on_delivered() -> void:
 	var stage := _stage()
-	if not CrewLines.DELIVERY.has(stage) or Rest.is_resting() or not enabled():
+	var pool := CrewLines.pool(CrewLines.DELIVERY, stage)
+	if pool.is_empty() or Rest.is_resting() or not enabled():
 		return
 	if not RobotRadio.has_seen(BATTERY_KEY):
 		battery_owed = true
 	if CrewShip.lesson_running(get_tree()):
 		return
 	var gs := _gs()
-	if gs and gs.progress.blocks_delivered(stage) <= 1 and CrewLines.FIRST_DELIVERY.has(stage):
-		var first: Array = CrewLines.FIRST_DELIVERY[stage]
+	if gs and gs.progress.blocks_today() <= 1:
+		var first: Array = CrewLines.turn(CrewLines.pool(CrewLines.FIRST_DELIVERY, stage), Calendar.day)
 		RobotRadio.crew(first[0], first[1])
 		_since_reaction = 0.0
 		return
 	if _since_reaction < REACTION_GAP:
 		return
-	var pool: Array = CrewLines.DELIVERY[stage]
 	var n: int = _said.get(stage, 0)
 	var line: Array = pool[n % pool.size()]
 	_said[stage] = n + 1
