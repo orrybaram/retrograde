@@ -1613,22 +1613,6 @@ func stone_2() -> ScrapBlock:
 	var g := gate("Veld")
 	return g.find_chunk(GateChunks.STONE_2) if g else null
 
-## How many blocks of junk plating (GateRock.ensure_plating) are in the world, and how many of
-## them are still lodged round the rock.
-func plating_count(lodged_only := false) -> int:
-	var n := 0
-	for block in blocks():
-		if block.plating and (block.lodged or not lodged_only):
-			n += 1
-	return n
-
-## A block of junk plating still lodged round the rock (GateRock.ensure_plating), or null.
-func first_plating() -> ScrapBlock:
-	for block in blocks():
-		if block.plating and block.lodged:
-			return block
-	return null
-
 ## The boulder past the Veld Gate stone 2 is buried in, or null.
 func gate_rock() -> GateRock:
 	var g := gate("Veld")

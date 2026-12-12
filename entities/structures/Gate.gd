@@ -429,13 +429,12 @@ func _place_the_rock() -> void:
 ## Stone 2 is never lost: while it is out of the ring and no copy of it is anywhere in the
 ## world (a new game, or a save from before it), one is buried in the rock (GateRock.bury). A
 ## copy put back from a save still buried is sunk in the rock again where it was. One torn out
-## stays wherever it is. The rock's junk plating is put out once a save, too
-## (GateRock.ensure_plating).
+## stays wherever it is.
 func ensure_stone_2() -> void:
 	var id := GateChunks.STONE_2
 	if not broken or rock == null or not is_inside_tree() or _game_state() == null:
 		return
-	rock.ensure_plating(_game_state().progress, _world())
+	rock.clear_old_plating()
 	if is_chunk_fitted(id):
 		return
 	var piece := find_chunk(id)

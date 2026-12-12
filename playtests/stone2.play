@@ -1,5 +1,5 @@
 # Stone 2 end to end (#390-#393), on day 4 (stone2_day1.play checks day one). Stone 2 (GateChunks.STONE_2) is already buried in a
-# boulder (GateRock) 2,500 px out past the Veld Gate, with junk plating drifting round it. A
+# boulder (GateRock) 2,500 px out past the Veld Gate. A
 # Sweep from 600 px gets its answer; from 1,000 px, none. Coupled on with the Aux alone it
 # strains and never comes. With the boost rig, the Burn tears it out, a reload keeps it on the
 # nose, and fitted in its own hole Bex has her line.
@@ -16,14 +16,13 @@ wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 6
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 
-# --- Stone 2 in its boulder, out past the Gate, plating round it (day one: stone2_day1.play)
+# --- Stone 2 in its boulder, out past the Gate (day one: stone2_day1.play)
 assert pt.gate_rock() != null "the Veld Gate has its boulder"
 assert absf(pt.gate_rock().global_position.distance_to(pt.gate("Veld").global_position) - 2500.0) < 2.0 "2,500 px off the Gate"
 assert pt.chunk_count(1) == 1 "one stone 2"
 assert pt.stone_2().is_buried() "buried"
 assert pt.stone_2().lodged_in == pt.gate_rock() "in the boulder"
 assert pt.stone_2().pull_threshold > 1.0 "held past the Aux"
-assert pt.plating_count(true) == 8 "eight junk plating blocks round it"
 eval pt.park_at_rock(420.0)
 eval get_tree().root.get_node("RobotRadio").silence()
 eval pt.remember("rows", pt.node("crew_log").row_texts().size())
@@ -49,21 +48,6 @@ hold action 0.1
 wait 3.0
 assert pt.stone_2().get("_lug_line").width <= 3.01 "no answer from 1,000 px"
 wait 2.0
-
-# --- The plating is junk the magnet takes like any block (nothing needs it cleared) -------
-eval pt.remember("slab", pt.first_plating())
-eval ship.set("rotation", (-pt.recall("slab").lug_facing_global()).angle())
-eval pt.warp_to(pt.recall("slab").lug_global() + pt.recall("slab").lug_facing_global() * 26.0)
-eval ship.set("linear_velocity", Vector2(0, 0))
-wait 0.2
-hold action 0.8
-wait 0.2
-assert ship.freight == pt.recall("slab") "the magnet takes a block of plating"
-assert not pt.recall("slab").lodged "broken free of its spot by the rock"
-assert pt.plating_count(true) == 7 "seven still round the rock"
-eval ship.discard_freight()
-eval pt.recall("slab").queue_free()
-wait 0.3
 
 # --- Coupled on, the Aux alone: it strains and never comes ----------------------------------
 eval ship.camera.set("zoom", Vector2(1.0, 1.0))
