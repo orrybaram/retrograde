@@ -158,6 +158,21 @@ func test_an_old_saves_tally_is_kept() -> void:
 	assert_int(p.delivered_total()).is_equal(70)
 
 
+## What an old day took for granted outlasts it: the next morning's stage is written over the
+## old day's name, and a load after that still has it all.
+func test_what_an_old_day_gave_survives_the_next_morning_and_a_reload() -> void:
+	for row in [["DAY_3", [Gear.BOOST], S.JOB], ["DAY_4", Gear.ALL, S.OPEN]]:
+		var store := Progress.MemoryStore.new()
+		store.write(Progress.STAGE, PackedStringArray([row[0]]))
+		var p := Progress.new(store).resumed()
+		p.start_day(Mornings.pick(p))
+		var again := Progress.new(store).resumed()
+		assert_int(again.stage()).override_failure_message(row[0]).is_equal(row[2])
+		for id in row[1]:
+			assert_bool(Gear.owns(again, id)).override_failure_message("%s %s" % [row[0], id]).is_true()
+		assert_bool(again.flagged(Progress.TALLOW_DONE)).is_equal(row[0] == "DAY_4")
+
+
 ## The gear ids Progress keeps for old saves are Gear's.
 func test_the_gear_of_old_days_is_real_gear() -> void:
 	for day in Progress.OLD_DAY_GEAR:

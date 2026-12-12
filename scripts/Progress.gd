@@ -233,14 +233,16 @@ func resumed() -> Progress:
 
 ## A save left on old day `day` (OLD_DAYS) put where the story stands now, with everything that
 ## day took for granted: the gear it counted as owned, and on DAY_4 the TALLOW's job done.
-## Facts only, unannounced: the next full save writes them.
+## Unannounced, but written through: once the stage moves on, nothing else says what it was.
 func _settle_old_day(day: String) -> void:
 	if not flagged(GEAR_KEPT):
 		for id in OLD_DAY_GEAR.get(day, []):
 			_facts[OWNED_GEAR][id] = true
+		_store.write(OWNED_GEAR, list(OWNED_GEAR))
 	if day == "DAY_4":
 		for kind in [SIGNAL_FOUND, TALLOW_DONE]:
 			_facts[kind][kind] = true
+			_store.write(kind, list(kind))
 	elif day == "DAY_3" and flagged(SIGNAL_FOUND):
 		_stage = Stage.STONE_OUT if count(ARTIFACT_OUT) > 0 else Stage.REMIND
 
