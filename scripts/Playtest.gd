@@ -55,6 +55,7 @@ extends Node
 ##       pt.aftermath_state(gs) (state JSON story.aftermath),
 ##       pt.callow_pod() (the CALLOW's stores pod over Veld), pt.seed_drawer() (its drawer, in it or out),
 ##       pt.seed_drawers() (how many there are), pt.seed_bumps() (the hard knocks it has taken, in the bay or out), pt.park_at_drawer([dist]) (still, nose on the drawer's Lug),
+##       pt.stone_3() (the Veld Gate's stone MOSS trades for the seeds, off his berth or wherever it is), pt.park_at_stone_3([dist]),
 ##       pt.buried_artifact() (day 2's, in Rook or out), pt.grant_gear(id) (store gear, free),
 ##       pt.carrier() (MOSS's carrier, MossCarrier: `present`, is_parked(), settle(), berth()),
 ##       pt.dock_at_carrier() (park it now, warp onto its berth and dock: MOSS's page opens),
@@ -1663,6 +1664,15 @@ func seed_drawers() -> int:
 ## hold of action pulls it out of the pod. The dev panel's CALLOW POD (SEED DRAWER).
 func park_at_drawer(dist := 20.0) -> void:
 	_park_at_lug(seed_drawer(), dist)
+
+## Chunk STONE_3 of the Veld Gate in the world (MossCarrier.ensure_stone puts it off MOSS's
+## berth once traded), or null.
+func stone_3() -> ScrapBlock:
+	return MossCarrier.find_stone(get_tree())
+
+## Park the ship still, `dist` px straight out from stone 3's Lug, nose on it.
+func park_at_stone_3(dist := 20.0) -> void:
+	_park_at_lug(stone_3(), dist)
 
 ## Park the ship still, `dist` px straight out from `piece`'s Lug, nose on it.
 func _park_at_lug(piece: Freight, dist: float) -> void:

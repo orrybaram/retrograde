@@ -610,3 +610,26 @@ func test_the_seeds_go_in_the_bay_and_back_with_their_bumps() -> void:
 	assert_object(_seed_drawers()[0].lodged_in).is_same(pod)
 	assert_str(_read("PROGRESS", "SEED BUMPS")).is_equal("0")
 	Freight.clear_all(get_tree())
+
+
+## SEEDS TRADED swaps MOSS's stone for the seeds without the talk, and undoes it. Stone 3 off
+## his berth counts as out: SPAWN CHUNK makes no second one.
+func test_the_seeds_are_traded_and_untraded() -> void:
+	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
+	add_child(station)
+	var veld := _gate(_planet("Veld"), false, true)
+	veld.ensure_floater()
+	await get_tree().process_frame
+	_panel_in_tree()
+	_run("PROGRESS", "SEEDS TRADED", 1)
+	assert_bool(_gs.progress.flagged(Progress.SEEDS_HELD)).is_true()
+	assert_bool(_gs.progress.flagged(Progress.SEEDS_TRADED)).is_true()
+	assert_object(MossCarrier.find_stone(get_tree()).lodged_in).is_same(MossCarrier.find(get_tree()))
+	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
+	assert_int(_chunks().count(GateChunks.STONE_3)).is_equal(1)
+
+	_run("PROGRESS", "SEEDS TRADED", -1)
+	assert_bool(_gs.progress.flagged(Progress.SEEDS_TRADED)).is_false()
+	assert_bool(_gs.progress.flagged(Progress.SEEDS_HELD)).override_failure_message("he can be asked again").is_true()
+	assert_object(MossCarrier.find_stone(get_tree())).is_null()
+	Freight.clear_all(get_tree())

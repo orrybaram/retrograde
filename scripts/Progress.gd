@@ -146,6 +146,10 @@ const SEEDS_FOUND := "seeds_found"
 ## (CallowPod) never puts another out, and frees any copy an older row brings back. A
 ## single-key kind.
 const SEEDS_HELD := "seeds_held"
+## MOSS has the seeds, and the stone that held his hatch is the pilot's (TraderPage): he trades
+## once, and while it is in no hole the stone is never lost (MossCarrier.ensure_stone). SEEDS_HELD
+## stays set. A single-key kind.
+const SEEDS_TRADED := "seeds_traded"
 
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
@@ -159,6 +163,7 @@ const KINDS: Array[String] = [
 	SEEN_DERELICTS, STORM_ARMED, DAY_3_DONE, SIGNAL_PINNED, OPENED_CRATES,
 	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
 	FITTED_STONES, CRATES_OUT, ROCK_PLATING, SEEDS_FOUND, SEEDS_HELD,
+	SEEDS_TRADED,
 ]
 
 ## Where the story stands. A new game opens on the prologue (DAY_1, a whole SRV-7 and a

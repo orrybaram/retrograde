@@ -46,7 +46,7 @@ const RIGHT_WIDTH := CoreTerminal.RIGHT_WIDTH
 signal dialogue_closed
 ## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
 signal rest_requested
-## Something was bought (LandedState saves).
+## Something was bought, or traded for (LandedState saves).
 signal purchased
 
 # Node references (built in _ready)
@@ -97,6 +97,7 @@ func _build_ui() -> void:
 	_trader_page.visible = false
 	_trader_page.leave_requested.connect(close_dialogue)
 	_trader_page.bought.connect(func(_id: String) -> void: purchased.emit())
+	_trader_page.traded.connect(purchased.emit)
 	_trader_page.hint_changed.connect(func(text: String) -> void:
 		if _page == "trader":
 			_frame.set_hint(text))
