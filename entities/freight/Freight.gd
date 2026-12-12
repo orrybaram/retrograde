@@ -222,7 +222,7 @@ func _process(_delta: float) -> void:
 ## until the body grows back: at full size it would dwarf the little world it sits in.
 var _far_hidden := false
 var _far_layers := Vector2i.ZERO
-## Lodged in something up in deep space (CallowPod, group `deep_space`): as the ship sinks
+## Lodged in something up in deep space (CallowPod, by its group `callow_pods`; SR-7 keeps its Sections as they are): as the ship sinks
 ## into the body below, the piece fades with its host, and is out of reach while the host is
 ## (the host empties its own collision layer).
 var _deep := false
@@ -232,7 +232,7 @@ func _sync_far() -> void:
 	var planet := host as Planet
 	var far := planet != null and planet.size_scale < 0.999
 	var was_deep := _deep
-	_deep = host is CollisionObject2D and host.is_in_group(&"deep_space")
+	_deep = host is CollisionObject2D and host.is_in_group(&"callow_pods")
 	if _deep:
 		modulate.a = host.modulate.a
 		far = (host as CollisionObject2D).collision_layer == 0
