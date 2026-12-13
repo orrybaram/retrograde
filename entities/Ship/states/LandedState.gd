@@ -218,15 +218,10 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	var target_vel = locked_dockable.get_dock_velocity()
 	var target_rotation = Dockable.ship_rotation(locked_dockable)  # across the dock surface
 	
-	# If we just locked, calculate offset to preserve X position and set Y flush on dock
+	# If we just locked, sit on the middle of the pad, 20 out in the dock's own space, wherever
+	# along it the ship came in: the glide in slides it across
 	if locked_offset_from_target == Vector2.ZERO:
-		# Transform ship position into dockable's local space to account for rotation
-		var dockable_transform = locked_dockable.global_transform
-		var ship_local_pos = dockable_transform.affine_inverse() * state.transform.origin
-		# In local space, dock center is at (0, 0), so preserve X and set Y to -20
-		locked_offset_from_target = Vector2(ship_local_pos.x, -20)
-		# Transform offset back to world space
-		locked_offset_from_target = dockable_transform.basis_xform(locked_offset_from_target)
+		locked_offset_from_target = locked_dockable.global_transform.basis_xform(Vector2(0, -20))
 	
 	# Calculate desired position (target + offset), stood further off the pad by however far
 	# the fitted parts reach aft of the hull - read live, so fitting one while docked moves

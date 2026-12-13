@@ -212,6 +212,69 @@ func test_the_ship_docks_at_the_carrier_and_undocks_from_it() -> void:
 	assert_object(_ship.docked_port()).is_null()
 
 
+## Its pad is SRV-7's, so a docked ship's hull sits on it just as it does there: touching, not
+## hanging off in space.
+func test_a_docked_ship_sits_on_the_pad_as_it_does_on_srv7s() -> void:
+	_restored_on(2)
+	var home := _station.get_node("PilotPad/SpacePort") as SpacePort
+	var home_gap := await _docked_gap(home, home.to_global(Vector2(0, -7)))
+	var gap := await _docked_gap(_carrier.berth(), _carrier.to_global(MossCarrier.BERTH_AT))
+	assert_float(gap).is_equal_approx(home_gap, 0.2)
+	assert_float(gap).override_failure_message("tail %.1f px off the pad" % gap).is_between(-0.5, 1.0)
+
+
+## Wherever along the pad the ship came in, docking slides it to the middle, at his ship and at home.
+func test_docking_off_to_one_side_slides_to_the_middle_of_the_pad() -> void:
+	_restored_on(2)
+	for dock: Node2D in [_carrier.berth(), _station.get_node("PilotPad/SpacePort")]:
+		for side in [-45.0, 45.0]:
+			var along := Vector2.from_angle(dock.get_dock_rotation())
+			_ship.global_position = dock.get_dock_position() + along * side
+			_ship.dock_at(dock)
+			await get_tree().create_timer(0.8).timeout
+			assert_object(_ship.docked_port()).is_same(dock)
+			var off: float = (_ship.global_position - dock.get_dock_position()).dot(along)
+			assert_float(off).override_failure_message("%.1f px off the middle" % off).is_equal_approx(0.0, 0.5)
+			_ship.state_machine.change_state("FlyingState")
+
+
+## How far the docked ship's hull stands off the pad's outer face, which passes through `face`.
+func _docked_gap(dock: Node2D, face: Vector2) -> float:
+	_ship.global_position = dock.get_dock_position()
+	_ship.dock_at(dock, true)
+	for i in 4:
+		await get_tree().physics_frame
+	assert_object(_ship.docked_port()).is_same(dock)
+	var out := Vector2.from_angle(Dockable.ship_rotation(dock))
+	var hull := _ship.get_node("CollisionPolygon2D") as CollisionPolygon2D
+	var tail := INF
+	for p in hull.polygon:
+		tail = minf(tail, (hull.to_global(p) - face).dot(out))
+	_ship.state_machine.change_state("FlyingState")
+	return tail - _ship.aft_overhang
+
+
+func test_the_pad_is_solid_while_it_is_in() -> void:
+	_restored_on(2)
+	assert_bool(await _hits_pad()).override_failure_message("flies through the pad").is_true()
+	_restored_on(3)
+	assert_bool(await _hits_pad()).override_failure_message("gone, pad and all").is_false()
+
+
+## Whether something solid of the carrier's is inside the drawn pad, at either end of it.
+func _hits_pad() -> bool:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := _carrier.get_world_2d().direct_space_state
+	for x in [-28.0, 0.0, 28.0]:
+		var q := PhysicsPointQueryParameters2D.new()
+		q.position = _carrier.to_global(MossCarrier.BERTH_AT + Vector2(x, -4.2))
+		var hit := space.intersect_point(q).any(func(h: Dictionary) -> bool: return h["collider"] == _carrier)
+		if not hit:
+			return false
+	return true
+
+
 func test_leaving_with_the_ship_still_docked_lets_it_go() -> void:
 	_restored_on(2)
 	_ship.global_position = _carrier.berth().get_dock_position()
