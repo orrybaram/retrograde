@@ -186,9 +186,10 @@ const DALLA_KNEW := [
 	["DALLA", "A dead hauler, and you never said a word. Alright. In you go. I'll keep watch out here."],
 ]
 ## A pilot at the TALLOW who has never once pinged, alone or with her, over the radio, once a
-## save (OddReturn.nudge_tick): her doors need it.
+## save (OddReturn.nudge_tick): her doors need it. It doesn't say they never have: a save from
+## before that was kept track of can't tell.
 const PING_NUDGE := [
-	["DALLA", "You haven't touched your sweep yet. Tap {key:action} and ping. It finds what your lamps won't."],
+	["DALLA", "Dark in a hull like that. Tap {key:action} and ping. It finds what your lamps won't."],
 ]
 
 ## Dalla holding outside the derelict's breach while the pilot is aboard, one now and then by
@@ -305,12 +306,12 @@ const TOWED := [
 		[["BEX", "New shift rule: somebody always keeps a tow line warm for fresh paint."],
 			["FOREMAN", "Not funny. Kid, every time we haul your ass in, nobody's cutting. Come home before you're spent."]],
 	],
-	# FAR: past the ring, where they'd been told to turn around
+	# FAR: past the ring, out by the TALLOW or further
 	[
 		[["FOREMAN", "Do you know how far out you were? Do you? We had to go past the ring to get you."],
 			["DALLA", "Half a shift's charge on the hauler. Just getting there."],
 			["BEX", "I watched your dot the whole way out. Kept waiting for it to turn around."],
-			["FOREMAN", "We told you to turn around. Next time we might not come."]],
+			["FOREMAN", "Next time we might not come."]],
 		[["OLLO", "Took us so long to find you, I thought we'd be towing back a museum piece."],
 			["FOREMAN", "You go out that far again, you go with a full cell and a reason. Got it?"]],
 		[["DALLA", "I lost the tow line on my scope twice out there. TWICE."],

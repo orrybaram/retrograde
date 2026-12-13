@@ -34,8 +34,8 @@ wait_until not pt.approaching() 20
 assert not str(gs.ship_log.entries).contains("get back here") and not str(gs.ship_log.entries).contains("where are you going") "nobody yells"
 assert not str(gs.ship_log.entries).contains("You seeing this") "Dalla isn't there to name her"
 eval pt.park_at_derelict(500.0)
-wait_until str(gs.ship_log.entries).contains("touched your sweep") 60
-assert str(gs.ship_log.entries).contains("touched your sweep") "the one nudge"
+wait_until str(gs.ship_log.entries).contains("Dark in a hull") 60
+assert str(gs.ship_log.entries).contains("Dark in a hull") "the one nudge"
 screenshot tallow_alone_03_nudge
 
 # --- In through the breach: open with no job ---
