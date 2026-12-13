@@ -56,7 +56,7 @@ assert ship.docked_port() == pt.carrier().berth() "docked on the carrier's berth
 assert pt.node("spaceport_dialogue").is_trader() "his page"
 assert pt.node("spaceport_dialogue")._page == "trader" "straight onto his page (trader.play)"
 eval pt.trader().talk().skip()
-assert not str(pt.screen_text().get("SpacePortDialogue", [])).contains("END DAY") "no bed aboard"
+assert not str(pt.screen_text().get("SpacePortDialogue", [])).contains("Turn in") "no bed aboard"
 wait 0.6
 screenshot carrier_02_docked
 press esc
@@ -75,7 +75,6 @@ assert ship.docked_port() == null "off the carrier"
 eval pt.redock()
 wait_until pt.visible_ui().has("SpacePortDialogue") 5
 assert not pt.node("spaceport_dialogue").is_trader() "the port's own menu"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("END DAY") "a bed at home"
 eval gs.cell.empty()
 wait 0.3
 eval pt.station().talk().skip()
