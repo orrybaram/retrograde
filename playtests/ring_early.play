@@ -110,6 +110,8 @@ wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 6
 # --- Fitted ---
 hold thrust 0.6
 wait_until pt.state_name() == "FlyingState" 5
+wait 2
+assert not pt.derelict().heard "and undocking doesn't bring it up either"
 eval pt._park_at_lug(pt.gate("Veld").find_chunk(0), 20.0)
 wait 0.4
 hold action 0.8
