@@ -482,7 +482,8 @@ func _end_shower() -> void:
 ## what brought it up (once a save).
 func find_signal() -> bool:
 	var gs := _gs()
-	if gs == null or not gs.progress.flag(Progress.SIGNAL_FOUND):
+	# Not once her stone is out: a pilot who went alone has nothing left to be sent for
+	if gs == null or _homeward(BigDerelict.find(get_tree())) or not gs.progress.flag(Progress.SIGNAL_FOUND):
 		return false
 	if gs.progress.holds(Progress.SEEN_DERELICTS, BigDerelict.FIRST) \
 			or gs.progress.holds(Progress.BOARDED_DERELICTS, BigDerelict.FIRST):
