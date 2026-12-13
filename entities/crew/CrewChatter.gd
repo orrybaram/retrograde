@@ -18,8 +18,14 @@ class_name CrewChatter
 ## warning as the cell runs LOW and onto RESERVE.
 ## The artifact: Bex on it as the pilot brings it near the arm, and the crew once it is stored.
 ## The CALLOW's seed drawer put by in the bay: Bex, one line (SEEDS_STORED).
-## Stone 2 fitted in the Veld Gate: Bex (STONE_2_FITTED), unless that fit powered the Gate (the
-## Gate's own GATE_POWERED says it then).
+## The broken ring (the Veld Gate): the first sight of it, whatever the day
+## (EventBus.gate_identified), and Dalla once more if she comes by it with a pilot who had already
+## found it. Its pieces fitted: the TALLOW's stone, the floater if it is the first in, and stone 2
+## each have their lines (FITTED), unless that fit powered the Gate (the Gate's own GATE_POWERED
+## says it then).
+## A gate chunk (ScrapBlock.is_chunk) brought near SRV-7's bay: Bex won't take it and puts the
+## ring on the pilot's board (refuse), the whole of it once a save, a short reminder on a later
+## day, at most once a calendar day.
 ## Straying: yelled at once, the first time out past STRAY_AT from SRV-7 and from the TALLOW,
 ## whichever is nearer (she is theirs to find from day 1), and never again (show-once STRAY_KEY).
 ## Towed home (Main.tow_home calls on_towed): the crew's TOWED for how far out the ship died
@@ -38,6 +44,15 @@ const STRAY_KEY := &"crew_stray_yell"
 ## The show-once flag of Bex on the artifact, and how near the arm it is when Bex sees it (px).
 const ARTIFACT_KEY := &"crew_artifact_near"
 const ARTIFACT_SIGHT := 600.0
+## The show-once flags of the crew on the ring: its first sight, and Dalla knowing the pilot has
+## been at it.
+const RING_KEY := &"crew_ring_sight"
+const RING_KNEW_KEY := &"crew_ring_knew"
+## The show-once flag of the Foreman finding the job already done (JOB_SCOOPED).
+const SCOOPED_KEY := &"crew_job_scooped"
+## How near a bay a chunk is when Bex sees it (px). Her whole refusal is kept as
+## ScrapBlock.REFUSED_KEY; each day she has said either line is marked too (refused_key).
+const REFUSE_SIGHT := 600.0
 const BATTERY_KEY := &"crew_battery_tip"
 ## Seconds the pilot has been up before the morning starts.
 const MORNING_BEAT := 2.0
@@ -88,6 +103,7 @@ func _ready() -> void:
 	EventBus.artifact_stored.connect(_on_artifact_stored)
 	EventBus.stone_fitted.connect(_on_stone_fitted)
 	EventBus.gear_fitted.connect(_on_gear_fitted)
+	EventBus.gate_identified.connect(_on_gate_identified)
 
 
 func _process(delta: float) -> void:
@@ -96,6 +112,8 @@ func _process(delta: float) -> void:
 		_tick_battery()
 	_tick_stray()
 	_tick_artifact()
+	_tick_refusal()
+	_tick_ring()
 	if morning_owed < 0 and not towed_owed:
 		_tick_idle(delta)
 		return
@@ -185,6 +203,12 @@ func play_morning() -> void:
 		lines = CrewLines.MORNING_AGAIN
 	elif stage == Progress.Stage.HEADING and not progress.flagged(Progress.JOB_TOLD):
 		lines = CrewLines.HEADING_UNTOLD
+	elif stage in [Progress.Stage.STONE_OUT, Progress.Stage.OPEN] \
+			and not progress.flagged(Progress.SIGNAL_FOUND) and not RobotRadio.has_seen(SCOOPED_KEY):
+		# Her stone came out before he ever gave the heading: there is no job left to give
+		RobotRadio.mark_seen(SCOOPED_KEY)
+		progress.flag(Progress.JOB_TOLD)
+		lines = CrewLines.JOB_SCOOPED
 	for line in lines:
 		RobotRadio.crew(line[0], line[1])
 	if stage in [Progress.Stage.JOB, Progress.Stage.HEADING]:
@@ -301,13 +325,123 @@ func _tick_artifact() -> void:
 		RobotRadio.crew(line[0], line[1])
 
 
-## Chunk `id` is home in the Veld Gate: stone 2 (out of its boulder), on a fit that powered
-## nothing, gets Bex's line (STONE_2_FITTED). Only while the crew talk.
+## Bex, a gate chunk on the pilot's nose in sight of either of SRV-7's bays (REFUSE_SIGHT).
+## Said over a lesson, too.
+func _tick_refusal() -> void:
+	var ship := get_tree().get_first_node_in_group("ship") as Node2D
+	var held: Variant = ship.get("freight") if ship else null
+	if not is_instance_valid(held) or not held is ScrapBlock or not (held as ScrapBlock).is_chunk():
+		return
+	# Aboard a derelict the ship flies the interior's own space, far from any bay
+	if ship.has_method("is_aboard") and ship.call("is_aboard"):
+		return
+	var gs := _gs()
+	if gs == null or not _crew_talk(gs) or not _pilot_up() or RobotRadio.has_seen(refused_key(Calendar.day)):
+		return
+	if bay_distance(held) <= REFUSE_SIGHT:
+		refuse(held)
+
+
+## How far `block` is from the nearer of SRV-7's bays (ScrapIntake.intake_point), or INF.
+func bay_distance(block: ScrapBlock) -> float:
+	var best := INF
+	for node in get_tree().get_nodes_in_group("scrap_intakes"):
+		var intake := node as ScrapIntake
+		if intake:
+			best = minf(best, block.global_position.distance_to(intake.intake_point(block)))
+	return best
+
+
+## Bex won't take chunk `block`: the whole of it (CHUNK_REFUSED) the first time in a save, the
+## short one (CHUNK_REFUSED_AGAIN) on a later day, nothing more the same day. Either way the
+## tracker goes on the chunk's hole in the Veld Gate (GateHole, labelled as the Gate is on
+## screen), and the TALLOW's stone heads there from then on (ScrapBlock.destination). Returns
+## whether she spoke.
+func refuse(block: ScrapBlock) -> bool:
+	var today := refused_key(Calendar.day)
+	if RobotRadio.has_seen(today):
+		return false
+	RobotRadio.mark_seen(today)
+	var lines: Array = CrewLines.CHUNK_REFUSED_AGAIN if RobotRadio.has_seen(ScrapBlock.REFUSED_KEY) \
+		else CrewLines.CHUNK_REFUSED
+	RobotRadio.mark_seen(ScrapBlock.REFUSED_KEY)
+	for line in lines:
+		RobotRadio.crew(line[0], line[1])
+	var hole := GateHole.for_chunk(get_tree(), block.chunk)
+	if hole:
+		NavSystem.track(hole.tracking_target())
+	return true
+
+
+## The show-once flag of Bex refusing a chunk on calendar day `day`: kept with the save's
+## other flags, so a reload the same day stays quiet.
+static func refused_key(day: int) -> StringName:
+	return StringName("%s@%d" % [ScrapBlock.REFUSED_KEY, day])
+
+
+## The pilot has made out Gate `gate` for the first time (Gate.identify). The broken one gets a
+## word, once a save, in the prologue: nobody is awake or left to say it otherwise.
+func _on_gate_identified(gate: Node2D) -> void:
+	var gs := _gs()
+	if gate == null or not gate.get("broken") or gs == null or not _crew_talk(gs) or RobotRadio.has_seen(RING_KEY):
+		return
+	RobotRadio.mark_seen(RING_KEY)
+	var dalla := _dalla_along()
+	if dalla:
+		RobotRadio.mark_seen(RING_KNEW_KEY)  # she saw them find it
+	for line in CrewLines.RING_WITH_DALLA if dalla else CrewLines.RING_ALONE:
+		RobotRadio.crew(line[0], line[1])
+
+
+## Dalla, coming by the ring with a pilot who had found it before she was with them (a save from
+## before anyone said anything about it too), once a save.
+func _tick_ring() -> void:
+	if RobotRadio.has_seen(RING_KNEW_KEY) or not _dalla_along():
+		return
+	var gs := _gs()
+	var ship := get_tree().get_first_node_in_group("ship") as Node2D
+	if ship == null or gs == null or not _crew_talk(gs) or not _pilot_up():
+		return
+	if ship.has_method("is_aboard") and ship.call("is_aboard"):
+		return
+	for node in get_tree().get_nodes_in_group("gates"):
+		if node.get("broken") and node.call("is_identified") \
+				and Identifiable.in_range(ship.global_position, (node as Node2D).global_position):
+			RobotRadio.mark_seen(RING_KNEW_KEY)
+			for line in CrewLines.RING_KNEW:
+				RobotRadio.crew(line[0], line[1])
+			return
+
+
+## Whether Dalla is out with the pilot on the TALLOW's job (OddReturn.with_dalla).
+func _dalla_along() -> bool:
+	var odd := get_tree().get_first_node_in_group(&"odd_return")
+	return odd != null and bool(odd.call("with_dalla"))
+
+
+## What the crew say for chunk `id` going home, with `fitted` pieces in by then. Pieces go in in
+## any order, and MOSS's has nothing.
+static func fitted_lines(id: int, fitted: int) -> Array:
+	match id:
+		GateChunks.STONE_1:
+			return CrewLines.STONE_1_FITTED
+		GateChunks.STONE_2:
+			return CrewLines.STONE_2_FITTED
+		GateChunks.FLOATER:
+			return CrewLines.FLOATER_FITTED_FIRST if fitted <= 1 else []
+	return []
+
+
+## Chunk `id` is home in the Veld Gate, on a fit that powered nothing: the crew on it
+## (fitted_lines). Only while the crew talk.
 func _on_stone_fitted(id: int, powered: bool) -> void:
 	var gs := _gs()
-	if id != GateChunks.STONE_2 or powered or gs == null or not _crew_talk(gs) or Rest.is_resting():
+	if powered or gs == null or not _crew_talk(gs) or Rest.is_resting():
 		return
-	for line in CrewLines.STONE_2_FITTED:
+	var lines := fitted_lines(id, gs.progress.list(Progress.FITTED_STONES).size())
+	if lines.is_empty():
+		return
+	for line in lines:
 		RobotRadio.crew(line[0], line[1])
 	_since_reaction = 0.0
 

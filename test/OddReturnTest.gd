@@ -587,6 +587,21 @@ func test_the_waypoint_sends_dalla_out_and_she_holds_at_the_breach() -> void:
 	assert_int(OddReturn.dalla_task(true, false, true, true, false, false)).override_failure_message("aboard: hold").is_equal(T.HOLD)
 	assert_int(OddReturn.dalla_task(true, true, false, true, true, false)).is_equal(T.FLANK_HOME)
 	assert_int(OddReturn.dalla_task(true, true, false, false, true, true)).is_equal(T.BERTH)
+	assert_int(OddReturn.dalla_task(true, true, false, false, true, false, true)).override_failure_message("stopped at the ring on the way home").is_equal(T.HOLD)
+	assert_int(OddReturn.dalla_task(true, true, false, false, false, false, true)).override_failure_message("and on the way out").is_equal(T.HOLD)
+	assert_int(OddReturn.dalla_task(false, true, false, false, false, false, true)).override_failure_message("not her trip yet").is_equal(T.BERTH)
+
+
+## Flying past the ring doesn't stop her; slowing there does, till the pilot is well clear.
+func test_dalla_waits_at_the_ring_only_for_a_pilot_who_stops() -> void:
+	assert_bool(OddReturn.stopped_at_ring(300.0, 400.0, false)).is_false()
+	assert_bool(OddReturn.stopped_at_ring(OddReturn.RING_RANGE + 50.0, 0.0, false)).is_false()
+	assert_bool(OddReturn.stopped_at_ring(300.0, 20.0, false)).is_true()
+	assert_bool(OddReturn.stopped_at_ring(OddReturn.RING_RANGE + 50.0, 300.0, true)).is_true()
+	assert_bool(OddReturn.stopped_at_ring(OddReturn.RING_LEAVE + 1.0, 0.0, true)).is_false()
+	var spot := OddReturn.ring_spot(Vector2(1000, 0), Vector2(1000, -90))
+	assert_vector(spot).is_equal_approx(Vector2(1000, -OddReturn.RING_OUT), Vector2(0.1, 0.1))
+	assert_float(OddReturn.RING_OUT).is_greater(Gate.RADIUS + 100.0)
 
 
 ## Her hold spot is outside the hull, off the breach's mouth and clear of the way in.

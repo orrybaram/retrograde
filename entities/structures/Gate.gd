@@ -261,6 +261,7 @@ func identify() -> bool:
 	if gs == null or not gs.progress.mark(Progress.IDENTIFIED_GATES, save_key()):
 		return false
 	EventBus.radio_message_requested.emit(MSG_IDENTIFIED)
+	EventBus.gate_identified.emit(self)  # in the prologue UNIT-7 sleeps, and the crew say it
 	return true
 
 ## Identifies the Gate once the ship is close enough to make it out, and not before.

@@ -1,0 +1,21 @@
+# Dalla and a pilot already parked at the ring (#403): the waypoint set from there brings her off
+# her pad and out to them, and she waits beside the ring instead of circling or staying home.
+# Run: tools/play.sh --headless playtests/ring_wait.play
+
+eval main.set("new_game_stage", pt.stage_id("HEADING"))
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait_until pt.derelict().heard 40
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 90
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+eval pt.park_at_gate("Veld", 300.0)
+wait 2
+eval pt.pin_signal()
+wait_until pt.crew("DALLA").is_flanking() or pt.crew("DALLA").is_holding() 30
+assert pt.crew("DALLA").is_flanking() or pt.crew("DALLA").is_holding() "she comes out to them"
+wait_until pt.crew("DALLA").is_holding() and pt.crew("DALLA").global_position.distance_to(pt.gate("Veld").global_position) < 560 60
+assert pt.crew("DALLA").is_holding() "waiting by the ring"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

@@ -1,0 +1,240 @@
+# Act 1 in one save (#399), up to the ring waking: day 1's block, the Foreman's job, the cell off
+# MOSS, the heading, the flight out with Dalla past the ring, the TALLOW's stone, fitted on the way
+# home without going near the bay, then the hunt: the floater, stone 2 burnt out of its boulder
+# with MOSS's rig, the CALLOW's seeds traded for stone 3, and the last piece in wakes the ring.
+# The long legs are flown (coasting); the fiddly ends are staged, and the credits are given.
+# Run: tools/play.sh --timeout 900 --out "$PWD/.playtest/act1" playtests/act1.play
+
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == pt.stage_id("DAY_1") "day one"
+wait_until pt.state_name() == "LandedState" 10
+wait_until gs.ship_log.entries.size() > 0 30
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+
+# --- Day 1: a block in, and a night ---
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+eval pt.stage_at_intake(20)
+wait 0.4
+hold action 1.0
+wait_until gs.progress.outcome_met() 8
+assert gs.progress.outcome_met() "the first block"
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait 0.3
+press up 2
+assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
+press enter
+wait_until gs.progress.stage() == pt.stage_id("JOB") 120
+
+# --- The job, and the cell off MOSS ---
+wait_until gs.progress.flagged("job_told") 90
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+assert pt.carrier().present "MOSS is in that day"
+eval gs.set("stores", 300)
+eval pt.dock_at_carrier()
+wait_until pt.state_name() == "LandedState" 3
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+eval pt.trader().talk().skip()
+press enter
+eval pt.trader().talk().skip()
+wait_until pt.trader().mode == 1 5
+press down
+press enter
+wait 0.2
+assert gs.progress.holds("owned_gear", "big_cell") "the cell bought"
+press esc
+wait 0.3
+eval pt.trader().talk().skip()
+press up
+press enter
+wait 0.3
+eval pt.trader().talk().skip()
+press enter
+wait_until pt.visible_ui().is_empty() 5
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.8
+wait_until pt.state_name() == "FlyingState" 5
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait 0.3
+press up 2
+press enter
+wait_until gs.progress.stage() == pt.stage_id("HEADING") 120
+
+# --- The heading, and out with Dalla past the ring ---
+wait_until pt.derelict().heard 60
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 90
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+eval pt.pin_signal()
+wait_until pt.crew("DALLA").is_flanking() 30
+assert not pt.gate("Veld").is_identified() "never seen the ring"
+eval ship.set("dev_invulnerable", true)
+eval pt.set_out_for(pt.derelict().global_position, 250.0)
+wait_until pt.fly_on(pt.derelict().global_position, 250.0) and pt.gate("Veld").is_identified() 60
+assert pt.gate("Veld").is_identified() "the way out passes the ring"
+wait_until pt.fly_on(pt.derelict().global_position, 250.0) and str(gs.ship_log.entries).contains("longer than any of us") 15
+assert str(gs.ship_log.entries).contains("longer than any of us") "Dalla on the ring"
+assert not str(gs.ship_log.entries).contains("poking at it") "one line for it"
+assert pt.crew("DALLA").is_flanking() "and she flies on past it with them"
+assert pt.crew("DALLA").global_position.distance_to(ship.global_position) < 650.0 "on their wing"
+wait 4
+screenshot act1_01_ring_with_dalla
+wait_until pt.approaching() or not pt.fly_on(pt.derelict().global_position, 250.0) 60
+assert pt.approaching() "the TALLOW"
+eval ship.set("dev_invulnerable", false)
+wait_until not pt.approaching() 20
+
+# --- The TALLOW ---
+eval pt.park_at_derelict(120.0)
+wait_until pt.crew("DALLA").is_holding() 20
+hold thrust 1.2
+wait_until pt.in_interior() 6
+wait 0.5
+assert pt.crew("DALLA").is_holding() "Dalla holds outside"
+eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
+eval pt.ship_to(Vector2i(17, 8), 90.0)
+wait 0.5
+hold action 0.1
+wait_until pt.door_open(1) 4
+eval pt.artifact_in_lane()
+wait 0.3
+eval get_tree().root.get_node("RobotRadio").silence()
+hold reverse_thrust 3.0
+wait_until not pt.in_interior() 6
+wait_until str(gs.ship_log.entries).contains("...Alright. You lead") 30
+assert not str(gs.ship_log.entries).contains("Bring it home") "she doesn't insist on home"
+assert ship.freight == pt.world_artifact() "the stone on the nose"
+assert pt.snapshot().get("tracking", {}).get("label", "") != "???" "the tracker stays out of it"
+
+# --- The way home: a stop at the ring, Dalla waits, and it goes in ---
+eval pt.park_at_gate("Veld", 300.0)
+wait_until pt.crew("DALLA").is_holding() 40
+assert pt.crew("DALLA").is_holding() "Dalla waits by the ring"
+eval pt.remember("rows", str(gs.ship_log.entries).length())
+eval pt.stage_load_at_hole()
+frames 3
+assert pt.snapshot().action_message == "RELEASE" "it fits"
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "0") 5
+wait_until str(gs.ship_log.entries).contains("Keep an eye out for the rest") 40
+assert str(gs.ship_log.entries).contains("never gone") "the crew on it"
+wait_until pt.crew("DALLA").global_position.distance_to(pt.gate("Veld").global_position) < 700.0 30
+wait 3
+screenshot act1_02_fitted_dalla_waits
+assert not str(gs.ship_log.entries).contains("not touching that") "Bex never had to refuse it"
+assert not pt.gate("Veld").is_powered() "still dark"
+eval pt.warp_to(pt.gate("Veld").global_position + Vector2(-1300, 0))
+wait_until not pt.crew("DALLA").is_holding() 10
+assert not pt.crew("DALLA").is_holding() "and comes along when they go"
+
+# --- A night: an open shift ---
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait 0.3
+press up 2
+press enter
+wait_until gs.progress.stage() == pt.stage_id("OPEN") 120
+assert not str(gs.ship_log.entries).contains("That job I was saving") "he did send them"
+wait 8
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- The hunt: the floater says nothing now ---
+eval pt.remember("c", pt.gate("Veld").find_chunk(3))
+eval pt._park_at_lug(pt.recall("c"), 20.0)
+wait 0.4
+hold action 0.8
+wait_until ship.freight == pt.recall("c") 4
+eval pt.stage_load_at_hole(40.0)
+frames 3
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "3") 4
+wait 3
+assert not str(gs.ship_log.entries).contains("it took it") "only the first piece surprises Bex"
+
+# --- Stone 2, with the rig ---
+eval pt.grant_gear("boost_rig")
+eval pt.park_at_rock(20.0)
+wait 0.3
+hold action 0.8
+wait 0.5
+assert ship.state_machine.current_state.get("_coupled") == pt.stone_2() "coupled on"
+eval ship.drive.set("fuel", ship.drive.max_fuel)
+wait 0.3
+down boost
+down reverse_thrust
+wait_until not pt.stone_2().is_buried() 8
+up reverse_thrust
+up boost
+wait_until ship.freight == pt.stone_2() 4
+assert ship.freight == pt.stone_2() "torn out"
+eval pt.stage_load_at_hole(40.0)
+frames 3
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "1") 4
+wait_until str(gs.ship_log.entries).contains("still rock in the cracks") 30
+assert pt.gate("Veld").fitted_count() == 3 "three in"
+assert not pt.gate("Veld").is_powered() "still dark"
+
+# --- The seeds, and MOSS's stone ---
+eval pt.park_at_drawer(20.0)
+wait 0.4
+down action
+wait_until ship.freight == pt.seed_drawer() 4
+up action
+hold reverse_thrust 1.2
+wait 1
+eval ship.set("global_rotation", (pt.intake().hatch_point() - pt.intake().intake_point()).angle())
+eval pt.stage_load_at_intake(40)
+wait 0.4
+hold action 1.0
+wait_until gs.progress.flagged("seeds_held") 12
+assert gs.progress.flagged("seeds_held") "Bex has the seeds"
+eval gs.get_node("/root/Calendar").set_day(8)
+eval pt.carrier().refresh()
+assert pt.carrier().present "a visit day"
+eval pt.dock_at_carrier()
+wait_until pt.state_name() == "LandedState" 3
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait 0.5
+eval pt.trader().talk().skip()
+wait 0.3
+eval pt.remember("offer", pt.trader().talk().replies().find("I've got something you might want."))
+assert pt.recall("offer") == 4 "he'll hear about the seeds"
+press down 4
+press enter
+wait_until gs.progress.flagged("seeds_traded") 3
+assert gs.progress.flagged("seeds_traded") "traded for his stone"
+eval pt.trader().talk().skip()
+press esc
+wait_until pt.visible_ui().is_empty() 5
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+
+# --- The last piece: the ring wakes ---
+eval pt.park_at_stone_3(20.0)
+wait 0.4
+down action
+wait_until ship.freight == pt.stone_3() 4
+up action
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.stage_load_at_hole(40.0)
+frames 3
+hold action 1.0
+wait_until pt.gate("Veld").is_powered() 8
+assert pt.gate("Veld").is_powered() "the last piece wakes it"
+wait_until str(gs.ship_log.entries).contains("Your board just went purple") 20
+eval pt.park_at_gate("Veld", 180.0)
+eval ship.camera.set("zoom", Vector2(0.75, 0.75))
+wait 5
+screenshot act1_03_awake
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

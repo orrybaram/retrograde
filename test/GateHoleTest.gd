@@ -177,6 +177,9 @@ func test_a_clamped_chunk_points_the_tracker_at_its_hole() -> void:
 	var block := _chunk_near(gate, 2, Vector2(600, 0))
 	var target := block.destination() as NodeTrackingTarget
 	assert_object(target).is_same(gate.hole_for(2).tracking_target())
+	# The TALLOW's stone doesn't: Bex says where it goes (CrewChatter.refuse)
+	var stone := _chunk_near(gate, GateChunks.STONE_1, Vector2(600, 0))
+	assert_object(stone.destination()).is_same(NavSystem.home_target())
 
 
 func test_fitting_a_chunk_marks_it_and_frees_the_block() -> void:
