@@ -21,7 +21,8 @@ class_name OddReturn
 ##   and all the while the pilot is aboard, she holds outside it (hold_spot, from
 ##   BigDerelict.breach_position: CrewShip.hold_at). Once the pilot is headed home (the day's
 ##   job done, or the artifact container out of the Tallow: Progress.ARTIFACT_OUT) she flanks
-##   them back to SRV-7 and docks. Each frame decides what she does from where things stand (dalla_task), so a load,
+##   them back to SRV-7 and docks. Stopping at the broken ring, either way, has her wait beside it
+##   (ring_spot) until they move on. Each frame decides what she does from where things stand (dalla_task), so a load,
 ##   a death or a rest picks it up again from her berth.
 ## - Aboard (no storm), her radio is clear except near the artifact container (ArtifactJam:
 ##   scrambled, then NO CARRIER right beside it and while it is on the nose). She chats now and
@@ -91,6 +92,13 @@ const HOLD_LEAVE := 1500.0
 ## Her hold spot: out from the breach's mouth, and aside, clear of the way in and out (px).
 const HOLD_OUT := 260.0
 const HOLD_ASIDE := 170.0
+## Dalla waits by the ring for a pilot this near its middle (px) and slower than RING_STOPPED
+## (px/s), until they are RING_LEAVE off. Her spot is RING_OUT from its middle, clear of the
+## stones drifting round it.
+const RING_RANGE := 600.0
+const RING_STOPPED := 120.0
+const RING_LEAVE := 1000.0
+const RING_OUT := 520.0
 ## Taking the pilot home, she peels off for her berth once they are this near SRV-7 (px).
 const HOME_REACH := 1400.0
 ## Aboard: seconds before her first line, and between lines.
@@ -138,6 +146,8 @@ var stone_said := false
 ## the first sight.
 var arrived_said := false
 var _seen_was := -1
+## Dalla is waiting by the ring (RING_RANGE).
+var _at_ring := false
 ## Dalla has brought the pilot home this day: she stays on her pad.
 var _escorted_home := false
 
@@ -194,6 +204,7 @@ func restart() -> void:
 	arrived_said = false
 	_seen_was = -1
 	_escorted_home = false
+	_at_ring = false
 	var gs := _gs()
 	RobotRadio.crew_signal = 0.0 if gs and gs.progress.flagged(Progress.STORM_HIT) else 1.0
 
@@ -478,8 +489,8 @@ func _end_shower() -> void:
 
 
 ## The unknown signal comes up and the Foreman sends the pilot. Whether they had already found
-## what it is, is kept for Dalla (Progress.TALLOW_EARLY). Any cell hears it. Returns whether this call is
-## what brought it up (once a save).
+## what it is, is kept for Dalla (Progress.TALLOW_EARLY). Any cell hears it. Returns whether this
+## call is what brought it up (once a save).
 func find_signal() -> bool:
 	var gs := _gs()
 	# Not once her stone is out: a pilot who went alone has nothing left to be sent for
@@ -544,16 +555,19 @@ func _remind(delta: float) -> void:
 ## What Dalla does on the job, from where things stand: on her pad until the signal is
 ## `pinned`; with the pilot `aboard` (or `near_breach`), holding outside the breach; once they
 ## are `homeward` (the job done or the container on the nose), at their side home, until they
-## are `near_home` (then back to her pad); otherwise at their side out to it. Whenever the
+## are `near_home` (then back to her pad); otherwise at their side out to it. With them stopped
+## `at_ring`, she holds there. Whenever the
 ## pilot isn't out flying (`pilot_flying`: docked, resting) she goes back to her pad.
 static func dalla_task(pinned: bool, pilot_flying: bool, aboard: bool, near_breach: bool, homeward: bool,
-		near_home: bool) -> DallaTask:
+		near_home: bool, at_ring := false) -> DallaTask:
 	if not pinned:
 		return DallaTask.BERTH
 	if aboard:
 		return DallaTask.HOLD
 	if not pilot_flying:
 		return DallaTask.BERTH
+	if at_ring:
+		return DallaTask.HOLD
 	if homeward:
 		return DallaTask.BERTH if near_home else DallaTask.FLANK_HOME
 	return DallaTask.HOLD if near_breach else DallaTask.FLANK_OUT
@@ -564,6 +578,26 @@ static func dalla_task(pinned: bool, pilot_flying: bool, aboard: bool, near_brea
 static func hold_spot(mouth: Vector2, outward: Vector2) -> Vector2:
 	var out := outward.normalized()
 	return mouth + out * HOLD_OUT + out.orthogonal() * HOLD_ASIDE
+
+
+## Where Dalla waits beside the ring at `ring`: RING_OUT from its middle, on the side `from` is.
+static func ring_spot(ring: Vector2, from: Vector2) -> Vector2:
+	var side := ring.direction_to(from) if ring.distance_to(from) > 1.0 else Vector2.UP
+	return ring + side * RING_OUT
+
+
+## Whether a ship `off` px from the ring's middle at `speed` has stopped there, or (`waiting`, Dalla
+## already holding for it) hasn't left yet.
+static func stopped_at_ring(off: float, speed: float, waiting: bool) -> bool:
+	return off <= RING_LEAVE if waiting else off <= RING_RANGE and speed <= RING_STOPPED
+
+
+## The broken ring out toward Veld (Gate.broken, by group), or null.
+func _ring() -> Node2D:
+	for node in get_tree().get_nodes_in_group("gates"):
+		if node.get("broken"):
+			return node as Node2D
+	return null
 
 
 ## Dalla, sent where dalla_task says (a plain TALLOW day, a flank route). Until the signal is up she
@@ -585,8 +619,14 @@ func _direct_dalla(aboard: bool) -> void:
 	var reach := HOLD_LEAVE if dalla.is_holding() else HOLD_RANGE
 	var homeward := _homeward(d) or ArtifactJam.carried_by(ship)
 	var near_home := home != null and at.distance_to(home.global_position) <= HOME_REACH
+	var ring := _ring()
+	var was_at_ring := _at_ring
+	# Only once she is out with them: still on her pad, she has to fly out first
+	_at_ring = ring != null and ship != null and not aboard and _pilot_flying() and not _escorted_home \
+		and (dalla.is_flanking() or dalla.is_holding()) \
+		and stopped_at_ring(at.distance_to(ring.global_position), (ship.get("linear_velocity") as Vector2).length(), was_at_ring)
 	var task := dalla_task(gs.progress.flagged(Progress.SIGNAL_PINNED), _pilot_flying(), aboard,
-		at.distance_to(d.breach_position()) <= reach, homeward, near_home)
+		at.distance_to(d.breach_position()) <= reach, homeward, near_home, _at_ring)
 	if homeward and task == DallaTask.BERTH and near_home:
 		_escorted_home = true
 	if _escorted_home and task != DallaTask.HOLD:
@@ -598,6 +638,10 @@ func _direct_dalla(aboard: bool) -> void:
 			dalla.flank_to(d)
 		DallaTask.FLANK_HOME:
 			dalla.flank_to(home)
+		DallaTask.HOLD when _at_ring:
+			if not was_at_ring:
+				var spot := ring_spot(ring.global_position, dalla.global_position)
+				dalla.hold_at(spot, (ring.global_position - spot).angle())
 		DallaTask.HOLD:
 			if not dalla.is_holding() or aboard:
 				var spot := hold_spot(d.breach_position(), d.breach_outward())
