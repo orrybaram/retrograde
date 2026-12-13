@@ -302,12 +302,12 @@ func test_aboard_the_carrier_it_opens_on_his_page_with_no_rest() -> void:
 	esc.pressed = true
 	dialogue._input(esc)
 	assert_bool(dialogue.visible).is_false()
-	# Back at a port it is the port's menu again, REST and all
+	# Back at a port it is the port's page again, turning in and all
 	dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
-	var labels := dialogue._menu_items.map(func(i: Dictionary) -> String: return i["label"])
-	assert_array(labels).contains(["REST", "DEPART"]).not_contains(["TRADER"])
+	dialogue.station_page().talk().skip()
+	assert_array(Array(dialogue.station_page().talk().replies())).contains([CrewTalk.OUT, CrewTalk.REST])
 	assert_bool(dialogue.is_trader()).is_false()
-	assert_str(dialogue._page).is_equal("hub")
+	assert_str(dialogue._page).is_equal("station")
 	dialogue.free()
 	await get_tree().process_frame  # the rows it replaced go at the frame's end
 
