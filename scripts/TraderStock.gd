@@ -22,8 +22,9 @@ class_name TraderStock
 ## Prices, against what a prologue day earns. A day is Cell.LENGTH / GameState.PROLOGUE_CELL_DRAIN
 ## = 400 s of cell. A new hand brings in 2-3 blocks a day at ~55 CR (GOOD cuts): ~150 CR a day;
 ## a sharp pilot 4-5 blocks at ~110 (PERFECT cuts) and the odd trophy: ~450-500 (GemData). The
-## gear is a couple of days' work each; the observatory is the long thing to save for, far past
-## the prologue's days. The plants and supplies are small change beside it. Untuned.
+## cell is a new hand's couple of days (the Foreman's job waits on it), the rig longer; the
+## observatory is the long thing to save for, far past the prologue's days. The plants and
+## supplies are small change beside it. Untuned.
 
 ## What sort of thing an item is (its "sort").
 const GEAR := "gear"
@@ -42,9 +43,9 @@ const ITEMS: Array[Dictionary] = [
 	{"id": Gear.BOOST, "label": "BOOST RIG", "cost": 800, "sort": GEAR,
 		"text": "Fits the Burn: hold {key:boost} with thrust for a hard shove. Tears loose what thrust can't.",
 		"says": "Bolted on. Don't go burning a hole in the bay."},
-	{"id": Gear.CELL, "label": "BIG CELL", "cost": 500, "sort": GEAR,
-		"text": "A fifth more Aux cell. A little longer every shift.",
-		"says": "Fifth more juice in her. Your shifts'll run long now."},
+	{"id": Gear.CELL, "label": "BIG CELL", "cost": 300, "sort": GEAR,
+		"text": "Half again the Aux cell. Longer shifts, and further out.",
+		"says": "Half again the juice in her. Your shifts'll run long now."},
 	{"id": StationGoods.OBSERVATORY, "label": "OBSERVATORY", "cost": 10000, "sort": GOODS,
 		"text": "A glass globe for SRV-7's spine, forward of the med bay. Lift, gallery and a trellis.",
 		"says": "Glass is the easy part. Keep it clean and the light does the rest."},

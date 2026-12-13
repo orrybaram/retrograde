@@ -512,11 +512,11 @@ func test_an_exhausted_pilots_dashboard_nods() -> void:
 # --- Saved --------------------------------------------------------------------------
 
 func test_the_save_holds_the_cell_and_a_save_without_one_is_full() -> void:
-	_gs.cell.restore(432.5)
+	_gs.cell.restore(632.5)
 	Save.save(_gs, null, SAVE_FILE)
 	_gs.cell.refill()
 	Save.load_into(_gs, null, SAVE_FILE)
-	assert_float(_gs.cell.left).is_equal_approx(432.5, 0.001)
+	assert_float(_gs.cell.left).is_equal_approx(632.5, 0.001)
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_FILE)).is_equal(OK)
 	cfg.erase_section(Save.CELL_SECTION)

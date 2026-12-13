@@ -62,14 +62,14 @@ func test_every_exchange_plays_whole_and_none_repeats_until_the_pool_is_through(
 
 
 func test_the_wait_is_rolled_again_after_each_line() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_2)
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
 	_chatter.idle_in = 0.0
 	_chatter.play_idle()
 	assert_float(_chatter.idle_in).is_between(CrewChatter.IDLE_GAP.x, CrewChatter.IDLE_GAP.y)
 
 
 func test_no_idle_talk_after_the_storm_or_once_the_shower_builds() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_gs.progress.flag(Progress.STORM_HIT)
 	assert_bool(_chatter.idle_open()).is_false()
 
@@ -128,7 +128,7 @@ func test_the_earful_is_for_how_far_out_the_ship_died() -> void:
 
 
 func test_nobody_is_left_to_rib_or_yell_after_the_storm() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_gs.progress.flag(Progress.STORM_HIT)
 	_chatter.on_towed()
 	assert_bool(_chatter.towed_owed).is_false()

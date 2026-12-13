@@ -1,8 +1,8 @@
 # MOSS's carrier (#351), now his ship the LUCKY KETTLE (a trader with a greenhouse), in off SRV-7's
 # container strip on calendar day 2 and every 3rd day after, while the prologue runs. Day 1
 # has none, and its roll call ends on the Foreman saying MOSS is due tomorrow. The rest wakes
-# on day 2 with the carrier pulling in; MOSS hails the pilot on the crew channel once it is
-# parked, its berth takes the ship and opens his page (talking to him aboard; no hub, no
+# on day 2 with the carrier already there; MOSS hails the pilot on the crew channel once they
+# are off SRV-7's pad, its berth takes the ship and opens his page (talking to him aboard; no hub, no
 # REST), ESC leaves it, and thrust takes the ship off again. SRV-7's port docks as before. A rest takes it away
 # (day 3), and it is back on day 5.
 # Run: PLAYTEST_PORT=7795 tools/play.sh --headless playtests/carrier.play
@@ -30,14 +30,19 @@ wait_until str(gs.ship_log.entries).contains("Moss is due in tomorrow") 90
 assert gs.get_node("/root/Calendar").day == 1 "said before the day turns"
 wait_until gs.get_node("/root/Calendar").day == 2 60
 wait_until not main.get_node("FadeLayer/FadeRect").visible 20
-assert gs.progress.stage() == 1 "woke on DAY_2"
+assert gs.progress.stage() == pt.stage_id("JOB") "woke on day 2"
 
-# --- Day 2: in, pulling in, then parked off the strip ---
+# --- Day 2: there at wake-up, parked off the strip; it hails once the pilot undocks ---
 assert pt.carrier().present "the carrier is in on day 2"
 assert pt.carrier().visible "and seen"
-wait_until pt.carrier().is_parked() 15
-assert pt.carrier().berth().accepts_docking() "its berth takes ships once parked"
+assert pt.carrier().berth().accepts_docking() "its berth takes ships"
 assert pt.carrier().position.y > 74 "alongside the strip, on the side away from the hatch"
+wait 2
+screenshot carrier_00_wake
+assert ship.docked_port() != null "still on SRV-7's pad"
+assert not gs.ship_log.has_comm_from("MOSS") "no hail while docked at home"
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
 wait_until gs.ship_log.has_comm_from("MOSS") 30
 assert gs.progress.holds("met_crew", "MOSS") "MOSS hails the pilot from nearby, and is met"
 screenshot carrier_01_day2
@@ -83,6 +88,6 @@ assert not pt.carrier().present "gone on day 3"
 assert not pt.carrier().berth().accepts_docking() "nothing to dock at"
 eval gs.get_node("/root/Calendar").set_day(5)
 assert pt.carrier().present "back on day 5"
-wait_until pt.carrier().is_parked() 15
+assert pt.carrier().berth().accepts_docking() "and taking ships at once"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

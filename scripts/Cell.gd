@@ -30,7 +30,7 @@ enum Level { OK, LOW, RESERVE }
 ## A full stock cell, in seconds of free flight.
 const LENGTH := 1200.0
 ## The big cell (Gear.CELL) holds this many stock cells.
-const BIG_CELL := 1.2
+const BIG_CELL := 1.5
 ## Below this share of the cell the Aux derates and it warns.
 const LOW_RATIO := 0.3
 ## Seconds of flight past empty before the cell is depleted.

@@ -16,6 +16,8 @@ const MAGNET_HOLD_RANGE := 50.0
 const MAGNET_GAIN := 6.0
 const MAGNET_SPEED := 160.0  # px/s, relative to the ship
 const MAGNET_SPIN := 4.0     # rad/s
+## How close (px) a loose body has to be for a piece in the magnet's pull to pass through it.
+const SLIP_MARGIN := 4.0
 ## Close enough to its pose to clamp.
 const SEAT_DISTANCE := 3.0
 const SEAT_ANGLE := 0.08
@@ -775,11 +777,51 @@ func magnet_step(target: Transform2D, carrier_velocity: Vector2) -> bool:
 	var gap := target.origin - global_position
 	var turn := wrapf(target.get_rotation() - global_rotation, -PI, PI)
 	if is_seated(gap, turn):
+		end_slip()
 		return true
 	var pull := magnet_motion(gap, turn)
 	linear_velocity = carrier_velocity + pull[0]
 	angular_velocity = pull[1]
+	_slip_past_loose(pull[0])
 	return false
+
+## Loose bodies the magnet's pull lets this piece pass through (_slip_past_loose).
+var _slipped: Array[PhysicsBody2D] = []
+
+## The magnet sets the piece's velocity every step: an unstoppable push. A loose body
+## between the piece and the nose would be pressed into the ship, and the ship's new
+## speed would go into the next step's push, so the ship would speed backwards without
+## end. Instead the piece passes through any loose body it is about to touch, moving at
+## `pull` (px/s, relative to the carrier). A frozen body can't shove the ship, so the piece
+## still stops on it (MagnetSnag lets go).
+func _slip_past_loose(pull: Vector2) -> void:
+	if not is_inside_tree():
+		return
+	var rid := get_rid()
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.collision_mask = collision_mask
+	q.exclude = [rid]
+	q.margin = SLIP_MARGIN
+	q.motion = pull * get_physics_process_delta_time()
+	var space := get_world_2d().direct_space_state
+	var excepted := get_collision_exceptions()
+	for i in PhysicsServer2D.body_get_shape_count(rid):
+		q.shape_rid = PhysicsServer2D.body_get_shape(rid, i)
+		q.transform = global_transform * PhysicsServer2D.body_get_shape_transform(rid, i)
+		for hit in space.intersect_shape(q, 16):
+			var body := hit.collider as RigidBody2D
+			if body == null or body.freeze or body in excepted or body in _slipped:
+				continue
+			_slipped.append(body)
+			add_collision_exception_with(body)
+
+## The magnet's pull is over (clamped, or let go): what it slipped through is solid to the
+## piece again once the two have had `seconds` to clear.
+func end_slip(seconds := 0.6) -> void:
+	for body in _slipped:
+		if is_instance_valid(body):
+			part_from(body, seconds)
+	_slipped.clear()
 
 ## How far this piece is from `target` (as magnet_step takes it): x the gap in px, y the
 ## turn left in radians. What a MagnetSnag watches for headway.

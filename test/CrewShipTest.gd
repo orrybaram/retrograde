@@ -406,7 +406,7 @@ func test_on_day_one_no_cut_until_dalla_explains_it_and_no_trophies() -> void:
 	assert_bool(_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.BREAK_WAIT, 30.0)).is_true()
 	assert_bool((s.neighbour_scrap() as ScrapNode).cut_explained()).is_true()
 	# Day 2 has its trophies
-	gs.progress.set_stage(Progress.Stage.DAY_2)
+	gs.progress.set_stage(Progress.Stage.ORDINARY)
 	var spare := _scrap_at(Vector2(2700, 0))
 	spare.is_trophy = true
 	spare.reveal(false)
@@ -420,27 +420,6 @@ func test_the_first_lesson_passes_over_scrap_and_trophies() -> void:
 	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
 	assert_bool(s.target_scrap() in pair).is_true()
 	assert_bool(s.neighbour_scrap() in pair).is_true()
-
-
-func test_the_scrap_lesson_waits_for_the_ping_and_then_the_cut() -> void:
-	await _plain_pair()
-	var s: CrewShip = _lesson(CrewLesson.SCRAP)[0]
-	var piece := s.target_scrap() as ScrapNode
-	assert_bool(piece.is_trophy).is_false()
-	assert_bool(piece.revealed).is_false()
-	_run(s, func() -> bool: return false, 90.0)
-	assert_int(s.lesson.step).is_equal(CrewLesson.Step.PING_WAIT)
-	piece.on_sonar_touched()  # the pilot's ping reaches it
-	_run(s, func() -> bool: return false, 0.5)
-	assert_int(s.lesson.step).is_equal(CrewLesson.Step.SCRAP_WAIT)
-	assert_str(NavSystem.get_target().get_label()).is_equal("SCRAP")
-	_hit(piece)
-	_run(s, func() -> bool: return false, 0.5)
-	assert_bool(s.lesson.is_running()).is_false()
-	# Learned only once it is home
-	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_false()
-	EventBus.progress_marked.emit(Progress.SCRAP_DELIVERED, Progress.SCRAP_DELIVERED)
-	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_true()
 
 
 func test_the_lesson_waits_for_the_sight_lines_and_they_play_once() -> void:
@@ -635,7 +614,7 @@ func test_fleet_flies_only_in_the_prologue_days() -> void:
 	var fleet := _fleet(gs)
 	fleet.sync()
 	assert_array(fleet.ships()).is_empty()
-	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.ORDINARY, Progress.Stage.HEADING, Progress.Stage.OPEN]:
 		gs.progress.set_stage(stage)
 		fleet.sync()
 		assert_int(fleet.ships().size()).is_equal(CrewDays.routes(stage).size())
@@ -662,29 +641,28 @@ func test_fleet_is_cleared_when_the_storm_comes() -> void:
 	assert_int(fleet.stage()).is_equal(-1)
 
 
-func test_dalla_leads_on_days_one_and_two_and_the_rest_fly_their_own_loops() -> void:
+func test_dalla_leads_on_day_one_only_and_the_rest_fly_their_own_loops() -> void:
 	var day1 := CrewDays.routes(Progress.Stage.DAY_1)
 	var callsigns := []
 	for r in day1:
 		callsigns.append(r.callsign)
 		assert_bool(r.escort).is_equal(r.callsign == "DALLA")
 	assert_array(callsigns).contains_exactly_in_any_order(["DALLA", "OLLO"])
-	# Day 2 she leads them out again, for the trophy; day 3 nobody leads
-	for r in CrewDays.routes(Progress.Stage.DAY_2):
-		assert_bool(r.escort).is_equal(r.callsign == "DALLA")
-		if r.escort:
-			assert_str(String(r.lesson)).is_equal(String(CrewLesson.SCRAP))
-	for r in CrewDays.routes(Progress.Stage.DAY_3):
-		assert_bool(r.escort).is_false()
-		assert_bool(r.flank).is_equal(r.callsign == "DALLA")
-	for r in CrewDays.routes(Progress.Stage.DAY_4):
-		assert_bool(r.escort).is_false()
-	assert_int(CrewDays.routes(Progress.Stage.DAY_4).size()).is_equal(2)
+	# From then on nobody leads: she goes with them to the TALLOW, and works her own field otherwise
+	for stage in [Progress.Stage.JOB, Progress.Stage.ORDINARY, Progress.Stage.STONE_OUT, Progress.Stage.OPEN]:
+		for r in CrewDays.routes(stage):
+			assert_bool(r.escort or r.flank).is_false()
+			assert_str(String(r.lesson)).is_empty()
+		assert_int(CrewDays.routes(stage).size()).is_equal(2)
+	for stage in [Progress.Stage.HEADING, Progress.Stage.REMIND]:
+		for r in CrewDays.routes(stage):
+			assert_bool(r.escort).is_false()
+			assert_bool(r.flank).is_equal(r.callsign == "DALLA")
 	assert_array(CrewDays.routes(Progress.Stage.POST_STORM)).is_empty()
 
 
 func test_fleet_recall_all_reports_everyone_home() -> void:
-	var gs := _gs(Progress.Stage.DAY_2)
+	var gs := _gs(Progress.Stage.ORDINARY)
 	var fleet := _fleet(gs)
 	fleet.sync()
 	for s in fleet.ships():
@@ -823,23 +801,6 @@ func test_a_lesson_giver_answers_a_ping_only_when_the_channel_is_quiet() -> void
 	RobotRadio.reset()
 
 
-func test_between_lessons_she_follows_the_pilot_without_docking() -> void:
-	RobotRadio.reset()
-	var s: CrewShip = _lesson(CrewLesson.SCRAP)[0]
-	s.route.next = CrewRoute.make("DALLA", Vector2.ZERO, PI / 2.0, Vector2(3000, 0))
-	s.route.next.escort = true
-	s.route.next.lesson = CrewLesson.CUT
-	s._finish_lesson("SCRAP_DONE")
-	assert_int(s.phase).is_equal(CrewShip.Phase.FOLLOWING)
-	s.pilot.global_position = s.global_position + Vector2(-2500, 900)
-	assert_bool(_run(s, func() -> bool: return s.global_position.distance_to(s.pilot.global_position) < 200.0, 20.0)).is_true()
-	EventBus.progress_marked.emit(Progress.SCRAP_DELIVERED, Progress.SCRAP_DELIVERED)
-	assert_int(s.phase).is_equal(CrewShip.Phase.FOLLOWING)
-	s.recall()
-	assert_int(s.phase).override_failure_message("roll call takes her home").is_equal(CrewShip.Phase.INBOUND)
-	RobotRadio.reset()
-
-
 func test_crew_echo_green_on_the_scope() -> void:
 	var s := _ship(_route())
 	assert_that(CrewShipMinimapTarget.new(s).echo_color()).is_equal(Colors.FRIENDLY)
@@ -867,7 +828,7 @@ func test_a_ship_with_no_scrap_anywhere_near_never_cuts_empty_space() -> void:
 
 
 func test_anyone_still_out_after_the_wait_is_put_in_their_berth() -> void:
-	var fleet := _fleet(_gs(Progress.Stage.DAY_2))
+	var fleet := _fleet(_gs(Progress.Stage.ORDINARY))
 	fleet.sync()
 	for s in fleet.ships():
 		s.set_process(false)
@@ -894,7 +855,7 @@ func test_the_artifact_stays_put_until_boosted_and_survives_a_save_row() -> void
 ## Day 3 (#291): a flank route stays docked until sent; flank_to flies it at the pilot's side,
 ## the pilot leading, and it holds back for a pilot who falls behind.
 func test_a_flank_route_waits_docked_then_flies_at_the_pilots_side() -> void:
-	var r := CrewDays.routes(Progress.Stage.DAY_3)[0]
+	var r := CrewDays.routes(Progress.Stage.HEADING)[0]
 	r = r.duplicate()
 	r.berth = Vector2.ZERO
 	var s := _ship(r)
@@ -931,7 +892,7 @@ func test_a_flank_route_waits_docked_then_flies_at_the_pilots_side() -> void:
 ## On a wing, not bolted to it: over a long straight run her place beside the pilot drifts,
 ## in and out and fore and aft, never sitting still.
 func test_a_flank_drifts_about_the_pilots_side() -> void:
-	var r := CrewDays.routes(Progress.Stage.DAY_3)[0]
+	var r := CrewDays.routes(Progress.Stage.HEADING)[0]
 	r = r.duplicate()
 	r.berth = Vector2.ZERO
 	var s := _ship(r)
@@ -1036,7 +997,7 @@ func test_a_recall_drops_a_hauled_stack() -> void:
 
 
 func test_ollo_hauls_three_every_prologue_day() -> void:
-	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.ORDINARY, Progress.Stage.HEADING, Progress.Stage.OPEN]:
 		var ollo := CrewDays.routes(stage).filter(func(r: CrewRoute) -> bool: return r.callsign == "OLLO")
 		assert_int(ollo.size()).is_equal(1)
 		assert_int((ollo[0] as CrewRoute).haul).is_equal(3)

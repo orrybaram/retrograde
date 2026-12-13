@@ -4,7 +4,7 @@ class_name CrewFleet
 ## SRV-7's crew out on shift in the prologue: one CrewShip per route of the day's roster
 ## (CrewDays.routes). One in Main, in group GROUP; reach it with CrewFleet.find(tree).
 ##
-## The crew fly only while the story is in its prologue, on DAY_1..DAY_4. The fleet is built
+## The crew fly only while the story is in its prologue. The fleet is built
 ## afresh whenever the game puts the ship in the world (EventBus.ship_respawned: a new game, a
 ## load, a warp, a relaunch or tow), a day starts (SRV-7 has moved on its orbit) or the stage
 ## changes; the storm (Progress.STORM_HIT, OddReturn) and POST_STORM clear it. Each ship is placed from SRV-7 as it stands then:
@@ -45,7 +45,6 @@ func _ready() -> void:
 	EventBus.ship_respawned.connect(queue_sync)
 	EventBus.day_started.connect(func(_d: int) -> void: queue_sync())
 	EventBus.prologue_stage_changed.connect(func(_s: int) -> void: queue_sync())
-	EventBus.progress_marked.connect(_on_marked)
 
 
 ## Bring the fleet in line with the story at the end of this frame (several causes in one
@@ -88,13 +87,6 @@ func _settle_artifact() -> void:
 		BuriedArtifact.ensure(get_tree(), world, body, home.global_position)
 	else:
 		BuriedArtifact.settle(BuriedArtifact.find(get_tree()), body, home.global_position)
-
-
-## Day 2's first good scrap went in: once a chapter wants the artifact (BuriedArtifact.wanted),
-## a mark like this one puts it into Rook's far side, with nobody there to see it.
-func _on_marked(kind: String, _key: String) -> void:
-	if kind == Progress.SCRAP_DELIVERED and is_inside_tree():
-		_settle_artifact.call_deferred()
 
 
 ## Whether the crew fly on `stage`: every day of the prologue.

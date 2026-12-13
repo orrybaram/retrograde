@@ -64,7 +64,7 @@ func sonar_point() -> Vector2:
 ## Pinged with the power on and the dish up on the Sun, it answers with the same great
 ## ping it came back on the air with. Dead, or still swinging up, it says nothing. In the
 ## prologue it keeps quiet too: its ring reaches the crew's fields in Rook's ring and would
-## light the scrap the pilot is meant to find with their own ping (day 2's lesson).
+## light the scrap the pilot is meant to find with their own ping.
 func on_sonar_touched(_strength := 1.0) -> void:
 	if can_answer() and not _in_prologue():
 		ping()

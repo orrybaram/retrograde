@@ -82,7 +82,7 @@ eval pt.call("_stage_load", ship.freight, Transform2D((pt.intake().hatch_point()
 frames 3
 hold action 1.0
 wait 9
-assert gs.progress.blocks_delivered(0) == 1 "the pilot's block is in"
+assert gs.progress.blocks_today() == 1 "the pilot's block is in"
 assert not pt.crew("DALLA").lesson.is_running() "and the lesson is over"
 assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla") "learned for good"
 wait 4
@@ -101,7 +101,7 @@ wait 1
 burst crew_04_wide 4 5
 
 # --- The storm takes the crew away ---
-eval gs.progress.set_stage(3)
+eval gs.progress.set_stage(pt.stage_id("POST_STORM"))
 wait 0.3
 assert pt.crew_ships().is_empty() "no crew after the storm"
 assert pt.engine_errors().is_empty() "no engine errors"

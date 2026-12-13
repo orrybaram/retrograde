@@ -66,7 +66,7 @@ func _restored_on(day: int) -> void:
 # --- The schedule ---------------------------------------------------------------------
 
 func test_it_comes_on_day_two_then_every_third_day() -> void:
-	var p := _progress_at(Progress.Stage.DAY_2)
+	var p := _progress_at(Progress.Stage.ORDINARY)
 	for day in [2, 5, 8, 11]:
 		assert_bool(MossCarrier.in_on(day, p)).override_failure_message("in on day %d" % day).is_true()
 	for day in [1, 3, 4, 6, 7, 9]:
@@ -77,7 +77,7 @@ func test_it_comes_on_day_two_then_every_third_day() -> void:
 
 
 func test_it_never_comes_once_the_storm_has_hit_or_after_the_prologue() -> void:
-	var hit := _progress_at(Progress.Stage.DAY_4)
+	var hit := _progress_at(Progress.Stage.OPEN)
 	hit.flag(Progress.STORM_HIT)
 	assert_bool(MossCarrier.in_on(5, hit)).is_false()
 	assert_bool(MossCarrier.in_on(8, hit)).is_false()
@@ -136,41 +136,22 @@ func test_it_is_part_of_srv7_and_in_only_on_its_days() -> void:
 	for day in [2, 5, 8]:
 		_restored_on(day)
 		assert_bool(_carrier.present).override_failure_message("in on day %d" % day).is_true()
-		assert_bool(_carrier.is_parked()).override_failure_message("a load finds it parked").is_true()
 		assert_bool(_carrier.visible).is_true()
 
 
-func test_a_day_of_its_starting_pulls_it_in_and_the_next_one_takes_it_away() -> void:
+func test_it_is_there_as_its_day_starts_and_gone_as_the_next_one_does() -> void:
+	# The pilot home on SRV-7's side of it, as after a night's rest
+	_ship.global_position = _carrier.global_position + Vector2(0, MossCarrier.GREET_DISTANCE - 50.0)
 	Calendar.set_day(2)
 	assert_bool(_carrier.present).is_true()
-	assert_bool(_carrier.is_parked()).override_failure_message("still pulling in").is_false()
-	assert_bool(Dockable.accepts(_carrier.berth())).override_failure_message("no docking while it pulls in").is_false()
-	_carrier._process(MossCarrier.ARRIVE_TIME + 0.1)
-	assert_bool(_carrier.is_parked()).is_true()
+	assert_bool(_carrier.visible).is_true()
 	assert_bool(Dockable.accepts(_carrier.berth())).is_true()
 	Calendar.set_day(3)
 	assert_bool(_carrier.present).is_false()
+	assert_bool(_carrier.visible).is_false()
 	assert_bool(Dockable.accepts(_carrier.berth())).is_false()
 	Calendar.set_day(5)
 	assert_bool(_carrier.present).is_true()
-
-
-func test_on_its_day_it_holds_off_until_the_pilot_has_left_srv7() -> void:
-	_ship.global_position = _carrier.global_position + Vector2(0, MossCarrier.LEAVE_DISTANCE * 0.5)
-	Calendar.set_day(2)
-	assert_bool(_carrier.due).is_true()
-	assert_bool(_carrier.present).override_failure_message("not in while the pilot is home").is_false()
-	assert_bool(_carrier.visible).is_false()
-	_carrier._process(1.0)
-	assert_bool(_carrier.present).override_failure_message("still home").is_false()
-	_ship.global_position = _carrier.global_position + Vector2(0, MossCarrier.LEAVE_DISTANCE + 50.0)
-	_carrier._process(0.1)
-	assert_bool(_carrier.due).is_false()
-	assert_bool(_carrier.present).override_failure_message("in once the pilot is out").is_true()
-	assert_bool(_carrier.is_parked()).override_failure_message("pulls in behind them").is_false()
-	Calendar.set_day(3)
-	assert_bool(_carrier.due).is_false()
-	assert_bool(_carrier.present).is_false()
 
 
 func test_it_stays_away_after_the_storm() -> void:
@@ -229,6 +210,69 @@ func test_the_ship_docks_at_the_carrier_and_undocks_from_it() -> void:
 	assert_object(Save._find_dockable_in_node(_station, ["MossCarrier", "Berth"])).is_same(berth)
 	_ship.state_machine.change_state("FlyingState")
 	assert_object(_ship.docked_port()).is_null()
+
+
+## Its pad is SRV-7's, so a docked ship's hull sits on it just as it does there: touching, not
+## hanging off in space.
+func test_a_docked_ship_sits_on_the_pad_as_it_does_on_srv7s() -> void:
+	_restored_on(2)
+	var home := _station.get_node("PilotPad/SpacePort") as SpacePort
+	var home_gap := await _docked_gap(home, home.to_global(Vector2(0, -7)))
+	var gap := await _docked_gap(_carrier.berth(), _carrier.to_global(MossCarrier.BERTH_AT))
+	assert_float(gap).is_equal_approx(home_gap, 0.2)
+	assert_float(gap).override_failure_message("tail %.1f px off the pad" % gap).is_between(-0.5, 1.0)
+
+
+## Wherever along the pad the ship came in, docking slides it to the middle, at his ship and at home.
+func test_docking_off_to_one_side_slides_to_the_middle_of_the_pad() -> void:
+	_restored_on(2)
+	for dock: Node2D in [_carrier.berth(), _station.get_node("PilotPad/SpacePort")]:
+		for side in [-45.0, 45.0]:
+			var along := Vector2.from_angle(dock.get_dock_rotation())
+			_ship.global_position = dock.get_dock_position() + along * side
+			_ship.dock_at(dock)
+			await get_tree().create_timer(0.8).timeout
+			assert_object(_ship.docked_port()).is_same(dock)
+			var off: float = (_ship.global_position - dock.get_dock_position()).dot(along)
+			assert_float(off).override_failure_message("%.1f px off the middle" % off).is_equal_approx(0.0, 0.5)
+			_ship.state_machine.change_state("FlyingState")
+
+
+## How far the docked ship's hull stands off the pad's outer face, which passes through `face`.
+func _docked_gap(dock: Node2D, face: Vector2) -> float:
+	_ship.global_position = dock.get_dock_position()
+	_ship.dock_at(dock, true)
+	for i in 4:
+		await get_tree().physics_frame
+	assert_object(_ship.docked_port()).is_same(dock)
+	var out := Vector2.from_angle(Dockable.ship_rotation(dock))
+	var hull := _ship.get_node("CollisionPolygon2D") as CollisionPolygon2D
+	var tail := INF
+	for p in hull.polygon:
+		tail = minf(tail, (hull.to_global(p) - face).dot(out))
+	_ship.state_machine.change_state("FlyingState")
+	return tail - _ship.aft_overhang
+
+
+func test_the_pad_is_solid_while_it_is_in() -> void:
+	_restored_on(2)
+	assert_bool(await _hits_pad()).override_failure_message("flies through the pad").is_true()
+	_restored_on(3)
+	assert_bool(await _hits_pad()).override_failure_message("gone, pad and all").is_false()
+
+
+## Whether something solid of the carrier's is inside the drawn pad, at either end of it.
+func _hits_pad() -> bool:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := _carrier.get_world_2d().direct_space_state
+	for x in [-28.0, 0.0, 28.0]:
+		var q := PhysicsPointQueryParameters2D.new()
+		q.position = _carrier.to_global(MossCarrier.BERTH_AT + Vector2(x, -4.2))
+		var hit := space.intersect_point(q).any(func(h: Dictionary) -> bool: return h["collider"] == _carrier)
+		if not hit:
+			return false
+	return true
 
 
 func test_leaving_with_the_ship_still_docked_lets_it_go() -> void:
@@ -296,6 +340,23 @@ func test_moss_hails_the_pilot_once_a_visit_when_they_come_near() -> void:
 	_restored_on(5)
 	_carrier._process(0.1)
 	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.MOSS_HELLO[1])
+
+
+## SRV-7's pad is within hailing distance, and he is there at wake-up: he waits for them to undock.
+func test_moss_does_not_hail_a_pilot_still_docked_at_srv7() -> void:
+	var port := get_tree().get_first_node_in_group("space_ports") as SpacePort
+	_ship.global_position = port.get_dock_position()
+	_ship.dock_at(port, true)
+	await get_tree().process_frame
+	assert_float(_ship.global_position.distance_to(_carrier.global_position)).is_less(MossCarrier.GREET_DISTANCE)
+	Calendar.set_day(2)
+	_carrier._process(0.1)
+	assert_object(_ship.docked_port()).is_same(port)
+	assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("asleep on the pad").is_false()
+	_ship.state_machine.change_state("FlyingState")
+	_carrier._process(0.1)
+	assert_bool(RobotRadio.crew_channel.is_active()).is_true()
+	assert_str(RobotRadio.crew_channel.current_line().callsign).is_equal(MossCarrier.CALLSIGN)
 
 
 func test_his_record_is_earned_by_hearing_him_and_not_by_the_storm() -> void:

@@ -76,7 +76,7 @@ var save_path := ""
 ## call - tips, alarms, the Void, a lost ship - is dropped (request() refuses them), and
 ## MSG_WAKE is the first thing it says. The radio is the comms system to reuse.
 ## The core's cold start sets it (wake_guide); so does waking it in the derelict on the
-## prologue's DAY_3 (OddReturn); a load sets it from the ledger (CORE_STARTED after the
+## prologue's TALLOW job (OddReturn); a load sets it from the ledger (CORE_STARTED after the
 ## prologue, or STORM_HIT).
 var guide_awake := false
 

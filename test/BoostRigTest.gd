@@ -78,7 +78,7 @@ func test_a_new_game_ship_has_no_burn() -> void:
 
 
 func test_buying_the_rig_lights_the_burn_at_once() -> void:
-	var gs := _gs(Progress.Stage.DAY_2)
+	var gs := _gs(Progress.Stage.ORDINARY)
 	var ship := _ship(gs)
 	_hold_boost(ship)
 	assert_bool(ship.drive.is_lit()).is_false()
@@ -94,9 +94,12 @@ func test_buying_the_rig_lights_the_burn_at_once() -> void:
 	ship.gs = null
 
 
-func test_the_rig_comes_with_the_story_past_day_2_and_with_no_game() -> void:
-	var gs := _gs(Progress.Stage.DAY_3)
+func test_the_rig_comes_with_an_old_save_and_with_no_game() -> void:
+	var gs := _gs(Progress.Stage.ORDINARY)
 	var ship := _ship(gs)
+	var store := Progress.MemoryStore.new()
+	store.write(Progress.STAGE, PackedStringArray(["DAY_3"]))
+	gs.progress = Progress.new(store).resumed()
 	assert_bool(ship.has_boost()).override_failure_message("an old save past day 2 keeps its Burn").is_true()
 	gs.progress = Progress.new()  # bare: POST_STORM
 	assert_bool(ship.has_boost()).is_true()
@@ -105,11 +108,11 @@ func test_the_rig_comes_with_the_story_past_day_2_and_with_no_game() -> void:
 
 
 func test_a_loaded_ledger_is_read_live() -> void:
-	var gs := _gs(Progress.Stage.DAY_2)
+	var gs := _gs(Progress.Stage.ORDINARY)
 	var ship := _ship(gs)
 	assert_bool(ship.has_boost()).is_false()
 	var bought := Progress.new()
-	bought.set_stage(Progress.Stage.DAY_2)
+	bought.set_stage(Progress.Stage.ORDINARY)
 	bought.mark(Progress.OWNED_GEAR, Gear.BOOST)
 	gs.progress = bought  # a load swaps the ledger
 	ship._physics_process(STEP)
@@ -163,28 +166,12 @@ func _artifact_gone() -> void:
 		piece.free()
 
 
-## No chapter wants it yet: not on any prologue day, before or after day 2's good scrap.
+## No chapter wants it yet: not on any prologue day.
 func test_the_artifact_is_never_wanted() -> void:
-	for stage in [Progress.Stage.DAY_1, Progress.Stage.DAY_2, Progress.Stage.DAY_3, Progress.Stage.DAY_4]:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.ORDINARY, Progress.Stage.HEADING, Progress.Stage.OPEN]:
 		var p := Progress.new()
 		p.set_stage(stage)
 		assert_bool(BuriedArtifact.wanted(p)).is_false()
-		p.record_block(true)
-		assert_bool(BuriedArtifact.wanted(p)).override_failure_message("stage %d with good scrap in" % stage).is_false()
-
-
-## Day 2's good scrap going in puts nothing in Rook's ground (#350).
-func test_day_2s_good_scrap_buries_no_artifact() -> void:
-	RobotRadio.reset()
-	var gs := _gs(Progress.Stage.DAY_2)
-	var fleet := _fleet(gs, _rook())
-	fleet.sync()
-	gs.progress.record_block(true)  # EventBus.progress_marked
-	await get_tree().process_frame
-	fleet.sync()  # a respawn, a new day
-	await get_tree().process_frame
-	assert_object(BuriedArtifact.find(get_tree())).is_null()
-	RobotRadio.reset()
 
 
 ## Kept for a later chapter: buried by hand, it lies on Rook's far side from SRV-7 and
@@ -203,13 +190,6 @@ func test_an_artifact_buried_by_hand_lies_on_the_far_side() -> void:
 	assert_float(piece.answer_clarity(BuriedArtifact.ANSWER_RANGE * 0.9, SonarPulse.END_RADIUS)).is_greater(0.0)
 	assert_object(BuriedArtifact.ensure(get_tree(), self, planet, station.global_position)).is_same(piece)
 	_artifact_gone()
-
-
-func test_day_2s_dalla_teaches_only_the_good_scrap() -> void:
-	for r in CrewDays.routes(Progress.Stage.DAY_2):
-		assert_object(r.next).override_failure_message("no second lesson after the scrap").is_null()
-		if r.callsign == "DALLA":
-			assert_str(String(r.lesson)).is_equal(String(CrewLesson.SCRAP))
 
 
 func test_the_aux_alone_never_pulls_it_and_the_burn_does() -> void:

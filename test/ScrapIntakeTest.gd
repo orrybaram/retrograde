@@ -208,15 +208,30 @@ func test_a_crew_block_goes_down_the_beam_and_pays_nothing() -> void:
 	var block := ScrapBlock.make(30, false)
 	_world.add_child(block)
 	block.global_position = _intake.intake_point()
+	# The pilot right by the bay: a crew ship's delivery is not felt
+	_ship.global_position = _intake.hatch_point()
+	_ship.damage_shake_time = 0.0
 	_intake.take_crew(block)
 	assert_bool(_intake.is_taking()).is_true()
+	var shook := 0.0
 	for i in 60:  # the arm swings it over and sets it down
 		if not is_instance_valid(block):
 			break
 		await await_millis(100)
+		shook = maxf(shook, _ship.damage_shake_time)
 	assert_bool(is_instance_valid(block)).override_failure_message("taken in and freed").is_false()
 	assert_int(_gs.stores).is_equal(15)
 	assert_array(_delivered).override_failure_message("nobody hears of it").is_empty()
+	assert_float(maxf(shook, _ship.damage_shake_time)).override_failure_message("no bump for a crew delivery").is_equal(0.0)
+
+
+func test_the_clunk_bumps_a_ship_near_unless_unfelt() -> void:
+	_ship.global_position = _intake.hatch_point()
+	_ship.damage_shake_time = 0.0
+	Mount.clunk(_intake, Vector2.ZERO, false)
+	assert_float(_ship.damage_shake_time).is_equal(0.0)
+	Mount.clunk(_intake)
+	assert_float(_ship.damage_shake_time).is_greater(0.0)
 
 
 func test_the_hatch_opens_only_with_a_block_near() -> void:
@@ -287,22 +302,6 @@ func test_the_underside_bay_never_takes_the_artifact() -> void:
 	assert_bool(under.fits(block)).is_false()
 	assert_object(ScrapIntake.nearest(get_tree(), block)).is_same(_intake)
 	assert_bool(under.wants_open()).is_false()
-
-
-func test_good_scrap_on_day_two_is_that_days_job_done() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_1)
-	_gs.progress.record_block(true)
-	assert_bool(_gs.progress.flagged(Progress.SCRAP_DELIVERED)).is_false()
-	_gs.progress.set_stage(Progress.Stage.DAY_2)
-	var plain := ScrapBlock.make(10, false)
-	plain.junk = true
-	_world.add_child(plain)
-	_intake.seat(plain)
-	assert_bool(_gs.progress.outcome_met()).is_false()
-	var scrap := ScrapBlock.make(30, false)
-	_world.add_child(scrap)
-	_intake.seat(scrap)
-	assert_bool(_gs.progress.outcome_met()).override_failure_message("a trophy alone, no artifact (#350)").is_true()
 
 
 func test_the_arm_leaves_a_small_block_to_the_beam() -> void:
@@ -387,7 +386,7 @@ func test_the_artifact_goes_in_upright_and_fits_the_mouth() -> void:
 ## The TALLOW's gate stone (#372) is chunk STONE_1 of the Veld Gate: the bay won't take it
 ## (no RELEASE, no hatch for it) and day 3 doesn't end here; it ends at the Gate (GateHole).
 func test_the_tallow_stone_is_refused_and_day_3_goes_on() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_3)
+	_gs.progress.set_stage(Progress.Stage.HEADING)
 	var stone := ScrapBlock.make_tallow_stone()
 	_world.add_child(stone)
 	assert_bool(_ship.carry(stone, true)).is_true()
@@ -396,5 +395,5 @@ func test_the_tallow_stone_is_refused_and_day_3_goes_on() -> void:
 	assert_object(CarryingState.home_for(get_tree(), stone)).is_null()
 	_intake.seat(stone)
 	assert_bool(_intake.is_taking()).is_false()
-	assert_bool(_gs.progress.flagged(Progress.DAY_3_DONE)).is_false()
+	assert_bool(_gs.progress.flagged(Progress.TALLOW_DONE)).is_false()
 	assert_bool(_gs.progress.flagged(Progress.ARTIFACT_DELIVERED)).is_false()

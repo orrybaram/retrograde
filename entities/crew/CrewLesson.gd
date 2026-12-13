@@ -1,26 +1,23 @@
 extends RefCounted
 class_name CrewLesson
 
-## What Dalla teaches the pilot over the scrap (CrewRoute.lesson), one step at a time. She
+## What Dalla teaches the pilot over the scrap on day 1 (CrewRoute.lesson), one step at a time. She
 ## shows a step, then waits until the pilot has done the same; nothing here is on a clock
 ## except a reminder when a step drags on (REMIND_AFTER).
 ##
-##   CUT (day 1, on debris): BREAK (her hits, then the block falls) -> the pilot breaks theirs
+##   CUT (on debris): BREAK (her hits, then the block falls) -> the pilot breaks theirs
 ##                   CLAMP (the block comes onto her nose)  -> the pilot clamps theirs
 ##                   TOW (she leads home, holding for them)
 ##                   DROP (hers goes in the bay)            -> the pilot's goes in
-##   SCRAP (day 2):  PING -> the pilot's ping lights a piece of good scrap
-##                   SCRAP -> the pilot breaks it
 ##
-## A block the pilot loses gets them another piece to break. Delivering a block ends the CUT
+## A block the pilot loses gets them another piece to break. Delivering a block ends the
 ## lesson wherever it has got to. CrewShip owns one and does the flying; this holds which
 ## step it is on, what is said, and what the pilot has done. It never names CrewShip (no
 ## class cycle): `ship` is one.
 
 const CUT := &"cut"
-const SCRAP := &"scrap"
 
-enum Step { BREAK, BREAK_WAIT, CLAMP, CLAMP_WAIT, TOW, DROP, DROP_WAIT, PING_WAIT, SCRAP_WAIT, DONE }
+enum Step { BREAK, BREAK_WAIT, CLAMP, CLAMP_WAIT, TOW, DROP, DROP_WAIT, DONE }
 
 ## Seconds between one of her hits and the beam starting on the next.
 const HIT_GAP := 1.0
@@ -33,7 +30,7 @@ const REMIND_AFTER := 30.0
 const LOST_AFTER := 4.0
 
 ## Steps the pilot's own doing starts: whatever she was still saying is out of date.
-const MOVED_ON := [Step.CLAMP, Step.TOW, Step.SCRAP_WAIT]
+const MOVED_ON := [Step.CLAMP, Step.TOW]
 
 var kind := CUT
 var step := Step.DONE
@@ -57,9 +54,7 @@ func _init(of: Node2D, lesson_kind: StringName) -> void:
 
 func start() -> void:
 	EventBus.harvest_hit.connect(_on_hit)
-	match kind:
-		SCRAP: go(Step.PING_WAIT)
-		_: go(Step.BREAK)
+	go(Step.BREAK)
 
 
 func stop() -> void:
@@ -94,8 +89,7 @@ func say(text: String) -> void:
 func _on_hit(node: Node, _grade: HarvestTiming.Grade, _ids: Array[String], final: bool) -> void:
 	if not final or not node is ScrapNode:
 		return
-	if kind != SCRAP or not node.is_in_group("debris_nodes"):
-		_broke = true
+	_broke = true
 
 
 ## Whether the pilot has broken a piece this lesson (or since they lost their block).
@@ -115,7 +109,7 @@ func tick(delta: float) -> void:
 
 ## Waiting on the pilot.
 func is_waiting() -> bool:
-	return retrying or step in [Step.BREAK_WAIT, Step.CLAMP_WAIT, Step.DROP_WAIT, Step.PING_WAIT, Step.SCRAP_WAIT]
+	return retrying or step in [Step.BREAK_WAIT, Step.CLAMP_WAIT, Step.DROP_WAIT]
 
 
 ## Whether the pilot has a block on the nose.

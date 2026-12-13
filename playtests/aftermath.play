@@ -1,11 +1,11 @@
-# The storm's aftermath (#265): day 3 with the storm set to come (the dev panel's STORY: DAY 3
-# + STORM), the robot woken aboard the derelict by the dev panel's STORM
+# The storm's aftermath (#265): the heading with the storm set to come (the dev panel's STORY:
+# HEADING + STORM), the robot woken aboard the derelict by the dev panel's STORM
 # HITS (the TALLOW has no console since #294; the storm moved later in the story). Flying out, a shower's tail streaks past, SRV-7 is the wreck from the
 # post-storm opening (Sections floating, the wing hanging, the core dead), the stage is POST_STORM and UNIT-7 sends the pilot home. The first rest plays
 # an empty roll call; the cold start after it restores SRV-7 without waking the robot again.
 # Run: tools/play.sh --out "$PWD/.playtest/aftermath" playtests/aftermath.play
 
-eval main.set("new_game_stage", 2)
+eval main.set("new_game_stage", pt.stage_id("HEADING"))
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval gs.progress.flag("storm_armed")
@@ -23,13 +23,13 @@ wait_until gs.progress.flagged("storm_hit") 20
 assert get_tree().root.get_node("RobotRadio").has_seen("first_wake") "first_wake marked seen at the storm"
 eval get_tree().root.get_node("RobotRadio").silence()
 wait 0.3
-assert gs.progress.stage() == 2 "still day three, aboard"
+assert gs.progress.stage() == pt.stage_id("HEADING") "the stage holds while aboard"
 
 # --- Out: the shower passing, SRV-7 a wreck ---
 eval pt.interior_host().fly_out()
 wait_until not pt.in_interior() 5
 wait 1.2
-assert gs.progress.stage() == 4 "POST_STORM"
+assert gs.progress.stage() == pt.stage_id("POST_STORM") "POST_STORM"
 assert pt.aftermath_state(gs).runs == 1 "the aftermath ran once"
 assert pt.aftermath_state(gs).meteors > 0 "meteors passing"
 assert pt.aftermath_state(gs).seated_sections.is_empty() "every piece off SRV-7"

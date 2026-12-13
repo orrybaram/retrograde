@@ -21,12 +21,11 @@ class_name MossCarrier
 ##
 ## It comes on its days (in_on): calendar day 2, then every 3rd day, while the prologue runs
 ## and before the storm. Nothing about it is saved: where it is follows from the day and the
-## story. When a day of its starts (EventBus.day_started) it waits off out of sight until the
-## pilot has left SRV-7 (off the berth and LEAVE_DISTANCE out: on day 2, gone with Dalla),
-## then pulls in from off past the tower behind them. It is simply there on a load or a new
-## game (EventBus.planets_restored), and is gone when the day ends. While it is in and parked,
-## its berth (CarrierBerth, on the pad under the crew capsule) takes the ship, and MOSS hails the pilot
-## once each visit the first time they come near (HELLO).
+## story. It comes and goes in the dark between days (EventBus.day_started, inside REST's fade):
+## on its day it is already parked when the pilot wakes, as on a load or a new game
+## (EventBus.planets_restored), and it is gone when the day ends. While it is in, its berth
+## (CarrierBerth, on the pad under the crew capsule) takes the ship, and MOSS hails the pilot
+## once each visit, the first time they are out and near (HELLO).
 ##
 ## The stone that held his hatch open, chunk STONE_3 of the Veld Gate, is put out off the berth
 ## once he has traded it for the seeds (ensure_stone). It hangs there whether he is in or not.
@@ -48,13 +47,6 @@ const CALLSIGN := "MOSS"
 const FIRST_DAY := 2
 const EVERY := 3
 
-## How long it takes to pull in from ARRIVE_FROM when its day starts (s), and how far off
-## (in SRV-7's space) it sets out: out past the tower, low enough to pass under it.
-const ARRIVE_TIME := 7.0
-const ARRIVE_FROM := Vector2(-1500.0, 320.0)
-## How far out (px from the carrier's middle), off any berth, the pilot has to be before the
-## carrier pulls in on its day.
-const LEAVE_DISTANCE := 900.0
 ## How close the ship comes (px from the carrier's middle) before MOSS hails it.
 const GREET_DISTANCE := 600.0
 
@@ -103,6 +95,11 @@ const EMBLEM_SCALE := 0.6
 ## The pilot pad under the crew capsule: SRV-7's own dock (SpacePort at PilotPad's 0.6),
 ## turned to face away from SRV-7, on a pedestal.
 const PAD_SCALE := 0.6
+## The pad's solid box in its own px, as SpacePort.tscn's: a little inside what is drawn, so a
+## docked ship's tail sits on the pad without pushing on it.
+const PAD_SOLID := Vector2(100.0, 10.0)
+## Half the pad's drawn depth, in its own px: its middle is this far in from BERTH_AT.
+const PAD_HALF_DEPTH := 7.0
 const PEDESTAL := Rect2(90.0, 29.0, 22.0, 2.4)
 ## The bowsprit's two rails, off the bow coupling's face, and the stays (from, to): engine lug to the
 ## antenna, the antenna across to the tall panel, the tall panel to the bowsprit's tip.
@@ -121,7 +118,7 @@ const PANEL_LINE := Colors.MUSTARD_DARK
 const RADIATOR := Color(Colors.HULL_LIGHT, 0.85)  # SRV-7's
 ## Everything drawn, in px about the carrier's middle (idle flames and antenna lamp included).
 const BOUNDS := Rect2(-210.0 * SCALE, -137.0 * SCALE, 418.0 * SCALE, 227.0 * SCALE)
-## The berth in px, under the cradle, facing away from SRV-7.
+## The berth in px, on the pad's outer face, facing away from SRV-7.
 const BERTH_AT := Vector2(101.0 * SCALE, 38.0 * SCALE)
 ## Where his stone hangs once traded (px about the carrier's middle), and how it is turned: ahead
 ## and to the side of a ship leaving the berth, its Lug back toward the berth. Clear of the hulls,
@@ -156,12 +153,8 @@ const SPROUT_STEM := Color(0.369, 0.604, 0.333)  # #5E9A55
 enum Force { AUTO, IN, OUT }
 static var force := Force.AUTO
 
-## In today (or forced in): shown, solid, and its berth open once parked.
+## In today (or forced in): shown, solid, and its berth open.
 var present := false
-## How far the pull-in has got, 0 (at ARRIVE_FROM) to 1 (parked).
-var arrival := 1.0
-## Its day has started and it is holding off until the pilot leaves (pilot_gone).
-var due := false
 ## The calendar day MOSS last hailed the pilot on (-1: not yet).
 var greeted_day := -1
 
@@ -211,10 +204,10 @@ func _ready() -> void:
 	_build_shapes()
 	_build_berth()
 	_build_layers()
-	EventBus.day_started.connect(_on_day_started)
+	EventBus.day_started.connect(refresh.unbind(1))
 	EventBus.planets_restored.connect(refresh)
 	EventBus.planets_restored.connect(ensure_stone)
-	_apply(false)
+	_apply()
 	refresh.call_deferred()
 	_register_minimap.call_deferred()
 
@@ -253,22 +246,15 @@ static func spine_box() -> Rect2:
 	return Rect2(Vector2(aft, -COUPLING.y * 0.5) * SCALE, Vector2(fore - aft, COUPLING.y) * SCALE)
 
 
-## Puts the carrier where today has it: in or out, at once (a load, a new game, the dev panel).
+## Puts the carrier where today has it, in or out, at once.
 func refresh() -> void:
-	due = false
-	_set_present(is_in(Calendar.day, _progress()), false)
-
-
-## Parked off the strip: in, done pulling in, and taking ships.
-func is_parked() -> bool:
-	return present and arrival >= 1.0
-
-
-## Skips the rest of a pull-in, parking it now.
-func settle() -> void:
-	if present and arrival < 1.0:
-		arrival = 1.0
-		_apply(true)
+	var want := is_in(Calendar.day, _progress())
+	if want == present:
+		return
+	present = want
+	if not want:
+		_cast_off_ship()
+	_apply()
 
 
 ## The berth (a Dockable), in or not.
@@ -318,40 +304,12 @@ static func hello(day: int) -> String:
 	return CrewLines.MOSS_HELLO[mini(visit(day), CrewLines.MOSS_HELLO.size() - 1)]
 
 
-func _on_day_started(_day: int) -> void:
-	var want := is_in(Calendar.day, _progress())
-	due = want and not present and not pilot_gone()
-	if not due:
-		_set_present(want, true)
-	set_process(present or due)
-
-
-## Whether the pilot is out: off every berth and LEAVE_DISTANCE from here (no ship: out).
-func pilot_gone() -> bool:
-	var ship := get_tree().get_first_node_in_group("ship") as Node2D
-	if ship == null:
-		return true
-	if ship.has_method("docked_port") and ship.call("docked_port") != null:
-		return false
-	return ship.global_position.distance_to(global_position) > LEAVE_DISTANCE
-
-
-func _set_present(want: bool, pull_in: bool) -> void:
-	if want == present:
-		return
-	present = want
-	arrival = 0.0 if want and pull_in else 1.0
-	if not want:
-		_cast_off_ship()
-	_apply(is_parked())
-
-
-## Shown while in; solid and taking ships only once parked.
-func _apply(solid: bool) -> void:
+## Shown, solid and taking ships only while in.
+func _apply() -> void:
 	visible = present
-	set_process(present or due)
+	set_process(present)
 	for shape in _shapes:
-		shape.set_deferred(&"disabled", not solid)
+		shape.set_deferred(&"disabled", not present)
 	_update_layers()
 
 
@@ -369,29 +327,30 @@ func _cast_off_ship() -> void:
 
 
 func _process(delta: float) -> void:
-	if due:
-		if not pilot_gone():
-			return
-		due = false
-		_set_present(true, true)
 	_clock += delta
-	if arrival < 1.0:
-		arrival = minf(1.0, arrival + delta / ARRIVE_TIME)
-		if arrival >= 1.0:
-			_apply(true)
 	_greet()
 	_update_layers()
 
 
-## MOSS hails the pilot once a visit, the first time they come near while it is parked.
+## MOSS hails the pilot once a visit, the first time they are out and near.
 func _greet() -> void:
-	if not is_parked() or greeted_day == Calendar.day:
+	if not present or greeted_day == Calendar.day:
 		return
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
-	if ship == null or ship.global_position.distance_to(global_position) > GREET_DISTANCE:
+	if ship == null or ship.global_position.distance_to(global_position) > GREET_DISTANCE \
+			or not _can_hail(ship):
 		return
 	greeted_day = Calendar.day
 	RobotRadio.crew(CALLSIGN, hello(Calendar.day))
+
+
+## Whether the pilot can be hailed: SRV-7's pad is within GREET_DISTANCE, so not while they are
+## docked there (asleep, or on the port's menu), nor over the ship's diagnostic or a lesson.
+func _can_hail(ship: Node2D) -> bool:
+	var port: Variant = ship.call("docked_port") if ship.has_method("docked_port") else null
+	if port != null:
+		return port == _berth
+	return not CrewShip.diagnostic_owed(get_tree()) and not CrewShip.lesson_running(get_tree())
 
 
 func _progress() -> Progress:
@@ -404,14 +363,18 @@ func _progress() -> Progress:
 
 # --- Building ---------------------------------------------------------------------------
 
-## The hulls are solid (engine, couplings, modules, greenhouse, crew capsule): the
+## The hulls and the pilot pad are solid (engine, couplings, modules, greenhouse, crew capsule): the
 ## ship bumps them as it would SRV-7's hull. Panels and radiators are not: it flies past them.
 func _build_shapes() -> void:
 	var rects: Array[Rect2] = [ENGINE, MOD_OLD, MOD_NEW, GLASS, CREW]
 	for x in COUPLINGS:
 		rects.append(Rect2(Vector2(x, -COUPLING.y * 0.5), COUPLING))
+	var solid: Array[Rect2] = []
 	for r in rects:
-		var s := Rect2(r.position * SCALE, r.size * SCALE)
+		solid.append(Rect2(r.position * SCALE, r.size * SCALE))
+	var pad := PAD_SOLID * PAD_SCALE
+	solid.append(Rect2(BERTH_AT - Vector2(0.0, PAD_HALF_DEPTH * PAD_SCALE) - pad * 0.5, pad))
+	for s in solid:
 		var shape := CollisionPolygon2D.new()
 		shape.polygon = PackedVector2Array([s.position, Vector2(s.end.x, s.position.y), s.end,
 			Vector2(s.position.x, s.end.y)])
@@ -419,19 +382,20 @@ func _build_shapes() -> void:
 		_shapes.append(shape)
 
 
-## The berth under the cradle, turned to face away from SRV-7.
+## The berth on the pad, turned to face away from SRV-7. It is at the pad's scale, as SRV-7's port
+## is: LandedState seats a ship in the dock's own space, so unscaled it would hang off the pad.
 func _build_berth() -> void:
 	_berth = preload("res://entities/structures/CarrierBerth.gd").new()
 	_berth.name = "Berth"
 	_berth.position = BERTH_AT
 	_berth.rotation = PI
+	_berth.scale = Vector2(PAD_SCALE, PAD_SCALE)
 	_berth.add_to_group(Dockable.GROUP)
 	_berth.add_to_group(BERTH_GROUP)
 	add_child(_berth)
 
 
-## The three drawing layers, each in design units (scaled by SCALE) and slid in together while
-## the carrier pulls in. The greenhouse's is drawn once; the others redraw every frame.
+## The three drawing layers, each in design units (scaled by SCALE). The greenhouse's is drawn once; the others redraw every frame.
 func _build_layers() -> void:
 	_build_jungle()
 	for entry in [["Back", _draw_back], ["Greenhouse", _draw_greenhouse], ["Front", _draw_front]]:
@@ -443,11 +407,8 @@ func _build_layers() -> void:
 		_layers.append(layer)
 
 
-## Slides the layers to where the pull-in has the ship, and redraws the moving ones.
+## Redraws the layers with moving parts.
 func _update_layers() -> void:
-	var t := 1.0 - pow(1.0 - arrival, 3.0)
-	for layer in _layers:
-		layer.position = ARRIVE_FROM * (1.0 - t)
 	_layers[0].queue_redraw()
 	_layers[2].queue_redraw()
 
@@ -774,16 +735,15 @@ func _draw_new_module() -> void:
 		_ci.draw_line(Vector2(x, MOD_NEW.position.y), Vector2(x, 5.0), Colors.HULL_MID, 1.5 * PX)
 
 
-## The engine block, its two thin nozzles burning while it pulls in and idling after, the stay's
+## The engine block, its two thin nozzles idling, the stay's
 ## anchor lug on top and the mismatched plate bolted on.
 func _draw_engine() -> void:
-	var burn := 1.0 - arrival
-	var flame := 7.0 + burn * 18.0 + 1.5 * sin(_clock * 23.0) + 0.5 * sin(_clock * 7.0)
+	var flame := 7.0 + 1.5 * sin(_clock * 23.0) + 0.5 * sin(_clock * 7.0)
 	for n in NOZZLES:
 		var mid := n.get_center().y
 		_ci.draw_colored_polygon(PackedVector2Array([Vector2(n.position.x, mid - FLAME_HALF),
 			Vector2(n.position.x - flame, mid), Vector2(n.position.x, mid + FLAME_HALF)]),
-			Color(Colors.ORANGE, 0.6 + 0.35 * burn))
+			Color(Colors.ORANGE, 0.6))
 		_ci.draw_rect(Rect2(n.position.x - flame * 0.4, mid - 1.0, flame * 0.4, 2.0), Colors.YELLOW)
 		_plate(n, Colors.HULL_DARK)
 	_chamfered_plate(ENGINE, 5.0, Colors.HULL_MID, Colors.HULL_LIGHT, 2.0)
@@ -844,7 +804,7 @@ func _draw_emblem() -> void:
 ## turned with it: the pad, its five chevrons, and the red and green lamps blinking as a port's do.
 func _draw_pad() -> void:
 	var k := PAD_SCALE / SCALE
-	_ci.draw_set_transform(BERTH_AT / SCALE - Vector2(0.0, 7.0 * k), PI, Vector2(k, k))
+	_ci.draw_set_transform(BERTH_AT / SCALE - Vector2(0.0, PAD_HALF_DEPTH * k), PI, Vector2(k, k))
 	_ci.draw_rect(Rect2(-50.0, -7.0, 100.0, 14.0), Colors.HULL_MID)
 	var chevron := PackedVector2Array([Vector2(-1, -1), Vector2(-12, 11), Vector2(-5, 11), Vector2(6, -1)])
 	for x in [-28.0, -12.0, 4.0, 20.0, 36.0]:

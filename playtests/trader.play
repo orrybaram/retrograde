@@ -69,19 +69,19 @@ assert gs.stores == 600 "800 CR spent"
 assert ship.has_boost() "the Burn is fitted"
 assert pt.trader().stock().row(0)["right"] == "OWNED" "shown owned"
 
-# --- The big cell for 500 ---
+# --- The big cell for 300 ---
 press down
 press enter
 wait 0.2
-assert gs.stores == 100 "500 CR spent"
-assert gs.cell_capacity() > 1200.0 "a fifth more cell"
+assert gs.stores == 300 "300 CR spent"
+assert gs.cell_capacity() > 1200.0 "half again the cell"
 
 # --- The observatory: far too dear ---
 press down
 press enter
 wait 0.2
 assert pt.trader().stock().detail().contains("short") "MOSS: so many short"
-assert gs.stores == 100 "nothing spent"
+assert gs.stores == 300 "nothing spent"
 screenshot trader_05_short
 
 # --- A fern, with no globe to put it in ---
