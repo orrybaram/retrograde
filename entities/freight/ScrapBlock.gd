@@ -74,6 +74,9 @@ const TALLOW_GROUP := &"tallow_artifact"
 const CHUNK_MASS := 3.0
 ## Unnamed on screen (Names.GATE_SHOWN), even in a save that kept an older label.
 const CHUNK_LABEL := Names.GATE_SHOWN
+## The show-once flag (RobotRadio.has_seen) of Bex refusing a chunk at the bay, which is where the
+## pilot is told it goes back in the ring (CrewChatter.refuse).
+const REFUSED_KEY := &"crew_chunk_refused"
 ## The CALLOW's seed drawer (make_seeds): its size, long side along x, and how far off (px) a
 ## Sweep still gets its answer (Freight.answer_range): from past the screen's edge.
 const SEEDS_SIZE := Vector2(60, 24)
@@ -440,10 +443,12 @@ func flash_clamped() -> void:
 
 ## Where a clamped block is headed: SRV-7's scrap intake (ScrapIntake), by group so this
 ## class never names it (the intake names this one). A chunk of the Veld Gate heads for its
-## own hole (GateHole), the same way.
+## own hole (GateHole), the same way. All but the TALLOW's stone: nothing says where that one
+## goes until Bex has (REFUSED_KEY), so till then it heads home like any find.
 func destination() -> TrackingTarget:
 	if is_chunk():
-		var hole := _own_hole()
+		var told := chunk != GateChunks.STONE_1 or RobotRadio.has_seen(REFUSED_KEY)
+		var hole := _own_hole() if told else null
 		return hole.call("tracking_target") if hole else super.destination()
 	var intake := get_tree().get_first_node_in_group("scrap_intakes") if is_inside_tree() else null
 	if intake:

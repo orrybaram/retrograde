@@ -77,6 +77,9 @@ signal component_fitted(id: String)
 ## (Gate.chunk_home). `powered`: that fit was the last, and powered the Gate.
 signal stone_fitted(id: int, powered: bool)
 
+## `gate` (a Gate) has been made out for the first time in a save (Gate.identify).
+signal gate_identified(gate: Node2D)
+
 ## SRV-7's core has caught (CoreHousing): the power comes up from it (StationPower).
 signal core_started()
 ## A piece of SRV-7 went home: a Section pulled into its Mount, or the hanging wing locked
