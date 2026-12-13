@@ -292,7 +292,7 @@ func test_the_moss_row_forces_the_carrier_in_or_out() -> void:
 	assert_bool(carrier.present).is_false()
 	_panel_in_tree()
 	_run("DAYS", "MOSS", 1)
-	assert_bool(carrier.is_parked()).override_failure_message("forced in, and parked at once").is_true()
+	assert_bool(carrier.present).override_failure_message("forced in at once").is_true()
 	assert_str(_read("DAYS", "MOSS")).is_equal("IN (FORCED)")
 	_run("DAYS", "MOSS", -1)
 	assert_bool(carrier.present).is_false()

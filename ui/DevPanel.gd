@@ -875,7 +875,6 @@ func _day_rows() -> Array[Dictionary]:
 			var carrier := MossCarrier.find(get_tree())
 			if carrier:
 				carrier.refresh()
-				carrier.settle()
 	))
 
 	var cycle: int = Almanac.cycle_length()
