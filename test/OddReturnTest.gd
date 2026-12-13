@@ -161,7 +161,7 @@ func test_the_foreman_sends_the_pilot_on_day_3() -> void:
 	var said := ""
 	for line in CrewLines.SIGNAL:
 		said += "%s: %s\n" % line
-	assert_str(said).contains("Sweep's got an unknown signal past Rook")
+	assert_str(said).contains("Sweep's got an unknown signal out past Rook")
 
 # --- No cell gate (#350) -----------------------------------------------------------
 

@@ -180,6 +180,94 @@ func test_the_gear_of_old_days_is_real_gear() -> void:
 			assert_bool(id in Gear.ALL).override_failure_message(id).is_true()
 
 
+# --- The Foreman's job (#402) ------------------------------------------------------------
+
+func _chatter() -> CrewChatter:
+	var chatter := auto_free(CrewChatter.new()) as CrewChatter
+	chatter.set_process(false)
+	add_child(chatter)
+	return chatter
+
+
+func _new_game_on_day_two() -> void:
+	_gs.progress = Progress.new()
+	_gs.progress.set_stage(S.DAY_1)
+	Gear.start(_gs.progress)
+	_gs.progress.record_delivery(12)
+	Calendar.end_day()
+
+
+## What the channel says from here on is only what the test brings on.
+func _clear_channel() -> void:
+	_drain()
+	_heard.clear()
+
+
+## Told once, the cell bought whenever, the heading the next morning with the signal behind it.
+func test_the_job_waits_on_the_cell_and_the_heading_comes_the_next_morning() -> void:
+	for bought_on in [2, 5]:
+		_clear_channel()
+		Calendar.restore(Calendar.FIRST_DAY)
+		var chatter := _chatter()
+		var odd := auto_free(OddReturn.new()) as OddReturn
+		odd.set_process(false)
+		add_child(odd)
+		_new_game_on_day_two()
+		assert_int(_gs.progress.stage()).is_equal(S.JOB)
+		chatter.play_morning()
+		_drain()
+		assert_array(_heard).is_equal(CrewLines.MORNING[S.JOB][0])
+		assert_bool(_gs.progress.flagged(Progress.JOB_TOLD)).is_true()
+		while Calendar.day < bought_on:
+			Calendar.end_day()
+			assert_int(_gs.progress.stage()).is_equal(S.ORDINARY)
+		_clear_channel()
+		Gear.grant(_gs.progress, Gear.CELL)
+		_drain()
+		assert_array(_heard).is_equal(CrewLines.CELL_BOUGHT)
+		assert_bool(_gs.progress.flagged(Progress.SIGNAL_FOUND)).override_failure_message("not before the morning").is_false()
+		_clear_channel()
+		Calendar.end_day()
+		assert_int(_gs.progress.stage()).is_equal(S.HEADING)
+		chatter.play_morning()
+		_drain()
+		# the greeting, then where it is; Dalla's lines after it have key names filled in
+		assert_int(_heard.size()).is_equal(CrewLines.MORNING[S.HEADING][0].size() + CrewLines.SIGNAL.size())
+		assert_array(_heard.slice(0, 2)).is_equal([CrewLines.MORNING[S.HEADING][0][0], CrewLines.SIGNAL[0]])
+		assert_bool(_gs.progress.flagged(Progress.SIGNAL_FOUND)).is_true()
+		chatter.free()
+		odd.free()
+
+
+func test_a_cell_bought_before_the_job_gets_the_short_version() -> void:
+	var chatter := _chatter()
+	_new_game_on_day_two()
+	_clear_channel()
+	Gear.grant(_gs.progress, Gear.CELL)  # he hasn't brought it up yet
+	_drain()
+	assert_array(_heard).is_empty()
+	Calendar.end_day()
+	chatter.play_morning()
+	_drain()
+	assert_array(_heard).is_equal(CrewLines.HEADING_UNTOLD)
+	assert_bool(_gs.progress.flagged(Progress.JOB_TOLD)).is_true()
+
+
+func test_her_stone_out_first_means_no_job_and_no_heading() -> void:
+	var chatter := _chatter()
+	for told in [false, true]:
+		_new_game_on_day_two()
+		if told:
+			chatter.play_morning()
+		_gs.progress.mark(Progress.ARTIFACT_OUT, "derelict_01")
+		_clear_channel()
+		Gear.grant(_gs.progress, Gear.CELL)
+		_drain()
+		assert_array(_heard).override_failure_message("told %s" % told).is_empty()
+		Calendar.end_day()
+		assert_int(_gs.progress.stage()).is_equal(S.STONE_OUT)
+
+
 # --- Ordinary days, on and on ------------------------------------------------------------
 
 ## Says everything on the crew channel, noting it.
@@ -203,12 +291,10 @@ func test_ten_ordinary_days_in_a_row() -> void:
 	chatter.morning_owed = -1
 	var was := {"morning": [], "night": []}
 	for day in range(2, 12):
-		if day == 4:
-			_gs.progress.flag(Progress.JOB_TOLD)
 		Calendar.end_day()
 		var why := "day %d" % day
 		assert_int(Calendar.day).is_equal(day)
-		assert_int(_gs.progress.stage()).override_failure_message(why).is_equal(S.JOB if day < 4 else S.ORDINARY)
+		assert_int(_gs.progress.stage()).override_failure_message(why).is_equal(S.JOB if day == 2 else S.ORDINARY)
 		for r in CrewDays.routes(_gs.progress.stage()):
 			assert_str(String(r.lesson)).override_failure_message(why).is_empty()
 		assert_int(chatter.morning_owed).override_failure_message(why).is_equal(_gs.progress.stage())

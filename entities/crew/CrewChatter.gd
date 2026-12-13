@@ -87,6 +87,7 @@ func _ready() -> void:
 	EventBus.seeds_stored.connect(_on_seeds_stored)
 	EventBus.artifact_stored.connect(_on_artifact_stored)
 	EventBus.stone_fitted.connect(_on_stone_fitted)
+	EventBus.gear_fitted.connect(_on_gear_fitted)
 
 
 func _process(delta: float) -> void:
@@ -173,15 +174,26 @@ func stray_tick(out: float) -> void:
 		RobotRadio.crew(line[0], line[1])
 
 
-## The morning owed, now, if the story is still on that day.
+## The morning owed, now, if the story is still on that day. JOB's marks the job told, and
+## HEADING's brings the unknown signal up right behind it (OddReturn.find_signal).
 func play_morning() -> void:
 	var stage := morning_owed
 	morning_owed = -1
 	_up_for = 0.0
 	if stage != _stage() or not enabled():
 		return
-	for line in CrewLines.MORNING_AGAIN if _again else CrewLines.turn(CrewLines.pool(CrewLines.MORNING, stage), Calendar.day):
+	var progress := _gs().progress
+	var lines: Array = CrewLines.turn(CrewLines.pool(CrewLines.MORNING, stage), Calendar.day)
+	if _again:
+		lines = CrewLines.MORNING_AGAIN
+	elif stage == Progress.Stage.HEADING and not progress.flagged(Progress.JOB_TOLD):
+		lines = CrewLines.HEADING_UNTOLD
+	for line in lines:
 		RobotRadio.crew(line[0], line[1])
+	if stage in [Progress.Stage.JOB, Progress.Stage.HEADING]:
+		progress.flag(Progress.JOB_TOLD)
+	if stage == Progress.Stage.HEADING:
+		get_tree().call_group(&"odd_return", "find_signal")
 
 
 ## The story moved on: a prologue day's morning is owed; after the prologue, nothing is.
@@ -301,6 +313,19 @@ func _on_stone_fitted(id: int, powered: bool) -> void:
 	for line in CrewLines.STONE_2_FITTED:
 		RobotRadio.crew(line[0], line[1])
 	_since_reaction = 0.0
+
+
+## The big cell is bought with the Foreman's job waiting on it: he gives the heading in the
+## morning (Mornings). Nothing if he never brought the job up, or the signal or the TALLOW's
+## stone came first.
+func _on_gear_fitted(id: String) -> void:
+	var gs := _gs()
+	if id != Gear.CELL or gs == null or not _crew_talk(gs) or not gs.progress.flagged(Progress.JOB_TOLD):
+		return
+	if gs.progress.flagged(Progress.SIGNAL_FOUND) or Mornings.pick(gs.progress) != Progress.Stage.HEADING:
+		return
+	for line in CrewLines.CELL_BOUGHT:
+		RobotRadio.crew(line[0], line[1])
 
 
 ## The CALLOW's seed drawer is in the bay: Bex's line. There is one drawer, so it is said once a

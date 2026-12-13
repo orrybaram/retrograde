@@ -62,7 +62,7 @@ assert gs.progress.stage() == pt.stage_id("JOB") "woke on day 2"
 
 # --- Day 2's morning, after the wake ---
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.is_active() 20
-assert str(get_tree().root.get_node("RobotRadio").crew_channel.current_line().text).contains("Tally") "day 2's morning"
+assert str(get_tree().root.get_node("RobotRadio").crew_channel.current_line().text).contains("job for you") "day 2's morning: the Foreman has a job"
 assert not str(get_tree().root.get_node("RobotRadio").crew_channel.pending()).contains("good scrap") "no lesson today"
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 40
 
@@ -94,7 +94,7 @@ wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_04_day2_tally
 wait_until gs.progress.flagged("topped_tally") 15
 wait_until gs.get_node("/root/Calendar").day == 3 25
-assert gs.progress.stage() == pt.stage_id("JOB") "day 3 is another ordinary shift"
+assert gs.progress.stage() == pt.stage_id("ORDINARY") "day 3 is an ordinary shift"
 assert gs.progress.delivered_today() == 0 "the tally starts over"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

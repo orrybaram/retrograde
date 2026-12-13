@@ -1,0 +1,62 @@
+# The Foreman's job (#402): the morning after day 1 he has one, but the pilot needs a bigger cell;
+# MOSS is in that day and sells it. Bought, the Foreman promises the heading; a night later it
+# comes with the morning, before the pilot undocks, and the unknown signal is up.
+# Run: tools/play.sh --headless playtests/foreman_job.play
+
+eval main.set("new_game_stage", pt.stage_id("JOB"))
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert not gs.progress.flagged("job_told") "not told yet"
+wait_until gs.progress.flagged("job_told") 30
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+assert str(pt.node("crew_log").row_texts()).contains("Not yours") "the job scene"
+assert not pt.derelict().heard "no signal yet"
+
+# --- The cell, off MOSS ---
+eval pt.carrier().refresh()
+assert pt.carrier().present "MOSS is in that day"
+eval gs.set("stores", 300)
+eval pt.dock_at_carrier()
+wait_until pt.state_name() == "LandedState" 3
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+eval pt.trader().talk().skip()
+press enter
+eval pt.trader().talk().skip()
+wait_until pt.trader().mode == 1 5
+press down
+press enter
+wait 0.2
+assert gs.progress.holds("owned_gear", "big_cell") "the cell bought"
+assert gs.stores == 0 "for 300 CR"
+# the channel holds the crew while his page is up: heard on the way out
+press esc
+wait 0.3
+eval pt.trader().talk().skip()
+press up
+press enter
+wait 0.3
+eval pt.trader().talk().skip()
+press enter
+wait_until pt.visible_ui().is_empty() 5
+wait_until str(gs.ship_log.entries).contains("heading in the morning") 30
+assert not pt.derelict().heard "still no signal today"
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 30
+
+# --- A night later: the heading, still on the berth ---
+hold thrust 0.8
+wait_until pt.state_name() == "FlyingState" 5
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait 0.3
+press up 2
+assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
+press enter
+wait_until gs.progress.stage() == pt.stage_id("HEADING") 120
+wait_until str(pt.node("crew_log").row_texts()).contains("unknown signal") 60
+assert pt.state_name() == "LandedState" "before undocking"
+assert pt.derelict().heard "the signal is up"
+screenshot foreman_job_heading
+assert pt.engine_errors().is_empty() "no engine errors"
+quit
