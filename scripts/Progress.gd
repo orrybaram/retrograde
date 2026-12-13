@@ -139,10 +139,6 @@ const SUPPLIES := "supplies"
 ## (GateHole), keyed by GateChunks id as a string. All four power the Gate (Gate.broken).
 const FITTED_STONES := "fitted_stones"
 
-## The junk plating round stone 2's boulder has been put out (GateRock.ensure_plating): once
-## a save, so plating taken away is never put back. A single-key kind.
-const ROCK_PLATING := "rock_plating"
-
 ## The ship has had the CALLOW's seed drawer (ScrapBlock.make_seeds) on its nose: earns the
 ## Record on it (Records.HAULER_STORES). A single-key kind.
 const SEEDS_FOUND := "seeds_found"
@@ -166,7 +162,7 @@ const KINDS: Array[String] = [
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, TALLOW_DONE, SIGNAL_PINNED, OPENED_CRATES,
 	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
-	FITTED_STONES, CRATES_OUT, ROCK_PLATING, SEEDS_FOUND, SEEDS_HELD,
+	FITTED_STONES, CRATES_OUT, SEEDS_FOUND, SEEDS_HELD,
 	SEEDS_TRADED, JOB_TOLD,
 ]
 

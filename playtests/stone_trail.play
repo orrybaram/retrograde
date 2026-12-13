@@ -1,0 +1,33 @@
+# The grit from stone 2's empty hole out to its boulder (StoneTrail, #404), on day one: seen at
+# the hole, halfway and at the rock; nothing on the way to cut or clamp; still on the line after
+# days passing have swung the Gate round its orbit, and after a reload.
+# Run: tools/play.sh --out "$PWD/.playtest/trail" playtests/stone_trail.play   (frames trail_*.png)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait_until pt.stone_2() != null 5
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 5
+assert pt.gate("Veld").get_node("StoneTrail").grains.size() > 250 "the grit is out"
+
+eval pt.remember("line", pt.gate("Veld").get_node("Rock").position.normalized())
+eval pt.warp_to(pt.gate("Veld").to_global(pt.recall("line") * 420.0))
+wait 1.0
+screenshot trail_1_hole
+eval pt.warp_to(pt.gate("Veld").to_global(pt.recall("line") * 1250.0))
+wait 1.0
+assert pt.snapshot().action_message == "" "nothing to cut or clamp out here"
+screenshot trail_2_halfway
+eval pt.warp_to(pt.gate("Veld").to_global(pt.recall("line") * 2050.0))
+wait 1.0
+screenshot trail_3_boulder
+
+eval pt.remember("was", pt.gate("Veld").global_position)
+eval get_tree().root.get_node("Calendar").restore(6)
+wait 1.0
+assert pt.gate("Veld").global_position.distance_to(pt.recall("was")) > 500.0 "five days on, the Gate has moved"
+assert absf(angle_difference(pt.gate("Veld").get_node("StoneTrail").global_rotation, (pt.gate_rock().global_position - pt.gate("Veld").global_position).angle())) < 0.001 "still points at the boulder five days on"
+
+reload
+wait_until main.current_game_state == 1 10
+wait 1.0
+assert absf(angle_difference(pt.gate("Veld").get_node("StoneTrail").global_rotation, (pt.gate_rock().global_position - pt.gate("Veld").global_position).angle())) < 0.001 "still points at the boulder after a reload"
