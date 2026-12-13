@@ -452,18 +452,20 @@ func _find_section() -> Freight:
 
 ## The clunk of something going home on SRV-7 at `at`: sparks, two rings, and a bump the
 ## ship feels if it is near. Shared with the nudged solar wing (ArrayNudge) and the dock's
-## arm (PilotPad). `offset` moves it off `at`'s origin, in `at`'s own space.
-static func clunk(at: Node2D, offset := Vector2.ZERO) -> void:
+## arm (PilotPad). `offset` moves it off `at`'s origin, in `at`'s own space. `felt` false
+## keeps only the sparks and rings: no sound and no bump (a crew ship's delivery).
+static func clunk(at: Node2D, offset := Vector2.ZERO, felt := true) -> void:
 	var ship := at.get_tree().get_first_node_in_group("ship") as Ship
 	var parent := ship.get_parent() if ship else at.get_parent()
 	var station := at.get_parent() as RigidBody2D
 	var velocity := station.linear_velocity if station else Vector2.ZERO
 	var point := at.to_global(offset)
-	Sfx.play_at(&"mount_clunk", point)
+	if felt:
+		Sfx.play_at(&"mount_clunk", point)
 	ClampFX.burst(parent, point, velocity, CLUNK_BURST, CLUNK_DENSITY)
 	HarvestJuice.ring(parent, point, Color(Colors.CREAM, Ship.CLAMP_RING_ALPHA), 70.0, velocity)
 	HarvestJuice.ring(parent, point, Color(Colors.PRIMARY, Ship.CLAMP_RING_ALPHA), 120.0, velocity)
-	if ship and ship.global_position.distance_to(point) <= CLUNK_FELT_WITHIN:
+	if felt and ship and ship.global_position.distance_to(point) <= CLUNK_FELT_WITHIN:
 		ship.damage_shake_time = CLUNK_SHAKE_DURATION
 		ship.damage_shake_current_intensity = CLUNK_SHAKE_INTENSITY
 

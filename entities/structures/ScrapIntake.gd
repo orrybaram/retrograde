@@ -298,9 +298,11 @@ const STACK_GAP := 0.8
 func take_crew(block: ScrapBlock, wait := 0.0) -> void:
 	if block == null or block in _taking:
 		return
-	_take(block, false, wait)
+	_take(block, false, wait, true)
 
-func _take(block: ScrapBlock, paid: bool, wait := 0.0) -> void:
+## `crew`: a crew ship's block, which goes in without the clunk's sound and bump (only the
+## pilot's deliveries are felt).
+func _take(block: ScrapBlock, paid: bool, wait := 0.0, crew := false) -> void:
 	var value := block.value
 	var artifact := block.artifact
 	var tallow := block.tallow
@@ -312,7 +314,7 @@ func _take(block: ScrapBlock, paid: bool, wait := 0.0) -> void:
 	block.process_mode = Node.PROCESS_MODE_DISABLED
 	_taking.append(block)
 	if _arm_reaches(block):
-		_claw.take_scrap(block, _swallowed.bind(block, value, paid, artifact, false, tallow))
+		_claw.take_scrap(block, _swallowed.bind(block, value, paid, artifact, false, tallow), crew)
 		return
 	block.reparent(_well, true)
 	# Freight draws a layer up (Freight._ready), which would lift it out of the well's clip
@@ -340,14 +342,14 @@ func _take(block: ScrapBlock, paid: bool, wait := 0.0) -> void:
 	if wait > 0.0:
 		tween.tween_interval(wait)  # a stack's blocks wait their turn where they were let go
 	tween.tween_method(draw_in, 0.0, 1.0, INTAKE_TIME)
-	tween.tween_callback(_swallowed.bind(block, value, paid, artifact, true, tallow))
+	tween.tween_callback(_swallowed.bind(block, value, paid, artifact, true, tallow, crew))
 
-func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clunk := true, tallow := false) -> void:
+func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clunk := true, tallow := false, crew := false) -> void:
 	_taking.erase(block)
 	var owed: int = _owed.get(block, 0)
 	_owed.erase(block)
 	if clunk:
-		Mount.clunk(self, Vector2.ZERO)
+		Mount.clunk(self, Vector2.ZERO, not crew)
 	var gone_at := get_global_transform_with_canvas().origin
 	if is_instance_valid(block):
 		gone_at = block.get_global_transform_with_canvas().origin

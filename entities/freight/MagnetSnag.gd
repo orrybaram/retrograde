@@ -2,11 +2,9 @@ extends RefCounted
 class_name MagnetSnag
 
 ## Watches the magnet pulling a piece in (Freight.magnet_step) for a snag: the piece stops
-## closing on its pose, wedged on something between it and the nose. The magnet sets the
-## piece's velocity to the carrier's plus the pull every step, so a wedged piece shoves
-## what it is wedged on into the ship, and the ship's new speed goes into the next step's
-## shove: held, the ship sped up without end. Snagged, the magnet lets go. The knock of the
-## piece landing on the wedge still nudges the ship, as any knock does.
+## closing on its pose, wedged on something fixed between it and the nose (a loose body it
+## passes through: Freight._slip_past_loose). Snagged, the magnet lets go rather than hold
+## the piece pressed there.
 
 ## This long with no headway and the pull is snagged. The slowest the magnet ever closes
 ## (20 px/s, or turning the last few hundredths of a radian) makes headway well inside it.
