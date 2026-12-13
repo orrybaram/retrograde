@@ -377,6 +377,16 @@ func test_the_day_after_her_stone_comes_out_sends_nobody_back() -> void:
 	assert_bool(_odd.track_odd_return() and _odd._homeward(d)).is_true()
 
 
+## A pilot who brought it out before the heading was ever given isn't sent for it after all.
+func test_a_stone_out_before_the_signal_means_no_signal() -> void:
+	var d := _derelict()
+	_gs.progress.mark(Progress.ARTIFACT_OUT, d.key)
+	_gs.progress.set_stage(Progress.Stage.STONE_OUT)
+	assert_bool(_odd.find_signal()).is_false()
+	assert_bool(_gs.progress.flagged(Progress.SIGNAL_FOUND)).is_false()
+	assert_array(_crew_heard).is_empty()
+
+
 func test_not_before_day_3() -> void:
 	_gs.progress.set_stage(Progress.Stage.ORDINARY)
 	assert_bool(_odd.storm_hits()).is_false()
