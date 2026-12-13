@@ -83,6 +83,7 @@ assert str(gs.ship_log.entries).contains("longer than any of us") "Dalla on the 
 assert not str(gs.ship_log.entries).contains("poking at it") "one line for it"
 assert pt.crew("DALLA").is_flanking() "and she flies on past it with them"
 assert pt.crew("DALLA").global_position.distance_to(ship.global_position) < 650.0 "on their wing"
+wait 4
 screenshot act1_01_ring_with_dalla
 wait_until pt.approaching() or not pt.fly_on(pt.derelict().global_position, 250.0) 60
 assert pt.approaching() "the TALLOW"
@@ -124,6 +125,7 @@ wait_until gs.progress.holds("fitted_stones", "0") 5
 wait_until str(gs.ship_log.entries).contains("Keep an eye out for the rest") 40
 assert str(gs.ship_log.entries).contains("never gone") "the crew on it"
 wait_until pt.crew("DALLA").global_position.distance_to(pt.gate("Veld").global_position) < 700.0 30
+wait 3
 screenshot act1_02_fitted_dalla_waits
 assert not str(gs.ship_log.entries).contains("not touching that") "Bex never had to refuse it"
 assert not pt.gate("Veld").is_powered() "still dark"

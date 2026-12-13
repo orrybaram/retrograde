@@ -86,7 +86,8 @@ assert not str(gs.ship_log.entries).contains("Not in my bay") "once a day"
 
 # --- A block in, a night: the job he was saving ---
 # The stone let go of by the bay, where it stays
-eval ship.discard_freight()
+eval ship.let_go()
+wait 0.5
 eval pt.stage_at_intake(20)
 wait 0.4
 hold action 1.0
