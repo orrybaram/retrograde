@@ -208,15 +208,30 @@ func test_a_crew_block_goes_down_the_beam_and_pays_nothing() -> void:
 	var block := ScrapBlock.make(30, false)
 	_world.add_child(block)
 	block.global_position = _intake.intake_point()
+	# The pilot right by the bay: a crew ship's delivery is not felt
+	_ship.global_position = _intake.hatch_point()
+	_ship.damage_shake_time = 0.0
 	_intake.take_crew(block)
 	assert_bool(_intake.is_taking()).is_true()
+	var shook := 0.0
 	for i in 60:  # the arm swings it over and sets it down
 		if not is_instance_valid(block):
 			break
 		await await_millis(100)
+		shook = maxf(shook, _ship.damage_shake_time)
 	assert_bool(is_instance_valid(block)).override_failure_message("taken in and freed").is_false()
 	assert_int(_gs.stores).is_equal(15)
 	assert_array(_delivered).override_failure_message("nobody hears of it").is_empty()
+	assert_float(maxf(shook, _ship.damage_shake_time)).override_failure_message("no bump for a crew delivery").is_equal(0.0)
+
+
+func test_the_clunk_bumps_a_ship_near_unless_unfelt() -> void:
+	_ship.global_position = _intake.hatch_point()
+	_ship.damage_shake_time = 0.0
+	Mount.clunk(_intake, Vector2.ZERO, false)
+	assert_float(_ship.damage_shake_time).is_equal(0.0)
+	Mount.clunk(_intake)
+	assert_float(_ship.damage_shake_time).is_greater(0.0)
 
 
 func test_the_hatch_opens_only_with_a_block_near() -> void:
