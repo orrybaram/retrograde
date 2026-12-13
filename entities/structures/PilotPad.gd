@@ -3,7 +3,7 @@ class_name PilotPad
 
 ## The pilot's pad on SRV-7, on top of the bunks. It is there from day 1, so the pilot always
 ## has a berth to sleep in: a new game wakes adrift beside the dead station, and a ship that
-## docks here is met by nobody, only its own DEPART and REST (SpacePortDialogue, LandedState).
+## docks here is met by nobody, only the way out and turning in (StationPage, LandedState).
 ##
 ## Its lamps run off the core's standby battery (the same battery lighting the bay's aux
 ## strips, CoreHousing), so they stay dark until every piece of SRV-7 is home. The last piece
