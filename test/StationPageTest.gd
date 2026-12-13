@@ -1,0 +1,211 @@
+extends GdUnitTestSuite
+
+## Docked at SRV-7 (StationPage, in SpacePortDialogue): coming aboard, reading a moment with the
+## crew, the replies left after it, Dalla and Ollo only in while their ships are, turning in set
+## apart and where the cursor starts, the ship's page only with a Component to see to, and
+## leaving.
+
+const SAVE_FILE := "user://station_page_test_save.cfg"
+
+var _gs: GameState
+var _ship: Ship
+var _station: SpaceStation
+var _fleet: CrewFleet
+var _dialogue: SpacePortDialogue
+var _was_active: bool
+var _was_file: String
+
+
+func before_test() -> void:
+	_was_active = Playtest.active
+	_was_file = Playtest._save_file
+	Playtest.active = true
+	Playtest._save_file = SAVE_FILE
+	RobotRadio.reset()
+	_gs = GameState.new()
+	_gs.set_process(false)
+	add_child(_gs)
+	_ship = load("res://entities/Ship/Ship.tscn").instantiate() as Ship
+	add_child(_ship)
+	_ship.global_position = Vector2(50000, 50000)
+	_station = load("res://entities/structures/SpaceStation.tscn").instantiate() as SpaceStation
+	add_child(_station)
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
+	Gear.start(_gs.progress)
+	_gs.make_station_intact()
+	Calendar.restore(2)
+	_fleet = CrewFleet.new()
+	_fleet.set_process(false)
+	add_child(_fleet)
+	await get_tree().process_frame
+	_fleet.build(Progress.Stage.ORDINARY)
+	for s in _fleet.ships():
+		s.set_process(false)
+	_dialogue = load("res://ui/SpacePortDialogue.tscn").instantiate() as SpacePortDialogue
+	add_child(_dialogue)
+
+
+func after_test() -> void:
+	_dialogue.free()
+	await get_tree().process_frame  # the rows it replaced go at the frame's end
+	_fleet.free()
+	_gs.free()
+	_station.free()
+	_ship.free()
+	RobotRadio.reset()
+	Calendar.restore(Calendar.FIRST_DAY)
+	Playtest.active = _was_active
+	Playtest._save_file = _was_file
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+
+
+func _port() -> SpacePort:
+	for node in get_tree().get_nodes_in_group("space_ports"):
+		if _station.is_ancestor_of(node):
+			return node as SpacePort
+	return null
+
+
+func _open() -> void:
+	_dialogue.open_dialogue(_port())
+	_talk().skip()
+
+
+func _talk() -> TalkLog:
+	return _dialogue.station_page().talk()
+
+
+func _press(action: StringName, skip := true) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	_dialogue._input(ev)
+	if skip:
+		_talk().skip()
+
+
+## Takes the reply reading `text`.
+func _take(text: String, skip := true) -> void:
+	var at := Array(_talk().replies()).find(text)
+	assert_int(at).override_failure_message("no reply '%s' in %s" % [text, _talk().replies()]).is_greater_equal(0)
+	while _talk().selected() != at:
+		_press(&"menu_down")
+	_press(&"menu_accept", skip)
+
+
+func test_it_opens_at_moss_size_on_the_crew_then_out_then_turning_in() -> void:
+	_open()
+	assert_str(_dialogue._frame.title()).is_equal("/ S R V - 7 /")
+	assert_vector(_dialogue._frame.window_size).is_equal(Vector2(800, 480))
+	assert_array(Array(_talk().replies())).contains_exactly([
+		"See what Ollo's cooking", "Climb up to Bex in the tower", CrewTalk.OUT, CrewTalk.REST])
+	assert_str(_dialogue.selected_label()).is_equal("See what Ollo's cooking")
+
+
+func test_a_moment_opens_on_the_room_then_is_gone() -> void:
+	_open()
+	_take("See what Ollo's cooking", false)
+	assert_str(_dialogue.station_page().place()).is_equal("G A L L E Y")
+	_talk().skip()
+	assert_str(_dialogue.station_page().place()).is_equal("C O R R I D O R")
+	assert_str(_talk().last_said("OLLO")).is_equal("It's mostly stew.")
+	assert_array(Array(_talk().replies())).contains_exactly(["Climb up to Bex in the tower", CrewTalk.OUT, CrewTalk.REST])
+	_dialogue.close_dialogue()
+	_open()
+	assert_array(Array(_talk().replies())).not_contains(["See what Ollo's cooking"])
+
+
+## Left half way through a moment, it still counts as read.
+func test_leaving_mid_moment_counts_as_read() -> void:
+	_open()
+	_take("See what Ollo's cooking", false)
+	_press(&"menu_back", false)
+	assert_bool(_dialogue.visible).is_false()
+	assert_bool(CrewTalk.was_heard(_gs.progress, "pot")).is_true()
+
+
+func test_ollo_is_not_in_while_his_ship_is_out() -> void:
+	_fleet.ship("OLLO").phase = CrewShip.Phase.CUTTING
+	_open()
+	assert_array(Array(_talk().replies())).contains_exactly([
+		"Climb up to Bex in the tower", "Sit down with Dalla in the galley", CrewTalk.OUT, CrewTalk.REST])
+
+
+func test_reading_a_moment_saves() -> void:
+	var saves := [0]
+	_dialogue.purchased.connect(func() -> void: saves[0] += 1)
+	_open()
+	assert_int(saves[0]).is_equal(0)
+	_take("See what Ollo's cooking")
+	assert_int(saves[0]).is_equal(1)
+
+
+func test_turning_in_stands_apart_at_the_end() -> void:
+	_gs.cell.spend(60.0)
+	_open()
+	var last: Dictionary = _talk()._shown.back()
+	assert_str(last["text"]).is_equal(CrewTalk.REST)
+	assert_bool(last["apart"]).is_true()
+	assert_str(last["right"]).is_equal("END DAY")
+	var asked := [0]
+	_dialogue.rest_requested.connect(func() -> void: asked[0] += 1)
+	_take(CrewTalk.REST)
+	assert_int(asked[0]).is_equal(1)
+
+
+func test_a_full_battery_gets_back_up_again() -> void:
+	_gs.cell.refill()  # the ship, adrift, has been spending it
+	var asked := [0]
+	_dialogue.rest_requested.connect(func() -> void: asked[0] += 1)
+	_open()
+	assert_str(_talk()._shown.back()["right"]).is_equal("BATTERY FULL")
+	_take(CrewTalk.REST)
+	assert_int(asked[0]).is_equal(0)
+	assert_bool(_dialogue.visible).is_true()
+	assert_str(_talk().transcript()[-1]).is_equal(CrewTalk.NOT_TIRED[0][1])
+
+
+func test_the_cursor_starts_on_turning_in_only_when_spent() -> void:
+	_gs.cell.spend(60.0)
+	_open()
+	assert_str(_dialogue.selected_label()).is_not_equal(CrewTalk.REST)
+	_dialogue.close_dialogue()
+	_gs.cell.empty()
+	_open()
+	assert_str(_dialogue.selected_label()).is_equal(CrewTalk.REST)
+
+
+func test_the_ship_is_only_there_with_a_part_to_see_to() -> void:
+	_open()
+	assert_array(Array(_talk().replies())).not_contains([CrewTalk.SHIP])
+	_dialogue.close_dialogue()
+	var id := "test_part"  # no Component is in the game now (CradleTest)
+	_gs.cradled = PackedStringArray([id])
+	_open()
+	_take("%s (1 part waiting)" % CrewTalk.SHIP, false)
+	assert_str(_dialogue._page).is_equal("ship")
+	assert_vector(_dialogue._frame.window_size).is_equal(Vector2(800, 480))
+	assert_str(_dialogue.selected_label()).is_equal("FIT %s" % Components.label(id))
+	_press(&"menu_back")
+	assert_str(_dialogue._page).is_equal("station")
+	assert_bool(_dialogue.visible).is_true()
+	assert_array(Array(_talk().replies())).contains(["%s (1 part waiting)" % CrewTalk.SHIP])
+
+
+func test_head_back_out_and_esc_close_it() -> void:
+	_open()
+	_take(CrewTalk.OUT, false)
+	assert_bool(_dialogue.visible).is_false()
+	_dialogue.open_dialogue(_port())
+	assert_bool(_talk().busy()).is_true()
+	_press(&"menu_back", false)
+	assert_bool(_dialogue.visible).is_false()
+
+
+func test_after_the_storm_nobody_is_aboard() -> void:
+	_gs.progress.set_stage(Progress.Stage.POST_STORM)
+	_gs.progress.flag(Progress.CORE_STARTED)
+	_open()
+	assert_array(Array(_talk().replies())).contains_exactly(["Look in the galley", CrewTalk.OUT, CrewTalk.REST])
+	_take("Look in the galley")
+	assert_array(Array(_talk().replies())).contains_exactly([CrewTalk.OUT, CrewTalk.REST])

@@ -597,15 +597,9 @@ func test_the_dock_menu_has_no_store_row() -> void:
 	for stage in [Progress.Stage.DAY_1, Progress.Stage.ORDINARY, Progress.Stage.HEADING, Progress.Stage.OPEN, Progress.Stage.POST_STORM]:
 		_gs.progress.set_stage(stage)
 		_dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
-		assert_bool(_hub_row("SHIP").is_empty() and _hub_row("REST").is_empty()) \
-			.override_failure_message("the hub is up").is_false()
-		assert_bool(_hub_row("STORE").is_empty()).override_failure_message(Progress.Stage.keys()[stage]).is_true()
-		assert_bool(_hub_row("TRADER").is_empty()).is_true()
+		_dialogue.station_page().talk().skip()
+		var replies := Array(_dialogue.station_page().talk().replies())
+		assert_array(replies).override_failure_message(Progress.Stage.keys()[stage]).contains([CrewTalk.OUT, CrewTalk.REST])
+		for r: String in replies:
+			assert_bool("store" in r.to_lower() or "trade" in r.to_lower()).is_false()
 		_dialogue.close_dialogue()
-
-
-func _hub_row(label: String) -> Dictionary:
-	for item in _dialogue._menu_items:
-		if item["label"] == label:
-			return item
-	return {}

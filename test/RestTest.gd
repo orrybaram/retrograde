@@ -287,24 +287,28 @@ func test_the_gate_terminal_offers_rest_then_depart() -> void:
 	assert_int(asked[0]).is_equal(1)
 
 
-func test_the_port_dialogue_offers_rest_then_depart() -> void:
+func test_the_port_dialogue_offers_rest_last() -> void:
 	var dialogue := auto_free(load("res://ui/SpacePortDialogue.tscn").instantiate()) as SpacePortDialogue
 	add_child(dialogue)
 	dialogue.open_dialogue(_port(_station()))
-	_assert_rest_then_depart(dialogue._menu_items)
+	var talk := dialogue.station_page().talk()
+	talk.skip()
+	assert_str(talk.replies()[-1]).is_equal(CrewTalk.REST)
+	_gs.cell.spend(60.0)
 	var asked := [0]
 	dialogue.rest_requested.connect(func() -> void: asked[0] += 1)
-	_take_row(dialogue._menu_items, "REST")
+	talk.chosen.emit(talk.replies().size() - 1)
 	assert_int(asked[0]).is_equal(1)
 
 
-## Nobody runs a dead port: REST and DEPART and nothing of the port's, and nothing on
+## Nobody runs a dead port: turning in and heading out and nothing of the port's, and nothing on
 ## screen calls it a berth.
 func test_a_dead_port_offers_only_rest_and_depart() -> void:
 	var dialogue := auto_free(load("res://ui/SpacePortDialogue.tscn").instantiate()) as SpacePortDialogue
 	add_child(dialogue)
 	dialogue.open_dialogue(_port(_station(true)))
-	assert_array(_labels(dialogue._menu_items)).contains_exactly(["REST", "DEPART"])
+	dialogue.station_page().talk().skip()
+	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([CrewTalk.OUT, CrewTalk.REST])
 	assert_str(dialogue._frame.title().to_upper().replace(" ", "")).not_contains("BERTH")
 
 

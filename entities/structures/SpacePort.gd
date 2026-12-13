@@ -11,7 +11,7 @@ signal ship_took_off(ship: Ship)
 ## A port nobody is awake to run. SRV-7 opens like this: the
 ## station is dead, UNIT-7 is off in the cold core, and a ship that docks is met by
 ## nobody - no hub and no hold taken in, because there is nobody there to take delivery.
-## It is still a berth: the ship's own menu offers DEPART and REST (SpacePortDialogue).
+## It is still a berth: the station page still has the way out and turning in (StationPage).
 ## The core's cold start opens it for good.
 ## Ports with nobody to wake (the Sun Station's pair) leave this false.
 @export var needs_core := false

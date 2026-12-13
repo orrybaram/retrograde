@@ -267,7 +267,7 @@ func _port_is_open() -> bool:
 	var port := locked_dockable as SpacePort
 	return port != null and port.is_open()
 
-## Docked at a port at all, open or not: every port offers REST and DEPART.
+## Docked at a port at all, open or not: every port has the way out and turning in.
 func _at_port() -> bool:
 	return locked_dockable != null and is_instance_valid(locked_dockable) \
 		and locked_dockable.is_in_group("space_ports")
@@ -307,7 +307,7 @@ func _toggle_trader_dialogue() -> void:
 		dialogue.open_at_trader()
 
 func _open_spaceport_dialogue() -> void:
-	# A closed port's dialogue is only REST and DEPART (SpacePortDialogue)
+	# A closed port's page is only the way out and turning in (StationPage)
 	if not _at_port():
 		return
 
