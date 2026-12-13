@@ -10,7 +10,7 @@ class_name Objectives
 ##   RETURN SRV-7'S SECTIONS  n/3       - the Sections are seated in their Mounts
 ##   PUSH THE LOWER WING HOME          - the hanging wing (ArrayNudge) is seated
 ##   WAKE SRV-7'S CORE                  - CORE_STARTED
-##   FIND WHAT ANSWERS THE DISH  PAST ROOK - the big derelict is boarded
+##   FIND WHAT ANSWERS THE DISH  TOWARD VELD - the big derelict is boarded
 ##   READ THE DERELICT'S COMPUTER      - its computer is read (Progress.READ_COMPUTERS)
 ##   FIND THE HAULER  VELD             - the hauler is identified
 ##     (the three rungs above are skipped once the hauler is identified, however it got
@@ -25,7 +25,7 @@ const RETURN_SECTIONS := "RETURN " + Names.STATION + "'S SECTIONS"
 const PUSH_WING := "PUSH THE LOWER WING HOME"
 const WAKE_CORE := "WAKE " + Names.STATION + "'S CORE"
 const FIND_DISH := "FIND WHAT ANSWERS THE DISH"
-const FIND_DISH_WHERE := "PAST ROOK"
+const FIND_DISH_WHERE := "TOWARD VELD"
 const READ_COMPUTER := "READ THE DERELICT'S COMPUTER"
 const FIND_HAULER := "FIND THE HAULER"
 const FIND_HAULER_WHERE := "VELD"

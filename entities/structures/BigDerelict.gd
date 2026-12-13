@@ -1,7 +1,7 @@
 extends RigidBody2D
 class_name BigDerelict
 
-## A big dead ship out past Rook: MV TALLOW, a long-haul cargo carrier far bigger than any of
+## A big dead ship just short of Veld: MV TALLOW, a long-haul cargo carrier far bigger than any of
 ## SRV-7's modules (its looks are TallowArt). The way in, its breach, is the middle hold's cargo
 ## doors, hanging open underneath. It is what answers SRV-7's dish (CommDish.ping, group
 ## `dish_listeners`): once the core has started it is `heard`, and pings on the minimap's
@@ -14,15 +14,16 @@ class_name BigDerelict
 ## beside it (TallowArt.FLOTSAM), one of them empty, so it reads as already picked over: each
 ## is a plate of its own, held still with the hull.
 ##
-## Rides Veld's system on the line out through Rook (`geosync_with`, as a Gate holds its
-## moon): always on Rook's far side from Veld, a short flight from SRV-7's orbit. Like every
-## orbiting body it is frozen and only moves when the day turns (OrbitalMotion).
+## Rides Veld's system on the line out to Rook (`geosync_with`, as the Veld Gate does), nearer
+## in than the Gate: the way to it from SRV-7 passes the ring. Like every orbiting body it is
+## frozen and only moves when the day turns (OrbitalMotion). It is up in deep space (group
+## `deep_space`): a ship down in Veld's orbit is in another layer, and never meets the hull
+## (PlanetDescent).
 ##
-## Boarding: the `Breach` Area2D (breach_area()) sits in the gap, inert until
-## `arm_breach()`, which happens once the core has started (the dish has pinged it, or a
-## load of a game past that), or in the prologue once the heading is given, when it is Sweep's unknown signal the
-## Foreman sends the pilot to (heard_on, OddReturn); then a ship flying into it emits `breach_entered`, and the
-## InteriorHost loads `interior_scene` and flies the ship in (BoardedState); it comes back
+## Boarding: the `Breach` Area2D (breach_area()) sits in the gap, open from the first day: no
+## job, signal or cold start is needed. Being `heard` (the dish, or the Foreman's unknown signal:
+## heard_on, OddReturn) only puts it on the scope and the chart. A ship flying into the breach
+## emits `breach_entered`, and the InteriorHost loads `interior_scene` and flies the ship in (BoardedState); it comes back
 ## out at breach_park(). The host marks Progress.BOARDED_DERELICTS with `key` (mark_boarded()),
 ## and the derelict's computer, once read, marks Progress.READ_COMPUTERS with
 ## `computer_key()` (HaulerWreck listens for that one).
@@ -32,7 +33,7 @@ const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 ## The first derelict's key, for both its boarding and its computer.
 const FIRST := "derelict_01"
 
-## The ship flew into the armed breach (arm_breach). InteriorHost boards on it.
+## The ship flew into the breach. InteriorHost boards on it.
 signal breach_entered(ship: Node2D)
 
 ## How far out past the breach's mouth a ship comes back out to (breach_park), and where a
@@ -42,7 +43,7 @@ const PARK_OUT := 24.0
 @export var key := FIRST
 ## The inside, loaded while boarded (InteriorHost): an Interior scene.
 @export_file("*.tscn") var interior_scene := "res://scenes/interiors/Derelict01.tscn"
-@export var orbital_distance: float = 29000.0
+@export var orbital_distance: float = 6500.0
 ## The sibling body whose orbit this one holds the line on (Rook).
 @export var geosync_with: NodePath
 ## Turned on the spot, degrees.
@@ -98,6 +99,7 @@ var _hull_target: BigDerelictHullMinimapTarget = null
 func _ready() -> void:
 	add_to_group("big_derelicts")
 	add_to_group("dish_listeners")
+	add_to_group("deep_space")
 	mass = 1000000.0
 	gravity_scale = 0.0
 	lock_rotation = true
@@ -110,7 +112,6 @@ func _ready() -> void:
 		parent_planet = parent as Planet
 		_setup_orbital_motion(parent_planet)
 	EventBus.planets_restored.connect(restore_heard)
-	EventBus.progress_marked.connect(_on_progress_marked)
 	EventBus.prologue_stage_changed.connect(func(_s: int) -> void: restore_heard())
 	_build_art()
 	_register_with_minimap.call_deferred()
@@ -139,7 +140,6 @@ func _build_breach() -> void:
 	_breach = Area2D.new()
 	_breach.name = "Breach"
 	_breach.position = BREACH_RECT.get_center()
-	_breach.monitoring = false
 	_breach.monitorable = false
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -202,40 +202,28 @@ static func find_by_key(tree: SceneTree, derelict_key: String) -> BigDerelict:
 
 # --- The dish ------------------------------------------------------------------
 
-## SRV-7's dish ping has reached it (CommDish.ping). The breach opens with it.
+## SRV-7's dish ping has reached it (CommDish.ping).
 func on_dish_ping() -> void:
 	heard = true
-	arm_breach()
 
 ## A load, a new game or the story's stage moving on: the dish has already pinged if the
 ## core is running (a load skips the wake, so no ping will come to set it). Not in the
 ## prologue's first days: SRV-7 runs then, but nothing has heard the derelict yet. Once the
-## heading is given it is Sweep's unknown signal: heard, pinned and open with no cold start (heard_on). The
-## breach is open exactly while it is heard.
+## heading is given it is Sweep's unknown signal: heard with no cold start (heard_on).
 func restore_heard() -> void:
 	var gs := _game_state()
 	heard = gs != null and heard_on(gs.progress)
-	arm_breach(heard)
 
 ## Whether a game at `progress` has heard the derelict: SRV-7's core running after the
 ## prologue (the dish answered), or in the prologue once Sweep's unknown signal is up
 ## (Progress.SIGNAL_FOUND, which holds from then on), or any time
-## after the storm hit (Progress.STORM_HIT): the pilot has been inside, and the wreck the
-## storm leaves (StormAftermath) has a dead core, so its breach must not close on them
-## until the cold start. The computer is still to be read then.
+## after the storm hit (Progress.STORM_HIT): the pilot has been inside, and it stays on the
+## chart through the wreck's dead core (StormAftermath). The computer is still to be read then.
 static func heard_on(progress: Progress) -> bool:
 	if progress.flagged(Progress.STORM_HIT) \
 			or (progress.in_prologue() and progress.flagged(Progress.SIGNAL_FOUND)):
 		return true
 	return progress.flagged(Progress.CORE_STARTED) and not progress.in_prologue()
-
-## The core started (however it did: the cold start, the dev panel, a scenario skipping
-## the opening): the breach is open from then on, whether or not the ping got here yet.
-## The prologue's running core (GameState.make_station_intact) opens nothing.
-func _on_progress_marked(kind: String, _key: String) -> void:
-	var gs := _game_state()
-	if kind == Progress.CORE_STARTED and not (gs and gs.progress.in_prologue()):
-		arm_breach()
 
 # --- Boarding (the seam for the interior) --------------------------------------
 
@@ -247,16 +235,26 @@ func is_boarded() -> bool:
 	var gs := _game_state()
 	return gs != null and gs.progress.holds(Progress.BOARDED_DERELICTS, key)
 
-## Records the boarding. Returns true when this call is what marked it.
+## Records the boarding. Returns true when this call is what marked it. The pilot knows where
+## it is from then on, so it is placed on the chart (Progress.PINPOINTED), heard or not.
 func mark_boarded() -> bool:
 	var gs := _game_state()
-	return gs != null and gs.progress.mark(Progress.BOARDED_DERELICTS, key)
+	if gs == null:
+		return false
+	gs.progress.mark(Progress.PINPOINTED, key)
+	return gs.progress.mark(Progress.BOARDED_DERELICTS, key)
+
+## Whether it is the unknown signal the pilot is being sent to and has not set a waypoint on.
+func is_sought() -> bool:
+	var gs := _game_state()
+	return gs != null and gs.progress.in_prologue() and gs.progress.flagged(Progress.SIGNAL_FOUND) \
+		and not gs.progress.flagged(Progress.SIGNAL_PINNED)
 
 func is_computer_read() -> bool:
 	var gs := _game_state()
 	return gs != null and gs.progress.holds(Progress.READ_COMPUTERS, computer_key())
 
-## The Area2D in the breach: a ship flying into it boards, once armed.
+## The Area2D in the breach: a ship flying into it boards.
 func breach_area() -> Area2D:
 	return _breach
 
@@ -274,15 +272,6 @@ func breach_outward() -> Vector2:
 func breach_park() -> Transform2D:
 	var out := breach_outward()
 	return Transform2D(out.angle(), breach_position() + out * PARK_OUT)
-
-## Whether the breach is open: a ship flying into it boards.
-func is_breach_armed() -> bool:
-	return _breach != null and _breach.monitoring
-
-## Turns the breach on: from now a ship flying into it emits breach_entered.
-func arm_breach(on := true) -> void:
-	if _breach:
-		_breach.set_deferred("monitoring", on)
 
 func _on_breach_body_entered(body: Node2D) -> void:
 	if body.is_in_group("ship"):

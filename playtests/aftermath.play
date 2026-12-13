@@ -34,7 +34,7 @@ assert pt.aftermath_state(gs).runs == 1 "the aftermath ran once"
 assert pt.aftermath_state(gs).meteors > 0 "meteors passing"
 assert pt.aftermath_state(gs).seated_sections.is_empty() "every piece off SRV-7"
 assert not pt.aftermath_state(gs).core_started "the core dead"
-assert pt.derelict().heard and pt.derelict().is_breach_armed() "the derelict stays open"
+assert pt.derelict().heard "the derelict stays open"
 assert pt.goal() == "RETURN SRV-7'S SECTIONS" "the goal: SRV-7's sections"
 assert get_tree().root.get_node("RobotRadio").current_line().text.contains("We're out") "the robot sees the sky"
 screenshot after_01_exit_meteors

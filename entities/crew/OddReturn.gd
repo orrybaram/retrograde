@@ -4,12 +4,12 @@ class_name OddReturn
 ## The prologue's TALLOW job (Progress.on_tallow_job): Sweep's unknown signal, and (only when it is set to come) the
 ## storm. One in Main, in GROUP.
 ##
-## - The unknown signal is the big derelict past Rook (BigDerelict). It comes up on the day the
+## - The unknown signal is the big derelict just short of Veld (BigDerelict). It comes up on the day the
 ##   story gives the heading (Mornings: Progress.Stage.HEADING), with the morning's lines
 ##   (CrewChatter.play_morning), or as the pilot undocks if no morning is owed (a load); a
 ##   save that already has it up keeps it. Until then nothing is heard, nobody mentions it, and
-##   Dalla flies her own runs (CrewShip.shift). Once up it is heard, pinned and its
-##   breach open with no core cold start (BigDerelict.heard_on, Progress.SIGNAL_FOUND), the
+##   Dalla flies her own runs (CrewShip.shift). Once up it is heard with no core cold start
+##   (BigDerelict.heard_on, Progress.SIGNAL_FOUND), the
 ##   Foreman sends the pilot and Dalla tells them to open the map and set a waypoint on it
 ##   (CrewLines.SIGNAL). The tracker is NOT set for them: the pilot does it on the chart
 ##   (SystemMap), and once a waypoint lands on the signal (on_signal) Progress.SIGNAL_PINNED is
@@ -31,8 +31,15 @@ class_name OddReturn
 ##   went quiet in there") or without (DALLA_BACK_OUT). Out of the Tallow the channel clears.
 ## - Coming up on it the first time (arrive_tick: its approach shot starting,
 ##   DerelictApproach marking Progress.SEEN_DERELICTS, or near the breach before it was ever
-##   boarded), Dalla says what it is (CrewLines.DALLA_ARRIVED). Near it or aboard, idle crew
+##   boarded), Dalla says what it is (CrewLines.DALLA_ARRIVED), or, to a pilot who had found it
+##   before the signal came up (Progress.TALLOW_EARLY), that she sees where they have been going
+##   (DALLA_KNEW, once a save). Near it or aboard, idle crew
 ##   talk keeps off the channel (holds_channel, CrewChatter.idle_open), so hers is the first word.
+## - All of hers out there needs her out there (with_dalla): the signal's day and a waypoint on it.
+##   The TALLOW is open to anyone from day 1 (BigDerelict), and a pilot who goes alone hears none
+##   of it; only the channel cutting by the container (ArtifactJam) is the same.
+## - The ping: the holds can't be got through without one, so a pilot who never has (PINGED_KEY)
+##   gets one nudge from Dalla over the radio at the breach or aboard, alone or not (nudge_tick).
 ## - The job ends when the gate stone (chunk STONE_1) is fitted back into the Veld Gate
 ##   (GateHole.seat: Progress.finish_tallow), not on coming out: the mornings after are open
 ##   shifts. A day that starts with it out but not fitted (STONE_OUT) has Dalla back on her own
@@ -93,6 +100,12 @@ const ABOARD_GAP := 40.0
 ## middle, holds_channel): well before the approach shot (DerelictApproach.START_GAP off the hull).
 const QUIET_RANGE := 4500.0
 
+## The show-once flags (RobotRadio.has_seen): the pilot has pinged, ever; Dalla has told them how
+## to (CrewLines.PING_NUDGE); and she has said she sees where they have been going (DALLA_KNEW).
+const PINGED_KEY := &"pilot_pinged"
+const NUDGE_KEY := &"crew_ping_nudge"
+const KNEW_KEY := &"crew_tallow_knew"
+
 ## What Dalla does on the job (dalla_task).
 enum DallaTask { BERTH, FLANK_OUT, HOLD, FLANK_HOME }
 
@@ -141,6 +154,7 @@ func _ready() -> void:
 	EventBus.ship_respawned.connect(restart)
 	_listen_host.call_deferred()
 	NavSystem.player_tracker.target_changed.connect(_on_target_changed)
+	EventBus.sonar_pulsed.connect(func(_at: Vector2) -> void: RobotRadio.mark_seen(PINGED_KEY))
 
 
 ## Hear each boarding, to tell a real exit through the breach from any other way out.
@@ -189,6 +203,15 @@ static func running_on(progress: Progress) -> bool:
 	return progress.on_tallow_job() and not progress.flagged(Progress.STORM_HIT)
 
 
+## Whether Dalla is out there with the pilot: the plain job's day, a waypoint on the signal, and
+## not back on her pad from taking them home.
+func with_dalla() -> bool:
+	var gs := _gs()
+	return gs != null and running_on(gs.progress) and not storm_on(gs.progress) \
+		and gs.progress.stage() != Progress.Stage.STONE_OUT \
+		and gs.progress.flagged(Progress.SIGNAL_PINNED) and not _escorted_home
+
+
 ## Whether the storm's story runs (the shower building, the STORM lines, the channel fading
 ## inside, the wake): the job's story with the storm set to come (Progress.STORM_ARMED). A
 ## plain TALLOW day has none of it.
@@ -229,8 +252,9 @@ static func due(lines: Array, reached: float) -> int:
 func _process(delta: float) -> void:
 	_since_storm_line += delta
 	var gs := _gs()
-	if gs == null or not running_on(gs.progress):
+	if gs == null or not gs.progress.in_prologue() or gs.progress.flagged(Progress.STORM_HIT):
 		return
+	var job := running_on(gs.progress)
 	var storm := storm_on(gs.progress)
 	var host := _host()
 	var inside := host != null and host.is_inside() and host.interior != null
@@ -250,7 +274,7 @@ func _process(delta: float) -> void:
 			_through_breach = false
 			if not storm:
 				_say_came_out()
-	if not inside:
+	if job and not inside:
 		_outbound(storm)
 		if not storm:
 			_remind(delta)
@@ -259,13 +283,18 @@ func _process(delta: float) -> void:
 			if ship and d and _pilot_flying():
 				arrive_tick(ship.global_position, d)
 	if not storm:
-		_direct_dalla(inside)
+		_tick_nudge(inside)
+		if job:
+			_direct_dalla(inside)
 
 
-## One frame aboard on a plain TALLOW day (`delta` s, `ship` the pilot's): Dalla's radio by how near
-## the artifact container is (ArtifactJam), and her next line once it is due by time aboard.
+## One frame aboard with no storm (`delta` s, `ship` the pilot's): the crew's radio by how near
+## the artifact container is (ArtifactJam), and, with Dalla holding outside (with_dalla), her next
+## line once it is due by time aboard.
 func aboard_tick(delta: float, ship: Node2D) -> void:
 	RobotRadio.crew_signal = ArtifactJam.signal_for(ship)
+	if not with_dalla():
+		return
 	_aboard_time += delta
 	stone_tick()
 	if aboard_said >= CrewLines.DALLA_ABOARD.size() or not _chatter_on():
@@ -279,32 +308,62 @@ func aboard_tick(delta: float, ship: Node2D) -> void:
 
 ## One frame out flying on a plain TALLOW day, the pilot at `at`: the first sight of derelict `d`
 ## (its approach shot just starting: Progress.SEEN_DERELICTS newly marked, or the pilot near
-## the breach) has Dalla say what it is, once a day, and never once it has been boarded or the
-## pilot is headed home. Returns whether she said it.
+## the breach) has Dalla, if she is there (with_dalla), say what it is, once a day, and never once
+## it has been boarded or the pilot is headed home. A pilot who had found it before the signal
+## came up gets DALLA_KNEW instead, once a save, boarded or not. Returns whether she spoke.
 func arrive_tick(at: Vector2, d: BigDerelict) -> bool:
 	var gs := _gs()
 	if not gs.progress.flagged(Progress.SIGNAL_FOUND):
-		return false  # no signal yet: just a dead hull past Rook, as on any other day
+		return false  # no signal yet: just a dead hull, as on any other day
 	var seen := gs.progress.holds(Progress.SEEN_DERELICTS, d.key)
 	var first_sight := _seen_was == 0 and seen
 	_seen_was = int(seen)
-	if arrived_said or d.is_boarded() or _homeward(d):
+	var knew := gs.progress.flagged(Progress.TALLOW_EARLY)
+	if arrived_said or _homeward(d) or not with_dalla():
+		return false
+	if RobotRadio.has_seen(KNEW_KEY) if knew else d.is_boarded():
 		return false
 	if not first_sight and at.distance_to(d.breach_position()) > HOLD_RANGE:
 		return false
 	arrived_said = true
+	if knew:
+		RobotRadio.mark_seen(KNEW_KEY)
 	if _chatter_on():
-		for line in CrewLines.DALLA_ARRIVED:
+		for line in CrewLines.DALLA_KNEW if knew else CrewLines.DALLA_ARRIVED:
 			RobotRadio.crew(line[0], line[1])
 	return true
 
 
-## Whether the job's derelict keeps idle crew talk off the channel (CrewChatter.idle_open): no storm,
-## not yet headed home, and the pilot aboard or within QUIET_RANGE of it.
+## The nudge, when it is due: the pilot flying near the breach (the approach shot over) or aboard.
+func _tick_nudge(inside: bool) -> void:
+	if RobotRadio.has_seen(PINGED_KEY) or RobotRadio.has_seen(NUDGE_KEY):
+		return
+	if not inside:
+		var ship := _pilot()
+		var d := BigDerelict.find(get_tree())
+		if ship == null or d == null or not _pilot_flying() or ship.has_node("DerelictApproach") \
+				or ship.global_position.distance_to(d.breach_position()) > HOLD_RANGE:
+			return
+	nudge_tick()
+
+
+## Dalla tells a pilot at the TALLOW who has never pinged how to (CrewLines.PING_NUDGE), once a
+## save, when the channel is free and carries. Returns whether she said it.
+func nudge_tick() -> bool:
+	if RobotRadio.has_seen(PINGED_KEY) or RobotRadio.has_seen(NUDGE_KEY) or not _chatter_on():
+		return false
+	if RobotRadio.crew_channel.is_active() or RobotRadio.crew_signal < 1.0:
+		return false
+	RobotRadio.mark_seen(NUDGE_KEY)
+	for line in CrewLines.PING_NUDGE:
+		RobotRadio.crew(line[0], line[1])
+	return true
+
+
+## Whether the job's derelict keeps idle crew talk off the channel (CrewChatter.idle_open): Dalla
+## out there (with_dalla), not yet headed home, and the pilot aboard or within QUIET_RANGE of it.
 func holds_channel() -> bool:
-	var gs := _gs()
-	if gs == null or not running_on(gs.progress) or storm_on(gs.progress) \
-			or not gs.progress.flagged(Progress.SIGNAL_FOUND):
+	if not with_dalla():
 		return false
 	var d := BigDerelict.find(get_tree())
 	if d == null or _homeward(d):
@@ -317,11 +376,10 @@ func holds_channel() -> bool:
 
 
 ## The hook for the TALLOW's interior (#294): call it when the left hold's door opens. Dalla,
-## holding outside, hears it through the hull (CrewLines.DALLA_LEFT_DOOR), once a day, on
-## a plain TALLOW day. Returns whether she said it.
+## holding outside (with_dalla), hears it through the hull (CrewLines.DALLA_LEFT_DOOR), once a
+## day. Returns whether she said it.
 func left_door_opened() -> bool:
-	var gs := _gs()
-	if gs == null or not running_on(gs.progress) or storm_on(gs.progress) or _door_said:
+	if _door_said or not with_dalla():
 		return false
 	_door_said = true
 	if _chatter_on():
@@ -330,11 +388,11 @@ func left_door_opened() -> bool:
 	return true
 
 
-## Aboard on a plain TALLOW day: the pilot's ping has reached the gate stone in its hold (its
+## Aboard, Dalla outside (with_dalla): the pilot's ping has reached the gate stone in its hold (its
 ## `revealed`), so Dalla, who sees the sweep on her board, tells them to bring the whole thing
 ## out (CrewLines.DALLA_STONE), once a day. Returns whether she said it.
 func stone_tick() -> bool:
-	if stone_said or not _chatter_on():
+	if stone_said or not with_dalla() or not _chatter_on():
 		return false
 	var stone := ArtifactJam.find_aboard(get_tree())
 	if stone == null or stone.get("revealed") != true:
@@ -345,10 +403,10 @@ func stone_tick() -> bool:
 	return true
 
 
-## Out through the breach: Dalla, with the artifact container on the pilot's nose
+## Out through the breach: Dalla, if she is there (with_dalla), with the artifact container on the pilot's nose
 ## (ArtifactJam.carried_by: "you went quiet in there") or without it.
 func _say_came_out() -> void:
-	if not _chatter_on():
+	if not with_dalla() or not _chatter_on():
 		return
 	var lines: Array = CrewLines.DALLA_QUIET if ArtifactJam.carried_by(_pilot()) else CrewLines.DALLA_BACK_OUT
 	for line in lines:
@@ -419,12 +477,16 @@ func _end_shower() -> void:
 
 
 
-## The unknown signal comes up: pinned, its breach open, and the Foreman sends the pilot. Any
-## cell hears it. Returns whether this call is what brought it up (once a save).
+## The unknown signal comes up and the Foreman sends the pilot. Whether they had already found
+## what it is, is kept for Dalla (Progress.TALLOW_EARLY). Any cell hears it. Returns whether this call is
+## what brought it up (once a save).
 func find_signal() -> bool:
 	var gs := _gs()
 	if gs == null or not gs.progress.flag(Progress.SIGNAL_FOUND):
 		return false
+	if gs.progress.holds(Progress.SEEN_DERELICTS, BigDerelict.FIRST) \
+			or gs.progress.holds(Progress.BOARDED_DERELICTS, BigDerelict.FIRST):
+		gs.progress.flag(Progress.TALLOW_EARLY)
 	get_tree().call_group("big_derelicts", "restore_heard")
 	if _chatter_on():
 		for line in CrewLines.SIGNAL:

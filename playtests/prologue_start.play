@@ -15,7 +15,7 @@ assert pt.node("station_power").powered "the station lit"
 assert pt.section("fuel_tank") == null and pt.section("solar_array") == null and pt.section("dorsal_arm") == null "no Section adrift"
 assert pt.state_name() == "LandedState" "docked"
 assert not get_tree().root.get_node("RobotRadio").guide_awake "UNIT-7 asleep"
-assert not pt.derelict().is_breach_armed() "nothing has heard the derelict"
+assert not pt.derelict().heard "nothing has heard the derelict"
 assert pt.engine_errors().is_empty() "no engine errors"
 reload
 wait 1

@@ -190,7 +190,6 @@ func test_the_derelict_stays_heard_and_open_after_the_storm() -> void:
 	await get_tree().process_frame
 	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_false()
 	assert_bool(d.heard).is_true()
-	assert_bool(d.is_breach_armed()).is_true()
 	# A load at this point too
 	d.heard = false
 	EventBus.planets_restored.emit()

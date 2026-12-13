@@ -5,7 +5,8 @@ class_name DerelictApproach
 ## controls away and limits the ship to speed_limit(), which comes down to DRIFT over a set
 ## distance however fast it came in. Meanwhile the camera creeps back until the whole hull
 ## and the ship are in shot, and its name decodes across the top of the screen on the
-## discovery reveal's card (RevealCard, TitleDecode): DERELICT, MV TALLOW, > SIGNAL SOURCE.
+## discovery reveal's card (RevealCard, TitleDecode): DERELICT, MV TALLOW, > SIGNAL SOURCE
+## (NO SIGNAL to a pilot who found it before anything heard it).
 ## It holds on the shot a while (HOLD_TIME), then the card fades as the camera comes home.
 ##
 ## It starts with the ship closing on a hull between START_GAP and MIN_GAP off it (in_reach):
@@ -49,6 +50,8 @@ const SKIP_GRACE := 0.4
 const CARD_START := 2.4
 const CARD_KIND := "DERELICT"
 const CARD_LINE := "> SIGNAL SOURCE"
+## The same for a pilot who found it with no signal up (BigDerelict.heard).
+const CARD_LINE_UNHEARD := "> NO SIGNAL"
 
 var skipped := false
 ## Seconds since it began.
@@ -218,13 +221,17 @@ func card_alpha() -> float:
 static func card_title() -> String:
 	return TerminalWindow.spaced("MV " + Names.DERELICT)
 
+## The line under the name.
+func card_line() -> String:
+	return CARD_LINE if is_instance_valid(_derelict) and _derelict.heard else CARD_LINE_UNHEARD
+
 ## The card's lines as they read now: [kind, name, line under it].
 func card_lines() -> Array:
 	var t := clock - CARD_START
 	return [
 		CARD_KIND if t >= TitleDecode.KIND_DELAY else "",
 		TitleDecode.name_at(card_title(), t, TitleDecode.glyphs(t, _rng, _glyph_state)),
-		CARD_LINE.left(TitleDecode.chart_typed(t, CARD_LINE.length())),
+		card_line().left(TitleDecode.chart_typed(t, card_line().length())),
 	]
 
 func _draw_card() -> void:
@@ -246,7 +253,7 @@ func _draw_card() -> void:
 	var length := card_title().length()
 	if _glyph_state[0] != rolled and TitleDecode.name_started(t, length) > TitleDecode.name_settled(t, length):
 		Sfx.play("glyph")
-	card.show_card(lines[0], lines[1], lines[2], CARD_LINE.length(), alpha)
+	card.show_card(lines[0], lines[1], lines[2], card_line().length(), alpha)
 
 func _hide_card() -> void:
 	var card := _card()

@@ -16,7 +16,6 @@ press enter
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
 wait_until pt.state_name() == "FlyingState" 3
-wait_until pt.big_derelict().is_breach_armed() 2
 eval pt.board_derelict()
 wait_until pt.in_interior() 6
 wait 0.5

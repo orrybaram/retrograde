@@ -60,7 +60,6 @@ func _derelict() -> BigDerelict:
 	veld.enable_orbiting = false
 	add_child(veld)
 	var d: BigDerelict = auto_free(load("res://entities/structures/BigDerelict.tscn").instantiate())
-	d.orbital_distance = 29000.0
 	veld.add_child(d)
 	return d
 
@@ -92,6 +91,13 @@ func _new_game_day_3() -> void:
 	Gear.start(_gs.progress)
 
 
+## The job's day with the waypoint on the signal: Dalla is out there with the pilot.
+func _with_dalla() -> void:
+	_gs.progress.set_stage(Progress.Stage.HEADING)
+	_gs.progress.flag(Progress.SIGNAL_FOUND)
+	_gs.progress.flag(Progress.SIGNAL_PINNED)
+
+
 ## Every crew line on air, moved on at once.
 func _drain() -> void:
 	while RobotRadio.crew_channel.is_active():
@@ -106,7 +112,7 @@ func _until(done: Callable, frames := 900) -> void:
 
 # --- The unknown signal ---------------------------------------------------------------
 
-func test_day_3_arms_and_pins_the_derelict_without_a_cold_start() -> void:
+func test_day_3_hears_and_pins_the_derelict_without_a_cold_start() -> void:
 	var d := _derelict()
 	_gs.progress.set_stage(Progress.Stage.ORDINARY)
 	_gs.make_station_intact()  # the prologue's running SRV-7: no cold start
@@ -117,22 +123,19 @@ func test_day_3_arms_and_pins_the_derelict_without_a_cold_start() -> void:
 	_odd.find_signal()
 	await await_idle_frame()
 	assert_bool(d.heard).is_true()
-	assert_bool(d.is_breach_armed()).is_true()
 	assert_bool(BigDerelictMinimapTarget.new(d).is_minimap_visible()).override_failure_message("pinned").is_true()
 	assert_bool(RobotRadio.guide_awake).override_failure_message("the robot still sleeps").is_false()
 
 
-func test_a_load_on_day_3_has_it_armed() -> void:
+func test_a_load_on_day_3_has_it_heard() -> void:
 	var d := _derelict()
 	_day_3()
 	_odd.find_signal()
 	d.heard = false
-	d.arm_breach(false)
 	await await_idle_frame()
 	EventBus.planets_restored.emit()
 	await await_idle_frame()
 	assert_bool(d.heard).is_true()
-	assert_bool(d.is_breach_armed()).is_true()
 
 
 func test_days_1_and_2_leave_it_unheard() -> void:
@@ -161,7 +164,7 @@ func test_the_foreman_sends_the_pilot_on_day_3() -> void:
 	var said := ""
 	for line in CrewLines.SIGNAL:
 		said += "%s: %s\n" % line
-	assert_str(said).contains("Sweep's got an unknown signal out past Rook")
+	assert_str(said).contains("Sweep's got an unknown signal out toward Veld, past the old ring")
 
 # --- No cell gate (#350) -----------------------------------------------------------
 
@@ -177,11 +180,10 @@ func test_a_stock_cell_hears_the_signal() -> void:
 	await await_idle_frame()
 	assert_bool(_gs.progress.flagged(Progress.SIGNAL_FOUND)).is_true()
 	assert_bool(d.heard).is_true()
-	assert_bool(d.is_breach_armed()).is_true()
 	assert_bool(_odd.find_signal()).override_failure_message("once").is_false()
 
 
-## Before the signal, the derelict past Rook is a dead hull as on days 1 and 2: Dalla doesn't
+## Before the signal, the TALLOW is a dead hull as on any other day: Dalla doesn't
 ## name it, nor does it hold the channel.
 func test_before_the_signal_the_derelict_says_nothing() -> void:
 	var d := _derelict()
@@ -203,7 +205,6 @@ func test_a_day_3_save_with_the_signal_up_keeps_it() -> void:
 	EventBus.planets_restored.emit()
 	await await_idle_frame()
 	assert_bool(d.heard).is_true()
-	assert_bool(d.is_breach_armed()).is_true()
 
 
 ## Before the signal Dalla flies an ordinary shift off her flank route (CrewShip.shift), out
@@ -505,7 +506,7 @@ func test_the_crew_see_a_shower_building_on_the_way_out() -> void:
 ## (a load, a warp or a tow taken aboard, InteriorHost.leave) says nothing. Neither ends day 3:
 ## that waits for the artifact container at the cargo bay (#295).
 func test_dalla_hears_only_an_exit_through_the_breach_and_it_does_not_finish_tallow() -> void:
-	_gs.progress.set_stage(Progress.Stage.HEADING)
+	_with_dalla()
 	_odd._was_inside = true
 	_odd._process(0.016)
 	assert_array(_crew_heard).override_failure_message("left by a load, not the breach").is_empty()
@@ -604,7 +605,7 @@ func test_dalla_holds_outside_the_breach() -> void:
 ## Aboard, the radio is clear but for the artifact container (ArtifactJam), and Dalla chats
 ## now and then by time aboard; back out it clears.
 func test_aboard_dalla_is_clear_but_cut_beside_the_container() -> void:
-	_gs.progress.set_stage(Progress.Stage.HEADING)
+	_with_dalla()
 	var ship := _odd_node()
 	ship.global_position = Vector2(2000, 0)
 	_odd.aboard_tick(0.1, ship)
@@ -626,7 +627,7 @@ func test_aboard_dalla_is_clear_but_cut_beside_the_container() -> void:
 ## The pilot's ping reaching the gate stone in its hold has Dalla tell them to bring the
 ## whole thing out, once a day; not before it has been pinged.
 func test_dalla_says_bring_the_stone_out_once_it_is_pinged() -> void:
-	_gs.progress.set_stage(Progress.Stage.HEADING)
+	_with_dalla()
 	var stone := HoldCrate.make(HoldCrate.Kind.ARTIFACT, 45.0)
 	add_child(auto_free(stone))
 	await await_idle_frame()
@@ -647,8 +648,7 @@ func test_dalla_says_bring_the_stone_out_once_it_is_pinged() -> void:
 func test_dalla_names_the_derelict_on_first_sight() -> void:
 	var d := _derelict()
 	await await_idle_frame()
-	_gs.progress.set_stage(Progress.Stage.HEADING)
-	_gs.progress.flag(Progress.SIGNAL_FOUND)  # the signal is up
+	_with_dalla()
 	var far := d.global_position + Vector2(OddReturn.QUIET_RANGE * 2.0, 0.0)
 	assert_bool(_odd.arrive_tick(far, d)).override_failure_message("far off, unseen").is_false()
 	_gs.progress.mark(Progress.SEEN_DERELICTS, d.key)  # the approach shot starts
@@ -672,8 +672,7 @@ func test_dalla_names_the_derelict_on_first_sight() -> void:
 func test_idle_talk_keeps_off_the_channel_at_the_derelict() -> void:
 	var d := _derelict()
 	await await_idle_frame()
-	_gs.progress.set_stage(Progress.Stage.HEADING)
-	_gs.progress.flag(Progress.SIGNAL_FOUND)  # the signal is up
+	_with_dalla()
 	var ship := _odd_node()
 	ship.add_to_group("ship")
 	ship.global_position = d.global_position + Vector2(OddReturn.QUIET_RANGE * 2.0, 0.0)
@@ -683,3 +682,72 @@ func test_idle_talk_keeps_off_the_channel_at_the_derelict() -> void:
 	_gs.progress.flag(Progress.TALLOW_DONE)
 	assert_bool(_odd.holds_channel()).override_failure_message("headed home").is_false()
 	assert_str(str(CrewLines.IDLE[Progress.Stage.HEADING])).not_contains("Veld")
+
+
+# --- Going alone (#401) -------------------------------------------------------------------
+
+## Aboard with no Dalla outside (no job, or no waypoint set on it), nobody says what only she
+## could see from out there; the channel still cuts beside the container.
+func test_alone_at_the_tallow_dalla_says_nothing() -> void:
+	var d := _derelict()
+	await await_idle_frame()
+	RobotRadio.mark_seen(OddReturn.PINGED_KEY)
+	var ship := _odd_node()
+	ship.global_position = Vector2(60, 0)
+	var stone := HoldCrate.make(HoldCrate.Kind.ARTIFACT, 45.0)
+	add_child(auto_free(stone))
+	stone.on_sonar_touched(1.0, 1.0)
+	for stage: Progress.Stage in [Progress.Stage.DAY_1, Progress.Stage.ORDINARY, Progress.Stage.HEADING, Progress.Stage.STONE_OUT]:
+		_gs.progress.set_stage(stage)
+		if stage == Progress.Stage.HEADING:
+			_gs.progress.flag(Progress.SIGNAL_FOUND)  # up, but no waypoint on it: she is on her pad
+		elif stage == Progress.Stage.STONE_OUT:
+			_gs.progress.flag(Progress.SIGNAL_PINNED)  # yesterday's: she is on her own runs
+		_odd.restart()
+		_odd.aboard_tick(OddReturn.ABOARD_FIRST, ship)
+		assert_float(RobotRadio.crew_signal).is_equal(0.0)
+		RobotRadio.crew_signal = 1.0
+		assert_bool(_odd.left_door_opened()).is_false()
+		assert_bool(_odd.stone_tick()).is_false()
+		assert_bool(_odd.arrive_tick(d.breach_position(), d)).is_false()
+		assert_bool(_odd.holds_channel()).is_false()
+		_odd._was_inside = true
+		_odd._on_left_through_breach()
+		_odd._process(0.016)
+		assert_bool(_odd._was_inside).override_failure_message("out again, the channel clear").is_false()
+	_drain()
+	assert_array(_crew_heard).is_empty()
+
+
+## A pilot who had found the TALLOW before the signal came up isn't told what it is: Dalla sees
+## where they have been going, once a save, boarded or not.
+func test_dalla_knows_where_an_early_visitor_has_been() -> void:
+	var d := _derelict()
+	await await_idle_frame()
+	d.mark_boarded()
+	_gs.progress.set_stage(Progress.Stage.HEADING)
+	_odd.find_signal()
+	_drain()
+	_crew_heard.clear()
+	assert_bool(_odd.arrive_tick(d.breach_position(), d)).override_failure_message("not there yet").is_false()
+	_gs.progress.flag(Progress.SIGNAL_PINNED)
+	assert_bool(_odd.arrive_tick(d.breach_position(), d)).is_true()
+	_drain()
+	assert_array(_crew_heard).is_equal(CrewLines.DALLA_KNEW)
+	_odd.restart()
+	assert_bool(_odd.arrive_tick(d.breach_position(), d)).override_failure_message("once a save").is_false()
+
+
+## Never having pinged, the pilot gets one nudge over the radio, on any day; not once they have.
+func test_a_pilot_who_never_pinged_gets_one_nudge() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_1)
+	RobotRadio.crew_signal = 0.0
+	assert_bool(_odd.nudge_tick()).override_failure_message("cut beside the container").is_false()
+	RobotRadio.crew_signal = 1.0
+	assert_bool(_odd.nudge_tick()).is_true()
+	_drain()
+	assert_int(_crew_heard.size()).is_equal(CrewLines.PING_NUDGE.size())
+	assert_bool(_odd.nudge_tick()).override_failure_message("once").is_false()
+	RobotRadio.reset()
+	EventBus.sonar_pulsed.emit(Vector2.ZERO)
+	assert_bool(_odd.nudge_tick()).override_failure_message("they know how").is_false()

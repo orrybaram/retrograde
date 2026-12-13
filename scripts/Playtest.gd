@@ -723,7 +723,7 @@ func snapshot() -> Dictionary:
 			"crew_signal": snappedf(RobotRadio.crew_signal, 0.001),
 			"crew_ships": crew_ships().size(),
 			"derelict": {
-				"heard": d.heard, "breach_armed": d.is_breach_armed(), "boarded": d.is_boarded(),
+				"heard": d.heard, "boarded": d.is_boarded(),
 				"computer_read": d.is_computer_read(),
 				"pinned": d._minimap_target != null and d._minimap_target.is_minimap_visible(),
 			} if d else null,
@@ -1334,7 +1334,7 @@ func component_count(id: String) -> int:
 func hauler() -> HaulerWreck:
 	return HaulerWreck.find(get_tree())
 
-## The big derelict out past Rook that answers SRV-7's dish (BigDerelict).
+## The big derelict just short of Veld that answers SRV-7's dish (BigDerelict).
 func big_derelict() -> BigDerelict:
 	return BigDerelict.find(get_tree())
 
@@ -1363,7 +1363,7 @@ func park_at_derelict(dist := 160.0) -> void:
 ## The big derelict as it was before anyone boarded it, and the ship parked off its breach,
 ## still, nose in, flying: out of it first if aboard; its doors shut, and its boarding, first-sight
 ## (DerelictApproach) and computer marks taken back (Progress.unmark), so the goal, the minimap ping and the
-## hauler's pin go back to before; the breach open. The dev panel's DERELICT (RESET).
+## hauler's pin go back to before. The dev panel's DERELICT (RESET).
 func reset_derelict() -> void:
 	var d := big_derelict()
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
@@ -1385,7 +1385,6 @@ func reset_derelict() -> void:
 		gs.progress.unmark(Progress.READ_COMPUTERS, d.computer_key())
 	get_tree().call_group("hauler_wrecks", "_restore_heard")
 	d.heard = true
-	d.arm_breach()
 	if not ship.is_gone() and ship.state_machine.get_current_state_name() != "FlyingState":
 		ship.state_machine.change_state("FlyingState")
 	park_at_derelict()
@@ -1405,6 +1404,45 @@ func fly_at_derelict(degrees: float, dist := 1700.0, speed := 300.0) -> void:
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
 	ship.global_position = pos
 	ship.linear_velocity = -out * speed
+
+## The ship `clear` px out from SR-7 on the straight line to `to` (round the hull, as a pilot
+## goes), nose and velocity (`speed` px/s) straight at it: deep space pulls nothing, so it coasts
+## the whole way.
+func set_out_for(to: Vector2, speed := 400.0, clear := 1300.0) -> void:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	var home := (get_tree().get_first_node_in_group("space_stations") as Node2D).global_position
+	var dir := home.direction_to(to)
+	var pos := home + dir * clear
+	var rid := ship.get_rid()
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(dir.angle(), pos))
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, dir * speed)
+	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_ANGULAR_VELOCITY, 0.0)
+	ship.global_position = pos
+	ship.linear_velocity = dir * speed
+
+## Hold the ship on its way to `to` at `speed`, whatever it has bumped off since. True, so a
+## `wait_until` can call it every poll; with `ship.dev_invulnerable` set, a drifting rock on the
+## way can't end the run.
+func fly_on(to: Vector2, speed := 400.0) -> bool:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	var v := ship.global_position.direction_to(to) * speed
+	PhysicsServer2D.body_set_state(ship.get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, v)
+	return true
+
+## The way from SR-7 to the TALLOW today, px: its length, how far the Veld Gate lies off the
+## straight line, and how far from the TALLOW's middle the Gate, stone 2's boulder, the CALLOW
+## pod and Rook are.
+func tallow_route() -> Dictionary:
+	var d := big_derelict().global_position
+	var home := (get_tree().get_first_node_in_group("space_stations") as Node2D).global_position
+	var ring := gate("Veld").global_position
+	var rock := get_tree().get_first_node_in_group("gate_rocks") as Node2D
+	return {
+		"day": Calendar.day, "length": home.distance_to(d),
+		"ring_off": ring.distance_to(Geometry2D.get_closest_point_to_segment(ring, home, d)),
+		"ring": ring.distance_to(d), "rock": rock.global_position.distance_to(d) if rock else -1.0,
+		"pod": callow_pod().global_position.distance_to(d), "rook": planet("Rook").global_position.distance_to(d),
+	}
 
 ## Whether the first sight of a derelict (DerelictApproach) is playing.
 func approaching() -> bool:

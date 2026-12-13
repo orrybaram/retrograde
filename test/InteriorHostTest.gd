@@ -140,21 +140,6 @@ func test_a_save_made_outside_is_not_aboard() -> void:
 	assert_str(Save.load_aboard(SAVE_PATH)).is_equal("")
 
 
-func test_the_breach_opens_with_the_core() -> void:
-	assert_bool(_derelict.is_breach_armed()).is_false()
-	_gs.progress.flag(Progress.CORE_STARTED)
-	await await_idle_frame()
-	assert_bool(_derelict.is_breach_armed()).is_true()
-
-
-func test_the_breach_closes_on_a_new_game() -> void:
-	_derelict.arm_breach()
-	await await_idle_frame()
-	EventBus.planets_restored.emit()
-	await await_idle_frame()
-	assert_bool(_derelict.is_breach_armed()).is_false()
-
-
 func test_the_cell_holds_and_no_tow_comes_while_aboard() -> void:
 	_host.board(_derelict)
 	assert_bool(_ship.is_aboard()).is_true()
@@ -281,7 +266,6 @@ func test_the_dev_reset_puts_the_derelict_back_and_parks_off_the_breach() -> voi
 	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "derelict_01/door_1")).is_false()
 	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "derelict_01/door_2")).is_false()
 	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "elsewhere/door_1")).override_failure_message("only this derelict's doors").is_true()
-	assert_bool(_derelict.is_breach_armed()).is_true()
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("FlyingState")
 	var out := _derelict.breach_outward()
 	assert_float((_ship.global_position - _derelict.breach_position()).normalized().dot(out)).is_greater(0.999)

@@ -380,9 +380,9 @@ func test_each_prologue_day_has_a_morning_and_delivery_lines_from_the_crew() -> 
 		for line in lines:
 			assert_bool(line[0] in crew).override_failure_message(str(line)).is_true()
 	assert_bool(CrewLines.MORNING.has(Progress.Stage.POST_STORM)).is_false()
-	# Day 1 sends the pilot after Dalla; the heading's goes straight on to the signal past Rook (SIGNAL)
+	# Day 1 sends the pilot after Dalla; the heading's goes straight on to the signal out toward Veld (SIGNAL)
 	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_1][0].map(func(l): return l[1]))).contains("Dalla")
-	assert_str(" ".join(CrewLines.SIGNAL.map(func(l): return l[1]))).contains("Rook")
+	assert_str(" ".join(CrewLines.SIGNAL.map(func(l): return l[1]))).contains("Veld")
 
 
 func test_the_first_delivery_of_a_day_gets_a_reaction_and_the_next_waits_its_turn() -> void:

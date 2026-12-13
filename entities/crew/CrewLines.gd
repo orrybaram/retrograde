@@ -17,7 +17,7 @@ class_name CrewLines
 ##
 ## Day 1's morning sends the pilot after Dalla; her escort lines (CrewDays: "On me. Stay
 ## close.") take it from there once the pilot undocks, so the morning only gets them ready.
-## The heading (Progress.Stage.HEADING) sends the pilot (SIGNAL) to Sweep's unknown signal (the big derelict past Rook,
+## The heading (Progress.Stage.HEADING) sends the pilot (SIGNAL) to Sweep's unknown signal (the big derelict short of Veld,
 ## OddReturn): Dalla teaches them to put a waypoint on it, flies out at their side, and keeps
 ## watch outside while they are aboard (DALLA_ABOARD). With the storm set to come (the dev
 ## panel's), the shower builds over the channel on the way out (SHOWER_BUILDUP), turns deadly
@@ -127,7 +127,7 @@ const MORNING := {
 		["FOREMAN", "Morning, crew. Kid, that job."],
 	]],
 	Progress.Stage.REMIND: [[
-		["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Pin it on your map and go have a look."],
+		["FOREMAN", "That unknown signal's still sitting out toward Veld, kid. Pin it on your map and go have a look."],
 	]],
 	# PLACEHOLDER: the crew's talk about the stone comes with #403
 	Progress.Stage.STONE_OUT: [[
@@ -154,7 +154,7 @@ const MORNING_AGAIN := [
 ## The heading, straight after its morning's lines: the unknown signal comes up (OddReturn).
 ## The pilot is told to set the waypoint themselves (the tracker is not set for them).
 const SIGNAL := [
-	["FOREMAN", "Sweep's got an unknown signal out past Rook. Go have a look. Dalla, go with them."],
+	["FOREMAN", "Sweep's got an unknown signal out toward Veld, past the old ring. Go have a look. Dalla, go with them."],
 	["DALLA", "Top of the board gets the curiosity run. Course they do."],
 	["DALLA", "Your lead this time. Open your map, {key:open_map}, and find that signal."],
 	["DALLA", "Park the mark on it and hit {key:chart_track}. That's a waypoint. Set it and I'm on your wing."],
@@ -177,8 +177,18 @@ const DALLA_ARRIVED := [
 	["DALLA", "Sprout. Ease off. You seeing this?"],
 	["DALLA", "That's no rock. That's a ship. A big one. MV TALLOW, says the paint on her."],
 	["DALLA", "Long-hauler, and dead as they come. No lights, no beacon. Nobody's flown her in years."],
-	["FOREMAN", "A whole hauler, past Rook, and nobody's filed it. Careful, kid."],
+	["FOREMAN", "A whole hauler, this side of Veld, and nobody's filed it. Careful, kid."],
 	["DALLA", "Her hold doors are hanging open underneath. That's your way in. I'll keep watch out here."],
+]
+## The same, to a pilot who had found it on their own before the signal came up, once a save.
+const DALLA_KNEW := [
+	["DALLA", "So that's where you've been going."],
+	["DALLA", "A dead hauler, and you never said a word. Alright. In you go. I'll keep watch out here."],
+]
+## A pilot at the TALLOW who has never once pinged, alone or with her, over the radio, once a
+## save (OddReturn.nudge_tick): her doors need it.
+const PING_NUDGE := [
+	["DALLA", "You haven't touched your sweep yet. Tap {key:action} and ping. It finds what your lamps won't."],
 ]
 
 ## Dalla holding outside the derelict's breach while the pilot is aboard, one now and then by
@@ -394,7 +404,7 @@ const IDLE := {
 	],
 	Progress.Stage.HEADING: [
 		[["OLLO", "Quiet out here today. Nice."]],
-		[["BEX", "Sky's doing something funny out past Rook. Anyone else seeing that?"],
+		[["BEX", "Sky's doing something funny out there. Anyone else seeing that?"],
 			["FOREMAN", "Keep your eyes on the arm, Bex."]],
 		[["DALLA", "Don't love the light today. Can't say why."]],
 	],
@@ -491,7 +501,7 @@ const VERDICT := {
 		[["FOREMAN", "Quiet one from you, kid. The board'll still be there tomorrow."]],
 	],
 	"signal_waiting": [[
-		["FOREMAN", "That signal's still sitting out past Rook, kid. Go have a look tomorrow."],
+		["FOREMAN", "That signal's still sitting out toward Veld, kid. Go have a look tomorrow."],
 	]],
 	"stone_out": [[
 		["FOREMAN", "So that signal was a dead hauler, and you pulled something out of her. It'll keep. Get some sleep, kid."],

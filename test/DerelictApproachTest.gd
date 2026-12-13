@@ -159,6 +159,7 @@ func test_the_title_card_names_it_over_the_hold() -> void:
 	add_child(card)
 	var rig := _scene()
 	var a: DerelictApproach = rig[0]
+	_d.heard = true
 	a._process(0.1)
 	assert_bool(card.is_showing()).is_false()
 	a._process(DerelictApproach.OUT_TIME + 0.5)
@@ -167,6 +168,8 @@ func test_the_title_card_names_it_over_the_hold() -> void:
 	assert_str(lines[0]).is_equal(DerelictApproach.CARD_KIND)
 	assert_str(lines[1]).is_equal("M V   T A L L O W")
 	assert_str(lines[2]).is_equal(DerelictApproach.CARD_LINE)
+	_d.heard = false
+	assert_str(a.card_line()).override_failure_message("found with no signal up").is_equal(DerelictApproach.CARD_LINE_UNHEARD)
 	a.brake(DerelictApproach.BRAKE_TIME_MAX)
 	a._process(DerelictApproach.HOLD_TIME)
 	a._process(TitleDecode.FADE_TIME + 0.01)
