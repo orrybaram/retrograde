@@ -58,7 +58,6 @@ func after_test() -> void:
 ## Docks the ship at MOSS's carrier, which opens his page, and lets the scene type out.
 func _open_trader() -> void:
 	var carrier := MossCarrier.find(get_tree())
-	carrier.settle()
 	var berth := carrier.berth()
 	_ship.global_position = berth.get_dock_position()
 	assert_bool(_ship.dock_at(berth, true)).is_true()
@@ -444,7 +443,6 @@ func test_supplies_are_kept_through_a_resumed_ledger() -> void:
 ## Aboard the first time: the scene types out, then his greeting, then the replies.
 func test_aboard_the_scene_his_greeting_and_the_replies() -> void:
 	var carrier := MossCarrier.find(get_tree())
-	carrier.settle()
 	_ship.global_position = carrier.berth().get_dock_position()
 	assert_bool(_ship.dock_at(carrier.berth(), true)).is_true()
 	await get_tree().process_frame

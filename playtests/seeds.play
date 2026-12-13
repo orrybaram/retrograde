@@ -127,10 +127,10 @@ eval pt.park_at_stone_3(150.0)
 wait 1.5
 screenshot seeds_06_moss_gone
 
-# --- Back on a visit: he pulls in past it ------------------------------------------------------------------
+# --- Back on a visit: he is in beside it ------------------------------------------------------------------
 eval pt.warp_to(pt.carrier().global_position + Vector2(0, 1500))
 eval gs.get_node("/root/Calendar").set_day(8)
-wait_until pt.carrier().is_parked() 12
+assert pt.carrier().present "MOSS is in"
 wait_until pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 10
 assert pt.chunk_count(2) == 1 and pt.stone_3().lodged "the stone where it was"
 assert pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 "not touched"
