@@ -159,6 +159,7 @@ func _drop_hitch() -> void:
 	var f := _hitching
 	_hitching = null
 	if is_instance_valid(f):
+		f.end_slip()
 		f.part_from(ship)
 
 ## Light the block a hold would hitch now (Freight.reach_lit), as the nose's clamp does.
