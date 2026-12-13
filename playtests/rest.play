@@ -16,22 +16,28 @@ wait 0.5
 eval pt.remember("day", get_node("/root/Calendar").day)
 eval pt.remember("port_at", pt.node("space_ports").get_dock_position())
 eval pt.remember("port_offset", ship.global_position - pt.node("space_ports").get_dock_position())
-# A full battery: REST is grayed out
+# A full battery: turning in is faded, and only gets the pilot back up again
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-assert not pt.node("spaceport_dialogue")._menu_items[-2]["enabled"] "no resting on a full battery"
+eval pt.station().talk().skip()
+wait 0.1
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("BATTERY FULL") "no resting on a full battery"
 screenshot rest_0_full
+press up
+press enter
+wait 0.3
+assert pt.visible_ui().has("SpacePortDialogue") "still up"
 press escape
 wait_until pt.visible_ui().is_empty() 2
 eval gs.cell.spend(60.0)
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-assert pt.node("spaceport_dialogue")._menu_items[-2]["enabled"] "some spent: it is offered"
-assert pt.node("spaceport_dialogue")._menu_items.back()["label"] == "DEPART" "DEPART is the dock menu's last row"
-assert pt.node("spaceport_dialogue")._menu_items[-2]["label"] == "REST" "REST just above it"
+eval pt.station().talk().skip()
+wait 0.1
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("END DAY") "some spent: it is offered"
+assert pt.station().talk().replies()[-1] == "Turn in for the night" "the last reply"
 screenshot rest_1_port_menu
-# REST is one step down from SHIP
-press down
+press up
 press enter
 wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
 wait 0.6
@@ -56,8 +62,7 @@ wait_until pt.state_name() == "LandedState" 5
 # --- REST in Veld's Gate ---------------------------------------------------------------
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press up
-press enter
+press esc
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
 wait_until pt.state_name() == "FlyingState" 3

@@ -43,8 +43,7 @@ wait_until not pt.visible_ui().has("LogUI") 2
 # --- Out of the berth, so the dev panel will open ----------------------------
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press up
-press enter
+press esc
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
 wait_until pt.state_name() == "FlyingState" 5

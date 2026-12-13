@@ -23,8 +23,9 @@ eval gs.cell.empty()
 eval pt.redock()
 wait_until pt.visible_ui().has("SpacePortDialogue") 5
 wait 0.3
-press up 2
-assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
+eval pt.station().talk().skip()
+wait 0.1
+assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until str(gs.ship_log.entries).contains("Moss is due in tomorrow") 90
 assert gs.get_node("/root/Calendar").day == 1 "said before the day turns"
@@ -55,7 +56,7 @@ assert ship.docked_port() == pt.carrier().berth() "docked on the carrier's berth
 assert pt.node("spaceport_dialogue").is_trader() "his page"
 assert pt.node("spaceport_dialogue")._page == "trader" "straight onto his page (trader.play)"
 eval pt.trader().talk().skip()
-assert not str(pt.screen_text().get("SpacePortDialogue", [])).contains("REST") "no REST aboard"
+assert not str(pt.screen_text().get("SpacePortDialogue", [])).contains("END DAY") "no bed aboard"
 wait 0.6
 screenshot carrier_02_docked
 press esc
@@ -74,11 +75,13 @@ assert ship.docked_port() == null "off the carrier"
 eval pt.redock()
 wait_until pt.visible_ui().has("SpacePortDialogue") 5
 assert not pt.node("spaceport_dialogue").is_trader() "the port's own menu"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("REST") "REST at home"
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("END DAY") "a bed at home"
 eval gs.cell.empty()
 wait 0.3
-press up 2
-assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
+eval pt.station().talk().skip()
+wait 0.1
+press up
+assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.get_node("/root/Calendar").day == 3 90
 wait_until not main.get_node("FadeLayer/FadeRect").visible 20

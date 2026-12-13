@@ -153,6 +153,11 @@ const SEEDS_HELD := "seeds_held"
 ## once, and while it is in no hole the stone is never lost (MossCarrier.ensure_stone). SEEDS_HELD
 ## stays set. A single-key kind.
 const SEEDS_TRADED := "seeds_traded"
+## Moments with the crew aboard SRV-7 the pilot has read, keyed "<id>@<calendar day>"
+## (CrewTalk), and each day they came aboard ("aboard@<day>").
+const CREW_HEARD := "crew_heard"
+## Chats put up aboard SRV-7, read or not, keyed the same way (CrewTalk.note_offered).
+const CREW_OFFERED := "crew_offered"
 
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
@@ -167,7 +172,7 @@ const KINDS: Array[String] = [
 	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
 	FITTED_STONES, CRATES_OUT, SEEDS_FOUND, SEEDS_HELD,
 	SEEDS_TRADED, JOB_TOLD,
-	TALLOW_EARLY,
+	TALLOW_EARLY, CREW_HEARD, CREW_OFFERED,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),

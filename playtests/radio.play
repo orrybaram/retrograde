@@ -17,8 +17,7 @@ wait_until pt.state_name() == "LandedState" 5
 assert not pt.node("radio_panel").visible "radio quiet while docked"
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press up
-press enter
+press esc
 wait_until pt.visible_ui().is_empty() 2
 assert not pt.node("radio_panel").visible "no transmission before departure"
 

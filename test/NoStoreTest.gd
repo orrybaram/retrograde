@@ -29,8 +29,8 @@ func test_the_dock_menu_offers_nothing_to_buy() -> void:
 	var dialogue := auto_free(load("res://ui/SpacePortDialogue.tscn").instantiate()) as SpacePortDialogue
 	add_child(dialogue)
 	dialogue.open_dialogue(null)
-	var labels := dialogue._menu_items.map(func(item: Dictionary) -> String: return item["label"])
-	assert_array(labels).contains_exactly(["REST", "DEPART"])
+	dialogue.station_page().talk().skip()
+	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([CrewTalk.OUT, CrewTalk.REST])
 
 
 func test_sr7s_port_carries_no_store() -> void:

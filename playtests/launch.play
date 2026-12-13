@@ -25,8 +25,7 @@ wait_until pt.visible_ui().is_empty() 2
 assert not get_tree().paused "ESC on dock dialogue must not pause"
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press up
-press enter
+press esc
 wait_until pt.visible_ui().is_empty() 2
 
 # Launch

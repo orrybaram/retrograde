@@ -1034,6 +1034,11 @@ func trader() -> TraderPage:
 	var d := node("spaceport_dialogue") as SpacePortDialogue
 	return d.trader_page() if d else null
 
+## A port's page in the dock's dialogue (StationPage), up or not.
+func station() -> StationPage:
+	var d := node("spaceport_dialogue") as SpacePortDialogue
+	return d.station_page() if d else null
+
 ## Park the ship on the approach to a Gate's berth: `dist` px off it, lined up on the
 ## dock and matched to its orbit, which is where a player flying in ends up.
 func park_at_gate(planet_name: String, dist := 30.0) -> void:

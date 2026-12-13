@@ -1,20 +1,17 @@
 extends Control
 class_name SpacePortDialogue
 
-## Space Port hub menu: the dock's terminal, the same centered window as SRV-7's cold-core
-## console (CoreTerminal), listing what the dock offers. SRV-7 sells nothing: MOSS does, off
-## his carrier. At SRV-7, whose
-## Cradle is where Components wait, the hub offers SHIP (with a count of what is waiting,
-## and none when nothing is), then REST, which ends the day (Rest), then DEPART: always
-## the last row, set apart. SHIP grows the window into ShipPage, where Components are
-## fitted and taken off; BACK returns to the hub. Elsewhere the rows are REST and DEPART.
-## A port nobody runs (SRV-7 before its core starts, SpacePort.is_open) is met by the
-## core's console instead (CoreTerminal, LandedState); this dialogue only ever shows it
-## REST and DEPART.
+## Docked at a port, or at MOSS's carrier: one window (WINDOW_SIZE) with one page up in it.
+##
+## A port opens on StationPage: coming aboard, the crew who are about, heading back out and
+## turning in, which ends the day (Rest). SRV-7 sells nothing: MOSS does, off his carrier. With
+## a Component in its Cradle or on the hull it also offers the ship (ShipPage), where they are
+## fitted and taken off; BACK returns to the talk. A port nobody runs (SRV-7 before its core
+## starts, SpacePort.is_open) is met by the core's console instead (CoreTerminal, LandedState).
 ##
 ## Docked at MOSS's carrier (MossCarrier) it opens as his (open_at_trader), titled for the
 ## carrier, straight onto his page (TraderPage): coming aboard and talking to him as a text
-## adventure, his stock (TraderStock) on its own screen inside it. No hub and no REST: only a
+## adventure, his stock (TraderStock) on its own screen inside it. No resting there: only a
 ## berth at home ends the day. Leaving the talk closes the dialogue; the ship undocks on thrust.
 
 var ship: Ship = null
@@ -22,40 +19,34 @@ var spaceport: SpacePort = null
 var gs: GameState = null
 
 var _selected_index: int = 0
+## The ship page's rows.
 var _menu_items: Array[Dictionary] = []
-## "hub", "ship" or "trader" (MOSS's page): which page is up.
-var _page := "hub"
+## "station", "ship" or "trader" (MOSS's page): which page is up.
+var _page := "station"
 ## Open aboard MOSS's carrier (open_at_trader), not at a port.
 var _trader := false
 
 const TITLE := "/ S P A C E   P O R T /"
 ## The title aboard MOSS's carrier.
 const TRADER_TITLE := "/ M O S S ' S   C A R R I E R /"
-## The gap above DEPART.
+## The gap above BACK.
 const DEPART_GAP := CoreTerminal.DEPART_GAP
-
-## The hub's window matches the cold-core console's (CoreTerminal); SHIP grows it to fit
-## the hull's drawing and STATUS above its rows.
-const HUB_SIZE := CoreTerminal.WINDOW_SIZE
-const SHIP_SIZE := Vector2(560, 500)
-## MOSS's page: room for a few lines of scene, his answer and the replies under them.
-const TRADER_SIZE := Vector2(800, 480)
-const ROW_HEIGHT := CoreTerminal.ROW_HEIGHT
-const RIGHT_WIDTH := CoreTerminal.RIGHT_WIDTH
+## The one size, whatever page is up: nothing resizes.
+const WINDOW_SIZE := Vector2(800, 480)
 
 signal dialogue_closed
 ## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
 signal rest_requested
-## Something was bought, or traded for (LandedState saves).
+## Something was bought, traded for or heard (LandedState saves).
 signal purchased
 
 # Node references (built in _ready)
 var _frame: TerminalWindow = null
 var _page_header: Label = null
 var _page_rule: Control = null
-## Takes up the space under the rows; MOSS's page fills the window itself.
+## Takes up the space under the ship page's rows; the others fill the window themselves.
 var _filler: Control = null
-var _hub_items_container: VBoxContainer = null
+var _station_page: StationPage = null
 var _ship_page: ShipPage = null
 var _trader_page: TraderPage = null
 
@@ -73,21 +64,27 @@ func _build_ui() -> void:
 	for child in get_children():
 		child.queue_free()
 
-	_frame = TerminalWindow.new(HUB_SIZE, TITLE, "")
+	_frame = TerminalWindow.new(WINDOW_SIZE, TITLE, "")
 	add_child(_frame)
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	_frame.body.add_child(col)
 
-	_page_header = TerminalWindow.header(TerminalWindow.spaced("DOCKED"))
+	_page_header = TerminalWindow.header(TerminalWindow.spaced("SHIP"))
 	col.add_child(_page_header)
 	_page_rule = TerminalWindow.rule()
 	col.add_child(_page_rule)
 
-	_hub_items_container = VBoxContainer.new()
-	_hub_items_container.add_theme_constant_override("separation", 2)
-	col.add_child(_hub_items_container)
+	_station_page = StationPage.new()
+	_station_page.leave_requested.connect(close_dialogue)
+	_station_page.rest_requested.connect(rest_requested.emit)
+	_station_page.ship_requested.connect(_show_page.bind("ship"))
+	_station_page.heard.connect(purchased.emit)
+	_station_page.hint_changed.connect(func(text: String) -> void:
+		if _page == "station":
+			_frame.set_hint(text))
+	col.add_child(_station_page)
 
 	_ship_page = ShipPage.new()
 	_ship_page.visible = false
@@ -109,8 +106,8 @@ func _build_ui() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if _page == "trader":
-		if _trader_page.handle(event):
+	if _page != "ship":
+		if (_trader_page if _page == "trader" else _station_page).handle(event):
 			get_viewport().set_input_as_handled()
 		return
 
@@ -128,10 +125,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		&"menu_back":
 			Sfx.play("ui_back")
-			if _page != "hub":
-				_show_page("hub")
-			else:
-				close_dialogue()
+			_show_page("station")
 			get_viewport().set_input_as_handled()
 		_:
 			if event.is_action_pressed(&"action"):
@@ -154,8 +148,11 @@ func _move_selection(direction: int) -> void:
 
 	_update_menu_display()
 
-## The label of the row under the cursor ("" with none).
+## The text of the row or reply under the cursor ("" with none).
 func selected_label() -> String:
+	if _page == "station":
+		var at := _station_page.talk().selected()
+		return _station_page.talk().replies()[at] if at >= 0 else ""
 	if _selected_index < 0 or _selected_index >= _menu_items.size():
 		return ""
 	return _menu_items[_selected_index]["label"]
@@ -172,8 +169,10 @@ func _activate_selection() -> void:
 func open_dialogue(target_spaceport: SpacePort) -> void:
 	spaceport = target_spaceport
 	_trader = false
-	_frame.set_title(TITLE)
-	_show_page("hub")
+	_frame.set_title(TerminalWindow.spaced_title(Names.STATION) if _is_home() else TITLE)
+	_page = "station"
+	_station_page.open(gs, _is_home() and _is_open(), _ship_reply)
+	_show_page("station")
 	visible = true
 	_frame.animate_in()
 	EventBus.action_message_changed.emit("")
@@ -193,8 +192,6 @@ func is_trader() -> bool:
 	return _trader
 
 func close_dialogue() -> void:
-	if _page == "ship":
-		_show_page("hub")
 	visible = false
 	spaceport = null
 	dialogue_closed.emit()
@@ -204,73 +201,50 @@ func _clear_container(container: VBoxContainer) -> void:
 		container.remove_child(child)
 		child.queue_free()
 
-## Put `page` up ("hub", "ship" or "trader"), with the cursor on its first row.
+## Put `page` up ("station", "ship" or "trader").
 func _show_page(page: String) -> void:
+	var from := _page
 	_page = page
 	var ship_up := page == "ship"
-	var trader_up := page == "trader"
-	_hub_items_container.visible = page == "hub"
+	_station_page.visible = page == "station"
 	_ship_page.visible = ship_up
-	_trader_page.visible = trader_up
-	_page_header.visible = not trader_up
-	_page_rule.visible = not trader_up
-	_filler.visible = not trader_up
-	if trader_up:
-		_trader_page.open(gs, aboard)
+	_trader_page.visible = page == "trader"
+	_page_header.visible = ship_up
+	_page_rule.visible = ship_up
+	_filler.visible = ship_up
 	if not ship_up:
 		_ship_page.schematic.show_ship(null, PackedStringArray())  # stop the ghost blinking
-	_page_header.text = TerminalWindow.spaced("SHIP" if ship_up else "DOCKED")
-	_frame.resize(SHIP_SIZE if ship_up else (TRADER_SIZE if trader_up else HUB_SIZE))
-	_frame.set_hint(_trader_page.hint() if trader_up else Controls.menu_hint("CONFIRM", "LEAVE" if page == "hub" else "BACK"))
+	match page:
+		"trader":
+			_trader_page.open(gs, aboard)
+			_frame.set_hint(_trader_page.hint())
+		"station":
+			if from == "ship":
+				_station_page.resume()
+			_frame.set_hint(_station_page.hint())
+		"ship":
+			_frame.set_hint(Controls.menu_hint("CONFIRM", "BACK"))
 	_selected_index = 0
-	_update_hub_display()
+	_update_rows()
 
-func _update_hub_display() -> void:
+## The ship page's rows afresh, the cursor kept where it can be.
+func _update_rows() -> void:
 	_menu_items.clear()
-	var container := _rows()
-	_clear_container(container)
-
 	if _page == "ship":
 		_ship_rows()
-	elif _page == "hub":
-		_hub_rows()
-
-	if _selected_index >= _menu_items.size():
-		_selected_index = 0
-	while _selected_index < _menu_items.size() - 1 and not _menu_items[_selected_index]["enabled"]:
-		_selected_index += 1
-
+	_selected_index = clampi(_selected_index, 0, maxi(0, _menu_items.size() - 1))
 	_update_menu_display()
 
-func _rows() -> VBoxContainer:
-	return _ship_page.rows if _page == "ship" else _hub_items_container
-
-func _hub_rows() -> void:
-	# Nobody runs a closed port: nothing waits for the ship there but sleep
+## The station page's reply for the ship: only with a Component waiting in the Cradle, or on the
+## hull to take off.
+func _ship_reply() -> String:
 	var cradle := _cradle() if _is_open() else null
-	if cradle:
-		var waiting := cradle.waiting().size()
-		_menu_items.append({
-			"enabled": true,
-			"action": _show_page.bind("ship"),
-			"label": "SHIP",
-			"aside": str(waiting) if waiting > 0 else "",
-			"right": "%d WAITING" % waiting if waiting > 0 else "",
-		})
-	_menu_items.append({
-		"enabled": can_rest(),
-		"action": rest_requested.emit,
-		"label": "REST",
-		"right": "END DAY" if can_rest() else "BATTERY FULL",
-	})
-	# Always last, and set apart: the way out
-	_menu_items.append({
-		"enabled": true,
-		"action": close_dialogue,
-		"label": "DEPART",
-		"right": "UNDOCK",
-		"separator_before": true,
-	})
+	if cradle == null:
+		return ""
+	var waiting := cradle.waiting().size()
+	if waiting > 0:
+		return "%s (%d %s waiting)" % [CrewTalk.SHIP, waiting, "part" if waiting == 1 else "parts"]
+	return CrewTalk.SHIP if not _fitted().is_empty() else ""
 
 ## FIT for each Component waiting, STOW for each one on the hull, BACK.
 func _ship_rows() -> void:
@@ -292,7 +266,7 @@ func _ship_rows() -> void:
 			})
 	_menu_items.append({
 		"enabled": true,
-		"action": _show_page.bind("hub"),
+		"action": _show_page.bind("station"),
 		"label": "BACK",
 		"separator_before": not _menu_items.is_empty(),
 	})
@@ -309,10 +283,14 @@ func aboard() -> bool:
 func _fitted() -> PackedStringArray:
 	return gs.fitted() if gs else PackedStringArray()
 
-## REST is only offered once some of the battery is spent, so a fresh pilot can't end the day
-## by accident.
-func can_rest() -> bool:
-	return gs == null or gs.cell.left < gs.cell.capacity
+## Whether the port is SRV-7's.
+func _is_home() -> bool:
+	var node: Node = spaceport
+	while node:
+		if node is SpaceStation:
+			return true
+		node = node.get_parent()
+	return false
 
 ## Whether someone runs the port the dialogue is open on.
 func _is_open() -> bool:
@@ -329,13 +307,13 @@ func _fit(id: String) -> void:
 	var cradle := _cradle()
 	if cradle and cradle.fit(id) != "":
 		Sfx.play("fit")
-	_update_hub_display()
+	_update_rows()
 
 func _stow(id: String) -> void:
 	var cradle := _cradle()
 	if cradle:
 		cradle.stow(id)
-	_update_hub_display()
+	_update_rows()
 
 ## SHIP's drawing and STATUS for the row under the cursor: what the hull wears now, and
 ## what it would wear if the row were taken.
@@ -362,16 +340,19 @@ func _preview_selection() -> void:
 
 ## Rebuild the rows for the cursor where it is, and preview SHIP's row under it.
 func _update_menu_display() -> void:
-	var container := _rows()
+	var container := _ship_page.rows
 	_clear_container(container)
 	for i in range(_menu_items.size()):
 		var item: Dictionary = _menu_items[i]
 		if item.get("separator_before", false):
 			container.add_child(TerminalWindow.gap(DEPART_GAP))
-		container.add_child(TerminalWindow.menu_row(
-			item["label"], item.get("right", ""), i == _selected_index and item["enabled"],
-			ROW_HEIGHT, RIGHT_WIDTH, item["enabled"]))
+		container.add_child(TerminalWindow.pick_row(item["label"], item.get("right", ""), i == _selected_index, TerminalWindow.HEADER_SIZE))
 	_preview_selection()
+
+
+## The port's page (its talk), for asking what it shows.
+func station_page() -> StationPage:
+	return _station_page
 
 
 ## MOSS's page (its talk and stock), for asking what it shows.

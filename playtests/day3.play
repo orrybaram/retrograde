@@ -117,8 +117,10 @@ eval pt.redock()
 wait_until pt.state_name() == "LandedState" 5
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
 wait 0.3
-press up 2
-assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
+eval pt.station().talk().skip()
+wait 0.1
+press up
+assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("OPEN") 120
 assert gs.progress.stage() == pt.stage_id("OPEN") "an open shift"

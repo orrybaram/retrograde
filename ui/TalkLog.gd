@@ -24,6 +24,8 @@ const NOTE_SIZE := TerminalWindow.SMALL_SIZE
 ## Between a line's rows of text, and between lines.
 const LINE_SPACING := 8
 const LINE_GAP := 12
+## The space, with a rule across it, above a reply that stands apart.
+const APART_GAP := 20.0
 ## How bright the lines before the pilot's last reply are.
 const OLD_ALPHA := 0.4
 
@@ -41,6 +43,7 @@ var _typing: RichTextLabel = null
 var _wait := 0.0
 ## The replies waiting for the lines to finish, and the ones up now.
 var _offer: Array[Dictionary] = []
+var _offer_at := 0
 var _shown: Array[Dictionary] = []
 var _sel := 0
 ## Everything written, as [kind, who, text], for asking what was said.
@@ -91,9 +94,11 @@ func then(fn: Callable) -> void:
 	set_process(true)
 
 
-## Put up `replies` ({"text", "dim"}) once the lines have typed out.
-func offer(replies: Array[Dictionary]) -> void:
+## Put up `replies` once the lines have typed out, the cursor on reply `at`. Each is {"text"},
+## and may be "dim", have a word at its "right", and stand "apart" under a rule.
+func offer(replies: Array[Dictionary], at := 0) -> void:
 	_offer = replies
+	_offer_at = at
 	if not busy():
 		_show_choices()
 
@@ -281,7 +286,7 @@ func _add(e: Dictionary) -> RichTextLabel:
 func _show_choices() -> void:
 	_shown = _offer
 	_offer = []
-	_sel = 0
+	_sel = _offer_at
 	_draw_choices()
 
 
@@ -297,8 +302,11 @@ func _draw_choices() -> void:
 	_choices.visible = not _shown.is_empty()
 	for i in _shown.size():
 		var r: Dictionary = _shown[i]
-		_choices.add_child(TerminalWindow.pick_row("%d.  %s" % [i + 1, r["text"]], "", i == _sel, TEXT_SIZE,
-			Colors.HULL_LIGHT if r.get("dim", false) else Colors.CREAM))
+		var dim: bool = r.get("dim", false)
+		if r.get("apart", false):
+			_choices.add_child(TerminalWindow.gap(APART_GAP))
+		_choices.add_child(TerminalWindow.pick_row("%d.  %s" % [i + 1, r["text"]], r.get("right", ""), i == _sel, TEXT_SIZE,
+			Colors.HULL_LIGHT if dim else Colors.CREAM, Colors.PRIMARY_DIM if dim else Colors.PRIMARY))
 
 
 ## Shown again: check it fits once its lines have been laid out.
