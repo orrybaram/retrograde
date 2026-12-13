@@ -1,0 +1,124 @@
+# The ring before anyone sends you (#403), all on day 1 and alone: the first sight of it gets one
+# reaction, the floater fitted has Bex asking, and the TALLOW's stone, carried past the ring to
+# SR-7's bay, is refused, with the ring put on the board as `???`. Quit and loaded, she says it
+# only once a day. The next morning the Foreman finds the job he was saving is already done, and
+# fitting the stone moves the crew on.
+# Run: tools/play.sh --out "$PWD/.playtest/ring_early" playtests/ring_early.play
+
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == pt.stage_id("DAY_1") "day one"
+wait_until pt.state_name() == "LandedState" 10
+wait_until gs.ship_log.entries.size() > 0 30
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+
+# --- The first sight, flown to ---
+eval ship.set("dev_invulnerable", true)
+# Toward Veld, not dead on the ring: stone 2's boulder lies on that line today
+eval pt.set_out_for(pt.derelict().global_position, 400.0)
+wait_until pt.fly_on(pt.derelict().global_position) and pt.gate("Veld").is_identified() 40
+eval ship.set("dev_invulnerable", false)
+eval pt.park_at_gate("Veld", 250.0)
+wait_until str(gs.ship_log.entries).contains("nothing to cut") 60
+assert str(gs.ship_log.entries).contains("like up close") "the crew on the ring"
+assert not str(gs.ship_log.entries).contains("longer than any of us") "Dalla isn't there"
+assert not pt.gate("Veld").is_powered() "dark"
+wait 3
+screenshot ring_early_01_sight
+
+# --- The floater, the first piece in ---
+eval pt.remember("c", pt.gate("Veld").find_chunk(3))
+eval pt._park_at_lug(pt.recall("c"), 20.0)
+wait 0.4
+hold action 0.8
+wait_until ship.freight == pt.recall("c") 4
+eval pt.stage_load_at_hole(40.0)
+frames 3
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "3") 4
+wait_until str(gs.ship_log.entries).contains("it took it") 30
+assert str(gs.ship_log.entries).contains("it took it") "Bex on the floater"
+wait 2
+screenshot ring_early_02_floater
+
+# --- The TALLOW's stone, alone, then past the ring to the bay ---
+eval pt.park_at_derelict(120.0)
+wait 0.3
+hold thrust 1.2
+wait_until pt.in_interior() 6
+eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
+eval pt.ship_to(Vector2i(17, 8), 90.0)
+wait 0.5
+hold action 0.1
+wait_until pt.door_open(1) 4
+eval pt.artifact_in_lane()
+wait 0.3
+hold reverse_thrust 3.0
+wait_until not pt.in_interior() 6
+wait 0.5
+assert ship.freight == pt.world_artifact() "the stone on the nose"
+assert pt.snapshot().get("tracking", {}).get("label", "") != "???" "nothing points at the ring"
+assert not str(gs.ship_log.entries).contains("not touching that") "not refused yet"
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.stage_load_at_intake()
+wait 0.3
+assert pt.snapshot().action_message != "RELEASE" "the bay won't take it"
+wait_until str(gs.ship_log.entries).contains("Take it out there") 30
+assert str(gs.ship_log.entries).contains("out toward Veld. Putting it on your board") "Bex says where"
+assert pt.snapshot().get("tracking", {}).get("label", "") == "???" "the ring on the board, unnamed"
+wait 1.5
+screenshot ring_early_03_refused
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+
+# --- Quit and loaded: still on the nose, still for the ring, nothing said twice ---
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+wait_until ship.freight != null 5
+assert pt.chunk_count(0) == 1 and ship.freight == pt.world_artifact() "one stone, on the nose"
+assert pt.snapshot().get("tracking", {}).get("label", "") == "???" "still headed for the ring"
+eval pt.stage_load_at_intake()
+wait 3
+assert not str(gs.ship_log.entries).contains("Not in my bay") "once a day"
+
+# --- A block in, a night: the job he was saving ---
+# The stone let go of by the bay, where it stays
+eval ship.discard_freight()
+eval pt.stage_at_intake(20)
+wait 0.4
+hold action 1.0
+wait_until gs.progress.outcome_met() 8
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait 0.3
+press up 2
+assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
+press enter
+wait_until gs.progress.stage() == pt.stage_id("STONE_OUT") 120
+wait_until str(gs.ship_log.entries).contains("Saves me the charge") 90
+assert str(gs.ship_log.entries).contains("That job I was saving") "the Foreman, beaten to it"
+assert gs.progress.flagged("job_told") "and he never offers it"
+assert not pt.derelict().heard "no signal for it"
+screenshot ring_early_04_morning
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+
+# --- Fitted ---
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+eval pt._park_at_lug(pt.gate("Veld").find_chunk(0), 20.0)
+wait 0.4
+hold action 0.8
+wait_until ship.is_carrying() 4
+assert pt.chunk_count(0) == 1 "the same stone, where they left it"
+eval pt.stage_load_at_hole()
+frames 3
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "0") 5
+wait_until str(gs.ship_log.entries).contains("Keep an eye out for the rest") 40
+assert str(gs.ship_log.entries).contains("never gone") "the crew on the stone"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

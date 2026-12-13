@@ -129,12 +129,42 @@ const MORNING := {
 	Progress.Stage.REMIND: [[
 		["FOREMAN", "That unknown signal's still sitting out toward Veld, kid. Pin it on your map and go have a look."],
 	]],
-	# PLACEHOLDER: the crew's talk about the stone comes with #403
-	Progress.Stage.STONE_OUT: [[
-		["OLLO", "That thing you pulled off the hauler. Any idea what it is?"],
-		["DALLA", "Old. That's all I've got."],
-	]],
+	# Both say where it goes, for a pilot who left it out there and never got Bex's refusal
+	Progress.Stage.STONE_OUT: [
+		[
+			["OLLO", "That thing you pulled off the hauler. Any idea what it is?"],
+			["DALLA", "Old. That's all I've got."],
+			["BEX", "It's got the same lines as that busted ring. That's what I've got."],
+		],
+		[
+			["BEX", "That thing you pulled off the hauler. You didn't just leave it out there?"],
+			["BEX", "It came out of that busted ring. I'd put money on it."],
+		],
+	],
 }
+
+## The first morning after the pilot brought the TALLOW's stone out before the Foreman ever gave
+## them the heading, told about the job or not (CrewChatter.play_morning), once a save. Fits a
+## stone still loose and one already in the ring.
+const JOB_SCOOPED := [
+	["FOREMAN", "That job I was saving for you, kid. Unknown signal, out toward Veld."],
+	["DALLA", "It's a dead hauler. They've been. Had her open and came out with a piece of her."],
+	["FOREMAN", "Course they have. Well. Saves me the charge."],
+]
+
+## The first sight of the broken ring out toward Veld, whatever the day, once a save
+## (CrewChatter._on_gate_identified): RING_ALONE on the pilot's own, RING_WITH_DALLA with her on
+## their wing. With her there and the ring already found, RING_KNEW instead, once.
+const RING_ALONE := [
+	["BEX", "You're right by that old ring. What's it like up close? Nobody ever goes."],
+	["FOREMAN", "Nobody goes because there's nothing to cut. Eyes on the job, kid."],
+]
+const RING_WITH_DALLA := [
+	["DALLA", "That old ring. Been there longer than any of us."],
+]
+const RING_KNEW := [
+	["DALLA", "You've already been poking at it, haven't you."],
+]
 
 ## HEADING's morning for a pilot who bought the big cell before the Foreman ever brought up the job.
 const HEADING_UNTOLD := [
@@ -220,7 +250,7 @@ const GATE_POWERED := [
 ## Coming back out through the breach with the gate stone on the nose.
 const DALLA_QUIET := [
 	["DALLA", "There you are. You went quiet in there. Had me talking to myself."],
-	["DALLA", "And what's that on your nose? ...Alright. Bring it home. I'm on your wing."],
+	["DALLA", "And what's that on your nose? ...Alright. You lead. I'm on your wing."],
 ]
 ## Coming back out through the breach without it.
 const DALLA_BACK_OUT := [
@@ -232,6 +262,31 @@ const ARTIFACT_NEAR := [
 	["BEX", "Whoa. Hold on. Greenhorn, what IS that? Bring it into the light."],
 	["BEX", "Look at those lines. Somebody made that, before there was anybody. And it's been asleep under Rook this whole time."],
 	["BEX", "Nobody buries just one of something. There's more out there. There has to be. Don't you want to see?"],
+]
+
+## A gate chunk (ScrapBlock.is_chunk) on the pilot's nose near SRV-7's bay (CrewChatter.refuse):
+## the bay won't take it, and Bex puts the ring it came out of on the pilot's board. The whole
+## of it the first time in a save; CHUNK_REFUSED_AGAIN on a later day, at most once a day.
+const CHUNK_REFUSED := [
+	["BEX", "Whoa, no. I'm not touching that."],
+	["BEX", "Look at the edges. Same lines as that busted ring out toward Veld. Putting it on your board."],
+	["FOREMAN", "You heard her, kid. Take it out there."],
+]
+const CHUNK_REFUSED_AGAIN := [["BEX", "Not in my bay, greenhorn. The ring. It's on your board."]]
+
+## The TALLOW's gate stone (GateChunks.STONE_1) has gone into its hole in the Veld Gate, and the
+## Gate didn't power up on it (CrewChatter). If it was the last, only GATE_POWERED plays.
+const STONE_1_FITTED := [
+	["BEX", "It went right in. Like it was never gone."],
+	["OLLO", "So what happens when it's full?"],
+	["DALLA", "Could be nothing."],
+	["FOREMAN", "Could be. Keep an eye out for the rest, kid."],
+]
+
+## The floater (GateChunks.FLOATER), the first piece to go back in: nobody knew the ring took
+## them. Nothing is said for it after another piece has gone in.
+const FLOATER_FITTED_FIRST := [
+	["BEX", "It took it? What do you mean, it took it?"],
 ]
 
 ## Stone 2 (GateChunks.STONE_2), torn out of its boulder (GateRock), has gone into its hole in
@@ -400,6 +455,8 @@ const IDLE := {
 		[["OLLO", "Cutter's running hot again. Foreman, I'm putting in a ticket."],
 			["FOREMAN", "Ollo, you've put in that ticket every day since I've known you."]],
 		[["DALLA", "Clean cuts. Don't rush the last hit."]],
+		[["OLLO", "My gran said those rings were roads."],
+			["FOREMAN", "Your gran said a lot of things."]],
 		[["BEX", "Anyone seen my good wrench? The one with the tape."],
 			["OLLO", "Dalla's got it. Dalla's always got it."]],
 	],
