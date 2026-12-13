@@ -621,7 +621,9 @@ func _direct_dalla(aboard: bool) -> void:
 	var near_home := home != null and at.distance_to(home.global_position) <= HOME_REACH
 	var ring := _ring()
 	var was_at_ring := _at_ring
+	# Only once she is out with them: still on her pad, she has to fly out first
 	_at_ring = ring != null and ship != null and not aboard and _pilot_flying() and not _escorted_home \
+		and (dalla.is_flanking() or dalla.is_holding()) \
 		and stopped_at_ring(at.distance_to(ring.global_position), (ship.get("linear_velocity") as Vector2).length(), was_at_ring)
 	var task := dalla_task(gs.progress.flagged(Progress.SIGNAL_PINNED), _pilot_flying(), aboard,
 		at.distance_to(d.breach_position()) <= reach, homeward, near_home, _at_ring)
