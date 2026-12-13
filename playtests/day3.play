@@ -1,4 +1,4 @@
-# The heading (#289, #400): the day the big cell brings it. No shower and no storm. Undocked, the Foreman reports the
+# The heading (#289, #400): the day the big cell brings it. No shower and no storm. The Foreman's morning reports the
 # unknown signal (the TALLOW past Rook, heard and open with no cold start) and Dalla tells the
 # pilot to set a waypoint on it: the tracker is not set for them. With it set she flies on
 # their wing. Aboard (she holds outside the breach), a ring through the right hold's grate
@@ -17,16 +17,16 @@ assert gs.progress.stage() == pt.stage_id("HEADING") "the heading"
 assert not pt.derelict().heard "no signal yet"
 assert gs.progress.holds("owned_gear", "big_cell") "the cell that brings it"
 
-# --- The morning, then the signal once out flying ---
+# --- The morning, and the signal with it, still on the berth ---
 wait_until pt.node("crew_log").row_texts().size() > 0 30
-wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
-hold thrust 0.5
-wait_until pt.state_name() == "FlyingState" 3
 wait_until pt.derelict().heard 10
+assert pt.state_name() == "LandedState" "before undocking"
 assert pt.derelict().is_breach_armed() "the unknown signal: heard and open, no cold start"
 assert not gs.progress.flagged("signal_pinned") "the tracker is the pilot's to set"
 assert pt.snapshot().get("tracking", {}).get("label", "") != "UNKNOWN SIGNAL" "not set for them"
 wait_until str(pt.node("crew_log").row_texts()).contains("waypoint") 60
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
 assert get_tree().root.get_node("RobotRadio").crew_channel.history.size() >= 3 "the Foreman and Dalla on the channel"
 screenshot day3_01_signal
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60

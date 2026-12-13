@@ -97,9 +97,8 @@ const STORM_ARMED := "storm_armed"
 ## and every morning after it is an open shift. A single-key kind, under the name older saves
 ## have.
 const TALLOW_DONE := "day_3_done"
-## The Foreman has told the pilot he has a job for them (Mornings.pick: told once). Nothing in
-## play marks it yet: his lines come with the job itself (#402), and until then a JOB morning
-## is an ordinary one. A single-key kind.
+## The Foreman has told the pilot he has a job for them (Mornings.pick: told once),
+## marked as the morning that says it plays (CrewChatter.play_morning). A single-key kind.
 const JOB_TOLD := "job_told"
 ## The heading: Sweep's unknown signal has come up (OddReturn), and the pilot is sent to it.
 const SIGNAL_FOUND := "signal_found"

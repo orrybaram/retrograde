@@ -1,9 +1,8 @@
 extends GdUnitTestSuite
 
-## The big cell (#326): with Gear.CELL owned the Aux cell holds Cell.BIG_CELL (a fifth) more,
+## The big cell (#326): with Gear.CELL owned the Aux cell holds Cell.BIG_CELL (half again),
 ## a rest fills it to that, a save restores it, and one bought mid-day comes charged with what
-## it adds. A Cell made alone (no GameState) is a stock LENGTH. It is off sale now (#350), but a
-## save that bought it keeps it, so all of this still holds. A bare ledger is POST_STORM and
+## it adds. A Cell made alone (no GameState) is a stock LENGTH. A bare ledger is POST_STORM and
 ## owns everything, so the stock cases start a new game (Gear.start) on a prologue stage.
 
 const SAVE_FILE := "user://big_cell_test_save.cfg"
@@ -42,37 +41,37 @@ func test_a_cell_alone_is_stock() -> void:
 	var cell := Cell.new()
 	assert_float(cell.capacity).is_equal(Cell.LENGTH)
 	assert_float(cell.left).is_equal(Cell.LENGTH)
-	assert_float(Cell.BIG_CELL).is_equal(1.2)
+	assert_float(Cell.BIG_CELL).is_equal(1.5)
 
 
-func test_the_big_cell_holds_a_fifth_more() -> void:
+func test_the_big_cell_holds_half_again() -> void:
 	var gs := _gs(Progress.Stage.HEADING)
 	assert_float(gs.cell.capacity).override_failure_message("stock").is_equal(Cell.LENGTH)
 	assert_float(gs.cell.left).is_equal(Cell.LENGTH)
 	Gear.grant(gs.progress, Gear.CELL)
-	assert_float(gs.cell.capacity).is_equal_approx(Cell.LENGTH * 1.2, 0.001)
+	assert_float(gs.cell.capacity).is_equal_approx(Cell.LENGTH * 1.5, 0.001)
 	# A rest fills it to the bigger cell
 	gs.cell.set_left(10.0)
 	Calendar.end_day()
-	assert_float(gs.cell.left).is_equal_approx(Cell.LENGTH * 1.2, 0.001)
+	assert_float(gs.cell.left).is_equal_approx(Cell.LENGTH * 1.5, 0.001)
 	assert_float(gs.cell.ratio()).is_equal_approx(1.0, 0.0001)
 	# Shares are of the bigger cell: LOW below 30% of it
-	gs.cell.set_left(Cell.LENGTH * 1.2 * 0.31)
+	gs.cell.set_left(Cell.LENGTH * 1.5 * 0.31)
 	assert_int(gs.cell.level()).is_equal(Cell.Level.OK)
-	gs.cell.set_left(Cell.LENGTH * 1.2 * 0.29)
+	gs.cell.set_left(Cell.LENGTH * 1.5 * 0.29)
 	assert_int(gs.cell.level()).is_equal(Cell.Level.LOW)
 
 
-## Bought mid-day it comes charged with what it adds: the seconds left grow by the fifth, so a
+## Bought mid-day it comes charged with what it adds: the seconds left grow by the half, so a
 ## full cell stays full, and the change is quiet (a jump, no level warning).
-func test_a_cell_bought_mid_day_adds_its_fifth_quietly() -> void:
+func test_a_cell_bought_mid_day_adds_its_half_quietly() -> void:
 	var gs := _gs(Progress.Stage.HEADING)
 	gs.cell.set_left(Cell.LENGTH * 0.25)  # LOW
 	var levels := []
 	gs.cell.level_changed.connect(func(l: Cell.Level) -> void: levels.append(l))
 	var jumps := gs.cell.jumps
 	Gear.grant(gs.progress, Gear.CELL)
-	assert_float(gs.cell.left).is_equal_approx(Cell.LENGTH * 0.25 + Cell.LENGTH * 0.2, 0.001)
+	assert_float(gs.cell.left).is_equal_approx(Cell.LENGTH * 0.25 + Cell.LENGTH * 0.5, 0.001)
 	assert_int(gs.cell.level()).is_equal(Cell.Level.OK)
 	assert_int(gs.cell.jumps).is_greater(jumps)
 	assert_array(levels).is_empty()
@@ -85,7 +84,7 @@ func test_the_save_restores_the_big_cell() -> void:
 	Save.save(gs, null, SAVE_FILE)
 	gs.cell.refill()
 	Save.load_into(gs, null, SAVE_FILE)
-	assert_float(gs.cell.capacity).is_equal_approx(Cell.LENGTH * 1.2, 0.001)
+	assert_float(gs.cell.capacity).is_equal_approx(Cell.LENGTH * 1.5, 0.001)
 	assert_float(gs.cell.left).override_failure_message("past a stock cell's length").is_equal_approx(1300.0, 0.001)
 
 
@@ -94,4 +93,4 @@ func test_past_the_storm_the_cell_is_big() -> void:
 	var old := auto_free(GameState.new()) as GameState
 	old.set_process(false)
 	add_child(old)
-	assert_float(old.cell.capacity).override_failure_message("a bare ledger: POST_STORM").is_equal_approx(Cell.LENGTH * 1.2, 0.001)
+	assert_float(old.cell.capacity).override_failure_message("a bare ledger: POST_STORM").is_equal_approx(Cell.LENGTH * 1.5, 0.001)

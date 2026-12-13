@@ -15,7 +15,7 @@ class_name Gear
 
 ## The Burn: holding boost with thrust gives a hard shove.
 const BOOST := "boost_rig"
-## A fifth more Aux cell (day length).
+## Half again the Aux cell (day length). The Foreman's job waits on it (Mornings).
 const CELL := "big_cell"
 
 const ALL: Array[String] = [BOOST, CELL]

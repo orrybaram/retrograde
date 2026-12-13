@@ -147,7 +147,7 @@ func test_the_stock_and_its_prices() -> void:
 		priced[it["label"]] = int(it["cost"])
 		assert_str(it["text"]).override_failure_message("what %s is" % it["label"]).is_not_empty()
 	assert_dict(priced).is_equal({
-		"BOOST RIG": 800, "BIG CELL": 500, "OBSERVATORY": 10000, "FERN": 120, "CLIMBING VINE": 220,
+		"BOOST RIG": 800, "BIG CELL": 300, "OBSERVATORY": 10000, "FERN": 120, "CLIMBING VINE": 220,
 		"MARIGOLD": 300, "CASE OF BEER": 40, "MOUTHWASH": 5,
 	})
 	assert_str(TraderStock.ITEMS[0]["id"]).is_equal(Gear.BOOST)
@@ -157,12 +157,12 @@ func test_the_stock_and_its_prices() -> void:
 		assert_str(TraderStock.item(id)["says"]).is_not_empty()
 
 
-## The big CELL is back on sale: a fifth more Aux cell.
+## The big CELL is on sale: half again the Aux cell.
 func test_the_big_cell_is_sold() -> void:
 	var full := _gs.cell_capacity()
 	assert_str(_buy(Gear.CELL)).is_empty()
 	assert_bool(TraderStock.owns(_gs, Gear.CELL)).is_true()
-	assert_int(_gs.stores).is_equal(2000 - 500)
+	assert_int(_gs.stores).is_equal(2000 - 300)
 	assert_float(_gs.cell_capacity()).is_greater(full)
 	assert_str(_buy(Gear.CELL)).is_equal(CrewLines.MOSS_OWNED)
 
@@ -268,7 +268,7 @@ func test_each_item_is_owned_once() -> void:
 	for id in once:
 		assert_str(_buy(id)).override_failure_message(id).is_empty()
 	var left := _gs.stores
-	assert_int(left).is_equal(20000 - 800 - 500 - 10000 - 120 - 220 - 300)
+	assert_int(left).is_equal(20000 - 800 - 300 - 10000 - 120 - 220 - 300)
 	for id in once:
 		assert_str(_buy(id)).is_equal(CrewLines.MOSS_OWNED)
 	assert_int(_gs.stores).is_equal(left)

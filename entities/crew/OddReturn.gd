@@ -5,7 +5,8 @@ class_name OddReturn
 ## storm. One in Main, in GROUP.
 ##
 ## - The unknown signal is the big derelict past Rook (BigDerelict). It comes up on the day the
-##   story gives the heading (Mornings: Progress.Stage.HEADING), once the pilot has undocked; a
+##   story gives the heading (Mornings: Progress.Stage.HEADING), with the morning's lines
+##   (CrewChatter.play_morning), or as the pilot undocks if no morning is owed (a load); a
 ##   save that already has it up keeps it. Until then nothing is heard, nobody mentions it, and
 ##   Dalla flies her own runs (CrewShip.shift). Once up it is heard, pinned and its
 ##   breach open with no core cold start (BigDerelict.heard_on, Progress.SIGNAL_FOUND), the
@@ -379,7 +380,7 @@ func _outbound(storm: bool) -> void:
 	var home := get_tree().get_first_node_in_group("space_stations") as Node2D
 	if home == null:
 		return
-	if not _gs().progress.flagged(Progress.SIGNAL_FOUND):
+	if not _gs().progress.flagged(Progress.SIGNAL_FOUND) and not _morning_owed():
 		find_signal()
 	# With the storm (the dev panel's) the tracker goes on as it used to; a plain day leaves it
 	# to the pilot, and only puts it back on a resumed day they had already pinned it
@@ -599,6 +600,12 @@ func _pilot_flying() -> bool:
 
 func _pilot() -> Node2D:
 	return get_tree().get_first_node_in_group("ship") as Node2D
+
+
+## Whether the morning's lines are still to come: they bring the signal up themselves.
+func _morning_owed() -> bool:
+	var chatter := CrewChatter.find(get_tree())
+	return chatter != null and chatter.enabled() and chatter.morning_owed >= 0
 
 
 func _chatter_on() -> bool:

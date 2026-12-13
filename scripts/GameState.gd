@@ -74,7 +74,7 @@ func _process(delta: float) -> void:
 	mission_time += delta
 	sync_cell()
 
-## Seconds in a full Aux cell now: a fifth more with the big cell (Gear.CELL, bought, or an
+## Seconds in a full Aux cell now: half again with the big cell (Gear.CELL, bought, or an
 ## a save that came with it).
 func cell_capacity() -> float:
 	return Cell.LENGTH * (Cell.BIG_CELL if Gear.owns(progress, Gear.CELL) else 1.0)

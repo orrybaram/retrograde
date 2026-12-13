@@ -116,10 +116,15 @@ const MORNING := {
 			["BEX", "Bring a good piece in and you might even beat her, fresh paint."],
 		],
 	],
+	# The one morning the Foreman brings up the job (Progress.JOB_TOLD): nobody repeats it
+	Progress.Stage.JOB: [[
+		["FOREMAN", "Got a job for you, kid. You'll need a bigger cell first, though. Moss carries them."],
+		["OLLO", "What job?"],
+		["FOREMAN", "Not yours."],
+	]],
+	# SIGNAL, with where it is, comes straight after
 	Progress.Stage.HEADING: [[
-		["FOREMAN", "Morning. Quiet sky for once. Let's keep it that way."],
-		["FOREMAN", "Kid, you know the job now. Head out to Rook and get cutting."],
-		["OLLO", "Cut close to home today, the rest of you."],
+		["FOREMAN", "Morning, crew. Kid, that job."],
 	]],
 	Progress.Stage.REMIND: [[
 		["FOREMAN", "That unknown signal's still sitting out past Rook, kid. Pin it on your map and go have a look."],
@@ -131,15 +136,25 @@ const MORNING := {
 	]],
 }
 
+## HEADING's morning for a pilot who bought the big cell before the Foreman ever brought up the job.
+const HEADING_UNTOLD := [
+	["FOREMAN", "Got a job for you, kid. Good thing you picked up that cell."],
+]
+
+## The pilot buys the big cell with the job told and still to do (CrewChatter).
+const CELL_BOUGHT := [
+	["FOREMAN", "That'll do it. Get some sleep. I'll give you the heading in the morning."],
+]
+
 ## A new day still on DAY_1 (the pilot rested, died or was towed before a block went in).
 const MORNING_AGAIN := [
 	["FOREMAN", "Fresh start, rookie. Still owe the bay your first block. Dalla'll take you out."],
 ]
 
-## The heading, once the pilot has set out toward Rook: the unknown signal comes up (OddReturn).
+## The heading, straight after its morning's lines: the unknown signal comes up (OddReturn).
 ## The pilot is told to set the waypoint themselves (the tracker is not set for them).
 const SIGNAL := [
-	["FOREMAN", "Kid, hold on. Sweep's got an unknown signal past Rook. Go have a look. Dalla, go with them."],
+	["FOREMAN", "Sweep's got an unknown signal out past Rook. Go have a look. Dalla, go with them."],
 	["DALLA", "Top of the board gets the curiosity run. Course they do."],
 	["DALLA", "Your lead this time. Open your map, {key:open_map}, and find that signal."],
 	["DALLA", "Park the mark on it and hit {key:chart_track}. That's a waypoint. Set it and I'm on your wing."],
