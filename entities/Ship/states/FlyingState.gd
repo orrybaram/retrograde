@@ -761,6 +761,7 @@ func _drop_magnet() -> void:
 	_magnet_locked = false
 	if not is_instance_valid(f):
 		return
+	f.end_slip()
 	if not f.draws_ship_in():  # a piece the ship was being drawn onto never moved
 		f.linear_velocity = ship.linear_velocity
 		f.angular_velocity = 0.0

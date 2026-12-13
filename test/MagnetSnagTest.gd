@@ -29,11 +29,12 @@ func after_test() -> void:
 		_ship.free()
 
 
-## A heavy slab of loose debris: a free box `size` px at `at`.
-func _slab(at: Vector2, size: Vector2, m := 11.0) -> RigidBody2D:
+## A heavy slab of loose debris: a free box `size` px at `at`. Frozen, it is fixed in place.
+func _slab(at: Vector2, size: Vector2, m := 11.0, frozen := false) -> RigidBody2D:
 	var b := RigidBody2D.new()
 	b.gravity_scale = 0.0
 	b.mass = m
+	b.freeze = frozen
 	var cs := CollisionShape2D.new()
 	var r := RectangleShape2D.new()
 	r.size = size
@@ -91,13 +92,13 @@ func test_reset_forgets_the_last_pull() -> void:
 
 # --- in flight ---
 
-func test_a_block_wedged_behind_debris_lets_go_and_the_ship_stays_put() -> void:
+func test_a_block_wedged_on_something_fixed_lets_go_and_the_ship_stays_put() -> void:
 	var nose := _ship.to_global(Ship.NOSE)
 	var b := ScrapBlock.make(10, false)
 	_world.add_child(b)
 	b.global_position = nose + Vector2(22.0 - ScrapBlock.LUG.x, 0.0)
-	# A slab between the nose and the block's Lug: the block can't come
-	_slab(nose + Vector2(11.0, 0.0), Vector2(14, 40))
+	# A fixed slab between the nose and the block's Lug: the block can't come
+	_slab(nose + Vector2(11.0, 0.0), Vector2(14, 40), 11.0, true)
 	await get_tree().physics_frame
 	var flying := _ship.state_machine.current_state as FlyingState
 	assert_object(flying.freight_in_reach()).is_same(b)
@@ -106,6 +107,33 @@ func test_a_block_wedged_behind_debris_lets_go_and_the_ship_stays_put() -> void:
 		"the wedged block shoved the ship to %.0f px/s" % _ship.linear_velocity.length()).is_less(100.0)
 	assert_bool(_ship.is_carrying()).is_false()
 	assert_float(flying.magnet_progress()).is_equal(0.0)
+
+## Loose debris between the nose and the block was pressed into the ship: each step the
+## magnet set the block going at the ship's speed plus the pull, so the ship sped backwards
+## ever faster. The pulled block passes through loose debris instead.
+func test_a_block_behind_loose_debris_comes_through_it_without_shoving_the_ship() -> void:
+	for m in [0.5, 11.0]:
+		var nose := _ship.to_global(Ship.NOSE)
+		var b := ScrapBlock.make(10, false)
+		_world.add_child(b)
+		b.global_position = nose + Vector2(22.0 - ScrapBlock.LUG.x, 0.0)
+		var slab := _slab(nose + Vector2(11.0, 0.0), Vector2(14, 40), m)
+		await get_tree().physics_frame
+		var peak := 0.0
+		Input.action_press("action")
+		(_ship.state_machine.current_state as FlyingState)._action_armed = true
+		for i in 120:
+			peak = maxf(peak, _ship.linear_velocity.length())
+			await get_tree().physics_frame
+		Input.action_release("action")
+		assert_float(peak).override_failure_message(
+			"debris of mass %.1f shoved the ship to %.0f px/s" % [m, peak]).is_less(20.0)
+		assert_object(_ship.freight).is_same(b)
+		_ship.let_go()
+		_ship.linear_velocity = Vector2.ZERO
+		slab.free()
+		b.free()
+		await get_tree().physics_frame
 
 func test_a_clear_block_still_comes_onto_the_nose() -> void:
 	var nose := _ship.to_global(Ship.NOSE)
@@ -117,7 +145,7 @@ func test_a_clear_block_still_comes_onto_the_nose() -> void:
 	assert_bool(_ship.is_carrying()).is_true()
 	assert_object(_ship.freight).is_same(b)
 
-func test_hitching_a_block_wedged_behind_debris_lets_go_too() -> void:
+func test_hitching_a_block_wedged_on_something_fixed_lets_go_too() -> void:
 	var held := ScrapBlock.make(10, false)
 	_world.add_child(held)
 	assert_bool(_ship.carry(held, true)).is_true()
@@ -127,7 +155,7 @@ func test_hitching_a_block_wedged_behind_debris_lets_go_too() -> void:
 	_world.add_child(b)
 	b.global_rotation = _ship.global_rotation
 	b.global_position = front + Vector2(22.0 - ScrapBlock.LUG.x, 0.0)
-	_slab(front + Vector2(11.0, 0.0), Vector2(14, 40))
+	_slab(front + Vector2(11.0, 0.0), Vector2(14, 40), 11.0, true)
 	await get_tree().physics_frame
 	assert_object((_ship.state_machine.current_state as CarryingState).hitch_in_reach()).is_same(b)
 	await _hold(180)
