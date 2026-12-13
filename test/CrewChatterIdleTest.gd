@@ -99,6 +99,21 @@ func test_the_crew_yell_at_a_stray_pilot_once_and_never_again() -> void:
 	assert_array(_heard).is_equal(CrewLines.STRAY)
 
 
+## The TALLOW is the pilot's to find from day 1: no yell on the way out to her, signal or not.
+func test_nobody_yells_at_a_pilot_out_by_the_tallow() -> void:
+	_gs.progress.set_stage(Progress.Stage.DAY_1)
+	var home := auto_free(Node2D.new()) as Node2D
+	home.add_to_group("space_stations")
+	add_child(home)
+	assert_float(_chatter.distance_out(Vector2(12000, 0))).is_equal_approx(12000.0, 1.0)
+	var tallow := auto_free(Node2D.new()) as Node2D
+	tallow.add_to_group("big_derelicts")
+	tallow.position = Vector2(10000, 0)
+	add_child(tallow)
+	assert_float(_chatter.distance_out(Vector2(12000, 0))).is_equal_approx(2000.0, 1.0)
+	assert_float(_chatter.distance_out(Vector2(-12000, 0))).is_equal_approx(12000.0, 1.0)
+
+
 func test_a_tow_gets_the_pilot_an_earful_and_the_next_a_different_one() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
 	_chatter.on_towed()

@@ -20,8 +20,8 @@ class_name CrewChatter
 ## The CALLOW's seed drawer put by in the bay: Bex, one line (SEEDS_STORED).
 ## Stone 2 fitted in the Veld Gate: Bex (STONE_2_FITTED), unless that fit powered the Gate (the
 ## Gate's own GATE_POWERED says it then).
-## Straying: yelled at once, the first time out past STRAY_AT from SRV-7 (with the signal up: from SRV-7
-## or the derelict, whichever is nearer), and never again (show-once STRAY_KEY).
+## Straying: yelled at once, the first time out past STRAY_AT from SRV-7 and from the TALLOW,
+## whichever is nearer (she is theirs to find from day 1), and never again (show-once STRAY_KEY).
 ## Towed home (Main.tow_home calls on_towed): the crew's TOWED for how far out the ship died
 ## (TowReach), before the morning.
 ## Roll call at rest is RollCall's. Nothing after the prologue.
@@ -148,18 +148,15 @@ func _tick_stray() -> void:
 		stray_tick(distance_out(ship.global_position))
 
 
-## How far from home a ship at `at` is: with the signal up the way out to the derelict is the job.
+## How far from home a ship at `at` is, or from the TALLOW if that is nearer: nobody calls a pilot
+## back from the way out to her, signal or not.
 func distance_out(at: Vector2) -> float:
 	var home := get_tree().get_first_node_in_group("space_stations") as Node2D
 	if home == null:
 		return 0.0
 	var out := at.distance_to(home.global_position)
-	var gs := _gs()
-	if gs and gs.progress.on_tallow_job() and gs.progress.flagged(Progress.SIGNAL_FOUND):
-		var d := get_tree().get_first_node_in_group("big_derelicts") as Node2D
-		if d:
-			out = minf(out, at.distance_to(d.global_position))
-	return out
+	var d := get_tree().get_first_node_in_group("big_derelicts") as Node2D
+	return minf(out, at.distance_to(d.global_position)) if d else out
 
 
 ## The pilot `out` px from home: the yell, the first time ever out past STRAY_AT.

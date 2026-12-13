@@ -102,6 +102,9 @@ const TALLOW_DONE := "day_3_done"
 const JOB_TOLD := "job_told"
 ## The heading: Sweep's unknown signal has come up (OddReturn), and the pilot is sent to it.
 const SIGNAL_FOUND := "signal_found"
+## The pilot had already found the TALLOW (seen or boarded) when the signal came up, so Dalla
+## doesn't tell them what it is (OddReturn.arrive_tick). A single-key kind.
+const TALLOW_EARLY := "tallow_early"
 ## The pilot set a waypoint on the unknown signal on the chart (OddReturn.on_signal).
 ## Dalla flies out with them from then on, and a resumed day puts the tracker back on it.
 ## A single-key kind.
@@ -164,6 +167,7 @@ const KINDS: Array[String] = [
 	ARTIFACT_OUT, OWNED_GEAR, GEAR_KEPT, STATION_GOODS, SUPPLIES,
 	FITTED_STONES, CRATES_OUT, SEEDS_FOUND, SEEDS_HELD,
 	SEEDS_TRADED, JOB_TOLD,
+	TALLOW_EARLY,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),

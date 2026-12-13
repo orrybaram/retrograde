@@ -1,0 +1,52 @@
+# Sent to the TALLOW after having been there alone (#401): aboard on an ordinary shift, out again
+# empty. The big cell brings the heading; the chart has the signal where she is; with a waypoint
+# on it Dalla flies out, sees where the pilot has been going, and holds outside.
+# Run: tools/play.sh --out "$PWD/.playtest/tallow_early" playtests/tallow_early.play
+
+eval main.set("new_game_stage", pt.stage_id("ORDINARY"))
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait_until pt.state_name() == "LandedState" 10
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+eval pt.park_at_derelict(120.0)
+wait 0.3
+hold thrust 1.2
+wait_until pt.in_interior() 6
+assert pt.in_interior() "aboard alone"
+wait 1
+eval pt.leave_interior()
+wait 1
+assert not str(gs.ship_log.entries).contains("Came out empty") "nobody there"
+
+# --- The big cell, a night, the heading ---
+eval gs.progress.mark("owned_gear", "big_cell")
+eval pt.redock()
+wait_until pt.state_name() == "LandedState" 5
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait 0.3
+press up 2
+assert pt.node("spaceport_dialogue").selected_label() == "REST" "on REST"
+press enter
+wait_until gs.progress.stage() == pt.stage_id("HEADING") 120
+wait_until pt.derelict().heard 60
+assert gs.progress.flagged("tallow_early") "already found"
+assert str(pt.node("minimap").located()).contains("UNKNOWN SIGNAL") "the signal is on the chart"
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 90
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+eval pt.pin_signal()
+wait_until pt.crew("DALLA").is_flanking() 30
+assert pt.crew("DALLA").is_flanking() "Dalla on their wing"
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 30
+eval pt.park_at_derelict(500.0)
+wait_until str(gs.ship_log.entries).contains("you never said a word") 20
+assert str(gs.ship_log.entries).contains("you never said a word") "she sees where"
+assert not str(gs.ship_log.entries).contains("That's no rock") "and doesn't name her"
+wait 5
+screenshot tallow_early_01
+wait 1
+assert pt.crew("DALLA").is_holding() "holding outside"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

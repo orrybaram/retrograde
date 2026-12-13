@@ -1,0 +1,86 @@
+# The TALLOW from day 1 (#401): no job, no signal, a stock cell. The pilot leaves SR-7, coasts the
+# whole way out past the ring (which goes on the chart on the way), and flies in through the open
+# breach. Nobody yells at them for straying, and Dalla, who isn't there, says none of her lines
+# from outside; a pilot who has never pinged gets her one nudge over the radio. The right hold's
+# grate opens the left door, the stone comes out on the nose, and flies home on the first cell.
+# Boarded, she is on the chart. Days later the Foreman sends them there: Dalla knows.
+# Run: tools/play.sh --out "$PWD/.playtest/tallow_alone" playtests/tallow_alone.play
+
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == pt.stage_id("DAY_1") "day one"
+assert not gs.progress.holds("owned_gear", "big_cell") "a stock cell"
+wait_until pt.state_name() == "LandedState" 10
+wait_until gs.ship_log.entries.size() > 0 30
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+
+# --- The way out: 10,700 px, past the ring ---
+assert not pt.gate("Veld").is_identified() "the ring not on the chart yet"
+eval ship.set("dev_invulnerable", true)
+eval pt.set_out_for(pt.derelict().global_position, 400.0)
+wait_until pt.fly_on(pt.derelict().global_position) and pt.gate("Veld").is_identified() 40
+assert pt.gate("Veld").is_identified() "passing the ring charts it"
+screenshot tallow_alone_01_ring
+wait_until pt.approaching() or not pt.fly_on(pt.derelict().global_position) 40
+eval ship.set("dev_invulnerable", false)
+assert pt.approaching() "the first sight of her"
+assert not pt.derelict().heard "no signal"
+wait 4.5
+screenshot tallow_alone_02_sight
+wait_until not pt.approaching() 20
+assert not str(gs.ship_log.entries).contains("get back here") and not str(gs.ship_log.entries).contains("where are you going") "nobody yells"
+assert not str(gs.ship_log.entries).contains("You seeing this") "Dalla isn't there to name her"
+eval pt.park_at_derelict(500.0)
+wait_until str(gs.ship_log.entries).contains("Dark in a hull") 60
+assert str(gs.ship_log.entries).contains("Dark in a hull") "the one nudge"
+wait 5
+screenshot tallow_alone_03_nudge
+
+# --- In through the breach: open with no job ---
+eval pt.park_at_derelict(120.0)
+wait 0.3
+hold thrust 1.2
+wait_until pt.in_interior() 6
+assert pt.in_interior() "boarded on day one"
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 30
+
+# --- The right hold's grate, the left door ---
+eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
+eval pt.ship_to(Vector2i(17, 8), 90.0)
+wait 0.5
+hold action 0.1
+wait_until pt.door_open(1) 4
+assert pt.door_open(1) "the left door opens"
+assert get_tree().root.get_node("RobotRadio").has_seen("pilot_pinged") "they have pinged now"
+wait 16
+
+# --- The stone, out through the breach ---
+eval pt.artifact_in_lane()
+wait 0.3
+assert get_tree().root.get_node("RobotRadio").crew_signal == 0.0 "NO CARRIER with it on the nose, on any day"
+hold reverse_thrust 3.0
+wait_until not pt.in_interior() 6
+wait 0.5
+assert pt.state_name() == "CarryingState" "towing"
+assert gs.progress.holds("artifact_out", "derelict_01") "out of the TALLOW for good"
+assert get_tree().root.get_node("RobotRadio").crew_signal == 1.0 "the channel clear outside"
+wait 4
+assert not str(gs.ship_log.entries).contains("parked by the doors") "nobody parked outside"
+assert not str(gs.ship_log.entries).contains("Heard a door go") "nobody heard the door"
+assert not str(gs.ship_log.entries).contains("went quiet") "nobody waiting outside"
+screenshot tallow_alone_04_out
+assert pt.node("minimap").located().size() > 0 "she is on the chart"
+
+# --- Into the ring, on the first day and the first cell ---
+assert gs.cell.level() == 0 "plenty of the stock cell left"
+eval pt.stage_load_at_hole()
+frames 3
+hold action 1.0
+wait_until gs.progress.holds("fitted_stones", "0") 5
+assert gs.progress.holds("fitted_stones", "0") "stone 1 fitted on day one"
+assert gs.progress.flagged("day_3_done") "and her job is done before it was given"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

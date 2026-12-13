@@ -498,7 +498,7 @@ func _progress_rows() -> Array[Dictionary]:
 
 	rows.append(_value_row(
 		"DERELICT BOARDED",
-		"RIGHT or ENTER marks the big derelict past Rook boarded, for good: it stops pinging and the goal moves on to its computer (RESET ALL STATE).",
+		"RIGHT or ENTER marks the big derelict short of Veld boarded, for good: it stops pinging and the goal moves on to its computer (RESET ALL STATE).",
 		func() -> String: return "ON" if gs.progress.holds(Progress.BOARDED_DERELICTS, BigDerelict.FIRST) else "OFF",
 		func(direction: int) -> void:
 			if direction >= 0:
@@ -1200,12 +1200,12 @@ func _warp_rows() -> Array[Dictionary]:
 	if BigDerelict.find(get_tree()):
 		rows.append(_action_row(
 			"DERELICT (BREACH)",
-			"Parks off the big derelict past Rook, still, facing its breach.",
+			"Parks off the big derelict short of Veld, still, facing its breach.",
 			func() -> void: _warp(func() -> void: Playtest.park_at_derelict())
 		))
 		rows.append(_action_row(
 			"DERELICT (RESET)",
-			"Resets the big derelict (doors shut, not boarded or seen, computer unread, breach open) and parks off its breach, nose in, ready to fly in.",
+			"Resets the big derelict (doors shut, not boarded or seen, computer unread) and parks off its breach, nose in, ready to fly in.",
 			func() -> void: _warp(func() -> void: Playtest.reset_derelict())
 		))
 		rows.append(_action_row(
@@ -1261,7 +1261,7 @@ const STORY_WARPS := {
 	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SRV-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % "the robot"],
 	Progress.Stage.JOB: ["STORY: DAY 2", "A new game on the morning after day 1 (calendar day 2), when the Foreman says he has a job but the pilot needs a bigger cell. Every morning from here on is picked from what the pilot has (Mornings). Everything earned is lost."],
 	Progress.Stage.ORDINARY: ["STORY: ORDINARY SHIFT", "A new game on an ordinary shift with the job told (calendar day 2) and no big cell. Everything earned is lost."],
-	Progress.Stage.HEADING: ["STORY: HEADING", "A new game on the day the big cell brings the heading (calendar day 3), both rigs owned: the unknown signal (the derelict past Rook) comes up with the morning's lines. No storm. Everything earned is lost."],
+	Progress.Stage.HEADING: ["STORY: HEADING", "A new game on the day the big cell brings the heading (calendar day 3), both rigs owned: the unknown signal (the derelict short of Veld) comes up with the morning's lines. No storm. Everything earned is lost."],
 	Progress.Stage.REMIND: ["STORY: REMINDER", "A new game with the heading given and the TALLOW's stone still aboard her (calendar day 4). Everything earned is lost."],
 	Progress.Stage.STONE_OUT: ["STORY: STONE OUT", "A new game with the TALLOW's stone out and not fitted (calendar day 4): it is loose by its hole at the Veld Gate. Everything earned is lost."],
 	Progress.Stage.OPEN: ["STORY: OPEN SHIFT", "A new game with the TALLOW's stone fitted in the Veld Gate (calendar day 4): open shifts from here on. Everything earned is lost."],
