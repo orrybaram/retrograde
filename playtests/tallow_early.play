@@ -44,6 +44,7 @@ eval pt.park_at_derelict(500.0)
 wait_until str(gs.ship_log.entries).contains("you never said a word") 20
 assert str(gs.ship_log.entries).contains("you never said a word") "she sees where"
 assert not str(gs.ship_log.entries).contains("That's no rock") "and doesn't name her"
+wait 5
 screenshot tallow_early_01
 wait 1
 assert pt.crew("DALLA").is_holding() "holding outside"

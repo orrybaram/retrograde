@@ -36,6 +36,7 @@ assert not str(gs.ship_log.entries).contains("You seeing this") "Dalla isn't the
 eval pt.park_at_derelict(500.0)
 wait_until str(gs.ship_log.entries).contains("Dark in a hull") 60
 assert str(gs.ship_log.entries).contains("Dark in a hull") "the one nudge"
+wait 5
 screenshot tallow_alone_03_nudge
 
 # --- In through the breach: open with no job ---
