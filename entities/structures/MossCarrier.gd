@@ -103,6 +103,11 @@ const EMBLEM_SCALE := 0.6
 ## The pilot pad under the crew capsule: SRV-7's own dock (SpacePort at PilotPad's 0.6),
 ## turned to face away from SRV-7, on a pedestal.
 const PAD_SCALE := 0.6
+## The pad's solid box in its own px, as SpacePort.tscn's: a little inside what is drawn, so a
+## docked ship's tail sits on the pad without pushing on it.
+const PAD_SOLID := Vector2(100.0, 10.0)
+## Half the pad's drawn depth, in its own px: its middle is this far in from BERTH_AT.
+const PAD_HALF_DEPTH := 7.0
 const PEDESTAL := Rect2(90.0, 29.0, 22.0, 2.4)
 ## The bowsprit's two rails, off the bow coupling's face, and the stays (from, to): engine lug to the
 ## antenna, the antenna across to the tall panel, the tall panel to the bowsprit's tip.
@@ -121,7 +126,7 @@ const PANEL_LINE := Colors.MUSTARD_DARK
 const RADIATOR := Color(Colors.HULL_LIGHT, 0.85)  # SRV-7's
 ## Everything drawn, in px about the carrier's middle (idle flames and antenna lamp included).
 const BOUNDS := Rect2(-210.0 * SCALE, -137.0 * SCALE, 418.0 * SCALE, 227.0 * SCALE)
-## The berth in px, under the cradle, facing away from SRV-7.
+## The berth in px, on the pad's outer face, facing away from SRV-7.
 const BERTH_AT := Vector2(101.0 * SCALE, 38.0 * SCALE)
 ## Where his stone hangs once traded (px about the carrier's middle), and how it is turned: ahead
 ## and to the side of a ship leaving the berth, its Lug back toward the berth. Clear of the hulls,
@@ -404,14 +409,18 @@ func _progress() -> Progress:
 
 # --- Building ---------------------------------------------------------------------------
 
-## The hulls are solid (engine, couplings, modules, greenhouse, crew capsule): the
+## The hulls and the pilot pad are solid (engine, couplings, modules, greenhouse, crew capsule): the
 ## ship bumps them as it would SRV-7's hull. Panels and radiators are not: it flies past them.
 func _build_shapes() -> void:
 	var rects: Array[Rect2] = [ENGINE, MOD_OLD, MOD_NEW, GLASS, CREW]
 	for x in COUPLINGS:
 		rects.append(Rect2(Vector2(x, -COUPLING.y * 0.5), COUPLING))
+	var solid: Array[Rect2] = []
 	for r in rects:
-		var s := Rect2(r.position * SCALE, r.size * SCALE)
+		solid.append(Rect2(r.position * SCALE, r.size * SCALE))
+	var pad := PAD_SOLID * PAD_SCALE
+	solid.append(Rect2(BERTH_AT - Vector2(0.0, PAD_HALF_DEPTH * PAD_SCALE) - pad * 0.5, pad))
+	for s in solid:
 		var shape := CollisionPolygon2D.new()
 		shape.polygon = PackedVector2Array([s.position, Vector2(s.end.x, s.position.y), s.end,
 			Vector2(s.position.x, s.end.y)])
@@ -419,12 +428,14 @@ func _build_shapes() -> void:
 		_shapes.append(shape)
 
 
-## The berth under the cradle, turned to face away from SRV-7.
+## The berth on the pad, turned to face away from SRV-7. It is at the pad's scale, as SRV-7's port
+## is: LandedState seats a ship in the dock's own space, so unscaled it would hang off the pad.
 func _build_berth() -> void:
 	_berth = preload("res://entities/structures/CarrierBerth.gd").new()
 	_berth.name = "Berth"
 	_berth.position = BERTH_AT
 	_berth.rotation = PI
+	_berth.scale = Vector2(PAD_SCALE, PAD_SCALE)
 	_berth.add_to_group(Dockable.GROUP)
 	_berth.add_to_group(BERTH_GROUP)
 	add_child(_berth)
@@ -844,7 +855,7 @@ func _draw_emblem() -> void:
 ## turned with it: the pad, its five chevrons, and the red and green lamps blinking as a port's do.
 func _draw_pad() -> void:
 	var k := PAD_SCALE / SCALE
-	_ci.draw_set_transform(BERTH_AT / SCALE - Vector2(0.0, 7.0 * k), PI, Vector2(k, k))
+	_ci.draw_set_transform(BERTH_AT / SCALE - Vector2(0.0, PAD_HALF_DEPTH * k), PI, Vector2(k, k))
 	_ci.draw_rect(Rect2(-50.0, -7.0, 100.0, 14.0), Colors.HULL_MID)
 	var chevron := PackedVector2Array([Vector2(-1, -1), Vector2(-12, 11), Vector2(-5, 11), Vector2(6, -1)])
 	for x in [-28.0, -12.0, 4.0, 20.0, 36.0]:

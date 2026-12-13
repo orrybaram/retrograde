@@ -14,8 +14,9 @@ func accepts_docking() -> bool:
 	return carrier != null and carrier.has_method("is_parked") and carrier.is_parked()
 
 
+## Just off the pad's face, as SRV-7's port has it (SpacePort.dock_offset, from the pad's middle).
 func get_dock_position() -> Vector2:
-	return global_position
+	return to_global(Vector2(0.0, -1.0))
 
 
 func get_dock_rotation() -> float:
@@ -36,5 +37,5 @@ func get_dock_velocity() -> Vector2:
 	var body := node as RigidBody2D
 	if body == null:
 		return Vector2.ZERO
-	var r := global_position - body.global_position
+	var r := get_dock_position() - body.global_position
 	return body.linear_velocity + body.angular_velocity * Vector2(-r.y, r.x)
