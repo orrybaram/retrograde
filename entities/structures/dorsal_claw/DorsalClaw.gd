@@ -113,6 +113,8 @@ var _bay_busy := false
 var _to_locker := false
 ## Told once the block in the claw has gone into the container (take_scrap).
 var _scrap_done := Callable()
+## Whether the load in the claw is a crew ship's: it goes down without the clunk's sound and bump.
+var _scrap_quiet := false
 var _sink: Tween
 ## Whether `f` is a scrap block the station would take now. Set by the intake, which knows
 ## (ScrapIntake); this class never names it.
@@ -223,11 +225,13 @@ func seat(f: Freight) -> void:
 	NavSystem.clear()
 
 ## Take scrap block `f`, already the station's (ScrapIntake has paid for it and taken it out
-## of the world's hands). `done` is called once it has gone into the container.
-func take_scrap(f: Freight, done: Callable) -> void:
+## of the world's hands). `done` is called once it has gone into the container. `quiet`: a
+## crew ship's block, set down without the clunk's sound and bump.
+func take_scrap(f: Freight, done: Callable, quiet := false) -> void:
 	if f == null or is_full():
 		return
 	_scrap_done = done
+	_scrap_quiet = quiet
 	_grab(f)
 
 func _grab(f: Freight) -> void:
@@ -251,6 +255,7 @@ func refresh() -> void:
 		piece.queue_free()
 	piece = null
 	_scrap_done = Callable()
+	_scrap_quiet = false
 	if _sink:
 		_sink.kill()
 	pad_drop = 0.0
@@ -432,7 +437,8 @@ func sink() -> void:
 		_scrap_done = Callable()
 		piece.queue_free()
 		piece = null
-		Mount.clunk(self, Vector2(bay_x(), deck_y))
+		Mount.clunk(self, Vector2(bay_x(), deck_y), not _scrap_quiet)
+		_scrap_quiet = false
 		if id != "":
 			delivered.emit(id)
 		if done.is_valid():
