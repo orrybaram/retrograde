@@ -22,6 +22,9 @@ var _terminal: GateTerminal = null
 ## The screen is already going dark; nothing else about this dock matters any more.
 var _transiting := false
 
+func is_settled() -> bool:
+	return not _transiting and Time.get_ticks_msec() / 1000.0 - _dock_start_time > DOCK_ANIM_TIME
+
 ## Clamped in the berth: `action` is the terminal's key, not the sonar's.
 func allows_sonar() -> bool:
 	return false

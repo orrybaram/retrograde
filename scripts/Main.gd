@@ -67,10 +67,7 @@ func _ready() -> void:
 	add_to_group("main")
 	# The game's Progress ledger and radio tips write through to the save file; every other
 	# GameState and radio (tests, labs) keeps them in memory.
-	var gs := get_tree().get_first_node_in_group("game_state") as GameState
-	if gs:
-		gs.progress = Progress.new(Progress.FileStore.new(Playtest.save_path()))
-	RobotRadio.save_path = Playtest.save_path()
+	fly_as(maxi(Pilots.last_flown(), 1))
 	_build_fade_overlay()
 	# The chart fills in as the ship reaches each body's gravity ring
 	var sightings := Sightings.new()
@@ -193,7 +190,8 @@ func _toggle_system_map() -> void:
 	else:
 		log_ui.open_map()
 
-func _on_start_game() -> void:
+func _on_start_game(pilot: int) -> void:
+	fly_as(pilot)
 	# Only New Game opens on the intro: a continue or a relaunch skips straight past it.
 	if intro_screen and _wake_enabled():
 		if start_menu:
@@ -201,8 +199,22 @@ func _on_start_game() -> void:
 		await intro_screen.play()
 	await start_game(new_game_stage)
 
-func _on_load_game() -> void:
+func _on_load_game(pilot: int) -> void:
+	fly_as(pilot)
 	await load_game()
+
+## Everything kept as it happens goes to `pilot`'s file from here on. Nothing is loaded and
+## nothing is written: a new game or a load comes next.
+func fly_as(pilot: int) -> void:
+	Pilots.current = pilot
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if gs:
+		gs.progress = Progress.new(Progress.FileStore.new(Playtest.save_path()))
+	RobotRadio.save_path = Playtest.save_path()
+
+## The sheet is over the world: a launch's dark and its wake, a rest, a transit, a tow.
+func is_dark() -> bool:
+	return _fade_rect != null and _fade_rect.visible
 
 func is_game_over() -> bool:
 	return current_game_state == MainGameState.GAME_OVER

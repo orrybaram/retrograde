@@ -557,6 +557,7 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_gs.progress.mark(Progress.IDENTIFIED_GATES, "Veld")
 	_ship.drive.fuel = _ship.drive.max_fuel * 0.5
+	_ship.dock_at(berth, true)
 	_save_and_forget()
 
 	var session := _session()
@@ -567,7 +568,7 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_true()
 	assert_bool(_gs.progress.holds(Progress.IDENTIFIED_GATES, "Veld")).is_true()
 	assert_float(_ship.drive.fuel).is_between(_ship.drive.max_fuel * 0.5, _ship.drive.max_fuel * 0.55)  # recharging
-	# Home: nothing clamped, so it comes back docked
+	# Home: it was docked, so it comes back docked
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
 	assert_float(_ship.global_position.distance_to(berth.global_position)).is_less(1.0)
 	# And the save written after the respawn holds all of it
@@ -577,6 +578,39 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	assert_int(cfg.get_value("stats", "death_count")).is_equal(4)
 	assert_float(cfg.get_value("stats", "fuel")).is_between(_ship.drive.max_fuel * 0.5, _ship.drive.max_fuel * 0.55)
 	assert_array(Array(cfg.get_value("gates", "identified"))).contains_exactly(["Veld"])
+
+func test_a_save_made_in_flight_comes_back_where_it_was() -> void:
+	_berth()  # a dock it must not go home to
+	_ship.global_position = Vector2(-4000, 2500)
+	_ship.rotation = 1.2
+	_ship.linear_velocity = Vector2(120, -80)
+	_save_and_forget()
+	_ship.global_position = Vector2(8000, 8000)
+	_ship.rotation = 0.0
+	_ship.linear_velocity = Vector2.ZERO
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("FlyingState")
+	assert_float(_ship.global_position.distance_to(Vector2(-4000, 2500))).is_less(5.0)
+	assert_float(_ship.rotation).is_equal_approx(1.2, 0.01)
+	assert_vector(_ship.linear_velocity).is_equal_approx(Vector2(120, -80), Vector2(2, 2))
+
+
+## A save from before saves said whether the ship was flying comes home, as it did.
+func test_a_save_that_does_not_say_comes_home() -> void:
+	var berth := _berth()
+	_ship.global_position = Vector2(-4000, 2500)
+	_save_and_forget()
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.erase_section_key("stats", Save.IN_FLIGHT_KEY)
+	cfg.erase_section_key("stats", Save.ORBITS_KEY)
+	cfg.save(SAVE_PATH)
+	var session := _session()
+	await session.run(session.resume(SAVE_PATH))
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
+	assert_float(_ship.global_position.distance_to(berth.global_position)).is_less(1.0)
+
 
 func test_a_resume_brings_the_day_back() -> void:
 	_berth()

@@ -277,11 +277,11 @@ func test_the_buses_follow_the_settings() -> void:
 	assert_bool(AudioServer.is_bus_mute(voices)).is_false()
 
 
-func test_all_of_it_goes_quiet_while_away() -> void:
+func test_it_goes_quiet_while_away_only_if_asked() -> void:
 	Sfx.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_bool(AudioServer.is_bus_mute(0)).is_false()  # plays on, unless asked
+	Settings.put(&"away", 0)
 	assert_bool(AudioServer.is_bus_mute(0)).is_true()
-	Settings.put(&"away", 1)
-	assert_bool(AudioServer.is_bus_mute(0)).is_false()
 	Settings.reset(0)
 	Sfx.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
 	assert_bool(AudioServer.is_bus_mute(0)).is_false()

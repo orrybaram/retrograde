@@ -4,8 +4,9 @@ class_name StartMenu
 ## The start menu, a terminal the screen over: the title, its rows, the version and the keys.
 ## UP/DOWN and ENTER, or a click.
 
-signal start_game
-signal load_game
+## The pilot to fly as.
+signal start_game(pilot: int)
+signal load_game(pilot: int)
 
 const VERSION := "V0.1"
 ## The rows' width, centred under the title.
@@ -105,7 +106,7 @@ func _on_item_gui_input(event: InputEvent, index: int) -> void:
 			_activate_selection()
 
 func _update_display() -> void:
-	_save_exists = Save.save_exists()
+	_save_exists = Pilots.last_flown() > 0
 
 	# Build menu items list
 	_menu_items.clear()
@@ -134,12 +135,12 @@ func _update_footer() -> void:
 	_frame.set_hint("%s SELECT   %s CONFIRM" % [Controls.nav_label(), Controls.label(&"menu_accept")])
 
 func _on_start_pressed() -> void:
-	start_game.emit()
+	start_game.emit(maxi(Pilots.first_empty(), 1))
 	visible = false
 
 func _on_load_pressed() -> void:
 	if _save_exists:
-		load_game.emit()
+		load_game.emit(Pilots.last_flown())
 		visible = false
 
 func _on_quit_pressed() -> void:

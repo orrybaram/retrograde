@@ -455,3 +455,16 @@ func test_a_crater_fades_out_before_it_reaches_past_the_rim() -> void:
 	var near_rim := PlanetVisual.edge_fade(85.0, 10.0, 100.0)
 	assert_float(near_rim).is_greater(0.0)
 	assert_float(near_rim).is_less(1.0)
+
+
+func test_a_load_puts_the_named_bodies_in_orbit_and_the_rest_far_below() -> void:
+	var veld := _planet("Veld", null, true)
+	var sonder := _planet("Sonder", null, true, 400.0, Vector2(90000, 0))
+	await await_idle_frame()
+	PlanetDescent.set_orbits(get_tree(), PackedStringArray([veld.save_key()]))
+	assert_bool(veld.ghost).is_false()
+	assert_bool(sonder.ghost).is_true()
+	assert_array(Array(PlanetDescent.in_orbit(get_tree()))).contains_exactly([veld.save_key()])
+	PlanetDescent.set_orbits(get_tree(), PackedStringArray())
+	assert_bool(veld.ghost).is_true()
+	assert_array(Array(PlanetDescent.in_orbit(get_tree()))).is_empty()

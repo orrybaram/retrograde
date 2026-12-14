@@ -22,6 +22,9 @@ var _quiet_berth := false
 ## The glide in is under way and the clamps have yet to seat (no clunk on an instant dock).
 var _clamp_pending := false
 
+func is_settled() -> bool:
+	return not _clamp_pending and _cinematic == null
+
 ## Docked: `action` is the port's key, not the sonar's.
 func allows_sonar() -> bool:
 	return false

@@ -22,7 +22,7 @@ const SECTIONS := [
 		{"id": &"master", "label": "MASTER", "kind": Kind.LEVEL, "default": 10, "help": "EVERYTHING YOU HEAR."},
 		{"id": &"effects", "label": "EFFECTS", "kind": Kind.LEVEL, "default": 10, "help": "ENGINES, CUTTING, SONAR, MENUS."},
 		{"id": &"voices", "label": "VOICES", "kind": Kind.LEVEL, "default": 10, "help": "THE BLIPS UNDER CREW AND RADIO LINES."},
-		{"id": &"away", "label": "WHEN AWAY", "kind": Kind.OPTION, "default": 0, "options": ["MUTE", "KEEP ON"], "help": "WHEN ANOTHER WINDOW IS IN FRONT."},
+		{"id": &"away", "label": "WHEN AWAY", "kind": Kind.OPTION, "default": 1, "options": ["MUTE", "KEEP ON"], "help": "WHEN ANOTHER WINDOW IS IN FRONT."},
 	]},
 	{"title": "DISPLAY", "rows": [
 		{"id": &"screen", "label": "SCREEN", "kind": Kind.OPTION, "default": 0, "options": ["WINDOW", "FULL"], "help": "THE WHOLE SCREEN, OR A WINDOW."},
