@@ -1,15 +1,15 @@
 extends MinimapTarget
 class_name MossCarrierMinimapTarget
 
-## MinimapTarget for MOSS's carrier (MossCarrier): charted while it is in, traced as its hull
-## (engine, both mast modules, the greenhouse and the crew capsule on one spine) in the
-## friendly green, so the trader can be picked out off SRV-7's strip. Panels, radiators and
-## the bowsprit are left off: only the hulls are solid. Too small on the scope to read as a
+## MinimapTarget for MOSS's carrier (MossCarrier): charted while it is in, traced as the
+## ship it is drawn as (hulls, the stepped panels and radiators, the pad and the bowsprit) in
+## the friendly green, so the trader can be picked out off SRV-7's strip. Too small on the scope to read as a
 ## shape, it falls back to a small green ring. It turns up after the game has started on its
 ## days, so the beam rings it out once when it first comes in.
 ##
 ## Typed to Node2D, not MossCarrier, so the two classes don't name each other: the carrier
-## hands over its hull boxes (px, about its middle) when it makes this.
+## hands over its parts (MossCarrier.chart_parts: px, about its middle) when it makes this.
+## The system map traces it through the same target (SystemMap).
 
 ## Roughly the carrier's reach, world px: half its length.
 const ECHO_RADIUS := 240.0
@@ -18,10 +18,10 @@ var node: Node2D
 ## The silhouette in the carrier's space, one closed contour.
 var _outline := PackedVector2Array()
 
-## `hull` is the carrier's hull boxes in its own px; `spine` the band joining them.
-func _init(n: Node2D, hull: Array[Rect2], spine: Rect2) -> void:
+## `parts` are the carrier's shapes in its own px, each touching one before it.
+func _init(n: Node2D, parts: Array[PackedVector2Array]) -> void:
 	node = n
-	_outline = silhouette(hull, spine)
+	_outline = silhouette(parts)
 
 func get_minimap_position() -> Vector2:
 	return node.global_position if is_minimap_visible() else Vector2.ZERO
@@ -48,15 +48,15 @@ func chart_outline() -> Array[PackedVector2Array]:
 	out.append(node.global_transform * _outline)
 	return out
 
-## The boxes merged along the spine into one outer contour; empty if any box misses it.
-static func silhouette(hull: Array[Rect2], spine: Rect2) -> PackedVector2Array:
-	var shape := _rect_points(spine)
-	for box in hull:
-		var merged := Geometry2D.merge_polygons(shape, _rect_points(box))
+## The parts merged in order into one outer contour; empty if any part misses the rest.
+static func silhouette(parts: Array[PackedVector2Array]) -> PackedVector2Array:
+	var shape := PackedVector2Array()
+	for part in parts:
+		if shape.is_empty():
+			shape = part
+			continue
+		var merged := Geometry2D.merge_polygons(shape, part)
 		if merged.size() != 1:
 			return PackedVector2Array()
 		shape = merged[0]
 	return shape
-
-static func _rect_points(r: Rect2) -> PackedVector2Array:
-	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])

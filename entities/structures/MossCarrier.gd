@@ -221,15 +221,14 @@ func _exit_tree() -> void:
 	_scope_target = null
 
 
-## On the minimap's chart as its hull (MossCarrierMinimapTarget): the same boxes it is solid
-## in, joined along the couplings' spine.
+## On the minimap's chart as its own silhouette (MossCarrierMinimapTarget, chart_parts).
 func _register_minimap() -> void:
 	if not is_inside_tree() or _scope_target:
 		return
 	var minimap := Minimap.get_instance(get_tree())
 	if minimap == null:
 		return
-	_scope_target = MossCarrierMinimapTarget.new(self, hull_boxes(), spine_box())
+	_scope_target = MossCarrierMinimapTarget.new(self, chart_parts())
 	minimap.register_target(_scope_target)
 
 
@@ -248,6 +247,39 @@ static func spine_box() -> Rect2:
 	return Rect2(Vector2(aft, -COUPLING.y * 0.5) * SCALE, Vector2(fore - aft, COUPLING.y) * SCALE)
 
 
+## What the charts trace, in px about its middle, each part touching one before it: the spine,
+## the hulls, the panels up and the radiators down, the pad and the bowsprit. The gaps too small
+## to read (the panels' booms, the slots between each pair) are closed, so it stays one shape.
+## The antenna and the stays are left off: lines, not shape.
+static func chart_parts() -> Array[PackedVector2Array]:
+	var spine := spine_box()
+	var units: Array[PackedVector2Array] = [
+		TerminalDrawing.box(Rect2(spine.position / SCALE, spine.size / SCALE)),
+		_chamfered(ENGINE, 5.0), TerminalDrawing.box(MOD_OLD), _chamfered(MOD_NEW, 5.0),
+		_chamfered(GLASS, GLASS_CUT), _chamfered(CREW, 8.0 * PX),
+	]
+	# Each newer mast part is widened aft to meet the old one beside it
+	for pair: Array in [[PANEL_OLD, PANEL_NEW], [RAD_OLD, RAD_NEW]]:
+		var old: Rect2 = pair[0]
+		var newer: Rect2 = pair[1]
+		units.append(TerminalDrawing.box(old.expand(Vector2(old.end.x, 0.0))))
+		units.append(TerminalDrawing.box(newer.expand(Vector2(old.end.x, 0.0))))
+	var pad := Vector2(100.0 * PAD_SCALE / SCALE, 0.0)
+	var berth := BERTH_AT / SCALE
+	units.append(TerminalDrawing.box(Rect2(berth.x - pad.x * 0.5, CREW.end.y - 1.0, pad.x, berth.y - CREW.end.y + 1.0)))
+	# Rooted a little inside the bow coupling, so it joins
+	units.append(PackedVector2Array([SPRIT[0] - Vector2(1.0, 0.0), SPRIT[1], SPRIT[3], SPRIT[2] - Vector2(1.0, 0.0)]))
+	var out: Array[PackedVector2Array] = []
+	for part in units:
+		out.append(Transform2D(0.0, Vector2(SCALE, SCALE), 0.0, Vector2.ZERO) * part)
+	return out
+
+
+## What the charts trace it through, for the system map: null until the minimap has it.
+func chart_target() -> MinimapTarget:
+	return _scope_target
+
+
 ## Puts the carrier where today has it, in or out, at once.
 func refresh() -> void:
 	var want := is_in(Calendar.day, _progress())
@@ -256,6 +288,10 @@ func refresh() -> void:
 	present = want
 	if not want:
 		_cast_off_ship()
+		# A waypoint on him goes with him
+		var tracked := NavSystem.get_target() as NodeTrackingTarget
+		if tracked and tracked.node == self:
+			NavSystem.clear()
 	_apply()
 
 

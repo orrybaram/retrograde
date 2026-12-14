@@ -222,7 +222,15 @@ func test_the_mechanical_bay() -> void:
 	assert_array(Array(_talk().replies())).contains_exactly(["Give the bottom drawer a kick", "Back to the corridor"])
 	_take("Give the bottom drawer a kick")
 	assert_bool(_gs.progress.flagged(Progress.MANUAL_DISC)).is_false()
-	_take("Load it up")
+	# Left without it, and back another day: the disc is still there, and said to be
+	_take("Back to the corridor")
+	_press(&"menu_back")
+	Calendar.restore(MechBay.FIRST_DAY + CrewTalk.DAYS.size())  # the next quiet day
+	_open()
+	_take("Look in on the mechanical bay")
+	assert_str(_talk().transcript()[-1]).is_equal(MechBay.ENTER_DISC[-1][1])
+	assert_array(Array(_talk().replies())).contains_exactly(["Load up the disc", "Back to the corridor"])
+	_take("Load up the disc")
 	assert_bool(_gs.progress.flagged(Progress.MANUAL_DISC)).is_true()
 	assert_str(_dialogue.station_page().place()).is_equal("CORRIDOR")
 	assert_array(Array(_talk().replies())).contains_exactly([CrewTalk.OUT, CrewTalk.REST])

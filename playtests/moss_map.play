@@ -1,0 +1,29 @@
+# MOSS's carrier on the system map: its own shape in green beside SRV-7, at any zoom, only
+# while it is in; it can be marked and tracked.
+# Run: PLAYTEST_PORT=7791 tools/play.sh playtests/moss_map.play  (.playtest/moss_map_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval gs.get_node("/root/Calendar").set_day(2)
+eval pt.carrier().refresh()
+wait 0.2
+press m
+wait 1.2
+assert pt.node("system_map")._snap_candidates().has(pt.carrier()) "MOSS can be marked"
+screenshot moss_map_near
+eval pt.node("system_map").set("cursor_world", pt.node("system_map")._plot_position(pt.carrier()))
+wait 0.2
+assert pt.node("system_map")._snap_body() == pt.carrier() "the mark locks onto MOSS"
+press enter
+assert get_node("/root/NavSystem").get_target().get_label() == "MOSS" "and tracks it"
+wait 0.6
+screenshot moss_map_tracked
+eval pt.node("system_map")._zoom_to(8.0)
+wait 0.3
+assert pt.node("system_map")._snap_body() == pt.carrier() "the mark stays on MOSS through a zoom"
+screenshot moss_map_far
+eval gs.get_node("/root/Calendar").set_day(3)
+wait 0.3
+assert not pt.node("system_map")._snap_candidates().has(pt.carrier()) "off the map with MOSS"
+assert get_node("/root/NavSystem").get_target() == null "and the waypoint with it"
