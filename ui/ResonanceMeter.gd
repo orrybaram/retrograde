@@ -57,29 +57,29 @@ func _draw() -> void:
 	var held := _ship.sonar.held() if _ship.sonar.charging else 0.0
 	var over := Resonance.is_commit(held)
 
-	draw_rect(rect, _c(Colors.TERM_INK, a))
+	draw_rect(rect, _c(Colors.SPACE, a))
 	var header := "OVERDRIVE" if over else "RESONANCE"
-	HarvestMeter.draw_words(self, font, _anchor, header, _c(Colors.TERM, a))
+	HarvestMeter.draw_words(self, font, _anchor, header, _c(Colors.HUD_LABEL, a))
 	var p := clampf(held / Resonance.BAR_TIME, 0.0, 1.0)
 	if p > 0.0:
-		draw_rect(Rect2(rect.position, Vector2(rect.size.x * p, rect.size.y)), _c(Colors.TERM_BAR if over else Colors.TERM_FAINT, a))
+		draw_rect(Rect2(rect.position, Vector2(rect.size.x * p, rect.size.y)), _c(Colors.HUD_CREDITS if over else Colors.BLUE_DARK, a))
 	var slot_w := rect.size.x / Resonance.SLOTS
 	for i in range(1, Resonance.SLOTS):
 		var x := rect.position.x + i * slot_w
-		draw_line(Vector2(x, rect.position.y), Vector2(x, rect.end.y), _c(Colors.TERM_DIM, a), 1.0)
+		draw_line(Vector2(x, rect.position.y), Vector2(x, rect.end.y), _c(Colors.HUD_EMPTY, a), 1.0)
 	if _ship.sonar.charging and not over:
 		var mx := rect.position.x + rect.size.x * p
-		draw_line(Vector2(mx, rect.position.y - 4), Vector2(mx, rect.end.y + 4), _c(Colors.TERM_HIGH, a), 4.0)
-	draw_rect(rect, _c(Colors.TERM, a), false, 1.5)
+		draw_line(Vector2(mx, rect.position.y - 4), Vector2(mx, rect.end.y + 4), _c(Colors.HUD_TEXT, a), 4.0)
+	draw_rect(rect, _c(Colors.HUD_FRAME, a), false, 1.5)
 
 	# The diagram so far: a row per Mark, a dot in its Slot
 	var y := rect.end.y + ROW_GAP + 2.0
 	for mark in _ship.resonance.marks:
 		for i in Resonance.SLOTS:
 			var cell := Rect2(rect.position.x + i * slot_w, y, slot_w, ROW_HEIGHT)
-			draw_rect(cell, _c(Colors.TERM_DIM, a * 0.6), false, 1.0)
+			draw_rect(cell, _c(Colors.HUD_EMPTY, a * 0.6), false, 1.0)
 			if i == mark - 1:
-				draw_circle(cell.get_center(), DOT_RADIUS, _c(Colors.TERM, a))
+				draw_circle(cell.get_center(), DOT_RADIUS, _c(Colors.NAV, a))
 		y += ROW_HEIGHT + ROW_GAP
 
 static func _c(c: Color, a: float) -> Color:

@@ -32,9 +32,9 @@ func test_boost_sits_under_the_top_of_the_scale() -> void:
 	assert_float(ship.boost_power_multiplier).is_less(BoostGauge.ENGINE_SCALE)
 
 
-func test_the_tank_is_amber_until_it_runs_low() -> void:
-	assert_object(BoostGauge.fuel_color(150.0, 150.0)).is_equal(Colors.TERM_GAUGE)
-	assert_object(BoostGauge.fuel_color(75.0, 150.0)).is_equal(Colors.TERM_GAUGE)
+func test_the_tank_is_mustard_until_it_runs_low() -> void:
+	assert_object(BoostGauge.fuel_color(150.0, 150.0)).is_equal(Colors.GAUGE_BOOST)
+	assert_object(BoostGauge.fuel_color(75.0, 150.0)).is_equal(Colors.GAUGE_BOOST)
 	assert_object(BoostGauge.fuel_color(30.0, 150.0)).is_equal(Colors.DANGER)
 	assert_object(BoostGauge.fuel_color(0.0, 150.0)).is_equal(Colors.DANGER)
 

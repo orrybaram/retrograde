@@ -11,7 +11,7 @@ class_name CrewFleet
 ## berths in the station's space, fields in the route frame toward the body it orbits.
 ##
 ## For the day's script: ships(), ship(callsign), recall_all() (everyone home and docked,
-## e.g. for roll call; `all_home` fires once they are), release_all(), and build(stage, routes)
+## e.g. for roll call, with no flight to wait out; `all_home` fires once they are), release_all(), and build(stage, routes)
 ## to fly a roster of your own.
 ##
 ## Ghosts: no physics, no collision, no harvest (CrewShip). Inside a derelict the fleet is
@@ -23,6 +23,10 @@ signal all_home
 signal built(stage: int)
 
 const GROUP := &"crew_fleet"
+## How a ship that was out turns up on a recall: already docked this often, else this far
+## down its approach (0 at the exit, 1 docked), rolled for each.
+const RECALL_DOCKED_CHANCE := 0.4
+const RECALL_APPROACH := Vector2(0.0, 0.6)
 
 ## Where the crew berth and what they orbit, and whose pace an escort keeps. Found in the
 ## tree when left null (SRV-7: the first in "space_stations"; its planet; the "ship").
@@ -34,6 +38,8 @@ var _ships: Array[CrewShip] = []
 var _stage := -1
 var _sync_queued := false
 var _recalling := false
+## Who is docked and who is landing on a recall: for show, so never RNG.rng.
+var _fx := RandomNumberGenerator.new()
 
 
 static func find(tree: SceneTree) -> CrewFleet:
@@ -150,11 +156,16 @@ func ship(callsign: String) -> CrewShip:
 
 
 ## Everyone home and staying docked: `all_home` fires once the last is in (at once if
-## they all are already).
+## they all are already). Nobody flies the way back: a ship that was out is put in its berth
+## or just landing (RECALL_DOCKED_CHANCE), so the pilot never waits on it.
 func recall_all() -> void:
 	_recalling = true
 	for s in ships():
 		s.recall()
+		if _fx.randf() < RECALL_DOCKED_CHANCE and not s.is_at_berth():
+			s.put_home()
+		else:
+			s.put_on_approach(_fx.randf_range(RECALL_APPROACH.x, RECALL_APPROACH.y))
 	_check_home()
 
 

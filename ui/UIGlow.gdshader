@@ -20,6 +20,12 @@ uniform int levels;                     // mip levels summed: more reaches furth
 // line of text reaches HUD_HALO as surely as a solid bar does, and a bar goes no further.
 // The curve starts slow, so faint lines (the scope's rings) don't fog.
 uniform float hud_strength;             // of HUD_HALO
+// The dial is a ring of solid light round more rings, so their halos pile up into a fog over
+// the whole scope. It glows by its own amount inside this circle.
+uniform float scope_strength;           // of HUD_HALO
+uniform vec2 scope_center;              // viewport px
+uniform float scope_radius = 0.0;       // viewport px; 0 with no dial up
+const float SCOPE_FEATHER = 24.0;
 const float HUD_HALO = 0.4;
 const float HUD_GAIN = 4.0;
 
@@ -97,7 +103,10 @@ void fragment() {
 
 	vec3 g = mip_bloom(screen_tex, at, texel, levels, mix(0.0, threshold, tube)) / 2.0;
 	float light = max(g.r, max(g.g, g.b));
-	vec3 halo = g / max(light, 0.0001) * HUD_HALO * hud_strength * (1.0 - exp(-pow(light * HUD_GAIN, 1.5)));
+	vec2 from_scope = SCREEN_UV * vec2(1.0 / px_x, view_height) - scope_center;
+	float on_scope = 1.0 - smoothstep(scope_radius, scope_radius + SCOPE_FEATHER, length(from_scope));
+	on_scope *= step(0.5, scope_radius);
+	vec3 halo = g / max(light, 0.0001) * HUD_HALO * mix(hud_strength, scope_strength, on_scope) * (1.0 - exp(-pow(light * HUD_GAIN, 1.5)));
 	halo *= 1.0 - 0.85 * max(c.r, max(c.g, c.b));  // round the light, not on it: the dial stays dim
 	g = mix(halo, g * strength * TUBE_GLOW, tube);
 

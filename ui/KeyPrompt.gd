@@ -61,7 +61,7 @@ func set_text(message: String) -> void:
 		var column := VBoxContainer.new()
 		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.add_theme_constant_override("separation", KEY_GAP)
-		var action := TerminalScreen.text(prompt[0], Colors.TERM_HIGH, ACTION_SIZE)
+		var action := TerminalScreen.text(prompt[0], Colors.HUD_TEXT, ACTION_SIZE)
 		action.size_flags_horizontal = align
 		action.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 		action.add_theme_constant_override("outline_size", OUTLINE)
@@ -100,13 +100,13 @@ func _key(key_name: String) -> Control:
 	var block := PanelContainer.new()
 	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cap := StyleBoxFlat.new()
-	cap.bg_color = Colors.TERM_FAINT
-	cap.border_color = Colors.TERM_DIM
+	cap.bg_color = Colors.HULL_DARK
+	cap.border_color = Colors.HULL_MID
 	cap.border_width_bottom = KEY_LIP
 	cap.content_margin_left = KEY_PAD
 	cap.content_margin_right = KEY_PAD
 	cap.content_margin_top = 0
 	cap.content_margin_bottom = KEY_LIP
 	block.add_theme_stylebox_override("panel", cap)
-	block.add_child(TerminalScreen.text(key_name, Colors.TERM, KEY_SIZE))
+	block.add_child(TerminalScreen.text(key_name, Colors.HUD_LABEL, KEY_SIZE))
 	return block
