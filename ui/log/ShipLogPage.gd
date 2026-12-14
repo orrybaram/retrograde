@@ -4,8 +4,8 @@ extends VBoxContainer
 ## The ship's log (ShipLog) as the Log's Records show it: all of it, or only what was said over
 ## the radio, or only what the ship's systems wrote (`show_log`). Read top to bottom, oldest first,
 ## opening at the newest line. Radio talk reads as a transcript: one speaker's lines in a row sit
-## under their name, in their colour, and the time. Ship events are one-line rows between; a
-## critical one is a solid bar. A rule names each day; an entry from a save that kept no day
+## under their name, in their colour, and the time. Ship events are one-line rows between, a
+## warning or a critical one bright; never a solid bar, which is what a picked row looks like. A rule names each day; an entry from a save that kept no day
 ## gets none. It keeps to a column (TerminalScreen.READ_WIDTH). Only the newest MAX_ROWS entries
 ## are listed.
 
@@ -162,9 +162,9 @@ func _day_rule(day: int) -> Control:
 
 
 func _event(entry: Dictionary) -> Control:
-	var bad: bool = entry["status"] == ShipLog.ERR
-	return TerminalScreen.row("%s  %s" % [ShipLog.stamp(entry["at"]), entry["name"]], entry["value"], bad,
-		{"size": TerminalScreen.READ, "dots": true, "color": Colors.TERM_HIGH if entry["status"] == ShipLog.WARN else Colors.TERM})
+	var bright: bool = entry["status"] in [ShipLog.WARN, ShipLog.ERR]
+	return TerminalScreen.row("%s  %s" % [ShipLog.stamp(entry["at"]), entry["name"]], entry["value"], false,
+		{"size": TerminalScreen.READ, "dots": true, "color": Colors.TERM_HIGH if bright else Colors.TERM})
 
 
 func _speech(entry: Dictionary) -> VBoxContainer:
