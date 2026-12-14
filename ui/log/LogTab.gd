@@ -15,10 +15,10 @@ signal foot_changed
 ## How fast a held scroll key moves a page, px a second.
 const SCROLL_SPEED := 900.0
 
-## Moves `scroll` while the chart's pan keys (W/S, the right stick) are held: they are free on
-## every tab but the chart's. Returns whether it did.
+## Moves `scroll` while PAGE UP or PAGE DOWN (the right stick on a pad) is held. Returns whether
+## it did.
 static func glide(scroll: ScrollContainer, delta: float) -> bool:
-	var push := Input.get_axis(&"chart_pan_up", &"chart_pan_down")
+	var push := Input.get_axis(&"menu_page_up", &"menu_page_down")
 	if is_zero_approx(push):
 		return false
 	var from := scroll.scroll_vertical
@@ -29,7 +29,7 @@ static func glide(scroll: ScrollContainer, delta: float) -> bool:
 ## The glide's keys, for a tab's hint.
 static func glide_keys() -> String:
 	return "RS" if Controls.using_pad else "%s/%s" % [
-		Controls.label(&"chart_pan_up"), Controls.label(&"chart_pan_down")]
+		Controls.label(&"menu_page_up"), Controls.label(&"menu_page_down")]
 
 
 ## Keys the shell always offers, whichever tab is up, named for the device in use.

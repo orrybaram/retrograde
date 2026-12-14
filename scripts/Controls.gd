@@ -6,7 +6,7 @@ extends Node
 ## CONTROLS screen (`ui/ControlsUI.gd`) and saved to `save_path`.
 ##
 ## Game code keeps asking the InputMap (`Input.is_action_pressed("thrust")`); menus ask
-## `menu_action(event)` rather than matching keycodes, so arrows / ENTER / ESC and the
+## `menu_action(event)` rather than matching keycodes, so arrows or WASD / ENTER / ESC and the
 ## D-pad / A / B drive every terminal alike. Prompts ask `label(action)`, which follows
 ## whichever device was touched last: a pad player reads [A] where a keyboard reads [SPACE].
 ##
@@ -70,13 +70,21 @@ const ACTIONS := [
 	{"id": &"menu_tab_prev", "label": "PREV TAB", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_tab_next", "label": "NEXT TAB", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_clear", "label": "CLEAR", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_page_up", "label": "PAGE UP", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_page_down", "label": "PAGE DOWN", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 ]
 
 const GROUPS := ["FLIGHT", "SHORTCUTS", "CHART", "MENUS"]
 
+## The chart reads these off the held keys rather than through `menu_action`, and has no list to
+## move through, so they may sit on the menu inputs it leaves alone (`_free_on_chart`): W moves a
+## menu's cursor up, and on the chart it pans.
+const CHART_POLLED: Array[StringName] = [&"chart_zoom_in", &"chart_zoom_out", &"chart_pan_up",
+	&"chart_pan_down", &"chart_pan_left", &"chart_pan_right", &"chart_center"]
+
 const _KEY_NAMES := {
 	"Escape": "ESC", "Delete": "DEL", "Backspace": "BKSP", "Equal": "=", "Minus": "-",
-	"Kp Add": "KP +", "Kp Subtract": "KP -", "Kp Enter": "KP ENTER", "Quoteleft": "`",
+	"PageUp": "PGUP", "PageDown": "PGDN", "Kp Add": "KP +", "Kp Subtract": "KP -", "Kp Enter": "KP ENTER", "Quoteleft": "`",
 	"Bracketleft": "[", "Bracketright": "]", "Semicolon": ";", "Apostrophe": "'",
 	"Comma": ",", "Period": ".", "Slash": "/", "Backslash": "\\",
 }
@@ -269,6 +277,8 @@ func rebind(id: StringName, kind: int, slot: int, event: InputEvent) -> Dictiona
 			if (a["id"] == id and s == slot) or not same_input(_bindings[a["id"]][kind][s], event):
 				continue
 			if a.get("fixed", false):
+				if id in CHART_POLLED and _free_on_chart(a["id"], s):
+					continue
 				result["blocked"] = a["id"]
 				return result
 			clashes.append([a["id"], s])
@@ -284,6 +294,13 @@ func rebind(id: StringName, kind: int, slot: int, event: InputEvent) -> Dictiona
 	bindings_changed.emit()
 	result["ok"] = true
 	return result
+
+
+## Whether the chart leaves a fixed menu input alone: the letters beside the arrows, which move
+## its mark, and the keys that scroll a page.
+static func _free_on_chart(id: StringName, slot: int) -> bool:
+	return id in [&"menu_page_up", &"menu_page_down"] \
+		or slot == 1 and id in [&"menu_up", &"menu_down", &"menu_left", &"menu_right"]
 
 
 func clear_binding(id: StringName, kind: int, slot: int) -> void:
@@ -373,15 +390,17 @@ static func defaults() -> Dictionary:
 		&"chart_center": [[key(KEY_C)], [button(JOY_BUTTON_Y)]],
 		# A second TRACK key beside ENTER; the pad already tracks on A.
 		&"chart_track": [[key(KEY_SPACE)], []],
-		&"menu_up": [[named_key(KEY_UP)], [button(JOY_BUTTON_DPAD_UP)]],
-		&"menu_down": [[named_key(KEY_DOWN)], [button(JOY_BUTTON_DPAD_DOWN)]],
-		&"menu_left": [[named_key(KEY_LEFT)], [button(JOY_BUTTON_DPAD_LEFT)]],
-		&"menu_right": [[named_key(KEY_RIGHT)], [button(JOY_BUTTON_DPAD_RIGHT)]],
+		&"menu_up": [[named_key(KEY_UP), key(KEY_W)], [button(JOY_BUTTON_DPAD_UP)]],
+		&"menu_down": [[named_key(KEY_DOWN), key(KEY_S)], [button(JOY_BUTTON_DPAD_DOWN)]],
+		&"menu_left": [[named_key(KEY_LEFT), key(KEY_A)], [button(JOY_BUTTON_DPAD_LEFT)]],
+		&"menu_right": [[named_key(KEY_RIGHT), key(KEY_D)], [button(JOY_BUTTON_DPAD_RIGHT)]],
 		&"menu_accept": [[named_key(KEY_ENTER), named_key(KEY_KP_ENTER)], [button(JOY_BUTTON_A)]],
 		&"menu_back": [[named_key(KEY_ESCAPE)], [button(JOY_BUTTON_B)]],
 		&"menu_tab_prev": [[named_key(KEY_TAB, true)], [button(JOY_BUTTON_LEFT_SHOULDER)]],
 		&"menu_tab_next": [[named_key(KEY_TAB)], [button(JOY_BUTTON_RIGHT_SHOULDER)]],
 		&"menu_clear": [[named_key(KEY_DELETE), named_key(KEY_BACKSPACE)], [button(JOY_BUTTON_X)]],
+		&"menu_page_up": [[named_key(KEY_PAGEUP)], [axis(JOY_AXIS_RIGHT_Y, -1)]],
+		&"menu_page_down": [[named_key(KEY_PAGEDOWN)], [axis(JOY_AXIS_RIGHT_Y, 1)]],
 	}
 	var out := {}
 	for id in d:

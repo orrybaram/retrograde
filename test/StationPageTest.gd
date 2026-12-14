@@ -96,7 +96,7 @@ func _take(text: String, skip := true) -> void:
 func test_it_opens_in_the_corridor_on_the_crew_then_out_then_turning_in() -> void:
 	_open()
 	assert_str(_dialogue._frame.place()).is_equal("CORRIDOR")
-	assert_str(_dialogue._frame.message()).is_equal("SAY 1")
+	assert_str(_dialogue._frame.message()).is_equal("READY")
 	assert_array(Array(_talk().replies())).contains_exactly([
 		"See what Ollo's cooking", "Climb up to Bex in the tower", CrewTalk.OUT, CrewTalk.REST])
 	assert_str(_dialogue.selected_label()).is_equal("See what Ollo's cooking")

@@ -117,7 +117,9 @@ func _build_ui() -> void:
 	col.add_child(TerminalScreen.inset(_boot, 0.0, 20.0))
 	_rows = TerminalScreen.column()
 	col.add_child(_rows)
-	_page = TerminalLog.new()
+	_page = TerminalLog.new(TerminalScreen.READ)
+	_page.custom_minimum_size.x = TerminalScreen.READ_WIDTH
+	_page.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_page.add_theme_constant_override("separation", 20)
 	col.add_child(TerminalScreen.inset(_page))
 
