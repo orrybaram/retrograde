@@ -206,7 +206,7 @@ func _draw() -> void:
 		# Outlined like the HUD's lettering, so it reads over hull art; a hot core
 		draw_rect(Rect2(c.pos - Vector2.ONE * (s * 0.5 + 1.0), Vector2.ONE * (s + 2.0)), Colors.SPACE_BG)
 		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.5, Vector2.ONE * s), Colors.HUD_CREDITS)
-		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.25, Vector2.ONE * s * 0.5), Colors.CREAM)
+		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.25, Vector2.ONE * s * 0.5), Colors.HUD_TEXT)
 
 ## A canvas point in this control's own space.
 func _local(canvas_point: Vector2) -> Vector2:
