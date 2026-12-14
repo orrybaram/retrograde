@@ -185,7 +185,7 @@ static func ids_value(ids: Array) -> int:
 		total += value_of(str(id))
 	return total
 
-## Stores a set of {item_id: quantity} is worth (an old save's hold, Save.old_hold_value).
+## Stores a set of {item_id: quantity} is worth (an old save's hold, SaveSnapshot.old_hold_value).
 ## Non-gem ids count for nothing.
 static func hold_value(items: Dictionary) -> int:
 	var total := 0

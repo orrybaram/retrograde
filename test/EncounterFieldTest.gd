@@ -291,7 +291,7 @@ func test_a_save_from_before_days_loads_its_slots_and_ignores_its_ring_clock() -
 	Calendar.restore(4)
 	var field := _field()
 	var today := field.band_rotation(DEEP)
-	var data := Save.load_encounters(OLD_SAVE)
+	var data := SaveSnapshot.read(OLD_SAVE).encounters()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(OLD_SAVE))
 	assert_bool(data.has("elapsed")).is_false()
 	field.restore(data)

@@ -90,7 +90,6 @@ const SAVE_DIR := "user://playtest"
 
 
 var active := false
-var _save_file := ""
 var out_dir := ""
 var failures: Array[String] = []
 var staged: ScrapNode = null  # last node picked by stage_harvest, for expressions: pt.staged
@@ -132,6 +131,8 @@ class _ErrorLog extends Logger:
 func _ready() -> void:
 	var target := _arg_value("--playtest")
 	if target == "":
+		if _under_tests():
+			_use_own_saves("tests")
 		return
 	active = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -143,9 +144,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_log_file = FileAccess.open(out_dir.path_join("transcript.jsonl"), FileAccess.WRITE)
 	# Never touch the player's real save, and never share one with a parallel run.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
-	_save_file = "%s/save_%d.cfg" % [SAVE_DIR, OS.get_process_id()]
-	_erase_pilots()
+	_use_own_saves("save")
 	# Nor the player's rebinds: scenarios press default keys.
 	_controls_file = "%s/controls_%d.cfg" % [SAVE_DIR, OS.get_process_id()]
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_controls_file))
@@ -192,9 +191,20 @@ func _process(_delta: float) -> void:
 		OS.delay_usec(_frame_usec - elapsed)
 	_pace_usec = Time.get_ticks_usec()
 
-## The save of `pilot`, or of whoever is flying (Pilots).
-func save_path(pilot := 0) -> String:
-	return Pilots.path(_save_file if active else "user://save.cfg", pilot if pilot > 0 else Pilots.current)
+## From here on this run's pilots are `user://playtest/<kind>_<pid>.cfg` and its neighbours
+## (Pilots.save_file), all empty: never the player's, and never shared with a parallel run.
+func _use_own_saves(kind: String) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
+	Pilots.save_file = "%s/%s_%d.cfg" % [SAVE_DIR, kind, OS.get_process_id()]
+	_erase_pilots()
+
+## Whether this is the unit test suite (gdUnit's runner). The driver stays inert for it, but
+## code under test saves with no path given, and that has to land in a file of the run's own.
+func _under_tests() -> bool:
+	for arg in OS.get_cmdline_args():
+		if arg.begins_with("res://addons/gdUnit4/"):
+			return true
+	return false
 
 # --- Runners -----------------------------------------------------------------
 
@@ -259,14 +269,16 @@ func _read_line(peer: StreamPeerTCP) -> String:
 		await get_tree().process_frame
 	return buf.get_string_from_utf8().strip_edges()
 
+## Clears this run's own pilots. The player's are never touched, whoever asks.
 func _erase_pilots() -> void:
+	if Pilots.save_file == Pilots.SAVE_FILE:
+		return
 	for pilot in range(1, Pilots.COUNT + 1):
 		Pilots.erase(pilot)
 
 func _finish() -> void:
 	_release_all()
-	if _save_file != "":
-		_erase_pilots()
+	_erase_pilots()
 	if _controls_file != "":
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_controls_file))
 	if _settings_file != "":
@@ -432,6 +444,8 @@ func _stop_error_log() -> void:
 
 func _exit_tree() -> void:
 	_stop_error_log()
+	if not active:
+		_erase_pilots()  # the test suite's, which has no _finish
 
 ## Godot releases every pressed key when the window loses focus, which would silently
 ## end a `down`/`hold` mid-scenario. Re-press whatever we still hold, before game code runs.
@@ -939,7 +953,7 @@ func pilot(number: int) -> Dictionary:
 
 ## `pilot`'s save file as it stands, to tell whether something wrote to it.
 func save_hash(number: int) -> String:
-	return FileAccess.get_md5(save_path(number))
+	return FileAccess.get_md5(Pilots.save_path(number))
 
 ## Put `planet_name` in its orbit layer with the ship `radii` out, going round it.
 func drop_into_orbit(planet_name: String, radii := 1.5) -> void:

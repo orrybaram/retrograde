@@ -15,13 +15,13 @@ func before_test() -> void:
 	add_child(_gs)
 	# Point Save at a scratch file rather than the player's own save.
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = SAVE_FILE
+	Pilots.save_file = SAVE_FILE
 
 func after_test() -> void:
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 
 
@@ -51,7 +51,7 @@ func test_an_old_saves_upgrades_do_not_raise_the_ships_limits() -> void:
 	cfg.set_value("upgrades", "cargo", 3)
 	cfg.set_value("upgrades", "planet_scanner", 1)
 	cfg.save(SAVE_FILE)
-	Save.load_into(_gs, ship)
+	Save.load_into(_gs, ship, Save.snapshot())
 	assert_float(ship.drive.max_fuel).is_equal(tank)
 	assert_float(ship.drive.fuel).is_equal(tank)
 	assert_bool("hull_strength" in ship).is_false()
@@ -64,7 +64,7 @@ func test_an_old_saves_planetary_scans_are_left_behind() -> void:
 	cfg.set_value("scan", "planets", PackedStringArray(["Veld/Rook", "Crom"]))
 	cfg.save(SAVE_FILE)
 	_gs.mark_planet_scanned("Veld")
-	Save.load_into(_gs, null)
+	Save.load_into(_gs, null, Save.snapshot())
 	assert_bool(_gs.is_planet_scanned("Veld/Rook")).is_false()
 	assert_bool(_gs.is_planet_scanned("Crom")).is_false()
 	assert_bool(_gs.is_planet_scanned("Veld")).is_false()

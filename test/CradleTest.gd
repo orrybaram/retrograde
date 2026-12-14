@@ -207,20 +207,20 @@ func test_a_save_from_before_the_cradle_has_it_empty() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 0)
 	cfg.save(SAVE_FILE)
-	assert_array(Save.load_cradled(SAVE_FILE)).is_empty()
+	assert_array(SaveSnapshot.read(SAVE_FILE).cradled()).is_empty()
 
 func test_an_old_saves_cargo_bay_waiting_in_the_cradle_is_left_out() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("sections", "cradled", PackedStringArray(["cargo_bay"]))
 	cfg.save(SAVE_FILE)
-	assert_array(Save.load_cradled(SAVE_FILE)).is_empty()
+	assert_array(SaveSnapshot.read(SAVE_FILE).cradled()).is_empty()
 	# From when the Cradle held a single Component (a String)
 	cfg.set_value("sections", "cradled", "cargo_bay")
 	cfg.save(SAVE_FILE)
-	assert_array(Save.load_cradled(SAVE_FILE)).is_empty()
+	assert_array(SaveSnapshot.read(SAVE_FILE).cradled()).is_empty()
 	cfg.set_value("sections", "cradled", "")
 	cfg.save(SAVE_FILE)
-	assert_array(Save.load_cradled(SAVE_FILE)).is_empty()
+	assert_array(SaveSnapshot.read(SAVE_FILE).cradled()).is_empty()
 
 func test_an_old_saves_fitted_cargo_bay_is_not_on_the_ship() -> void:
 	_gs.progress.mark(Progress.FITTED_COMPONENTS, "cargo_bay")

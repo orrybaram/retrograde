@@ -10,9 +10,9 @@ var _port: Control
 func before_test() -> void:
 	# Pilot files of the test's own, as a playtest has
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = "user://pause_terminal_test.cfg"
+	Pilots.save_file = "user://pause_terminal_test.cfg"
 	Playtest._erase_pilots()
 	Pilots.current = 1
 	_port = auto_free(Control.new()) as Control
@@ -25,7 +25,7 @@ func after_test() -> void:
 		Settings.reset(section)
 	Playtest._erase_pilots()
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	get_tree().paused = false
 	await await_idle_frame()  # rows drawn over are freed a frame late
 
@@ -61,8 +61,8 @@ func _text(node: Node) -> String:
 func _save(pilot: int, day := 1) -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("calendar", "day", day)
-	cfg.set_value(Save.PILOT_SECTION, Save.SAVED_AT_KEY, 100.0 * pilot)
-	cfg.save(Playtest.save_path(pilot))
+	cfg.set_value(SaveSnapshot.PILOT_SECTION, SaveSnapshot.SAVED_AT_KEY, 100.0 * pilot)
+	cfg.save(Pilots.save_path(pilot))
 
 
 func _ship() -> Ship:
