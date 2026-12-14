@@ -150,27 +150,11 @@ func _build_breach() -> void:
 	_breach.body_entered.connect(_on_breach_body_entered)
 
 func _setup_orbital_motion(body: Node2D) -> void:
-	_orbital_motion = OrbitalMotionClass.new()
-	_orbital_motion.auto_initialize = false
+	_orbital_motion = OrbitalMotionClass.attach(self)
 	_orbital_motion.orbital_distance = orbital_distance
-	_orbital_motion.position_mode = OrbitalMotionClass.PositionMode.LOCAL
-	add_child(_orbital_motion)
 	_orbital_motion.initialize(body)
-	_lock_to_geosync.call_deferred()
-
-## Run the followed body's orbit, as a geosync Gate does (Gate._lock_to_geosync), with its
-## eccentricity too, so the gap to it stays nearly the same all lap.
-func _lock_to_geosync() -> void:
-	if geosync_with.is_empty() or _orbital_motion == null:
-		return
-	var body := get_node_or_null(geosync_with)
-	var source = body.get("_orbital_motion") if body else null
-	if source == null:
-		push_warning("BigDerelict %s: geosync_with has no orbit to follow (%s)" % [name, geosync_with])
-		return
-	_orbital_motion.angle_source = source
-	_orbital_motion.eccentricity = source.eccentricity
-	_orbital_motion.place_for_day(Calendar.day)
+	# As a geosync Gate does, with the followed body's eccentricity too
+	_orbital_motion.lock_to.call_deferred(geosync_with, 0.0, true)
 
 func _register_with_minimap() -> void:
 	var minimap := Minimap.get_instance(get_tree())

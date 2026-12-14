@@ -107,31 +107,18 @@ func _ready() -> void:
 
 
 func _setup_orbital_motion(body: Node2D) -> void:
-	_orbital_motion = OrbitalMotionClass.new()
-	_orbital_motion.auto_initialize = false
+	_orbital_motion = OrbitalMotionClass.attach(self)
 	_orbital_motion.orbital_distance = DISTANCE
 	_orbital_motion.initial_angle = PI
-	_orbital_motion.position_mode = OrbitalMotionClass.PositionMode.LOCAL
-	add_child(_orbital_motion)
 	_orbital_motion.initialize(body)
 	_face_out()
-	# Deferred, as the Gate's is: the body it follows has to have built its own orbit first
 	_lock_to_geosync.call_deferred()
 
 
 ## Run the followed body's orbit, half a turn round from it.
 func _lock_to_geosync() -> void:
-	if geosync_with.is_empty() or _orbital_motion == null:
-		return
-	var body := get_node_or_null(geosync_with)
-	var source = body.get("_orbital_motion") if body else null
-	if source == null:
-		push_warning("CallowPod %s: geosync_with has no orbit to follow (%s)" % [name, geosync_with])
-		return
-	_orbital_motion.angle_source = source
-	_orbital_motion.angle_offset = PI
-	_orbital_motion.place_for_day(Calendar.day)
-	_settle()
+	if _orbital_motion.lock_to(geosync_with, PI):
+		_settle()
 
 
 func _face_out() -> void:

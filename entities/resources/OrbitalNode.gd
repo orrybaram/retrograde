@@ -115,10 +115,7 @@ func _ready() -> void:
 	_register_with_minimap.call_deferred()
 
 func _setup_orbital_motion() -> void:
-	_orbital_motion = OrbitalMotionClass.new()
-	_orbital_motion.auto_initialize = false
-	_orbital_motion.position_mode = OrbitalMotionClass.PositionMode.GLOBAL
-	add_child(_orbital_motion)
+	_orbital_motion = OrbitalMotionClass.attach(self, OrbitalMotionClass.PositionMode.GLOBAL)
 
 ## Whether this node is a physical piece. Off for anything that moves itself.
 func _wants_body() -> bool:

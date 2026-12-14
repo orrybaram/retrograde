@@ -170,36 +170,10 @@ func _ready() -> void:
 	_register_with_minimap.call_deferred()
 
 func _setup_orbital_motion(body: Node2D) -> void:
-	_orbital_motion = OrbitalMotionClass.new()
-	_orbital_motion.auto_initialize = false
-	_orbital_motion.orbital_distance = orbital_distance
-	_orbital_motion.period_days = period_days
-	_orbital_motion.retrograde = retrograde
-	_orbital_motion.initial_angle = initial_angle
-	_orbital_motion.eccentricity = 0.0  # circular
-	_orbital_motion.enable_orbiting = enable_orbiting
-	_orbital_motion.position_mode = OrbitalMotionClass.PositionMode.LOCAL
-	add_child(_orbital_motion)
+	_orbital_motion = OrbitalMotionClass.attach(self)
+	_orbital_motion.read_exports(self)  # circular: a Gate has no eccentricity, nor takes its moon's
 	_orbital_motion.initialize(body)
-	# Deferred: the body being followed has to have built its own orbit first, and the
-	# scene makes no promise about which of two siblings is ready before the other.
-	_lock_to_geosync.call_deferred()
-
-## Take the followed body's orbit as this Gate's angle source. A path that leads
-## nowhere, or to something that doesn't orbit, leaves the Gate on its own orbit.
-func _lock_to_geosync() -> void:
-	if geosync_with.is_empty() or _orbital_motion == null:
-		return
-	var body := get_node_or_null(geosync_with)
-	if body == null:
-		push_warning("Gate %s: geosync_with points at nothing (%s)" % [name, geosync_with])
-		return
-	var source = body.get("_orbital_motion")
-	if source == null:
-		push_warning("Gate %s: %s has no orbit to hold station on" % [name, body.name])
-		return
-	_orbital_motion.angle_source = source
-	_orbital_motion.place_for_day(Calendar.day)  # it was placed on its own angle until now
+	_orbital_motion.lock_to.call_deferred(geosync_with)
 
 func _register_with_minimap() -> void:
 	var minimap := Minimap.get_instance(get_tree())

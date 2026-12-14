@@ -363,16 +363,9 @@ func _ready() -> void:
 	_register_with_minimap.call_deferred()
 
 func _setup_orbital_motion(body: Node2D) -> void:
-	_orbital_motion = OrbitalMotionClass.new()
-	_orbital_motion.auto_initialize = false # We'll initialize manually
-	_orbital_motion.orbital_distance = orbital_distance
-	_orbital_motion.period_days = period_days
-	_orbital_motion.retrograde = retrograde
-	_orbital_motion.initial_angle = initial_angle
+	_orbital_motion = OrbitalMotionClass.attach(self)
+	_orbital_motion.read_exports(self)
 	_orbital_motion.eccentricity = eccentricity
-	_orbital_motion.enable_orbiting = enable_orbiting
-	_orbital_motion.position_mode = OrbitalMotionClass.PositionMode.LOCAL # Planet is child of parent
-	add_child(_orbital_motion)
 	_orbital_motion.initialize(body)
 
 func _register_with_minimap() -> void:
