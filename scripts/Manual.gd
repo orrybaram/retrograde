@@ -12,22 +12,23 @@ class_name Manual
 ## mechanical bay (MechBay) for the regulator. A page with bars and no `clears` stays dark. The
 ## orbit page's other half is a second copy, for after the storm (#357).
 
+const CONTROLS := "2.1"
 const REGULATOR := "4.3"
 const ORBIT := "6.1"
 ## What stands for each letter under a bar (ManualTab draws them solid).
 const BAR := "█"
 
 const PAGES: Array[Dictionary] = [
-	{"id": "2.1", "title": "CONTROLS", "intro": "READ THIS BEFORE YOU TOUCH ANYTHING.",
+	{"id": CONTROLS, "title": "CONTROLS", "intro": "READ THIS BEFORE YOU TOUCH ANYTHING.",
 		"steps": ["THRUST. GOES.", "REVERSE. STOPS.", "TURN. LEFT OR RIGHT.", "STRAFE. LEFT OR RIGHT.",
 			"BOOST. NOT FITTED TO THIS MODEL."],
 		"foot": "SCRAPPER CLASS HANDBOOK, REV 9"},
-	{"id": REGULATOR, "title": "{REGULATOR}, REMOVAL", "clears": Progress.MANUAL_DISC, "figure": true,
+	{"id": REGULATOR, "title": "{REGULATOR}, REMOVAL", "clears": Progress.MANUAL_DISC,
 		"intro": "EVERY HULL LEAVES THE YARD WITH A {BURN}. THE {REGULATOR KEEPS IT SHUT}.",
 		"steps": ["{CLEAR OF THE BERTH}.", "{TAP BOOST} THREE {TIMES}. THE {PIN WILL KNOCK}.",
 			"THEN {HOLD BOOST}. {COUNT THREE}.", "{IT WILL SHAKE}. DO NOT {LET GO}."],
 		"foot": "REMOVAL VOIDS YOUR COVER."},
-	{"id": ORBIT, "title": "{ORBIT}, ENTRY", "figure": true,
+	{"id": ORBIT, "title": "{ORBIT}, ENTRY",
 		"intro": "{A WORLD SEEN SMALL IS SEEN FROM ABOVE}. THIS IS THE {WAY DOWN}.",
 		"steps": ["{FIND THE RING}. ITS {DUST} KEEPS {ITS OWN PACE}.", "{MATCH THE DUST} UNTIL IT {STANDS STILL}.",
 			"{THRUST OFF}. HOLD {BOTH STRAFE JETS}. {THE FINS COME OUT}.", "HOLD UNTIL {SHE DROPS}."],
