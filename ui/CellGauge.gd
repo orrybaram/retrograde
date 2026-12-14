@@ -3,7 +3,7 @@ class_name CellGauge
 
 ## The ship's Aux cell (Cell) wrapped around the minimap's left rim: the fuel arc's mirror.
 ## Ten blocks climbing from the bottom, the top lit one filling part-way like the fuel's:
-## blue while the cell is OK, red once it is LOW. Its name, BAT, sits under the arc's foot,
+## green while the cell is OK, red once it is LOW. Its name, BAT, sits under the arc's foot,
 ## dim until the cell warns and then blinking red with it.
 ##
 ## On the reserve the blocks go dark red, a thin red line inside the arc counts the reserve
@@ -101,7 +101,7 @@ static func _arc_share(r: float, reserve_r: float, lvl: Cell.Level) -> float:
 	return reserve_r if lvl == Cell.Level.RESERVE else r
 
 
-## The blocks' colour at `lvl`: the battery's blue, or red once the cell warns.
+## The blocks' colour at `lvl`: the battery's green, or red once the cell warns.
 static func color_for(lvl: Cell.Level) -> Color:
 	return Colors.GAUGE_BATTERY if lvl == Cell.Level.OK else Colors.DANGER
 

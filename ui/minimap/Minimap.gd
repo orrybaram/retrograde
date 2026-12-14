@@ -6,7 +6,7 @@ class_name Minimap
 ##
 ## - **The chart** (MinimapTarget.is_charted). Planets, the Sun, stations and Gates are drawn
 ##   steady at their live positions every frame, never waiting on the beam: planets as dim blue
-##   discs at true scale, a station traced as its own outline in cream so home can be picked out (a diamond
+##   discs at true scale, a station traced as its own outline in pale gold so home can be picked out (a diamond
 ##   once it is too small to read), MOSS's carrier traced the same way in the friendly green
 ##   while it is in, a Gate as a small ring.
 ##   The beam still lights a planet's near face as it passes - a crescent return that
@@ -90,7 +90,7 @@ const DEFAULT_WORLD_RANGE := 1500.0
 
 @export var ring_color: Color = Colors.SCOPE_RING
 @export var border_color: Color = Colors.SCOPE_RIM
-@export var ship_color: Color = Colors.CREAM
+@export var ship_color: Color = Colors.SCOPE_HOME
 @export var nav_color: Color = Colors.NAV
 ## The Void is hatched in the same red, at the same spacing and strength, as on the chart.
 @export var void_color: Color = Colors.DANGER
