@@ -25,6 +25,7 @@ const SMALL := TerminalScreen.SMALL
 ## Letters at SMALL.
 const LETTER := Vector2(10, 20)
 const HATCH_GAP := 14.0
+const READING_GAP := 14.0
 ## Between a part's name and the line to it.
 const TAG_GAP := 6.0
 ## How far past the middle the night side stops, of a world's radius.
@@ -153,6 +154,27 @@ func tag(c: CanvasItem, part: Vector2, to: Vector2, what: String, color: Color, 
 		word(points[2] + Vector2(TAG_GAP if side == Side.LEFT else -TAG_GAP, -LETTER.y / 2.0), what, color, side)
 
 
+# --- Readings ----------------------------------------------------------------
+
+## A column of readings beside a drawing, at full size on any canvas: each row is [name, value],
+## then its colour and whether it is boxed, the one thing to read first. A value too long for
+## `room` goes small, and a longer one still is cut.
+static func readings(c: CanvasItem, at: Vector2, room: float, rows: Array[Array]) -> void:
+	var font := TerminalScreen.FONT
+	var y := at.y
+	for row in rows:
+		var ink: Color = row[2] if row.size() > 2 else Colors.TERM_HIGH
+		c.draw_string(font, Vector2(at.x, y + font.get_ascent(SMALL)), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL, Colors.TERM_DIM)
+		y += SMALL
+		var wide: float = row[1].length() * TerminalScreen.CELL.x
+		var type_size := TerminalScreen.LARGE if wide <= room else SMALL
+		if row.size() > 3 and row[3]:
+			y += WIDTH
+			c.draw_rect(Rect2(at.x - 6, y + 2, minf(wide, room) + 12, type_size - 2), ink, false, WIDTH)
+		c.draw_string(font, Vector2(at.x, y + font.get_ascent(type_size)), row[1], HORIZONTAL_ALIGNMENT_LEFT, room, type_size, ink)
+		y += TerminalScreen.LARGE + READING_GAP
+
+
 # --- Lines -------------------------------------------------------------------
 
 ## `color` at `amount` of its light.
@@ -174,6 +196,13 @@ static func path(c: CanvasItem, points: PackedVector2Array, color: Color, closed
 
 ## `points` in dashes (DASH) or dots (DOT).
 static func dashes(c: CanvasItem, points: PackedVector2Array, color: Color, kind := DASH, closed := false, width := WIDTH) -> void:
+	var out := dash_legs(points, kind, closed)
+	if not out.is_empty():
+		c.draw_multiline(out, color, width)
+
+
+## The drawn parts of `points` dashed as `kind`, as pairs of ends.
+static func dash_legs(points: PackedVector2Array, kind: Vector2, closed := false) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var period := kind.x + kind.y
 	var gone := 0.0
@@ -193,8 +222,7 @@ static func dashes(c: CanvasItem, points: PackedVector2Array, color: Color, kind
 				out.append(a + along * to)
 			at += period
 		gone += length
-	if not out.is_empty():
-		c.draw_multiline(out, color, width)
+	return out
 
 
 static func solid(c: CanvasItem, points: PackedVector2Array, color: Color) -> void:

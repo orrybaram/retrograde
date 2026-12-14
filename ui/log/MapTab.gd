@@ -24,6 +24,11 @@ func tab_title() -> String:
 	return "MAP"
 
 
+func message() -> String:
+	var target := NavSystem.get_target()
+	return "TRACKING %s" % target.get_label().to_upper() if target and target.is_valid() else ""
+
+
 func hint() -> String:
 	return map.hint_text() + "   " + shell_keys()
 

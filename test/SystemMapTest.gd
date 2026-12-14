@@ -260,3 +260,56 @@ func test_the_first_opening_is_fully_zoomed_in() -> void:
 	map.close_map()
 	map.open_map()
 	assert_float(map.zoom_level).is_equal(4.0)
+
+
+# --- The sun's grid ----------------------------------------------------------
+
+## Two rings to the scale bar, at every zoom.
+func test_two_rings_are_one_scale_bar() -> void:
+	for px_per_unit: float in [0.0008, 0.003, 0.016, 0.08]:
+		assert_float(SystemMap.ring_gap(px_per_unit) * 2.0).is_equal_approx(SystemMap.scale_step(px_per_unit) * px_per_unit, 0.001)
+
+
+func test_the_grid_stops_at_the_void() -> void:
+	var centre := Vector2(470, 290)
+	var lines := SystemMap.sun_grid(centre, Rect2(0, 0, 940, 580), 50.0, 220.0)
+	assert_array(lines).is_not_empty()
+	for points in lines:
+		for p in points:
+			assert_float(centre.distance_to(p)).is_less_equal(220.1)
+
+
+## Zoomed right in, the sun is far off the chart: what is left is a few dozen lines, all of them
+## on it, and the spokes still point home.
+func test_the_grid_far_from_the_sun_is_only_what_shows() -> void:
+	var centre := Vector2(90_000, -40_000)
+	var view := Rect2(0, 0, 940, 580)
+	var lines := SystemMap.sun_grid(centre, view, 75.0, INF)
+	assert_int(lines.size()).is_between(10, 80)
+	for points in lines:
+		if points.size() == 2:
+			assert_float(absf((points[1] - points[0]).angle_to(points[0] - centre))).is_less(0.01)
+		else:
+			assert_bool(fposmod(points[0].distance_to(centre) + 1.0, 75.0) < 2.0).is_true()
+
+
+func test_what_the_mark_is_on() -> void:
+	var map := auto_free(SystemMap.new()) as SystemMap
+	var sun := _planet("Sun")
+	var veld := _planet("Veld", sun)
+	var rook := _planet("Rook", veld)
+	map.sun = sun
+	assert_str(map.mark_type({"body": sun})).is_equal("STAR")
+	assert_str(map.mark_type({"body": veld})).is_equal("WORLD")
+	assert_str(map.mark_type({"body": rook})).is_equal("MOON")
+	assert_str(map.mark_type({"body": auto_free(SpaceStation.new())})).is_equal("STATION")
+	assert_str(map.mark_type({"body": auto_free(Gate.new())})).override_failure_message("nobody knows what a Gate is").is_equal("UNKNOWN")
+	assert_str(map.mark_type({"body": null})).is_equal("SIGNAL")
+
+
+func test_a_name_stays_off_a_rim() -> void:
+	var at := Vector2(100, 100)
+	assert_bool(SystemMap.crosses_rim(Rect2(160, 90, 40, 20), at, 50.0)).is_false()
+	assert_bool(SystemMap.crosses_rim(Rect2(130, 90, 40, 20), at, 50.0)).is_true()
+	assert_bool(SystemMap.crosses_rim(Rect2(80, 90, 40, 20), at, 5.0)).is_true()
+	assert_bool(SystemMap.crosses_rim(Rect2(80, 90, 40, 20), at, 500.0)).override_failure_message("inside is fine").is_false()
