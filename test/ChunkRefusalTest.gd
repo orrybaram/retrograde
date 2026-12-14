@@ -11,6 +11,8 @@ const MAIN_SOURCE := """extends Node
 enum MainGameState { MENU, PLAYING, GAME_OVER }
 var current_game_state := MainGameState.PLAYING
 var force_crew_chatter := true
+func is_playing() -> bool:
+	return current_game_state == MainGameState.PLAYING
 """
 
 var _world: Node2D

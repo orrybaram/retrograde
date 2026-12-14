@@ -72,8 +72,7 @@ func _process(dt: float) -> void:
 
 
 func _can_show() -> bool:
-	var main := get_tree().get_first_node_in_group("main")
-	if main and main.current_game_state != main.MainGameState.PLAYING:
+	if not Gameplay.is_playing(self):
 		return false
 	if get_tree().paused:
 		return false

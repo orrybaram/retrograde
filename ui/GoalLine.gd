@@ -172,8 +172,7 @@ func _work_out() -> Dictionary:
 func _active() -> bool:
 	if boot_log and boot_log.holds_corner():
 		return false
-	var main := get_tree().get_first_node_in_group("main")
-	if main and main.current_game_state != main.MainGameState.PLAYING:
+	if not Gameplay.is_playing(self):
 		return false
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	return ship != null and not ship.is_destroyed()
