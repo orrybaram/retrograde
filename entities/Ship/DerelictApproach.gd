@@ -49,9 +49,9 @@ const SKIP_GRACE := 0.4
 ## The title card starts this far in, so its name has settled as the camera gets out, s.
 const CARD_START := 2.4
 const CARD_KIND := "DERELICT"
-const CARD_LINE := "> SIGNAL SOURCE"
+const CARD_LINE := "SIGNAL SOURCE"
 ## The same for a pilot who found it with no signal up (BigDerelict.heard).
-const CARD_LINE_UNHEARD := "> NO SIGNAL"
+const CARD_LINE_UNHEARD := "NO SIGNAL"
 
 var skipped := false
 ## Seconds since it began.
@@ -225,13 +225,13 @@ static func card_title() -> String:
 func card_line() -> String:
 	return CARD_LINE if is_instance_valid(_derelict) and _derelict.heard else CARD_LINE_UNHEARD
 
-## The card's lines as they read now: [kind, name, line under it].
+## The card's lines as they read now: [kind, name, how much of the line under it has typed].
 func card_lines() -> Array:
 	var t := clock - CARD_START
 	return [
 		CARD_KIND if t >= TitleDecode.KIND_DELAY else "",
 		TitleDecode.name_at(card_title(), t, TitleDecode.glyphs(t, _rng, _glyph_state)),
-		card_line().left(TitleDecode.chart_typed(t, card_line().length())),
+		TitleDecode.chart_typed(t, card_line().length()),
 	]
 
 func _draw_card() -> void:
@@ -253,7 +253,7 @@ func _draw_card() -> void:
 	var length := card_title().length()
 	if _glyph_state[0] != rolled and TitleDecode.name_started(t, length) > TitleDecode.name_settled(t, length):
 		Sfx.play("glyph")
-	card.show_card(lines[0], lines[1], lines[2], card_line().length(), alpha)
+	card.show_card(lines[0], lines[1], card_line(), lines[2], alpha)
 
 func _hide_card() -> void:
 	var card := _card()

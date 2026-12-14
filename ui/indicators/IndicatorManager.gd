@@ -9,15 +9,13 @@ class_name IndicatorManager
 ## Aboard a derelict (an interior in group `interiors`) it says only what the ship can do
 ## in there (the interior's `prompt`): nothing out in the frozen world counts.
 
-const PROMPT_FONT_SIZE := 8
 const PROMPT_SHIP_OFFSET := 26.0  # below the ship's center, in screen px
-const PROMPT_ALPHA := 0.7
-const PROMPT_OUTLINE := 4  # dark halo so the hint reads over the landing bay stripes
+const BREATH := 0.15  # how far the prompt dims as it breathes
 
 var ship: Ship = null
 var camera: Camera2D = null
 
-var _prompt: Label
+var _prompt: KeyPrompt
 var _prompt_text := ""
 
 func _ready() -> void:
@@ -25,13 +23,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # the prompt keeps its place while paused
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	_prompt = Label.new()
-	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt.add_theme_font_size_override("font_size", PROMPT_FONT_SIZE)
-	_prompt.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
-	_prompt.add_theme_constant_override("outline_size", PROMPT_OUTLINE)
-	# Prompts are the word over its key: centre each line so the key sits under the word
-	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt = KeyPrompt.new()
 	_prompt.visible = false
 	add_child(_prompt)
 	EventBus.action_message_changed.connect(_on_action_message_changed)
@@ -68,12 +60,9 @@ func _place_prompt() -> void:
 	_prompt.visible = shown
 	if not shown:
 		return
-	if _prompt.text != text:
-		_prompt.text = text
-		_prompt.reset_size()
-	_prompt.add_theme_color_override("font_color", Colors.PRIMARY)
+	_prompt.set_text(text)
 	# Soft breathing so it reads as a hint, not a banner
-	_prompt.modulate.a = PROMPT_ALPHA * (0.75 + 0.25 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 0.6))
+	_prompt.modulate.a = 1.0 - BREATH * (0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 0.6))
 	var viewport_size := get_viewport_rect().size
 	var ship_screen := (target.global_position - view.global_position) * view.zoom + viewport_size / 2.0
 	var pos := ship_screen + Vector2(-_prompt.size.x / 2.0, PROMPT_SHIP_OFFSET)

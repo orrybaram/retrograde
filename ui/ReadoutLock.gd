@@ -93,7 +93,7 @@ func _draw() -> void:
 			continue
 		var close := closing(lock.age)
 		var rect := _screen_rect(world_to_me, r.world_bounds())
-		var color: Color = Colors.TITAN if r.undecipherable else Colors.PRIMARY
+		var color: Color = Colors.TITAN if r.undecipherable else Colors.TERM
 		_draw_brackets(bracket_box(rect, close), rect.size.length() < SMALL_SIZE, Color(color, 0.45 + 0.55 * close))
 
 
@@ -111,4 +111,4 @@ func _draw_brackets(box: Rect2, small: bool, color: Color) -> void:
 	for corner: Array in [[a, Vector2(1, 1)], [Vector2(b.x, a.y), Vector2(-1, 1)], [b, Vector2(-1, -1)], [Vector2(a.x, b.y), Vector2(1, -1)]]:
 		var at: Vector2 = corner[0]
 		var dir: Vector2 = corner[1]
-		draw_polyline(PackedVector2Array([at + Vector2(0, dir.y * arm), at, at + Vector2(dir.x * arm, 0)]), color, WIDTH)
+		draw_polyline(PackedVector2Array([at + Vector2(0, dir.y * arm), at, at + Vector2(dir.x * arm, 0)]), color, WIDTH, true)

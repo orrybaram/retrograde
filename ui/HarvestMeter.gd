@@ -9,23 +9,26 @@ class_name HarvestMeter
 ## a landed ship. Both answer `harvest_timing()`, `is_harvesting()` and `harvest_spent()`,
 ## which is all the meter needs, so `_source` is left untyped.
 
-const BAR_SIZE := Vector2(150, 10)
-const OFFSET_Y := 46.0
-const FONT_SIZE := 10
+const BAR_SIZE := Vector2(180, 20)
+const OFFSET_Y := 62.0
+const FONT_SIZE := TerminalScreen.SMALL
+## The words' baseline over the bar.
+const TEXT_RISE := Vector2(0, -8)
+const OUTLINE := 4
 const RESULT_HOLD := 0.9
 
 const GRADE_TEXT := {
-	HarvestTiming.Grade.PERFECT: "P E R F E C T",
-	HarvestTiming.Grade.GOOD: "C L E A N",
-	HarvestTiming.Grade.LATE: "T O O   L A T E",
-	HarvestTiming.Grade.OVERLOAD: "O V E R L O A D",
+	HarvestTiming.Grade.PERFECT: "PERFECT",
+	HarvestTiming.Grade.GOOD: "CLEAN",
+	HarvestTiming.Grade.LATE: "TOO LATE",
+	HarvestTiming.Grade.OVERLOAD: "OVERLOAD",
 }
 
 var _source = null  # the ScrapNode or OreDeposit being worked
 var _ship: Node2D = null
 var _alpha := 0.0
 var _result_text := ""
-var _result_color := Colors.PRIMARY
+var _result_color := Colors.TERM
 var _result_time := 0.0
 var _anchor := Vector2.ZERO  # last bar position, kept while the result lingers
 
@@ -43,7 +46,7 @@ func _on_harvest_began(scrap: ScrapNode) -> void:
 func _on_harvest_hit(node: Node, grade: HarvestTiming.Grade, gem_ids: Array[String], final: bool) -> void:
 	_result_text = GRADE_TEXT.get(grade, "")
 	if final:
-		_result_text += "   B R E A K"
+		_result_text += "  BREAK"
 	var botched := grade == HarvestTiming.Grade.LATE or grade == HarvestTiming.Grade.OVERLOAD
 	_result_color = Colors.DANGER if botched else GemData.color_of(GemData.best_of(gem_ids))
 	_result_time = RESULT_HOLD
@@ -92,29 +95,33 @@ func _draw() -> void:
 	var rect := Rect2(_anchor, BAR_SIZE)
 	var a := _alpha
 
-	draw_rect(rect, _c(Colors.UI_BACKGROUND, a))
+	draw_rect(rect, _c(Colors.TERM_FAINT, a))
 	if _active():
-		draw_string(font, _anchor + Vector2(0, -4), "E X T R A C T", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _c(Colors.PRIMARY, a))
+		draw_words(self, font, _anchor, "EXTRACT", _c(Colors.TERM, a))
 		draw_sweep(self, rect, _source.harvest_timing(), a)
 	elif _result_text != "":
 		draw_result(self, rect, font, _result_text, _result_color, a * clampf(_result_time / 0.3, 0.0, 1.0))
 
-	draw_rect(rect, _c(Colors.UI_BORDER, a), false, 1.0)
+	draw_rect(rect, _c(Colors.TERM, a), false, 1.5)
 
-## The timing bar inside `rect`: progress, sweet zone, PERFECT slice and the marker.
+## Words over a bar whose top left is `at`, in the terminal's font with a thin dark rim.
+static func draw_words(canvas: CanvasItem, font: Font, at: Vector2, text: String, color: Color) -> void:
+	canvas.draw_string_outline(font, at + TEXT_RISE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, OUTLINE, _c(Colors.SPACE_BG, color.a))
+	canvas.draw_string(font, at + TEXT_RISE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
+
+## The timing bar inside `rect`: sweet zone, PERFECT slice and the marker.
 static func draw_sweep(canvas: CanvasItem, rect: Rect2, t: HarvestTiming, a: float) -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 90.0) if t.in_zone() else 0.0
-	canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * t.progress, rect.size.y)), _c(Colors.PRIMARY_SUBTLE, a))
-	canvas.draw_rect(_span(rect, t.zone_start, t.zone_end), _c(Colors.PRIMARY_MEDIUM, a * (1.0 + pulse)))
-	canvas.draw_rect(_span(rect, t.perfect_start(), t.perfect_end()), _c(Colors.PRIMARY, a * (0.55 + 0.45 * pulse)))
+	canvas.draw_rect(_span(rect, t.zone_start, t.zone_end), _c(Colors.TERM_DIM.lerp(Colors.TERM, pulse * 0.4), a))
+	canvas.draw_rect(_span(rect, t.perfect_start(), t.perfect_end()), _c(Colors.TERM_BAR.lerp(Colors.TERM_HIGH, pulse), a))
 
 	var x := rect.position.x + rect.size.x * t.progress
-	var marker_color := Colors.DANGER if t.progress > t.zone_end else Colors.TEXT
-	canvas.draw_line(Vector2(x, rect.position.y - 4), Vector2(x, rect.end.y + 4), _c(marker_color, a), 2.0)
+	var marker_color := Colors.DANGER if t.progress > t.zone_end else Colors.TERM_HIGH
+	canvas.draw_line(Vector2(x, rect.position.y - 4), Vector2(x, rect.end.y + 4), _c(marker_color, a), 4.0)
 
 ## The graded result flashed over the bar after a hit.
 static func draw_result(canvas: CanvasItem, rect: Rect2, font: Font, text: String, color: Color, a: float) -> void:
-	canvas.draw_string(font, rect.position + Vector2(0, -4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _c(color, a))
+	draw_words(canvas, font, rect.position, text, _c(color, a))
 	canvas.draw_rect(rect, _c(color, a * 0.35))
 
 static func _span(rect: Rect2, from: float, to: float) -> Rect2:

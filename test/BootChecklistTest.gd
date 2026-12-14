@@ -269,13 +269,13 @@ func test_passes_list_in_the_order_they_clear() -> void:
 	assert_str(lines[4]).is_equal("PROPULSION")
 
 
-func test_nav_is_small_and_dim() -> void:
+func test_nav_is_dim() -> void:
 	var c := _checklist()
 	c.nav_online()
 	_settle(c)
 	var bb := c.render()
-	assert_str(bb).contains("[font_size=%d]" % BootChecklist.SMALL_SIZE)
-	assert_str(bb).not_contains("[color=#%s]%s" % [Colors.hex(Colors.PRIMARY), BootChecklist.NAV[0]])
+	assert_str(bb).contains("[color=#%s]%s" % [Colors.hex(Colors.TERM_DIM), BootChecklist.NAV[0]])
+	assert_str(bb).not_contains("[color=#%s]%s" % [Colors.hex(Colors.TERM), BootChecklist.NAV[0]])
 
 
 func test_a_lost_clone_comes_back_with_its_passes_on_file() -> void:
@@ -312,7 +312,7 @@ func test_a_hold_row_is_dim_until_its_target_is_in_range() -> void:
 	var c := _checklist()
 	c.open(BootChecklist.MAGNET)
 	_settle(c)
-	var lit := "[color=#%s]ENGAGE" % Colors.hex(Colors.PRIMARY)
+	var lit := "[color=#%s]ENGAGE" % Colors.hex(Colors.TERM)
 	assert_str(_bb_line(c, "ENGAGE")).not_contains(lit)
 	c.set_range(BootChecklist.MAGNET, "84 M", Color.WHITE)
 	assert_str(_bb_line(c, "ENGAGE")).not_contains(lit)

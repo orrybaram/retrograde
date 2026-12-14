@@ -3,15 +3,14 @@ class_name ResonanceMeter
 
 ## The Sweep's bar in its other mode: drawn under the ship, where the
 ## harvest meter sits, while a Sweep is held near hardware that listens (Resonance) - and
-## nowhere else. R E S O N A N C E over six Slots and the marker of the hold; past the end
-## of the bar it reads O V E R D R I V E, and letting go there is the Commit.
+## nowhere else. RESONANCE over six Slots and the marker of the hold; past the end
+## of the bar it reads OVERDRIVE, and letting go there is the Commit.
 ##
 ## The bar draws the diagram as you play it: under it, each Mark laid down is a row with a
 ## dot in its Slot - the same rows of dots printed on the placard.
 
 const BAR_SIZE := HarvestMeter.BAR_SIZE
 const OFFSET_Y := HarvestMeter.OFFSET_Y
-const FONT_SIZE := HarvestMeter.FONT_SIZE
 ## One row of the diagram under the bar, px.
 const ROW_HEIGHT := 7.0
 const ROW_GAP := 2.0
@@ -52,29 +51,29 @@ func _draw() -> void:
 	var held := _ship.sonar.held() if _ship.sonar.charging else 0.0
 	var over := Resonance.is_commit(held)
 
-	draw_rect(rect, _c(Colors.UI_BACKGROUND, a))
-	var header := "O V E R D R I V E" if over else "R E S O N A N C E"
-	draw_string(font, _anchor + Vector2(0, -4), header, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _c(Colors.PRIMARY, a))
+	draw_rect(rect, _c(Colors.TERM_INK, a))
+	var header := "OVERDRIVE" if over else "RESONANCE"
+	HarvestMeter.draw_words(self, font, _anchor, header, _c(Colors.TERM, a))
 	var p := clampf(held / Resonance.BAR_TIME, 0.0, 1.0)
 	if p > 0.0:
-		draw_rect(Rect2(rect.position, Vector2(rect.size.x * p, rect.size.y)), _c(Colors.PRIMARY if over else Colors.PRIMARY_SUBTLE, a))
+		draw_rect(Rect2(rect.position, Vector2(rect.size.x * p, rect.size.y)), _c(Colors.TERM_BAR if over else Colors.TERM_FAINT, a))
 	var slot_w := rect.size.x / Resonance.SLOTS
 	for i in range(1, Resonance.SLOTS):
 		var x := rect.position.x + i * slot_w
-		draw_line(Vector2(x, rect.position.y), Vector2(x, rect.end.y), _c(Colors.PRIMARY_DIM, a), 1.0)
+		draw_line(Vector2(x, rect.position.y), Vector2(x, rect.end.y), _c(Colors.TERM_DIM, a), 1.0)
 	if _ship.sonar.charging and not over:
 		var mx := rect.position.x + rect.size.x * p
-		draw_line(Vector2(mx, rect.position.y - 4), Vector2(mx, rect.end.y + 4), _c(Colors.TEXT, a), 2.0)
-	draw_rect(rect, _c(Colors.UI_BORDER, a), false, 1.0)
+		draw_line(Vector2(mx, rect.position.y - 4), Vector2(mx, rect.end.y + 4), _c(Colors.TERM_HIGH, a), 4.0)
+	draw_rect(rect, _c(Colors.TERM, a), false, 1.5)
 
 	# The diagram so far: a row per Mark, a dot in its Slot
 	var y := rect.end.y + ROW_GAP + 2.0
 	for mark in _ship.resonance.marks:
 		for i in Resonance.SLOTS:
 			var cell := Rect2(rect.position.x + i * slot_w, y, slot_w, ROW_HEIGHT)
-			draw_rect(cell, _c(Colors.PRIMARY_DIM, a * 0.6), false, 1.0)
+			draw_rect(cell, _c(Colors.TERM_DIM, a * 0.6), false, 1.0)
 			if i == mark - 1:
-				draw_circle(cell.get_center(), DOT_RADIUS, _c(Colors.PRIMARY, a))
+				draw_circle(cell.get_center(), DOT_RADIUS, _c(Colors.TERM, a))
 		y += ROW_HEIGHT + ROW_GAP
 
 static func _c(c: Color, a: float) -> Color:

@@ -3,9 +3,10 @@ extends Node
 ## Access colors as Colors.PRIMARY, Colors.SPACE_BG, etc. Never hardcode color values.
 ##
 ## Palette rules:
-## - Faded mustard (PRIMARY) is the one UI color. Dim mustard marks unavailable rows.
+## - The menus and the flight display are one amber terminal (TERM). Faded mustard (PRIMARY)
+##   is its color out in the world.
 ## - The world is warm: olive-black space, khaki/umber hulls, dusty orange planets.
-## - BLUE is navigation (minimap, waypoints, orbits), and the ship's Aux cell (CELL).
+## - BLUE is navigation (minimap, waypoints, orbits), and the ship's running lights (CELL).
 ## - PURPLE is reserved for the Titan and Artifacts. Don't use it as decoration.
 
 # =============================================================================
@@ -68,7 +69,7 @@ const UI_BORDER = MUSTARD
 const MODAL_DIM = Color(SPACE, 0.75)
 
 # --- Terminal menus (TerminalScreen and the panels in its font) ---
-## One phosphor at four strengths. Only the menus: the HUD and the world keep PRIMARY.
+## One phosphor at four strengths. The menus and the flight display: the world keeps PRIMARY.
 const TERM = Color(1.0, 0.659, 0.129, 1.0)             # #FFA821 running text
 const TERM_HIGH = Color(1.0, 0.867, 0.522, 1.0)        # #FFDD85 what to read first
 const TERM_DIM = Color(0.663, 0.408, 0.059, 1.0)       # #A9680F labels, keys, out of reach
@@ -93,7 +94,6 @@ const FRIENDLY = SAGE
 const CARGO_ECHO = BLUE
 ## The Aux cell's gauge (CellGauge): lit blocks, and the empty ones and the resting bolt.
 const CELL = BLUE
-const CELL_DIM = BLUE_DARK
 ## A solar panel's cells, on SRV-7 and TALLOW alike: hull dark gone a little toward BLUE_DARK.
 const SOLAR_CELL = Color(0.179, 0.226, 0.230, 1.0)     # #2E3A3B
 const TITAN = PURPLE
@@ -124,14 +124,6 @@ const GEM_SHARD = MUSTARD_PALE
 const GEM_GEM = MUSTARD
 const GEM_CRYSTAL = CREAM
 const GEM_ARTIFACT = PURPLE
-
-# Fuel bar colors (quarter thresholds)
-const FUEL_EMPTY = RUST_RED                                   # (0%)
-const FUEL_EIGHTH = RUST_RED                                  # (0-12.5%)
-const FUEL_QUARTER = Color(0.824, 0.404, 0.231, 1.0)          # (12.5-25%)
-const FUEL_HALF = ORANGE                                      # (25-50%)
-const FUEL_THREE_QUARTERS = Color(0.859, 0.608, 0.333, 1.0)   # (50-75%)
-const FUEL_FULL = MUSTARD                                     # (75-100%)
 
 
 ## Hex string for BBCode, e.g. "[color=#%s]" % Colors.hex(Colors.PRIMARY)

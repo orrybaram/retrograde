@@ -45,7 +45,7 @@ func test_the_chart_opened_is_kept_across_a_continue() -> void:
 
 
 func test_the_line_names_the_chart_key() -> void:
-	assert_str(ChartCue.full_text()).is_equal("> ON THE CHART  [%s]" % Controls.label(&"open_map"))
+	assert_str(ChartCue.full_text()).is_equal("ON THE CHART\n[%s]" % Controls.label(&"open_map"))
 
 
 func test_opening_the_log_on_the_chart_records_it() -> void:

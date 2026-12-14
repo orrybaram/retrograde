@@ -2,9 +2,9 @@ class_name CreditChips
 extends Control
 
 ## Credits coming in, shown arriving: a gain (EventBus.credits_gained) bursts into a few
-## mustard chips at the screen point it came from (a delivered block, an opened credit crate),
+## amber chips at the screen point it came from (a delivered block, an opened credit crate),
 ## and they arc into the HUD's Stores readout (`label`). Each chip that lands adds its share
-## to the number, bumps it and ticks a little higher; a `+N` tag over the readout counts what
+## to the number, bumps it and ticks a little higher; a `+N` tag beside the readout counts what
 ## has landed. The last one flares the readout and rings it in.
 ##
 ## The Stores are paid the moment the gain happens (GameState.stores); this only holds back
@@ -38,11 +38,11 @@ const DONE_PUNCH := 1.22
 ## The end flare: how bright (self_modulate) and how long it takes to cool.
 const FLARE_GAIN := 1.6
 const FLARE_TIME := 0.45
-## The `+N` tag: its size, its place over the readout, and its fade as it drifts up.
-const TAG_SIZE := 10
-const TAG_OFFSET := Vector2(0.0, -14.0)
+## The `+N` tag: its size, how far right of the readout it sits, and its fade as it drifts off.
+const TAG_SIZE := TerminalScreen.SMALL
+const TAG_GAP := 12.0
 const TAG_FADE := 0.6
-const TAG_RISE := 22.0
+const TAG_DRIFT := 22.0
 
 ## The Stores readout the chips fly into.
 var label: Label = null
@@ -74,12 +74,10 @@ func _build_tag() -> void:
 	_tag = Label.new()
 	_tag.name = "CreditTag"
 	_tag.mouse_filter = MOUSE_FILTER_IGNORE
-	_tag.theme = preload("res://assets/themes/terminal.tres")
 	_tag.add_theme_font_size_override("font_size", TAG_SIZE)
-	_tag.add_theme_color_override("font_color", Colors.PRIMARY)
+	_tag.add_theme_color_override("font_color", Colors.TERM)
 	_tag.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
 	_tag.add_theme_constant_override("outline_size", 4)
-	_tag.position = TAG_OFFSET
 	_tag.visible = false
 	label.add_child(_tag)
 
@@ -161,7 +159,7 @@ func _land(c: Dictionary) -> void:
 		_tag.text = "+%d" % _landed_sum
 		_tag.visible = true
 		_tag.modulate.a = 1.0
-		_tag.position = TAG_OFFSET
+		_tag.position = _tag_home()
 	_tag_fade = -1.0
 	Sfx.play(&"credit_land", float(_landed) / maxf(_batch, 1))
 
@@ -181,9 +179,13 @@ func _cool(dt: float) -> void:
 	if _tag and _tag_fade >= 0.0:
 		_tag_fade += dt
 		_tag.modulate.a = maxf(0.0, 1.0 - _tag_fade / TAG_FADE)
-		_tag.position = TAG_OFFSET + Vector2(0.0, -TAG_RISE * _tag_fade)
+		_tag.position = _tag_home() + Vector2(TAG_DRIFT * _tag_fade, 0.0)
 		if _tag_fade >= TAG_FADE:
 			_tag.visible = false
+
+## Right of the readout, as wide as it is now.
+func _tag_home() -> Vector2:
+	return Vector2(label.size.x + TAG_GAP, 0.0)
 
 func _bump(peak: float) -> void:
 	if label == null or not label.is_inside_tree():
@@ -203,8 +205,8 @@ func _draw() -> void:
 		var s := roundf(CHIP_SIZE * (1.4 - 0.6 * u))
 		# Outlined like the HUD's lettering, so it reads over hull art; a hot core
 		draw_rect(Rect2(c.pos - Vector2.ONE * (s * 0.5 + 1.0), Vector2.ONE * (s + 2.0)), Colors.SPACE_BG)
-		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.5, Vector2.ONE * s), Colors.PRIMARY)
-		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.25, Vector2.ONE * s * 0.5), Colors.CREAM)
+		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.5, Vector2.ONE * s), Colors.TERM)
+		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.25, Vector2.ONE * s * 0.5), Colors.TERM_HIGH)
 
 ## A canvas point in this control's own space.
 func _local(canvas_point: Vector2) -> Vector2:

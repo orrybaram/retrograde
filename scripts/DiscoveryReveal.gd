@@ -3,7 +3,7 @@ class_name DiscoveryReveal
 
 ## The first time the ship crosses a body's outer gravity ring (Sightings) is an event: the camera pulls back to take in the whole
 ## thing and the ship beside it (or, for a body far below, small and near, frames its disc alone to fill the screen), the body's name decodes big across the top of the screen
-## with `> ADDED TO CHART  [M]` under it, and then the view settles back onto the ship.
+## with ADDED TO CHART over its key under it, and then the view settles back onto the ship.
 ##
 ## Sightings says what is new (`body_sighted`); Main wires the two together. A sighting
 ## waits in the queue until the ship is out flying with its own camera (not docked, not in
@@ -54,7 +54,7 @@ const MIN_ZOOM := 0.015
 const FILL_SHARE := 0.85
 const MAX_ZOOM := 4.0
 
-const CHART_TEXT := "> ADDED TO CHART"
+const CHART_TEXT := "ADDED TO CHART"
 
 ## Planets waiting their turn, oldest first.
 var _queue: Array[Planet] = []
@@ -244,7 +244,7 @@ static func kind_text(planet: Planet) -> String:
 
 ## The chart line, with the chart's key named for the device in hand.
 static func chart_line() -> String:
-	return "%s  [%s]" % [CHART_TEXT, Controls.label(&"open_map")]
+	return "%s\n[%s]" % [CHART_TEXT, Controls.label(&"open_map")]
 
 
 # --- Running ----------------------------------------------------------------
@@ -357,8 +357,8 @@ func _draw_card() -> void:
 	card.show_card(
 		kind_text(_body) if _t >= KIND_DELAY else "",
 		name_at(title, _t, glyphs),
-		chart.left(chart_typed(_t, chart.length())),
-		CHART_TEXT.length(),
+		chart,
+		chart_typed(_t, chart.length()),
 		card_alpha(_t))
 
 

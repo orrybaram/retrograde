@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://lwtmx108rwd6" path="res://ui/HUD.gd" id="1"]
 [ext_resource type="Script" path="res://ui/BoostGauge.gd" id="2_boost"]
-[ext_resource type="Theme" uid="uid://vgcpttx0od0i" path="res://assets/themes/terminal.tres" id="3_jd13s"]
 [ext_resource type="PackedScene" uid="uid://0qhwlfdltlfp" path="res://ui/minimap/Minimap.tscn" id="4_minimap"]
 [ext_resource type="Script" path="res://ui/CellGauge.gd" id="5_cell"]
 
@@ -79,29 +78,40 @@ rim_center = Vector2(96, 80)
 
 [node name="VelocityLabel" type="Label" parent="DashboardAnchor/HBox/LeftColumn/MinimapDial" unique_id=1356911807]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 118.0
-offset_right = 176.0
-offset_bottom = 132.0
+offset_right = 160.0
+offset_bottom = 20.0
 mouse_filter = 2
-theme = ExtResource("3_jd13s")
-theme_override_colors/font_color = Color(0.91, 0.757, 0.439, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(1, 0.867, 0.522, 1)
+theme_override_colors/font_outline_color = Color(0.078, 0.075, 0.059, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
 text = "0.0 m/s"
 horizontal_alignment = 1
-clip_text = true
 
-[node name="RightColumn" type="VBoxContainer" parent="DashboardAnchor/HBox" unique_id=910139846]
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_constants/separation = 8
+[node name="Corner" type="Control" parent="."]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 20.0
+offset_bottom = 12.0
+mouse_filter = 2
 
-[node name="StoresLabel" type="Label" parent="DashboardAnchor/HBox/RightColumn" unique_id=1377215094]
-layout_mode = 2
-size_flags_horizontal = 0
-theme = ExtResource("3_jd13s")
-theme_override_colors/font_color = Color(0.91, 0.757, 0.439, 1)
-theme_override_font_sizes/font_size = 14
+[node name="DayLabel" type="Label" parent="Corner"]
+layout_mode = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.659, 0.129, 1)
+theme_override_colors/font_outline_color = Color(0.078, 0.075, 0.059, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+
+[node name="StoresLabel" type="Label" parent="Corner"]
+layout_mode = 0
+offset_top = 24.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.867, 0.522, 1)
+theme_override_colors/font_outline_color = Color(0.078, 0.075, 0.059, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
 text = "0 CR"
 
 [node name="SaveIndicatorLabel" type="Label" parent="." unique_id=234891140]
@@ -112,15 +122,14 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -120.0
-offset_top = -32.0
+offset_left = -140.0
+offset_top = -36.0
 offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 0
 grow_vertical = 0
-theme = ExtResource("3_jd13s")
 theme_override_colors/font_color = Color(0.604, 0.682, 0.478, 1)
-theme_override_font_sizes/font_size = 12
-text = "Saving..."
+theme_override_font_sizes/font_size = 20
+text = "SAVING"
 horizontal_alignment = 2
 vertical_alignment = 2

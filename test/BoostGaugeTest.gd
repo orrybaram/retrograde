@@ -32,11 +32,11 @@ func test_boost_sits_under_the_top_of_the_scale() -> void:
 	assert_float(ship.boost_power_multiplier).is_less(BoostGauge.ENGINE_SCALE)
 
 
-func test_fuel_color_steps_toward_rust() -> void:
-	assert_object(BoostGauge.fuel_color(150.0, 150.0)).is_equal(Colors.FUEL_FULL)
-	assert_object(BoostGauge.fuel_color(75.0, 150.0)).is_equal(Colors.FUEL_HALF)
-	assert_object(BoostGauge.fuel_color(30.0, 150.0)).is_equal(Colors.FUEL_QUARTER)
-	assert_object(BoostGauge.fuel_color(0.0, 150.0)).is_equal(Colors.FUEL_EMPTY)
+func test_the_tank_is_amber_until_it_runs_low() -> void:
+	assert_object(BoostGauge.fuel_color(150.0, 150.0)).is_equal(Colors.TERM)
+	assert_object(BoostGauge.fuel_color(75.0, 150.0)).is_equal(Colors.TERM)
+	assert_object(BoostGauge.fuel_color(30.0, 150.0)).is_equal(Colors.DANGER)
+	assert_object(BoostGauge.fuel_color(0.0, 150.0)).is_equal(Colors.DANGER)
 
 
 func test_blink_only_when_low_and_not_dry() -> void:

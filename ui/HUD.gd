@@ -1,8 +1,8 @@
 extends Control
 
-## In-game HUD: boost gauge and the Aux cell (CellGauge) around the minimap, the day in
-## the top-left corner, speed (inside the minimap),
-## Stores (gains fly in as CreditChips), the robot's radio panel and the cue that the ship's
+## In-game HUD, in the menus' terminal font and amber: boost gauge and the Aux cell
+## (CellGauge) around the minimap, speed inside it, the day and the Stores (gains fly in as
+## CreditChips) in the top-left corner, the robot's radio panel and the cue that the ship's
 ## log has a new line (LogCue). Subscribes to ship signals. (Action prompts live in
 ## IndicatorManager.)
 ## The ship's manual diagnostic (BootLog) takes the dashboard's corner while a new game owes
@@ -22,22 +22,19 @@ const POWER_FLARE_GAIN := 1.6
 @onready var dashboard: MarginContainer = $"DashboardAnchor"
 @onready var boost_gauge: BoostGauge = $"DashboardAnchor/HBox/LeftColumn/MinimapDial/BoostGauge"
 @onready var cell_gauge: CellGauge = %CellGauge
-@onready var stores_label: Label = $"DashboardAnchor/HBox/RightColumn/StoresLabel"
+@onready var stores_label: Label = $Corner/StoresLabel
 @onready var velocity_label: Label = $"DashboardAnchor/HBox/LeftColumn/MinimapDial/VelocityLabel"
 @onready var save_indicator_label: Label = $"SaveIndicatorLabel"
 ## Powered up in this order: the minimap's dial (its rim gauges and speed with it), then
-## the readouts top to bottom.
+## the credits.
 @onready var dashboard_pieces: Array[Control] = [
 	$"DashboardAnchor/HBox/LeftColumn/MinimapDial",
-	$"DashboardAnchor/HBox/RightColumn/StoresLabel",
+	$Corner/StoresLabel,
 ]
-## The day (`DAY 007`) in the screen's top-left corner, built in _ready.
-var day_label: Label = null
-const DAY_TEXT_SIZE := 12
-const DAY_MARGIN := Vector2(16.0, 14.0)
-var descent_label: Label = null
-const DESCENT_TEXT_SIZE := 10
-## How the day reads (DayBeat.day_text, shared with the rest beat). DayBeat names no class.
+## The day and the credits under it, in the screen's top-left corner.
+@onready var corner: Control = $Corner
+@onready var day_label: Label = $Corner/DayLabel
+## How the day reads (DayBeat.day_text, shared with the rest beat).
 const DAY_BEAT := preload("res://ui/DayBeat.gd")
 var boot_log: BootLog = null
 ## Inside a derelict (InteriorHost): the whole dashboard stays (the ship is the same ship in
@@ -46,6 +43,8 @@ var boot_log: BootLog = null
 var aboard := false
 var _tracking: Control = null
 const DEFAULT_DASHBOARD_SCALE := 1.35
+## Where the speed sits on the dial: the middle of its top edge.
+const SPEED_AT := Vector2(96.0, 112.0)
 ## How big the dashboard draws, scaled from its bottom-left corner so it stays tucked into
 ## the screen's. The dev panel adjusts it; not saved.
 var dashboard_scale := DEFAULT_DASHBOARD_SCALE:
@@ -67,13 +66,12 @@ var credit_chips: CreditChips = null
 
 func _ready() -> void:
 	add_to_group("hud")
+	theme = TerminalScreen.terminal_theme()  # the menus' font, for everything in flight
 	gs = get_tree().get_first_node_in_group("game_state")
 	ship = get_tree().get_first_node_in_group("ship") as Ship
 
 	if boost_gauge:
 		boost_gauge.ship = ship
-	_build_day_label()
-	_build_descent_label()
 	add_child(HarvestMeter.new())
 	add_child(ResonanceMeter.new())
 	add_child(PlacardPanel.new())
@@ -120,34 +118,6 @@ func _ready() -> void:
 		ship.drive.changed.connect(_update_labels)
 	EventBus.credits_gained.connect(credit_chips.launch)
 
-## `DAY NNN` in the top-left corner, in the HUD's lettering.
-func _build_day_label() -> void:
-	day_label = Label.new()
-	day_label.name = "DayLabel"
-	day_label.mouse_filter = MOUSE_FILTER_IGNORE
-	day_label.theme = preload("res://assets/themes/terminal.tres")
-	day_label.add_theme_font_size_override("font_size", DAY_TEXT_SIZE)
-	day_label.add_theme_color_override("font_color", Colors.PRIMARY)
-	day_label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
-	day_label.add_theme_constant_override("outline_size", 4)
-	day_label.position = DAY_MARGIN
-	add_child(day_label)
-	day_label.text = DAY_BEAT.day_text(Calendar.day)
-
-## Under the day: how the ship stands with a descent planet's dust (PlanetDescent.readout),
-## blank everywhere else.
-func _build_descent_label() -> void:
-	descent_label = Label.new()
-	descent_label.name = "DescentLabel"
-	descent_label.mouse_filter = MOUSE_FILTER_IGNORE
-	descent_label.theme = preload("res://assets/themes/terminal.tres")
-	descent_label.add_theme_font_size_override("font_size", DESCENT_TEXT_SIZE)
-	descent_label.add_theme_color_override("font_color", Colors.BLUE)
-	descent_label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
-	descent_label.add_theme_constant_override("outline_size", 4)
-	descent_label.position = DAY_MARGIN + Vector2(0, DAY_TEXT_SIZE + 8)
-	add_child(descent_label)
-
 func show_saving_indicator() -> void:
 	if save_indicator_label:
 		save_indicator_label.visible = true
@@ -157,8 +127,6 @@ func hide_saving_indicator() -> void:
 		save_indicator_label.visible = false
 
 func _fit_dashboard() -> void:
-	# The panel breathes with the Stores digit count; the meters live on the minimap's
-	# rim, so a delivery can't stretch them.
 	if not dashboard:
 		return
 	var min_size = dashboard.get_combined_minimum_size()
@@ -172,6 +140,11 @@ func _apply_dashboard_scale() -> void:
 		return
 	dashboard.pivot_offset = Vector2(0.0, dashboard.size.y)
 	dashboard.scale = Vector2.ONE * dashboard_scale
+	# The dial's lettering keeps the font's own size, so its pixels stay square
+	boost_gauge.dial_scale = dashboard_scale
+	cell_gauge.dial_scale = dashboard_scale
+	velocity_label.scale = Vector2.ONE / dashboard_scale
+	velocity_label.position = SPEED_AT - Vector2(velocity_label.size.x * 0.5, 0.0) / dashboard_scale
 
 func _process(dt: float) -> void:
 	_cede_corner()
@@ -272,13 +245,12 @@ func _update_labels() -> void:
 	var cell: Cell = gs.cell
 	cell_gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps, cell.capacity)
 	boost_gauge.set_cell(cell.aux_ceiling(),
-			Colors.PRIMARY if cell.level() == Cell.Level.OK else CellGauge.color_for(cell.level()))
+			CellGauge.color_for(cell.level()))
 	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
-	day_label.visible = dashboard.visible
-	descent_label.text = PlanetDescent.readout(get_tree()) if is_inside_tree() else ""
-	descent_label.visible = dashboard.visible
+	corner.visible = dashboard.visible
 	stores_label.text = "%d CR" % maxi(0, gs.stores - credit_chips.unlanded() - ScrapIntake.owed_in(get_tree()))
+	stores_label.reset_size()
 
 	if ship and is_instance_valid(ship):
 		if ship.is_locked_to_planet() or ship.is_landed_on_planet():

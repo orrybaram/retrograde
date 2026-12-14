@@ -5,9 +5,9 @@ extends Control
 ## the fade layer, above the black sheet: everything under CanvasLayer/Glow/UI is behind
 ## the dark at this point, so it can't live there.
 ##
-## Built in code. Names no class.
+## Built in code.
 
-const TEXT_SIZE := 28
+const TEXT_SIZE := TerminalScreen.LARGE
 const CHARS_PER_SEC := 14.0
 ## How long the number stays up once it has typed out.
 const HOLD := 0.9
@@ -21,6 +21,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	theme = TerminalScreen.terminal_theme()
 	_label = RichTextLabel.new()
 	_label.bbcode_enabled = true
 	_label.fit_content = true
@@ -28,7 +29,7 @@ func _ready() -> void:
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.add_theme_font_size_override("normal_font_size", TEXT_SIZE)
-	_label.add_theme_color_override("default_color", Colors.PRIMARY)
+	_label.add_theme_color_override("default_color", Colors.TERM)
 	_label.fit_content = false
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

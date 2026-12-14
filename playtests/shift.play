@@ -1,5 +1,5 @@
 # The Aux cell (#198, #204): it drains in flight and holds docked; the cell gauge on the
-# minimap's left arc (blue, orange below 30%, rust with a blinking REST on reserve) and DAY NNN in the
+# minimap's left arc (amber, red below 30% and with a blinking REST on reserve) and DAY NNN in the
 # top-left corner. Run out, the pilot is exhausted: thrust is cut, the sonar flickers and
 # the dashboard nods. Docking and resting fills it again and the day goes up.
 # Run: tools/play.sh playtests/shift.play   (frames land in .playtest/shift_*.png)
@@ -18,7 +18,7 @@ wait 0.5
 # (the opening adrift is flight, so it has already cost a second or two)
 assert gs.cell.left > 1190.0 "a new game starts on a full shift"
 assert pt.node("hud").day_label.text == "DAY 001" "the HUD reads day one"
-assert pt.node("hud").cell_gauge.level == 0 "the cell gauge is blue"
+assert pt.node("hud").cell_gauge.level == 0 "the cell gauge is amber"
 
 # --- Docked, it holds ----------------------------------------------------------------
 eval pt.remember("left", gs.cell.left)
@@ -40,10 +40,10 @@ eval pt.remember("thrust", ship.effective_thrust())
 assert pt.recall("thrust") == ship.thrust_power "rested, full thrust"
 screenshot shift_1_normal
 
-# --- Low: orange, and a warning -------------------------------------------------------
+# --- Low: red, and a warning -------------------------------------------------------
 eval gs.cell.set_left(300.0)
 wait 0.5
-assert pt.node("hud").cell_gauge.level == 1 "below 30% the cell gauge goes orange"
+assert pt.node("hud").cell_gauge.level == 1 "below 30% the cell gauge goes red"
 assert gs.ship_log.entries.back()["name"] == "CELL" "the log warns the shift is low"
 assert get_tree().root.get_node("RobotRadio").queue.current != null "UNIT-7 warns too"
 wait 1.0
@@ -56,7 +56,7 @@ assert gs.cell.is_exhausted() "the shift ran out"
 assert ship.effective_thrust() < pt.recall("thrust") * 0.6 "exhausted, the thrust is cut"
 assert ship.sonar.flicker "the sonar flickers"
 assert pt.node("hud").cell_gauge.shows_rest() "REST blinks in place of the bolt"
-assert pt.node("hud").cell_gauge.level == 2 "the cell gauge is rust"
+assert pt.node("hud").cell_gauge.level == 2 "the cell gauge is on its reserve"
 log exhausted thrust
 eval ship.effective_thrust()
 # A ping, to see it flicker

@@ -2,9 +2,7 @@ class_name CrewLog
 extends Control
 
 ## The crew channel's chatter (RobotRadio's crew lines, CrewChannel), shown as subtitles:
-## outlined text low on the screen, left-aligned just right of the dashboard, on a faint dark
-## backing (BACKING) as wide as the text. Each row
-## is the callsign, tinted per crew member, then the message. The newest line types out at
+## outlined text low on the screen, left-aligned just right of the dashboard, with nothing behind it. Each row is the callsign, tinted per crew member, then the message. The newest line types out at
 ## the bottom; the one before it stays above, dimmed (VISIBLE_ROWS). When the newest line
 ## has been up for its read time the channel moves on; once it is quiet the subtitles fade
 ## out, and the next line brings them back.
@@ -15,7 +13,7 @@ extends Control
 ## (signal_moved): a faint interference stays a faint flicker.
 ##
 ## A choice can sit under the rows (show_choice): one
-## row of `<  NAME  >` in mustard, with a hint below it. The log stays up while it shows,
+## row of `<  NAME  >` in bright amber, with a hint below it. The log stays up while it shows,
 ## however quiet the channel goes. The log draws it; whoever asked takes the keys.
 ##
 ## Its only key is CONFIRM (ENTER): it finishes the newest line's typing, or else moves the
@@ -31,17 +29,15 @@ const BAND_LEFT := 400.0
 const SCREEN_MARGIN := Vector2(20, 20)
 ## The widest a row runs before it wraps, px.
 const ROW_WIDTH := 800.0
-## The text's size; the dev panel tunes `text_size`. The choice's hint is a little smaller.
-const DEFAULT_SIZE := 18
+## The text's size; the dev panel tunes `text_size`.
+const DEFAULT_SIZE := TerminalScreen.SMALL
 const SIZE_LIMIT := Vector2i(8, 32)
-const SMALL_SHARE := 0.77
-## Behind the text: faint, just enough to lift it off the station.
-const BACKING := Color(0.0, 0.0, 0.0, 0.35)
-const BACKING_PAD := Vector2(10, 8)
+## The text's inset in its box.
+const PAD := Vector2(10, 8)
 ## Spare width on a row, so it doesn't wrap on a rounded-off pixel.
 const WRAP_SLACK := 4.0
 const ROW_GAP := 6
-const ROW_LINE_SPACING := 4
+const ROW_LINE_SPACING := 2
 ## The dark rim round every glyph that keeps it readable over the sky and the station.
 const OUTLINE := 6
 ## Rows on screen at once: the newest and the one before it.
@@ -168,12 +164,11 @@ func _build() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = BACKING
-	backing.content_margin_left = BACKING_PAD.x
-	backing.content_margin_right = BACKING_PAD.x
-	backing.content_margin_top = BACKING_PAD.y
-	backing.content_margin_bottom = BACKING_PAD.y
+	var backing := StyleBoxEmpty.new()
+	backing.content_margin_left = PAD.x
+	backing.content_margin_right = PAD.x
+	backing.content_margin_top = PAD.y
+	backing.content_margin_bottom = PAD.y
 	_panel.add_theme_stylebox_override("panel", backing)
 	add_child(_panel)
 
@@ -194,9 +189,9 @@ func _build() -> void:
 	_choice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_choice_box.add_theme_constant_override("separation", ROW_GAP)
 	_choice_box.visible = false
-	_choice_label = _label("", text_size, Colors.PRIMARY)
+	_choice_label = _label("", text_size, Colors.TERM_HIGH)
 	_choice_box.add_child(_choice_label)
-	_choice_hint = _label("", _small_size(), Colors.PRIMARY_DIM)
+	_choice_hint = _label("", text_size, Colors.TERM)
 	_choice_box.add_child(_choice_hint)
 	_col.add_child(_choice_box)
 
@@ -233,7 +228,7 @@ func _rebuild_rows() -> void:
 		row.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_font_size_override("normal_font_size", text_size)
-		row.add_theme_color_override("default_color", Colors.TEXT)
+		row.add_theme_color_override("default_color", Colors.TEXT_SECONDARY)
 		row.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
 		row.add_theme_constant_override("outline_size", OUTLINE)
 		row.add_theme_constant_override("line_separation", ROW_LINE_SPACING)
@@ -253,7 +248,7 @@ func _draw_row(r: Dictionary) -> void:
 	_fit_width(r)
 
 ## The row as wide as its text, wrapping at ROW_WIDTH. It only widens, so a garbled line's
-## churn doesn't shake the backing.
+## churn doesn't re-wrap it.
 func _fit_width(r: Dictionary) -> void:
 	var row := r["row"] as RichTextLabel
 	var font := row.get_theme_font("normal_font")
@@ -261,13 +256,10 @@ func _fit_width(r: Dictionary) -> void:
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x + WRAP_SLACK
 	row.custom_minimum_size.x = maxf(row.custom_minimum_size.x, minf(ceilf(width), ROW_WIDTH))
 
-func _small_size() -> int:
-	return maxi(1, roundi(text_size * SMALL_SHARE))
-
 ## What is up now, at the new size, without starting the line over.
 func _apply_size() -> void:
 	_choice_label.add_theme_font_size_override("font_size", text_size)
-	_choice_hint.add_theme_font_size_override("font_size", _small_size())
+	_choice_hint.add_theme_font_size_override("font_size", text_size)
 	for r in _row_nodes:
 		var row := r["row"] as RichTextLabel
 		row.add_theme_font_size_override("normal_font_size", text_size)

@@ -77,8 +77,6 @@ const RESULT := ["DIAGNOSTIC", "PASS"]
 const INTRO := "intro"
 ## Where a cleared section's system name is listed, under the header, for good.
 const PASSED := "passed"
-## An aside (NAV ... ONLINE) is smaller than the log, and dim.
-const SMALL_SIZE := 9
 
 ## Label and its dots fill this many columns, then the keys, then the stamp.
 const LABEL_COL := 14
@@ -108,8 +106,6 @@ var time := 0.0
 ## How far the hold in progress has got (0-1): the magnet's pull, or the release. A hold
 ## row's stamp fills with it.
 var hold_progress := 0.0
-## The aside's font size; BootLog scales it with the log's.
-var small_size := SMALL_SIZE
 var _rows: Array[Dictionary] = []
 var _used := {}
 var _open := {}
@@ -141,7 +137,7 @@ func open(section: String) -> void:
 		var row := _add(Kind.CHECK, section)
 		row["check"] = c
 	if SECTIONS[section].has("range"):
-		_add_field(section, SECTIONS[section]["range"], RANGE_UNKNOWN, Colors.PRIMARY_DIM)["range"] = true
+		_add_field(section, SECTIONS[section]["range"], RANGE_UNKNOWN, Colors.TERM_DIM)["range"] = true
 	if section == SONAR and _contact:
 		_add_contact()
 
@@ -173,7 +169,7 @@ func range_value(section: String) -> String:
 	return ""
 
 
-## Navigation comes up: a small NAV ... ONLINE line under the title. Once.
+## Navigation comes up: a dim NAV ... ONLINE line under the title. Once.
 func nav_online() -> void:
 	if _nav:
 		return
@@ -327,11 +323,11 @@ func _add_contact() -> void:
 	_rows.insert(at, row)
 
 
-func _add_field(section: String, name: String, value: String, ink: Color, small := false) -> Dictionary:
+func _add_field(section: String, name: String, value: String, ink: Color, aside := false) -> Dictionary:
 	var row := _add(Kind.FIELD, section, name)
 	row["value"] = value
 	row["ink"] = ink
-	row["small"] = small
+	row["aside"] = aside
 	return row
 
 
@@ -392,22 +388,22 @@ func _segments(row: Dictionary) -> Array:
 		Kind.BLANK:
 			return []
 		Kind.HEAD:
-			return [[row["text"], Colors.PRIMARY_DIM]]
+			return [[row["text"], Colors.TERM_DIM]]
 		Kind.TITLE:
-			return [[row["text"], Colors.PRIMARY]]
+			return [[row["text"], Colors.TERM]]
 		Kind.FIELD:
 			var runs := field(row["text"], row["value"], row["ink"])
-			if row.get("small", false):
+			if row.get("aside", false):
 				# An aside: name and dots dim, the value keeps its own ink
-				runs[0][1] = Colors.PRIMARY_DIM
-				runs[1][1] = Colors.PRIMARY_DIM
+				runs[0][1] = Colors.TERM_DIM
+				runs[1][1] = Colors.TERM_DIM
 			return runs
 	var c: Dictionary = row["check"]
 	var done := _done.has(c["id"])
-	var ink := Colors.PRIMARY_DIM if done or not _armed(row) else Colors.PRIMARY
+	var ink := Colors.TERM_DIM if done or not _armed(row) else Colors.TERM
 	var out: Array = [
 		[c["label"] + " ", ink],
-		[".".repeat(LABEL_COL - c["label"].length() - 1) + " ", Colors.PRIMARY_DIM],
+		[".".repeat(LABEL_COL - c["label"].length() - 1) + " ", Colors.TERM_DIM],
 	]
 	var key_len := 0
 	if c.get("hold", false):
@@ -416,15 +412,15 @@ func _segments(row: Dictionary) -> Array:
 	for action in c["keys"]:
 		var key := "[%s]" % _label_of.call(action)
 		var spent := done or _used.has(action) or not _armed(row)
-		out.append([key, Colors.PRIMARY_DIM if spent else Colors.PRIMARY])
+		out.append([key, Colors.TERM_DIM if spent else Colors.TERM])
 		key_len += key.length()
-	out.append([" ".repeat(maxi(1, KEY_COL - key_len)), Colors.PRIMARY_DIM])
+	out.append([" ".repeat(maxi(1, KEY_COL - key_len)), Colors.TERM_DIM])
 	if done:
 		out.append([STAMP_OK, Colors.SUCCESS])
 	elif c.get("hold", false) and hold_progress > 0.0:
-		out.append([hold_meter(hold_progress), Colors.PRIMARY])
+		out.append([hold_meter(hold_progress), Colors.TERM])
 	else:
-		out.append([STAMP_WAIT, Colors.PRIMARY_DIM])
+		out.append([STAMP_WAIT, Colors.TERM_DIM])
 	return out
 
 
@@ -432,7 +428,7 @@ func _segments(row: Dictionary) -> Array:
 static func field(name: String, value: String, ink: Color) -> Array:
 	var width := LABEL_COL + KEY_COL + STAMP_OK.length()
 	var dots := maxi(2, width - name.length() - value.length() - 2)
-	return [[name + " ", Colors.PRIMARY], [".".repeat(dots) + " ", Colors.PRIMARY_DIM], [value, ink]]
+	return [[name + " ", Colors.TERM], [".".repeat(dots) + " ", Colors.TERM_DIM], [value, ink]]
 
 
 func _text_of(row: Dictionary) -> String:
@@ -481,12 +477,10 @@ func _render(bbcode: bool) -> String:
 				break
 			var part: String = seg[0].substr(0, budget)
 			budget -= part.length()
-			var ink: Color = Colors.PRIMARY_DIM if nudge else seg[1]
+			var ink: Color = Colors.TERM_DIM if nudge else seg[1]
 			line += "[color=#%s]%s[/color]" % [Colors.hex(ink), _escape(part)] if bbcode else part
 		if typing or (row == _rows[-1] and is_complete() and cursor_on):
-			line += "[color=#%s]%s[/color]" % [Colors.hex(Colors.PRIMARY), CURSOR] if bbcode else CURSOR
-		if bbcode and row.get("small", false):
-			line = "[font_size=%d]%s[/font_size]" % [small_size, line]
+			line += "[color=#%s]%s[/color]" % [Colors.hex(Colors.TERM), CURSOR] if bbcode else CURSOR
 		lines.append(line)
 	return "\n".join(lines)
 
