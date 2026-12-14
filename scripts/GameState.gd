@@ -59,6 +59,13 @@ var cell := Cell.new()
 ## Freight. The lower wing is pushed home (ArrayNudge) and never counted missing.
 const MISSING_SECTIONS: Array[String] = [Sections.FUEL_TANK, Sections.SOLAR_ARRAY, Sections.DORSAL_ARM]
 
+## The GameState of the game `node` is in, or null: none has been made, or `node` is not in the
+## tree.
+static func of(node: Node) -> GameState:
+	if node == null or not node.is_inside_tree():
+		return null
+	return node.get_tree().get_first_node_in_group("game_state") as GameState
+
 func _ready() -> void:
 	add_to_group("game_state")
 	EventBus.section_seated.connect(_log_seated)

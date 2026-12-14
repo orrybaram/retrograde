@@ -56,14 +56,14 @@ func serves(port: Node) -> bool:
 
 ## The Components waiting in the Cradle to be fitted, oldest first.
 func waiting() -> PackedStringArray:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs.cradled if gs else PackedStringArray()
 
 ## Fit `id` - or, with none given, the first Component waiting - to the ship:
 ## it is the ship's now, not the Cradle's. A Component already in `id`'s place comes off and waits here instead.
 ## Returns the Component fitted, or "" with nothing to fit.
 func fit(id := "") -> String:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs == null or gs.cradled.is_empty():
 		return ""
 	if id == "":
@@ -84,7 +84,7 @@ func fit(id := "") -> String:
 
 ## The Component fitting `id` would take off the ship (the one in its place), or "".
 func displaces(id: String) -> String:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs == null:
 		return ""
 	var place := Components.place(id)
@@ -97,7 +97,7 @@ func displaces(id: String) -> String:
 ## the only hold is allowed: a ship with none is a state the game already has. Returns
 ## whether it came off.
 func stow(id: String) -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs == null or not id in gs.fitted():
 		return false
 	var waiting_now := gs.cradled
@@ -115,7 +115,7 @@ func _refit(gs: GameState) -> void:
 ## Record `id` as in the Cradle, at once and in the save: from here it is never loose
 ## Freight again.
 func _record(id: String) -> void:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs == null:
 		return
 	var waiting_now := gs.cradled
@@ -131,6 +131,3 @@ func _hold(f: Freight) -> void:
 	f.remove_from_group("freight")
 	f.remove_from_group("sonar_listeners")
 	f.process_mode = Node.PROCESS_MODE_DISABLED
-
-func _game_state() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null

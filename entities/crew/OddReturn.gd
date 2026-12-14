@@ -205,7 +205,7 @@ func restart() -> void:
 	_seen_was = -1
 	_escorted_home = false
 	_at_ring = false
-	var gs := _gs()
+	var gs := GameState.of(self)
 	RobotRadio.crew_signal = 0.0 if gs and gs.progress.flagged(Progress.STORM_HIT) else 1.0
 
 
@@ -217,7 +217,7 @@ static func running_on(progress: Progress) -> bool:
 ## Whether Dalla is out there with the pilot: the plain job's day, a waypoint on the signal, and
 ## not back on her pad from taking them home.
 func with_dalla() -> bool:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	return gs != null and running_on(gs.progress) and not storm_on(gs.progress) \
 		and gs.progress.stage() != Progress.Stage.STONE_OUT \
 		and gs.progress.flagged(Progress.SIGNAL_PINNED) and not _escorted_home
@@ -262,7 +262,7 @@ static func due(lines: Array, reached: float) -> int:
 
 func _process(delta: float) -> void:
 	_since_storm_line += delta
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null or not gs.progress.in_prologue() or gs.progress.flagged(Progress.STORM_HIT):
 		return
 	var job := running_on(gs.progress)
@@ -323,7 +323,7 @@ func aboard_tick(delta: float, ship: Node2D) -> void:
 ## it has been boarded or the pilot is headed home. A pilot who had found it before the signal
 ## came up gets DALLA_KNEW instead, once a save, boarded or not. Returns whether she spoke.
 func arrive_tick(at: Vector2, d: BigDerelict) -> bool:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if not gs.progress.flagged(Progress.SIGNAL_FOUND):
 		return false  # no signal yet: just a dead hull, as on any other day
 	var seen := gs.progress.holds(Progress.SEEN_DERELICTS, d.key)
@@ -449,11 +449,11 @@ func _outbound(storm: bool) -> void:
 	var home := get_tree().get_first_node_in_group("space_stations") as Node2D
 	if home == null:
 		return
-	if not _gs().progress.flagged(Progress.SIGNAL_FOUND) and not _morning_owed():
+	if not GameState.of(self).progress.flagged(Progress.SIGNAL_FOUND) and not _morning_owed():
 		find_signal()
 	# With the storm (the dev panel's) the tracker goes on as it used to; a plain day leaves it
 	# to the pilot, and only puts it back on a resumed day they had already pinned it
-	if not _tracked and (storm or _gs().progress.flagged(Progress.SIGNAL_PINNED)) and not _homeward(d):
+	if not _tracked and (storm or GameState.of(self).progress.flagged(Progress.SIGNAL_PINNED)) and not _homeward(d):
 		track_odd_return()
 	if not storm:
 		return
@@ -492,7 +492,7 @@ func _end_shower() -> void:
 ## what it is, is kept for Dalla (Progress.TALLOW_EARLY). Any cell hears it. Returns whether this
 ## call is what brought it up (once a save).
 func find_signal() -> bool:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	# Not once her stone is out: a pilot who went alone has nothing left to be sent for
 	if gs == null or _homeward(BigDerelict.find(get_tree())) or not gs.progress.flag(Progress.SIGNAL_FOUND):
 		return false
@@ -521,7 +521,7 @@ static func on_signal(target: TrackingTarget, d: Node2D) -> bool:
 ## The pilot set a waypoint: on the signal, with it up on a plain TALLOW day, it is pinned
 ## (Progress.SIGNAL_PINNED) and Dalla says so, once.
 func _on_target_changed(target: TrackingTarget) -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null or not running_on(gs.progress) or not gs.progress.flagged(Progress.SIGNAL_FOUND):
 		return
 	if not on_signal(target, BigDerelict.find(get_tree())):
@@ -536,7 +536,7 @@ func _on_target_changed(target: TrackingTarget) -> void:
 ## Out flying with the signal up and no waypoint on it: a reminder every REMIND_AFTER, each
 ## line of CrewLines.SIGNAL_REMIND once.
 func _remind(delta: float) -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if not gs.progress.flagged(Progress.SIGNAL_FOUND) or gs.progress.flagged(Progress.SIGNAL_PINNED):
 		return
 	if reminders_said >= CrewLines.SIGNAL_REMIND.size() or not _pilot_flying() or _homeward(BigDerelict.find(get_tree())):
@@ -609,7 +609,7 @@ func _direct_dalla(aboard: bool) -> void:
 	var d := BigDerelict.find(get_tree())
 	if dalla == null or d == null or not dalla.route.flank:
 		return
-	var gs := _gs()
+	var gs := GameState.of(self)
 	dalla.shift = not gs.progress.flagged(Progress.SIGNAL_FOUND)
 	if dalla.shift:
 		return
@@ -651,7 +651,7 @@ func _direct_dalla(aboard: bool) -> void:
 ## Whether the pilot is done at derelict `d`: the job done, or its artifact
 ## container out of it (Progress.ARTIFACT_OUT: on the nose, or let go somewhere outside).
 func _homeward(d: BigDerelict) -> bool:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null:
 		return false
 	return gs.progress.flagged(Progress.TALLOW_DONE) or (d != null and gs.progress.holds(Progress.ARTIFACT_OUT, d.key))
@@ -673,7 +673,7 @@ func track_odd_return() -> bool:
 ## lines, and fires EventBus.storm_hit. Only with the storm set to come (wake_pending); returns whether
 ## this call is what hit it.
 func storm_hits() -> bool:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null or not wake_pending(gs.progress):
 		return false
 	gs.progress.flag(Progress.STORM_HIT)
@@ -722,7 +722,3 @@ func _chatter_on() -> bool:
 
 func _host() -> InteriorHost:
 	return get_tree().get_first_node_in_group(InteriorHost.GROUP) as InteriorHost
-
-
-func _gs() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null

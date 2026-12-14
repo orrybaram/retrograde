@@ -87,7 +87,7 @@ func _exit_tree() -> void:
 ## Heard once the derelict's computer has been read: on a load or a new game, and the
 ## moment it is read.
 func _restore_heard() -> void:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	heard = gs != null and gs.progress.holds(Progress.READ_COMPUTERS, computer_key)
 
 func _on_progress_marked(kind: String, _key: String) -> void:
@@ -104,14 +104,14 @@ func save_key() -> String:
 
 ## True once UNIT-7 has named it.
 func is_identified() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs != null and gs.progress.holds(Progress.IDENTIFIED_WRECKS, save_key())
 
 ## Names the wreck (MSG_IDENTIFIED). Nobody can make it out before the cold start: UNIT-7
 ## is dark until then, and asleep
 ## through the prologue. Returns true when this call is what identified it.
 func identify() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs == null or not gs.progress.flagged(Progress.CORE_STARTED) \
 			or gs.progress.in_prologue() \
 			or not gs.progress.mark(Progress.IDENTIFIED_WRECKS, save_key()):
@@ -133,9 +133,6 @@ func _process(_delta: float) -> void:
 		_ship = get_tree().get_first_node_in_group("ship") as Node2D
 	if is_instance_valid(_ship):
 		identify_if_near(_ship.global_position)
-
-func _game_state() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null
 
 func _draw() -> void:
 	# A dark scar in the ground where it came down, under everything

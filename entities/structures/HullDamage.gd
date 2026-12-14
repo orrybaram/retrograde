@@ -77,7 +77,7 @@ func _parts() -> Array[Dictionary]:
 		if SKIP.has(str(p.name)):
 			_clean.append(poly)
 			continue
-		var area := absf(_area(poly))
+		var area := Polygons.unsigned_area(poly)
 		if area >= MIN_PART_AREA:
 			out.append({"poly": poly, "area": area})
 	return out
@@ -322,11 +322,3 @@ static func _bounds(poly: PackedVector2Array) -> Rect2:
 	for p in poly:
 		r = r.expand(p)
 	return r
-
-static func _area(poly: PackedVector2Array) -> float:
-	var a := 0.0
-	for i in poly.size():
-		var p := poly[i]
-		var q := poly[(i + 1) % poly.size()]
-		a += p.x * q.y - q.x * p.y
-	return a * 0.5
