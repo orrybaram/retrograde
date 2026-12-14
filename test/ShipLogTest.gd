@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 
 ## The ship's log (ShipLog, GameState.write_log): one line an entry, stamped with mission
-## time, a status dot, saved; what writes to it on a new game, a find and a seating; the LOG
-## tab listing it oldest first; and the HUD's one cue that it changed (LogCue).
+## time, a status dot, saved; what writes to it on a new game, a find and a seating; the
+## Records' page listing it oldest first; and the HUD's one cue that it changed (LogCue).
 
 var _gs: GameState
 
@@ -49,7 +49,7 @@ func test_radio_lines_are_filed_with_no_cue() -> void:
 	var said := _gs.ship_log.entries.filter(func(e: Dictionary) -> bool: return e["status"] == ShipLog.COMM)
 	assert_int(said.size()).is_equal(1)
 	assert_str(said[0]["source"]).is_equal("DALLA")
-	assert_str(ShipLogTab.line_text(said[0])).is_equal("On me.")
+	assert_str(ShipLogPage.line_text(said[0])).is_equal("On me.")
 	assert_int(cues[0]).is_equal(0)
 
 
@@ -93,7 +93,7 @@ func test_a_new_game_opens_critical_with_three_missing_silently() -> void:
 	_gs.open_ship_log()
 	EventBus.ship_log_written.disconnect(on_write)
 	assert_int(written.size()).is_equal(2)
-	assert_str(ShipLogTab.line_text(written[0][0])).starts_with(Names.STATION + " STATUS ").ends_with(" CRITICAL")
+	assert_str(ShipLogPage.line_text(written[0][0])).starts_with(Names.STATION + " STATUS ").ends_with(" CRITICAL")
 	assert_str(written[0][0]["status"]).is_equal(ShipLog.ERR)
 	assert_str(written[1][0]["value"]).is_equal("3")
 	assert_str(written[1][0]["status"]).is_equal(ShipLog.WARN)
@@ -147,10 +147,10 @@ func test_seating_logs_it_and_the_count() -> void:
 	assert_str(_gs.ship_log.entries[-1]["status"]).is_equal(ShipLog.INFO)
 
 
-func _tab() -> ShipLogTab:
-	var tab := auto_free(ShipLogTab.new()) as ShipLogTab
+func _tab() -> ShipLogPage:
+	var tab := auto_free(ShipLogPage.new()) as ShipLogPage
 	add_child(tab)
-	tab.refresh()
+	tab.show_log(_gs.ship_log, ShipLogPage.Kind.ALL)
 	return tab
 
 
@@ -169,7 +169,7 @@ func test_one_speakers_lines_in_a_row_sit_under_one_name() -> void:
 	_gs.ship_log.add_comm(1.0, "BEX", "First.", 1)
 	_gs.ship_log.add_comm(5.0, "BEX", "Second.", 1)
 	_gs.ship_log.add_comm(9.0, "DALLA", "Third.", 1)
-	_gs.ship_log.add_comm(9.0 + ShipLogTab.SPEECH_GAP + 1.0, "DALLA", "Later.", 1)
+	_gs.ship_log.add_comm(9.0 + ShipLogPage.SPEECH_GAP + 1.0, "DALLA", "Later.", 1)
 	var lines := _tab().lines()
 	assert_int(lines.size()).is_equal(4)
 	assert_str(lines[1]).contains("First.").contains("Second.")
@@ -203,13 +203,13 @@ func test_a_new_line_leaves_a_scrolled_reader_where_they_were() -> void:
 		_gs.ship_log.add(float(i), ShipLog.SYS, "N", str(i), ShipLog.INFO, 1)
 	var tab := _tab()
 	tab.size = Vector2(1100, 500)
-	tab.on_shown()
+	tab.to_end()
 	for frame in 3:
 		await get_tree().process_frame
-	assert_int(tab._scroll.scroll_vertical).is_greater(300)
-	tab._scroll.scroll_vertical = 200
+	assert_int(tab.scroll.scroll_vertical).is_greater(300)
+	tab.scroll.scroll_vertical = 200
 	_gs.ship_log.add(61.0, ShipLog.SYS, "N", "new", ShipLog.INFO, 1)
-	tab.refresh()
+	tab.show_log(_gs.ship_log, ShipLogPage.Kind.ALL)
 	for frame in 3:
 		await get_tree().process_frame
-	assert_int(tab._scroll.scroll_vertical).is_equal(200)
+	assert_int(tab.scroll.scroll_vertical).is_equal(200)

@@ -138,6 +138,32 @@ func test_rebinds_survive_a_reload_and_reset_restores_defaults() -> void:
 	assert_bool(_key_event(KEY_W).is_action("thrust")).is_true()
 
 
+## TAB opens the chart in flight, and in a menu only turns the tabs.
+func test_tab_opens_the_chart_and_nothing_else_in_flight() -> void:
+	var tab := _key_event(KEY_TAB)
+	assert_bool(tab.is_action("open_map")).is_true()
+	assert_bool(tab.is_action("radio_next")).is_false()
+	assert_str(Controls.label(&"open_map")).is_equal("M")
+
+
+## A file from when TAB was the radio's.
+func test_an_old_file_gives_tab_to_the_chart() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("keys", "radio_next", ["k:%d" % KEY_TAB, ""])
+	cfg.set_value("keys", "open_map", ["k:%d" % KEY_N, ""])
+	cfg.save(SAVE_FILE)
+	Controls.use_save_path(SAVE_FILE)
+	assert_bool(_key_event(KEY_TAB).is_action("open_map")).is_true()
+	assert_bool(_key_event(KEY_N).is_action("open_map")).is_true()
+	assert_bool(_key_event(KEY_TAB).is_action("radio_next")).is_false()
+	# Unless it was given to something else
+	cfg.set_value("keys", "boost", ["k:%d" % KEY_TAB, ""])
+	cfg.save(SAVE_FILE)
+	Controls.use_save_path(SAVE_FILE)
+	assert_bool(_key_event(KEY_TAB).is_action("open_map")).is_false()
+	assert_bool(_key_event(KEY_TAB).is_action("boost")).is_true()
+
+
 func test_menus_read_keys_and_pad_alike() -> void:
 	assert_str(String(Controls.menu_action(_key_event(KEY_DOWN, false)))).is_equal("menu_down")
 	assert_str(String(Controls.menu_action(_pad_button(JOY_BUTTON_DPAD_DOWN)))).is_equal("menu_down")

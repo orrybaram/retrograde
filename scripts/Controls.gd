@@ -35,6 +35,8 @@ const STICK_PRESS := 0.6
 const STICK_RELEASE := 0.35
 
 const DEFAULT_SAVE_PATH := "user://controls.cfg"
+## Of the saved file. Before 2, TAB was the radio's and not the chart's.
+const SAVE_VERSION := 2
 
 ## Every action in display order, grouped for the CONTROLS screen. A `fixed` one is
 ## shown but can't be rebound: the keys that get you out of a menu can never be lost.
@@ -377,9 +379,9 @@ static func defaults() -> Dictionary:
 		&"strafe_right": [[key(KEY_E)], [button(JOY_BUTTON_RIGHT_SHOULDER)]],
 		&"boost": [[key(KEY_SHIFT)], [button(JOY_BUTTON_B)]],
 		&"action": [[key(KEY_SPACE)], [button(JOY_BUTTON_A)]],
-		&"radio_next": [[key(KEY_TAB)], [button(JOY_BUTTON_Y)]],
+		&"radio_next": [[key(KEY_ENTER)], [button(JOY_BUTTON_Y)]],
 		&"open_log": [[key(KEY_I)], [button(JOY_BUTTON_BACK)]],
-		&"open_map": [[key(KEY_M)], [button(JOY_BUTTON_RIGHT_STICK)]],
+		&"open_map": [[key(KEY_M), key(KEY_TAB)], [button(JOY_BUTTON_RIGHT_STICK)]],
 		&"pause": [[named_key(KEY_ESCAPE)], [button(JOY_BUTTON_START)]],
 		&"chart_zoom_in": [[key(KEY_EQUAL), key(KEY_KP_ADD)], [axis(JOY_AXIS_TRIGGER_RIGHT, 1)]],
 		&"chart_zoom_out": [[key(KEY_MINUS), key(KEY_KP_SUBTRACT)], [axis(JOY_AXIS_TRIGGER_LEFT, 1)]],
@@ -434,6 +436,7 @@ func _register(id: StringName) -> void:
 ## Only rebindable actions are written; a missing or unreadable entry keeps its default.
 func save_bindings() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("file", "version", SAVE_VERSION)
 	for a in ACTIONS:
 		if a.get("fixed", false):
 			continue
@@ -456,6 +459,25 @@ func load_bindings() -> void:
 			if not (saved is Array) or saved.size() != SLOTS:
 				continue
 			_bindings[id][pair[1]] = saved.map(_decode)
+	if cfg.get_value("file", "version", 1) < 2:
+		_give_tab_to_the_chart()
+
+
+## For a file from before TAB opened the chart: the radio moves off it, and the chart takes it
+## unless the player has put something else there or filled both the chart's slots.
+func _give_tab_to_the_chart() -> void:
+	var tab := key(KEY_TAB)
+	var radio: Array = _bindings[&"radio_next"][Kind.KEY]
+	for slot in SLOTS:
+		if same_input(radio[slot], tab):
+			radio[slot] = key(KEY_ENTER)
+	for a in ACTIONS:
+		if a["ctx"] & CTX_FLIGHT and _bindings[a["id"]][Kind.KEY].any(same_input.bind(tab)):
+			return
+	var chart: Array = _bindings[&"open_map"][Kind.KEY]
+	var free := chart.find(null)
+	if free >= 0:
+		chart[free] = tab
 
 
 static func _encode(ev: InputEvent) -> String:

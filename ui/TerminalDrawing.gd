@@ -25,7 +25,7 @@ const SMALL := TerminalScreen.SMALL
 ## Letters at SMALL.
 const LETTER := Vector2(10, 20)
 const HATCH_GAP := 14.0
-const READING_GAP := 14.0
+const READING_GAP := 12.0
 ## Between a part's name and the line to it.
 const TAG_GAP := 6.0
 ## How far past the middle the night side stops, of a world's radius.
@@ -158,7 +158,8 @@ func tag(c: CanvasItem, part: Vector2, to: Vector2, what: String, color: Color, 
 # --- Readings ----------------------------------------------------------------
 
 ## A column of readings beside a drawing, at full size on any canvas: each row is [name, value],
-## then its colour and whether it is boxed, the one thing to read first. A value too long for
+## then its colour and whether it is boxed, the one thing to read first. A box takes no room of its
+## own, so it can move from row to row with nothing shifting. A value too long for
 ## `room` goes small, and a longer one still is cut.
 static func readings(c: CanvasItem, at: Vector2, room: float, rows: Array[Array]) -> void:
 	var font := TerminalScreen.FONT
@@ -166,11 +167,10 @@ static func readings(c: CanvasItem, at: Vector2, room: float, rows: Array[Array]
 	for row in rows:
 		var ink: Color = row[2] if row.size() > 2 else Colors.TERM_HIGH
 		c.draw_string(font, Vector2(at.x, y + font.get_ascent(SMALL)), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL, Colors.TERM_DIM)
-		y += SMALL
+		y += SMALL + WIDTH
 		var wide: float = row[1].length() * TerminalScreen.CELL.x
 		var type_size := TerminalScreen.LARGE if wide <= room else SMALL
 		if row.size() > 3 and row[3]:
-			y += WIDTH
 			c.draw_rect(Rect2(at.x - 6, y + 2, minf(wide, room) + 12, type_size - 2), ink, false, WIDTH)
 		c.draw_string(font, Vector2(at.x, y + font.get_ascent(type_size)), row[1], HORIZONTAL_ALIGNMENT_LEFT, room, type_size, ink)
 		y += TerminalScreen.LARGE + READING_GAP

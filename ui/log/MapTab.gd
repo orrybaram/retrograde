@@ -38,6 +38,11 @@ func handle_action(action: StringName) -> bool:
 	return map.handle_action(action)
 
 
+## The zoom is kept from tab to tab, not from one time the Log is up to the next.
+func on_opened() -> void:
+	map.reset_zoom()
+
+
 func on_shown() -> void:
 	map.open_map()
 

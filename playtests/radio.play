@@ -1,5 +1,5 @@
 # Robot radio. Tutorials pause the game and wait for the player:
-# SPACE (TAB/ENTER aliases) finishes the speech, then moves on. Unpaused tips auto-dismiss
+# SPACE (or ENTER) finishes the speech, then moves on. Unpaused tips auto-dismiss
 # and leave SPACE to the ship. A lost ship relaunches on its own; the guide's call about
 # it comes after, with nothing to confirm. UNIT-7 is off until the end of Act 1, so this
 # scenario wakes it by hand.

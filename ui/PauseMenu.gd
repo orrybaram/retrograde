@@ -214,7 +214,6 @@ func _draw_readings() -> void:
 	var card := Pilots.card(Pilots.current)
 	for reading in [
 		["WHERE", Whereabouts.of(_ship())],
-		["PILOT", str(Pilots.current)],
 		["CREDITS", "%d CR" % (gs.stores if gs else 0)],
 		["PLAYED", Pilots.span(gs.mission_time if gs else 0.0)],
 		["LAST SAVE", "NONE YET" if card.is_empty() else Pilots.ago(card["at"])],

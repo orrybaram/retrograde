@@ -1,18 +1,36 @@
 class_name RecordsTab
 extends PagedTab
 
-## The Log's last tab: what the pilot knows of the People, Ships and Celestial Bodies out
-## here. One list down the left, one cursor through all three sections, and the Record under it
-## on the right: a name and a short paragraph (Records).
+## The Log's last tab: the ship's log (ShipLogPage), whole or by kind (LOGS), then what the pilot
+## knows of the People, Ships and Celestial Bodies out here. One list down the left, one cursor
+## through every section, and what is under it on the right: the log, or a Record's name and short
+## paragraph (Records).
 ##
 ## Only what the player has earned is listed, never `? ? ?`: a row for anything else would
 ## say how much there is to find. Nothing speaks from inside the Log.
+
+const LOG_SECTION := "LOGS"
+## The log's rows, at the top of the list: no Records, but they sit in it as one does.
+const LOGS: Array[Dictionary] = [
+	{"section": LOG_SECTION, "key": "log_all", "title": "ALL", "log": ShipLogPage.Kind.ALL},
+	{"section": LOG_SECTION, "key": "log_convos", "title": "CONVOS", "log": ShipLogPage.Kind.CONVOS},
+	{"section": LOG_SECTION, "key": "log_system", "title": "SYSTEM", "log": ShipLogPage.Kind.SYSTEM},
+]
 
 var gs: GameState = null
 
 var _records: Array[Dictionary] = []
 var _row_nodes: Array[Control] = []
 var _cursor := 0
+var _log: ShipLogPage
+
+
+func _init() -> void:
+	super()
+	_log = ShipLogPage.new()
+	_log.visible = false
+	_columns.add_child(_log)
+	_log.scroll.get_v_scroll_bar().changed.connect(foot_changed.emit)
 
 
 func tab_title() -> String:
@@ -21,6 +39,25 @@ func tab_title() -> String:
 
 func page_word() -> String:
 	return "RECORD"
+
+
+func page_scroll() -> ScrollContainer:
+	return _log.scroll if _log.visible else super()
+
+
+func message() -> String:
+	return _log.message() if _log.visible else super()
+
+
+func on_shown() -> void:
+	_log.to_end()
+
+
+## Puts the cursor on the whole ship's log.
+func pick_log() -> void:
+	_cursor = 0
+	if not _records.is_empty():
+		_redraw()
 
 
 ## The key of the Record the cursor is on. For tests and playtests.
@@ -32,7 +69,7 @@ func refresh() -> void:
 	var held := selected_key()
 	var at := _page.scroll_vertical
 	gs = get_tree().get_first_node_in_group("game_state") as GameState
-	_records = Records.earned(gs)
+	_records = LOGS + Records.earned(gs)
 	_cursor = 0
 	for i in _records.size():
 		if _records[i]["key"] == held:
@@ -96,6 +133,13 @@ func _follow_cursor() -> void:
 
 func _draw_detail() -> void:
 	_clear(_detail)
+	var log_kind: int = _records[_cursor].get("log", -1) if _cursor < _records.size() else -1
+	_page.visible = log_kind < 0
+	if log_kind >= 0:
+		_log.show_log(gs.ship_log if gs else null, log_kind as ShipLogPage.Kind)
+		foot_changed.emit()
+		return
+	_log.visible = false
 	_page.scroll_vertical = 0
 	if _cursor >= _records.size():
 		return

@@ -112,7 +112,7 @@ var ship: Ship = null
 var base_scale_factor: float = 1.0  ## Original auto-calculated scale
 var scale_factor: float = 1.0  ## Current scale (base_scale_factor * zoom_level)
 var map_center: Vector2 = Vector2.ZERO  ## Chart-local center of the view
-var zoom_level: float = 0.0  ## Current zoom multiplier (0 until the first open, which takes max_zoom_level; preserved after)
+var zoom_level: float = 0.0  ## Current zoom multiplier (0 for the next open to take max_zoom_level; preserved after)
 var pan_offset: Vector2 = Vector2.ZERO  ## Current pan offset from center
 var cursor_world: Vector2 = Vector2.ZERO  ## World position the mark sits on
 
@@ -255,7 +255,7 @@ func open_map() -> void:
 	if not ship:
 		ship = get_tree().get_first_node_in_group("ship") as Ship
 
-	# The first opening is fully zoomed in on the ship; after that the player's zoom is kept
+	# Fully zoomed in on the ship, unless the player has zoomed since the Log came up
 	if zoom_level == 0.0 or zoom_level < min_zoom_level:
 		zoom_level = max_zoom_level
 
@@ -270,6 +270,10 @@ func open_map() -> void:
 	visible = true
 	_anim_dir = 1
 	_advance_anim(0.0)
+
+## The next opening starts fully zoomed in again.
+func reset_zoom() -> void:
+	zoom_level = 0.0
 
 ## Put away at once: the Log is closing or another tab is taking its place.
 func close_map() -> void:

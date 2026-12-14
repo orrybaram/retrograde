@@ -22,6 +22,7 @@ func before_test() -> void:
 func after_test() -> void:
 	RobotRadio.load_seen(_seen)
 	RobotRadio.save_path = _radio_path
+	get_tree().paused = false  # the Log pauses the game
 
 
 func _gs(stage: Progress.Stage) -> GameState:
@@ -105,7 +106,7 @@ func test_shearing_the_pin_lights_the_burn_at_once() -> void:
 	ship.gs = null
 
 
-## The Log up over a scrap being cut doesn't pause, and the stick is still read there.
+## Boost held with the Log up is nothing to the regulator.
 func test_the_pin_never_moves_with_a_menu_up() -> void:
 	var gs := _gs(Progress.Stage.ORDINARY)
 	var ship := _ship(gs)

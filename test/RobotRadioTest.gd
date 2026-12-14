@@ -458,7 +458,7 @@ func test_vars_fill_text_and_confirm_label() -> void:
 
 func test_key_tokens_use_the_input_map() -> void:
 	var line := RadioLine.make("Hold {key:thrust}, then {key:radio_next}.")
-	assert_str(line.display_text()).is_equal("Hold UP, then TAB.")
+	assert_str(line.display_text()).is_equal("Hold UP, then ENTER.")
 
 
 func test_speaker_defaults_to_the_guide() -> void:
