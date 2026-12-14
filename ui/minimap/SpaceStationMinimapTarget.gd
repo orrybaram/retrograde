@@ -54,6 +54,9 @@ func get_minimap_position() -> Vector2:
 func echo_world_radius() -> float:
 	return ECHO_RADIUS
 
+func echo_color() -> Color:
+	return Colors.SCOPE_HOME
+
 func echo_is_diamond() -> bool:
 	return true
 

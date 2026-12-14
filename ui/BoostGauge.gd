@@ -65,7 +65,7 @@ var engine := 0.0  # shown multiplier, eased toward engine_output()
 var aux_ceiling := 1.0
 ## The ship's boost is open: the tank and the Burn's stretch of the bar are drawn.
 var _rig := true
-var notch_color := Colors.TERM_GAUGE
+var notch_color := Colors.GAUGE_BATTERY
 
 var _burning := false
 var _flutter := 0.0
@@ -92,7 +92,7 @@ static func is_low(current: float, max_val: float) -> bool:
 	return Drive.level_for(current, max_val) != Drive.Level.OK
 
 static func fuel_color(current: float, max_val: float) -> Color:
-	return Colors.DANGER if is_low(current, max_val) else Colors.TERM_GAUGE
+	return Colors.DANGER if is_low(current, max_val) else Colors.GAUGE_BOOST
 
 static func block_count(max_val: float) -> int:
 	return ceili(max_val / FUEL_PER_BLOCK)
@@ -151,10 +151,10 @@ func _draw_fuel() -> void:
 	var gap := BLOCK_GAP / r
 	var color := fuel_color(fuel, max_fuel)
 	var low := is_low(fuel, max_fuel)
-	var empty := Color(Colors.DANGER, WARN_EMPTY_ALPHA) if low else Colors.TERM_FAINT
+	var empty := Color(Colors.DANGER, WARN_EMPTY_ALPHA) if low else Colors.HUD_EMPTY
 	if blink_dim(fuel, max_fuel, Time.get_ticks_msec() / 1000.0):
 		color.a = BLINK_DIM
-	draw_name(self, rim_center + NAME_AT, NAME, color if low else Colors.TERM_DIM, false, dial_scale)
+	draw_name(self, rim_center + NAME_AT, NAME, color if low else Colors.HUD_NAME, false, dial_scale)
 	for i in total:
 		var bottom := ARC - i * span - gap / 2.0
 		var top := bottom - span + gap
@@ -167,15 +167,15 @@ func _draw_engine() -> void:
 	var r := rim_radius + ENGINE_OFFSET
 	var boost := ship.boost_power_multiplier if ship and is_instance_valid(ship) else 2.667
 	var top := ENGINE_SCALE if _rig else 1.0
-	_arc(r, _engine_angle(0.0), _engine_angle(top), Colors.TERM_FAINT, ENGINE_WIDTH)
+	_arc(r, _engine_angle(0.0), _engine_angle(top), Colors.HUD_EMPTY, ENGINE_WIDTH)
 	if _rig:
 		_arc(r, _engine_angle(boost), _engine_angle(ENGINE_SCALE), Color(Colors.DANGER, 0.6), ENGINE_WIDTH)
 	var shown := clampf(engine + _flutter, 0.0, top)
 	if shown > 0.03:
-		_arc(r, _engine_angle(0.0), _engine_angle(shown), Colors.TERM, ENGINE_WIDTH)
+		_arc(r, _engine_angle(0.0), _engine_angle(shown), Colors.GAUGE_ENGINE, ENGINE_WIDTH)
 	var outer := r + ENGINE_WIDTH / 2.0
 	if aux_ceiling < 0.999:
-		_notch(1.0, r, outer + GHOST_NOTCH_LENGTH, Colors.TERM_DIM, GHOST_NOTCH_WIDTH)
+		_notch(1.0, r, outer + GHOST_NOTCH_LENGTH, Colors.HUD_NAME, GHOST_NOTCH_WIDTH)
 	_notch(aux_ceiling, r, outer + CRUISE_NOTCH_LENGTH, notch_color, CRUISE_NOTCH_WIDTH)
 
 ## A tick across the engine bar (radius `r`) at `multiplier`, out to `to` px from the centre.

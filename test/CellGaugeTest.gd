@@ -26,8 +26,8 @@ func test_it_lights_ten_blocks_from_the_bottom_and_fills_the_top_one_partway() -
 	assert_float(Vector2.from_angle(CellGauge.angle_at(0.5)).x).is_less(0.0)
 
 
-func test_amber_when_ok_red_once_it_warns() -> void:
-	assert_object(CellGauge.color_for(Cell.level_for(Cell.LENGTH))).is_equal(Colors.TERM_GAUGE)
+func test_blue_when_ok_red_once_it_warns() -> void:
+	assert_object(CellGauge.color_for(Cell.level_for(Cell.LENGTH))).is_equal(Colors.GAUGE_BATTERY)
 	assert_object(CellGauge.color_for(Cell.level_for(Cell.LENGTH * 0.29))).is_equal(Colors.DANGER)
 	assert_object(CellGauge.color_for(Cell.level_for(0.0))).is_equal(Colors.DANGER)
 
