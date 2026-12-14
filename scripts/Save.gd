@@ -54,7 +54,7 @@ const SAVED_AT_KEY := "saved_at"
 const PLACE_KEY := "place"
 
 ## `path` defaults to the game save.
-static func save(gs: GameState, ship: Ship, path: String = "") -> void:
+static func save(gs: GameState, ship: Ship, path: String = "") -> Error:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", gs.stores)
 	cfg.set_value("stats", "death_count", gs.death_count)
@@ -129,7 +129,7 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 			cfg.set_value(ENCOUNTER_SECTION, ENCOUNTER_CONSUMED_KEY, encounters["consumed"])
 			cfg.set_value(ENCOUNTER_SECTION, ENCOUNTER_CLAIMED_KEY, encounters["claimed"])
 
-	cfg.save(path if path != "" else Playtest.save_path())
+	return cfg.save(path if path != "" else Playtest.save_path())
 
 ## The key of the derelict the ship was inside when the save was made (BigDerelict.key),
 ## or "" for a save made anywhere else.

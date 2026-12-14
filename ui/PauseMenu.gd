@@ -1,224 +1,290 @@
 extends Control
 class_name PauseMenu
 
-## The pause menu: a small flat panel of the terminal's over the stopped game, no glass on it.
-## UP/DOWN and ENTER, or a click; LEFT/RIGHT turn the sound.
+## The pause: a terminal the screen over, like the Log, with three pages. PAUSE has the two
+## things to do (RESUME, and SAVE AND QUIT) over where the game stands, beside a chart of where
+## the ship is; SETTINGS is SettingsPage; CONTROLS is ControlsUI. TAB turns the pages.
+##
+## Leaving saves. Where that is refused (Whereabouts.refusal) the row says QUIT TO MENU instead,
+## and asks first, with what would be lost. There is nothing to load here: that is the start menu's.
 
 signal resumed
 signal quit_to_menu
 
-const WIDTH := 560.0
+enum Page { PAUSE, SETTINGS, CONTROLS }
 
+const TABS: Array[String] = ["PAUSE", "SETTINGS", "CONTROLS"]
+const READING_LABEL_WIDTH := 220.0
+const READING_GAP := 4.0
+
+var _frame: TerminalScreen
+var _pause_page: HBoxContainer
 var _rows: VBoxContainer
-var _selected_index: int = 0
-var _menu_items: Array[Dictionary] = []
+var _readings: VBoxContainer
+var _chart: PauseChart
+var _settings: SettingsPage
 var _controls: ControlsUI
+var _ask: AskBand
+var _page := Page.PAUSE
+var _selected := 0
+## Why the game can't be saved here, or "": read as the pause comes up, with everything stopped.
+var _refusal := ""
+var _said := ""
+
 
 func _ready() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_to_group("pause_menu")
-
 	_build()
+	Controls.device_changed.connect(func(_pad: bool) -> void: _update_foot())
 
-	# Opened over the menu; while it is up it takes every input first (it is a child).
-	_controls = ControlsUI.new()
-	add_child(_controls)
-
-	_build_menu_items()
 
 func _build() -> void:
-	theme = TerminalScreen.terminal_theme()
-	var dim := ColorRect.new()
-	dim.color = Colors.MODAL_DIM
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size.x = WIDTH
-	panel.add_theme_stylebox_override("panel", TerminalScreen.fill(Colors.TERM_GLASS))
-	center.add_child(panel)
-	var column := TerminalScreen.column()
-	panel.add_child(column)
-	column.add_child(TerminalScreen.row("PAUSED", "", true, {"bar": Colors.TERM_BAR_PANEL}))
-	column.add_child(TerminalScreen.gap(20.0))
+	_frame = TerminalScreen.new()
+	_frame.small_keys = true
+	add_child(_frame)
+	_frame.add_tabs(TABS)
+
+	_pause_page = HBoxContainer.new()
+	_pause_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.body.add_child(_pause_page)
+	var left := TerminalScreen.column()
+	left.size_flags_stretch_ratio = 1.0
+	left.clip_contents = true
+	_pause_page.add_child(left)
+	left.add_child(TerminalScreen.gap(20.0))
 	_rows = TerminalScreen.column()
-	column.add_child(_rows)
-	column.add_child(TerminalScreen.gap(20.0))
+	left.add_child(_rows)
+	left.add_child(TerminalScreen.gap(80.0))
+	_readings = TerminalScreen.column(int(READING_GAP))
+	left.add_child(TerminalScreen.inset(_readings))
+	_pause_page.add_child(TerminalScreen.rule(true))
+	_chart = PauseChart.new()
+	_chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pause_page.add_child(_chart)
+
+	_settings = SettingsPage.new()
+	_settings.foot_changed.connect(_update_foot)
+	_frame.body.add_child(_settings)
+	_controls = ControlsUI.new(_frame)
+	_frame.body.add_child(_controls)
+	_ask = AskBand.new()
+	_frame.add_child(_ask)
+	_show_page(Page.PAUSE)
+
+
+# --- Input -------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
-	# PAUSE toggles; BACK also resumes once paused.
-	if event.is_action_pressed(&"pause") or (visible and event.is_action_pressed(&"menu_back")):
-		# The dev panel closes on its own ESC; don't pause behind it.
-		var dev_panel = get_tree().get_first_node_in_group("dev_panel") as DevPanel
-		if dev_panel and dev_panel.visible:
-			return
-		# If the Log or the map is visible, let them handle it instead
-		var log_screen = get_tree().get_first_node_in_group("log_ui") as LogUI
-		if log_screen and log_screen.visible:
-			return
-		var system_map = get_tree().get_first_node_in_group("system_map") as SystemMap
-		if system_map and system_map.visible:
-			return
-
-		if visible:
-			_on_resume_pressed()
-			get_viewport().set_input_as_handled()
-		else:
-			_show_pause_menu()
-			# Only consume ESC if we actually paused; otherwise let the open
-			# dialogue/store close itself.
-			if visible:
-				get_viewport().set_input_as_handled()
-		return
-
+	# PAUSE toggles; BACK steps back, and resumes from the top.
 	if not visible:
-		return
-
-	match Controls.menu_action(event):
-		&"menu_up":
-			_move_selection(-1)
-			Sfx.play("ui_move")
+		if event.is_action_pressed(&"pause") and _can_pause():
+			_open()
 			get_viewport().set_input_as_handled()
-		&"menu_down":
-			_move_selection(1)
-			Sfx.play("ui_move")
-			get_viewport().set_input_as_handled()
-		&"menu_accept":
-			if not event.is_echo():
-				_activate_selection()
-			get_viewport().set_input_as_handled()
-		&"menu_left", &"menu_right":
-			if _menu_items[_selected_index].get("adjust"):
-				_menu_items[_selected_index]["adjust"].call(1 if Controls.menu_action(event) == &"menu_right" else -1)
-			get_viewport().set_input_as_handled()
-		_:
-			if event.is_action_pressed(&"action"):
-				_activate_selection()
-				get_viewport().set_input_as_handled()
-
-func _show_pause_menu() -> void:
-	# Don't pause if we're on the start menu
-	var start_menu = get_tree().get_first_node_in_group("start_menu") as StartMenu
-	if start_menu and start_menu.visible:
 		return
-
-	# Don't pause on game over (the robot's relaunch call is up)
-	var main = get_tree().get_first_node_in_group("main")
-	if main and main.is_game_over():
-		return
-
-	# Don't pause if another dialogue is open
-	var spaceport = get_tree().get_first_node_in_group("spaceport_dialogue") as SpacePortDialogue
-	if spaceport and spaceport.visible:
-		return
-	var gate_terminal = get_tree().get_first_node_in_group("gate_terminal") as GateTerminal
-	if gate_terminal and gate_terminal.visible:
-		return
-	var core_terminal = get_tree().get_first_node_in_group("core_terminal") as CoreTerminal
-	if core_terminal and core_terminal.visible:
-		return
-	var derelict_terminal := get_tree().get_first_node_in_group("derelict_terminal") as CanvasItem
-	if derelict_terminal and derelict_terminal.visible:
-		return
-	var system_map = get_tree().get_first_node_in_group("system_map") as SystemMap
-	if system_map and system_map.visible:
-		return
-	var log_screen = get_tree().get_first_node_in_group("log_ui") as LogUI
-	if log_screen and log_screen.visible:
-		return
-	var dev_panel = get_tree().get_first_node_in_group("dev_panel") as DevPanel
+	# The dev panel closes on its own ESC
+	var dev_panel := get_tree().get_first_node_in_group("dev_panel") as DevPanel
 	if dev_panel and dev_panel.visible:
 		return
 
-	visible = true
+	var action := Controls.menu_action(event)
+	if action == &"" and event.is_action_pressed(&"pause"):
+		action = &"menu_back"
+	if action == &"" and event.is_action_pressed(&"action"):
+		action = &"menu_accept"
+	if action == &"":
+		return
+	get_viewport().set_input_as_handled()
+	if _ask.visible:
+		_ask.handle(action, event.is_echo())
+		_update_foot()
+		return
+	if action == &"menu_tab_prev" or action == &"menu_tab_next":
+		if not event.is_echo():
+			_turn_to(posmod(_page + (-1 if action == &"menu_tab_prev" else 1), TABS.size()))
+			Sfx.play("ui_move")
+		return
+	if _page == Page.SETTINGS and _settings.handle(action, event.is_echo()):
+		return
+	if action == &"menu_back":
+		resume()
+	elif _page == Page.PAUSE:
+		match action:
+			&"menu_up", &"menu_down":
+				_selected = 1 - _selected
+				_said = ""
+				Sfx.play("ui_move")
+				_draw_rows()
+				_update_foot()
+			&"menu_accept":
+				if not event.is_echo():
+					_activate(_selected)
+
+
+## Whether the game is there to be paused: being played, with no other screen up (they close on
+## the same key) and no launch, rest or transit half way through the dark.
+func _can_pause() -> bool:
+	for group in ["start_menu", "spaceport_dialogue", "gate_terminal", "core_terminal",
+			"derelict_terminal", "system_map", "log_ui", "dev_panel"]:
+		var screen := get_tree().get_first_node_in_group(group) as CanvasItem
+		if screen and screen.visible:
+			return false
+	var main := get_tree().get_first_node_in_group("main")
+	return not Session.is_launching() and not (main and (main.is_game_over() or main.is_dark()))
+
+
+func _open() -> void:
 	get_tree().paused = true
-	_selected_index = 0
-	_update_menu_display()
+	_refusal = Whereabouts.refusal(_ship())
+	_selected = 0
+	_said = ""
+	_ask.visible = false
+	visible = true
+	_frame.set_aside("DAY %d" % Calendar.day)
+	_draw_readings()
+	_draw_rows()
+	_show_page(Page.PAUSE)
+	_frame.animate_in(false)
 	Sfx.play("pause")
 
-func _move_selection(direction: int) -> void:
-	if _menu_items.is_empty():
+
+# --- Pages -------------------------------------------------------------------
+
+func _turn_to(page: int) -> void:
+	if page == _page:
 		return
+	_show_page(page)
+	_frame.turn_page()
 
-	var new_index = _selected_index
-	var attempts = 0
 
-	while attempts < _menu_items.size():
-		new_index = (new_index + direction + _menu_items.size()) % _menu_items.size()
-		if _menu_items[new_index]["enabled"]:
-			break
-		attempts += 1
+func _show_page(page: int) -> void:
+	_page = page as Page
+	_said = ""
+	_pause_page.visible = page == Page.PAUSE
+	_settings.visible = page == Page.SETTINGS
+	if page == Page.PAUSE and visible:
+		_chart.open_map()
+	else:
+		_chart.close_map()
+	if page == Page.SETTINGS:
+		_settings.open()
+	_frame.select_tab(page)
+	if page == Page.CONTROLS:
+		_controls.open()  # says its own at the foot
+	else:
+		_controls.visible = false
+		_update_foot()
 
-	if _menu_items[new_index]["enabled"]:
-		_selected_index = new_index
-		_update_menu_display()
 
-func _activate_selection() -> void:
-	if _selected_index >= 0 and _selected_index < _menu_items.size():
-		var item = _menu_items[_selected_index]
-		if item["enabled"] and item["action"]:
-			# RESUME sounds its own close, SOUND its new level
-			if item["action"] != _on_resume_pressed and not item.get("adjust"):
-				Sfx.play("ui_select")
-			item["action"].call()
+func page_title() -> String:
+	return TABS[_page]
 
-func _on_item_gui_input(event: InputEvent, index: int) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if index >= 0 and index < _menu_items.size() and _menu_items[index]["enabled"]:
-			_selected_index = index
-			_update_menu_display()
-			_activate_selection()
 
-func _build_menu_items() -> void:
-	_menu_items.clear()
-	_menu_items.append({"action": _on_resume_pressed, "enabled": true, "label": "RESUME"})
-	_menu_items.append({"action": _controls.open, "enabled": true, "label": "CONTROLS"})
-	# Left/right turn it; accept (or a click) steps it up, wrapping from full to silent
-	_menu_items.append({"action": _cycle_volume, "adjust": _adjust_volume, "enabled": true, "label": "SOUND"})
-	_menu_items.append({"action": _on_quit_pressed, "enabled": true, "label": "QUIT TO MENU"})
+func _update_foot() -> void:
+	if not is_node_ready() and _ask == null:
+		return
+	if _ask.visible:
+		_frame.set_message("")
+		_frame.set_hint(_ask.hint())
+		return
+	var switch := "   %s SWITCH" % Controls.label(&"menu_tab_next")
+	match _page:
+		Page.PAUSE:
+			_frame.set_message(_said)
+			_frame.set_hint(Controls.menu_hint("CONFIRM", "RESUME") + switch)
+		Page.SETTINGS:
+			_frame.set_message(_settings.message())
+			_frame.set_hint(_settings.hint("RESUME") + ("" if _settings.is_inside() else switch))
 
-func _update_menu_display() -> void:
-	for row in _rows.get_children():
-		_rows.remove_child(row)
-		row.queue_free()  # a click on it may still be under way
-	for i in _menu_items.size():
-		if i == _menu_items.size() - 1:
-			_rows.add_child(TerminalScreen.gap(20.0))
-		var item := _menu_items[i]
-		var row := TerminalScreen.row(item["label"], volume_text() if item.get("adjust") else "", i == _selected_index,
-			{"dim": not item["enabled"], "bar": Colors.TERM_BAR_PANEL})
-		row.mouse_filter = Control.MOUSE_FILTER_STOP
-		row.gui_input.connect(_on_item_gui_input.bind(i))
-		_rows.add_child(row)
 
-## The SOUND row's right side: "< 60% >" (OFF at 0).
-static func volume_text() -> String:
-	return "< %s >" % Settings.shown(&"master")
+func _draw_rows() -> void:
+	TerminalScreen.empty(_rows)
+	var labels := ["RESUME", "SAVE AND QUIT" if _refusal == "" else "QUIT TO MENU"]
+	for i in labels.size():
+		_rows.add_child(TerminalScreen.clickable(TerminalScreen.row(labels[i], "", i == _selected), _click.bind(i)))
 
-func _adjust_volume(dir: int) -> void:
-	Settings.step(&"master", dir)
-	_update_menu_display()
-	Sfx.play("ui_move")  # heard at the new level
 
-func _cycle_volume() -> void:
-	var at := Settings.choice(&"master")
-	Settings.put(&"master", 0 if at >= Settings.STEPS else at + 1)
-	_update_menu_display()
-	Sfx.play("ui_move")  # heard at the new level
+func _draw_readings() -> void:
+	TerminalScreen.empty(_readings)
+	var gs := _game_state()
+	var card := Pilots.card(Pilots.current)
+	for reading in [
+		["WHERE", Whereabouts.of(_ship())],
+		["PILOT", str(Pilots.current)],
+		["CREDITS", "%d CR" % (gs.stores if gs else 0)],
+		["PLAYED", Pilots.span(gs.mission_time if gs else 0.0)],
+		["LAST SAVE", "NONE YET" if card.is_empty() else Pilots.ago(card["at"])],
+	]:
+		var line := HBoxContainer.new()
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var what := TerminalScreen.text(reading[0], Colors.TERM_DIM)
+		what.custom_minimum_size.x = READING_LABEL_WIDTH
+		line.add_child(what)
+		line.add_child(TerminalScreen.text(reading[1], Colors.TERM_HIGH))
+		_readings.add_child(line)
 
-func _on_resume_pressed() -> void:
-	visible = false
+
+# --- What the rows do ----------------------------------------------------------
+
+func _click(i: int) -> void:
+	_selected = i
+	_draw_rows()
+	_activate(i)
+
+
+func _activate(i: int) -> void:
+	if i == 0:
+		resume()
+		return
+	Sfx.play("ui_select")
+	if _refusal != "":
+		_ask_to_leave(_refusal)
+	elif Save.save(_game_state(), _ship()) == OK:
+		_leave()
+	else:
+		_ask_to_leave("THE SAVE COULD NOT BE WRITTEN.")
+
+
+func _ask_to_leave(why: String) -> void:
+	_ask.ask("%s QUIT AND LOSE %s?" % [why, _unsaved()], "QUIT", _leave)
+	_update_foot()
+
+
+## How much play the pilot's save hasn't got.
+func _unsaved() -> String:
+	var gs := _game_state()
+	var card := Pilots.card(Pilots.current)
+	return Pilots.span((gs.mission_time if gs else 0.0) - float(card.get("played", 0.0)))
+
+
+func resume() -> void:
+	_put_away()
 	Sfx.play("ui_back")
 	# A pausing radio transmission keeps the game held until it's done.
 	if not RobotRadio.is_pausing():
 		get_tree().paused = false
 	resumed.emit()
 
-func _on_quit_pressed() -> void:
-	visible = false
+
+func _leave() -> void:
+	_put_away()
 	get_tree().paused = false
 	quit_to_menu.emit()
+
+
+func _put_away() -> void:
+	visible = false
+	_ask.visible = false
+	_controls.visible = false
+	_chart.close_map()
+
+
+func _ship() -> Ship:
+	return get_tree().get_first_node_in_group("ship") as Ship
+
+
+func _game_state() -> GameState:
+	return get_tree().get_first_node_in_group("game_state") as GameState

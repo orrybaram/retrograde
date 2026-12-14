@@ -34,7 +34,9 @@ static func refusal(ship: Ship) -> String:
 	if ship == null or not ship.is_inside_tree() or ship.is_gone():
 		return "THE SHIP IS LOST."
 	var main := ship.get_tree().get_first_node_in_group("main")
-	if Session.is_launching() or Rest.is_resting() or (main and main.is_dark()):
+	if Rest.is_resting():
+		return "NO SAVING DURING ROLL CALL."
+	if Session.is_launching() or (main and main.is_dark()):
 		return "NO SAVING WHILE THE SHIP COMES UP."
 	var state := _state(ship)
 	if state is DockingState:

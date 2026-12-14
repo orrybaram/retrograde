@@ -41,7 +41,7 @@ const SECTIONS := [
 		{"id": &"crew_lines", "label": "CREW LINES", "kind": Kind.OPTION, "default": 1, "options": ["SHORT", "NORMAL", "LONG"], "help": "HOW LONG A SUBTITLE STAYS UP."},
 	]},
 	{"title": "TEXT", "rows": [
-		{"id": &"text_speed", "label": "TEXT SPEED", "kind": Kind.OPTION, "default": 1, "options": ["SLOW", "NORMAL", "FAST", "INSTANT"], "help": "HOLD ENTER HURRIES TEXT AT ANY SPEED."},
+		{"id": &"text_speed", "label": "TEXT SPEED", "kind": Kind.OPTION, "default": 1, "options": ["SLOW", "NORMAL", "FAST", "INSTANT"], "help": "HOLDING ENTER HURRIES TEXT AT ANY SPEED."},
 	]},
 ]
 

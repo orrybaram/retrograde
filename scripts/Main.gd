@@ -329,6 +329,7 @@ func _wake_from_black() -> void:
 
 func _on_quit_to_menu() -> void:
 	current_game_state = MainGameState.MENU
+	Rest.clear()  # quit during roll call: the day doesn't end behind the menu
 	clear_screen_effects()
 	RobotRadio.silence()
 	if start_menu:
