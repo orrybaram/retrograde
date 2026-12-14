@@ -4,7 +4,8 @@ extends HBoxContainer
 ## The settings, as a page of somebody's terminal: the sections down the left (Settings.SECTIONS)
 ## and the rows of the one picked on the right. ENTER steps into a section and BACK out of it;
 ## inside, LEFT/RIGHT turn the row picked. A level is a mark on a ruled line, a choice a word
-## between arrows. Everything takes as it is turned.
+## between arrows. Everything takes as it is turned. The last section is CONTROLS, a page of its
+## own (ControlsUI) that takes its keys itself once it is stepped into.
 ##
 ## The terminal it is a page of owns the keys: it hands menu actions to `handle` and shows
 ## `message` and `hint` at its foot whenever `foot_changed` says to.
@@ -20,7 +21,9 @@ const JOLT_TIME := 0.35
 var _list: VBoxContainer
 var _page: VBoxContainer
 var _rows: VBoxContainer
+var _controls: ControlsUI
 var _sample: Label
+## Its place in Settings.SECTIONS; one past them is CONTROLS.
 var _section := 0
 var _row := 0
 ## In the section's rows, rather than picking one.
@@ -40,6 +43,9 @@ func _init() -> void:
 	add_child(TerminalScreen.rule(true))
 	_page = TerminalScreen.column()
 	add_child(_page)
+	_controls = ControlsUI.new()
+	_controls.foot_changed.connect(func() -> void: foot_changed.emit())
+	add_child(_controls)
 
 
 ## From the top, on the first section.
@@ -56,11 +62,21 @@ func is_inside() -> bool:
 
 
 func section() -> String:
-	return Settings.SECTIONS[_section]["title"]
+	return _title(_section)
+
+
+func _title(i: int) -> String:
+	return Settings.SECTIONS[i]["title"] if i < Settings.SECTIONS.size() else ControlsUI.TITLE
+
+
+func _on_controls() -> bool:
+	return _section == Settings.SECTIONS.size()
 
 
 ## What the picked setting does, or what was just done.
 func message() -> String:
+	if _inside and _on_controls():
+		return _controls.message()
 	if _said != "":
 		return _said
 	var r := _picked()
@@ -71,6 +87,8 @@ func message() -> String:
 func hint(back_verb: String) -> String:
 	if not _inside:
 		return Controls.menu_hint("OPEN", back_verb)
+	if _on_controls():
+		return _controls.hint()
 	if _picked().is_empty():
 		return Controls.menu_hint("RESET", "BACK")
 	return "%s SELECT   %s CHANGE   %s BACK" % [Controls.nav_label(),
@@ -79,6 +97,8 @@ func hint(back_verb: String) -> String:
 
 ## Whether it took the action: BACK from the sections is the terminal's.
 func handle(action: StringName, echo := false) -> bool:
+	if _inside and _on_controls() and action != &"menu_back":
+		return true  # its own
 	match action:
 		&"menu_up", &"menu_down":
 			_move(1 if action == &"menu_down" else -1)
@@ -108,7 +128,7 @@ func _move(dir: int) -> void:
 	if _inside:
 		_row = posmod(_row + dir, _settings().size() + 1)
 	else:
-		_section = posmod(_section + dir, Settings.SECTIONS.size())
+		_section = posmod(_section + dir, Settings.SECTIONS.size() + 1)
 	Sfx.play("ui_move")
 	_redraw()
 
@@ -155,22 +175,32 @@ func _turn(by: int) -> void:
 	_redraw()
 
 
-## The setting under the cursor; {} on RESET.
+## The setting under the cursor; {} on RESET and all over CONTROLS.
 func _picked() -> Dictionary:
 	return _settings()[_row] if _row < _settings().size() else {}
 
 
 func _settings() -> Array:
-	return Settings.SECTIONS[_section]["rows"]
+	return [] if _on_controls() else Settings.SECTIONS[_section]["rows"]
 
 
 func _redraw() -> void:
 	TerminalScreen.empty(_list)
 	_list.add_child(TerminalScreen.gap(20.0))
-	for i in Settings.SECTIONS.size():
+	for i in Settings.SECTIONS.size() + 1:
 		_list.add_child(TerminalScreen.clickable(
-			TerminalScreen.row(Settings.SECTIONS[i]["title"], "", i == _section), _click_section.bind(i)))
+			TerminalScreen.row(_title(i), "", i == _section), _click_section.bind(i)))
 	TerminalScreen.empty(_page)
+	_sample = null
+	_page.visible = not _on_controls()
+	_controls.visible = _on_controls()
+	if _on_controls():
+		if _inside:
+			_controls.enter()
+		else:
+			_controls.open()
+		foot_changed.emit()
+		return
 	_page.add_child(TerminalScreen.inset(TerminalScreen.headline(section()), 6.0, 24.0))
 	_rows = TerminalScreen.column()
 	_page.add_child(_rows)
@@ -178,7 +208,6 @@ func _redraw() -> void:
 		_rows.add_child(TerminalScreen.clickable(_make_row(_settings()[i], _inside and i == _row), _click_row.bind(i)))
 	_rows.add_child(TerminalScreen.clickable(
 		TerminalScreen.row("RESET " + section(), "", _inside and _row == _settings().size()), _click_row.bind(_settings().size())))
-	_sample = null
 	if section() == "TEXT":
 		_sample = TerminalScreen.text(SAMPLE)
 		_sample.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

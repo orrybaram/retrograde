@@ -1,5 +1,5 @@
-# The pause: a terminal with three pages. RESUME, the settings (turned, kept, reset), the
-# controls; SAVE AND QUIT from open flight and CONTINUE to the same place; and QUIT TO MENU
+# The pause: a terminal with two pages. RESUME; the settings (turned, kept, reset), with the
+# controls their last section; SAVE AND QUIT from open flight and CONTINUE to the same place; and QUIT TO MENU
 # where there is no saving, which asks first.
 # Run: tools/play.sh playtests/pause.play
 
@@ -69,8 +69,9 @@ press left
 press escape
 
 # --- Controls ---
-press tab
-assert pt.controls_ui() != null "the controls are a page here"
+press down
+assert pt.controls_ui() != null "the controls are the last section"
+press enter
 wait 0.3
 screenshot pause_09_controls
 press down
@@ -78,6 +79,8 @@ press enter
 assert pt.controls_ui().is_capturing() "listening for a key"
 press escape
 assert pt.node("pause_menu").visible and not pt.controls_ui().is_capturing() "ESC ends the listening, not the pause"
+press escape
+assert pt.node("pause_menu").visible "and then steps out to the sections"
 press tab
 assert pt.node("pause_menu").page_title() == "PAUSE" "and round to the first page"
 press escape

@@ -1,9 +1,9 @@
 extends Control
 class_name PauseMenu
 
-## The pause: a terminal the screen over, like the Log, with three pages. PAUSE has the two
+## The pause: a terminal the screen over, like the Log, with two pages. PAUSE has the two
 ## things to do (RESUME, and SAVE AND QUIT) over where the game stands, beside a chart of where
-## the ship is; SETTINGS is SettingsPage; CONTROLS is ControlsUI. TAB turns the pages.
+## the ship is; SETTINGS is SettingsPage. TAB turns the pages.
 ##
 ## Leaving saves. Where that is refused (Whereabouts.refusal) the row says QUIT TO MENU instead,
 ## and asks first, with what would be lost. There is nothing to load here: that is the start menu's.
@@ -11,9 +11,9 @@ class_name PauseMenu
 signal resumed
 signal quit_to_menu
 
-enum Page { PAUSE, SETTINGS, CONTROLS }
+enum Page { PAUSE, SETTINGS }
 
-const TABS: Array[String] = ["PAUSE", "SETTINGS", "CONTROLS"]
+const TABS: Array[String] = ["PAUSE", "SETTINGS"]
 const READING_LABEL_WIDTH := 220.0
 const READING_GAP := 4.0
 
@@ -23,7 +23,6 @@ var _rows: VBoxContainer
 var _readings: VBoxContainer
 var _chart: PauseChart
 var _settings: SettingsPage
-var _controls: ControlsUI
 var _ask: AskBand
 var _page := Page.PAUSE
 var _selected := 0
@@ -68,8 +67,6 @@ func _build() -> void:
 	_settings = SettingsPage.new()
 	_settings.foot_changed.connect(_update_foot)
 	_frame.body.add_child(_settings)
-	_controls = ControlsUI.new(_frame, "RESUME")
-	_frame.body.add_child(_controls)
 	_ask = AskBand.new()
 	_frame.add_child(_ask)
 	_show_page(Page.PAUSE)
@@ -173,11 +170,7 @@ func _show_page(page: int) -> void:
 	if page == Page.SETTINGS:
 		_settings.open()
 	_frame.select_tab(page)
-	if page == Page.CONTROLS:
-		_controls.open()  # says its own at the foot
-	else:
-		_controls.visible = false
-		_update_foot()
+	_update_foot()
 
 
 func page_title() -> String:
@@ -278,7 +271,6 @@ func _leave() -> void:
 func _put_away() -> void:
 	visible = false
 	_ask.visible = false
-	_controls.visible = false
 	_chart.close_map()
 
 
