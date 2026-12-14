@@ -6,27 +6,31 @@ class_name StartMenu
 ##
 ## The only place a game is started or loaded. CONTINUE is whoever saved last; NEW GAME takes the
 ## first empty pilot (Pilots), and with all three in use asks which to erase; LOAD GAME lists
-## them. SETTINGS is the pause's page (SettingsPage) on a terminal of its own.
+## them. SETTINGS is the pause's two pages, SettingsPage and ControlsUI, on a terminal of its own;
+## TAB turns them.
 
 ## The pilot to fly as.
 signal start_game(pilot: int)
 signal load_game(pilot: int)
 
-enum Screen { MAIN, LOAD, ERASE, SETTINGS }
+enum Screen { MAIN, LOAD, ERASE, SETTINGS, CONTROLS }
 
 const VERSION := "V0.1"
+## The pages of the settings terminal, SETTINGS and CONTROLS.
+const TABS: Array[String] = ["SETTINGS", "CONTROLS"]
 ## The rows' width, centred under the title.
 const ROWS_WIDTH := 1000.0
 const ROWS_GAP := 40.0
 
 var _frame: TerminalScreen
 var _menu: TerminalMenu
-var _controls: ControlsUI
 var _screen := Screen.MAIN
-## The terminal over the title: the pilots, or the settings.
+## The terminals over the title: the pilots, and the settings with the controls.
 var _sub: TerminalScreen
 var _cards: VBoxContainer
+var _options: TerminalScreen
 var _settings: SettingsPage
+var _controls: ControlsUI
 var _ask: AskBand
 var _pilot := 1
 var _said := ""
@@ -38,9 +42,6 @@ func _ready() -> void:
 
 	_build()
 
-	# Opened over the menu; while it is up it takes every input first (it is a child).
-	_controls = ControlsUI.new()
-	add_child(_controls)
 	Controls.device_changed.connect(func(_pad: bool) -> void: _update_foot())
 
 	_update_display()
@@ -66,18 +67,25 @@ func _build() -> void:
 	add_child(_sub)
 	_cards = TerminalScreen.column(int(PilotCard.GAP))
 	_sub.body.add_child(_cards)
-	_settings = SettingsPage.new()
-	_settings.foot_changed.connect(_update_foot)
-	_sub.body.add_child(_settings)
 	_ask = AskBand.new(PilotCard.UNDER, 1, 15.5)  # whose it is stays in view
 	_sub.add_child(_ask)
+
+	_options = TerminalScreen.new()
+	_options.visible = false
+	add_child(_options)
+	_options.add_tabs(TABS)
+	_settings = SettingsPage.new()
+	_settings.foot_changed.connect(_update_foot)
+	_options.body.add_child(_settings)
+	# While it is up it takes what isn't BACK or the tab keys first (it is a child).
+	_controls = ControlsUI.new(_options, "BACK")
+	_options.body.add_child(_controls)
 
 
 func show_menu() -> void:
 	visible = true
 	_menu.clear()
 	_screen = Screen.MAIN
-	_controls.visible = false
 	_show_screen()
 
 
@@ -97,6 +105,12 @@ func _input(event: InputEvent) -> void:
 	if _ask.visible:
 		_ask.handle(action, event.is_echo())
 		_update_foot()
+	elif _options.visible and (action == &"menu_tab_prev" or action == &"menu_tab_next"):
+		if not event.is_echo():
+			_turn_options()
+	elif _screen == Screen.CONTROLS:
+		if action == &"menu_back":
+			_back()
 	elif _screen == Screen.SETTINGS:
 		if not _settings.handle(action, event.is_echo()) and action == &"menu_back":
 			_back()
@@ -137,7 +151,6 @@ func _update_display() -> void:
 		{"label": "NEW GAME", "enabled": true, "action": _on_new_game},
 		{"label": "LOAD GAME", "enabled": last > 0, "action": _open.bind(Screen.LOAD)},
 		{"label": "SETTINGS", "enabled": true, "action": _open.bind(Screen.SETTINGS)},
-		{"label": "CONTROLS", "enabled": true, "action": _controls.open},
 		{"label": "QUIT", "enabled": true, "action": _on_quit_pressed, "gap_before": true},
 	])
 	_update_foot()
@@ -170,7 +183,15 @@ func _on_quit_pressed() -> void:
 func _open(screen: Screen) -> void:
 	_screen = screen
 	_show_screen()
-	_sub.animate_in()
+	(_options if _options.visible else _sub).animate_in()
+
+
+## To the other of the settings terminal's two pages.
+func _turn_options() -> void:
+	_screen = Screen.CONTROLS if _screen == Screen.SETTINGS else Screen.SETTINGS
+	Sfx.play("ui_move")
+	_show_screen()
+	_options.turn_page()
 
 
 func _back() -> void:
@@ -182,15 +203,19 @@ func _back() -> void:
 func _show_screen() -> void:
 	_said = ""
 	_ask.visible = false
-	_sub.visible = _screen != Screen.MAIN
+	_sub.visible = _screen == Screen.LOAD or _screen == Screen.ERASE
+	_sub.set_place("LOAD GAME" if _screen == Screen.LOAD else "NEW GAME")
+	_options.visible = _screen == Screen.SETTINGS or _screen == Screen.CONTROLS
+	_options.select_tab(1 if _screen == Screen.CONTROLS else 0)
 	_settings.visible = _screen == Screen.SETTINGS
-	_cards.visible = _screen == Screen.LOAD or _screen == Screen.ERASE
-	_sub.set_place({Screen.LOAD: "LOAD GAME", Screen.ERASE: "NEW GAME", Screen.SETTINGS: "SETTINGS"}.get(_screen, ""))
+	_controls.visible = _screen == Screen.CONTROLS
 	match _screen:
 		Screen.MAIN:
 			_update_display()
 		Screen.SETTINGS:
 			_settings.open()
+		Screen.CONTROLS:
+			_controls.open()  # says its own at the foot
 		_:
 			_pilot = maxi(Pilots.last_flown(), 1) if _screen == Screen.LOAD else 1
 			_draw_cards()
@@ -242,8 +267,9 @@ func _update_foot() -> void:
 		return
 	match _screen:
 		Screen.SETTINGS:
-			_sub.set_message(_settings.message())
-			_sub.set_hint(_settings.hint("BACK"))
+			_options.set_message(_settings.message())
+			_options.set_hint(_settings.hint("BACK")
+				+ ("" if _settings.is_inside() else "   %s SWITCH" % Controls.label(&"menu_tab_next")))
 		Screen.ERASE:
 			_sub.set_message("ALL THREE ARE IN USE. CHOOSE ONE TO ERASE.")
 			_sub.set_hint(Controls.menu_hint("ERASE", "BACK"))
