@@ -192,10 +192,6 @@ func is_open() -> bool:
 func accepts_docking() -> bool:
 	return true
 
-## Get the landing pad position in world space
-func get_landing_pad_position() -> Vector2:
-	return global_position  # Landing pad is at (0,0) relative to SpacePort
-
 ## Dockable interface implementation
 func get_dock_position() -> Vector2:
 	return to_global(dock_offset)

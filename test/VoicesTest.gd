@@ -224,6 +224,7 @@ func test_enter_finishes_a_crew_line_then_moves_on() -> void:
 	log._input(enter)  # on to the next line
 	assert_str(RobotRadio.crew_channel.current_line().callsign).is_equal("DALLA")
 	assert_bool(log.is_typing()).is_true()
+	await get_tree().process_frame  # the rows it replaced are freed at the end of the frame
 
 
 func test_the_prologue_learns_scrap_by_delivering_it() -> void:

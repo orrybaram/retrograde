@@ -426,7 +426,7 @@ static func exposed_regions(part_poly: PackedVector2Array, covers: Array[PackedV
 		regions = next
 	var out: Array[PackedVector2Array] = []
 	for r in regions:
-		if absf(_area(r)) > 1.0:
+		if Polygons.unsigned_area(r) > 1.0:
 			out.append(r)
 	return out
 
@@ -648,11 +648,3 @@ func _draw_cut_edge(to_me: Transform2D, from: Vector2, to: Vector2, inward: Vect
 		])
 		draw_colored_polygon(to_me * stub, Colors.HULL_MID)
 		draw_line(to_me * (base - along * 2.5 + inward * 7.0), to_me * (base + along * 2.5 + inward * 7.0), Colors.HULL_LIGHT, 1.0)
-
-static func _area(poly: PackedVector2Array) -> float:
-	var a := 0.0
-	for i in poly.size():
-		var p := poly[i]
-		var q := poly[(i + 1) % poly.size()]
-		a += p.x * q.y - q.x * p.y
-	return a * 0.5

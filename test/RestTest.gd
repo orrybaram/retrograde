@@ -334,12 +334,11 @@ func test_the_core_console_grays_out_reboot_with_pieces_missing() -> void:
 	assert_bool(reboot["enabled"]).is_false()
 	assert_str(terminal.selected_label()).is_equal("REST")
 	for i in 4:
-		terminal._move_selection(-1)
+		terminal._menu.handle(&"menu_up")
 		assert_str(terminal.selected_label()).is_not_equal("REBOOT CORE")
 	var asked := [0]
 	terminal.reboot_requested.connect(func() -> void: asked[0] += 1)
-	terminal._selected_index = 0
-	terminal._activate_selection()
+	terminal._menu.choose("REBOOT CORE")
 	assert_int(asked[0]).is_equal(0)
 	var text := "\n".join(CoreTerminal.readout(PackedStringArray(["FUEL TANK", "LOWER WING"])).map(
 		func(line: Dictionary) -> String: return line["text"]))

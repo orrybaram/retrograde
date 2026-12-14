@@ -80,7 +80,7 @@ func _on_respawned() -> void:
 ## The storm's aftermath, if it is owed (`due`) and the pilot is out in the world. Returns
 ## whether it ran.
 func run() -> bool:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null or not due(gs.progress):
 		return false
 	var host := get_tree().get_first_node_in_group(InteriorHost.GROUP) as InteriorHost
@@ -99,7 +99,3 @@ func run() -> bool:
 	shower = MeteorShower.start(ship.get_parent() if ship else self)
 	RobotRadio.request(MSG_EXIT)
 	return true
-
-
-func _gs() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null

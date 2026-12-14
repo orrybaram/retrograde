@@ -150,27 +150,11 @@ func _build_breach() -> void:
 	_breach.body_entered.connect(_on_breach_body_entered)
 
 func _setup_orbital_motion(body: Node2D) -> void:
-	_orbital_motion = OrbitalMotionClass.new()
-	_orbital_motion.auto_initialize = false
+	_orbital_motion = OrbitalMotionClass.attach(self)
 	_orbital_motion.orbital_distance = orbital_distance
-	_orbital_motion.position_mode = OrbitalMotionClass.PositionMode.LOCAL
-	add_child(_orbital_motion)
 	_orbital_motion.initialize(body)
-	_lock_to_geosync.call_deferred()
-
-## Run the followed body's orbit, as a geosync Gate does (Gate._lock_to_geosync), with its
-## eccentricity too, so the gap to it stays nearly the same all lap.
-func _lock_to_geosync() -> void:
-	if geosync_with.is_empty() or _orbital_motion == null:
-		return
-	var body := get_node_or_null(geosync_with)
-	var source = body.get("_orbital_motion") if body else null
-	if source == null:
-		push_warning("BigDerelict %s: geosync_with has no orbit to follow (%s)" % [name, geosync_with])
-		return
-	_orbital_motion.angle_source = source
-	_orbital_motion.eccentricity = source.eccentricity
-	_orbital_motion.place_for_day(Calendar.day)
+	# As a geosync Gate does, with the followed body's eccentricity too
+	_orbital_motion.lock_to.call_deferred(geosync_with, 0.0, true)
 
 func _register_with_minimap() -> void:
 	var minimap := Minimap.get_instance(get_tree())
@@ -211,7 +195,7 @@ func on_dish_ping() -> void:
 ## prologue's first days: SRV-7 runs then, but nothing has heard the derelict yet. Once the
 ## heading is given it is Sweep's unknown signal: heard with no cold start (heard_on).
 func restore_heard() -> void:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	heard = gs != null and heard_on(gs.progress)
 
 ## Whether a game at `progress` has heard the derelict: SRV-7's core running after the
@@ -232,13 +216,13 @@ func computer_key() -> String:
 	return key
 
 func is_boarded() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs != null and gs.progress.holds(Progress.BOARDED_DERELICTS, key)
 
 ## Records the boarding. Returns true when this call is what marked it. The pilot knows where
 ## it is from then on, so it is placed on the chart (Progress.PINPOINTED), heard or not.
 func mark_boarded() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs == null:
 		return false
 	gs.progress.mark(Progress.PINPOINTED, key)
@@ -246,12 +230,12 @@ func mark_boarded() -> bool:
 
 ## Whether it is the unknown signal the pilot is being sent to and has not set a waypoint on.
 func is_sought() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs != null and gs.progress.in_prologue() and gs.progress.flagged(Progress.SIGNAL_FOUND) \
 		and not gs.progress.flagged(Progress.SIGNAL_PINNED)
 
 func is_computer_read() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs != null and gs.progress.holds(Progress.READ_COMPUTERS, computer_key())
 
 ## The Area2D in the breach: a ship flying into it boards.
@@ -276,6 +260,3 @@ func breach_park() -> Transform2D:
 func _on_breach_body_entered(body: Node2D) -> void:
 	if body.is_in_group("ship"):
 		breach_entered.emit(body)
-
-func _game_state() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null

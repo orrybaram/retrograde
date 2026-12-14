@@ -23,9 +23,7 @@ const ROWS_WIDTH := 1000.0
 const ROWS_GAP := 40.0
 
 var _frame: TerminalScreen
-var _rows: VBoxContainer
-var _selected_index: int = 0
-var _menu_items: Array[Dictionary] = []  # [{action: Callable, enabled: bool, label: String, right: String}]
+var _menu: TerminalMenu
 var _screen := Screen.MAIN
 ## The terminals over the title: the pilots, and the settings with the controls.
 var _sub: TerminalScreen
@@ -58,10 +56,11 @@ func _build() -> void:
 	page.alignment = BoxContainer.ALIGNMENT_CENTER
 	_frame.body.add_child(page)
 	page.add_child(TitleArt.new())
-	_rows = TerminalScreen.column()
-	_rows.custom_minimum_size.x = ROWS_WIDTH
-	_rows.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(_rows)
+	_menu = TerminalMenu.new()
+	_menu.clickable = true
+	_menu.custom_minimum_size.x = ROWS_WIDTH
+	_menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(_menu)
 
 	_sub = TerminalScreen.new()
 	_sub.visible = false
@@ -85,7 +84,7 @@ func _build() -> void:
 
 func show_menu() -> void:
 	visible = true
-	_selected_index = 0
+	_menu.clear()
 	_screen = Screen.MAIN
 	_show_screen()
 
@@ -116,21 +115,12 @@ func _input(event: InputEvent) -> void:
 		if not _settings.handle(action, event.is_echo()) and action == &"menu_back":
 			_back()
 	elif _screen == Screen.MAIN:
-		_main_action(action, event.is_echo())
+		if action == &"menu_back":
+			_on_quit_pressed()
+		else:
+			_menu.handle(action, event.is_echo())
 	else:
 		_pilots_action(action, event.is_echo())
-
-
-func _main_action(action: StringName, echo: bool) -> void:
-	match action:
-		&"menu_up", &"menu_down":
-			_move_selection(1 if action == &"menu_down" else -1)
-			Sfx.play("ui_move")
-		&"menu_accept":
-			if not echo:
-				_activate_selection()
-		&"menu_back":
-			_on_quit_pressed()
 
 
 func _pilots_action(action: StringName, echo: bool) -> void:
@@ -151,52 +141,18 @@ func _pilots_action(action: StringName, echo: bool) -> void:
 			_back()
 
 
-func _move_selection(direction: int) -> void:
-	var new_index := _selected_index
-	for attempt in _menu_items.size():
-		new_index = posmod(new_index + direction, _menu_items.size())
-		if _menu_items[new_index]["enabled"]:
-			_selected_index = new_index
-			break
-	_update_display()
-
-
-func _activate_selection() -> void:
-	var item := _menu_items[_selected_index]
-	if item["enabled"]:
-		Sfx.play("ui_select")
-		item["action"].call()
-
-
-func _click(index: int) -> void:
-	if _menu_items[index]["enabled"]:
-		_selected_index = index
-		_update_display()
-		_activate_selection()
-
-
 # --- The title's rows ----------------------------------------------------------
 
 func _update_display() -> void:
 	var last := Pilots.last_flown()
 	var flown := "PILOT %d  DAY %d" % [last, Pilots.card(last)["day"]] if last > 0 else ""
-	_menu_items = [
+	_menu.show_items([
 		{"label": "CONTINUE", "enabled": last > 0, "action": _load.bind(last), "right": flown},
 		{"label": "NEW GAME", "enabled": true, "action": _on_new_game},
 		{"label": "LOAD GAME", "enabled": last > 0, "action": _open.bind(Screen.LOAD)},
 		{"label": "SETTINGS", "enabled": true, "action": _open.bind(Screen.SETTINGS)},
-		{"label": "QUIT", "enabled": true, "action": _on_quit_pressed},
-	]
-	while not _menu_items[_selected_index]["enabled"]:
-		_selected_index = (_selected_index + 1) % _menu_items.size()
-
-	TerminalScreen.empty(_rows)
-	for i in _menu_items.size():
-		if i == _menu_items.size() - 1:
-			_rows.add_child(TerminalScreen.gap(TerminalScreen.CELL.y / 2.0))
-		var item := _menu_items[i]
-		_rows.add_child(TerminalScreen.clickable(TerminalScreen.row(item["label"], item.get("right", ""),
-			i == _selected_index, {"dim": not item["enabled"]}), _click.bind(i)))
+		{"label": "QUIT", "enabled": true, "action": _on_quit_pressed, "gap_before": true},
+	])
 	_update_foot()
 
 

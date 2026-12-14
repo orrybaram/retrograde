@@ -17,16 +17,14 @@ var ship: Ship = null
 var spaceport: SpacePort = null
 var gs: GameState = null
 
-var _selected_index: int = 0
-## The ship page's rows.
-var _menu_items: Array[Dictionary] = []
+## The ship page's rows (none with another page up).
+var _menu_items: Array[Dictionary]:
+	get:
+		return _menu.items()
 ## "station", "ship" or "trader" (MOSS's page): which page is up.
 var _page := "station"
 ## Open aboard MOSS's carrier (open_at_trader), not at a port.
 var _trader := false
-
-## The gap above BACK.
-const DEPART_GAP := 20.0
 
 signal dialogue_closed
 ## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
@@ -38,6 +36,7 @@ signal purchased
 var _frame: TerminalScreen = null
 var _station_page: StationPage = null
 var _ship_page: ShipPage = null
+var _menu: TerminalMenu = null
 var _trader_page: TraderPage = null
 
 func _ready() -> void:
@@ -68,6 +67,10 @@ func _build_ui() -> void:
 	_ship_page = ShipPage.new()
 	_ship_page.visible = false
 	_frame.body.add_child(_ship_page)
+	_menu = TerminalMenu.new()
+	_menu.moved.connect(_preview_selection)
+	_menu.back.connect(_show_page.bind("station"))
+	_ship_page.rows.add_child(_menu)
 
 	_trader_page = TraderPage.new()
 	_trader_page.visible = false
@@ -99,61 +102,18 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	match Controls.menu_action(event):
-		&"menu_up":
-			_move_selection(-1)
-			Sfx.play("ui_move")
-			get_viewport().set_input_as_handled()
-		&"menu_down":
-			_move_selection(1)
-			Sfx.play("ui_move")
-			get_viewport().set_input_as_handled()
-		&"menu_accept":
-			if not event.is_echo():  # held since it opened the page
-				_activate_selection()
-			get_viewport().set_input_as_handled()
-		&"menu_back":
-			Sfx.play("ui_back")
-			_show_page("station")
-			get_viewport().set_input_as_handled()
-		_:
-			if event.is_action_pressed(&"action"):
-				_activate_selection()
-				get_viewport().set_input_as_handled()
-
-func _move_selection(direction: int) -> void:
-	if _menu_items.is_empty():
-		return
-
-	var new_index = _selected_index
-	var attempts = 0
-	while attempts < _menu_items.size():
-		new_index = (new_index + direction + _menu_items.size()) % _menu_items.size()
-		if _menu_items[new_index]["enabled"]:
-			break
-		attempts += 1
-	if _menu_items[new_index]["enabled"]:
-		_selected_index = new_index
-
-	_update_menu_display()
+	var taken := _menu.handle(Controls.menu_action(event), event.is_echo())
+	if not taken and event.is_action_pressed(&"action"):
+		taken = _menu.handle(&"menu_accept")
+	if taken:
+		get_viewport().set_input_as_handled()
 
 ## The text of the row or reply under the cursor ("" with none).
 func selected_label() -> String:
 	if _page == "station":
 		var at := _station_page.talk().selected()
 		return _station_page.talk().replies()[at] if at >= 0 else ""
-	if _selected_index < 0 or _selected_index >= _menu_items.size():
-		return ""
-	return _menu_items[_selected_index]["label"]
-
-func _activate_selection() -> void:
-	if _selected_index >= 0 and _selected_index < _menu_items.size():
-		var item = _menu_items[_selected_index]
-		if item["enabled"] and item["action"]:
-			# A FIT row sounds the fitting
-			if not item.has("fit"):
-				Sfx.play("ui_select")
-			item["action"].call()
+	return _menu.selected_label()
 
 func open_dialogue(target_spaceport: SpacePort) -> void:
 	spaceport = target_spaceport
@@ -183,11 +143,6 @@ func close_dialogue() -> void:
 	spaceport = null
 	dialogue_closed.emit()
 
-func _clear_container(container: VBoxContainer) -> void:
-	for child in container.get_children():
-		container.remove_child(child)
-		child.queue_free()
-
 ## Put `page` up ("station", "ship" or "trader").
 func _show_page(page: String) -> void:
 	var from := _page
@@ -207,16 +162,14 @@ func _show_page(page: String) -> void:
 	if page != from:
 		_frame.turn_page()
 	_label_screen()
-	_selected_index = 0
-	_update_rows()
+	_menu.clear()
+	if ship_up:
+		_update_rows()
 
-## The ship page's rows afresh, the cursor kept where it can be.
+## The ship page's rows afresh, the cursor kept where it can be, and the row under it previewed.
 func _update_rows() -> void:
-	_menu_items.clear()
-	if _page == "ship":
-		_ship_rows()
-	_selected_index = clampi(_selected_index, 0, maxi(0, _menu_items.size() - 1))
-	_update_menu_display()
+	_menu.show_items(_ship_rows())
+	_preview_selection()
 
 ## The station page's reply for the ship: only with a Component waiting in the Cradle, or on the
 ## hull to take off.
@@ -230,29 +183,32 @@ func _ship_reply() -> String:
 	return CrewTalk.SHIP if not _fitted().is_empty() else ""
 
 ## FIT for each Component waiting, STOW for each one on the hull, BACK.
-func _ship_rows() -> void:
+func _ship_rows() -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
 	var cradle := _cradle()
 	if cradle:
 		for id in cradle.waiting():
-			_menu_items.append({
+			items.append({
 				"enabled": true,
 				"action": _fit.bind(id),
 				"label": "FIT %s" % Components.label(id),
 				"fit": id,
+				"quiet": true,  # it sounds the fitting
 			})
 		for id in _fitted():
-			_menu_items.append({
+			items.append({
 				"enabled": true,
 				"action": _stow.bind(id),
 				"label": "STOW %s" % Components.label(id),
 				"stow": id,
 			})
-	_menu_items.append({
+	items.append({
 		"enabled": true,
 		"action": _show_page.bind("station"),
 		"label": "BACK",
-		"separator_before": not _menu_items.is_empty(),
+		"separator_before": not items.is_empty(),
 	})
+	return items
 
 ## Whether the ship is docked at MOSS's carrier now: the dialogue opened as his, on a ship
 ## locked to the carrier's berth. Buying needs it (TraderStock.is_open).
@@ -301,13 +257,11 @@ func _stow(id: String) -> void:
 ## SHIP's drawing and STATUS for the row under the cursor: what the hull wears now, and
 ## what it would wear if the row were taken.
 func _preview_selection() -> void:
-	if _page != "ship":
-		return
 	var now := _fitted()
 	var then := now.duplicate()
 	var ghost := ""
 	var leaving := ""
-	var item: Dictionary = _menu_items[_selected_index] if _selected_index < _menu_items.size() else {}
+	var item := _menu.selected_item()
 	var cradle := _cradle()
 	if item.has("fit") and cradle:
 		ghost = item["fit"]
@@ -320,18 +274,6 @@ func _preview_selection() -> void:
 		then.remove_at(then.find(leaving))
 	var on := ship if is_instance_valid(ship) else get_tree().get_first_node_in_group("ship") as Ship
 	_ship_page.show_ship(on, now, then, ghost, leaving)
-
-## Rebuild the rows for the cursor where it is, and preview SHIP's row under it.
-func _update_menu_display() -> void:
-	var container := _ship_page.rows
-	_clear_container(container)
-	for i in range(_menu_items.size()):
-		var item: Dictionary = _menu_items[i]
-		if item.get("separator_before", false):
-			container.add_child(TerminalScreen.gap(DEPART_GAP, true))
-		container.add_child(TerminalScreen.row(item["label"], item.get("right", ""), i == _selected_index))
-	_preview_selection()
-
 
 ## The port's page (its talk), for asking what it shows.
 func station_page() -> StationPage:
