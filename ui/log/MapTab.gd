@@ -1,9 +1,9 @@
 class_name MapTab
 extends LogTab
 
-## The Log's star chart: the SystemMap filling the tab body, frame and all. "M" opens
+## The Log's star chart: the SystemMap filling the page. "M" opens
 ## the Log straight onto it (see Main). The chart keeps its own keys; the Log only
-## carries them in its bottom border.
+## carries them at the foot of the screen.
 
 const SYSTEM_MAP_SCENE := preload("res://ui/system_map/SystemMap.tscn")
 

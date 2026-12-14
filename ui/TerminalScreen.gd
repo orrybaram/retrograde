@@ -132,8 +132,11 @@ func message() -> String:
 	return _message.text
 
 
+## The keys. A line of them too long for the screen goes in the small type.
 func set_hint(what: String) -> void:
 	_hint.text = what
+	var fits := (what.length() + 2) * CELL.x <= get_viewport_rect().size.x if is_inside_tree() else true
+	_hint.add_theme_font_size_override("font_size", LARGE if fits else SMALL)
 
 
 func hint() -> String:
@@ -276,6 +279,7 @@ static func row(what: String, right := "", picked := false, opts := {}) -> Contr
 	if opts.get("dots", false):
 		var leader := text(".".repeat(200), Color(ink, 0.0) if picked else color, size)
 		leader.clip_text = true
+		leader.name = "Leader"
 		leader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(leader)
 	else:

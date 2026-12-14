@@ -93,7 +93,7 @@ func handle(event: InputEvent) -> bool:
 		Mode.LEAVING:
 			if _talk.handle(event):
 				return true
-			if back or Controls.menu_action(event) == &"menu_accept" or event.is_action_pressed(&"action"):
+			if back or not event.is_echo() and Controls.menu_action(event) == &"menu_accept" or event.is_action_pressed(&"action"):
 				leave_requested.emit()
 				return true
 			return false

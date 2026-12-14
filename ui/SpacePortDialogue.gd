@@ -109,7 +109,8 @@ func _input(event: InputEvent) -> void:
 			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_accept":
-			_activate_selection()
+			if not event.is_echo():  # held since it opened the page
+				_activate_selection()
 			get_viewport().set_input_as_handled()
 		&"menu_back":
 			Sfx.play("ui_back")

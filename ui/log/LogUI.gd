@@ -2,7 +2,7 @@ class_name LogUI
 extends Control
 
 ## The Log: the player's own screen, kept by the ship, not by the Titan. A tabbed
-## terminal window: the Map tab carries the star chart, then the ship's log (ShipLogTab),
+## terminal, the screen over: the Map tab carries the star chart, then the ship's log (ShipLogTab),
 ## which "I" opens on, then the Hold; the Records tab holds what the pilot knows of people,
 ## ships and worlds. Opens and closes
 ## with "I", or with "M" straight onto the chart (ESC also closes; see Main).
@@ -10,14 +10,12 @@ extends Control
 ## No Automaton speaks from inside the Log — it is the player's own instrument, read
 ## alone. UNIT-7 is met at SRV-7 and heard on the radio, never carried around in a menu.
 ##
-## Built in code from TerminalWindow + LogTab subclasses; the .tscn is just the root.
+## Built in code from TerminalScreen + LogTab subclasses; the .tscn is just the root.
 ## Adding a tab is one LogTab subclass plus one entry in TABS.
 
 signal dialogue_closed
 
-## Sized for the star chart, which used to fill the screen inside a margin.
-const WINDOW_SIZE := Vector2(1160, 640)
-## The tabs, in notch order.
+## The tabs, in the bar's order.
 const TABS := [
 	preload("res://ui/log/MapTab.gd"),
 	preload("res://ui/log/ShipLogTab.gd"),
@@ -33,7 +31,7 @@ const RECORDS_TAB := 3
 
 var gs: GameState = null
 
-var _frame: TerminalWindow
+var _frame: TerminalScreen
 var _tabs: Array[LogTab] = []
 var _active := 0
 var _ship: Ship = null
@@ -98,7 +96,7 @@ func active_tab_title() -> String:
 # --- Layout ------------------------------------------------------------------
 
 func _build() -> void:
-	_frame = TerminalWindow.new(WINDOW_SIZE, TerminalWindow.spaced_title("LOG"), LogTab.shell_keys())
+	_frame = TerminalScreen.new("", LogTab.shell_keys())
 	add_child(_frame)
 
 	var titles: Array[String] = []
@@ -108,11 +106,12 @@ func _build() -> void:
 		_tabs.append(tab)
 		_frame.body.add_child(tab)
 		titles.append(tab.tab_title())
+		tab.foot_changed.connect(_update_foot.bind(tab))
 	_frame.add_tabs(titles)
 
 
-## Open `index`'s tab: light its notch, hide the tab that was up, and hand the bottom
-## border's hint over to the one now in front.
+## Open `index`'s tab: light its word, hide the tab that was up, and hand the foot of
+## the screen over to the one now in front.
 func _show_tab(index: int) -> void:
 	if _tabs.is_empty():
 		return
@@ -130,7 +129,16 @@ func _show_tab(index: int) -> void:
 	var tab := _tabs[_active]
 	tab.refresh()
 	tab.on_shown()
-	_frame.set_hint(tab.hint())
+	_update_foot(tab)
+	if previous != _active:
+		_frame.turn_page()
+
+
+## What the tab that is up has to say, and its keys.
+func _update_foot(tab: LogTab) -> void:
+	if tab == _tabs[_active]:
+		_frame.set_message(tab.message())
+		_frame.set_hint(tab.hint())
 
 
 func _mark_chart_opened() -> void:
@@ -146,6 +154,7 @@ func _refresh(_a: Variant = null, _b: Variant = null) -> void:
 	if not visible or _tabs.is_empty():
 		return
 	_tabs[_active].refresh()
+	_update_foot(_tabs[_active])
 
 
 ## The ship respawns on death, so re-resolve it whenever the Log opens.
@@ -179,7 +188,7 @@ func _input(event: InputEvent) -> void:
 	# Everything else is the active tab's to take. An action it takes can change what its
 	# hint offers (the chart's CLEAR comes and goes with a tracking point).
 	if not _tabs.is_empty() and _tabs[_active].handle_action(action):
-		_frame.set_hint(_tabs[_active].hint())
+		_update_foot(_tabs[_active])
 		get_viewport().set_input_as_handled()
 
 

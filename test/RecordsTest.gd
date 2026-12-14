@@ -137,18 +137,39 @@ func test_earning_a_record_keeps_the_cursor_where_it_was() -> void:
 	assert_str(tab.selected_key()).is_equal(Records.OWN_SHIP)
 
 
-## The page has no key to scroll it, so the longest Record has to fit: the robot's, with every
-## Note it gains.
-func test_every_record_fits_its_page() -> void:
+## A Record too long for the screen, such as the robot's with every Note it gains, scrolls:
+## held, the key goes to the last of it, and the foot says there is more until then.
+func test_a_long_record_scrolls_to_its_end() -> void:
 	_earn_all()
 	for i in 5:
 		_gs.progress.mark(Progress.POWERED_GATES, "gate_%d" % i)
 	var tab := _tab()
-	tab.size = LogUI.WINDOW_SIZE - Vector2(48, 48)
+	tab.size = Vector2(1280, 720.0 - TerminalScreen.CELL.y - TerminalScreen.FOOT)
 	_gs.progress.flag(Progress.STORM_HIT)
+	tab.refresh()
+	var scrolled := 0
 	for r in Records.ALL:
-		for frame in 3:
+		for frame in 4:
 			await get_tree().process_frame
-		assert_float(tab._detail.get_combined_minimum_size().y).override_failure_message(tab.selected_key()) \
-			.is_less_equal(tab.size.y)
+		var bar := tab._page.get_v_scroll_bar()
+		if tab.can_scroll():
+			scrolled += 1
+			assert_str(tab.message()).is_equal("MORE")
+			assert_str(tab.hint()).contains("SCROLL")
+			Input.action_press(&"chart_pan_down")
+			await _until(func() -> bool: return tab._page.scroll_vertical >= int(bar.max_value - bar.page))
+			Input.action_release(&"chart_pan_down")
+			assert_str(tab.message()).is_equal("END OF RECORD")
+		else:
+			assert_str(tab.message()).is_empty()
 		tab.handle_action(&"menu_down")
+		assert_int(tab._page.scroll_vertical).override_failure_message("the next one starts at its top").is_equal(0)
+	assert_int(scrolled).is_greater(0)
+
+
+## Waits until `done` holds, two seconds at most.
+func _until(done: Callable) -> void:
+	var timeout := Time.get_ticks_msec() + 2000
+	while not done.call() and Time.get_ticks_msec() < timeout:
+		await get_tree().process_frame
+	assert_bool(done.call()).is_true()

@@ -367,6 +367,7 @@ func test_the_core_console_fits_with_everything_missing() -> void:
 	view.size = Vector2(1280, 720)
 	add_child(view)
 	var terminal := CoreTerminal.new()
+	terminal.size = view.size
 	view.add_child(terminal)
 	terminal.open(PackedStringArray(["FUEL TANK", "SOLAR ARRAY", "DORSAL ARM", "LOWER WING"]))
 	terminal._readout.finish()
