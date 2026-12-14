@@ -510,19 +510,13 @@ func _cut_all(polys: Array) -> Array[PackedVector2Array]:
 		var next: Array[PackedVector2Array] = []
 		for piece in pieces:
 			for left in Geometry2D.clip_polygons(piece, cutter):
-				if not Geometry2D.is_polygon_clockwise(left) and _area(left) >= MIN_PIECE_AREA:
+				if not Geometry2D.is_polygon_clockwise(left) and Polygons.unsigned_area(left) >= MIN_PIECE_AREA:
 					next.append(left)
 		pieces = next
 	return pieces
 
 ## The smallest piece of a cut block that is still drawn (px²).
 const MIN_PIECE_AREA := 60.0
-
-static func _area(poly: PackedVector2Array) -> float:
-	var sum := 0.0
-	for i in poly.size():
-		sum += poly[i].cross(poly[(i + 1) % poly.size()])
-	return absf(sum) * 0.5
 
 func _in_hole(at: Vector2) -> bool:
 	for cutter in _cutters:

@@ -142,13 +142,3 @@ func _lead(pose: Transform2D) -> void:
 static func let_bump(body: CollisionObject2D) -> void:
 	body.collision_layer |= bit(SHIP_LAYER)
 	body.collision_mask |= bit(LAYER)
-
-## Polygon area (px²), shoelace: what a piece's mass is worked out from.
-static func polygon_area(points: PackedVector2Array, xform: Transform2D) -> float:
-	var sum := 0.0
-	var n := points.size()
-	for i in n:
-		var a := xform * points[i]
-		var b := xform * points[(i + 1) % n]
-		sum += a.x * b.y - b.x * a.y
-	return absf(sum) * 0.5

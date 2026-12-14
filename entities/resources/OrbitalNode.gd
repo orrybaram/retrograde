@@ -155,7 +155,7 @@ func _fit_body_to_scale() -> void:
 	for pair in _body_shapes:
 		var shape := pair[0] as CollisionPolygon2D
 		shape.transform = scaled * (pair[1] as Transform2D)
-		area += PieceBody.polygon_area(shape.polygon, shape.transform)
+		area += Polygons.unsigned_area(shape.transform * shape.polygon)
 	var limits := _mass_range()
 	body.mass = clampf(area * _density(), limits.x, limits.y)
 
