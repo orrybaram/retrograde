@@ -189,7 +189,7 @@ func _refresh_hint() -> void:
 # --- Input -------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not is_visible_in_tree():
 		return
 	# Everything stops here while the screen is up, the menu behind it included.
 	get_viewport().set_input_as_handled()

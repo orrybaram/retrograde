@@ -101,6 +101,7 @@ func _on_item_gui_input(event: InputEvent, index: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if index >= 0 and index < _menu_items.size() and _menu_items[index]["enabled"]:
 			_selected_index = index
+			_update_display()
 			_activate_selection()
 
 func _update_display() -> void:
