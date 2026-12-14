@@ -17,11 +17,11 @@ class_name CrewDays
 
 ## Each regular's berth: [position, nose facing], SRV-7 local.
 const BERTHS := {
-	"DALLA": [Vector2(250.0, -101.0), -PI / 2.0],
-	"OLLO": [Vector2(360.0, -101.0), -PI / 2.0],
+	"DALLA": [Vector2(280.0, -101.0), -PI / 2.0],
+	"OLLO": [Vector2(420.0, -101.0), -PI / 2.0],
 }
 ## Clear of the bridge, its mast and antennas.
-const OVER_THE_BOW := Vector2(950.0, -330.0)
+const OVER_THE_BOW := Vector2(1010.0, -330.0)
 
 ## Dalla leading the pilot out on day 1: setting off, and holding for a pilot who has fallen
 ## behind. Her lesson over the scrap is CrewLines.LESSON.

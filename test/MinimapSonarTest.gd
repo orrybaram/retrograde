@@ -138,7 +138,7 @@ func test_a_station_charts_as_a_merged_outline() -> void:
 		bounds = bounds.expand(to_station * p)
 	assert_float(bounds.position.y).is_equal_approx(-290.0, 0.5)  # the tower's deck, not the arm above it
 	assert_float(bounds.position.x).is_equal_approx(-953.0, 0.5)  # the drive's tanks
-	assert_float(bounds.end.x).is_equal_approx(745.0, 0.5)  # the bridge's nose
+	assert_float(bounds.end.x).is_equal_approx(805.0, 0.5)  # the bridge's nose
 	Freight.clear_all(get_tree())
 
 
