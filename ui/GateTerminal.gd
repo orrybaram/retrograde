@@ -28,8 +28,6 @@ signal transit_requested(destination: Gate)
 ## REST: the pilot sleeps in the berth and the day ends (GateDockedState runs Rest).
 signal rest_requested
 
-## The gap above DEPART.
-const DEPART_GAP := 20.0
 ## The beat on the boot log's last line.
 const BOOT_HOLD := 0.5
 
@@ -40,14 +38,16 @@ var gate: Gate = null
 var gs: GameState = null
 
 var _view := View.HUB
-var _menu_items: Array[Dictionary] = []
-var _selected_index := 0
+## The rows up now.
+var _menu_items: Array[Dictionary]:
+	get:
+		return _menu.items()
 var _booting := false
 
 var _frame: TerminalScreen
 var _headline: Label
 var _subhead: Control
-var _rows: VBoxContainer
+var _menu: TerminalMenu
 var _log: TerminalLog
 
 func _ready() -> void:
@@ -72,8 +72,12 @@ func _build_ui() -> void:
 	_subhead = TerminalScreen.inset(TerminalScreen.text("LINKED GATES", Colors.TERM_DIM))
 	_subhead.visible = false
 	col.add_child(_subhead)
-	_rows = TerminalScreen.column()
-	col.add_child(_rows)
+	_menu = TerminalMenu.new()
+	# So the cost of a Gate they can't afford yet can still be read off the terminal
+	_menu.rests_on_disabled = true
+	_menu.moved.connect(_say_short)
+	_menu.back.connect(_on_back)
+	col.add_child(_menu)
 	_log = TerminalLog.new()
 	col.add_child(TerminalScreen.inset(_log, 20.0))
 
@@ -87,7 +91,7 @@ func open(target: Gate) -> void:
 	_view = View.HUB
 	_log.clear()
 	_show_hub(true)
-	_selected_index = 0
+	_menu.clear()
 	visible = true
 	_frame.set_aside("DAY %03d" % Calendar.day)
 	_refresh_hub()
@@ -118,13 +122,13 @@ func _refresh_hub() -> void:
 	_subhead.visible = false
 	_frame.set_hint(Controls.menu_hint("CONFIRM", "LEAVE"))
 
-	_menu_items.clear()
+	var items: Array[Dictionary] = []
 	if core:
-		_menu_items.append(_core_row())
+		items.append(_core_row())
 	elif gate != null and gate.broken and not powered:
-		_menu_items.append(_stones_row())
+		items.append(_stones_row())
 	elif powered:
-		_menu_items.append({
+		items.append({
 			"enabled": true,
 			"action": _open_transit,
 			"label": "TRANSIT",
@@ -132,18 +136,23 @@ func _refresh_hub() -> void:
 		})
 	else:
 		var affordable := gate != null and gs != null and gate.can_afford(gs)
-		_menu_items.append({
+		items.append({
 			"enabled": affordable,
 			"action": _on_power_pressed,
 			"label": "POWER GATE",
 			"right": "%d CR" % (gate.power_cost if gate else 0),
 			"short": 0 if affordable or gs == null or gate == null else gate.power_cost - gs.stores,
 		})
-	_menu_items.append({"enabled": true, "action": _on_rest_pressed, "label": "REST", "right": "END DAY"})
+	items.append({"enabled": true, "action": _on_rest_pressed, "label": "REST", "right": "END DAY"})
 	# Always last, and set apart: the way out
-	_menu_items.append({"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK", "separator_before": true})
-	_selected_index = clampi(_selected_index, 0, _menu_items.size() - 1)
-	_refresh_rows()
+	items.append({"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK", "separator_before": true})
+	_menu.show_items(items)
+	_say_short()
+
+## What the Stores lack for the row under the cursor, if anything.
+func _say_short() -> void:
+	var short: int = _menu.selected_item().get("short", 0)
+	_frame.set_message("%d CR SHORT" % short if short > 0 else "STANDING BY")
 
 func _on_rest_pressed() -> void:
 	rest_requested.emit()
@@ -160,23 +169,24 @@ func _refresh_transit() -> void:
 	_subhead.visible = true
 	_frame.set_hint(Controls.menu_hint("TRANSIT", "BACK"))
 
-	_menu_items.clear()
+	var items: Array[Dictionary] = []
 	for destination in GateTransit.destinations(gate, get_tree()):
-		_menu_items.append({
+		items.append({
 			"enabled": true,
 			"action": _on_destination_pressed.bind(destination),
 			"label": GateTransit.label_for(destination),
 			"right": "",
 		})
-	if _menu_items.is_empty():
-		_menu_items.append({
+	if items.is_empty():
+		items.append({
 			"enabled": false,
 			"action": Callable(),
 			"label": "NO LINKED GATES",
 			"right": "",
 		})
-	_selected_index = 0
-	_refresh_rows()
+	_menu.clear()
+	_menu.show_items(items)
+	_say_short()
 
 func _open_transit() -> void:
 	_view = View.TRANSIT
@@ -186,8 +196,15 @@ func _open_transit() -> void:
 func _back_to_hub() -> void:
 	_view = View.HUB
 	_frame.turn_page()
-	_selected_index = 0
+	_menu.clear()
 	_refresh_hub()
+
+## ESC: the transit list goes back to the hub, the hub leaves.
+func _on_back() -> void:
+	if _view == View.TRANSIT:
+		_back_to_hub()
+	else:
+		close()
 
 func _on_destination_pressed(destination: Gate) -> void:
 	if not GateTransit.can_transit(gate, destination):
@@ -237,79 +254,17 @@ func _on_core_power_pressed() -> void:
 ## than sit above it saying the Module is still offline.
 func _show_hub(shown: bool) -> void:
 	_headline.visible = shown
-	_rows.visible = shown
-
-func _refresh_rows() -> void:
-	_clear(_rows)
-	for i in _menu_items.size():
-		if _menu_items[i].get("separator_before", false):
-			_rows.add_child(TerminalScreen.gap(DEPART_GAP, true))
-		var item := _menu_items[i]
-		_rows.add_child(TerminalScreen.row(item["label"], item.get("right", ""), i == _selected_index,
-			{"dim": not item["enabled"]}))
-	var short: int = _menu_items[_selected_index].get("short", 0) if not _menu_items.is_empty() else 0
-	_frame.set_message("%d CR SHORT" % short if short > 0 else "STANDING BY")
+	_menu.visible = shown
 
 # --- Input -------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if not event.is_pressed():
-		return
-	var action := Controls.menu_action(event)
-
-	if _booting:
-		# The launch key hurries the log too: nothing undocks from in here.
-		if TextHurry.is_press(event):
-			_log.press()
-			get_viewport().set_input_as_handled()
-		elif action != &"":
-			if action == &"menu_back":
-				_log.finish()
-			get_viewport().set_input_as_handled()
-		return
-	if action == &"menu_accept" and event.is_echo():
-		return
-
-	match action:
-		&"menu_up":
-			_move_selection(-1)
-			Sfx.play("ui_move")
-			get_viewport().set_input_as_handled()
-		&"menu_down":
-			_move_selection(1)
-			Sfx.play("ui_move")
-			get_viewport().set_input_as_handled()
-		&"menu_accept":
-			_activate_selection()
-			get_viewport().set_input_as_handled()
-		&"menu_back":
-			Sfx.play("ui_back")
-			if _view == View.TRANSIT:
-				_back_to_hub()
-			else:
-				close()
-			get_viewport().set_input_as_handled()
-
-## Rows the player can't take stay selectable, so the cost of a Gate they can't
-## afford yet can still be read off the terminal.
-func _move_selection(direction: int) -> void:
-	if _menu_items.is_empty():
-		return
-	var n := _menu_items.size()
-	_selected_index = (_selected_index + direction + n) % n
-	_refresh_rows()
-
-func _activate_selection() -> void:
-	if _selected_index < 0 or _selected_index >= _menu_items.size():
-		return
-	var item := _menu_items[_selected_index]
-	if item["enabled"] and item["action"]:
-		Sfx.play("ui_select")
-		item["action"].call()
-	else:
-		Sfx.play("ui_deny")  # a Gate it can't afford, a Core short of Modules
+	# The launch key hurries the boot log too: nothing undocks from in here.
+	var taken := _log.handle(event) if _booting else _menu.handle(Controls.menu_action(event), event.is_echo())
+	if taken:
+		get_viewport().set_input_as_handled()
 
 # --- Powering ----------------------------------------------------------------
 
@@ -323,7 +278,7 @@ func _on_power_pressed() -> void:
 		_log.clear()
 		_show_hub(true)
 		_view = View.HUB
-		_selected_index = 0
+		_menu.clear()
 		_refresh_hub()
 
 ## What the Gate says to itself as the Module wakes: three lines, typed.
@@ -341,8 +296,3 @@ func _run_boot_log() -> void:
 		return
 	await get_tree().create_timer(BOOT_HOLD).timeout
 	_booting = false
-
-func _clear(container: Node) -> void:
-	for child in container.get_children():
-		container.remove_child(child)
-		child.queue_free()

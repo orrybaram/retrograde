@@ -210,8 +210,7 @@ func test_taking_the_core_row_changes_nothing() -> void:
 	_gs.stores = 900
 	var gate := _core_gate()
 	var terminal := _terminal(gate)
-	terminal._selected_index = 0
-	terminal._activate_selection()
+	terminal._menu.handle(&"menu_accept")
 	assert_int(_gs.stores).is_equal(900)
 	assert_int(_gs.titan_influence()).is_equal(Gate.MODULE_COUNT)
 	assert_bool(gate.is_powered()).is_false()
