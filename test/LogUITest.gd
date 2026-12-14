@@ -165,6 +165,20 @@ func test_a_shut_boost_is_regulated() -> void:
 	assert_str(tab.message()).is_equal("REGULATED FOR NOVICE PILOTS")
 
 
+func test_the_ship_tab_reads_the_battery_and_its_condition() -> void:
+	var tab := auto_free(ShipTab.new()) as ShipTab
+	tab.ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	tab.gs = auto_free(GameState.new()) as GameState
+	var cell := tab.gs.cell
+	assert_array(tab.readings()).contains([["BATTERY", "100%  OK"]])
+	cell.set_left(cell.capacity * 0.2)
+	assert_str(ShipTab.battery_text(cell)).is_equal("20%  LOW")
+	cell.empty()
+	assert_str(ShipTab.battery_text(cell)).is_equal("ON RESERVE")
+	cell.spend(Cell.RESERVE)
+	assert_str(ShipTab.battery_text(cell)).is_equal("SPENT")
+
+
 ## The foot of the screen is the active tab's hint(), not a constant on the frame.
 func test_hint_comes_from_the_active_tab() -> void:
 	var log_ui := _log_in_tree()

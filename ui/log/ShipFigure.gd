@@ -16,7 +16,7 @@ const JET_SCALE := 0.6
 const ASIDE := Vector2(-20, -10)
 const CELL_SLOTS := 8
 const LOAD := 76.0
-## The most blocks drawn; the tab's message counts them all.
+## The most blocks drawn; the last one says how many more there are (extra).
 const LOADS_SHOWN := 3
 ## What is left in a cell running low blinks, seconds on and off.
 const BLINK := 0.5
@@ -59,6 +59,11 @@ static func slots(ratio: float) -> int:
 	return ceili(clampf(ratio, 0.0, 1.0) * CELL_SLOTS)
 
 
+## How many of `count` loads there is no room to draw.
+static func extra(count: int) -> int:
+	return maxi(count - LOADS_SHOWN, 0)
+
+
 func _lines(c: CanvasItem) -> void:
 	grid(c)
 	var at := (size / 2.0 + ASIDE).round()
@@ -97,7 +102,8 @@ func _cell(c: CanvasItem, put: Transform2D) -> void:
 			path(c, slot, Colors.TERM, true, THIN)  # full lines would run together
 
 
-## What is clamped to the nose at `from`, a line and a crate for each. Gives the first one's middle.
+## What is clamped to the nose at `from`, a line and a crate for each, and on the
+## last crate drawn, +N for the ones past it. Gives the first one's middle.
 func _load(c: CanvasItem, from: Vector2) -> Vector2:
 	var on := picked == CARGO
 	var first := from + Vector2(24 + LOAD / 2.0, 0)
@@ -114,4 +120,7 @@ func _load(c: CanvasItem, from: Vector2) -> Vector2:
 			path(c, crate, Colors.TERM, true)
 		for k in 2:
 			path(c, PackedVector2Array([crate[k], crate[k + 2]]), Colors.TERM_INK if on else Colors.TERM_DIM)
+		if i == LOADS_SHOWN - 1 and extra(loads) > 0:
+			var tall := LETTER.y * TerminalScreen.LARGE / SMALL
+			word(at - Vector2(0, tall / 2.0), "+%d" % extra(loads), Colors.TERM_HIGH, Side.CENTER, true, TerminalScreen.LARGE)
 	return first

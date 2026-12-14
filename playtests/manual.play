@@ -87,7 +87,7 @@ wait 0.3
 press enter
 wait 0.2
 screenshot manual_03_disc
-assert pt.station().talk().replies()[0] == "Load it up" "then the disc"
+assert pt.station().talk().replies()[0] == "Load up the disc" "then the disc"
 press enter
 wait 0.3
 press enter

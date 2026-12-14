@@ -6,8 +6,11 @@ extends LogTab
 
 const READINGS_WIDTH := 340.0
 const READINGS_INSET := 20.0
+## The ship's guess at what its haul will fetch is out by up to this share, over or under.
+const WORTH_DRIFT := 0.05
 
 var ship: Ship = null
+var gs: GameState = null
 
 var _picked := ShipFigure.DRIVE
 var _figure: ShipFigure
@@ -63,6 +66,7 @@ func message() -> String:
 func refresh() -> void:
 	# The ship respawns on death, so re-resolve it every time.
 	ship = get_tree().get_first_node_in_group("ship") as Ship
+	gs = get_tree().get_first_node_in_group("game_state") as GameState
 	_redraw()
 
 
@@ -104,9 +108,44 @@ func readings() -> Array[Array]:
 	var f := ship.freight if ship.is_carrying() else null
 	rows.append(["CARGO", f.label if f else "NONE"])
 	rows[_picked].append_array([Colors.TERM_HIGH, true])
-	var worth: Variant = f.get("value") if f else null
-	if worth != null:
-		rows.append(["WORTH", "%d CR" % int(worth)])
+	var values := _load_values()
+	if not values.is_empty():
+		rows.append(["EST. WORTH", "~%d CR" % estimate(values)])
+	if gs:
+		rows.append(["BATTERY", battery_text(gs.cell)])
 	if ship.has_boost():
 		rows.append(["BOOST  BURN", "%.1fX  %.1f/S" % [ship.boost_power_multiplier, ship.fuel_consumption_rate]])
 	return rows
+
+
+## What each load clamped on would fetch, nose outward. Freight that is never sold has no value
+## and is left out.
+func _load_values() -> Array[int]:
+	var out: Array[int] = []
+	if not ship.is_carrying():
+		return out
+	for f: Freight in [ship.freight] + ship.stack:
+		var value: Variant = f.get("value") if is_instance_valid(f) else null
+		if value != null:
+			out.append(int(value))
+	return out
+
+
+## The whole haul's worth, out by up to WORTH_DRIFT. The error comes from the loads themselves,
+## so one haul always reads the same and only changes when a load goes on or off.
+static func estimate(values: Array[int]) -> int:
+	var total := 0
+	for value in values:
+		total += value
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(values)
+	return roundi(total * (1.0 + rng.randf_range(-WORTH_DRIFT, WORTH_DRIFT)))
+
+
+## The battery's charge and condition: `82%  OK`, `24%  LOW`, then the reserve and nothing.
+static func battery_text(cell: Cell) -> String:
+	if cell.is_depleted():
+		return "SPENT"
+	if cell.on_reserve():
+		return "ON RESERVE"
+	return "%d%%  %s" % [ceili(cell.ratio() * 100.0), "LOW" if cell.level() == Cell.Level.LOW else "OK"]

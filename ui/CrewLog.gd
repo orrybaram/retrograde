@@ -161,7 +161,7 @@ func _rebuild_rows() -> void:
 		row.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_font_size_override("normal_font_size", text_size)
-		row.add_theme_color_override("default_color", Colors.TEXT_SECONDARY)
+		row.add_theme_color_override("default_color", Colors.HUD_TALK)
 		row.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 		row.add_theme_constant_override("outline_size", OUTLINE)
 		row.add_theme_constant_override("line_separation", ROW_LINE_SPACING)

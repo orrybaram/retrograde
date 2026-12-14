@@ -17,6 +17,11 @@ func get_minimap_position() -> Vector2:
 func echo_world_radius() -> float:
 	return planet.radius if planet and is_instance_valid(planet) else 0.0
 
+func echo_color() -> Color:
+	if planet and is_instance_valid(planet) and planet.planet_type == Planet.PlanetType.SUN:
+		return Colors.SUN
+	return Colors.SCOPE_BODY
+
 func is_body() -> bool:
 	return true
 

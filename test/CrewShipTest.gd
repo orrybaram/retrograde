@@ -683,6 +683,35 @@ func test_fleet_recall_all_reports_everyone_home() -> void:
 	assert_bool(fleet.are_all_home()).is_true()
 
 
+## Turning in never waits on a flight home: whoever was out is docked or landing at once, and
+## which of the two is rolled.
+func test_a_recall_puts_the_crew_in_their_berths_or_just_landing() -> void:
+	var fleet := _fleet(_gs(Progress.Stage.ORDINARY))
+	var docked := 0
+	var landing := 0
+	for night in 20:
+		fleet.sync()
+		for s in fleet.ships():
+			s.set_process(false)
+			assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND and not s.is_at_berth(), 30.0)).is_true()
+			for i in 90:
+				s.advance(STEP)
+		var rolls := RNG.rng.state
+		fleet.recall_all()
+		assert_int(RNG.rng.state).is_equal(rolls)
+		for s in fleet.ships():
+			if s.is_docked():
+				docked += 1
+				continue
+			landing += 1
+			assert_int(s.phase).is_equal(CrewShip.Phase.BERTHING)
+			assert_float(s.global_position.distance_to(s.berth_position)).is_less_equal(s.route.exit_distance + 0.5)
+			assert_bool(_run(s, s.is_home, 3.0)).is_true()
+		assert_bool(fleet.are_all_home()).is_true()
+	assert_int(docked).is_greater(0)
+	assert_int(landing).is_greater(0)
+
+
 ## A pilot that is docked until told otherwise (Ship.docked_port's contract).
 class _DockedPilot extends Node2D:
 	var docked := true
@@ -804,7 +833,7 @@ func test_a_lesson_giver_answers_a_ping_only_when_the_channel_is_quiet() -> void
 func test_crew_echo_green_on_the_scope() -> void:
 	var s := _ship(_route())
 	assert_that(CrewShipMinimapTarget.new(s).echo_color()).is_equal(Colors.FRIENDLY)
-	assert_that(DebrisMinimapTarget.new(null).echo_color()).is_equal(Colors.TERM)
+	assert_that(DebrisMinimapTarget.new(null).echo_color()).is_equal(Colors.SCOPE_ECHO)
 
 
 func test_a_ship_whose_field_is_empty_cuts_a_piece_further_out() -> void:

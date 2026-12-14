@@ -236,7 +236,7 @@ func test_every_menu_keeps_to_the_four_sizes() -> void:
 	var dock := (load("res://ui/SpacePortDialogue.tscn") as PackedScene).instantiate() as Control
 	var radio := RadioPanel.new()
 	var screens: Array[Control] = [start, pause, boot, log_ui, dock, radio, IntroScreen.new(),
-		CoreTerminal.new(), GateTerminal.new(), DerelictTerminal.new()]
+		CoreTerminal.new(), GateTerminal.new(), DerelictTerminal.new(), preload("res://ui/DayBeat.gd").new()]
 	for screen in screens:
 		port.add_child(screen)
 		assert_array(_sizes_off(screen)).override_failure_message(
@@ -257,3 +257,40 @@ func _sizes_off(node: Node) -> Array[String]:
 	for child in node.get_children():
 		out.append_array(_sizes_off(child))
 	return out
+
+
+func test_a_speaker_is_named_once_for_lines_in_a_row() -> void:
+	var talk := _talk()
+	await get_tree().process_frame
+	talk.write_all([["BEX", "One."], ["BEX", "Two."], ["", "She waits."], ["BEX", "Three."], ["OLLO", "Four."]])
+	talk.skip()
+	var shown := talk._lines.get_children().map(func(l: Node) -> String: return (l as RichTextLabel).get_parsed_text())
+	assert_array(shown).contains_exactly(["BEX  One.", "Two.", "She waits.", "BEX  Three.", "OLLO  Four."])
+	assert_array(Array(talk.transcript())).contains(["BEX: Two."])
+	talk.set_old()
+	talk.write(TalkLog.Kind.SPEECH, "Five.", "OLLO")
+	talk.skip()
+	assert_str((talk._lines.get_child(-1) as RichTextLabel).get_parsed_text()).is_equal("OLLO  Five.")
+
+
+func test_a_marked_word_is_bold_and_blue_and_keeps_the_grid() -> void:
+	var talk := _talk()
+	await get_tree().process_frame
+	talk.write(TalkLog.Kind.PROSE, "The *big cell* [1].")
+	talk.skip()
+	var l := talk._lines.get_child(0) as RichTextLabel
+	assert_str(l.get_parsed_text()).is_equal("The big cell [1].")
+	assert_str(l.text).contains("[b]%s[/b]" % TerminalScreen.ink("big cell", Colors.TERM_KEY))
+	assert_str(talk.transcript()[0]).is_equal("The big cell [1].")
+	var size := TerminalScreen.READ
+	assert_float(TerminalScreen.BOLD.get_string_size("big cell", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x) \
+		.is_equal(TerminalScreen.FONT.get_string_size("big cell", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+
+
+## An odd mark would colour the rest of the line.
+func test_every_mark_in_the_talk_is_closed() -> void:
+	var said: Array[String] = []
+	for source in [CrewTalk, MechBay, MossTalk]:
+		_strings((source as Script).get_script_constant_map(), said)
+	for line in said:
+		assert_int(line.count("*") % 2).override_failure_message(line).is_equal(0)

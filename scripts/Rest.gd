@@ -8,7 +8,7 @@ class_name Rest
 ##   (in the prologue: roll call on the crew channel, and on the night before MOSS's carrier
 ##    comes, word that it is due: RollCall) ->
 ##   fade to black -> Calendar.end_day() (bodies placed, the ship carried with its dock,
-##     then day_started, on which GameState picks the prologue's next shift: Mornings) -> save -> `DAY NNN` typed in the dark -> wake from black
+##     then day_started, on which GameState picks the prologue's next shift: Mornings) -> save -> `DAY NNN` typed on an empty terminal -> wake from black
 ##
 ## The ship never leaves its berth: Calendar carries it with whatever it is docked to
 ## before the new day is announced (Ship.ride_day), so the encounter field rebuilds round

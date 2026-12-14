@@ -2,8 +2,9 @@ extends Control
 class_name TalkLog
 
 ## A conversation told the way a text adventure tells it, in a terminal: lines of scene
-## (PROSE), someone talking (SPEECH, their callsign in its crew colour), what the pilot said
-## (YOU, "> ..."), and small notes (NOTE). Lines type out one after another (`write`, queued);
+## (PROSE, in gray), someone talking (SPEECH, their callsign in its crew colour on the first of
+## their lines in a row), what the pilot said (YOU, "> ..."), and small notes (NOTE). A word
+## that matters is written *like this* and shows bold and blue (`marked`, `unmarked`). Lines type out one after another (`write`, queued);
 ## a numbered list of replies (`offer`) comes up under the last of them once they are done.
 ## The pilot picks one with UP/DOWN or its number and ENTER (`chosen`). While lines are still
 ## typing, ENTER held hurries them and a tap finishes them (TextHurry).
@@ -389,26 +390,51 @@ func _offer_height() -> float:
 	return h
 
 
+## Whether the line over the next one is `who` still talking, so their name needn't come again.
+## Not over a page turn: there the line may be gone.
+func _goes_on(who: String) -> bool:
+	if _lines.get_child_count() == 0:
+		return false
+	var over := _lines.get_child(-1)
+	return over.get_meta("kind") == Kind.SPEECH and over.get_meta("who") == who and not over.has_meta("old")
+
+
+## `text` as BBCode, its *marked* words bold and in Colors.TERM_KEY.
+static func marked(text: String) -> String:
+	var parts := TerminalScreen.plain(text).split("*")
+	for i in range(1, parts.size(), 2):
+		parts[i] = "[b]%s[/b]" % TerminalScreen.ink(parts[i], Colors.TERM_KEY)
+	return "".join(parts)
+
+
+## `text` as it reads, without the marks.
+static func unmarked(text: String) -> String:
+	return text.replace("*", "")
+
+
 ## `e` as a line for the page, not on it yet.
 func _line(e: Dictionary) -> Control:
 	var kind: Kind = e["kind"]
 	var text: String = e["text"]
 	var l := TerminalScreen.prose(TerminalScreen.READ)
 	l.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING  # laid out whole as it types
-	var body := TerminalScreen.plain(text)
-	var bare := text
+	var body := marked(text)
+	var bare := unmarked(text)
 	match kind:
 		Kind.PROSE:
-			l.text = body
+			l.text = TerminalScreen.ink(body, Colors.TERM_SCENE)
 		Kind.SPEECH:
-			l.text = "%s  %s" % [TerminalScreen.ink(e["who"], name_color(e["who"])), TerminalScreen.ink(body, Colors.TERM_HIGH)]
-			bare = "%s  %s" % [e["who"], text]
+			l.text = TerminalScreen.ink(body, Colors.TERM_HIGH)
+			if not _goes_on(e["who"]):
+				l.text = "%s  %s" % [TerminalScreen.ink(e["who"], name_color(e["who"])), l.text]
+				bare = "%s  %s" % [e["who"], bare]
 		Kind.YOU:
 			l.text = "> %s" % TerminalScreen.ink(body, Colors.TERM_HIGH)
-			bare = "> %s" % text
+			bare = "> %s" % bare
 		Kind.NOTE:
 			l.text = TerminalScreen.ink(body, Colors.TERM_DIM)
 	l.set_meta("kind", kind)
+	l.set_meta("who", e["who"])
 	l.set_meta("plain", bare)
 	return l
 
@@ -421,7 +447,7 @@ static func name_color(who: String) -> Color:
 
 ## Puts `l` on the page, the lines before it faded when it is the pilot's, and starts it typing.
 func _add(e: Dictionary, l: RichTextLabel) -> void:
-	_said.append([e["kind"], e["who"], e["text"]])
+	_said.append([e["kind"], e["who"], unmarked(e["text"])])
 	if e["kind"] == Kind.YOU:
 		set_old()
 	_lines.add_child(l)
