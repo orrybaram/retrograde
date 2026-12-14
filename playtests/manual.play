@@ -22,6 +22,7 @@ eval gs.get_node("/root/Calendar").set_day(3)
 wait 0.5
 eval pt.redock()
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
 eval pt.station().talk().skip()
 wait 0.1
 assert not pt.station().talk().replies().has("Look in on the mechanical bay") "not on day three"
@@ -33,6 +34,7 @@ eval gs.get_node("/root/Calendar").set_day(4)
 wait 0.5
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
 eval pt.station().talk().skip()
 wait 0.1
 assert pt.station().talk().replies()[0] == "Look in on the mechanical bay" "the bay, first"
@@ -63,6 +65,7 @@ wait_until main.current_game_state == 1 10
 wait 5
 eval pt.redock()
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
 eval pt.station().talk().skip()
 wait 0.1
 press enter

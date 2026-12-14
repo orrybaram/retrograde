@@ -61,6 +61,7 @@ assert pt.carrier().present "day 5 is a visit"
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
 wait 0.5
 press enter
 wait 0.3

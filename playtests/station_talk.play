@@ -16,6 +16,7 @@ wait 0.5
 # --- The first time aboard: the long scene ---
 eval pt.redock()
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
 assert pt.station().talk().busy() "the scene types out"
 wait 0.8
 screenshot talk_01_typing
@@ -51,6 +52,7 @@ wait_until main.current_game_state == 1 10
 wait 5
 eval pt.redock()
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
 eval pt.station().talk().skip()
 wait 0.1
 assert pt.station().talk().transcript().size() == 1 "one short line"
@@ -64,6 +66,7 @@ eval gs.get_node("/root/Calendar").set_day(3)
 wait 0.5
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
 eval pt.station().talk().skip()
 wait 0.1
 assert pt.station().talk().replies()[0] == "Ask the Foreman about the job" "the story first"
@@ -80,6 +83,7 @@ wait_until pt.visible_ui().is_empty() 2
 eval gs.cell.empty()
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
 eval pt.station().talk().skip()
 wait 0.1
 assert pt.station().is_in("DALLA") == pt.crew("DALLA").is_docked() "in only with her ship"
@@ -95,6 +99,7 @@ eval gs.progress.set_stage(pt.stage_id("POST_STORM"))
 wait 0.5
 press action
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
 eval pt.station().talk().skip()
 wait 0.1
 assert pt.station().talk().replies()[0] == "Look in the galley" "nobody, only the galley"
