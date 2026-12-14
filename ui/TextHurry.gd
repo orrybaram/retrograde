@@ -23,6 +23,11 @@ static func is_press(event: InputEvent) -> bool:
 	return event.is_action_pressed(&"menu_accept") or event.is_action_pressed(&"action")
 
 
+## The keys, for the foot of the screen while text types.
+static func hint() -> String:
+	return "HOLD %s FASTER   TAP FINISH" % Controls.label(&"menu_accept")
+
+
 func press() -> void:
 	_since = _now()
 	_frame = Engine.get_process_frames()

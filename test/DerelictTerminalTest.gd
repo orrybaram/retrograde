@@ -92,12 +92,12 @@ func test_the_menu_reads_the_nav_log_and_a_second_visit_says_nothing() -> void:
 	t.open(BigDerelict.FIRST)
 	assert_bool(t.visible).is_true()
 	assert_int(t.phase()).is_equal(DerelictTerminal.Phase.BOOT)
-	t.set("_skip", true)
+	t.finish()
 	await _until(func() -> bool: return t.phase() == DerelictTerminal.Phase.MENU)
 	assert_int(t.phase()).is_equal(DerelictTerminal.Phase.MENU)
 
 	t.choose("CREW LOG")
-	t.set("_skip", true)
+	t.finish()
 	await _until(func() -> bool: return not t.is_running())
 	assert_str(t.shown_text()).contains(DerelictTerminal.HAULER_NAME)
 	assert_bool(_gs.progress.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST)) \
@@ -105,7 +105,7 @@ func test_the_menu_reads_the_nav_log_and_a_second_visit_says_nothing() -> void:
 
 	t.call("_show_menu")
 	t.choose("NAV LOG")
-	t.set("_skip", true)
+	t.finish()
 	await _until(func() -> bool: return not t.is_running())
 	await get_tree().process_frame
 	assert_bool(_gs.progress.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST)).is_true()
@@ -117,7 +117,7 @@ func test_the_menu_reads_the_nav_log_and_a_second_visit_says_nothing() -> void:
 	assert_int(t.phase()).override_failure_message("read, it comes straight up on its menu") \
 		.is_equal(DerelictTerminal.Phase.MENU)
 	t.choose("NAV LOG")
-	t.set("_skip", true)
+	t.finish()
 	await _until(func() -> bool: return not t.is_running())
 	await get_tree().process_frame
 	assert_int(_requested.size()).override_failure_message("UNIT-7 says it once").is_equal(1)

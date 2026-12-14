@@ -307,6 +307,11 @@ static func rule(vertical := false) -> ColorRect:
 	return line
 
 
+## A page's one big thing, at the top of it.
+static func headline(what: String) -> Label:
+	return text(what, Colors.TERM_HIGH, DOUBLE)
+
+
 ## `height` px of nothing; with `ruled`, a line across its middle.
 static func gap(height := CELL.y, ruled := false) -> Control:
 	var c := column()

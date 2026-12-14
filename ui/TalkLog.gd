@@ -181,9 +181,9 @@ func message() -> String:
 ## The key hint, with ESC doing `back_verb` and ENTER `accept_verb` once there are replies.
 func hint(accept_verb: String, back_verb: String) -> String:
 	if _paused:
-		return "%s MORE" % Controls.label(&"menu_accept")
+		return "%s READ ON" % Controls.label(&"menu_accept")
 	if busy():
-		return "HOLD %s FASTER   TAP FINISH" % Controls.label(&"menu_accept")
+		return TextHurry.hint()
 	return Controls.menu_hint(accept_verb, back_verb)
 
 

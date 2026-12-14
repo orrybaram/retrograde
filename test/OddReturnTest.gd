@@ -418,6 +418,7 @@ func test_the_console_wakes_the_unit_on_day_3() -> void:
 	labels = t._menu_items.map(func(m: Dictionary) -> String: return m["label"])
 	assert_array(labels).contains_exactly(["CREW LOG", "NAV LOG", "DISCONNECT"])
 	t.close()
+	await get_tree().process_frame  # what the pages cleared goes at the frame's end
 
 # --- After it, and old saves ---------------------------------------------------------
 
