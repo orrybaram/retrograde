@@ -78,6 +78,22 @@ func test_actions_on_different_screens_may_share() -> void:
 	assert_bool(_key_event(KEY_SHIFT).is_action("chart_center")).is_true()
 
 
+## The letters move a menu's cursor as the arrows do, and still pan the chart.
+func test_wasd_moves_a_menu_and_pans_the_chart() -> void:
+	for pair in [[KEY_W, "menu_up", "chart_pan_up"], [KEY_S, "menu_down", "chart_pan_down"],
+			[KEY_A, "menu_left", "chart_pan_left"], [KEY_D, "menu_right", "chart_pan_right"]]:
+		assert_str(String(Controls.menu_action(_key_event(pair[0])))).is_equal(pair[1])
+		assert_bool(_key_event(pair[0]).is_action(pair[2])).is_true()
+
+
+## Only what the chart polls may sit on them: a shortcut on W would fight every menu's cursor.
+func test_the_menu_letters_are_shared_with_the_chart_alone() -> void:
+	Controls.clear_binding(&"chart_pan_up", Controls.Kind.KEY, 0)
+	assert_bool(Controls.rebind(&"chart_pan_up", Controls.Kind.KEY, 0, Controls.key(KEY_W))["ok"]).is_true()
+	assert_str(String(Controls.rebind(&"open_log", Controls.Kind.KEY, 0, Controls.key(KEY_W))["blocked"])).is_equal("menu_up")
+	assert_str(String(Controls.rebind(&"chart_pan_up", Controls.Kind.KEY, 0, Controls.named_key(KEY_UP))["blocked"])).is_equal("menu_up")
+
+
 ## SPACE tracks on the chart as ENTER does, and is still the ACTION key in flight.
 func test_space_tracks_on_the_chart_and_acts_in_flight() -> void:
 	assert_str(String(Controls.menu_action(_key_event(KEY_SPACE)))).is_equal("chart_track")

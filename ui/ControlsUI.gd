@@ -88,7 +88,6 @@ func _build() -> void:
 		add_child(page)
 	else:
 		_frame = TerminalScreen.new("CONTROLS")
-		_frame.small_keys = true
 		add_child(_frame)
 		_frame.body.add_child(page)
 	page.add_child(TerminalScreen.gap(TerminalScreen.SMALL / 2.0))

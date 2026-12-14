@@ -50,7 +50,6 @@ func _ready() -> void:
 
 func _build() -> void:
 	_frame = TerminalScreen.new()
-	_frame.small_keys = true
 	add_child(_frame)
 	_frame.hide_bar()
 	_frame.set_message(VERSION)
@@ -64,7 +63,6 @@ func _build() -> void:
 	page.add_child(_rows)
 
 	_sub = TerminalScreen.new()
-	_sub.small_keys = true
 	_sub.visible = false
 	add_child(_sub)
 	_cards = TerminalScreen.column(int(PilotCard.GAP))

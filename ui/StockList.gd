@@ -45,7 +45,9 @@ func _init() -> void:
 	_rows = TerminalScreen.column()
 	add_child(_rows)
 	add_child(TerminalScreen.gap(TerminalScreen.CELL.y / 2.0))
-	_detail = TerminalScreen.prose()
+	_detail = TerminalScreen.prose(TerminalScreen.READ)
+	_detail.custom_minimum_size.x = TerminalScreen.READ_WIDTH
+	_detail.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_detail.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	add_child(TerminalScreen.inset(_detail))
 

@@ -8,7 +8,8 @@ class_name TalkLog
 ## The pilot picks one with UP/DOWN or its number and ENTER (`chosen`). While lines are still
 ## typing, ENTER held hurries them and a tap finishes them (TextHurry).
 ##
-## It reads from the top of the page down, the replies at the foot. Everything before the
+## It keeps to a column (TerminalScreen.READ_WIDTH), the replies and all, and reads from the top
+## of the page down, the replies at the foot. Everything before the
 ## pilot's last reply is faded, so the exchange going on now reads bright, and goes once there
 ## is no room for it. An exchange too long for one page stops when the page is full (`is_paused`)
 ## until ENTER turns it, so nothing scrolls away unread.
@@ -26,6 +27,8 @@ const LINE_GAP := 10
 ## Clear of the bar over the page, and of the rule under it.
 const TOP := 20.0
 const BOTTOM := 10.0
+## A character of the talk, and of the replies.
+const CELL := Vector2(TerminalScreen.READ / 2.0, TerminalScreen.READ)
 ## The space, with a rule across it, above a reply that stands apart.
 const APART_GAP := 20.0
 ## How bright the lines before the pilot's last reply are.
@@ -171,11 +174,11 @@ func _stop_typing() -> void:
 	_cursor = null
 
 
-## What the foot of the screen says under it: the reply the cursor is on, or that there is more.
+## What the foot of the screen says under it: that there is more, or that it is the pilot's turn.
 func message() -> String:
 	if _paused:
 		return "MORE"
-	return "SAY %d" % (_sel + 1) if not _shown.is_empty() else ""
+	return "READY" if not _shown.is_empty() else ""
 
 
 ## The key hint, with ESC doing `back_verb` and ENTER `accept_verb` once there are replies.
@@ -352,7 +355,16 @@ func _drop_lines(which: Array[Node]) -> void:
 
 ## How tall a line stands on the page, known before it is laid out: the font is all one width.
 func _height(l: Control) -> float:
-	return rows_of(l.get_meta("plain"), int((size.x - TerminalScreen.CELL.x * 2.0) / TerminalScreen.CELL.x)) * TerminalScreen.CELL.y
+	return rows_of(l.get_meta("plain"), columns()) * CELL.y
+
+
+## How many characters a line of the talk holds.
+func columns() -> int:
+	return int(_width() / CELL.x)
+
+
+func _width() -> float:
+	return minf(TerminalScreen.READ_WIDTH, size.x - TerminalScreen.CELL.x * 2.0)
 
 
 ## How many rows `text` wraps to at `columns` characters.
@@ -371,7 +383,7 @@ static func rows_of(text: String, columns: int) -> int:
 func _offer_height() -> float:
 	var h := float(LINE_GAP)
 	for r in _offer:
-		h += TerminalScreen.CELL.y * rows_of(r["text"], int(size.x / TerminalScreen.CELL.x) - 5)
+		h += CELL.y * rows_of(r["text"], columns() - 2)  # its number, and the space after
 		if r.get("apart", false):
 			h += APART_GAP
 	return h
@@ -381,7 +393,7 @@ func _offer_height() -> float:
 func _line(e: Dictionary) -> Control:
 	var kind: Kind = e["kind"]
 	var text: String = e["text"]
-	var l := TerminalScreen.prose()
+	var l := TerminalScreen.prose(TerminalScreen.READ)
 	l.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING  # laid out whole as it types
 	var body := TerminalScreen.plain(text)
 	var bare := text
@@ -442,12 +454,13 @@ func _draw_choices() -> void:
 		if r.get("apart", false):
 			_choices.add_child(TerminalScreen.gap(APART_GAP, true))
 		_choices.add_child(TerminalScreen.row(r["text"], r.get("right", ""), i == _sel,
-			{"number": i + 1, "dim": r.get("dim", false)}))
+			{"size": TerminalScreen.READ, "number": i + 1, "dim": r.get("dim", false)}))
 
 
-## The lines from the top, in from the edges; the replies along the foot.
+## The lines from the top, in from the edge; the replies along the foot, their bars a character
+## wider each side so the words line up with the lines.
 func _layout() -> void:
 	_lines.position = Vector2(TerminalScreen.CELL.x, TOP)
-	_lines.size = Vector2(size.x - TerminalScreen.CELL.x * 2.0, 0.0)
-	_choices.size = Vector2(size.x, 0.0)
-	_choices.position = Vector2(0.0, size.y - BOTTOM - _choices.get_combined_minimum_size().y)
+	_lines.size = Vector2(_width(), 0.0)
+	_choices.size = Vector2(_width() + CELL.x * 2.0, 0.0)
+	_choices.position = Vector2(TerminalScreen.CELL.x - CELL.x, size.y - BOTTOM - _choices.get_combined_minimum_size().y)

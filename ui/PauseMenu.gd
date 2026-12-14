@@ -43,7 +43,6 @@ func _ready() -> void:
 
 func _build() -> void:
 	_frame = TerminalScreen.new()
-	_frame.small_keys = true
 	add_child(_frame)
 	_frame.add_tabs(TABS)
 

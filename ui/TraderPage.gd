@@ -263,7 +263,7 @@ func hint() -> String:
 		return Controls.menu_hint("BUY", "BACK")
 	if mode == Mode.LEAVING and not _talk.busy():
 		return "%s LEAVE" % Controls.label(&"menu_accept")
-	return _talk.hint("SAY", "LEAVE")
+	return _talk.hint("CONFIRM", "LEAVE")
 
 
 ## The talk, for asking what is said and offered.

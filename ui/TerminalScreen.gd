@@ -6,9 +6,10 @@ extends Control
 ## under it, and at the foot a thin rule, a line the machine talks on (`set_message`) and the
 ## keys (`set_hint`). While one is up the glass goes over the picture (UIGlow.fit_tube).
 ##
-## Everything sits on a grid of CELL, the font's own cell at LARGE. Text comes in three sizes
-## and no others, so it stays crisp: LARGE to read, SMALL for pages with a lot on them, DOUBLE
-## for the one thing a page is about. One colour at three strengths (Colors.TERM, TERM_HIGH,
+## Everything sits on a grid of CELL, the font's own cell at LARGE. Text comes in four sizes
+## and no others: LARGE for what is picked from or read at a glance, READ for what is read
+## through (talk, the logs, a record), which also keeps to a column READ_WIDTH wide, SMALL for
+## the keys at the foot and pages with a lot on them, DOUBLE for the one thing a page is about. One colour at three strengths (Colors.TERM, TERM_HIGH,
 ## TERM_DIM); what is picked is a solid bar (`row`). Only a person's name has a colour of its own.
 ##
 ## The rows and labels are static, so a panel over the game (PauseMenu, RadioPanel) can be
@@ -18,6 +19,9 @@ const FONT := preload("res://assets/fonts/glass_tty_filled.ttf")
 const SMALL := 20
 const LARGE := 40
 const DOUBLE := 80
+const READ := 30
+## How wide text to be read through runs, so the eye never crosses the screen: about half of it.
+const READ_WIDTH := 660.0
 ## A character at LARGE.
 const CELL := Vector2(20, 40)
 ## The foot of the screen: the rule, the message and the keys.
@@ -31,12 +35,6 @@ const TAB_PAD := 20.0
 ## The page. As wide as the screen, so a picked row's bar runs edge to edge: what isn't a row
 ## stands in from the edge by a cell (`inset`).
 var body: MarginContainer
-
-## The keys at the foot always in the small type, as a tab with a lot of them has them.
-var small_keys := false:
-	set(value):
-		small_keys = value
-		_hint.position.y = FOOT - (SMALL * 1.5 if value else CELL.y)
 
 var _window: Control
 var _bar: ColorRect
@@ -102,8 +100,8 @@ func _init(place := "", hint := "") -> void:
 	_message.position = Vector2(CELL.x, FOOT - CELL.y * 2.0)
 	foot.add_child(_message)
 	TerminalCursor.put(_message)
-	_hint = text(hint, Colors.TERM_DIM)
-	_hint.position = Vector2(CELL.x, FOOT - CELL.y)
+	_hint = text(hint, Colors.TERM_DIM, SMALL)
+	_hint.position = Vector2(CELL.x, FOOT - (CELL.y + SMALL) / 2.0)
 	foot.add_child(_hint)
 
 
@@ -150,10 +148,6 @@ func message() -> String:
 
 func set_hint(what: String) -> void:
 	_hint.text = what
-	if small_keys:
-		_hint.add_theme_font_size_override("font_size", SMALL)
-	else:
-		_fit_type(_hint)
 
 
 ## A line at the foot too long for the screen goes in the small type.
