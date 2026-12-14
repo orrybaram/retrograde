@@ -26,6 +26,7 @@ press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 wait 1
 assert not pt.pilot(2).is_empty() "NEW GAME is pilot 2, not over pilot 1"
+assert pt.whereabouts() == "DOCKED AT SRV-7" "docked at home, wherever pilot 1 was left"
 assert not pt.pilot(1).is_empty() "pilot 1 is still there"
 press escape
 wait_until pt.node("pause_menu").visible 2

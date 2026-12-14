@@ -1,0 +1,42 @@
+# Coming home from a moon's orbit - the ship lost, towed, or a new game begun after one - ends
+# docked at SRV-7. In orbit the moon pushes its station thousands of px out, so a dock read
+# before the orbit is let go of leaves the ship adrift where the station no longer is.
+# Run: tools/play.sh --headless playtests/home_from_orbit.play
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval pt.skip_opening()
+wait 1
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+# --- Lost ---
+eval pt.descend("Rook")
+wait 1
+eval ship.explode()
+wait_until pt.state_name() != "FlyingState" 3
+wait 9
+assert pt.state_name() == "LandedState" "a ship lost in orbit comes up docked"
+assert ship.global_position.distance_to(pt.node("space_ports").get_dock_position()) < 50.0 "at the dock itself"
+
+# --- Towed ---
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+eval pt.descend("Rook")
+wait 1
+eval main.call_deferred("tow_home")
+wait 12
+assert pt.state_name() == "LandedState" "a tow out of orbit ends docked"
+assert ship.global_position.distance_to(pt.node("space_ports").get_dock_position()) < 50.0 "at the dock itself"
+
+# --- A new game ---
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+eval pt.descend("Rook")
+wait 1
+eval main.call_deferred("start_game")
+wait 4
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert pt.state_name() == "LandedState" "a new game begun from orbit opens docked"
+assert ship.global_position.distance_to(pt.node("space_ports").get_dock_position()) < 50.0 "at the dock itself"
+quit

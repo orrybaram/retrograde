@@ -146,6 +146,9 @@ func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 	launch.place_ship = func() -> void:
 		if not _spawner:
 			return
+		# The planets were announced with the ship still where the last game left it. One they took
+		# it to be in orbit of pushes its station out, and the dock would be read from there
+		PlanetDescent.set_orbits(_tree, [])
 		var station := await _spawner.find_home_station()
 		if not station:
 			push_warning("Session: no home station for a new game")
@@ -206,6 +209,8 @@ func resume(path := "") -> Launch:
 		elif Save.load_in_flight(path):
 			await _spawner.spawn_in_flight(Save.load_spawn_position(path), Save.load_spawn_rotation(path), Save.load_spawn_velocity(path))
 		else:
+			if Save.load_dockable_key(path) == "":
+				PlanetDescent.set_orbits(_tree, [])  # not coming back to where it was: see new_game
 			await _spawner.spawn_home(_gs, path)
 		if orbits != null:
 			PlanetDescent.set_orbits(_tree, orbits)
@@ -228,6 +233,7 @@ func relaunch() -> Launch:
 		Calendar.end_day()
 	launch.place_ship = func() -> void:
 		if _spawner:
+			PlanetDescent.set_orbits(_tree, [])  # lost in orbit, home is not: see new_game
 			await _spawner.spawn_home(_gs)
 	return launch
 
@@ -254,6 +260,7 @@ func tow() -> Launch:
 			_gs.write_log(ShipLog.SYS, Names.STATION + " TOW", "HOME -%d CR" % cost, ShipLog.WARN)
 	launch.place_ship = func() -> void:
 		if _spawner:
+			PlanetDescent.set_orbits(_tree, [])  # lost in orbit, home is not: see new_game
 			await _spawner.spawn_home(_gs)
 	return launch
 
