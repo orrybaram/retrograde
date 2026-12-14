@@ -804,7 +804,7 @@ func test_a_lesson_giver_answers_a_ping_only_when_the_channel_is_quiet() -> void
 func test_crew_echo_green_on_the_scope() -> void:
 	var s := _ship(_route())
 	assert_that(CrewShipMinimapTarget.new(s).echo_color()).is_equal(Colors.FRIENDLY)
-	assert_that(DebrisMinimapTarget.new(null).echo_color()).is_equal(Colors.TERM)
+	assert_that(DebrisMinimapTarget.new(null).echo_color()).is_equal(Colors.SCOPE_ECHO)
 
 
 func test_a_ship_whose_field_is_empty_cuts_a_piece_further_out() -> void:

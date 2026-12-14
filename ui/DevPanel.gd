@@ -297,6 +297,8 @@ func _rebuild_rows() -> void:
 
 func _refresh() -> void:
 	_section_title.text = TerminalWindow.spaced(_sections[_section_index]["name"])
+	# The LOOK rows are judged by eye, so the game stays undimmed behind them
+	_frame.dim.visible = _sections[_section_index]["name"] != "LOOK"
 
 	for child in _section_box.get_children():
 		child.queue_free()
@@ -1360,6 +1362,9 @@ func _look_rows() -> Array[Dictionary]:
 	var minimap := get_tree().get_first_node_in_group("minimap") as Minimap
 	var hud = get_tree().get_first_node_in_group("hud") # untyped: HUD has no class_name
 
+	if ui:
+		rows.append(_tune_row("HUD GLOW", "Halo round the flight display's text and meters. 0 is none.", ui, &"hud_glow", 0.05, _percent))
+		rows.append(_tune_row("SCOPE GLOW", "Halo on the dial alone: the minimap and its gauges. 0 is none.", ui, &"scope_glow", 0.05, _percent))
 	if hud:
 		rows.append(_value_row(
 			"HUD SIZE",
@@ -1456,9 +1461,7 @@ func _look_rows() -> Array[Dictionary]:
 
 	rows.append(_tune_row("TEXT GLOW", "Bloom on the terminals alone, on top of the CRT's.", ui, &"text_glow", 0.1,
 		func(v: float) -> String: return "%.1f" % v))
-	rows.append(_tune_row("HUD GLOW", "Bloom on the flight display, on top of the CRT's.", ui, &"hud_glow", 0.1,
-		func(v: float) -> String: return "%.1f" % v))
-	rows.append(_tune_row("TEXT GLOW SIZE", "How far the UI bloom reaches; each step doubles it.", ui, &"text_glow_size", 1,
+	rows.append(_tune_row("GLOW SIZE", "How far the bloom on the terminals and the flight display reaches; each step doubles it.", ui, &"text_glow_size", 1,
 		func(v: int) -> String: return "%d" % v))
 	rows.append(_tune_row("UI GLITCH", "How often a strip of the UI slips sideways.", ui, &"glitch", 0.05, _percent))
 	return rows

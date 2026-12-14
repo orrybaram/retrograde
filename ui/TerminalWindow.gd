@@ -15,6 +15,8 @@ const BORDER_WIDTH := 2
 
 var body: MarginContainer
 var window_size: Vector2
+## The shade over the game behind the window.
+var dim: ColorRect
 
 var _window: Control
 var _title: Label
@@ -27,7 +29,7 @@ func _init(size_px: Vector2, title: String, hint: String) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var dim := ColorRect.new()
+	dim = ColorRect.new()
 	dim.color = Colors.MODAL_DIM
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
