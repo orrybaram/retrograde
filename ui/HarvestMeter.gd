@@ -28,7 +28,7 @@ var _source = null  # the ScrapNode or OreDeposit being worked
 var _ship: Node2D = null
 var _alpha := 0.0
 var _result_text := ""
-var _result_color := Colors.TERM
+var _result_color := Colors.HUD_TEXT
 var _result_time := 0.0
 var _anchor := Vector2.ZERO  # last bar position, kept while the result lingers
 
@@ -101,14 +101,14 @@ func _draw() -> void:
 	var rect := Rect2(_anchor, BAR_SIZE)
 	var a := _alpha
 
-	draw_rect(rect, _c(Colors.TERM_FAINT, a))
+	draw_rect(rect, _c(Colors.HUD_EMPTY, a))
 	if _active():
-		draw_words(self, font, _anchor, "EXTRACT", _c(Colors.TERM, a))
+		draw_words(self, font, _anchor, "EXTRACT", _c(Colors.HUD_LABEL, a))
 		draw_sweep(self, rect, _source.harvest_timing(), a)
 	elif _result_text != "":
 		draw_result(self, rect, font, _result_text, _result_color, a * clampf(_result_time / 0.3, 0.0, 1.0))
 
-	draw_rect(rect, _c(Colors.TERM, a), false, 1.5)
+	draw_rect(rect, _c(Colors.HUD_FRAME, a), false, 1.5)
 
 ## Words over a bar whose top left is `at`, in the terminal's font with a thin dark rim.
 static func draw_words(canvas: CanvasItem, font: Font, at: Vector2, text: String, color: Color) -> void:
@@ -118,11 +118,11 @@ static func draw_words(canvas: CanvasItem, font: Font, at: Vector2, text: String
 ## The timing bar inside `rect`: sweet zone, PERFECT slice and the marker.
 static func draw_sweep(canvas: CanvasItem, rect: Rect2, t: HarvestTiming, a: float) -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 90.0) if t.in_zone() else 0.0
-	canvas.draw_rect(_span(rect, t.zone_start, t.zone_end), _c(Colors.TERM_DIM.lerp(Colors.TERM, pulse * 0.4), a))
-	canvas.draw_rect(_span(rect, t.perfect_start(), t.perfect_end()), _c(Colors.TERM_BAR.lerp(Colors.TERM_HIGH, pulse), a))
+	canvas.draw_rect(_span(rect, t.zone_start, t.zone_end), _c(Colors.HUD_ZONE.lerp(Colors.HUD_ZONE_BEST, pulse * 0.4), a))
+	canvas.draw_rect(_span(rect, t.perfect_start(), t.perfect_end()), _c(Colors.HUD_ZONE_BEST.lerp(Colors.HUD_TEXT, pulse), a))
 
 	var x := rect.position.x + rect.size.x * t.progress
-	var marker_color := Colors.DANGER if t.progress > t.zone_end else Colors.TERM_HIGH
+	var marker_color := Colors.DANGER if t.progress > t.zone_end else Colors.HUD_TEXT
 	canvas.draw_line(Vector2(x, rect.position.y - 4), Vector2(x, rect.end.y + 4), _c(marker_color, a), 4.0)
 
 ## The graded result flashed over the bar after a hit.

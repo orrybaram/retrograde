@@ -1356,6 +1356,28 @@ func put_home() -> void:
 		_dock()
 
 
+## On the last of the way in, no flying home first: backing into the berth, `part` (0 at the
+## exit, 1 docked) of the way down. One already docked, or at its berth's door, carries on as
+## it was.
+func put_on_approach(part: float) -> void:
+	if is_at_berth():
+		return
+	_drop_tow()
+	_target_node = null
+	_unloaded = false
+	_leg([exit_position, berth_position])
+	_travelled = _curve.get_baked_length() * clampf(part, 0.0, 1.0)
+	global_position = _curve.sample_baked(_travelled, true)
+	rotation = berth_rotation
+	# Already under way at berthing speed: no jump for the engine or the side jets to show
+	_speed = BERTH_SPEED
+	_last_speed = _speed
+	_last_rotation = rotation
+	_velocity = Vector2.ZERO
+	_clear_exhaust()
+	_set_phase(Phase.BERTHING)
+
+
 ## Back to the loop after a recall: the next run goes after `dock_time`.
 func release() -> void:
 	recalled = false
@@ -1389,6 +1411,11 @@ func is_home() -> bool:
 
 func is_docked() -> bool:
 	return phase == Phase.DOCKED
+
+
+## Docked, or between the berth and its exit.
+func is_at_berth() -> bool:
+	return phase in [Phase.DOCKED, Phase.LEAVING, Phase.TURNING, Phase.BERTHING]
 
 
 func callsign() -> String:

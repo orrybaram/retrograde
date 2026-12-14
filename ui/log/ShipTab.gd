@@ -10,6 +10,7 @@ const READINGS_INSET := 20.0
 const WORTH_DRIFT := 0.05
 
 var ship: Ship = null
+var gs: GameState = null
 
 var _picked := ShipFigure.DRIVE
 var _figure: ShipFigure
@@ -65,6 +66,7 @@ func message() -> String:
 func refresh() -> void:
 	# The ship respawns on death, so re-resolve it every time.
 	ship = get_tree().get_first_node_in_group("ship") as Ship
+	gs = get_tree().get_first_node_in_group("game_state") as GameState
 	_redraw()
 
 
@@ -109,6 +111,8 @@ func readings() -> Array[Array]:
 	var values := _load_values()
 	if not values.is_empty():
 		rows.append(["EST. WORTH", "~%d CR" % estimate(values)])
+	if gs:
+		rows.append(["BATTERY", battery_text(gs.cell)])
 	if ship.has_boost():
 		rows.append(["BOOST  BURN", "%.1fX  %.1f/S" % [ship.boost_power_multiplier, ship.fuel_consumption_rate]])
 	return rows
@@ -136,3 +140,12 @@ static func estimate(values: Array[int]) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(values)
 	return roundi(total * (1.0 + rng.randf_range(-WORTH_DRIFT, WORTH_DRIFT)))
+
+
+## The battery's charge and condition: `82%  OK`, `24%  LOW`, then the reserve and nothing.
+static func battery_text(cell: Cell) -> String:
+	if cell.is_depleted():
+		return "SPENT"
+	if cell.on_reserve():
+		return "ON RESERVE"
+	return "%d%%  %s" % [ceili(cell.ratio() * 100.0), "LOW" if cell.level() == Cell.Level.LOW else "OK"]

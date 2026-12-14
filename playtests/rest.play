@@ -1,5 +1,5 @@
 # Resting in a berth ends the day (#197): REST on SRV-7's dock menu and on a Gate's terminal
-# fades to black, turns the day, types DAY NNN in the dark and wakes the pilot in the same
+# fades to black, turns the day, types DAY NNN on an empty terminal and wakes the pilot in the same
 # berth, the dock having moved on its orbit with the ship on it. The day is saved, and the
 # dev panel's day jump carries a docked ship the same way.
 # Run: tools/play.sh playtests/rest.play   (frames land in .playtest/rest_*.png)
@@ -40,7 +40,7 @@ screenshot rest_1_port_menu
 press up
 press enter
 wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
-wait 0.6
+wait 1.4
 screenshot rest_2_day_beat
 assert get_tree().get_first_node_in_group("day_beat").text() == "DAY %03d" % (pt.recall("day") + 1) "the beat names the new day"
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
@@ -91,7 +91,7 @@ screenshot rest_4_gate_terminal
 press down
 press enter
 wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
-wait 0.6
+wait 1.4
 screenshot rest_5_gate_day_beat
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
 assert get_node("/root/Calendar").day == pt.recall("day") + 1 "resting in the Gate ended the day, once"
