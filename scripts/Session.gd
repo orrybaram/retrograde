@@ -146,6 +146,9 @@ func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 	launch.place_ship = func() -> void:
 		if not _spawner:
 			return
+		# The planets were announced with the ship still where the last game left it. One they took
+		# it to be in orbit of pushes its station out, and the dock would be read from there
+		PlanetDescent.set_orbits(_tree, [])
 		var station := await _spawner.find_home_station()
 		if not station:
 			push_warning("Session: no home station for a new game")
@@ -160,8 +163,9 @@ func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 ## it depends on: the save's state, then its wrecks and Freight swapped in in one step (so no
 ## save in between can drop them), the deep-space field, the day (which places every body), and only then are the
 ## planets announced; a physics frame settles them before the ship is placed. A ship saved
-## with Freight clamped comes back in flight where it was, carrying it; otherwise it comes
-## home. A save made with the ship inside a derelict (Save.load_aboard) comes back in flight
+## in flight comes back where it was, heading and speed the same, in the orbit it was in and
+## carrying what it had clamped; one saved docked comes home, and so does one from before saves
+## said which (Save.load_in_flight). A save made with the ship inside a derelict (Save.load_aboard) comes back in flight
 ## at rest outside its breach (BigDerelict.breach_park), never inside. It boots if the save's
 ## SRV-7 is powered, which the ledger says before anything loads.
 func resume(path := "") -> Launch:
@@ -188,6 +192,10 @@ func resume(path := "") -> Launch:
 			return
 		var clamped: Variant = held.clamped
 		var aboard := Save.load_aboard(path)
+		# Read before the ship is placed: docking saves
+		var orbits: Variant = Save.load_orbits(path)
+		if orbits != null:
+			PlanetDescent.set_orbits(_tree, [])
 		if clamped != null:
 			await _spawner.spawn_in_flight(Save.load_spawn_position(path), Save.load_spawn_rotation(path), Save.load_spawn_velocity(path))
 			if is_instance_valid(clamped) and not _ship.carry(clamped, true):
@@ -198,8 +206,14 @@ func resume(path := "") -> Launch:
 			if d:
 				at = d.breach_park()
 			await _spawner.spawn_in_flight(at.origin, at.get_rotation(), Vector2.ZERO)
+		elif Save.load_in_flight(path):
+			await _spawner.spawn_in_flight(Save.load_spawn_position(path), Save.load_spawn_rotation(path), Save.load_spawn_velocity(path))
 		else:
+			if Save.load_dockable_key(path) == "":
+				PlanetDescent.set_orbits(_tree, [])  # not coming back to where it was: see new_game
 			await _spawner.spawn_home(_gs, path)
+		if orbits != null:
+			PlanetDescent.set_orbits(_tree, orbits)
 	return launch
 
 
@@ -219,6 +233,7 @@ func relaunch() -> Launch:
 		Calendar.end_day()
 	launch.place_ship = func() -> void:
 		if _spawner:
+			PlanetDescent.set_orbits(_tree, [])  # lost in orbit, home is not: see new_game
 			await _spawner.spawn_home(_gs)
 	return launch
 
@@ -245,6 +260,7 @@ func tow() -> Launch:
 			_gs.write_log(ShipLog.SYS, Names.STATION + " TOW", "HOME -%d CR" % cost, ShipLog.WARN)
 	launch.place_ship = func() -> void:
 		if _spawner:
+			PlanetDescent.set_orbits(_tree, [])  # lost in orbit, home is not: see new_game
 			await _spawner.spawn_home(_gs)
 	return launch
 

@@ -1,0 +1,72 @@
+# A save made in open flight comes back where it was, in the layer it was in, and each pilot
+# has a file of their own.
+# Run: tools/play.sh --headless playtests/pilots.play
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+hold thrust 1.5
+assert pt.state_name() == "FlyingState" "thrust undocks the ship"
+
+# --- Open flight ---
+eval pt.warp_to(ship.global_position + Vector2(0, -30000))
+frames 5
+eval ship.set("linear_velocity", Vector2(90, -40))
+frames 3
+assert pt.refusal() == "" "open flight is a place to save"
+eval pt.remember("at", ship.global_position)
+eval pt.remember("turn", ship.rotation)
+eval pt.remember("going", ship.linear_velocity)
+eval pt.save_now()
+eval pt.warp_to(ship.global_position + Vector2(9000, 0))
+frames 5
+reload
+assert pt.state_name() == "FlyingState" "back in flight, not home"
+assert ship.global_position.distance_to(pt.recall("at")) < 60.0 "where it was"
+assert absf(angle_difference(ship.rotation, pt.recall("turn"))) < 0.05 "heading the same way"
+assert ship.linear_velocity.distance_to(pt.recall("going")) < 10.0 "at the same speed"
+
+# --- In orbit ---
+eval pt.drop_into_orbit("Sonder")
+frames 5
+assert pt.whereabouts() == "IN ORBIT, SONDER" "in orbit"
+eval pt.remember("off", ship.global_position - pt.planet("Sonder").global_position)
+eval pt.save_now()
+eval pt.warp_to(ship.global_position + Vector2(60000, 0))
+wait 4
+reload
+assert pt.whereabouts() == "IN ORBIT, SONDER" "still in orbit after the load"
+assert (ship.global_position - pt.planet("Sonder").global_position).distance_to(pt.recall("off")) < 150.0 "in the same place round it"
+
+# --- On the ground ---
+eval pt.park_near_planet("Sonder", 5 * pt.planet("Sonder").radius)
+eval pt.descend("Rook")
+eval pt.survey("Rook")
+eval pt.park_near_planet("Rook", pt.planet("Rook").radius + 400, 30, true)
+frames 5
+eval pt.hover_over_ore("Rook", 10)
+wait_until pt.state_name() == "PlanetLandedState" 6
+wait 1
+wait_until pt.refusal() == "" 5
+assert pt.refusal() == "" "standing on a moon is calm"
+assert pt.whereabouts() == "ON ROOK" "and it says so"
+eval pt.save_now()
+reload
+eval pt.remember("hit", ship.get("_last_hit_time"))
+wait 3
+assert ship.get("_last_hit_time") == pt.recall("hit") "back on the ground without a knock"
+assert absf(pt.altitude("Rook")) < 60.0 "and still on it"
+
+# --- Somebody else's file ---
+eval pt.remember("one", pt.save_hash(1))
+eval main.fly_as(2)
+eval main.call_deferred("start_game")
+wait 0.5
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait 1
+assert not pt.pilot(2).is_empty() "pilot 2 has a save"
+assert pt.pilot(2)["day"] == 1 "on day one"
+assert pt.save_hash(1) == pt.recall("one") "and pilot 1's is untouched"
+assert pt.pilot(2)["at"] > pt.pilot(1)["at"] "pilot 2 flew last"
+quit

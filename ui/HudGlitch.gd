@@ -39,6 +39,8 @@ const BLACKOUT := 0.88
 ## How hard a full-strength hit hits the readouts, and how long it takes to shake off.
 const HIT_SEVERITY := 0.62
 const HIT_DECAY := 3.2  # severity per second
+## What is left of a hit with soft flashes (Settings): the readouts waver and don't cut out.
+const SOFT_HIT := 0.4
 
 ## An exhausted pilot (Cell on reserve) nods off at the dashboard: every NOD_GAP seconds or so it
 ## takes a kick like a light hit, and steadies again. Never enough to black it out.
@@ -86,7 +88,7 @@ func _on_ship_damaged(amount: float, severity: float) -> void:
 
 ## Kicks the readouts by `strength` (0-1). Never lowers a bigger kick already ringing.
 func hit(strength: float) -> void:
-	_hit = maxf(_hit, clampf(strength, 0.0, 1.0))
+	_hit = maxf(_hit, clampf(strength * (SOFT_HIT if Settings.soft_flashes() else 1.0), 0.0, 1.0))
 
 ## The loudest thing currently wrong. The Void swells, a hit spikes, and under both
 ## sits however much of the Titan is already awake.

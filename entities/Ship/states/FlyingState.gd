@@ -517,6 +517,8 @@ func _update_camera_shake(dt: float) -> void:
 		# Reset boost shake time when not boosting
 		ship.camera_shake_time = 0.0
 	
+	shake_offset *= Settings.share(&"shake")
+
 	# Apply combined shake offset
 	if shake_offset != Vector2.ZERO:
 		ship.camera.offset = ship.camera_base_offset + shake_offset

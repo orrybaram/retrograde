@@ -53,3 +53,15 @@ func _ready() -> void:
 	glow = glow
 	glow_strength = glow_strength
 	glow_threshold = glow_threshold
+	_on_setting(&"scanlines")
+	_on_setting(&"glow")
+	Settings.changed.connect(_on_setting)
+
+
+## The player's TUBE settings, over the look the tube was made with.
+func _on_setting(id: StringName) -> void:
+	match id:
+		&"scanlines":
+			scanlines = DEFAULTS.scanlines * Settings.times(id)
+		&"glow":
+			glow_strength = DEFAULTS.glow_strength * Settings.times(id)

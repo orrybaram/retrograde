@@ -43,12 +43,22 @@ const SHIP_LOG_ENTRIES_KEY := "entries"
 const SHIP_LOG_TIME_KEY := "mission_time"
 ## Under "stats": the derelict the ship was inside (BigDerelict.key), "" when not aboard.
 const ABOARD_KEY := "aboard"
+## Under "stats": the ship was flying in the open, so a load puts it back there (load_in_flight).
+## A save from before this was kept has none, and comes home.
+const IN_FLIGHT_KEY := "in_flight"
+## Under "stats": the bodies the ship was in orbit of (PlanetDescent.in_orbit).
+const ORBITS_KEY := "orbits"
+## When the save was made (unix time) and where the ship was, in words: what LOAD GAME shows.
+const PILOT_SECTION := "pilot"
+const SAVED_AT_KEY := "saved_at"
+const PLACE_KEY := "place"
 
 ## `path` defaults to the game save.
-static func save(gs: GameState, ship: Ship, path: String = "") -> void:
+static func save(gs: GameState, ship: Ship, path: String = "") -> Error:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", gs.stores)
 	cfg.set_value("stats", "death_count", gs.death_count)
+	cfg.set_value(PILOT_SECTION, SAVED_AT_KEY, Time.get_unix_time_from_system())
 	if ship:
 		cfg.set_value("stats", "fuel", ship.drive.fuel)
 		cfg.set_value("stats", "max_fuel", ship.drive.max_fuel)
@@ -76,7 +86,12 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 			cfg.set_value("stats", "docked_at", dockable_key)
 		else:
 			cfg.set_value("stats", "docked_at", "")
-	
+		var machine := ship.get_node_or_null("StateMachine") as StateMachine
+		cfg.set_value("stats", IN_FLIGHT_KEY, machine != null and not machine.current_state is DockingState and not ship.is_gone())
+		if ship.is_inside_tree():
+			cfg.set_value("stats", ORBITS_KEY, PlanetDescent.in_orbit(ship.get_tree()))
+			cfg.set_value(PILOT_SECTION, PLACE_KEY, Whereabouts.of(ship))
+
 	# Abandoned ships, and every piece of Freight
 	if ship and ship.is_inside_tree():
 		cfg.set_value("wreck", "derelicts", DerelictShip.snapshot_all(ship.get_tree()))
@@ -114,7 +129,7 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> void:
 			cfg.set_value(ENCOUNTER_SECTION, ENCOUNTER_CONSUMED_KEY, encounters["consumed"])
 			cfg.set_value(ENCOUNTER_SECTION, ENCOUNTER_CLAIMED_KEY, encounters["claimed"])
 
-	cfg.save(path if path != "" else Playtest.save_path())
+	return cfg.save(path if path != "" else Playtest.save_path())
 
 ## The key of the derelict the ship was inside when the save was made (BigDerelict.key),
 ## or "" for a save made anywhere else.
@@ -123,6 +138,18 @@ static func load_aboard(path: String = "") -> String:
 	if cfg.load(_file(path)) != OK:
 		return ""
 	return str(cfg.get_value("stats", ABOARD_KEY, ""))
+
+## Whether the save was made flying in the open.
+static func load_in_flight(path: String = "") -> bool:
+	var cfg := ConfigFile.new()
+	return cfg.load(_file(path)) == OK and bool(cfg.get_value("stats", IN_FLIGHT_KEY, false))
+
+## The bodies the ship was in orbit of, or null for a save that doesn't say.
+static func load_orbits(path: String = "") -> Variant:
+	var cfg := ConfigFile.new()
+	if cfg.load(_file(path)) != OK or not cfg.has_section_key("stats", ORBITS_KEY):
+		return null
+	return PackedStringArray(cfg.get_value("stats", ORBITS_KEY))
 
 ## The derelict the ship is inside, by its key (BoardedState.aboard_key), or "".
 ## Asked by duck type, so this file names no ship state it doesn't already.

@@ -4,8 +4,9 @@
 # Run: tools/play.sh playtests/controls.play
 
 assert main.current_game_state == 0 "boots to menu"
-# NEW GAME is selected on a fresh run (CONTINUE is off with no save): one down is CONTROLS.
-press down
+# NEW GAME is selected on a fresh run (CONTINUE and LOAD GAME are off with no save): SETTINGS
+# is next, then CONTROLS.
+press down 2
 press enter
 wait_until pt.controls_ui() != null 2
 assert str(pt.screen_text()).contains("THRUST") "lists the flight actions"
@@ -26,8 +27,8 @@ press escape
 wait_until pt.controls_ui() == null 2
 assert pt.visible_ui().has("StartMenu") "back on the start menu"
 
-# In the game: the pause menu has CONTROLS too.
-press up
+# In the game: the pause has CONTROLS too.
+press up 2
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
@@ -36,15 +37,12 @@ wait_until pt.state_name() == "LandedState" 5
 press escape
 wait_until get_tree().paused 2
 screenshot controls_04_pause
-press down
-press enter
+press tab 2
 wait_until pt.controls_ui() != null 2
-assert str(pt.screen_text()).contains("BOOST") "controls open over the pause menu"
-press escape
-wait_until pt.controls_ui() == null 2
-assert get_tree().paused "still paused behind it"
+assert str(pt.screen_text()).contains("BOOST") "controls are a page of the pause"
 press escape
 wait_until not get_tree().paused 2
+assert pt.controls_ui() == null "gone with it"
 
 # The swap holds in flight: Q boosts now.
 hold thrust 0.5

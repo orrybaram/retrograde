@@ -265,7 +265,7 @@ static func run_empty(tree: SceneTree, alive := Callable()) -> void:
 		return
 	var budget := ROBOT_SLACK
 	for line in MSG_EMPTY.lines:
-		budget += line.display_text().length() / CrewLog.CHARS_PER_SECOND + line.read_time()
+		budget += line.display_text().length() / Settings.typing(CrewLog.CHARS_PER_SECOND) + line.read_time()
 	await _wait(tree, alive, func() -> bool: return not RobotRadio.is_active(), budget)
 
 
@@ -288,7 +288,7 @@ static func _quiet(tree: SceneTree, alive: Callable) -> bool:
 
 ## How long a line takes in the chatter log: typed out, then read.
 static func _air_time(line: RadioLine, vars: Dictionary) -> float:
-	return line.display_text(vars).length() / CrewLog.CHARS_PER_SECOND + line.read_time(vars)
+	return line.display_text(vars).length() / Settings.typing(CrewLog.CHARS_PER_SECOND) + line.read_time(vars) * Settings.crew_stay()
 
 
 ## Waits until `done` (-> bool) or `limit` seconds of unpaused time have passed. False when

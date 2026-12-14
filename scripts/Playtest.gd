@@ -57,6 +57,7 @@ extends Node
 ##       pt.seed_drawers() (how many there are), pt.seed_bumps() (the hard knocks it has taken, in the bay or out), pt.park_at_drawer([dist]) (still, nose on the drawer's Lug),
 ##       pt.stone_3() (the Veld Gate's stone MOSS trades for the seeds, off his berth or wherever it is), pt.park_at_stone_3([dist]),
 ##       pt.buried_artifact() (in Rook or out), pt.grant_gear(id) (store gear, free), pt.stage_id(name) (a Progress.Stage by name),
+##       pt.whereabouts(), pt.refusal() (why it can't be saved here, or ""), pt.pilot(n) (that save's card, or {}), pt.save_hash(n), pt.drop_into_orbit(name, [radii]),
 ##       pt.carrier() (MOSS's carrier, MossCarrier: `present`, berth()),
 ##       pt.dock_at_carrier() (park it now, warp onto its berth and dock: MOSS's page opens),
 ##       pt.trader() (MOSS's page, TraderPage: `mode` 0 TALK / 1 STOCK / 2 LEAVING, talk()
@@ -98,7 +99,7 @@ var notes: Dictionary = {}  # scratch values a scenario wants to compare later: 
 
 var _held: Dictionary = {}  # keycode -> true
 var _controls_file := ""
-var _audio_file := ""
+var _settings_file := ""
 var _caption: Label = null
 var _action_message := ""
 var _credits_shown := 0
@@ -144,15 +145,15 @@ func _ready() -> void:
 	# Never touch the player's real save, and never share one with a parallel run.
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
 	_save_file = "%s/save_%d.cfg" % [SAVE_DIR, OS.get_process_id()]
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_file))
+	_erase_pilots()
 	# Nor the player's rebinds: scenarios press default keys.
 	_controls_file = "%s/controls_%d.cfg" % [SAVE_DIR, OS.get_process_id()]
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_controls_file))
 	Controls.use_save_path(_controls_file)
-	# Nor the player's sound level
-	_audio_file = "%s/audio_%d.cfg" % [SAVE_DIR, OS.get_process_id()]
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(_audio_file))
-	Sfx.use_settings_path(_audio_file)
+	# Nor the player's settings
+	_settings_file = "%s/settings_%d.cfg" % [SAVE_DIR, OS.get_process_id()]
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_settings_file))
+	Settings.use_path(_settings_file)
 	EventBus.action_message_changed.connect(func(msg: String): _action_message = msg)
 	EventBus.harvest_hit.connect(func(_s, grade: HarvestTiming.Grade, gems: Array[String], final: bool):
 		last_drops = gems
@@ -191,8 +192,9 @@ func _process(_delta: float) -> void:
 		OS.delay_usec(_frame_usec - elapsed)
 	_pace_usec = Time.get_ticks_usec()
 
-func save_path() -> String:
-	return _save_file if active else "user://save.cfg"
+## The save of `pilot`, or of whoever is flying (Pilots).
+func save_path(pilot := 0) -> String:
+	return Pilots.path(_save_file if active else "user://save.cfg", pilot if pilot > 0 else Pilots.current)
 
 # --- Runners -----------------------------------------------------------------
 
@@ -257,14 +259,18 @@ func _read_line(peer: StreamPeerTCP) -> String:
 		await get_tree().process_frame
 	return buf.get_string_from_utf8().strip_edges()
 
+func _erase_pilots() -> void:
+	for pilot in range(1, Pilots.COUNT + 1):
+		Pilots.erase(pilot)
+
 func _finish() -> void:
 	_release_all()
 	if _save_file != "":
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_file))
+		_erase_pilots()
 	if _controls_file != "":
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_controls_file))
-	if _audio_file != "":
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(_audio_file))
+	if _settings_file != "":
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_settings_file))
 	var summary := {"done": true, "ok": failures.is_empty(), "failures": failures, "out_dir": out_dir}
 	_emit(summary)
 	print("PLAYTEST %s" % ("PASSED" if failures.is_empty() else "FAILED"))
@@ -919,6 +925,27 @@ func warp_to(pos: Vector2) -> void:
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(ship.rotation, pos))
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
 	ship.global_position = pos
+
+## Where the ship is in a screen's words, and why it can't be saved there ("" when it can).
+func whereabouts() -> String:
+	return Whereabouts.of(get_tree().get_first_node_in_group("ship") as Ship)
+
+func refusal() -> String:
+	return Whereabouts.refusal(get_tree().get_first_node_in_group("ship") as Ship)
+
+## What `pilot`'s save says (Pilots.card), {} for none.
+func pilot(number: int) -> Dictionary:
+	return Pilots.card(number)
+
+## `pilot`'s save file as it stands, to tell whether something wrote to it.
+func save_hash(number: int) -> String:
+	return FileAccess.get_md5(save_path(number))
+
+## Put `planet_name` in its orbit layer with the ship `radii` out, going round it.
+func drop_into_orbit(planet_name: String, radii := 1.5) -> void:
+	var p := planet(planet_name)
+	PlanetDescent.set_orbits(get_tree(), PackedStringArray([p.save_key()]))
+	park_near_planet(planet_name, p.radius * radii, 180.0, true)
 
 ## The prologue's crew ship flown by `callsign` (DALLA, FOREMAN, BEX, OLLO), or null.
 func crew(callsign: String) -> CrewShip:

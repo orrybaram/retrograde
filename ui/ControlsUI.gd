@@ -10,6 +10,9 @@ extends Control
 ## A whole terminal in the half-size type, the one page with this much on it. The row picked is
 ## a solid bar, its slot cut out of the bar until it is the one being changed.
 ##
+## It is a screen of its own, or with a `host` a page of that terminal's (the pause's CONTROLS tab),
+## saying what it has to say at the host's foot and leaving it BACK and the tab keys.
+##
 ## A new input another action already uses (live at the same time) swaps over: that
 ## action takes this slot's old one, and the line over the keys says so.
 
@@ -25,6 +28,7 @@ const PAD := 1
 const COLUMNS := [[KEY, 0, "KEY"], [KEY, 1, "ALT KEY"], [PAD, 0, "PAD"], [PAD, 1, "ALT PAD"]]
 const RESET := &"__reset"
 
+var _host: TerminalScreen
 var _frame: TerminalScreen
 var _scroll: ScrollContainer
 var _list: VBoxContainer
@@ -36,6 +40,10 @@ var _col := 0
 var _capturing := false
 
 
+func _init(host: TerminalScreen = null) -> void:
+	_host = host
+
+
 func _ready() -> void:
 	visible = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -43,7 +51,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("controls_ui")
 	_build()
-	Controls.device_changed.connect(func(_pad: bool) -> void: _refresh_hint())
+	Controls.device_changed.connect(func(_pad: bool) -> void:
+		if is_visible_in_tree():
+			_refresh_hint())
 
 
 func open() -> void:
@@ -54,7 +64,8 @@ func open() -> void:
 	_say("")
 	_redraw()
 	_refresh_hint()
-	_frame.animate_in()
+	if _host == null:
+		_frame.animate_in()
 
 
 func close() -> void:
@@ -70,10 +81,15 @@ func is_capturing() -> bool:
 # --- Layout ------------------------------------------------------------------
 
 func _build() -> void:
-	_frame = TerminalScreen.new("CONTROLS")
-	add_child(_frame)
 	var page := TerminalScreen.column()
-	_frame.body.add_child(page)
+	if _host:
+		_frame = _host
+		page.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(page)
+	else:
+		_frame = TerminalScreen.new("CONTROLS")
+		add_child(_frame)
+		_frame.body.add_child(page)
 	page.add_child(TerminalScreen.gap(TerminalScreen.SMALL / 2.0))
 	page.add_child(_line([""] + COLUMNS.map(func(c: Array) -> String: return c[2]), Colors.TERM_DIM))
 
@@ -181,6 +197,8 @@ func _refresh_hint() -> void:
 	var hint := "%s SELECT   %s REBIND   %s CLEAR   %s BACK" % [
 		"D-PAD" if Controls.using_pad else "ARROWS",
 		Controls.label(&"menu_accept"), Controls.label(&"menu_clear"), Controls.label(&"menu_back")]
+	if _host:
+		hint = hint.trim_suffix("BACK") + "RESUME   %s SWITCH" % Controls.label(&"menu_tab_next")
 	if _capturing:
 		hint = "ESC/START CANCEL"
 	_frame.set_hint(hint)
@@ -191,7 +209,11 @@ func _refresh_hint() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	# Everything stops here while the screen is up, the menu behind it included.
+	if _host and not _capturing:
+		for owned in [&"menu_back", &"menu_tab_prev", &"menu_tab_next", &"pause"]:
+			if event.is_action_pressed(owned):
+				return
+	# Everything else stops here while the screen is up, the menu behind it included.
 	get_viewport().set_input_as_handled()
 	if _capturing:
 		_capture(event)
@@ -225,6 +247,8 @@ func _input(event: InputEvent) -> void:
 			Sfx.play("ui_select")
 			_clear()
 		&"menu_back":
+			if event.is_echo():
+				return
 			Sfx.play("ui_back")
 			close()
 

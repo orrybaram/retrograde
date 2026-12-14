@@ -3,9 +3,16 @@ class_name StartMenu
 
 ## The start menu, a terminal the screen over: the title, its rows, the version and the keys.
 ## UP/DOWN and ENTER, or a click.
+##
+## The only place a game is started or loaded. CONTINUE is whoever saved last; NEW GAME takes the
+## first empty pilot (Pilots), and with all three in use asks which to erase; LOAD GAME lists
+## them. SETTINGS is the pause's page (SettingsPage) on a terminal of its own.
 
-signal start_game
-signal load_game
+## The pilot to fly as.
+signal start_game(pilot: int)
+signal load_game(pilot: int)
+
+enum Screen { MAIN, LOAD, ERASE, SETTINGS }
 
 const VERSION := "V0.1"
 ## The rows' width, centred under the title.
@@ -14,10 +21,18 @@ const ROWS_GAP := 40.0
 
 var _frame: TerminalScreen
 var _rows: VBoxContainer
-var _save_exists: bool = false
 var _selected_index: int = 0
-var _menu_items: Array[Dictionary] = []  # [{action: Callable, enabled: bool, label: String}]
+var _menu_items: Array[Dictionary] = []  # [{action: Callable, enabled: bool, label: String, right: String}]
 var _controls: ControlsUI
+var _screen := Screen.MAIN
+## The terminal over the title: the pilots, or the settings.
+var _sub: TerminalScreen
+var _cards: VBoxContainer
+var _settings: SettingsPage
+var _ask: AskBand
+var _pilot := 1
+var _said := ""
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # Always process so button works when paused
@@ -28,10 +43,10 @@ func _ready() -> void:
 	# Opened over the menu; while it is up it takes every input first (it is a child).
 	_controls = ControlsUI.new()
 	add_child(_controls)
-	Controls.device_changed.connect(func(_pad: bool) -> void: _update_footer())
-	_update_footer()
+	Controls.device_changed.connect(func(_pad: bool) -> void: _update_foot())
 
 	_update_display()
+
 
 func _build() -> void:
 	_frame = TerminalScreen.new()
@@ -47,105 +62,274 @@ func _build() -> void:
 	_rows.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(_rows)
 
-func _input(event: InputEvent) -> void:
-	if not visible:
-		return
+	_sub = TerminalScreen.new()
+	_sub.visible = false
+	add_child(_sub)
+	_cards = TerminalScreen.column(int(PilotCard.GAP))
+	_sub.body.add_child(_cards)
+	_settings = SettingsPage.new()
+	_settings.foot_changed.connect(_update_foot)
+	_sub.body.add_child(_settings)
+	_ask = AskBand.new(PilotCard.UNDER, 1, 15.5)  # whose it is stays in view
+	_sub.add_child(_ask)
 
-	match Controls.menu_action(event):
-		&"menu_up":
-			_move_selection(-1)
-			Sfx.play("ui_move")
-			get_viewport().set_input_as_handled()
-		&"menu_down":
-			_move_selection(1)
-			Sfx.play("ui_move")
-			get_viewport().set_input_as_handled()
-		&"menu_accept":
-			if not event.is_echo():
-				_activate_selection()
-			get_viewport().set_input_as_handled()
-		&"menu_back":
-			_on_quit_pressed()
-			get_viewport().set_input_as_handled()
-		_:
-			if event.is_action_pressed(&"action"):
-				_activate_selection()
-				get_viewport().set_input_as_handled()
-
-func _move_selection(direction: int) -> void:
-	if _menu_items.is_empty():
-		return
-
-	var new_index = _selected_index
-	var attempts = 0
-
-	# Find next enabled item in direction
-	while attempts < _menu_items.size():
-		new_index = (new_index + direction + _menu_items.size()) % _menu_items.size()
-		if _menu_items[new_index]["enabled"]:
-			break
-		attempts += 1
-
-	if _menu_items[new_index]["enabled"]:
-		_selected_index = new_index
-		_update_display()
-
-func _activate_selection() -> void:
-	if _selected_index >= 0 and _selected_index < _menu_items.size():
-		var item = _menu_items[_selected_index]
-		if item["enabled"] and item["action"]:
-			Sfx.play("ui_select")
-			item["action"].call()
-
-func _on_item_gui_input(event: InputEvent, index: int) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if index >= 0 and index < _menu_items.size() and _menu_items[index]["enabled"]:
-			_selected_index = index
-			_update_display()
-			_activate_selection()
-
-func _update_display() -> void:
-	_save_exists = Save.save_exists()
-
-	# Build menu items list
-	_menu_items.clear()
-	_menu_items.append({"action": _on_load_pressed, "enabled": _save_exists, "label": "CONTINUE"})
-	_menu_items.append({"action": _on_start_pressed, "enabled": true, "label": "NEW GAME"})
-	_menu_items.append({"action": _controls.open, "enabled": true, "label": "CONTROLS"})
-	_menu_items.append({"action": _on_quit_pressed, "enabled": true, "label": "QUIT"})
-
-	# Ensure selected index is on an enabled item
-	if not _menu_items[_selected_index]["enabled"]:
-		_move_selection(1)
-
-	for row in _rows.get_children():
-		_rows.remove_child(row)
-		row.queue_free()  # a click on it may still be under way
-	for i in _menu_items.size():
-		if i == _menu_items.size() - 1:
-			_rows.add_child(TerminalScreen.gap(TerminalScreen.CELL.y / 2.0))
-		var item := _menu_items[i]
-		var row := TerminalScreen.row(item["label"], "", i == _selected_index, {"dim": not item["enabled"]})
-		row.mouse_filter = Control.MOUSE_FILTER_STOP
-		row.gui_input.connect(_on_item_gui_input.bind(i))
-		_rows.add_child(row)
-
-func _update_footer() -> void:
-	_frame.set_hint("%s SELECT   %s CONFIRM" % [Controls.nav_label(), Controls.label(&"menu_accept")])
-
-func _on_start_pressed() -> void:
-	start_game.emit()
-	visible = false
-
-func _on_load_pressed() -> void:
-	if _save_exists:
-		load_game.emit()
-		visible = false
-
-func _on_quit_pressed() -> void:
-	get_tree().quit()
 
 func show_menu() -> void:
 	visible = true
 	_selected_index = 0
+	_screen = Screen.MAIN
+	_controls.visible = false
+	_show_screen()
+
+
+# --- Input -------------------------------------------------------------------
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var action := Controls.menu_action(event)
+	if action == &"" and event.is_action_pressed(&"action"):
+		action = &"menu_accept"
+	if action == &"":
+		return
+	get_viewport().set_input_as_handled()
+	if action == &"menu_back" and event.is_echo():
+		return  # held: one press, one step back, and never on out of the game
+	if _ask.visible:
+		_ask.handle(action, event.is_echo())
+		_update_foot()
+	elif _screen == Screen.SETTINGS:
+		if not _settings.handle(action, event.is_echo()) and action == &"menu_back":
+			_back()
+	elif _screen == Screen.MAIN:
+		_main_action(action, event.is_echo())
+	else:
+		_pilots_action(action, event.is_echo())
+
+
+func _main_action(action: StringName, echo: bool) -> void:
+	match action:
+		&"menu_up", &"menu_down":
+			_move_selection(1 if action == &"menu_down" else -1)
+			Sfx.play("ui_move")
+		&"menu_accept":
+			if not echo:
+				_activate_selection()
+		&"menu_back":
+			_on_quit_pressed()
+
+
+func _pilots_action(action: StringName, echo: bool) -> void:
+	match action:
+		&"menu_up", &"menu_down":
+			_pilot = posmod(_pilot - 1 + (1 if action == &"menu_down" else -1), Pilots.COUNT) + 1
+			_said = ""
+			Sfx.play("ui_move")
+			_draw_cards()
+		&"menu_accept":
+			if not echo:
+				_choose(_pilot)
+		&"menu_clear":
+			if _screen == Screen.LOAD and not echo and Pilots.exists(_pilot):
+				Sfx.play("ui_select")
+				_ask_erase(_pilot, _erased.bind(_pilot))
+		&"menu_back":
+			_back()
+
+
+func _move_selection(direction: int) -> void:
+	var new_index := _selected_index
+	for attempt in _menu_items.size():
+		new_index = posmod(new_index + direction, _menu_items.size())
+		if _menu_items[new_index]["enabled"]:
+			_selected_index = new_index
+			break
 	_update_display()
+
+
+func _activate_selection() -> void:
+	var item := _menu_items[_selected_index]
+	if item["enabled"]:
+		Sfx.play("ui_select")
+		item["action"].call()
+
+
+func _click(index: int) -> void:
+	if _menu_items[index]["enabled"]:
+		_selected_index = index
+		_update_display()
+		_activate_selection()
+
+
+# --- The title's rows ----------------------------------------------------------
+
+func _update_display() -> void:
+	var last := Pilots.last_flown()
+	var flown := "PILOT %d  DAY %d" % [last, Pilots.card(last)["day"]] if last > 0 else ""
+	_menu_items = [
+		{"label": "CONTINUE", "enabled": last > 0, "action": _load.bind(last), "right": flown},
+		{"label": "NEW GAME", "enabled": true, "action": _on_new_game},
+		{"label": "LOAD GAME", "enabled": last > 0, "action": _open.bind(Screen.LOAD)},
+		{"label": "SETTINGS", "enabled": true, "action": _open.bind(Screen.SETTINGS)},
+		{"label": "CONTROLS", "enabled": true, "action": _controls.open},
+		{"label": "QUIT", "enabled": true, "action": _on_quit_pressed},
+	]
+	while not _menu_items[_selected_index]["enabled"]:
+		_selected_index = (_selected_index + 1) % _menu_items.size()
+
+	TerminalScreen.empty(_rows)
+	for i in _menu_items.size():
+		if i == _menu_items.size() - 1:
+			_rows.add_child(TerminalScreen.gap(TerminalScreen.CELL.y / 2.0))
+		var item := _menu_items[i]
+		_rows.add_child(TerminalScreen.clickable(TerminalScreen.row(item["label"], item.get("right", ""),
+			i == _selected_index, {"dim": not item["enabled"]}), _click.bind(i)))
+	_update_foot()
+
+
+func _on_new_game() -> void:
+	var empty := Pilots.first_empty()
+	if empty > 0:
+		_start(empty)
+	else:
+		_open(Screen.ERASE)
+
+
+func _start(pilot: int) -> void:
+	start_game.emit(pilot)
+	visible = false
+
+
+func _load(pilot: int) -> void:
+	load_game.emit(pilot)
+	visible = false
+
+
+func _on_quit_pressed() -> void:
+	get_tree().quit()
+
+
+# --- The screens over it -------------------------------------------------------
+
+func _open(screen: Screen) -> void:
+	_screen = screen
+	_show_screen()
+	_sub.animate_in()
+
+
+func _back() -> void:
+	Sfx.play("ui_back")
+	_screen = Screen.MAIN
+	_show_screen()
+
+
+func _show_screen() -> void:
+	_said = ""
+	_ask.visible = false
+	_sub.visible = _screen != Screen.MAIN
+	_settings.visible = _screen == Screen.SETTINGS
+	_cards.visible = _screen == Screen.LOAD or _screen == Screen.ERASE
+	_sub.set_place({Screen.LOAD: "LOAD GAME", Screen.ERASE: "NEW GAME", Screen.SETTINGS: "SETTINGS"}.get(_screen, ""))
+	match _screen:
+		Screen.MAIN:
+			_update_display()
+		Screen.SETTINGS:
+			_settings.open()
+		_:
+			_pilot = maxi(Pilots.last_flown(), 1) if _screen == Screen.LOAD else 1
+			_draw_cards()
+
+
+func _draw_cards() -> void:
+	TerminalScreen.empty(_cards)
+	_cards.add_child(TerminalScreen.gap(20.0 - PilotCard.GAP))
+	for pilot in range(1, Pilots.COUNT + 1):
+		_cards.add_child(TerminalScreen.clickable(PilotCard.new(pilot, Pilots.card(pilot), pilot == _pilot), _click_card.bind(pilot)))
+	_update_foot()
+
+
+func _click_card(pilot: int) -> void:
+	_pilot = pilot
+	_said = ""
+	_draw_cards()
+	_choose(pilot)
+
+
+func _choose(pilot: int) -> void:
+	Sfx.play("ui_select")
+	if not Pilots.exists(pilot):
+		_start(pilot)
+	elif _screen == Screen.ERASE:
+		_ask_erase(pilot, func() -> void:
+			Pilots.erase(pilot)
+			_start(pilot))
+	else:
+		_load(pilot)
+
+
+func _ask_erase(pilot: int, then: Callable) -> void:
+	_ask.ask("ERASE PILOT %d, DAY %d? IT CANNOT BE UNDONE." % [pilot, Pilots.card(pilot)["day"]], "ERASE", then)
+	_update_foot()
+
+
+func _erased(pilot: int) -> void:
+	Pilots.erase(pilot)
+	_said = "PILOT %d ERASED." % pilot
+	_draw_cards()
+
+
+func _update_foot() -> void:
+	_frame.set_hint("%s SELECT   %s CONFIRM" % [Controls.nav_label(), Controls.label(&"menu_accept")])
+	if _ask.visible:
+		_sub.set_message("")
+		_sub.set_hint(_ask.hint())
+		return
+	match _screen:
+		Screen.SETTINGS:
+			_sub.set_message(_settings.message())
+			_sub.set_hint(_settings.hint("BACK"))
+		Screen.ERASE:
+			_sub.set_message("ALL THREE ARE IN USE. CHOOSE ONE TO ERASE.")
+			_sub.set_hint(Controls.menu_hint("ERASE", "BACK"))
+		Screen.LOAD:
+			_sub.set_message(_said)
+			_sub.set_hint(Controls.menu_hint("FLY" if Pilots.exists(_pilot) else "NEW GAME", "BACK")
+				+ ("   %s ERASE" % Controls.label(&"menu_clear") if Pilots.exists(_pilot) else ""))
+
+
+## One pilot's row, tall enough for what their save says (Pilots.card), or that it is empty.
+class PilotCard extends ColorRect:
+	const HEIGHT := 112.0
+	const GAP := 12.0
+	const DAY_X := 240.0
+	## The screen's y under the three of them.
+	const UNDER := 440.0
+
+	func _init(pilot: int, card: Dictionary, picked: bool) -> void:
+		custom_minimum_size.y = HEIGHT
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		color = Colors.TERM_BAR_PANEL if picked else Color.TRANSPARENT
+		var high := Colors.TERM_INK if picked else Colors.TERM_HIGH
+		var plain := Colors.TERM_INK if picked else Colors.TERM
+		var dim := Colors.TERM_INK if picked else Colors.TERM_DIM
+		_put("PILOT %d" % pilot, Vector2(TerminalScreen.CELL.x, 4), high)
+		if card.is_empty():
+			_put("EMPTY. START A NEW GAME HERE.", Vector2(TerminalScreen.CELL.x, 46), dim)
+			return
+		_put("DAY %d" % card["day"], Vector2(DAY_X, 4), high)
+		_put(card["place"], Vector2(TerminalScreen.CELL.x, 44), plain)
+		_put("PLAYED %s   SAVED %s" % [Pilots.span(card["played"]), Pilots.ago(card["at"])],
+			Vector2(TerminalScreen.CELL.x, 86), dim, TerminalScreen.SMALL)
+		var credits := _put("%d CR" % card["credits"], Vector2.ZERO, high)
+		credits.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		credits.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		credits.offset_left = -TerminalScreen.CELL.x
+		credits.offset_right = -TerminalScreen.CELL.x
+		credits.offset_top = 4
+		credits.offset_bottom = 4
+
+	func _put(what: String, at: Vector2, ink: Color, font_size := TerminalScreen.LARGE) -> Label:
+		var label := TerminalScreen.text(what, ink, font_size)
+		label.position = at
+		add_child(label)
+		return label
