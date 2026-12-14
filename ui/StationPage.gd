@@ -7,6 +7,9 @@ class_name StationPage
 ## corridor. Then the ship, with a Component to fit or take off, "Head back out", and set apart
 ## under a rule the one that ends the day. ESC leaves any time.
 ##
+## The mechanical bay (MechBay) is a moment the pilot walks about in: its own replies, until they
+## go back to the corridor or find what is there.
+##
 ## Where the pilot is and the day and battery sit across the top. SpacePortDialogue opens it
 ## (`open`, or `resume` back from the ship), passes it the keys (`handle`) and shows its key
 ## hint (`hint_changed`).
@@ -34,6 +37,8 @@ var _talk: TalkLog
 var _offered: Array[Dictionary] = []
 ## The part of the ship the exchange typing out is in ("" in the corridor).
 var _at := ""
+## Whether the pilot is in the mechanical bay, its replies up in place of the corridor's.
+var _in_bay := false
 
 
 func _init() -> void:
@@ -59,6 +64,7 @@ func open(gs: GameState, home: bool, ship_reply: Callable) -> void:
 	_home = home
 	_ship_reply = ship_reply
 	_at = ""
+	_in_bay = false
 	_talk.clear()
 	_talk.write_all(CrewTalk.arrive(_progress(), Calendar.day) if home else CrewTalk.ARRIVE_NOBODY)
 	_offer(is_spent())
@@ -81,6 +87,10 @@ func handle(event: InputEvent) -> bool:
 ## Puts the replies up, the cursor on turning in if `on_rest`.
 func _offer(on_rest := false) -> void:
 	_offered.clear()
+	if _in_bay:
+		_offered.append_array(MechBay.offers(_progress()))
+		_talk.offer(_offered, 0)
+		return
 	if _home and _progress():
 		var shown := CrewTalk.moments(_progress(), Calendar.day, is_in)
 		CrewTalk.note_offered(_progress(), Calendar.day, shown)
@@ -99,6 +109,9 @@ func _offer(on_rest := false) -> void:
 
 func _on_chosen(index: int) -> void:
 	var m := _offered[index]
+	if _in_bay:
+		_on_bay_chosen(m)
+		return
 	match m["id"]:
 		"out":
 			leave_requested.emit()
@@ -114,11 +127,30 @@ func _on_chosen(index: int) -> void:
 			_talk.write_all(CrewTalk.NOT_TIRED)
 			_offer()
 			return
+		MechBay.ID:
+			_in_bay = true
+			_talk.write(TalkLog.Kind.YOU, m["text"])
+			_talk.write_all(MechBay.enter_lines(_progress()))
+			_offer()
+			return
 	_at = m["place"]
 	_talk.write(TalkLog.Kind.YOU, m["text"])
 	_talk.write_all(m["lines"])
 	# Read before it has typed out: leaving half way through doesn't bring it back
 	CrewTalk.hear(_progress(), Calendar.day, m["id"])
+	heard.emit()
+	_offer()
+
+
+## `m` done in the bay. Finding the disc ends it, and counts as one of the day's moments.
+func _on_bay_chosen(m: Dictionary) -> void:
+	_in_bay = not m["id"] in [MechBay.LEAVE["id"], MechBay.LOAD["id"]]
+	_at = MechBay.PLACE
+	_talk.write(TalkLog.Kind.YOU, m["text"])
+	_talk.write_all(m["lines"])
+	MechBay.do(_progress(), m["id"])
+	if m["id"] == MechBay.LOAD["id"]:
+		CrewTalk.hear(_progress(), Calendar.day, MechBay.ID)
 	heard.emit()
 	_offer()
 
@@ -150,7 +182,7 @@ func _progress() -> Progress:
 
 func _refresh() -> void:
 	if not _talk.busy():
-		_at = ""
+		_at = MechBay.PLACE if _in_bay else ""
 	_place.text = TerminalWindow.spaced(_at if _at != "" else (CORRIDOR if _home else DOCK))
 	_status.text = "DAY %d" % Calendar.day
 	if _gs:

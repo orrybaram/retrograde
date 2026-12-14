@@ -163,6 +163,9 @@ const CREW_OFFERED := "crew_offered"
 ## (Manual). A single-key kind.
 const MANUAL_DISC := "manual_disc"
 
+## What the pilot has been through in SRV-7's mechanical bay (MechBay), by its spots' ids.
+const BAY_LOOKED := "bay_looked"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -177,7 +180,7 @@ const KINDS: Array[String] = [
 	FITTED_STONES, CRATES_OUT, SEEDS_FOUND, SEEDS_HELD,
 	SEEDS_TRADED, JOB_TOLD,
 	TALLOW_EARLY, CREW_HEARD, CREW_OFFERED,
-	MANUAL_DISC,
+	MANUAL_DISC, BAY_LOOKED,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),

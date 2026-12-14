@@ -13,6 +13,8 @@ class_name CrewTalk
 ##   never fly, so nobody misses it by docking at the wrong time.
 ## - The chats (CHATS): as many as the day has (DAYS), taken in turn from whoever is in: never
 ##   offered first, then the ones passed up longest ago.
+## - The mechanical bay (MechBay), with nobody in it: from the first quiet day until the disc in it
+##   is found, after the story and ahead of the chats.
 ##
 ## What was read and what was offered are kept in the ledger by day, "<id>@<day>"
 ## (Progress.CREW_HEARD, CREW_OFFERED), so a reload changes neither.
@@ -164,7 +166,10 @@ static func moments(progress: Progress, day: int, is_in: Callable) -> Array[Dict
 		out.append(_moment(story))
 		met.append(STORY[story]["who"])
 		room -= 1
-	var chats_today := today.filter(func(id: String) -> bool: return not STORY.has(id)).size()
+	if room > 0 and MechBay.is_open(progress, day):
+		out.append(MechBay.MOMENT)
+		room -= 1
+	var chats_today := today.filter(func(id: String) -> bool: return not STORY.has(id) and id != MechBay.ID).size()
 	room = mini(room, int(_day(day)["chats"]) - chats_today)
 	for c in _line_up(progress, day):
 		if room <= 0:
@@ -220,7 +225,7 @@ static func hear(progress: Progress, day: int, id: String) -> void:
 ## `shown` put up on `day`: a chat passed up goes to the back of the line from tomorrow.
 static func note_offered(progress: Progress, day: int, shown: Array[Dictionary]) -> void:
 	for m in shown:
-		if not STORY.has(m["id"]) and m["id"] != GALLEY["id"]:
+		if not STORY.has(m["id"]) and not m["id"] in [GALLEY["id"], MechBay.ID]:
 			progress.mark(Progress.CREW_OFFERED, _key(m["id"], day))
 
 
