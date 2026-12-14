@@ -165,6 +165,15 @@ func test_the_tab_reads_oldest_first_under_its_days() -> void:
 	assert_str(lines[3]).contains("TWO")
 
 
+## A solid bar is a picked row, and nothing in the log can be picked.
+func test_a_critical_line_is_bright_not_a_bar() -> void:
+	_gs.ship_log.add(1.0, ShipLog.SYS, "PILOT", "EXHAUSTED - REST", ShipLog.ERR, 1)
+	var row := _tab()._rows.get_child(-1) as PanelContainer
+	assert_object((row.get_theme_stylebox("panel") as StyleBoxFlat).bg_color).is_equal(Color.TRANSPARENT)
+	var words := row.get_child(0).get_child(0) as Label
+	assert_object(words.get_theme_color("font_color")).is_equal(Colors.TERM_HIGH)
+
+
 func test_one_speakers_lines_in_a_row_sit_under_one_name() -> void:
 	_gs.ship_log.add_comm(1.0, "BEX", "First.", 1)
 	_gs.ship_log.add_comm(5.0, "BEX", "Second.", 1)

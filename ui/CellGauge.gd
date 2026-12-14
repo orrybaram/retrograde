@@ -3,7 +3,7 @@ class_name CellGauge
 
 ## The ship's Aux cell (Cell) wrapped around the minimap's left rim: the fuel arc's mirror.
 ## Ten blocks climbing from the bottom, the top lit one filling part-way like the fuel's:
-## amber while the cell is OK, red once it is LOW. Its name, BAT, sits under the arc's foot,
+## blue while the cell is OK, red once it is LOW. Its name, BAT, sits under the arc's foot,
 ## dim until the cell warns and then blinking red with it.
 ##
 ## On the reserve the blocks go dark red, a thin red line inside the arc counts the reserve
@@ -101,9 +101,9 @@ static func _arc_share(r: float, reserve_r: float, lvl: Cell.Level) -> float:
 	return reserve_r if lvl == Cell.Level.RESERVE else r
 
 
-## The blocks' colour at `lvl`: the dial's amber, or red once the cell warns.
+## The blocks' colour at `lvl`: the battery's blue, or red once the cell warns.
 static func color_for(lvl: Cell.Level) -> Color:
-	return Colors.TERM_GAUGE if lvl == Cell.Level.OK else Colors.DANGER
+	return Colors.GAUGE_BATTERY if lvl == Cell.Level.OK else Colors.DANGER
 
 
 ## How many of the blocks show light at `r` of a full cell: any cell left lights one.
@@ -146,7 +146,7 @@ func _draw() -> void:
 	var gap := BLOCK_GAP / r
 	var on_reserve := level == Cell.Level.RESERVE
 	var color := color_for(level)
-	var empty := Colors.TERM_FAINT if level == Cell.Level.OK else Color(Colors.DANGER, WARN_EMPTY_ALPHA)
+	var empty := Colors.HUD_EMPTY if level == Cell.Level.OK else Color(Colors.DANGER, WARN_EMPTY_ALPHA)
 	for i in SEGMENTS:
 		var bottom := angle_at(float(i) / SEGMENTS) + gap / 2.0
 		var top := bottom + span - gap
@@ -161,7 +161,7 @@ func _draw() -> void:
 		var lit := fmod(t, FLASH_FLICKER) < FLASH_FLICKER_LIT
 		var bite := Color(Colors.DANGER, flash / FLASH_TIME * (1.0 if lit else 0.55))
 		_arc(r, angle_at(flash_from), angle_at(flash_to), bite, WIDTH + 1.0)
-	var ink := Colors.TERM_DIM
+	var ink := Colors.HUD_NAME
 	if level != Cell.Level.OK:
 		ink = color if tag_lit(t) else Color(color, BoostGauge.BLINK_DIM)
 	BoostGauge.draw_name(self, rim_center + NAME_AT, TAG if on_reserve else NAME, ink, true, dial_scale)
