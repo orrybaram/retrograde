@@ -4,15 +4,12 @@ extends LogTab
 ## The Log's SHIP tab: the ship drawn from above (ShipFigure) and its numbers beside it. UP/DOWN
 ## picks a part, and that part's number goes to the top, boxed.
 
-enum { DRIVE, JETS, BOOST, CARGO }
-const PARTS: Array[String] = ["DRIVE", "SIDE JETS", "BOOST CELL", "CARGO"]
-
 const READINGS_WIDTH := 340.0
 const READINGS_INSET := 20.0
 
 var ship: Ship = null
 
-var _picked := DRIVE
+var _picked := ShipFigure.DRIVE
 var _figure: ShipFigure
 var _readings: Control
 
@@ -50,15 +47,15 @@ func message() -> String:
 	if not is_instance_valid(ship):
 		return ""
 	match _picked:
-		BOOST:
+		ShipFigure.BOOST:
 			if not ship.has_boost():
 				return "NOT FITTED TO THIS MODEL"
 			var left := "CELL %d PERCENT" % roundi(_fuel_ratio() * 100.0)
 			return left if ship.drive.level() == Drive.Level.OK else left + ", LOW"
-		CARGO:
+		ShipFigure.CARGO:
 			var on := ship.load_count()
 			return "NOTHING CLAMPED" if on == 0 else "1 LOAD CLAMPED" if on == 1 else "%d LOADS CLAMPED" % on
-		JETS:
+		ShipFigure.JETS:
 			return "SIDE JETS OK"
 	return "DRIVE OK"
 
@@ -72,7 +69,7 @@ func refresh() -> void:
 func handle_action(action: StringName) -> bool:
 	if action != &"menu_up" and action != &"menu_down":
 		return false
-	_picked = posmod(_picked + (1 if action == &"menu_down" else -1), PARTS.size())
+	_picked = posmod(_picked + (1 if action == &"menu_down" else -1), ShipFigure.PARTS.size())
 	Sfx.play("ui_move")
 	_redraw()
 	return true
@@ -81,7 +78,8 @@ func handle_action(action: StringName) -> bool:
 func _redraw() -> void:
 	if not is_instance_valid(ship):
 		return
-	_figure.show_ship(_picked, _fuel_ratio() if ship.has_boost() else -1.0, ship.load_count())
+	_figure.show_ship(_picked, _fuel_ratio() if ship.has_boost() else -1.0, ship.load_count(),
+			ship.has_boost() and ship.drive.fuel > 0.0 and ship.drive.level() != Drive.Level.OK)
 	_readings.queue_redraw()
 
 

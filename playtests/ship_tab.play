@@ -33,5 +33,9 @@ wait 0.3
 assert str(pt.recall("tab").readings()[0][1]).contains(" / ") "with the rig, what is in the cell"
 assert pt.recall("tab")._figure.fuel > 0.0 "and its slots"
 screenshot ship_tab_2_fitted
+assert not pt.recall("tab")._figure.low "plenty in it"
+eval ship.drive.set("fuel", ship.drive.max_fuel * 0.15)
+eval pt.recall("tab").refresh()
+assert pt.recall("tab")._figure.low "running low, its slots blink"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit
