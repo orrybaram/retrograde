@@ -5,8 +5,9 @@ class_name Manual
 ##
 ## It came with the ship, and most of it is blacked out. What the black hides already works
 ## (Regulator, PlanetDescent.fins_out): the manual only says how, and nobody tells the pilot to
-## look. Words in `{braces}` are under a bar while the page is dark (is_dark), and the bars are
-## the length of what they hide, letter for letter.
+## look. That the boost is regulated is in the open; how to take the regulator off is not. Words
+## in `{braces}` are under a bar while the page is dark (is_dark), and the bars are the length of
+## what they hide, letter for letter.
 ##
 ## A page's `clears` is the ledger flag that lifts its bars for good: the disc out of SRV-7's
 ## mechanical bay (MechBay) for the regulator. A page with bars and no `clears` stays dark. The
@@ -21,10 +22,10 @@ const BAR := "█"
 const PAGES: Array[Dictionary] = [
 	{"id": CONTROLS, "title": "CONTROLS", "intro": "READ THIS BEFORE YOU TOUCH ANYTHING.",
 		"steps": ["THRUST. GOES.", "REVERSE. STOPS.", "TURN. LEFT OR RIGHT.", "STRAFE. LEFT OR RIGHT.",
-			"BOOST. NOT FITTED TO THIS MODEL."],
+			"BOOST. REGULATED FOR NOVICE PILOTS."],
 		"foot": "DEBA MK 5 HANDBOOK, REV 9"},
-	{"id": REGULATOR, "title": "{REGULATOR}, REMOVAL", "clears": Progress.MANUAL_DISC,
-		"intro": "EVERY HULL LEAVES THE YARD WITH A {BURN}. THE {REGULATOR KEEPS IT SHUT}.",
+	{"id": REGULATOR, "title": "REGULATOR, REMOVAL", "clears": Progress.MANUAL_DISC,
+		"intro": "EVERY HULL LEAVES THE YARD WITH A {BURN}. THE REGULATOR KEEPS IT SHUT.",
 		"steps": ["{CLEAR OF THE BERTH}.", "{TAP BOOST} THREE {TIMES}. THE {PIN WILL KNOCK}.",
 			"THEN {HOLD BOOST}. {COUNT THREE}.", "{IT WILL SHAKE}. DO NOT {LET GO}."],
 		"foot": "REMOVAL VOIDS YOUR COVER."},

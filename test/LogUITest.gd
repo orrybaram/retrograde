@@ -153,6 +153,18 @@ func test_picking_a_part_moves_no_reading() -> void:
 		assert_int(tab.readings()[part].size()).is_equal(4)
 
 
+## A shut boost is there, only regulated, and the tab says so.
+func test_a_shut_boost_is_regulated() -> void:
+	var tab := auto_free(ShipTab.new()) as ShipTab
+	tab.ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	_gs.progress.set_stage(Progress.Stage.DAY_1)
+	tab.ship.gs = _gs
+	tab._picked = ShipFigure.BOOST
+	assert_bool(tab.ship.has_boost()).is_false()
+	assert_str(tab.readings()[ShipFigure.BOOST][1]).is_equal("REGULATED")
+	assert_str(tab.message()).is_equal("REGULATED FOR NOVICE PILOTS")
+
+
 func test_the_ship_tab_reads_the_battery_and_its_condition() -> void:
 	var tab := auto_free(ShipTab.new()) as ShipTab
 	tab.ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship

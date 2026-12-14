@@ -52,7 +52,7 @@ func message() -> String:
 	match _picked:
 		ShipFigure.BOOST:
 			if not ship.has_boost():
-				return "NOT FITTED TO THIS MODEL"
+				return "REGULATED FOR NOVICE PILOTS"
 			var left := "CELL %d PERCENT" % roundi(_fuel_ratio() * 100.0)
 			return left if ship.drive.level() == Drive.Level.OK else left + ", LOW"
 		ShipFigure.CARGO:
@@ -103,8 +103,8 @@ func readings() -> Array[Array]:
 	if ship.has_boost():
 		rows.append(["BOOST CELL", "%d / %d" % [int(ship.drive.fuel), int(ship.drive.max_fuel)]])
 	else:
-		# What the manual's controls page says (Manual), not why
-		rows.append(["BOOST CELL", "NOT FITTED"])
+		# It is there, only shut (Regulator). How to open it is the manual's to tell, under its bars
+		rows.append(["BOOST CELL", "REGULATED"])
 	var f := ship.freight if ship.is_carrying() else null
 	rows.append(["CARGO", f.label if f else "NONE"])
 	rows[_picked].append_array([Colors.TERM_HIGH, true])
