@@ -1,13 +1,14 @@
-# The CONTROLS screen: reached from the start menu and the pause menu, it lists every
+# The CONTROLS screen: a page of the start menu's SETTINGS and of the pause, it lists every
 # action with its keys and pad inputs, rebinds one through capture, swaps a clash, and
 # the new binding flies the ship. Runs on its own controls file (never the player's).
 # Run: tools/play.sh playtests/controls.play
 
 assert main.current_game_state == 0 "boots to menu"
 # NEW GAME is selected on a fresh run (CONTINUE and LOAD GAME are off with no save): SETTINGS
-# is next, then CONTROLS.
-press down 2
+# is next, with CONTROLS its second page.
+press down
 press enter
+press tab
 wait_until pt.controls_ui() != null 2
 assert str(pt.screen_text()).contains("THRUST") "lists the flight actions"
 assert str(pt.screen_text()).contains("LS UP") "shows the pad column"
@@ -28,7 +29,7 @@ wait_until pt.controls_ui() == null 2
 assert pt.visible_ui().has("StartMenu") "back on the start menu"
 
 # In the game: the pause has CONTROLS too.
-press up 2
+press up
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")

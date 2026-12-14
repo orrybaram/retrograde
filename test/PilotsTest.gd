@@ -7,12 +7,12 @@ var _was_active := false
 var _was_file := ""
 
 
-## Files of the test's own, as a playtest has (Playtest.save_path).
+## Files of the test's own, as a playtest has (Pilots.save_file).
 func before_test() -> void:
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = "user://pilots_test.cfg"
+	Pilots.save_file = "user://pilots_test.cfg"
 	Playtest._erase_pilots()
 	Pilots.current = 1
 
@@ -20,7 +20,7 @@ func before_test() -> void:
 func after_test() -> void:
 	Playtest._erase_pilots()
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	Pilots.current = 1
 
 
@@ -28,10 +28,10 @@ func _write(pilot: int, at: float, stores := 0, day := 1, place := "OPEN FLIGHT"
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", stores)
 	cfg.set_value("calendar", "day", day)
-	cfg.set_value(Save.PILOT_SECTION, Save.SAVED_AT_KEY, at)
-	cfg.set_value(Save.PILOT_SECTION, Save.PLACE_KEY, place)
-	cfg.set_value(Save.SHIP_LOG_SECTION, Save.SHIP_LOG_TIME_KEY, 600.0)
-	cfg.save(Playtest.save_path(pilot))
+	cfg.set_value(SaveSnapshot.PILOT_SECTION, SaveSnapshot.SAVED_AT_KEY, at)
+	cfg.set_value(SaveSnapshot.PILOT_SECTION, SaveSnapshot.PLACE_KEY, place)
+	cfg.set_value(SaveSnapshot.SHIP_LOG_SECTION, SaveSnapshot.SHIP_LOG_TIME_KEY, 600.0)
+	cfg.save(Pilots.save_path(pilot))
 
 
 func test_pilot_one_keeps_the_save_the_game_always_had() -> void:
@@ -62,7 +62,7 @@ func test_an_old_save_still_makes_a_card() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 12)
 	cfg.set_value("stats", "docked_at", "Veld/Rook/SpaceStation/SpacePort")
-	cfg.save(Playtest.save_path(1))
+	cfg.save(Pilots.save_path(1))
 	var card := Pilots.card(1)
 	assert_int(card["credits"]).is_equal(12)
 	assert_str(card["place"]).is_equal("DOCKED")
@@ -84,12 +84,12 @@ func test_who_flew_last_and_which_is_empty() -> void:
 func test_erasing_one_leaves_the_others_byte_for_byte() -> void:
 	for pilot in [1, 2, 3]:
 		_write(pilot, 100.0 * pilot, pilot)
-	var one := FileAccess.get_file_as_bytes(Playtest.save_path(1))
-	var three := FileAccess.get_file_as_bytes(Playtest.save_path(3))
+	var one := FileAccess.get_file_as_bytes(Pilots.save_path(1))
+	var three := FileAccess.get_file_as_bytes(Pilots.save_path(3))
 	Pilots.erase(2)
 	assert_bool(Pilots.exists(2)).is_false()
-	assert_array(Array(FileAccess.get_file_as_bytes(Playtest.save_path(1)))).is_equal(Array(one))
-	assert_array(Array(FileAccess.get_file_as_bytes(Playtest.save_path(3)))).is_equal(Array(three))
+	assert_array(Array(FileAccess.get_file_as_bytes(Pilots.save_path(1)))).is_equal(Array(one))
+	assert_array(Array(FileAccess.get_file_as_bytes(Pilots.save_path(3)))).is_equal(Array(three))
 
 
 func test_times_read_plainly() -> void:

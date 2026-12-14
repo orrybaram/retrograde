@@ -13,7 +13,7 @@ assert pt.node("minimap").targets.has(pt.carrier()._scope_target) "registered on
 assert pt.carrier()._scope_target.chart_outline().size() == 1 "traced as its hull"
 hold thrust 0.4
 wait_until pt.state_name() == "FlyingState" 5
-eval ship.set("global_position", pt.carrier().global_position + Vector2(0, 700))
+eval ship.set("global_position", pt.carrier().global_position + Vector2(0, -700))
 eval ship.set("linear_velocity", Vector2(0, 0))
 wait 1.5
 assert pt.state_name() == "FlyingState" "off the dock"

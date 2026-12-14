@@ -55,6 +55,49 @@ var angle_offset := 0.0
 const DAY_SLOWDOWN := 12
 
 
+## A new orbit for `rider`, added to it and waiting: set it up, then `initialize` it with the
+## body it goes round.
+static func attach(rider: Node2D, mode := PositionMode.LOCAL) -> OrbitalMotion:
+	var motion := OrbitalMotion.new()
+	motion.auto_initialize = false
+	motion.position_mode = mode
+	rider.add_child(motion)
+	return motion
+
+## Take the orbit `rider` carries in its own exports (a Planet, SpaceStation or Gate). Not the
+## eccentricity, which not every one of them has: left alone, the orbit is a circle.
+func read_exports(rider: Node2D) -> void:
+	orbital_distance = rider.orbital_distance
+	period_days = rider.period_days
+	retrograde = rider.retrograde
+	initial_angle = rider.initial_angle
+	enable_orbiting = rider.enable_orbiting
+
+## Geostationary station-keeping: take the orbit of the body at `path` (from the parent) as this
+## one's angle source, riding `offset` round from it, and place the parent again for the day (it
+## was placed on its own angle until now). With `share_eccentricity` it takes the body's
+## eccentricity too, so the gap between them stays nearly the same all lap. True once locked: an
+## empty path, or one that leads nowhere or to something that doesn't orbit, leaves the parent on
+## its own orbit.
+##
+## Call it deferred: the body being followed has to have built its own orbit first, and the
+## scene makes no promise about which of two siblings is ready before the other.
+func lock_to(path: NodePath, offset := 0.0, share_eccentricity := false) -> bool:
+	var parent := get_orbital_parent()
+	if path.is_empty() or parent == null:
+		return false
+	var body := parent.get_node_or_null(path)
+	var source: OrbitalMotion = body.get("_orbital_motion") if body else null
+	if source == null:
+		push_warning("%s: geosync_with has no orbit to follow (%s)" % [parent.name, path])
+		return false
+	angle_source = source
+	angle_offset = offset
+	if share_eccentricity:
+		eccentricity = source.eccentricity
+	place_for_day(Calendar.day)
+	return true
+
 ## Get the parent node we're controlling
 func get_orbital_parent() -> Node2D:
 	return get_parent() as Node2D
@@ -175,13 +218,3 @@ func _ready() -> void:
 		if grandparent is Node2D:
 			orbital_body = grandparent as Node2D
 			initialize()
-
-## Get current orbital distance (accounts for eccentricity)
-func get_current_distance() -> float:
-	return offset_at(orbital_angle).length()
-
-## Get the global position where this orbit is centered
-func get_orbital_center_global() -> Vector2:
-	if orbital_body and is_instance_valid(orbital_body):
-		return orbital_body.global_position
-	return Vector2.ZERO

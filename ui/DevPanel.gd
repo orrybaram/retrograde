@@ -878,7 +878,7 @@ func _day_rows() -> Array[Dictionary]:
 
 	rows.append(_value_row(
 		"MOSS",
-		"MOSS's carrier off the strip: arrows force it IN or OUT whatever the day, ENTER goes back to its schedule (day 2, then every 3rd, MossCarrier.in_on). Forcing isn't saved.",
+		"MOSS's carrier over SRV-7: arrows force it IN or OUT whatever the day, ENTER goes back to its schedule (day 2, then every 3rd, MossCarrier.in_on). Forcing isn't saved.",
 		func() -> String:
 			var carrier := MossCarrier.find(get_tree())
 			var shown := "IN" if carrier and carrier.present else "OUT"
@@ -1502,7 +1502,7 @@ func _save_rows() -> Array[Dictionary]:
 	rows.append(_action_row(
 		"DELETE SAVE",
 		"Removes the save file. The run in front of you keeps going.",
-		func() -> void: DirAccess.remove_absolute(Playtest.save_path())
+		func() -> void: DirAccess.remove_absolute(Pilots.save_path())
 	))
 	rows.append(_action_row(
 		"RESET ALL STATE",

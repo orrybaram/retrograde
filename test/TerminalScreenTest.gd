@@ -235,7 +235,7 @@ func test_every_menu_keeps_to_the_four_sizes() -> void:
 	var log_ui := (load("res://ui/log/LogUI.tscn") as PackedScene).instantiate() as Control
 	var dock := (load("res://ui/SpacePortDialogue.tscn") as PackedScene).instantiate() as Control
 	var radio := RadioPanel.new()
-	var screens: Array[Control] = [start, pause, boot, log_ui, dock, radio, IntroScreen.new(), ControlsUI.new(),
+	var screens: Array[Control] = [start, pause, boot, log_ui, dock, radio, IntroScreen.new(),
 		CoreTerminal.new(), GateTerminal.new(), DerelictTerminal.new()]
 	for screen in screens:
 		port.add_child(screen)

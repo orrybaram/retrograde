@@ -113,10 +113,6 @@ static func outline(id: int) -> PackedVector2Array:
 		out.append(p.rotated(turn))
 	return out
 
-## The Gate's centre in the chunk's own frame: the ring it was cut from curves round this.
-static func ring_centre(id: int) -> Vector2:
-	return (-home(id)).rotated(PI - mid(id))
-
 ## Where a Lug on side `side` (a unit axis in the chunk's own frame) sits on chunk `id`: on
 ## its jagged face, straight out from the middle of its box along `side`. The TALLOW's stone
 ## has one on each side (ScrapBlock.lug_at, HoldCrate.lug_at).

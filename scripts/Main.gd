@@ -176,8 +176,8 @@ func fly_as(pilot: int) -> void:
 	Pilots.current = pilot
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
-		gs.progress = Progress.new(Progress.FileStore.new(Playtest.save_path()))
-	RobotRadio.save_path = Playtest.save_path()
+		gs.progress = Progress.new(Progress.FileStore.new(Pilots.save_path()))
+	RobotRadio.save_path = Pilots.save_path()
 
 ## The sheet is over the world: a launch's dark and its wake, a rest, a transit, a tow.
 func is_dark() -> bool:
@@ -340,16 +340,16 @@ func load_game() -> void:
 	var ledger := get_tree().get_first_node_in_group("game_state") as GameState
 	if ledger:
 		ledger.progress = ledger.progress.resumed()
-	var diagnostic := Save.load_diagnostic_owed() and (force_boot_log or not Playtest.active)
+	var saved := Save.snapshot()
+	var diagnostic := saved.diagnostic_owed() and (force_boot_log or not Playtest.active)
 	get_tree().call_group("boot_log", "forget")
 	if diagnostic:
-		var gs := get_tree().get_first_node_in_group("game_state") as GameState
-		var in_prologue := gs != null and gs.progress.resumed().in_prologue()
+		var in_prologue := ledger != null and ledger.progress.in_prologue()
 		get_tree().call_group("boot_log", "prepare", in_prologue)
 	if start_menu:
 		start_menu.visible = false
 	var session := _session()
-	await session.run(session.resume())
+	await session.run(session.resume(saved))
 	if diagnostic:
 		get_tree().call_group("boot_log", "begin")
 

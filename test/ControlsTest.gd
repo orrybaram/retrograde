@@ -177,8 +177,10 @@ func test_menus_read_keys_and_pad_alike() -> void:
 
 
 func test_the_screen_rebinds_through_capture() -> void:
-	var ui: ControlsUI = auto_free(ControlsUI.new())
-	add_child(ui)
+	var frame: TerminalScreen = auto_free(TerminalScreen.new())
+	add_child(frame)
+	var ui := ControlsUI.new(frame, "BACK")
+	frame.body.add_child(ui)
 	ui.open()
 	# First row is THRUST, first column its main key.
 	ui._input(_key_event(KEY_ENTER, false))

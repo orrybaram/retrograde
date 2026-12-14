@@ -110,9 +110,8 @@ wait 0.4
 press enter
 assert str(pt.screen_text()).contains("EVERYTHING YOU HEAR.") "the same settings"
 screenshot load_07_settings
-press escape 2
-press down
-press enter
+press escape
+press tab
 wait_until pt.controls_ui() != null 2
 press escape
 wait_until pt.controls_ui() == null 2

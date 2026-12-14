@@ -32,9 +32,9 @@ func before_test() -> void:
 	_ship = null
 	_dock_of = Callable()
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = SAVE_FILE
+	Pilots.save_file = SAVE_FILE
 	Calendar.restore(Calendar.FIRST_DAY)
 	_gs = auto_free(GameState.new()) as GameState
 	_gs.set_process(false)
@@ -48,7 +48,7 @@ func after_test() -> void:
 		EventBus.day_started.disconnect(_on_day_started)
 	Calendar.restore(Calendar.FIRST_DAY)
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 
 
@@ -251,7 +251,7 @@ func test_resting_saves_the_new_day() -> void:
 	var gate := _gate()
 	var ship := await _docked_at(gate)
 	await Rest.run(ship)
-	assert_int(Save.load_day(SAVE_FILE)).is_equal(Calendar.FIRST_DAY + 1)
+	assert_int(SaveSnapshot.read(SAVE_FILE).day()).is_equal(Calendar.FIRST_DAY + 1)
 
 
 # --- The rows -------------------------------------------------------------------
@@ -334,12 +334,11 @@ func test_the_core_console_grays_out_reboot_with_pieces_missing() -> void:
 	assert_bool(reboot["enabled"]).is_false()
 	assert_str(terminal.selected_label()).is_equal("REST")
 	for i in 4:
-		terminal._move_selection(-1)
+		terminal._menu.handle(&"menu_up")
 		assert_str(terminal.selected_label()).is_not_equal("REBOOT CORE")
 	var asked := [0]
 	terminal.reboot_requested.connect(func() -> void: asked[0] += 1)
-	terminal._selected_index = 0
-	terminal._activate_selection()
+	terminal._menu.choose("REBOOT CORE")
 	assert_int(asked[0]).is_equal(0)
 	var text := "\n".join(CoreTerminal.readout(PackedStringArray(["FUEL TANK", "LOWER WING"])).map(
 		func(line: Dictionary) -> String: return line["text"]))

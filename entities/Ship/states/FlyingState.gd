@@ -32,9 +32,6 @@ var _ground_grace := 0.0
 ## `action` must be seen up once in this state before a press counts, so the press that
 ## brought the ship here (a release, a clamp) is never read twice.
 var _action_armed := false
-## The stick is not read until every flight key is up (hold_stick_until_released): keys
-## still held from before a jump don't throw the ship about the moment it lands.
-var _stick_held_over := false
 ## The piece marked in reach of the clamp (_update_reach), if any.
 var _reach: Freight = null
 ## The first flight up to a big derelict (DerelictApproach), while it plays: it has the
@@ -71,10 +68,8 @@ func physics_process(delta: float) -> void:
 	if _approach_playing():
 		_fly_approach(delta)
 		return
-	if _stick_held_over and not _any_flight_key():
-		_stick_held_over = false
 	# Don't process ship input if any blocking UI is open
-	if _stick_held_over or _is_ui_blocking_input():
+	if _is_ui_blocking_input():
 		ship.want_turn_left = false
 		ship.want_turn_right = false
 		ship.want_strafe_left = false
@@ -106,20 +101,6 @@ func physics_process(delta: float) -> void:
 		_action_armed = true
 	_update_action()
 	_update_reach()
-
-## Leave the stick alone until every flight key has come up once (keys still held from a
-## warp or a dev-panel jump).
-func hold_stick_until_released() -> void:
-	_stick_held_over = true
-
-const FLIGHT_KEYS: Array[StringName] = [&"thrust", &"reverse_thrust", &"turn_left", &"turn_right",
-	&"strafe_left", &"strafe_right", &"boost"]
-
-static func _any_flight_key() -> bool:
-	for key in FLIGHT_KEYS:
-		if Input.is_action_pressed(key):
-			return true
-	return false
 
 ## Sample the flight keys into `ship`'s wants.
 static func read_stick(ship: Ship) -> void:

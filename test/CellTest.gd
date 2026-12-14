@@ -19,9 +19,9 @@ var _levels: Array = []
 func before_test() -> void:
 	_levels.clear()
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = SAVE_FILE
+	Pilots.save_file = SAVE_FILE
 	Calendar.restore(Calendar.FIRST_DAY)
 	_gs = auto_free(GameState.new()) as GameState
 	_gs.set_process(false)
@@ -45,7 +45,7 @@ func after_test() -> void:
 	Input.action_release("thrust")
 	Calendar.restore(Calendar.FIRST_DAY)
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 	Freight.clear_all(get_tree())
 
@@ -515,14 +515,14 @@ func test_the_save_holds_the_cell_and_a_save_without_one_is_full() -> void:
 	_gs.cell.restore(632.5)
 	Save.save(_gs, null, SAVE_FILE)
 	_gs.cell.refill()
-	Save.load_into(_gs, null, SAVE_FILE)
+	Save.load_into(_gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_float(_gs.cell.left).is_equal_approx(632.5, 0.001)
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_FILE)).is_equal(OK)
-	cfg.erase_section(Save.CELL_SECTION)
+	cfg.erase_section(SaveSnapshot.CELL_SECTION)
 	cfg.save(SAVE_FILE)
 	_gs.cell.empty()
-	Save.load_into(_gs, null, SAVE_FILE)
+	Save.load_into(_gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 	assert_array(_levels).override_failure_message("a load warns of nothing").is_equal([Cell.Level.RESERVE])
 
@@ -533,7 +533,7 @@ func test_the_save_holds_the_reserve() -> void:
 	Save.save(_gs, null, SAVE_FILE)
 	_gs.cell.refill()
 	_levels.clear()
-	Save.load_into(_gs, null, SAVE_FILE)
+	Save.load_into(_gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_float(_gs.cell.left).is_equal(0.0)
 	assert_float(_gs.cell.reserve).is_equal_approx(Cell.RESERVE - 123.0, 0.001)
 	assert_bool(_gs.cell.on_reserve()).is_true()
@@ -551,7 +551,7 @@ func test_a_depleted_save_loads_depleted_and_quiet() -> void:
 	_gs.cell.refill()
 	var fired := [false]
 	_gs.cell.depleted.connect(func() -> void: fired[0] = true)
-	Save.load_into(_gs, null, SAVE_FILE)
+	Save.load_into(_gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_bool(_gs.cell.is_depleted()).is_true()
 	assert_float(_gs.cell.reserve).is_equal(0.0)
 	assert_bool(fired[0]).is_false()
@@ -562,25 +562,25 @@ func test_an_old_shift_save_loads_as_the_cell() -> void:
 	Save.save(_gs, null, SAVE_FILE)
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_FILE)).is_equal(OK)
-	cfg.erase_section(Save.CELL_SECTION)
-	cfg.set_value(Save.SHIFT_SECTION, Save.SHIFT_LEFT_KEY, 250.0)
+	cfg.erase_section(SaveSnapshot.CELL_SECTION)
+	cfg.set_value(SaveSnapshot.SHIFT_SECTION, SaveSnapshot.SHIFT_LEFT_KEY, 250.0)
 	cfg.save(SAVE_FILE)
-	Save.load_into(_gs, null, SAVE_FILE)
+	Save.load_into(_gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_float(_gs.cell.left).is_equal_approx(250.0, 0.001)
 	assert_float(_gs.cell.reserve).is_equal(Cell.RESERVE)
 	assert_int(_gs.cell.level()).is_equal(Cell.Level.LOW)
 	# An old exhausted pilot is on a full reserve
-	cfg.set_value(Save.SHIFT_SECTION, Save.SHIFT_LEFT_KEY, 0.0)
+	cfg.set_value(SaveSnapshot.SHIFT_SECTION, SaveSnapshot.SHIFT_LEFT_KEY, 0.0)
 	cfg.save(SAVE_FILE)
-	Save.load_into(_gs, null, SAVE_FILE)
+	Save.load_into(_gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_bool(_gs.cell.on_reserve()).is_true()
 	assert_float(_gs.cell.reserve).is_equal(Cell.RESERVE)
 	# And the next save writes the cell, not the shift
 	Save.save(_gs, null, SAVE_FILE)
 	cfg = ConfigFile.new()
 	assert_int(cfg.load(SAVE_FILE)).is_equal(OK)
-	assert_bool(cfg.has_section(Save.SHIFT_SECTION)).is_false()
-	assert_bool(cfg.has_section_key(Save.CELL_SECTION, Save.CELL_RESERVE_KEY)).is_true()
+	assert_bool(cfg.has_section(SaveSnapshot.SHIFT_SECTION)).is_false()
+	assert_bool(cfg.has_section_key(SaveSnapshot.CELL_SECTION, SaveSnapshot.CELL_RESERVE_KEY)).is_true()
 
 
 # --- The HUD ------------------------------------------------------------------------
