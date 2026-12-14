@@ -325,7 +325,7 @@ func _update_shake(delta: float) -> void:
 		return
 	var decay := clampf(1.0 - _time / SHAKE_DURATION, 0.0, 1.0)
 	_shake = maxf(0.0, _shake - delta * 2.5)
-	var amount := SHAKE_INTENSITY * maxf(decay * decay, _shake * 0.5)
+	var amount := SHAKE_INTENSITY * maxf(decay * decay, _shake * 0.5) * Settings.share(&"shake")
 	if amount <= 0.01:
 		_camera.offset = _camera_base_offset
 		return
@@ -339,7 +339,7 @@ func _draw() -> void:
 	if _time < FLASH_TIME:
 		var k := 1.0 - _time / FLASH_TIME
 		var h := _view_half_extent()
-		draw_rect(Rect2(-h, -h, h * 2.0, h * 2.0), Color(Colors.CREAM, 0.35 * k * k))
+		draw_rect(Rect2(-h, -h, h * 2.0, h * 2.0), Color(Colors.CREAM, (0.08 if Settings.soft_flashes() else 0.35) * k * k))
 
 	for ring in _rings:
 		var age := _time - ring.at

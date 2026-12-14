@@ -68,7 +68,7 @@ func _process(delta: float) -> void:
 		return
 
 	_timer += delta
-	var interval = 1.0 / chars_per_second
+	var interval = 1.0 / Settings.typing(chars_per_second)
 	while _timer >= interval and _is_typing:
 		_timer -= interval
 		_visible_chars += 1

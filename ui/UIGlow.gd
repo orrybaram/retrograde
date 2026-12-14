@@ -17,6 +17,9 @@ class_name UIGlow
 ## As long as a terminal takes to fade in (TerminalScreen.FADE_TIME).
 const TUBE_FADE := 0.15
 
+## The shader's own tube_scanlines, which SCANLINES (Settings) turns up and down.
+const TUBE_SCANLINES := 0.3
+
 const DEFAULTS := {"text_glow": 0.2, "text_glow_size": 3, "glitch": 0.2}
 
 ## Bloom on the UI alone, apart from the CRT's.
@@ -63,8 +66,24 @@ func _ready() -> void:
 	text_glow = text_glow
 	text_glow_size = text_glow_size
 	glitch = glitch
+	for id in [&"scanlines", &"glow", &"glass", &"interference"]:
+		_on_setting(id)
+	Settings.changed.connect(_on_setting)
 	get_viewport().size_changed.connect(_fit)
 	fit_tube()  # the start menu was up before this was ready to be told
+
+
+## The player's TUBE settings, over the look the UI was made with.
+func _on_setting(id: StringName) -> void:
+	match id:
+		&"scanlines":
+			_material.set_shader_parameter("tube_scanlines", TUBE_SCANLINES * Settings.times(id))
+		&"glow":
+			text_glow = DEFAULTS.text_glow * Settings.times(id)
+		&"glass":
+			_material.set_shader_parameter("bend", 1.0 if Settings.choice(id) == 0 else 0.0)
+		&"interference":
+			glitch = DEFAULTS.glitch * Settings.times(id)
 
 
 ## A full-screen terminal came up or went (TerminalScreen calls this on the "ui_glow" group):

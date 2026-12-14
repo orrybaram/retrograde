@@ -197,16 +197,16 @@ func _update_menu_display() -> void:
 
 ## The SOUND row's right side: "< 60% >" (OFF at 0).
 static func volume_text() -> String:
-	var pct := int(round(Sfx.volume * 100.0))
-	return "< %s >" % ("OFF" if pct == 0 else "%d%%" % pct)
+	return "< %s >" % Settings.shown(&"master")
 
 func _adjust_volume(dir: int) -> void:
-	Sfx.step_volume(dir)
+	Settings.step(&"master", dir)
 	_update_menu_display()
 	Sfx.play("ui_move")  # heard at the new level
 
 func _cycle_volume() -> void:
-	Sfx.set_volume(0.0 if Sfx.volume >= 1.0 else Sfx.volume + Sfx.VOLUME_STEP)
+	var at := Settings.choice(&"master")
+	Settings.put(&"master", 0 if at >= Settings.STEPS else at + 1)
 	_update_menu_display()
 	Sfx.play("ui_move")  # heard at the new level
 

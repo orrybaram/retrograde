@@ -399,7 +399,7 @@ func _process(delta: float) -> void:
 		_line_heard = true
 		Sfx.play(&"crew_line")
 	if _typing:
-		_shown += delta * CHARS_PER_SECOND
+		_shown += delta * Settings.typing(CHARS_PER_SECOND)
 		_type_sound_left -= delta
 		if _type_sound_left <= 0.0:
 			var who: String = _row_nodes.back()["who"]
@@ -408,7 +408,7 @@ func _process(delta: float) -> void:
 		if _shown >= _message_length():
 			_typing = false
 			var entry: Dictionary = RobotRadio.crew_channel.current
-			_hold_left = (entry["line"] as RadioLine).read_time(entry["vars"])
+			_hold_left = (entry["line"] as RadioLine).read_time(entry["vars"]) * Settings.crew_stay()
 		_show_typed()
 		return
 	_hold_left -= delta
@@ -432,7 +432,7 @@ func skip() -> bool:
 		_shown = _message_length()
 		_typing = false
 		var entry: Dictionary = RobotRadio.crew_channel.current
-		_hold_left = (entry["line"] as RadioLine).read_time(entry["vars"])
+		_hold_left = (entry["line"] as RadioLine).read_time(entry["vars"]) * Settings.crew_stay()
 		_show_typed()
 	else:
 		RobotRadio.crew_advance()

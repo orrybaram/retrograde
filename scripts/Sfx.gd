@@ -25,12 +25,13 @@ extends Node
 ## long reverb tail is seconds of samples through four combs), so they bake on a worker thread
 ## and each one plays as soon as it is ready; until then play() of it is silent.
 ##
-## Everything plays on the SFX bus, which is made here if the bus layout has none. The robot's
-## blips and the found chime play there too. Its level is the pause menu's SOUND row
-## (`volume`), kept in `settings_path`.
+## Effects play on the SFX bus (the found chime too) and the crew's voices and the robot's blips
+## on the Voices bus, both made here if the bus layout has none. Their levels, and the Master's,
+## follow Settings.
 
 const RECIPES_PATH := "res://assets/sfx/recipes.json"
 const BUS := &"SFX"
+const VOICES_BUS := &"Voices"
 const MIX_RATE := 22050
 ## The bench's master slider rests at 0.6; matching it keeps the levels the user picked.
 const BASE_DB := -4.4
@@ -73,19 +74,16 @@ var _last_played := {}
 ## id (or id#source for hold_at) -> {player: AudioStreamPlayer or 2D, held_at: float,
 ## gain: 0..1 through its fades, mod: the last mod it was held at}
 var _loops := {}
-const DEFAULT_SETTINGS_PATH := "user://audio.cfg"
-## One press of left/right on the SOUND row.
-const VOLUME_STEP := 0.1
-var settings_path := DEFAULT_SETTINGS_PATH
-## The SFX bus level, 0 (muted) to 1 (full).
-var volume := 1.0
+## Another window is in front.
+var _away := false
 ## The Dummy driver (headless) never mixes, so its playbacks never retire and leak at exit.
 var _silent := AudioServer.get_driver_name() == "Dummy"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_bus()
-	load_settings()
+	_fit_levels()
+	Settings.changed.connect(_on_setting)
 	load_recipes(RECIPES_PATH)
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
@@ -140,6 +138,7 @@ func play(id: StringName, mod := 0.5) -> void:
 	_last_played[id] = now
 	var p: AudioStreamPlayer = _free_voice(_voices, _next_voice)
 	_next_voice = (_voices.find(p) + 1) % _voices.size()
+	p.bus = bus_for(id)
 	_apply(p, id, mod)
 	p.play()
 
@@ -159,6 +158,7 @@ func play_at(id: StringName, at: Vector2, mod := 0.5) -> void:
 	var p: AudioStreamPlayer2D = _free_voice(_voices_2d, _next_voice_2d)
 	_next_voice_2d = (_voices_2d.find(p) + 1) % _voices_2d.size()
 	p.global_position = at
+	p.bus = bus_for(id)
 	_apply(p, id, mod)
 	p.play()
 
@@ -290,54 +290,51 @@ func _apply(p: Node, id: StringName, mod: float, gain := 1.0) -> void:
 	var level := maxf(1.0 + float(sound.mod.get("vol", 0.0)) * shift, 0.01)
 	p.volume_db = BASE_DB + linear_to_db(maxf(level * gain, 0.0001))
 
-## Set the SFX level (clamped 0..1, rounded to a hundredth so steps add up) and remember it.
-func set_volume(value: float, save := true) -> void:
-	volume = clampf(snappedf(value, VOLUME_STEP / 10.0), 0.0, 1.0)
-	var i := AudioServer.get_bus_index(BUS)
-	if i != -1:
-		AudioServer.set_bus_mute(i, volume <= 0.0)
-		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(volume, 0.0001)))
-	if save:
-		save_settings()
+func _on_setting(id: StringName) -> void:
+	if id in [&"master", &"effects", &"voices", &"away"]:
+		_fit_levels()
 
-## One step louder (dir 1) or quieter (-1).
-func step_volume(dir: int) -> void:
-	set_volume(volume + VOLUME_STEP * dir)
+## The buses at the levels the player set, all of it muted while another window is in front and
+## WHEN AWAY says so.
+func _fit_levels() -> void:
+	_level(&"Master", 0.0 if _away and Settings.choice(&"away") == 0 else Settings.share(&"master"))
+	_level(BUS, Settings.share(&"effects"))
+	_level(VOICES_BUS, Settings.share(&"voices"))
 
-## Point the settings at another file and read it (tests keep off the player's own).
-func use_settings_path(path: String) -> void:
-	settings_path = path
-	load_settings()
+func _level(bus: StringName, level: float) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	AudioServer.set_bus_mute(i, level <= 0.0)
+	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(level, 0.0001)))
 
-func save_settings() -> void:
-	var cfg := ConfigFile.new()
-	cfg.set_value("sfx", "volume", volume)
-	cfg.save(settings_path)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_away = what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		if is_node_ready():
+			_fit_levels()
 
-## A missing or unreadable file means full volume.
-func load_settings() -> void:
-	var cfg := ConfigFile.new()
-	var saved = cfg.get_value("sfx", "volume", 1.0) if cfg.load(settings_path) == OK else 1.0
-	set_volume(float(saved) if (saved is float or saved is int) else 1.0, false)
+## Which bus `id` plays on: the crew's voices have their own.
+static func bus_for(id: StringName) -> StringName:
+	return VOICES_BUS if id == &"crew_type" or String(id).begins_with("voice_") else BUS
 
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
-## The SFX bus, with a limiter at its end: thrust, the Burn, the jets and a beam all at once
+## The two buses, each with a limiter at its end: thrust, the Burn, the jets and a beam all at once
 ## add up past full scale, and a clipped sum crackles.
 func _ensure_bus() -> void:
-	var i := AudioServer.get_bus_index(BUS)
-	if i == -1:
-		AudioServer.add_bus()
-		i = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(i, BUS)
-		AudioServer.set_bus_send(i, &"Master")
-	for e in AudioServer.get_bus_effect_count(i):
-		if AudioServer.get_bus_effect(i, e) is AudioEffectHardLimiter:
-			return
-	var limiter := AudioEffectHardLimiter.new()
-	limiter.ceiling_db = -0.5
-	AudioServer.add_bus_effect(i, limiter)
+	for bus in [BUS, VOICES_BUS]:
+		var i := AudioServer.get_bus_index(bus)
+		if i == -1:
+			AudioServer.add_bus()
+			i = AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, bus)
+			AudioServer.set_bus_send(i, &"Master")
+		var limited := range(AudioServer.get_bus_effect_count(i)).any(
+			func(e: int) -> bool: return AudioServer.get_bus_effect(i, e) is AudioEffectHardLimiter)
+		if not limited:
+			var limiter := AudioEffectHardLimiter.new()
+			limiter.ceiling_db = -0.5
+			AudioServer.add_bus_effect(i, limiter)
 
 ## One recipe as 16-bit samples. The fields, as the Sound Bench defines them:
 ##   w     wave: "sq" (pulse, `duty`), "tri", "saw", "sin", "noise" (sample-and-hold, NES-style)
