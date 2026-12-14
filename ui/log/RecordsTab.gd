@@ -1,83 +1,26 @@
 class_name RecordsTab
-extends LogTab
+extends PagedTab
 
 ## The Log's last tab: what the pilot knows of the People, Ships and Celestial Bodies out
 ## here. One list down the left, one cursor through all three sections, and the Record under it
 ## on the right: a name and a short paragraph (Records).
 ##
-## A Record longer than the screen scrolls: the glide keys (LogTab.glide) or the wheel.
-##
 ## Only what the player has earned is listed, never `? ? ?`: a row for anything else would
 ## say how much there is to find. Nothing speaks from inside the Log.
 
-## The list, at half size so it can grow without scrolling.
-const LIST_WIDTH := 350.0
-const MARGIN := 20.0
-
 var gs: GameState = null
 
-var _scroll: ScrollContainer
-var _list: VBoxContainer
-var _detail: VBoxContainer
-var _page: ScrollContainer
 var _records: Array[Dictionary] = []
 var _row_nodes: Array[Control] = []
 var _cursor := 0
-
-
-func _init() -> void:
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var columns := HBoxContainer.new()
-	columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override("separation", 0)
-	_scroll = ScrollContainer.new()
-	_scroll.custom_minimum_size.x = LIST_WIDTH
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	LogTab.style_scroll(_scroll)
-	_list = TerminalScreen.column()
-	_scroll.add_child(_list)
-	columns.add_child(_scroll)
-	columns.add_child(TerminalScreen.rule(true))
-	_page = ScrollContainer.new()
-	_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LogTab.style_scroll(_page)
-	_detail = TerminalScreen.column(int(MARGIN))
-	_page.add_child(TerminalScreen.inset(_detail, MARGIN, MARGIN))
-	columns.add_child(_page)
-	_page.get_v_scroll_bar().changed.connect(foot_changed.emit)
-	_page.get_v_scroll_bar().value_changed.connect(func(_at: float) -> void: foot_changed.emit())
-	add_child(columns)
 
 
 func tab_title() -> String:
 	return "RECORDS"
 
 
-## Whether the Record runs past the foot of the screen.
-func can_scroll() -> bool:
-	var bar := _page.get_v_scroll_bar()
-	return bar.max_value > bar.page
-
-
-func message() -> String:
-	if not can_scroll():
-		return ""
-	var bar := _page.get_v_scroll_bar()
-	return "MORE" if _page.scroll_vertical < int(bar.max_value - bar.page) else "END OF RECORD"
-
-
-func hint() -> String:
-	var scroll := "%s SCROLL   " % LogTab.glide_keys() if can_scroll() else ""
-	return "%s SELECT   %s%s" % [Controls.nav_label(), scroll, shell_keys()]
-
-
-func _process(delta: float) -> void:
-	if is_visible_in_tree():
-		LogTab.glide(_page, delta)
+func page_word() -> String:
+	return "RECORD"
 
 
 ## The key of the Record the cursor is on. For tests and playtests.
@@ -175,10 +118,3 @@ func _title(what: String) -> Label:
 		title.add_theme_font_size_override("font_size", TerminalScreen.LARGE)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return title
-
-
-## Rows are rebuilt on every cursor move, so they leave the tree at once.
-func _clear(box: Container) -> void:
-	for child in box.get_children():
-		box.remove_child(child)
-		child.free()

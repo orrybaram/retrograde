@@ -1,0 +1,111 @@
+# The ship's manual, the whole way (#418): the regulator's page blacked out, the mechanical bay on
+# day four with nobody in it, its three spots, the drawer, the disc, and the page clean, through a
+# reload too. (The move itself is regulator.play.)
+# Run: tools/play.sh --out "$PWD/.playtest/manual" playtests/manual.play   (frames manual_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval gs.progress.set_stage(pt.stage_id("ORDINARY"))
+
+# --- The page, blacked out ---
+eval pt.node("log_ui").open_log(3)
+press down
+frames 2
+assert pt.node("log_ui").active_tab_title() == "MANUAL" "the manual"
+assert not str(pt.screen_text()["LogUI"]).contains("REGULATOR") "blacked out"
+press escape
+wait_until not pt.visible_ui().has("LogUI") 2
+
+# --- Day three: not yet ---
+eval gs.get_node("/root/Calendar").set_day(3)
+wait 0.5
+eval pt.redock()
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+eval pt.station().talk().skip()
+wait 0.1
+assert not pt.station().talk().replies().has("Look in on the mechanical bay") "not on day three"
+press esc
+wait_until pt.visible_ui().is_empty() 2
+
+# --- Day four: nobody about ---
+eval gs.get_node("/root/Calendar").set_day(4)
+wait 0.5
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+eval pt.station().talk().skip()
+wait 0.1
+assert pt.station().talk().replies()[0] == "Look in on the mechanical bay" "the bay, first"
+screenshot manual_01_corridor
+press enter
+wait 0.3
+press enter
+wait 0.2
+assert pt.station().place() == "MECHANICAL BAY" "in it"
+assert pt.station().talk().replies().size() == 4 "three spots and the way out"
+screenshot manual_02_bay
+press enter
+wait 0.3
+press enter
+wait 0.2
+press enter
+wait 0.3
+press enter
+wait 0.2
+assert pt.station().talk().replies().size() == 2 "one spot left, and the way out"
+press esc
+wait_until pt.visible_ui().is_empty() 2
+
+# --- Left half way, through a reload ---
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+wait 5
+eval pt.redock()
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+eval pt.station().talk().skip()
+wait 0.1
+press enter
+wait 0.3
+press enter
+wait 0.2
+assert pt.station().talk().replies()[0] == "Check the lockers" "goes on from there"
+press enter
+wait 0.3
+press enter
+wait 0.2
+assert pt.station().talk().replies()[0] == "Give the bottom drawer a kick" "then the drawer"
+press enter
+wait 0.3
+press enter
+wait 0.2
+screenshot manual_03_disc
+assert pt.station().talk().replies()[0] == "Load it up" "then the disc"
+press enter
+wait 0.3
+press enter
+wait 0.2
+assert gs.progress.flagged("manual_disc") "loaded"
+assert not pt.station().talk().replies().has("Look in on the mechanical bay") "and the bay is done with"
+screenshot manual_04_loaded
+press esc
+wait_until pt.visible_ui().is_empty() 2
+
+# --- The page, clean for good; the orbit page still dark ---
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+wait 1
+# (the manual opens on the page it was left at)
+eval pt.node("log_ui").open_log(3)
+frames 2
+assert str(pt.screen_text()["LogUI"]).contains("TAP BOOST THREE TIMES") "clean"
+screenshot manual_05_clean
+press down
+frames 2
+assert not str(pt.screen_text()["LogUI"]).contains("ORBIT") "the orbit page is still dark"
+press escape
+wait_until not pt.visible_ui().has("LogUI") 2
+assert not ship.has_boost() "reading it opens nothing"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

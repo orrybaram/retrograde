@@ -2,7 +2,7 @@
 # a text adventure: the scene types out as the pilot comes aboard (ENTER finishes it), then his
 # greeting, then numbered replies. Asking about the plants brings up a new reply. "What've you
 # got?" swings his monitor round onto his stock (TraderStock) in the same window: ENTER buys a
-# row there and then (the rig for 800 fits the Burn, the big cell for 500, a fern before any
+# row there and then (the big cell for 300, a fern before any
 # observatory, one case of beer a visit, mouthwash without end), a short purse is refused in
 # his words, ESC goes back to the talk where he answers what was bought. "I should get back."
 # has him see the pilot off; ENTER closes. The crew answer the beer once the menu is shut.
@@ -18,7 +18,7 @@ eval gs.get_node("/root/Calendar").set_day(2)
 # in at once, as a load finds it (on its day it waits for the pilot to leave)
 eval pt.carrier().refresh()
 assert pt.carrier().present "the carrier is in on day 2"
-eval gs.set("stores", 1400)
+eval gs.set("stores", 600)
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
@@ -37,7 +37,7 @@ assert str(pt.trader().talk().transcript()).contains("The airlock cycles") "the 
 assert pt.trader().talk().last_said("MOSS").contains("Thought I'd see you") "his greeting"
 assert pt.trader().talk().replies().size() == 5 "five replies"
 assert pt.trader().talk().replies()[0] == "What've you got?" "his stock first"
-assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("1,400 CR") "the credits, once, at the top"
+assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("600 CR") "the credits, once, at the top"
 screenshot trader_02_talk
 
 # --- Ask about the plants: his answer, and the mint comes up ---
@@ -56,23 +56,15 @@ wait 0.3
 eval pt.trader().talk().skip()
 wait 0.2
 assert pt.trader().mode == 1 "his stock is up"
-assert pt.trader().stock().labels().size() == 8 "eight things"
-assert pt.trader().stock().labels()[0] == "BOOST RIG" "the rig first"
+assert pt.trader().stock().labels().size() == 7 "seven things"
+assert pt.trader().stock().labels()[0] == "BIG CELL" "the cell first, and no boost"
 assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("10,000") "the observatory's price"
 screenshot trader_04_stock
 
-# --- The rig for 800: the Burn is fitted ---
-assert not ship.has_boost() "no Burn yet"
-press enter
-wait 0.2
-assert gs.stores == 600 "800 CR spent"
-assert ship.has_boost() "the Burn is fitted"
-assert pt.trader().stock().row(0)["right"] == "OWNED" "shown owned"
-
 # --- The big cell for 300 ---
-press down
 press enter
 wait 0.2
+assert pt.trader().stock().row(0)["right"] == "OWNED" "shown owned"
 assert gs.stores == 300 "300 CR spent"
 assert gs.cell_capacity() > 1200.0 "half again the cell"
 
@@ -102,7 +94,7 @@ press enter
 wait 0.2
 assert pt.trader().stock().detail().contains("last case") "only the one case"
 assert gs.stores == 840 "nothing spent"
-assert pt.trader().stock().row(6)["right"] == "GONE" "shown gone"
+assert pt.trader().stock().row(5)["right"] == "GONE" "shown gone"
 
 # --- Mouthwash: there's always more ---
 press down

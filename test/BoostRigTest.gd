@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 
-## The boost rig (#325): a stock ship has no Burn and no tank on the gauge until Gear.BOOST is owned.
+## The boost, shut and open (#325, #419): a stock ship has no Burn and no tank on the gauge until its
+## regulator is off (Gear.BOOST; the pin itself is RegulatorTest's).
 ## The buried artifact is not spawned for now (#350: day 2 is a trophy alone), but its code is
 ## kept for a later chapter: buried (BuriedArtifact.ensure) it lies on Rook's far side, answers a
 ## Sweep from far off, holds against the Aux, and only the Burn tears it free. A bare ledger is
@@ -48,7 +49,7 @@ func _hold_boost(ship: Ship) -> void:
 
 # --- The Burn ----------------------------------------------------------------------------
 
-func test_a_drive_without_the_rig_never_lights_spends_or_coughs() -> void:
+func test_a_shut_drive_never_lights_spends_or_coughs() -> void:
 	var drive := Drive.new()
 	drive.rng.seed = 7
 	drive.fitted = false
@@ -77,14 +78,24 @@ func test_a_new_game_ship_has_no_burn() -> void:
 	ship.gs = null
 
 
-func test_buying_the_rig_lights_the_burn_at_once() -> void:
+## Tapped three times and held, with thrust on throughout: the pin shears, the ledger has it, and
+## the Burn lights under the same press.
+func test_shearing_the_pin_lights_the_burn_at_once() -> void:
 	var gs := _gs(Progress.Stage.ORDINARY)
 	var ship := _ship(gs)
 	_hold_boost(ship)
 	assert_bool(ship.drive.is_lit()).is_false()
-	gs.stores = 2000
-	assert_str(TraderStock.buy(gs, Gear.BOOST, true, 2)).is_empty()
-	_hold_boost(ship)
+	ship.regulator.reset()
+	for held: bool in [true, false, true, false, true, false]:
+		ship.want_boost = held
+		for i in 6:
+			ship.tick_drive(STEP)
+	for i in int(Regulator.HOLD_TIME / STEP) - 5:
+		_hold_boost(ship)
+	assert_bool(ship.has_boost()).override_failure_message("not quite").is_false()
+	for i in 10:
+		_hold_boost(ship)
+	assert_bool(gs.progress.holds(Progress.OWNED_GEAR, Gear.BOOST)).is_true()
 	assert_bool(ship.drive.is_lit()).is_true()
 	assert_bool(ship.drive.try_burn(1.0)).is_true()
 	# The dev panel taking it back takes the Burn with it
@@ -94,7 +105,25 @@ func test_buying_the_rig_lights_the_burn_at_once() -> void:
 	ship.gs = null
 
 
-func test_the_rig_comes_with_an_old_save_and_with_no_game() -> void:
+## The Log up over a scrap being cut doesn't pause, and the stick is still read there.
+func test_the_pin_never_moves_with_a_menu_up() -> void:
+	var gs := _gs(Progress.Stage.ORDINARY)
+	var ship := _ship(gs)
+	var log_ui := auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
+	add_child(log_ui)
+	log_ui.open_log()
+	for held: bool in [true, false, true, false, true, false]:
+		ship.want_boost = held
+		for i in 6:
+			ship.tick_drive(STEP)
+	for i in int(Regulator.HOLD_TIME / STEP) + 30:
+		_hold_boost(ship)
+	assert_bool(ship.has_boost()).is_false()
+	assert_bool(ship.regulator.is_straining()).is_false()
+	ship.gs = null
+
+
+func test_the_boost_comes_with_an_old_save_and_with_no_game() -> void:
 	var gs := _gs(Progress.Stage.ORDINARY)
 	var ship := _ship(gs)
 	var store := Progress.MemoryStore.new()
@@ -123,8 +152,8 @@ func test_a_loaded_ledger_is_read_live() -> void:
 # --- The gauge ---------------------------------------------------------------------------
 
 ## A stock ship keeps the AUX stretch (the cell's thrust cap); the tank and the Burn's
-## stretch come with the rig.
-func test_the_boost_gauge_shows_only_aux_until_the_rig_is_fitted() -> void:
+## stretch come with the boost.
+func test_the_boost_gauge_shows_only_aux_until_the_boost_is_open() -> void:
 	var gs := _gs(Progress.Stage.DAY_1)
 	var ship := _ship(gs)
 	var gauge := auto_free(BoostGauge.new()) as BoostGauge

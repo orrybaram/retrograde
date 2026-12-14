@@ -1,0 +1,84 @@
+extends GdUnitTestSuite
+
+## The ship's manual (#420): the controls page clean, the regulator and orbit pages under bars that
+## hide every word they cover, the regulator's lifted for good by the disc, and the Log's MANUAL tab
+## showing just that.
+
+var _gs: GameState
+var _log: LogUI
+
+
+func before_test() -> void:
+	_gs = auto_free(GameState.new()) as GameState
+	_gs.set_process(false)
+	add_child(_gs)
+	_gs.progress.set_stage(Progress.Stage.DAY_1)
+
+
+func _open() -> ManualTab:
+	_log = auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
+	add_child(_log)
+	_log.open_log(LogUI.MANUAL_TAB)
+	return _log._tabs[LogUI.MANUAL_TAB] as ManualTab
+
+
+## Everything written on the tab.
+func _written(node: Node) -> String:
+	var out := ""
+	for label in node.find_children("*", "Label", true, false):
+		out += (label as Label).text + "\n"
+	for label in node.find_children("*", "RichTextLabel", true, false):
+		out += (label as RichTextLabel).get_parsed_text() + "\n"
+	return out
+
+
+func test_bars_are_as_long_as_the_words_under_them() -> void:
+	assert_str(Manual.shown("HOLD {BOOST}. {COUNT THREE}.", true)).is_equal("HOLD █████. █████ █████.")
+	assert_str(Manual.shown("HOLD {BOOST}. {COUNT THREE}.", false)).is_equal("HOLD BOOST. COUNT THREE.")
+
+
+func test_which_pages_are_dark() -> void:
+	var p := _gs.progress
+	assert_bool(Manual.is_dark(Manual.page("2.1"), p)).is_false()
+	assert_bool(Manual.is_dark(Manual.page(Manual.REGULATOR), p)).is_true()
+	assert_bool(Manual.is_dark(Manual.page(Manual.ORBIT), p)).is_true()
+	p.flag(Progress.MANUAL_DISC)
+	assert_bool(Manual.is_dark(Manual.page(Manual.REGULATOR), p)).is_false()
+	assert_bool(Manual.is_dark(Manual.page(Manual.ORBIT), p)).override_failure_message("the disc is only the regulator").is_true()
+
+
+func test_the_disc_is_kept_in_the_save() -> void:
+	var p := Progress.new(Progress.MemoryStore.new())
+	p.flag(Progress.MANUAL_DISC)
+	assert_bool(Manual.is_dark(Manual.page(Manual.REGULATOR), p.resumed())).is_false()
+
+
+func test_the_tab_never_writes_what_the_bars_hide() -> void:
+	var tab := _open()
+	assert_str(_log.active_tab_title()).is_equal("MANUAL")
+	assert_str(tab.selected_id()).is_equal("2.1")
+	assert_str(_written(tab)).contains("NOT FITTED TO THIS MODEL").not_contains("REGULATOR").not_contains("ORBIT")
+	tab.handle_action(&"menu_down")
+	assert_str(tab.selected_id()).is_equal(Manual.REGULATOR)
+	for word in ["REGULATOR", "BURN", "TAP", "BOOST", "HOLD", "SHAKE"]:
+		assert_str(_written(tab)).not_contains(word)
+	assert_str(_written(tab)).contains("DO NOT").contains("THREE")
+	tab.handle_action(&"menu_down")
+	for word in ["ORBIT", "RING", "DUST", "STRAFE", "FINS"]:
+		assert_str(_written(tab)).not_contains(word)
+	tab.handle_action(&"menu_down")
+	assert_str(tab.selected_id()).is_equal("2.1")
+
+
+## Loaded while the Log is up: the page clears in front of the pilot.
+func test_the_page_clears_with_the_disc() -> void:
+	var tab := _open()
+	tab.handle_action(&"menu_down")
+	_gs.progress.flag(Progress.MANUAL_DISC)
+	assert_str(_written(tab)).contains("TAP BOOST THREE TIMES").contains("THEN HOLD BOOST").contains("4.3  REGULATOR, REMOVAL")
+
+
+## What the clean page says is what shears the pin.
+func test_the_page_agrees_with_the_regulator() -> void:
+	assert_int(Regulator.TAPS).is_equal(3)
+	assert_float(Regulator.HOLD_TIME).is_equal(3.0)

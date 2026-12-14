@@ -1,7 +1,7 @@
 # Stone 2 end to end (#390-#393), on day 4 (stone2_day1.play checks day one). Stone 2 (GateChunks.STONE_2) is already buried in a
 # boulder (GateRock) 2,500 px out past the Veld Gate. A
 # Sweep from 600 px gets its answer; from 1,000 px, none. Coupled on with the Aux alone it
-# strains and never comes. With the boost rig, the Burn tears it out, a reload keeps it on the
+# strains and never comes. With the boost open, the Burn tears it out, a reload keeps it on the
 # nose, and fitted in its own hole Bex has her line.
 # Run: tools/play.sh --out "$PWD/.playtest/stone2" playtests/stone2.play   (frames stone2_*.png)
 
@@ -10,7 +10,7 @@ eval main.set("force_crew_chatter", true)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 assert gs.progress.stage() == pt.stage_id("OPEN") "an open shift (day 4): the crew talk"
-# Day 4 comes with the boost rig (Gear.by_stage): the Aux pull below simply holds no boost
+# Day 4 comes with the boost (Gear.by_stage): the Aux pull below simply holds no boost
 wait_until pt.node("crew_log").row_texts().size() > 0 30
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 hold thrust 0.5
@@ -67,8 +67,8 @@ up reverse_thrust
 assert pt.stone_2().is_buried() "five seconds on the Aux: still in the rock"
 assert pt.stone_2().pull_progress == 0.0 "the pull never built"
 
-# --- The boost rig, and the Burn tears it out ----------------------------------------------
-assert pt.owns_gear("boost_rig") "the rig is fitted (day 4 comes with it)"
+# --- The boost open, and the Burn tears it out ----------------------------------------------
+assert pt.owns_gear("boost_rig") "the boost is open (day 4 comes with it)"
 eval ship.drive.set("fuel", ship.drive.max_fuel)
 wait 0.3
 down boost

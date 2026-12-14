@@ -33,7 +33,7 @@ wait 0.2
 eval pt.trader().talk().skip()
 wait 0.2
 assert pt.trader().mode == 1 "his stock is up"
-press down 3
+press down 2
 assert pt.trader().stock().labels()[pt.trader().stock().selected()] == "FERN" "on the fern"
 press enter
 wait 0.2

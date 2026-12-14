@@ -80,9 +80,9 @@ func refresh() -> void:
 func _update_systems() -> void:
 	var drive := ship.drive
 	if not ship.has_boost():
-		# No boost rig on the hull: no Burn, so nothing to show of its tank
+		# The boost is still shut: say what the manual's controls page says (Manual), not why
 		_fuel_gauge.set_fill(0.0, Colors.TERM, 20)
-		_fuel_value.text = "NO RIG"
+		_fuel_value.text = "NOT FITTED"
 		_flight_stats.text = "THRUST %d   TURN %.1f" % [ship.thrust_power, ship.turn_speed]
 		return
 	var fuel_ratio := drive.fuel / drive.max_fuel if drive.max_fuel > 0 else 0.0

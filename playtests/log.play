@@ -39,6 +39,24 @@ assert pt.node("log_ui").active_tab_title() == "SHIP" "TAB moves to the Ship tab
 assert not str(pt.screen_text()["LogUI"]).contains("U P G R A D E S") "nothing is bought, so there are no upgrade tiers"
 assert not str(pt.screen_text()["LogUI"]).contains(Names.GUIDE) "the Log is read alone"
 
+# The manual: its controls page clean, the next one blacked out
+press tab
+frames 2
+assert pt.node("log_ui").active_tab_title() == "MANUAL" "TAB moves to the manual"
+screenshot log_manual
+press down
+frames 2
+assert not str(pt.screen_text()["LogUI"]).contains("REGULATOR") "what it blacks out is nowhere on screen"
+screenshot log_manual_dark
+press down
+frames 2
+screenshot log_manual_orbit
+eval gs.progress.flag("manual_disc")
+press up
+frames 2
+assert str(pt.screen_text()["LogUI"]).contains("TAP BOOST THREE TIMES") "clean with the disc in"
+screenshot log_manual_clean
+
 # TAB to Records and back
 press tab
 frames 2

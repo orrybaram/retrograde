@@ -147,11 +147,10 @@ func test_the_stock_and_its_prices() -> void:
 		priced[it["label"]] = int(it["cost"])
 		assert_str(it["text"]).override_failure_message("what %s is" % it["label"]).is_not_empty()
 	assert_dict(priced).is_equal({
-		"BOOST RIG": 800, "BIG CELL": 300, "OBSERVATORY": 10000, "FERN": 120, "CLIMBING VINE": 220,
+		"BIG CELL": 300, "OBSERVATORY": 10000, "FERN": 120, "CLIMBING VINE": 220,
 		"MARIGOLD": 300, "CASE OF BEER": 40, "MOUTHWASH": 5,
 	})
-	assert_str(TraderStock.ITEMS[0]["id"]).is_equal(Gear.BOOST)
-	assert_str(TraderStock.item(Gear.BOOST)["text"]).contains("Tears loose what thrust can't")
+	assert_str(TraderStock.ITEMS[0]["id"]).is_equal(Gear.CELL)
 	for id in [StationGoods.OBSERVATORY] + StationGoods.PLANTS:
 		assert_str(TraderStock.item(id)["sort"]).is_equal(TraderStock.GOODS)
 		assert_str(TraderStock.item(id)["says"]).is_not_empty()
@@ -167,60 +166,59 @@ func test_the_big_cell_is_sold() -> void:
 	assert_str(_buy(Gear.CELL)).is_equal(CrewLines.MOSS_OWNED)
 
 
+## The boost is every ship's own, behind its regulator (Regulator): no money buys it.
+func test_the_boost_is_not_for_sale() -> void:
+	_gs.stores = 1000000
+	assert_str(_buy(Gear.BOOST)).is_equal(CrewLines.MOSS_NO_SUCH)
+	assert_int(_gs.stores).is_equal(1000000)
+	assert_bool(_ship.has_boost()).is_false()
+
+
 # --- Buying ------------------------------------------------------------------------------
 
-func test_buying_the_rig_spends_credits_and_fits_it() -> void:
+func test_buying_the_cell_spends_credits_and_fits_it() -> void:
 	var fitted: Array[String] = []
 	var on_fit := func(id: String) -> void: fitted.append(id)
 	EventBus.gear_fitted.connect(on_fit)
-	assert_str(_buy(Gear.BOOST)).is_empty()
+	assert_str(_buy(Gear.CELL)).is_empty()
 	EventBus.gear_fitted.disconnect(on_fit)
-	assert_int(_gs.stores).is_equal(2000 - 800)
-	assert_bool(_gs.progress.holds(Progress.OWNED_GEAR, Gear.BOOST)).is_true()
-	assert_bool(TraderStock.owns(_gs, Gear.BOOST)).is_true()
-	assert_bool(_ship.has_boost()).is_true()
-	assert_array(fitted).is_equal([Gear.BOOST])
+	assert_int(_gs.stores).is_equal(2000 - 300)
+	assert_bool(_gs.progress.holds(Progress.OWNED_GEAR, Gear.CELL)).is_true()
+	assert_array(fitted).is_equal([Gear.CELL])
 
 
 ## MOSS answers gear in the talk aboard, not on the crew channel.
 func test_buying_gear_says_nothing_on_the_crew_channel() -> void:
-	_buy(Gear.BOOST)
 	_buy(Gear.CELL)
 	assert_bool(RobotRadio.crew_channel.is_active()).is_false()
 
 
 func test_a_refused_buy_says_nothing_on_the_crew_channel() -> void:
 	_gs.stores = 0
-	_buy(Gear.BOOST)
+	_buy(Gear.CELL)
 	assert_bool(RobotRadio.crew_channel.is_active()).is_false()
 
 
 ## Bought gear goes on the hull at once (HullGear), and comes off when the ledger loses it
-## (the dev panel's toggle): the ship matches it every physics step. The big cell is an old
-## save's, granted.
+## (the dev panel's toggle): the ship matches it every physics step. Opening the boost adds
+## nothing to it.
 func test_bought_gear_is_drawn_on_the_hull() -> void:
 	assert_object(_ship.gs).is_same(_gs)
 	await get_tree().physics_frame
-	for id in Gear.ALL:
-		assert_bool(HullGear.wears(_ship, id)).is_false()
-	_buy(Gear.BOOST)
-	assert_bool(HullGear.wears(_ship, Gear.BOOST)).is_true()
-	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_false()
-	Gear.grant(_gs.progress, Gear.CELL)
-	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_true()
-	_gs.progress.unmark(Progress.OWNED_GEAR, Gear.BOOST)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	Gear.grant(_gs.progress, Gear.BOOST)
 	assert_bool(HullGear.wears(_ship, Gear.BOOST)).is_false()
+	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_false()
+	_buy(Gear.CELL)
 	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_true()
+	_gs.progress.unmark(Progress.OWNED_GEAR, Gear.CELL)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_bool(HullGear.wears(_ship, Gear.CELL)).is_false()
 
 
-## The cell's light sits on top of the booster whichever was bought first, and blinks.
-func test_the_cell_light_sits_on_the_booster_and_blinks() -> void:
-	Gear.grant(_gs.progress, Gear.CELL)
-	_buy(Gear.BOOST)
+func test_the_cell_light_blinks() -> void:
+	_buy(Gear.CELL)
 	var art := _ship.get_node("Body/%s" % HullGear.ART)
-	assert_str(String(art.get_child(-1).name)).is_equal(Gear.CELL)
 	var light := art.get_node(NodePath(Gear.CELL)) as Node2D
 	HullGear.blink(_ship, 0.1)
 	assert_bool(light.visible).is_true()
@@ -264,11 +262,11 @@ func test_station_goods_survive_a_resumed_ledger() -> void:
 ## Every piece of gear and every good, then all of them owned, and nothing is paid for twice.
 func test_each_item_is_owned_once() -> void:
 	_gs.stores = 20000
-	var once := [Gear.BOOST, Gear.CELL, StationGoods.OBSERVATORY] + StationGoods.PLANTS
+	var once := [Gear.CELL, StationGoods.OBSERVATORY] + StationGoods.PLANTS
 	for id in once:
 		assert_str(_buy(id)).override_failure_message(id).is_empty()
 	var left := _gs.stores
-	assert_int(left).is_equal(20000 - 800 - 300 - 10000 - 120 - 220 - 300)
+	assert_int(left).is_equal(20000 - 300 - 10000 - 120 - 220 - 300)
 	for id in once:
 		assert_str(_buy(id)).is_equal(CrewLines.MOSS_OWNED)
 	assert_int(_gs.stores).is_equal(left)
@@ -279,10 +277,10 @@ func test_each_item_is_owned_once() -> void:
 func test_too_few_credits_is_so_many_short() -> void:
 	_with_globe()
 	_gs.stores = 40
-	assert_str(_buy(Gear.BOOST)).is_equal("You're 760 short.")
+	assert_str(_buy(Gear.CELL)).is_equal("You're 260 short.")
 	assert_str(_buy(StationGoods.FERN)).is_equal("You're 80 short.")
 	assert_int(_gs.stores).is_equal(40)
-	assert_bool(TraderStock.owns(_gs, Gear.BOOST)).is_false()
+	assert_bool(TraderStock.owns(_gs, Gear.CELL)).is_false()
 	assert_bool(TraderStock.owns(_gs, StationGoods.FERN)).is_false()
 
 
@@ -302,7 +300,7 @@ func test_he_trades_only_with_the_ship_at_his_berth() -> void:
 func test_he_stops_trading_with_the_storm() -> void:
 	_gs.progress.flag(Progress.STORM_HIT)
 	assert_bool(TraderStock.is_open(_gs, true)).is_false()
-	assert_str(_buy(Gear.BOOST)).is_not_empty()
+	assert_str(_buy(Gear.CELL)).is_not_empty()
 	assert_int(_gs.stores).is_equal(2000)
 
 
@@ -340,9 +338,9 @@ func test_an_old_save_past_day_2_owns_the_boost_and_past_day_3_the_cell() -> voi
 			assert_bool(Gear.owns(_old_save(day), id)).override_failure_message("%s %s" % [day, id]).is_true()
 
 
-## A new game keeps gear in the ledger alone: a pilot who gets there without
-## buying still has to buy, and MOSS still sells it to them.
-func test_a_new_game_past_day_2_still_has_to_buy_its_gear() -> void:
+## A new game keeps gear in the ledger alone: a pilot who gets there without the cell or the
+## boost still hasn't got them.
+func test_a_new_game_past_day_2_is_not_given_its_gear() -> void:
 	var p := Progress.new()
 	p.set_stage(Progress.Stage.DAY_1)
 	Gear.start(p)
@@ -492,17 +490,17 @@ func test_asking_him_things() -> void:
 
 ## "What've you got?" brings up the stock: every row with its price, the credits at the top.
 func test_his_stock_screen() -> void:
-	_gs.stores = 600
+	_gs.stores = 200
 	await _open_trader()
 	_open_stock()
-	assert_array(_page().stock().labels()).is_equal(PackedStringArray(["BOOST RIG", "BIG CELL", "OBSERVATORY",
+	assert_array(_page().stock().labels()).is_equal(PackedStringArray(["BIG CELL", "OBSERVATORY",
 		"FERN", "CLIMBING VINE", "MARIGOLD", "CASE OF BEER", "MOUTHWASH"]))
 	assert_str(_row("OBSERVATORY")["right"]).is_equal("10,000")
 	assert_int(_row("OBSERVATORY")["price"]).is_equal(StockList.Price.SHORT)
-	assert_int(_row("BIG CELL")["price"]).is_equal(StockList.Price.OK)
-	assert_str(_page().stock().detail()).contains("Fits the Burn").contains("200 SHORT").not_contains("{key:")
-	assert_str(_page().stock()._purse.text).is_equal("600")
-	assert_str(_dialogue._frame.message()).contains("200 SHORT")
+	assert_int(_row("FERN")["price"]).is_equal(StockList.Price.OK)
+	assert_str(_page().stock().detail()).contains("Half again the Aux cell").contains("100 SHORT")
+	assert_str(_page().stock()._purse.text).is_equal("200")
+	assert_str(_dialogue._frame.message()).contains("100 SHORT")
 
 
 ## ENTER on a row buys it there and then; ESC goes back to the talk, where he answers it.
@@ -563,13 +561,13 @@ func test_mouthwash_twice_from_the_stock() -> void:
 	assert_array(_page().talk().transcript()).contains(["MOSS: " + TraderStock.item(TraderStock.MOUTHWASH)["says_each"][1]])
 
 
-## The rig bought on his page: nothing on the crew channel, his word is in the talk.
-func test_the_rig_from_the_page_is_answered_in_the_talk() -> void:
+## The cell bought on his page: nothing on the crew channel, his word is in the talk.
+func test_gear_from_the_page_is_answered_in_the_talk() -> void:
 	await _open_trader()
 	_open_stock()
-	_buy_row("BOOST RIG")
+	_buy_row("BIG CELL")
 	_press(&"menu_back")
-	var says: String = TraderStock.item(Gear.BOOST)["says"]
+	var says: String = TraderStock.item(Gear.CELL)["says"]
 	assert_array(_channel().filter(func(l: Array) -> bool: return l[1] == says)).is_empty()
 	assert_array(_page().talk().transcript()).contains(["MOSS: " + says])
 

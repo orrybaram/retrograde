@@ -383,11 +383,11 @@ func _ship_rows() -> Array[Dictionary]:
 				gs.stores = maxi(0, gs.stores + (STORES_JUMP if direction == 0 else direction * STORES_STEP))
 	))
 
-	for gear in [[Gear.BOOST, "BOOST RIG"], [Gear.CELL, "BIG CELL"]]:
+	for gear in [[Gear.BOOST, "BOOST"], [Gear.CELL, "BIG CELL"]]:
 		var id: String = gear[0]
 		rows.append(_toggle_row(
 			gear[1],
-			"Store gear, granted free or taken back. (A save from before the store counts it owned by its stage.)",
+			"Gear, granted free or taken back; BOOST off puts the regulator back. (A save from before the store counts it owned by its stage.)",
 			func() -> bool: return gs != null and Gear.owns(gs.progress, id),
 			func(on: bool) -> void:
 				if gs == null:
@@ -397,6 +397,20 @@ func _ship_rows() -> Array[Dictionary]:
 				else:
 					gs.progress.unmark(Progress.OWNED_GEAR, id)
 		))
+
+	rows.append(_toggle_row(
+		"MANUAL DISC",
+		"The disc out of SRV-7's mechanical bay, loaded: the manual's regulator page reads clean. Off, and the bay is as it was before anyone looked in.",
+		func() -> bool: return gs != null and gs.progress.flagged(Progress.MANUAL_DISC),
+		func(on: bool) -> void:
+			if gs == null:
+				return
+			if on:
+				gs.progress.flag(Progress.MANUAL_DISC)
+			else:
+				gs.progress.clear(Progress.MANUAL_DISC)
+				gs.progress.clear(Progress.BAY_LOOKED)
+	))
 
 	rows.append(_toggle_row(
 		"NO DAMAGE",

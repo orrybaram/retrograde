@@ -3,7 +3,7 @@ extends Control
 
 ## The Log: the player's own screen, kept by the ship, not by the Titan. A tabbed
 ## terminal, the screen over: the Map tab carries the star chart, then the ship's log (ShipLogTab),
-## which "I" opens on, then the Hold; the Records tab holds what the pilot knows of people,
+## which "I" opens on, then the Hold and the ship's manual; the Records tab holds what the pilot knows of people,
 ## ships and worlds. Opens and closes
 ## with "I", or with "M" straight onto the chart (ESC also closes; see Main).
 ##
@@ -20,6 +20,7 @@ const TABS := [
 	preload("res://ui/log/MapTab.gd"),
 	preload("res://ui/log/ShipLogTab.gd"),
 	preload("res://ui/log/ShipTab.gd"),
+	preload("res://ui/log/ManualTab.gd"),
 	preload("res://ui/log/RecordsTab.gd"),
 ]
 ## Where the star chart sits in TABS, for "M" to open straight onto it.
@@ -27,7 +28,8 @@ const MAP_TAB := 0
 ## The ship's log: what "I" opens on.
 const LOG_TAB := 1
 const SHIP_TAB := 2
-const RECORDS_TAB := 3
+const MANUAL_TAB := 3
+const RECORDS_TAB := 4
 
 var gs: GameState = null
 
