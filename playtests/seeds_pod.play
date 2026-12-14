@@ -109,15 +109,14 @@ assert gs.progress.flagged("seeds_found") "still found"
 # --- The Record ------------------------------------------------------------------------------------
 press i
 wait_until pt.visible_ui().has("LogUI") 3
-press tab
-press tab
+press tab 3
 frames 2
 assert pt.node("log_ui").active_tab_title() == "RECORDS" "on Records"
 # One row down a poll; `or` runs both sides, so the poll that finds it moves one on too
-wait_until pt.node("log_ui")._tabs[3].selected_key() == "callow_stores" or not pt.node("log_ui")._tabs[3].handle_action("menu_down") 5
+wait_until pt.node("log_ui")._tabs[4].selected_key() == "callow_stores" or not pt.node("log_ui")._tabs[4].handle_action("menu_down") 5
 press up
 wait 0.4
-assert pt.node("log_ui")._tabs[3].selected_key() == "callow_stores" "the drawer's Record"
+assert pt.node("log_ui")._tabs[4].selected_key() == "callow_stores" "the drawer's Record"
 assert str(pt.screen_text()["LogUI"]).contains("CALLOW STORES 3") "titled"
 assert not str(pt.screen_text()["LogUI"]).contains("MOSS") "and not a word of MOSS"
 screenshot seeds_pod_05_record

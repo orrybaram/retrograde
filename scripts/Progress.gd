@@ -159,6 +159,10 @@ const CREW_HEARD := "crew_heard"
 ## Chats put up aboard SRV-7, read or not, keyed the same way (CrewTalk.note_offered).
 const CREW_OFFERED := "crew_offered"
 
+## The disc out of SRV-7's mechanical bay is in the ship: the manual's regulator page reads clean
+## (Manual). A single-key kind.
+const MANUAL_DISC := "manual_disc"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -173,6 +177,7 @@ const KINDS: Array[String] = [
 	FITTED_STONES, CRATES_OUT, SEEDS_FOUND, SEEDS_HELD,
 	SEEDS_TRADED, JOB_TOLD,
 	TALLOW_EARLY, CREW_HEARD, CREW_OFFERED,
+	MANUAL_DISC,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),
