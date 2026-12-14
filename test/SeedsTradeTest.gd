@@ -245,6 +245,7 @@ func test_a_lodged_stone_from_a_save_is_lodged_again() -> void:
 	_carrier().ensure_stone()
 	var row := _stones()[0].to_row()
 	_stones()[0].free()
+	row["lodged_y"] = 265.0  # a save from when he parked under SRV-7
 	var back := Freight.from_row(self, row) as ScrapBlock
 	assert_object(back.lodged_in).is_null()
 	EventBus.planets_restored.emit()

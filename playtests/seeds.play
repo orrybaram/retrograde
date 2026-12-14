@@ -120,14 +120,14 @@ reload
 wait_until main.current_game_state == 1 10
 assert gs.progress.flagged("seeds_traded") "still traded"
 # SRV-7 settles onto its orbit first; what is lodged to it trails it there
-wait_until pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 10
+wait_until pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 40))) < 3.0 10
 assert pt.chunk_count(2) == 1 "one stone after a quit"
-assert pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 "off the berth"
+assert pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 40))) < 3.0 "off the berth"
 eval gs.get_node("/root/Calendar").set_day(6)
-wait_until pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 10
+wait_until pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 40))) < 3.0 10
 assert not pt.carrier().present "MOSS has gone"
 assert pt.chunk_count(2) == 1 and pt.stone_3().lodged "his stone hasn't"
-assert pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 "and keeps its place off SRV-7"
+assert pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 40))) < 3.0 "and keeps its place off SRV-7"
 eval pt.park_at_stone_3(150.0)
 wait 1.5
 screenshot seeds_06_moss_gone
@@ -136,9 +136,9 @@ screenshot seeds_06_moss_gone
 eval pt.warp_to(pt.carrier().global_position + Vector2(0, 1500))
 eval gs.get_node("/root/Calendar").set_day(8)
 assert pt.carrier().present "MOSS is in"
-wait_until pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 10
+wait_until pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 40))) < 3.0 10
 assert pt.chunk_count(2) == 1 and pt.stone_3().lodged "the stone where it was"
-assert pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 265))) < 3.0 "not touched"
+assert pt.stone_3().global_position.distance_to(pt.carrier().to_global(Vector2(340, 40))) < 3.0 "not touched"
 
 # --- On the nose, saved and loaded --------------------------------------------------------------------------
 eval pt.park_at_stone_3(20.0)

@@ -15,9 +15,10 @@ class_name MossCarrier
 ## painted on the bow, a solar cell missing from the old panel, a mismatched plate on the engine.
 ## Design canvas: https://claude.ai/artifact/2QxaicTqQSAEGxeJvbHdM5 ("As built").
 ##
-## It holds station below SRV-7's container strip, on the side away from the cargo bay's hatch
-## and the DORSAL ARM, and rides SRV-7's orbit as a part of the ship (a child of SRV-7's scene,
-## like its port).
+## It holds station high over SRV-7, its berth straight up from the pilot's pad, and rides
+## SRV-7's orbit as a part of the ship (a child of SRV-7's scene, like its port). It is above
+## every way in to the two cargo bays and the DORSAL ARM, and above the lane the crew's tows
+## come home along (CrewShip.BAY_APPROACH), so nobody hauling has to fly round it.
 ##
 ## It comes on its days (in_on): calendar day 2, then every 3rd day, while the prologue runs
 ## and before the storm. Nothing about it is saved: where it is follows from the day and the
@@ -47,8 +48,9 @@ const CALLSIGN := "MOSS"
 const FIRST_DAY := 2
 const EVERY := 3
 
-## How close the ship comes (px from the carrier's middle) before MOSS hails it.
-const GREET_DISTANCE := 600.0
+## How close the ship comes (px from the carrier's middle) before MOSS hails it: SRV-7's pads are
+## inside it, so a pilot setting off hears from him while he is still off the top of the screen.
+const GREET_DISTANCE := 900.0
 
 ## Design units to px.
 const SCALE := 1.15
@@ -93,7 +95,7 @@ const WINDOW_Y := -14.0
 const EMBLEM_AT := Vector2(137.0, 4.0)
 const EMBLEM_SCALE := 0.6
 ## The pilot pad under the crew capsule: SRV-7's own dock (SpacePort at PilotPad's 0.6),
-## turned to face away from SRV-7, on a pedestal.
+## turned to face down at SRV-7, on a pedestal.
 const PAD_SCALE := 0.6
 ## The pad's solid box in its own px, as SpacePort.tscn's: a little inside what is drawn, so a
 ## docked ship's tail sits on the pad without pushing on it.
@@ -118,14 +120,14 @@ const PANEL_LINE := Colors.MUSTARD_DARK
 const RADIATOR := Color(Colors.HULL_LIGHT, 0.85)  # SRV-7's
 ## Everything drawn, in px about the carrier's middle (idle flames and antenna lamp included).
 const BOUNDS := Rect2(-210.0 * SCALE, -137.0 * SCALE, 418.0 * SCALE, 227.0 * SCALE)
-## The berth in px, on the pad's outer face, facing away from SRV-7.
+## The berth in px, on the pad's outer face, facing down at SRV-7.
 const BERTH_AT := Vector2(101.0 * SCALE, 38.0 * SCALE)
-## Where his stone hangs once traded (px about the carrier's middle), and how it is turned: ahead
-## and to the side of a ship leaving the berth, its Lug back toward the berth. Clear of the hulls,
-## the panels, the way out and SRV-7, and over 600 px from either of SRV-7's bays, so it is out of
-## a bay's sight where it hangs.
-const STONE_AT := Vector2(340.0, 265.0)
-const STONE_TURN := PI / 4.0
+## Where his stone hangs once traded (px about the carrier's middle), and how it is turned: off
+## the bow, beside the berth, its Lug down toward the way out. Clear of the hulls, the panels, the
+## way out and the crew's towing lane below, and over 600 px from either of SRV-7's bays, so it is
+## out of a bay's sight where it hangs.
+const STONE_AT := Vector2(340.0, 40.0)
+const STONE_TURN := -PI / 4.0
 ## SRV-7's px, in design units (line widths, window sizes, the panels' row pitch).
 const PX := 1.0 / SCALE
 ## The jungle's fixed seed: the same greenhouse every visit.
@@ -266,7 +268,7 @@ func berth() -> Node2D:
 ## copy of it is anywhere in the world (just traded, or a save made before it was written down),
 ## one is put out at STONE_AT, lodged to the carrier, which is there in SRV-7's frame in or out, so
 ## it keeps pace with the orbit through every day. A copy put back from a save still lodged is
-## lodged again. One the pilot has taken stays wherever it was left.
+## lodged again, at STONE_AT wherever the save had it (he used to park under SRV-7). One the pilot has taken stays wherever it was left.
 func ensure_stone() -> void:
 	var progress := _progress()
 	var id := GateChunks.STONE_3
@@ -278,13 +280,12 @@ func ensure_stone() -> void:
 		piece = ScrapBlock.make_chunk(id)
 		var ship := get_tree().get_first_node_in_group("ship")
 		(ship.get_parent() if ship else get_parent().get_parent()).add_child(piece)
+		piece.lodged = true
+	if piece.lodged:
 		var at := global_transform * Transform2D(STONE_TURN, STONE_AT)
 		piece.global_transform = at
 		PhysicsServer2D.body_set_state(piece.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, at)
 		piece.lodge_in(self, STONE_AT)
-	elif piece.lodged:
-		piece.lodge_in(self, piece.lodged_offset)
-	if piece.lodged:
 		# Off SRV-7, not off this: the carrier is hidden while MOSS is away
 		ChunkDust.shed(get_parent() as Node2D, piece)
 
@@ -382,7 +383,7 @@ func _build_shapes() -> void:
 		_shapes.append(shape)
 
 
-## The berth on the pad, turned to face away from SRV-7. It is at the pad's scale, as SRV-7's port
+## The berth on the pad, turned to face down at SRV-7. It is at the pad's scale, as SRV-7's port
 ## is: LandedState seats a ship in the dock's own space, so unscaled it would hang off the pad.
 func _build_berth() -> void:
 	_berth = preload("res://entities/structures/CarrierBerth.gd").new()
