@@ -6,8 +6,6 @@ class_name PlanetScan
 ## surveys a Body in play now - the planetary scan is gone until `ECHO` is designed
 ## - so the survey rows only show for a Body marked scanned.
 
-## Width of the class column in a one-line summary, so a column of them lines up.
-const CLASS_COLUMN := 11
 ## Width of the label column in a readout row, so the values line up in monospace.
 const LABEL_COLUMN := 13
 
@@ -48,12 +46,6 @@ static func readout_lines(planet: Planet) -> PackedStringArray:
 	var seams := planet.get_ore_deposits().size()
 	lines.append(_row("ORE", "%d SEAMS" % seams if seams > 0 else "NONE FOUND"))
 	return lines
-
-## The survey in one line, for a list with no room for the full readout: what the Body
-## is and how hard it pulls. Same instrument, fewer rows — the class column is padded
-## so a column of these lines up.
-static func summary_line(planet: Planet) -> String:
-	return type_name(planet.planet_type).rpad(CLASS_COLUMN) + gravity(planet)
 
 static func type_name(type: Planet.PlanetType) -> String:
 	return str(Planet.PlanetType.keys()[type]).replace("_", " ")

@@ -28,28 +28,6 @@ func _get_radius() -> float:
 		return planet.radius
 	return 160.0 # Fallback
 
-func _get_base_gravity_strength() -> float:
-	if planet:
-		return planet._get_gravity_strength()
-	return 100000.0 # Fallback
-
-func _get_gravity_strength_at_distance(distance: float) -> float:
-	# Uses inverse square law: strength = base_strength / (distance * distance)
-	var base_strength = _get_base_gravity_strength()
-	if distance <= 0.0:
-		return base_strength
-	return base_strength / (distance * distance)
-
-func _get_distance_for_strength(target_strength: float) -> float:
-	# Inverse calculation: distance = sqrt(base_strength / target_strength)
-	var base_strength = _get_base_gravity_strength()
-	var max_radius_multiplier = planet.gravity_radius_multiplier if planet else 20.0
-	if target_strength <= 0.0:
-		return _get_radius() * max_radius_multiplier # Return max distance
-	if target_strength >= base_strength:
-		return _get_radius() # Return min distance (planet surface)
-	return sqrt(base_strength / target_strength)
-
 func _set_base_color(c: Color) -> void:
 	base_color = c
 	queue_redraw()

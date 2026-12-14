@@ -218,13 +218,3 @@ func _ready() -> void:
 		if grandparent is Node2D:
 			orbital_body = grandparent as Node2D
 			initialize()
-
-## Get current orbital distance (accounts for eccentricity)
-func get_current_distance() -> float:
-	return offset_at(orbital_angle).length()
-
-## Get the global position where this orbit is centered
-func get_orbital_center_global() -> Vector2:
-	if orbital_body and is_instance_valid(orbital_body):
-		return orbital_body.global_position
-	return Vector2.ZERO
