@@ -62,12 +62,12 @@ func test_the_tab_never_writes_what_the_bars_hide() -> void:
 	var tab := _open()
 	assert_str(_log.active_tab_title()).is_equal("MANUAL")
 	assert_str(tab.selected_id()).is_equal("2.1")
-	assert_str(_written(tab)).contains("NOT FITTED TO THIS MODEL").not_contains("REGULATOR").not_contains("ORBIT")
+	assert_str(_written(tab)).contains("REGULATED FOR NOVICE PILOTS").not_contains("ORBIT")
 	tab.handle_action(&"menu_down")
 	assert_str(tab.selected_id()).is_equal(Manual.REGULATOR)
-	for word in ["REGULATOR", "BURN", "TAP", "BOOST", "HOLD", "SHAKE"]:
+	for word in ["BURN", "TAP", "BOOST", "HOLD", "SHAKE"]:
 		assert_str(_written(tab)).not_contains(word)
-	assert_str(_written(tab)).contains("DO NOT").contains("THREE")
+	assert_str(_written(tab)).contains("THE REGULATOR KEEPS IT SHUT").contains("DO NOT").contains("THREE")
 	tab.handle_action(&"menu_down")
 	for word in ["ORBIT", "RING", "DUST", "STRAFE", "FINS"]:
 		assert_str(_written(tab)).not_contains(word)

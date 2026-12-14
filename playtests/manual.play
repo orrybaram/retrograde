@@ -13,7 +13,14 @@ eval pt.node("log_ui").open_log(2)
 press down
 frames 2
 assert pt.node("log_ui").active_tab_title() == "MANUAL" "the manual"
-assert not str(pt.screen_text()["LogUI"]).contains("REGULATOR") "blacked out"
+assert not str(pt.screen_text()["LogUI"]).contains("TAP BOOST") "how is blacked out"
+assert str(pt.screen_text()["LogUI"]).contains("REGULATOR, REMOVAL") "what is not"
+screenshot manual_00_dark
+press up
+frames 2
+screenshot manual_00_controls
+press down
+frames 2
 press escape
 wait_until not pt.visible_ui().has("LogUI") 2
 

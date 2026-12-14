@@ -153,16 +153,16 @@ func test_picking_a_part_moves_no_reading() -> void:
 		assert_int(tab.readings()[part].size()).is_equal(4)
 
 
-## A shut boost is there, only locked out; the tab doesn't say by what (the manual's bars hide it).
-func test_a_shut_boost_is_locked_out() -> void:
+## A shut boost is there, only regulated, and the tab says so.
+func test_a_shut_boost_is_regulated() -> void:
 	var tab := auto_free(ShipTab.new()) as ShipTab
 	tab.ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
 	tab.ship.gs = _gs
 	tab._picked = ShipFigure.BOOST
 	assert_bool(tab.ship.has_boost()).is_false()
-	assert_str(tab.readings()[ShipFigure.BOOST][1]).is_equal("LOCKED OUT")
-	assert_str(tab.message()).is_equal("LOCKED OUT FOR NOVICE PILOTS")
+	assert_str(tab.readings()[ShipFigure.BOOST][1]).is_equal("REGULATED")
+	assert_str(tab.message()).is_equal("REGULATED FOR NOVICE PILOTS")
 
 
 ## The foot of the screen is the active tab's hint(), not a constant on the frame.
