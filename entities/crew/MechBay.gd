@@ -23,10 +23,10 @@ const ENTER: Array = [
 const ENTER_AGAIN: Array = [["", "The mechanical bay. Still nobody."]]
 ## Back with only the drawer left, and back with it open: what the one reply is about, since the
 ## lines that set it up may be days old.
-const ENTER_STUCK: Array = [["", "The mechanical bay. Still nobody. The bottom drawer is still stuck."]]
+const ENTER_STUCK: Array = [["", "The mechanical bay. Still nobody. The *bottom drawer* is still stuck."]]
 const ENTER_DISC: Array = [
-	["", "The mechanical bay. Still nobody. The bottom drawer is hanging open, the way you left it."],
-	["", "The disc is still in there on the rags. SHIP MECHANICS DOCS, it says."],
+	["", "The mechanical bay. Still nobody. The *bottom drawer* is hanging open, the way you left it."],
+	["", "The disc is still in there on the rags. *SHIP MECHANICS DOCS*, it says."],
 ]
 const SPOTS: Array[Dictionary] = [
 	{"id": "tarp", "text": "Look under the tarp", "lines": [
