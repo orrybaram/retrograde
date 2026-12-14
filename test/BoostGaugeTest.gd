@@ -33,8 +33,8 @@ func test_boost_sits_under_the_top_of_the_scale() -> void:
 
 
 func test_the_tank_is_amber_until_it_runs_low() -> void:
-	assert_object(BoostGauge.fuel_color(150.0, 150.0)).is_equal(Colors.TERM)
-	assert_object(BoostGauge.fuel_color(75.0, 150.0)).is_equal(Colors.TERM)
+	assert_object(BoostGauge.fuel_color(150.0, 150.0)).is_equal(Colors.TERM_GAUGE)
+	assert_object(BoostGauge.fuel_color(75.0, 150.0)).is_equal(Colors.TERM_GAUGE)
 	assert_object(BoostGauge.fuel_color(30.0, 150.0)).is_equal(Colors.DANGER)
 	assert_object(BoostGauge.fuel_color(0.0, 150.0)).is_equal(Colors.DANGER)
 

@@ -202,7 +202,7 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
+	label.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 	label.add_theme_constant_override("outline_size", OUTLINE)
 	return label
 
@@ -229,7 +229,7 @@ func _rebuild_rows() -> void:
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_font_size_override("normal_font_size", text_size)
 		row.add_theme_color_override("default_color", Colors.TEXT_SECONDARY)
-		row.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
+		row.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 		row.add_theme_constant_override("outline_size", OUTLINE)
 		row.add_theme_constant_override("line_separation", ROW_LINE_SPACING)
 		if i < history.size() - 1:

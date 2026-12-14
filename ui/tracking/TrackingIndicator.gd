@@ -12,7 +12,8 @@ const MARKER_SIZE := 9.0
 const READOUT_GAP := 24.0
 const HOLDING_SPEED := 2.0
 const FONT_SIZE := TerminalScreen.SMALL
-## The closing speed and drift, under the name and distance.
+## The closing speed and drift, smaller and dimmer under the name and distance.
+const DETAIL_SIZE := 15
 const DETAIL_ALPHA := 0.8
 
 var color: Color = Colors.NAV
@@ -40,7 +41,7 @@ func _ready() -> void:
 	_readout.minimum_size_changed.connect(_readout.reset_size)
 	add_child(_readout)
 	_readout_title = _make_label(FONT_SIZE, color, _readout)
-	_readout_detail = _make_label(FONT_SIZE, Color(color, DETAIL_ALPHA), _readout)
+	_readout_detail = _make_label(DETAIL_SIZE, Color(color, DETAIL_ALPHA), _readout)
 	_marker_label = _make_label(FONT_SIZE, color)
 	_set_active(false)
 	# Out in the Void the tracker goes the way of the rest of the HUD
@@ -157,7 +158,7 @@ func _make_label(font_size: int, font_color: Color, parent: Node = self) -> Labe
 	label.add_theme_color_override("font_color", font_color)
 	label.add_theme_constant_override("line_spacing", 0)
 	# Thin dark outline keeps the text legible over stations and debris.
-	label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
+	label.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 	label.add_theme_constant_override("outline_size", 4)
 	parent.add_child(label)
 	return label

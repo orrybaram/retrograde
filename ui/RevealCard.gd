@@ -42,7 +42,7 @@ func _ready() -> void:
 func _label(font_size: int, color: Color) -> Label:
 	var l := TerminalScreen.text("", color, font_size)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
+	l.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 	l.add_theme_constant_override("outline_size", OUTLINE)
 	_box.add_child(l)
 	return l

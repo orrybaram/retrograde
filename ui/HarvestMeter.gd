@@ -33,6 +33,7 @@ var _result_time := 0.0
 var _anchor := Vector2.ZERO  # last bar position, kept while the result lingers
 
 func _ready() -> void:
+	add_to_group("ship_meters")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	EventBus.harvest_began.connect(_on_harvest_began)
@@ -51,6 +52,11 @@ func _on_harvest_hit(node: Node, grade: HarvestTiming.Grade, gem_ids: Array[Stri
 	_result_color = Colors.DANGER if botched else GemData.color_of(GemData.best_of(gem_ids))
 	_result_time = RESULT_HOLD
 	_source = null
+
+## Whether the bar or its result is still on screen: the prompt shares its place and waits
+## (IndicatorManager).
+func is_showing() -> bool:
+	return _alpha > 0.0
 
 ## A seam never announces a beginning (it has no in-range phase), so the meter picks it
 ## up the moment the ship under it starts sweeping.
@@ -106,7 +112,7 @@ func _draw() -> void:
 
 ## Words over a bar whose top left is `at`, in the terminal's font with a thin dark rim.
 static func draw_words(canvas: CanvasItem, font: Font, at: Vector2, text: String, color: Color) -> void:
-	canvas.draw_string_outline(font, at + TEXT_RISE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, OUTLINE, _c(Colors.SPACE_BG, color.a))
+	canvas.draw_string_outline(font, at + TEXT_RISE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, OUTLINE, _c(Colors.HUD_RIM, color.a))
 	canvas.draw_string(font, at + TEXT_RISE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
 
 ## The timing bar inside `rect`: sweet zone, PERFECT slice and the marker.

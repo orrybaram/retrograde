@@ -24,10 +24,10 @@ const FUEL_PER_BLOCK := 10.0
 const ARC := deg_to_rad(62.0)
 ## Radial distances outside the minimap rim, px, and stroke widths.
 const FUEL_OFFSET := 8.0
-const FUEL_WIDTH := 6.0
+const FUEL_WIDTH := 4.0
 const BLOCK_GAP := 3.5
 const ENGINE_OFFSET := 17.0
-const ENGINE_WIDTH := 4.0
+const ENGINE_WIDTH := 3.0
 ## The engine bar runs from the bottom of the fuel arc to 3 o'clock, 0x to this.
 ## The boost multiplier sits just under it, so the rust band at the top is short.
 const ENGINE_SCALE := 3.0
@@ -65,7 +65,7 @@ var engine := 0.0  # shown multiplier, eased toward engine_output()
 var aux_ceiling := 1.0
 ## The ship's boost is open: the tank and the Burn's stretch of the bar are drawn.
 var _rig := true
-var notch_color := Colors.TERM
+var notch_color := Colors.TERM_GAUGE
 
 var _burning := false
 var _flutter := 0.0
@@ -92,7 +92,7 @@ static func is_low(current: float, max_val: float) -> bool:
 	return Drive.level_for(current, max_val) != Drive.Level.OK
 
 static func fuel_color(current: float, max_val: float) -> Color:
-	return Colors.DANGER if is_low(current, max_val) else Colors.TERM
+	return Colors.DANGER if is_low(current, max_val) else Colors.TERM_GAUGE
 
 static func block_count(max_val: float) -> int:
 	return ceili(max_val / FUEL_PER_BLOCK)
@@ -172,7 +172,7 @@ func _draw_engine() -> void:
 		_arc(r, _engine_angle(boost), _engine_angle(ENGINE_SCALE), Color(Colors.DANGER, 0.6), ENGINE_WIDTH)
 	var shown := clampf(engine + _flutter, 0.0, top)
 	if shown > 0.03:
-		_arc(r, _engine_angle(0.0), _engine_angle(shown), Colors.TERM_HIGH, ENGINE_WIDTH)
+		_arc(r, _engine_angle(0.0), _engine_angle(shown), Colors.TERM, ENGINE_WIDTH)
 	var outer := r + ENGINE_WIDTH / 2.0
 	if aux_ceiling < 0.999:
 		_notch(1.0, r, outer + GHOST_NOTCH_LENGTH, Colors.TERM_DIM, GHOST_NOTCH_WIDTH)
@@ -192,7 +192,7 @@ static func draw_name(canvas: CanvasItem, at: Vector2, words: String, color: Col
 	var from := Vector2(0.0, font.get_ascent(text_size))
 	if ends:
 		from.x = -font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
-	canvas.draw_string_outline(font, from, words, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, NAME_OUTLINE, Colors.SPACE_BG)
+	canvas.draw_string_outline(font, from, words, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, NAME_OUTLINE, Colors.HUD_RIM)
 	canvas.draw_string(font, from, words, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, color)
 	canvas.draw_set_transform(Vector2.ZERO)
 

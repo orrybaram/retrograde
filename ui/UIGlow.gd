@@ -20,13 +20,18 @@ const TUBE_FADE := 0.15
 ## The shader's own tube_scanlines, which SCANLINES (Settings) turns up and down.
 const TUBE_SCANLINES := 0.3
 
-const DEFAULTS := {"text_glow": 0.2, "text_glow_size": 3, "glitch": 0.2}
+const DEFAULTS := {"text_glow": 0.2, "hud_glow": 1.0, "text_glow_size": 3, "glitch": 0.2}
 
-## Bloom on the UI alone, apart from the CRT's.
+## Bloom on the terminals alone, apart from the CRT's.
 var text_glow: float = DEFAULTS.text_glow:
 	set(value):
 		text_glow = clampf(value, 0.0, 4.0)
 		_material.set_shader_parameter("strength", text_glow)
+## Bloom on the flight display: its text reads as light thrown on the canopy.
+var hud_glow: float = DEFAULTS.hud_glow:
+	set(value):
+		hud_glow = clampf(value, 0.0, 4.0)
+		_material.set_shader_parameter("hud_strength", hud_glow)
 ## Mip levels the bloom sums: each one reaches twice as far.
 var text_glow_size: int = DEFAULTS.text_glow_size:
 	set(value):
@@ -64,6 +69,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	add_to_group("ui_glow")
 	text_glow = text_glow
+	hud_glow = hud_glow
 	text_glow_size = text_glow_size
 	glitch = glitch
 	for id in [&"scanlines", &"glow", &"glass", &"interference"]:
@@ -80,6 +86,7 @@ func _on_setting(id: StringName) -> void:
 			_material.set_shader_parameter("tube_scanlines", TUBE_SCANLINES * Settings.times(id))
 		&"glow":
 			text_glow = DEFAULTS.text_glow * Settings.times(id)
+			hud_glow = DEFAULTS.hud_glow * Settings.times(id)
 		&"glass":
 			_material.set_shader_parameter("bend", 1.0 if Settings.choice(id) == 0 else 0.0)
 		&"interference":

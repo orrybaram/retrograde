@@ -76,18 +76,6 @@ mouse_filter = 2
 script = ExtResource("5_cell")
 rim_center = Vector2(96, 80)
 
-[node name="VelocityLabel" type="Label" parent="DashboardAnchor/HBox/LeftColumn/MinimapDial" unique_id=1356911807]
-layout_mode = 0
-offset_right = 160.0
-offset_bottom = 20.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.867, 0.522, 1)
-theme_override_colors/font_outline_color = Color(0.078, 0.075, 0.059, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 20
-text = "0.0 m/s"
-horizontal_alignment = 1
-
 [node name="Corner" type="Control" parent="."]
 layout_mode = 0
 offset_left = 20.0
@@ -100,7 +88,7 @@ mouse_filter = 2
 layout_mode = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.659, 0.129, 1)
-theme_override_colors/font_outline_color = Color(0.078, 0.075, 0.059, 1)
+theme_override_colors/font_outline_color = Color(0.078, 0.075, 0.059, 0.4)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
 
@@ -109,7 +97,7 @@ layout_mode = 0
 offset_top = 24.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.867, 0.522, 1)
-theme_override_colors/font_outline_color = Color(0.078, 0.075, 0.059, 1)
+theme_override_colors/font_outline_color = Color(0.078, 0.075, 0.059, 0.4)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
 text = "0 CR"

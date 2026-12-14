@@ -1,7 +1,7 @@
 extends Control
 
 ## In-game HUD, in the menus' terminal font and amber: boost gauge and the Aux cell
-## (CellGauge) around the minimap, speed inside it, the day and the Stores (gains fly in as
+## (CellGauge) around the minimap, the day and the Stores (gains fly in as
 ## CreditChips) in the top-left corner, the robot's radio panel and the cue that the ship's
 ## log has a new line (LogCue). Subscribes to ship signals. (Action prompts live in
 ## IndicatorManager.)
@@ -23,9 +23,8 @@ const POWER_FLARE_GAIN := 1.6
 @onready var boost_gauge: BoostGauge = $"DashboardAnchor/HBox/LeftColumn/MinimapDial/BoostGauge"
 @onready var cell_gauge: CellGauge = %CellGauge
 @onready var stores_label: Label = $Corner/StoresLabel
-@onready var velocity_label: Label = $"DashboardAnchor/HBox/LeftColumn/MinimapDial/VelocityLabel"
 @onready var save_indicator_label: Label = $"SaveIndicatorLabel"
-## Powered up in this order: the minimap's dial (its rim gauges and speed with it), then
+## Powered up in this order: the minimap's dial (its rim gauges with it), then
 ## the credits.
 @onready var dashboard_pieces: Array[Control] = [
 	$"DashboardAnchor/HBox/LeftColumn/MinimapDial",
@@ -43,8 +42,6 @@ var boot_log: BootLog = null
 var aboard := false
 var _tracking: Control = null
 const DEFAULT_DASHBOARD_SCALE := 1.35
-## Where the speed sits on the dial: the middle of its top edge.
-const SPEED_AT := Vector2(96.0, 112.0)
 ## How big the dashboard draws, scaled from its bottom-left corner so it stays tucked into
 ## the screen's. The dev panel adjusts it; not saved.
 var dashboard_scale := DEFAULT_DASHBOARD_SCALE:
@@ -143,8 +140,6 @@ func _apply_dashboard_scale() -> void:
 	# The dial's lettering keeps the font's own size, so its pixels stay square
 	boost_gauge.dial_scale = dashboard_scale
 	cell_gauge.dial_scale = dashboard_scale
-	velocity_label.scale = Vector2.ONE / dashboard_scale
-	velocity_label.position = SPEED_AT - Vector2(velocity_label.size.x * 0.5, 0.0) / dashboard_scale
 
 func _process(dt: float) -> void:
 	_cede_corner()
@@ -252,16 +247,8 @@ func _update_labels() -> void:
 	stores_label.text = "%d CR" % maxi(0, gs.stores - credit_chips.unlanded() - ScrapIntake.owed_in(get_tree()))
 	stores_label.reset_size()
 
-	if ship and is_instance_valid(ship):
-		if ship.is_locked_to_planet() or ship.is_landed_on_planet():
-			velocity_label.text = "0.0 m/s"
-		else:
-			var speed = ship.linear_velocity.length()
-			velocity_label.text = "%.1f m/s" % [speed]
-
-		if boost_gauge:
+	if boost_gauge:
+		if ship and is_instance_valid(ship):
 			boost_gauge.set_fuel(ship.drive.fuel, ship.drive.max_fuel)
-	else:
-		velocity_label.text = "0.0 m/s"
-		if boost_gauge:
+		else:
 			boost_gauge.set_fuel(0.0, 100.0)
