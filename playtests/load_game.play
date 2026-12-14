@@ -1,0 +1,119 @@
+# Three pilots from the start menu: NEW GAME takes an empty one, LOAD GAME lists them, one is
+# erased (asked first, starting on NO) without touching the others, and with all three in use
+# NEW GAME asks whose to erase.
+# Run: tools/play.sh playtests/load_game.play
+
+assert str(pt.screen_text()).contains("LOAD GAME") "the row is there with nothing to load"
+wait 0.5
+screenshot load_01_first_run
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+wait 0.5
+eval pt.save_now()
+press escape
+wait_until pt.node("pause_menu").visible 2
+press down
+press enter
+wait_until main.current_game_state == 0 3
+wait 0.5
+screenshot load_02_continue
+
+# --- A second pilot ---
+press down
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait 1
+assert not pt.pilot(2).is_empty() "NEW GAME is pilot 2, not over pilot 1"
+assert not pt.pilot(1).is_empty() "pilot 1 is still there"
+press escape
+wait_until pt.node("pause_menu").visible 2
+assert str(pt.screen_text()).contains("PILOT") "says who is flying"
+press down
+press enter
+wait_until main.current_game_state == 0 3
+
+# --- Load the first one ---
+assert str(pt.screen_text()).contains("PILOT 2") "CONTINUE is whoever flew last"
+press down 2
+press enter
+wait 0.4
+assert str(pt.screen_text()).contains("EMPTY. START A NEW GAME HERE.") "the third is empty"
+screenshot load_03_list
+eval pt.remember("two", pt.save_hash(2))
+press up
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait 1
+assert pt.save_hash(2) == pt.recall("two") "flying pilot 1 leaves pilot 2 alone"
+assert pt.pilot(1)["at"] > pt.pilot(2)["at"] "and pilot 1 flew last"
+press escape
+wait_until pt.node("pause_menu").visible 2
+press down
+press enter
+wait_until main.current_game_state == 0 3
+
+# --- A third, from the list ---
+press down 2
+press enter
+press down 2
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait 1
+assert not pt.pilot(3).is_empty() "an empty one starts a new game there"
+press escape
+wait_until pt.node("pause_menu").visible 2
+press down
+press enter
+wait_until main.current_game_state == 0 3
+
+# --- All three in use ---
+eval pt.remember("one", pt.save_hash(1))
+eval pt.remember("two", pt.save_hash(2))
+eval pt.remember("three", pt.save_hash(3))
+press down
+press enter
+wait 0.4
+assert str(pt.screen_text()).contains("ALL THREE ARE IN USE. CHOOSE ONE TO ERASE.") "nowhere to put a new game"
+screenshot load_04_full
+press down
+press enter
+wait 0.2
+assert str(pt.screen_text()).contains("ERASE PILOT 2, DAY 1? IT CANNOT BE UNDONE.") "asks before erasing"
+screenshot load_05_ask
+press enter
+assert pt.save_hash(2) == pt.recall("two") "the cursor starts on NO"
+press escape
+
+# --- Erase one from the list ---
+press down
+press enter
+press up
+assert str(pt.screen_text()).contains("ERASE") "DEL erases"
+press delete
+press up
+press enter
+wait 0.2
+assert pt.pilot(2).is_empty() "pilot 2 is gone"
+assert str(pt.screen_text()).contains("PILOT 2 ERASED.") "and it says so"
+assert pt.save_hash(1) == pt.recall("one") "pilot 1 is as it was"
+assert pt.save_hash(3) == pt.recall("three") "and pilot 3"
+screenshot load_06_erased
+press escape
+
+# --- Settings and controls from here ---
+press down
+press enter
+wait 0.4
+press enter
+assert str(pt.screen_text()).contains("EVERYTHING YOU HEAR.") "the same settings"
+screenshot load_07_settings
+press escape 2
+press down
+press enter
+wait_until pt.controls_ui() != null 2
+press escape
+wait_until pt.controls_ui() == null 2
+assert main.current_game_state == 0 "still at the start menu"
+quit
