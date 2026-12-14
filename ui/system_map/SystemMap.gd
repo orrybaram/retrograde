@@ -59,7 +59,7 @@ const THING := 6.0
 ## A search area (Minimap.search_areas): something heard but not placed, so it is rings of
 ## dots, brighter toward the middle and breathing. The least it is drawn, how fast it breathes,
 ## and what a waypoint on it is called.
-const SEARCH_RINGS := 4
+const SEARCH_RINGS := 5
 const SEARCH_MIN := 14.0
 const SEARCH_BREATH := 1.4
 const SEARCH_WAYPOINT_LABEL := "???"
