@@ -21,7 +21,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": "2.1", "title": "CONTROLS", "intro": "READ THIS BEFORE YOU TOUCH ANYTHING.",
 		"steps": ["THRUST. GOES.", "REVERSE. STOPS.", "TURN. LEFT OR RIGHT.", "STRAFE. LEFT OR RIGHT.",
 			"BOOST. NOT FITTED TO THIS MODEL."],
-		"foot": "SCRAPPER CLASS HANDBOOK, REV 9"},
+		"foot": "DEBA MK 5 HANDBOOK, REV 9"},
 	{"id": REGULATOR, "title": "{REGULATOR}, REMOVAL", "clears": Progress.MANUAL_DISC, "figure": true,
 		"intro": "EVERY HULL LEAVES THE YARD WITH A {BURN}. THE {REGULATOR KEEPS IT SHUT}.",
 		"steps": ["{CLEAR OF THE BERTH}.", "{TAP BOOST} THREE {TIMES}. THE {PIN WILL KNOCK}.",
