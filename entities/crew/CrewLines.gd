@@ -578,7 +578,7 @@ const FORECAST_NEAR := ["FOREMAN", "That shower's getting close. Stay near home.
 ## the forecast, or on its own before the dark on a night with no roll call (RollCall). The
 ## night before his first visit gets CARRIER_DUE_FIRST, every one after CARRIER_DUE.
 const CARRIER_DUE_FIRST := [
-	["FOREMAN", "Moss is due in tomorrow. Old hauler, trades out of that tug of his. Parks off the strip."],
+	["FOREMAN", "Moss is due in tomorrow. Old hauler, trades out of that tug of his. Parks up over the pads."],
 	["BEX", "Bet he's still got the plants."],
 ]
 const CARRIER_DUE := [

@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 
 ## MOSS's carrier (#351): its schedule (calendar day 2, then every 3rd, in the prologue and
-## before the storm), being in on its days and gone on the rest, parked off SRV-7's container
-## strip, its berth (a Dockable that takes ships only while it is parked), the trader's dock
+## before the storm), being in on its days and gone on the rest, parked high over
+## SRV-7, its berth (a Dockable that takes ships only while it is parked), the trader's dock
 ## menu, MOSS on the crew channel, and the night-before announcement (RollCall).
 
 const SAVE_FILE := "user://moss_carrier_test_save.cfg"
@@ -140,8 +140,8 @@ func test_it_is_part_of_srv7_and_in_only_on_its_days() -> void:
 
 
 func test_it_is_there_as_its_day_starts_and_gone_as_the_next_one_does() -> void:
-	# The pilot home on SRV-7's side of it, as after a night's rest
-	_ship.global_position = _carrier.global_position + Vector2(0, MossCarrier.GREET_DISTANCE - 50.0)
+	# The pilot near it
+	_ship.global_position = _carrier.global_position + Vector2(0, 50.0 - MossCarrier.GREET_DISTANCE)
 	Calendar.set_day(2)
 	assert_bool(_carrier.present).is_true()
 	assert_bool(_carrier.visible).is_true()
@@ -163,34 +163,35 @@ func test_it_stays_away_after_the_storm() -> void:
 	assert_bool(_carrier.present).is_false()
 
 
-## Off the container strip, below it: clear of the cargo bay's hatch, which is on the strip's
-## other side, and of the tower and the solar array's lower wing at either end.
-func test_it_parks_alongside_the_container_strip_on_the_side_away_from_the_hatch() -> void:
-	var strip_left := -523.0
-	var strip_right := -86.0
-	var strip_bottom := 74.0
-	var at := _carrier.position
-	var left := at.x + MossCarrier.BOUNDS.position.x
-	var right := at.x + MossCarrier.BOUNDS.end.x
-	assert_float(right - left).is_greater(strip_right - strip_left)  # a little longer than the strip
-	assert_float(right - left).is_less((strip_right - strip_left) * 1.25)
-	assert_float(left).is_greater(-591.0)  # clear of the tower's foot
-	assert_float(right).is_less(-25.0)  # clear of the array's lower wing
-	var top := at.y + MossCarrier.BOUNDS.position.y  # the masts' tops
-	assert_float(top).is_greater(strip_bottom + 30.0)
-	var intake := ScrapIntake.find(get_tree())
-	assert_float(intake.position.y).is_less(0.0)  # the hatch is on the far side
+## High over SRV-7: above the station, both cargo bays' reach, the arm's drop point and the
+## lane the crew tow home along, its berth straight up from the pilot's pad.
+func test_it_parks_over_srv7_clear_of_the_hauling() -> void:
+	var rect := Rect2(_carrier.position + MossCarrier.BOUNDS.position, MossCarrier.BOUNDS.size)
+	var pad := _station.get_node("PilotPad") as Node2D
+	assert_float(_carrier.position.x + MossCarrier.BERTH_AT.x).is_equal_approx(pad.position.x, 1.0)
+	assert_float(rect.end.y).is_less(CrewShip.BAY_APPROACH.y - 100.0)
+	for node in get_tree().get_nodes_in_group("scrap_intakes"):
+		var catch := _station.to_local((node as ScrapIntake).catch_point())
+		assert_bool(rect.grow(ScrapIntake.OPEN_RANGE).has_point(catch)).is_false()
+	# Straight in from the far edges of Rook's scrap, to the bay or the arm, passes under it
+	var claw := _station.get_node("DorsalClaw") as DorsalClaw
+	for field in [Vector2(3100, -2000), Vector2(3100, 0), Vector2(5100, 0), Vector2(3100, 2000)]:
+		for to: Vector2 in [Vector2(-457, -154), claw.drop_point]:
+			for i in 101:
+				assert_bool(rect.has_point(field.lerp(to, i / 100.0))).is_false()
+	# And near enough that he hails a pilot coming off the pad
+	assert_float(pad.position.distance_to(_carrier.position)).is_less(MossCarrier.GREET_DISTANCE - 100.0)
 
 
 # --- The berth --------------------------------------------------------------------------
 
-func test_its_berth_is_a_port_like_dockable_facing_away_from_srv7() -> void:
+func test_its_berth_is_a_port_like_dockable_facing_down_at_srv7() -> void:
 	var berth := _carrier.berth()
 	assert_bool(Dockable.is_dockable(berth)).is_true()
 	assert_bool(berth.is_in_group(MossCarrier.BERTH_GROUP)).is_true()
 	assert_str(Dockable.docked_state_for(berth)).is_equal("LandedState")
 	assert_array(Dockable.all(get_tree())).contains([berth])
-	# A docked ship lies nose out, away from the station: +y in SRV-7's space
+	# A docked ship lies nose out, down at the station: +y in SRV-7's space
 	var nose := Vector2.from_angle(Dockable.ship_rotation(berth) - _station.global_rotation)
 	assert_float(nose.y).is_greater(0.9)
 	_restored_on(2)
@@ -327,7 +328,7 @@ func test_moss_hails_the_pilot_once_a_visit_when_they_come_near() -> void:
 	_restored_on(2)
 	_carrier._process(0.1)
 	assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("not near yet").is_false()
-	_ship.global_position = _carrier.global_position + Vector2(0, MossCarrier.GREET_DISTANCE - 50.0)
+	_ship.global_position = _carrier.global_position + Vector2(0, 50.0 - MossCarrier.GREET_DISTANCE)
 	_carrier._process(0.1)
 	assert_bool(RobotRadio.crew_channel.is_active()).is_true()
 	var line := RobotRadio.crew_channel.current_line()

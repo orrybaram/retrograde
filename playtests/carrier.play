@@ -1,5 +1,5 @@
-# MOSS's carrier (#351), now his ship the LUCKY KETTLE (a trader with a greenhouse), in off SRV-7's
-# container strip on calendar day 2 and every 3rd day after, while the prologue runs. Day 1
+# MOSS's carrier (#351), now his ship the LUCKY KETTLE (a trader with a greenhouse), in high over
+# SRV-7's pads on calendar day 2 and every 3rd day after, while the prologue runs. Day 1
 # has none, and its roll call ends on the Foreman saying MOSS is due tomorrow. The rest wakes
 # on day 2 with the carrier already there; MOSS hails the pilot on the crew channel once they
 # are off SRV-7's pad, its berth takes the ship and opens his page (talking to him aboard; no hub, no
@@ -33,11 +33,11 @@ wait_until gs.get_node("/root/Calendar").day == 2 60
 wait_until not main.get_node("FadeLayer/FadeRect").visible 20
 assert gs.progress.stage() == pt.stage_id("JOB") "woke on day 2"
 
-# --- Day 2: there at wake-up, parked off the strip; it hails once the pilot undocks ---
+# --- Day 2: there at wake-up, parked over SRV-7; it hails once the pilot undocks ---
 assert pt.carrier().present "the carrier is in on day 2"
 assert pt.carrier().visible "and seen"
 assert pt.carrier().berth().accepts_docking() "its berth takes ships"
-assert pt.carrier().position.y > 74 "alongside the strip, on the side away from the hatch"
+assert pt.carrier().position.y < -700 "high over SRV-7, clear of both cargo bays"
 wait 2
 screenshot carrier_00_wake
 assert ship.docked_port() != null "still on SRV-7's pad"
