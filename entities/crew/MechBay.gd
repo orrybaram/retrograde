@@ -21,6 +21,13 @@ const ENTER: Array = [
 	["", "You've never been in here without somebody telling you not to touch things."],
 ]
 const ENTER_AGAIN: Array = [["", "The mechanical bay. Still nobody."]]
+## Back with only the drawer left, and back with it open: what the one reply is about, since the
+## lines that set it up may be days old.
+const ENTER_STUCK: Array = [["", "The mechanical bay. Still nobody. The bottom drawer is still stuck."]]
+const ENTER_DISC: Array = [
+	["", "The mechanical bay. Still nobody. The bottom drawer is hanging open, the way you left it."],
+	["", "The disc is still in there on the rags. SHIP MECHANICS DOCS, it says."],
+]
 const SPOTS: Array[Dictionary] = [
 	{"id": "tarp", "text": "Look under the tarp", "lines": [
 		["", "Ollo's hot cutter, in pieces. There's a repair ticket tied to it."],
@@ -41,7 +48,7 @@ const KICK := {"id": "kick", "text": "Give the bottom drawer a kick", "lines": [
 	["", "Under them is a disc with SHIP MECHANICS DOCS written on it in marker."],
 ]}
 ## Once the drawer is open. The last of it: the bay is done with.
-const LOAD := {"id": "load", "text": "Load it up", "lines": [
+const LOAD := {"id": "load", "text": "Load up the disc", "lines": [
 	["", "You take it out to the ship and feed it to the reader. It grinds for a while."],
 	["", "One page of your manual comes back clean."],
 ]}
@@ -54,7 +61,12 @@ static func is_open(progress: Progress, day: int) -> bool:
 
 
 static func enter_lines(progress: Progress) -> Array:
-	return ENTER if progress.count(Progress.BAY_LOOKED) == 0 else ENTER_AGAIN
+	if progress.count(Progress.BAY_LOOKED) == 0:
+		return ENTER
+	var next: String = offers(progress)[0]["id"]
+	if next == LOAD["id"]:
+		return ENTER_DISC
+	return ENTER_STUCK if next == KICK["id"] else ENTER_AGAIN
 
 
 ## What there is to do in it now, the way out last.
