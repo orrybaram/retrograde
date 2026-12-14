@@ -83,6 +83,10 @@ assert pt.chunk_count(2) == 1 "the stone is out"
 wait_until pt.trader().talk().last_said("MOSS").contains("Bit shaken up") 15
 wait 1.5
 screenshot seeds_02_reaction
+# the one scene too long for a page: it waits for ENTER
+wait_until pt.trader().talk().is_paused() 25
+screenshot seeds_more
+press enter
 wait_until not pt.trader().talk().busy() 25
 wait 0.3
 assert pt.trader().talk().last_said("MOSS") == "Not for credits, I said." "and that is all he says"

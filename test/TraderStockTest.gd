@@ -450,13 +450,14 @@ func test_aboard_the_scene_his_greeting_and_the_replies() -> void:
 	assert_str(_dialogue._page).is_equal("trader")
 	assert_bool(_page().talk().busy()).override_failure_message("typing").is_true()
 	assert_array(_page().talk().replies()).override_failure_message("no replies while it types").is_empty()
-	_press(&"menu_accept")  # skips the typing
+	_press(&"menu_accept")  # a tap finishes the typing
+	await get_tree().process_frame
 	var said := _page().talk().transcript()
 	assert_str(said[0]).is_equal(MossTalk.ARRIVE_FIRST[0][1])
 	assert_str(said[said.size() - 1]).is_equal("MOSS: " + " ".join(PackedStringArray(CrewLines.MOSS_TRADER_GREETING[0])))
 	assert_array(_page().talk().replies()).is_equal(PackedStringArray(["What've you got?", "Who are you, exactly?",
 		"What's with all the plants?", "What's the rock by the hatch?", "I should get back."]))
-	assert_str(_dialogue._frame.title()).is_equal(SpacePortDialogue.TRADER_TITLE)
+	assert_str(_dialogue._frame.place()).is_equal(MossTalk.PLACE)
 
 
 ## Back aboard the same day he doesn't greet the pilot all over again; a later visit is short.
@@ -500,7 +501,8 @@ func test_his_stock_screen() -> void:
 	assert_int(_row("OBSERVATORY")["price"]).is_equal(StockList.Price.SHORT)
 	assert_int(_row("BIG CELL")["price"]).is_equal(StockList.Price.OK)
 	assert_str(_page().stock().detail()).contains("Fits the Burn").contains("200 SHORT").not_contains("{key:")
-	assert_str(_page()._credits.text).is_equal("600 CR")
+	assert_str(_page().stock()._purse.text).is_equal("600")
+	assert_str(_dialogue._frame.message()).contains("200 SHORT")
 
 
 ## ENTER on a row buys it there and then; ESC goes back to the talk, where he answers it.
@@ -523,7 +525,7 @@ func test_buying_from_the_stock_and_his_answer_in_the_talk() -> void:
 	_press(&"menu_back")
 	assert_int(_page().mode).is_equal(TraderPage.Mode.TALK)
 	var said := _page().talk().transcript()
-	assert_array(said).contains(["BOUGHT   FERN, CASE OF BEER   160 CR"])
+	assert_array(said).contains(["BOUGHT  FERN, CASE OF BEER  160 CR"])
 	assert_array(said).contains(["MOSS: " + TraderStock.item(StationGoods.FERN)["says"]])
 	assert_array(said).contains(["MOSS: " + TraderStock.item(TraderStock.BEER)["says_each"][0]])
 	assert_str(_page().talk().last_said("MOSS")).is_equal(MossTalk.ANYTHING_ELSE)

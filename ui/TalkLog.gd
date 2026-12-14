@@ -5,42 +5,49 @@ class_name TalkLog
 ## (PROSE), someone talking (SPEECH, their callsign in its crew colour), what the pilot said
 ## (YOU, "> ..."), and small notes (NOTE). Lines type out one after another (`write`, queued);
 ## a numbered list of replies (`offer`) comes up under the last of them once they are done.
-## The pilot picks one with UP/DOWN or its number and ENTER (`chosen`); ENTER while lines are
-## still typing finishes them all at once (`skip`).
+## The pilot picks one with UP/DOWN or its number and ENTER (`chosen`). While lines are still
+## typing, ENTER held hurries them and a tap finishes them (TextHurry).
 ##
-## The newest line sits at the bottom. Everything before the pilot's last reply is faded, so
-## the exchange going on now reads bright, and the oldest lines go once the log is full.
+## It reads from the top of the page down, the replies at the foot. Everything before the
+## pilot's last reply is faded, so the exchange going on now reads bright, and goes once there
+## is no room for it. An exchange too long for one page stops when the page is full (`is_paused`)
+## until ENTER turns it, so nothing scrolls away unread.
 ## Takes keys only through `handle`, which its owner calls. Whoever owns it answers the
 ## replies: a TraderPage, or any other character with something to say.
 
 enum Kind { PROSE, SPEECH, YOU, NOTE }
 
 ## How fast a line types out.
-const CHARS_PER_SEC := 90.0
+const CHARS_PER_SEC := 120.0
 ## The beat after a line has typed out before the next one starts, by Kind.
 const PAUSE := {Kind.PROSE: 0.3, Kind.SPEECH: 0.2, Kind.YOU: 0.0, Kind.NOTE: 0.1}
-const TEXT_SIZE := TerminalWindow.HEADER_SIZE
-const NOTE_SIZE := TerminalWindow.SMALL_SIZE
-## Between a line's rows of text, and between lines.
-const LINE_SPACING := 8
-const LINE_GAP := 12
+## Between one line and the next.
+const LINE_GAP := 10
+## Clear of the bar over the page, and of the rule under it.
+const TOP := 20.0
+const BOTTOM := 10.0
 ## The space, with a rule across it, above a reply that stands apart.
 const APART_GAP := 20.0
 ## How bright the lines before the pilot's last reply are.
-const OLD_ALPHA := 0.4
+const OLD_ALPHA := 0.5
 
 ## The pilot took reply `index` (of the last `offer`).
 signal chosen(index: int)
-## Typing started or finished, or the replies came or went: the key hint may have changed.
+## Typing started or finished, the replies came or went, or the cursor moved: the foot of the
+## screen (`message`, the key hint) may have changed.
 signal changed
 
-var _col: VBoxContainer
 var _lines: VBoxContainer
 var _choices: VBoxContainer
 ## Lines (and calls, {"fn": Callable}) waiting their turn.
 var _queue: Array[Dictionary] = []
 var _typing: RichTextLabel = null
+var _typed := 0.0
 var _wait := 0.0
+var _hurry := TextHurry.new()
+var _cursor: TerminalCursor = null
+## The page is full and what is left of the exchange waits for ENTER.
+var _paused := false
 ## The replies waiting for the lines to finish, and the ones up now.
 var _offer: Array[Dictionary] = []
 var _offer_at := 0
@@ -48,29 +55,20 @@ var _shown: Array[Dictionary] = []
 var _sel := 0
 ## Everything written, as [kind, who, text], for asking what was said.
 var _said: Array = []
-## Frames left before the log checks it still fits: a new line's height is only right once its
-## width has been laid out.
-var _settle := 0
 
 
 func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip_contents = true  # a line settling into its height never shows above the log
-	_col = VBoxContainer.new()
-	_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_col.add_theme_constant_override("separation", LINE_GAP)
-	add_child(_col)
-	_lines = VBoxContainer.new()
-	_lines.add_theme_constant_override("separation", LINE_GAP)
-	_col.add_child(_lines)
-	_choices = VBoxContainer.new()
-	_choices.add_theme_constant_override("separation", 2)
-	_col.add_child(_choices)
-	_col.minimum_size_changed.connect(_layout)
+	clip_contents = true  # a line settling into its height never shows past the page
+	_lines = TerminalScreen.column(LINE_GAP)
+	add_child(_lines)
+	_choices = TerminalScreen.column()
+	add_child(_choices)
+	_lines.minimum_size_changed.connect(_layout)
+	_choices.minimum_size_changed.connect(_layout)
 	resized.connect(_layout)
-	visibility_changed.connect(_resettle)
 	set_process(false)
 
 
@@ -106,8 +104,10 @@ func offer(replies: Array[Dictionary], at := 0) -> void:
 ## Empty it: no lines, no replies, nothing waiting.
 func clear() -> void:
 	_queue.clear()
-	_typing = null
+	_stop_typing()
 	_wait = 0.0
+	_paused = false
+	_hurry.drop()
 	_offer = []
 	_said.clear()
 	_clear_choices()
@@ -122,20 +122,69 @@ func busy() -> bool:
 	return _typing != null or _wait > 0.0 or not _queue.is_empty()
 
 
-## Finish every waiting line at once.
+## Whether the page is full, and the rest of the exchange waits for ENTER.
+func is_paused() -> bool:
+	return _paused
+
+
+## Finish every waiting line at once, past any full page.
 func skip() -> void:
+	while busy():
+		_finish_page()
+		if _paused:
+			_turn()
+
+
+## Finish the lines that fit on the page.
+func _finish_page() -> void:
+	_stop_typing()
+	_wait = 0.0
+	while not _queue.is_empty() and not _paused:
+		_next()
+		_stop_typing()
+	if not _paused:
+		set_process(false)
+		_done()
+
+
+## On with an exchange too long for the page: what was read makes room.
+func _turn() -> void:
+	_paused = false
+	set_old()
+	set_process(true)
+	changed.emit()
+
+
+## Everything said so far is over with: faded, and free to go when room is needed.
+func set_old() -> void:
+	for c in _lines.get_children():
+		c.set_meta("old", true)
+		(c as CanvasItem).modulate.a = OLD_ALPHA
+
+
+func _stop_typing() -> void:
 	if _typing:
 		_typing.visible_characters = -1
 		_typing = null
-	_wait = 0.0
-	while not _queue.is_empty():
-		var e: Dictionary = _queue.pop_front()
-		if e.has("fn"):
-			e["fn"].call()
-		else:
-			_add(e).visible_characters = -1
-	set_process(_settle > 0)
-	_done()
+	if is_instance_valid(_cursor):
+		_cursor.queue_free()
+	_cursor = null
+
+
+## What the foot of the screen says under it: the reply the cursor is on, or that there is more.
+func message() -> String:
+	if _paused:
+		return "MORE"
+	return "SAY %d" % (_sel + 1) if not _shown.is_empty() else ""
+
+
+## The key hint, with ESC doing `back_verb` and ENTER `accept_verb` once there are replies.
+func hint(accept_verb: String, back_verb: String) -> String:
+	if _paused:
+		return "%s MORE" % Controls.label(&"menu_accept")
+	if busy():
+		return "HOLD %s FASTER   TAP FINISH" % Controls.label(&"menu_accept")
+	return Controls.menu_hint(accept_verb, back_verb)
 
 
 ## The replies up now, as their text.
@@ -171,10 +220,16 @@ func last_said(who: String) -> String:
 ## Returns whether it took the event.
 func handle(event: InputEvent) -> bool:
 	var act := Controls.menu_action(event)
+	var taken := act == &"menu_accept"
 	if busy():
-		if act == &"menu_accept" or event.is_action_pressed(&"action"):
-			skip()
+		if TextHurry.is_press(event):
+			if _paused:
+				_turn()
+			else:
+				_hurry.press()
 			return true
+		if taken:
+			return true  # the key, still down
 		return act == &"menu_up" or act == &"menu_down"
 	if _shown.is_empty():
 		return false
@@ -183,9 +238,11 @@ func handle(event: InputEvent) -> bool:
 			_sel = (_sel + (1 if act == &"menu_down" else -1) + _shown.size()) % _shown.size()
 			Sfx.play("ui_move")
 			_draw_choices()
+			changed.emit()
 			return true
 		&"menu_accept":
-			_choose(_sel)
+			if not event.is_echo():  # held since the text was typing: only a fresh press picks
+				_choose(_sel)
 			return true
 	if event.is_action_pressed(&"action"):
 		_choose(_sel)
@@ -206,17 +263,18 @@ func _choose(i: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if _settle > 0:
-		_settle -= 1
-		if _settle == 0:
-			_prune()
+	if _paused:
+		return
+	if _hurry.tapped():
+		_finish_page()
+		return
 	if _typing:
 		var total := _typing.get_total_character_count()
-		_typing.visible_characters = mini(total, _typing.visible_characters + maxi(1, int(ceil(CHARS_PER_SEC * delta))))
-		if _typing.visible_characters >= total:
-			_typing.visible_characters = -1
-			_wait = PAUSE[_typing.get_meta("kind")]
-			_typing = null
+		_typed += _hurry.rate(CHARS_PER_SEC) * delta
+		_typing.visible_characters = mini(total, int(_typed))
+		if _typed >= total:
+			_wait = PAUSE[_typing.get_meta("kind")] / (TextHurry.TIMES if _hurry.held() else 1.0)
+			_stop_typing()
 			if _wait <= 0.0 and _queue.is_empty():
 				_done()
 		return
@@ -227,60 +285,139 @@ func _process(delta: float) -> void:
 			_done()
 		return
 	if not _queue.is_empty():
-		while not _queue.is_empty():
-			var e: Dictionary = _queue.pop_front()
-			if e.has("fn"):
-				e["fn"].call()
-				continue
-			_typing = _add(e)
-			_typing.visible_characters = 0
-			return
-		_done()
-	if _settle == 0 and not busy():
+		_next()
+		if _queue.is_empty() and _typing == null:
+			_done()
+	if not busy():
 		set_process(false)
 
 
+## The next thing waiting: a call made, or a line put on the page to type, unless the page is
+## full of what hasn't been read yet (`_paused`).
+func _next() -> void:
+	var e: Dictionary = _queue.front()
+	if e.has("fn"):
+		_queue.pop_front()
+		e["fn"].call()
+		return
+	var l := _line(e)
+	var room := size.y - TOP - BOTTOM
+	# The last line shares the page with the replies coming up under it
+	if _queue.size() == 1:
+		room -= _offer_height()
+	if is_visible_in_tree() and size.x > 0.0 and not _make_room(_height(l) + LINE_GAP, room, e["kind"] == Kind.YOU):
+		l.free()
+		_paused = true
+		_hurry.drop()
+		changed.emit()
+		return
+	_queue.pop_front()
+	_add(e, l)
+
+
 func _done() -> void:
+	_hurry.drop()
 	if not _offer.is_empty():
 		_show_choices()
 	changed.emit()
 
 
-## A line of `e` on the log, faded lines before it when it is the pilot's.
-func _add(e: Dictionary) -> RichTextLabel:
+## Lets lines from before the pilot's last reply go, oldest first, until `height` more fits in
+## `room`. False if only the exchange going on is left and it still doesn't. `fresh`: what is
+## coming starts a new exchange, so everything up is old.
+func _make_room(height: float, room: float, fresh: bool) -> bool:
+	var up := _lines.get_children()
+	if up.is_empty():
+		return true
+	var used := 0.0
+	for l in up:
+		used += _height(l) + LINE_GAP
+	var gone: Array[Node] = []
+	for l in up:
+		if used + height - LINE_GAP <= room:
+			break
+		if not fresh and not l.has_meta("old"):
+			return false
+		used -= _height(l) + LINE_GAP
+		gone.append(l)
+	_drop_lines(gone)
+	return true
+
+
+func _drop_lines(which: Array[Node]) -> void:
+	for l in which:
+		_lines.remove_child(l)
+		l.queue_free()
+
+
+## How tall a line stands on the page, known before it is laid out: the font is all one width.
+func _height(l: Control) -> float:
+	return rows_of(l.get_meta("plain"), int((size.x - TerminalScreen.CELL.x * 2.0) / TerminalScreen.CELL.x)) * TerminalScreen.CELL.y
+
+
+## How many rows `text` wraps to at `columns` characters.
+static func rows_of(text: String, columns: int) -> int:
+	var rows := 1
+	var at := 0
+	for word in text.split(" "):
+		var n := word.length()
+		if at > 0 and at + n > columns:
+			rows += 1
+			at = 0
+		at += n + 1
+	return rows
+
+
+func _offer_height() -> float:
+	var h := float(LINE_GAP)
+	for r in _offer:
+		h += TerminalScreen.CELL.y * rows_of(r["text"], int(size.x / TerminalScreen.CELL.x) - 5)
+		if r.get("apart", false):
+			h += APART_GAP
+	return h
+
+
+## `e` as a line for the page, not on it yet.
+func _line(e: Dictionary) -> Control:
 	var kind: Kind = e["kind"]
 	var text: String = e["text"]
-	_said.append([kind, e["who"], RegEx.create_from_string("\\[/?[a-z]+[^\\]]*\\]").sub(text, "", true) if kind == Kind.NOTE else text])
-	if kind == Kind.YOU:
-		for c in _lines.get_children():
-			(c as CanvasItem).modulate.a = OLD_ALPHA
-	var l := RichTextLabel.new()
-	l.bbcode_enabled = true
-	l.fit_content = true
-	l.scroll_active = false
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_constant_override("line_separation", LINE_SPACING)
+	var l := TerminalScreen.prose()
 	l.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING  # laid out whole as it types
-	var font_size := NOTE_SIZE if kind == Kind.NOTE else TEXT_SIZE
-	for f in ["normal_font_size", "bold_font_size"]:
-		l.add_theme_font_size_override(f, font_size)
-	var body := _escape(text)
+	var body := TerminalScreen.plain(text)
+	var bare := text
 	match kind:
 		Kind.PROSE:
-			l.text = "[color=#%s]%s[/color]" % [Colors.CREAM_SOFT.to_html(false), body]
+			l.text = body
 		Kind.SPEECH:
-			l.text = "[color=#%s]%s[/color]   [color=#%s]%s[/color]" % [
-				CrewChannel.callsign_color(e["who"]).to_html(false), e["who"], Colors.CREAM.to_html(false), body]
+			l.text = "%s  %s" % [TerminalScreen.ink(e["who"], name_color(e["who"])), TerminalScreen.ink(body, Colors.TERM_HIGH)]
+			bare = "%s  %s" % [e["who"], text]
 		Kind.YOU:
-			l.text = "[color=#%s]> %s[/color]" % [Colors.PRIMARY.to_html(false), body]
+			l.text = "> %s" % TerminalScreen.ink(body, Colors.TERM_HIGH)
+			bare = "> %s" % text
 		Kind.NOTE:
-			l.text = "[color=#%s]%s[/color]" % [Colors.HULL_LIGHT.to_html(false), text]
+			l.text = TerminalScreen.ink(body, Colors.TERM_DIM)
 	l.set_meta("kind", kind)
-	_lines.add_child(l)
-	_settle = 3
-	set_process(true)
+	l.set_meta("plain", bare)
 	return l
+
+
+## A speaker's crew colour. The Foreman's is the HUD's own mustard, which in here is the gold.
+static func name_color(who: String) -> Color:
+	var color := CrewChannel.callsign_color(who)
+	return Colors.TERM if color == Colors.PRIMARY else color
+
+
+## Puts `l` on the page, the lines before it faded when it is the pilot's, and starts it typing.
+func _add(e: Dictionary, l: RichTextLabel) -> void:
+	_said.append([e["kind"], e["who"], e["text"]])
+	if e["kind"] == Kind.YOU:
+		set_old()
+	_lines.add_child(l)
+	_typing = l
+	_typed = 0.0
+	l.visible_characters = 0
+	_cursor = TerminalCursor.put(l)
+	set_process(true)
 
 
 func _show_choices() -> void:
@@ -302,43 +439,15 @@ func _draw_choices() -> void:
 	_choices.visible = not _shown.is_empty()
 	for i in _shown.size():
 		var r: Dictionary = _shown[i]
-		var dim: bool = r.get("dim", false)
 		if r.get("apart", false):
-			_choices.add_child(TerminalWindow.gap(APART_GAP))
-		_choices.add_child(TerminalWindow.pick_row("%d.  %s" % [i + 1, r["text"]], r.get("right", ""), i == _sel, TEXT_SIZE,
-			Colors.HULL_LIGHT if dim else Colors.CREAM, Colors.PRIMARY_DIM if dim else Colors.PRIMARY))
+			_choices.add_child(TerminalScreen.gap(APART_GAP, true))
+		_choices.add_child(TerminalScreen.row(r["text"], r.get("right", ""), i == _sel,
+			{"number": i + 1, "dim": r.get("dim", false)}))
 
 
-## Shown again: check it fits once its lines have been laid out.
-func _resettle() -> void:
-	if is_visible_in_tree():
-		_settle = 3
-		set_process(true)
-
-
-## Keeps the newest line at the bottom of the log.
+## The lines from the top, in from the edges; the replies along the foot.
 func _layout() -> void:
-	_col.size = Vector2(size.x, 0.0)
-	_col.position = Vector2(0.0, size.y - _col.size.y)
-	# Grown past the top (a line settling into its height late): check again shortly
-	if _col.size.y > size.y and _settle == 0 and is_visible_in_tree() and _lines.get_child_count() > 1:
-		_settle = 2
-		set_process(true)
-
-
-## Lets the oldest lines go once there is no room for them, once the lines are laid out. Not
-## while hidden: lines there have no width yet, and would all look far too tall.
-func _prune() -> void:
-	if not is_visible_in_tree():
-		return
-	_layout()
-	while _lines.get_child_count() > 1 and _col.size.y > size.y and size.y > 0.0:
-		var old := _lines.get_child(0)
-		_lines.remove_child(old)
-		old.free()
-		_layout()
-
-
-## Square brackets in `text` read as written, not as markup.
-static func _escape(text: String) -> String:
-	return text.replace("[", "[lb]")
+	_lines.position = Vector2(TerminalScreen.CELL.x, TOP)
+	_lines.size = Vector2(size.x - TerminalScreen.CELL.x * 2.0, 0.0)
+	_choices.size = Vector2(size.x, 0.0)
+	_choices.position = Vector2(0.0, size.y - BOTTOM - _choices.get_combined_minimum_size().y)

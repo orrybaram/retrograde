@@ -93,10 +93,10 @@ func _take(text: String, skip := true) -> void:
 	_press(&"menu_accept", skip)
 
 
-func test_it_opens_at_moss_size_on_the_crew_then_out_then_turning_in() -> void:
+func test_it_opens_in_the_corridor_on_the_crew_then_out_then_turning_in() -> void:
 	_open()
-	assert_str(_dialogue._frame.title()).is_equal("/ S R V - 7 /")
-	assert_vector(_dialogue._frame.window_size).is_equal(Vector2(800, 480))
+	assert_str(_dialogue._frame.place()).is_equal("CORRIDOR")
+	assert_str(_dialogue._frame.message()).is_equal("SAY 1")
 	assert_array(Array(_talk().replies())).contains_exactly([
 		"See what Ollo's cooking", "Climb up to Bex in the tower", CrewTalk.OUT, CrewTalk.REST])
 	assert_str(_dialogue.selected_label()).is_equal("See what Ollo's cooking")
@@ -105,9 +105,9 @@ func test_it_opens_at_moss_size_on_the_crew_then_out_then_turning_in() -> void:
 func test_a_moment_opens_on_the_room_then_is_gone() -> void:
 	_open()
 	_take("See what Ollo's cooking", false)
-	assert_str(_dialogue.station_page().place()).is_equal("G A L L E Y")
+	assert_str(_dialogue.station_page().place()).is_equal("GALLEY")
 	_talk().skip()
-	assert_str(_dialogue.station_page().place()).is_equal("C O R R I D O R")
+	assert_str(_dialogue.station_page().place()).is_equal("CORRIDOR")
 	assert_str(_talk().last_said("OLLO")).is_equal("It's mostly stew.")
 	assert_array(Array(_talk().replies())).contains_exactly(["Climb up to Bex in the tower", CrewTalk.OUT, CrewTalk.REST])
 	_dialogue.close_dialogue()
@@ -184,7 +184,7 @@ func test_the_ship_is_only_there_with_a_part_to_see_to() -> void:
 	_open()
 	_take("%s (1 part waiting)" % CrewTalk.SHIP, false)
 	assert_str(_dialogue._page).is_equal("ship")
-	assert_vector(_dialogue._frame.window_size).is_equal(Vector2(800, 480))
+	assert_str(_dialogue._frame.place()).is_equal("SHIP")
 	assert_str(_dialogue.selected_label()).is_equal("FIT %s" % Components.label(id))
 	_press(&"menu_back")
 	assert_str(_dialogue._page).is_equal("station")

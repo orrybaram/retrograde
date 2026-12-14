@@ -10,8 +10,9 @@ class_name TraderPage
 ## "I should get back." has him see the pilot off; ENTER after that, or ESC any time while
 ## talking, leaves (`leave_requested`).
 ##
-## The place and the credits sit across the top, the only place the credits show. SpacePortDialogue
-## opens it (`open`), passes it the keys (`handle`) and shows its key hint (`hint_changed`).
+## SpacePortDialogue opens it (`open`), passes it the keys (`handle`) and shows where it is, the
+## day and credits, and its message and keys round it (`place`, `aside`, `message`, `hint`)
+## whenever they change (`changed`).
 
 ## The pilot wants off: SpacePortDialogue closes.
 signal leave_requested
@@ -19,16 +20,13 @@ signal leave_requested
 signal bought(id: String)
 ## The seeds went for his stone (SpacePortDialogue saves).
 signal traded
-## The key hint for the window's bottom border.
-signal hint_changed(text: String)
+signal changed
 
 enum Mode { TALK, STOCK, LEAVING }
 
 var mode := Mode.TALK
 var _gs: GameState = null
 var _aboard := Callable()
-var _place: Label
-var _credits: Label
 var _talk: TalkLog
 var _stock: StockList
 ## The topics asked this time aboard, and what was bought while the stock was up.
@@ -47,22 +45,13 @@ static var _met_day := -1
 
 func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 10)
-	var top := HBoxContainer.new()
-	add_child(top)
-	_place = TerminalWindow.label("", TerminalWindow.SMALL_SIZE, Colors.HULL_LIGHT)
-	top.add_child(_place)
-	top.add_child(TerminalWindow.spacer())
-	_credits = TerminalWindow.label("", TerminalWindow.SMALL_SIZE, Colors.PRIMARY)
-	top.add_child(_credits)
-	add_child(TerminalWindow.rule())
 	_talk = TalkLog.new()
 	_talk.chosen.connect(_on_chosen)
-	_talk.changed.connect(_emit_hint)
+	_talk.changed.connect(changed.emit)
 	add_child(_talk)
-	_stock = StockList.new(MossTalk.STOCK_HEADING)
+	_stock = StockList.new()
 	_stock.picked.connect(_on_picked)
-	_stock.moved.connect(func(_i: int) -> void: _refused = ""; _show_detail())
+	_stock.moved.connect(func(_i: int) -> void: _refused = ""; _show_detail(); changed.emit())
 	add_child(_stock)
 
 
@@ -171,6 +160,7 @@ func _open_stock() -> void:
 
 func _close_stock() -> void:
 	_show_mode(Mode.TALK)
+	_talk.set_old()
 	if _bought_now.is_empty():
 		_talk.write_all(MossTalk.STOCK_NOTHING)
 	else:
@@ -180,8 +170,7 @@ func _close_stock() -> void:
 			spent += int(TraderStock.item(id)["cost"])
 			if not TraderStock.item(id)["label"] in names:
 				names.append(TraderStock.item(id)["label"])
-		_talk.write(TalkLog.Kind.NOTE, "[color=#%s]BOUGHT[/color]   %s   %s CR" % [
-			Colors.PRIMARY.to_html(false), ", ".join(names), thousands(spent)])
+		_talk.write(TalkLog.Kind.NOTE, "BOUGHT  %s  %s CR" % [", ".join(names), thousands(spent)])
 		_talk.write(TalkLog.Kind.PROSE, MossTalk.STOCK_BOUGHT)
 		# His word on the last two things bought, without saying the same thing twice
 		var said := PackedStringArray()
@@ -223,8 +212,9 @@ func _refresh_stock() -> void:
 			"price": StockList.Price.DONE if done else (StockList.Price.SHORT if _credits_now() < int(it["cost"]) else StockList.Price.OK),
 		})
 	_stock.show_items(rows)
+	_stock.set_purse(thousands(_credits_now()))
 	_show_detail()
-	_credits.text = "%s CR" % thousands(_credits_now())
+	changed.emit()
 
 
 func _show_detail() -> void:
@@ -245,24 +235,35 @@ func _show_mode(m: Mode) -> void:
 	mode = m
 	_talk.visible = m != Mode.STOCK
 	_stock.visible = m == Mode.STOCK
-	_place.text = TerminalWindow.spaced(MossTalk.PLACE) + ("      " + TerminalWindow.spaced("STOCK") if m == Mode.STOCK else "")
-	_credits.text = "%s CR" % thousands(_credits_now())
-	_emit_hint()
+	changed.emit()
 
 
-func _emit_hint() -> void:
-	hint_changed.emit(hint())
+func place() -> String:
+	return MossTalk.STOCK_HEADING if mode == Mode.STOCK else MossTalk.PLACE
+
+
+## The day, and the credits while the stock isn't there to show them.
+func aside() -> String:
+	var day := "DAY %03d" % Calendar.day
+	return day if mode == Mode.STOCK else "%s   %s CR" % [day, thousands(_credits_now())]
+
+
+func message() -> String:
+	match mode:
+		Mode.STOCK:
+			return _stock.warning() if _stock.warning() != "" else "READY"
+		Mode.LEAVING:
+			return _talk.message() if _talk.busy() else "AIRLOCK OPEN"
+	return _talk.message()
 
 
 ## The key hint for what is up now.
 func hint() -> String:
 	if mode == Mode.STOCK:
 		return Controls.menu_hint("BUY", "BACK")
-	if _talk.busy():
-		return "%s SKIP" % Controls.label(&"menu_accept")
-	if mode == Mode.LEAVING:
+	if mode == Mode.LEAVING and not _talk.busy():
 		return "%s LEAVE" % Controls.label(&"menu_accept")
-	return Controls.menu_hint("SAY", "LEAVE")
+	return _talk.hint("SAY", "LEAVE")
 
 
 ## The talk, for asking what is said and offered.

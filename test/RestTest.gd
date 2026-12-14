@@ -309,7 +309,7 @@ func test_a_dead_port_offers_only_rest_and_depart() -> void:
 	dialogue.open_dialogue(_port(_station(true)))
 	dialogue.station_page().talk().skip()
 	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([CrewTalk.OUT, CrewTalk.REST])
-	assert_str(dialogue._frame.title().to_upper().replace(" ", "")).not_contains("BERTH")
+	assert_str(dialogue._frame.place().to_upper().replace(" ", "")).not_contains("BERTH")
 
 
 func test_the_core_console_offers_rest_then_depart() -> void:
