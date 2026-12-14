@@ -70,7 +70,8 @@ const UI_BORDER = MUSTARD
 const MODAL_DIM = Color(SPACE, 0.75)
 
 # --- Terminal menus (TerminalScreen and the panels in its font) ---
-## One phosphor at four strengths. The menus only: the world keeps PRIMARY.
+## One phosphor at four strengths, and two colors more in a talk (TERM_SCENE, TERM_KEY). The
+## menus only: the world keeps PRIMARY.
 const TERM = Color(1.0, 0.659, 0.129, 1.0)             # #FFA821 running text
 const TERM_HIGH = Color(1.0, 0.867, 0.522, 1.0)        # #FFDD85 what to read first
 const TERM_DIM = Color(0.663, 0.408, 0.059, 1.0)       # #A9680F labels, keys, out of reach
@@ -79,31 +80,37 @@ const TERM_GRID = Color(0.071, 0.047, 0.012, 1.0)      # #120C03 the grid behind
 const TERM_BAR = Color(1.0, 0.714, 0.220, 1.0)         # #FFB638 a solid bar
 const TERM_BAR_PANEL = Color(0.851, 0.608, 0.188, 1.0)   # #D99B30 the same, on a panel over the game: no glass, so more glow
 const TERM_INK = Color(0.059, 0.047, 0.024, 1.0)       # #0F0C06 text on a bar, and a panel's ground
+const TERM_SCENE = Color(0.478, 0.467, 0.439, 1.0)     # #7A7770 the scene round a talk: dim gray, so the words said stand out
+const TERM_KEY = Color(0.400, 0.690, 1.0, 1.0)         # #66B0FF a word that matters in a talk, in bold
 const TERM_GLASS = Color(0.0, 0.0, 0.0, 1.0)
 
 # --- Flight display ---
+## Station paint: gold words in a bronze frame, so the dial and the amber menus read as one
+## machine. Green is the ship's own (battery, sweep), orange its boost, blue is places.
 const HUD_RIM = Color(SPACE, 0.4)                      # round text thrown on the canopy: a shade, not a cut-out
-const HUD_TEXT = CREAM                                 # what to do now: prompts
-const HUD_LABEL = CREAM_SOFT                           # the day, keys, meter names
-const HUD_NAME = HULL_LIGHT                            # a gauge's name, a faint mark
+const HUD_TEXT = YELLOW                                # what to do now: prompts
+const HUD_LABEL = Color(0.847, 0.706, 0.400, 1.0)      # #D8B466 the day, keys, meter names
+const HUD_NAME = Color(0.604, 0.478, 0.259, 1.0)       # #9A7A42 a gauge's name, a faint mark
+const HUD_TALK = Color(0.847, 0.788, 0.643, 1.0)       # #D8C9A4 crew talk
 const HUD_CREDITS = MUSTARD
-const HUD_EMPTY = Color(HULL_MID, 0.8)                 # an unlit block, a meter's track
-const HUD_FRAME = HULL_LIGHT                           # round a meter
+const HUD_EMPTY = Color(0.263, 0.208, 0.110, 0.8)      # #43351C an unlit block, a meter's track
+const HUD_FRAME = Color(0.522, 0.388, 0.196, 1.0)      # #856332 round a meter and the dial
+const HUD_KEY = Color(0.161, 0.125, 0.063, 1.0)        # #292010 the block a key sits on
+const HUD_KEY_LIP = Color(0.322, 0.251, 0.122, 1.0)    # #52401F and its lip
 const HUD_ZONE = Color(0.376, 0.451, 0.286, 1.0)       # #607349 sage, dark: where a timed release counts
 const HUD_ZONE_BEST = Color(0.733, 0.835, 0.557, 1.0)  # #BBD58E and where it counts most
-## Solid blocks of light, so under the text's brightness.
-const GAUGE_BATTERY = Color(0.345, 0.573, 0.655, 1.0)  # #5892A7 blue
-const GAUGE_BOOST = Color(0.753, 0.616, 0.337, 1.0)    # #C09D56 mustard
-const GAUGE_ENGINE = CREAM_SOFT
+const GAUGE_BATTERY = SAGE
+const GAUGE_BOOST = Color(0.824, 0.478, 0.235, 1.0)    # #D27A3C orange, short of DANGER's red
+const GAUGE_ENGINE = HUD_LABEL
 
 # --- The scope (Minimap) ---
-const SCOPE_RING = Color(HULL_LIGHT, 0.22)
-const SCOPE_RIM = Color(HULL_LIGHT, 0.8)
+const SCOPE_RING = Color(HUD_FRAME, 0.22)
+const SCOPE_RIM = Color(HUD_FRAME, 0.8)
 const SCOPE_BEAM = SAGE
 const SCOPE_ECHO = MUSTARD                             # scrap, debris, anything unnamed
-const SCOPE_FLASH = CREAM                              # an echo as the beam crosses it
+const SCOPE_FLASH = HUD_TEXT                           # an echo as the beam crosses it
 const SCOPE_BODY = BLUE                                # a planet
-const SCOPE_HOME = CREAM                               # the station
+const SCOPE_HOME = HUD_TEXT                            # the station, and the ship itself
 
 const TEXT = CREAM
 const TEXT_SECONDARY = CREAM_SOFT

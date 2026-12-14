@@ -87,7 +87,7 @@ mouse_filter = 2
 [node name="DayLabel" type="Label" parent="Corner"]
 layout_mode = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.8, 0.765, 0.69, 1)
+theme_override_colors/font_color = Color(0.847, 0.706, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0.078, 0.075, 0.059, 0.4)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20

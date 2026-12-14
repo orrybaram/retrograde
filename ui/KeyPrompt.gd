@@ -100,8 +100,8 @@ func _key(key_name: String) -> Control:
 	var block := PanelContainer.new()
 	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cap := StyleBoxFlat.new()
-	cap.bg_color = Colors.HULL_DARK
-	cap.border_color = Colors.HULL_MID
+	cap.bg_color = Colors.HUD_KEY
+	cap.border_color = Colors.HUD_KEY_LIP
 	cap.border_width_bottom = KEY_LIP
 	cap.content_margin_left = KEY_PAD
 	cap.content_margin_right = KEY_PAD

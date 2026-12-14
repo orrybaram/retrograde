@@ -62,7 +62,7 @@ func _draw() -> void:
 	HarvestMeter.draw_words(self, font, _anchor, header, _c(Colors.HUD_LABEL, a))
 	var p := clampf(held / Resonance.BAR_TIME, 0.0, 1.0)
 	if p > 0.0:
-		draw_rect(Rect2(rect.position, Vector2(rect.size.x * p, rect.size.y)), _c(Colors.HUD_CREDITS if over else Colors.BLUE_DARK, a))
+		draw_rect(Rect2(rect.position, Vector2(rect.size.x * p, rect.size.y)), _c(Colors.HUD_CREDITS if over else Colors.HUD_ZONE, a))
 	var slot_w := rect.size.x / Resonance.SLOTS
 	for i in range(1, Resonance.SLOTS):
 		var x := rect.position.x + i * slot_w
@@ -79,7 +79,7 @@ func _draw() -> void:
 			var cell := Rect2(rect.position.x + i * slot_w, y, slot_w, ROW_HEIGHT)
 			draw_rect(cell, _c(Colors.HUD_EMPTY, a * 0.6), false, 1.0)
 			if i == mark - 1:
-				draw_circle(cell.get_center(), DOT_RADIUS, _c(Colors.NAV, a))
+				draw_circle(cell.get_center(), DOT_RADIUS, _c(Colors.SCOPE_BEAM, a))
 		y += ROW_HEIGHT + ROW_GAP
 
 static func _c(c: Color, a: float) -> Color:

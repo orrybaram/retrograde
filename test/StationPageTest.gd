@@ -228,7 +228,7 @@ func test_the_mechanical_bay() -> void:
 	Calendar.restore(MechBay.FIRST_DAY + CrewTalk.DAYS.size())  # the next quiet day
 	_open()
 	_take("Look in on the mechanical bay")
-	assert_str(_talk().transcript()[-1]).is_equal(MechBay.ENTER_DISC[-1][1])
+	assert_str(_talk().transcript()[-1]).is_equal(TalkLog.unmarked(MechBay.ENTER_DISC[-1][1]))
 	assert_array(Array(_talk().replies())).contains_exactly(["Load up the disc", "Back to the corridor"])
 	_take("Load up the disc")
 	assert_bool(_gs.progress.flagged(Progress.MANUAL_DISC)).is_true()

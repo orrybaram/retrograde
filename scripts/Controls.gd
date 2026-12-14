@@ -3,7 +3,7 @@ extends Node
 ## Every input the game reads lives here: flight, the shortcuts, the chart and the fixed
 ## menu keys, each with its keyboard and gamepad defaults. They are registered into the
 ## InputMap at boot (project.godot carries none), rebound through `rebind()` from the
-## CONTROLS screen (`ui/ControlsUI.gd`) and saved to `save_path`.
+## settings' CONTROLS section (`ui/ControlsUI.gd`) and saved to `save_path`.
 ##
 ## Game code keeps asking the InputMap (`Input.is_action_pressed("thrust")`); menus ask
 ## `menu_action(event)` rather than matching keycodes, so arrows or WASD / ENTER / ESC and the
