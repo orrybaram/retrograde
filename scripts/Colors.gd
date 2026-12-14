@@ -73,6 +73,7 @@ const TERM = Color(1.0, 0.659, 0.129, 1.0)             # #FFA821 running text
 const TERM_HIGH = Color(1.0, 0.867, 0.522, 1.0)        # #FFDD85 what to read first
 const TERM_DIM = Color(0.663, 0.408, 0.059, 1.0)       # #A9680F labels, keys, out of reach
 const TERM_FAINT = Color(0.302, 0.188, 0.039, 1.0)     # #4D300A empty gauge, work not begun
+const TERM_GRID = Color(0.071, 0.047, 0.012, 1.0)      # #120C03 the grid behind a drawing, only just there
 const TERM_BAR = Color(1.0, 0.714, 0.220, 1.0)         # #FFB638 a solid bar
 const TERM_BAR_PANEL = Color(0.851, 0.608, 0.188, 1.0)   # #D99B30 the same, on a panel over the game: no glass, so more glow
 const TERM_INK = Color(0.059, 0.047, 0.024, 1.0)       # #0F0C06 text on a bar, and a panel's ground

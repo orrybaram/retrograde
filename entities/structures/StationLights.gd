@@ -42,10 +42,10 @@ const LAMP := Vector2(3, 3)
 ## Where each piece sits (SpaceStation.tscn), for the window lists below.
 const DRIVE_X := -947.0
 const TOWER_X := -647.0
-const GLOBE_X := 415.0
-const BRIDGE_X := 555.0
+const GLOBE_X := 475.0
+const BRIDGE_X := 615.0
 ## The crew modules: where each starts, and which of its seven windows it has.
-const CREW_WINDOWS := {85.0: "oo.o.oo", 195.0: "ooo.ooo", 305.0: "o.ooo.o"}
+const CREW_WINDOWS := {85.0: "oo.o.oo", 225.0: "ooo.ooo", 365.0: "o.ooo.o"}
 ## With the power on: one window in DEAD_EVERY never lights, one in FAULTY_EVERY flickers,
 ## and the rest burn somewhere between DIM and full.
 const DEAD_EVERY := 9
@@ -139,8 +139,8 @@ static func beacon_list() -> Array:
 		[Vector2(TOWER_X - 18, 284), Colors.RUST_RED], [Vector2(TOWER_X + 24, 224), Colors.MUSTARD],
 		[Vector2(-35, -55), Colors.RUST_RED], [Vector2(-35, 55), Colors.SAGE],
 		[Vector2(111, 70), Colors.RUST_RED], [Vector2(169, 70), Colors.SAGE],
-		[Vector2(221, 70), Colors.RUST_RED], [Vector2(279, 70), Colors.SAGE],
-		[Vector2(331, 70), Colors.RUST_RED], [Vector2(389, 70), Colors.SAGE],
+		[Vector2(251, 70), Colors.RUST_RED], [Vector2(309, 70), Colors.SAGE],
+		[Vector2(391, 70), Colors.RUST_RED], [Vector2(449, 70), Colors.SAGE],
 		[Vector2(GLOBE_X + 55, -48), Colors.RUST_RED], [Vector2(GLOBE_X + 55, 48), Colors.SAGE],
 		[Vector2(BRIDGE_X + 126, -120), Colors.RUST_RED], [Vector2(BRIDGE_X + 140, -90), Colors.MUSTARD],
 		[Vector2(BRIDGE_X + 150, -55), Colors.RUST_RED], [Vector2(BRIDGE_X + 150, 55), Colors.SAGE],

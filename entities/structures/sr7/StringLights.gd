@@ -11,8 +11,8 @@ class_name StringLights
 ## The hooks the wire hangs from, along the modules' top edge (the station's frame): from the
 ## bunks' aft corner to the med bay's fore corner, either side of each pad's pedestal.
 const HOOKS: Array[Vector2] = [
-	Vector2(93, -72), Vector2(125, -72), Vector2(155, -72), Vector2(235, -72),
-	Vector2(265, -72), Vector2(345, -72), Vector2(375, -72), Vector2(407, -72)]
+	Vector2(93, -72), Vector2(125, -72), Vector2(155, -72), Vector2(265, -72),
+	Vector2(295, -72), Vector2(405, -72), Vector2(435, -72), Vector2(467, -72)]
 ## Which runs between hooks carry wire: each pair (HOOKS[i], HOOKS[i + 1]) for i in RUNS. The
 ## runs left out are the pedestals.
 const RUNS: Array[int] = [0, 2, 4, 6]

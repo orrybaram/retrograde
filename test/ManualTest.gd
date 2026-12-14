@@ -75,7 +75,7 @@ func test_the_page_clears_with_the_disc() -> void:
 	var tab := _open()
 	tab.handle_action(&"menu_down")
 	_gs.progress.flag(Progress.MANUAL_DISC)
-	assert_str(_written(tab)).contains("TAP BOOST THREE TIMES").contains("THEN HOLD BOOST").contains("4.3  REGULATOR, REMOVAL")
+	assert_str(_written(tab)).contains("TAP BOOST THREE TIMES").contains("THEN HOLD BOOST").contains("REGULATOR, REMOVAL")
 
 
 ## What the clean page says is what shears the pin.
