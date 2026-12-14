@@ -1,104 +1,115 @@
 class_name ShipTab
 extends LogTab
 
-## The Log's opening tab: what the ship is carrying and what shape it is in.
-## Ship gauges and whatever is clamped to the nose, across the full body width.
+## The Log's SHIP tab: the ship drawn from above (ShipFigure) and its numbers beside it. UP/DOWN
+## picks a part, and that part's number goes to the top, boxed.
 
-const STAT_LABEL_WIDTH := TerminalScreen.CELL.x * 8.0
-const STAT_VALUE_WIDTH := TerminalScreen.CELL.x * 12.0
+enum { DRIVE, JETS, BOOST, CARGO }
+const PARTS: Array[String] = ["DRIVE", "SIDE JETS", "BOOST CELL", "CARGO"]
+
+const READINGS_WIDTH := 340.0
+const READINGS_INSET := 20.0
 
 var ship: Ship = null
-var gs: GameState = null
 
-var _fuel_gauge: SegmentGauge
-var _fuel_value: Label
-var _flight_stats: Label
-var _load_label: Label
-var _load_value: Label
+var _picked := DRIVE
+var _figure: ShipFigure
+var _readings: Control
 
 
 func _init() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_build()
+	var columns := HBoxContainer.new()
+	columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", 0)
+	add_child(columns)
+	_figure = ShipFigure.new()
+	_figure.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(_figure)
+	columns.add_child(TerminalScreen.rule(true))
+	_readings = Control.new()
+	_readings.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_readings.custom_minimum_size.x = READINGS_WIDTH
+	_readings.draw.connect(_draw_readings)
+	columns.add_child(_readings)
 
 
 func tab_title() -> String:
 	return "SHIP"
 
 
-# --- Layout ------------------------------------------------------------------
-
-func _build() -> void:
-	add_child(TerminalScreen.gap(TerminalScreen.CELL.y / 2.0))
-	var fuel := _gauge_row("BOOST")
-	_fuel_gauge = fuel[0]
-	_fuel_value = fuel[1]
-	add_child(TerminalScreen.inset(fuel[2], 0.0, 40.0))
-	_flight_stats = TerminalScreen.text("")
-	add_child(TerminalScreen.inset(_flight_stats, 0.0, 80.0))
-
-	add_child(TerminalScreen.inset(TerminalScreen.text("CARGO", Colors.TERM_DIM)))
-	var row := HBoxContainer.new()
-	_load_label = TerminalScreen.text("")
-	row.add_child(_load_label)
-	row.add_child(TerminalWindow.spacer())
-	_load_value = TerminalScreen.text("", Colors.TERM_HIGH)
-	row.add_child(_load_value)
-	add_child(TerminalScreen.inset(row))
+func hint() -> String:
+	return "%s/%s PART   %s" % [Controls.label(&"menu_up"), Controls.label(&"menu_down"), shell_keys()]
 
 
-## [gauge, value label, row]
-func _gauge_row(title: String) -> Array:
-	var row := HBoxContainer.new()
-	var name_label := TerminalScreen.text(title, Colors.TERM_DIM)
-	name_label.custom_minimum_size.x = STAT_LABEL_WIDTH
-	row.add_child(name_label)
-	var gauge := SegmentGauge.new()
-	gauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(gauge)
-	var value := TerminalScreen.text("", Colors.TERM_HIGH)
-	value.custom_minimum_size.x = STAT_VALUE_WIDTH
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(value)
-	return [gauge, value, row]
+## What there is to say about the part picked.
+func message() -> String:
+	if not is_instance_valid(ship):
+		return ""
+	match _picked:
+		BOOST:
+			if not ship.has_boost():
+				return "NOT FITTED TO THIS MODEL"
+			var left := "CELL %d PERCENT" % roundi(_fuel_ratio() * 100.0)
+			return left if ship.drive.level() == Drive.Level.OK else left + ", LOW"
+		CARGO:
+			var on := ship.load_count()
+			return "NOTHING CLAMPED" if on == 0 else "1 LOAD CLAMPED" if on == 1 else "%d LOADS CLAMPED" % on
+		JETS:
+			return "SIDE JETS OK"
+	return "DRIVE OK"
 
-
-# --- Content -----------------------------------------------------------------
 
 func refresh() -> void:
 	# The ship respawns on death, so re-resolve it every time.
 	ship = get_tree().get_first_node_in_group("ship") as Ship
-	gs = get_tree().get_first_node_in_group("game_state") as GameState
-	if not is_instance_valid(ship) or not gs:
+	_redraw()
+
+
+func handle_action(action: StringName) -> bool:
+	if action != &"menu_up" and action != &"menu_down":
+		return false
+	_picked = posmod(_picked + (1 if action == &"menu_down" else -1), PARTS.size())
+	Sfx.play("ui_move")
+	_redraw()
+	return true
+
+
+func _redraw() -> void:
+	if not is_instance_valid(ship):
 		return
-	_update_systems()
-	_update_cargo()
+	_figure.show_ship(_picked, _fuel_ratio() if ship.has_boost() else -1.0, ship.load_count())
+	_readings.queue_redraw()
 
 
-func _update_systems() -> void:
-	var drive := ship.drive
-	if not ship.has_boost():
-		# The boost is still shut: say what the manual's controls page says (Manual), not why
-		_fuel_gauge.set_fill(0.0, Colors.TERM, 20)
-		_fuel_value.text = "NOT FITTED"
-		_flight_stats.text = "THRUST %d   TURN %.1f" % [ship.thrust_power, ship.turn_speed]
-		return
-	var fuel_ratio := drive.fuel / drive.max_fuel if drive.max_fuel > 0 else 0.0
-	_fuel_gauge.set_fill(fuel_ratio, Colors.TERM, 20,
-			drive.fuel > 0.0 and drive.level() != Drive.Level.OK)
-	_fuel_value.text = "%d / %d" % [int(drive.fuel), int(drive.max_fuel)]
-
-	_flight_stats.text = "THRUST %d   TURN %.1f   BOOST %.1fX   BURN %.1f/S" % [
-		ship.thrust_power, ship.turn_speed, ship.boost_power_multiplier, ship.fuel_consumption_rate]
+func _fuel_ratio() -> float:
+	return ship.drive.fuel / ship.drive.max_fuel if ship.drive.max_fuel > 0.0 else 0.0
 
 
-## What is clamped to the nose, and what a scrap block is worth at the port.
-func _update_cargo() -> void:
+func _draw_readings() -> void:
+	if is_instance_valid(ship):
+		TerminalDrawing.readings(_readings, Vector2(READINGS_INSET, READINGS_INSET), READINGS_WIDTH - READINGS_INSET * 2.0, readings())
+
+
+## The ship's numbers, the picked part's first (TerminalDrawing.readings).
+func readings() -> Array[Array]:
+	var rows: Array[Array] = [["THRUST", "%d" % ship.thrust_power], ["TURN RATE", "%.1f" % ship.turn_speed]]
+	if ship.has_boost():
+		rows.append(["BOOST CELL", "%d / %d" % [int(ship.drive.fuel), int(ship.drive.max_fuel)]])
+	else:
+		# What the manual's controls page says (Manual), not why
+		rows.append(["BOOST CELL", "NOT FITTED"])
 	var f := ship.freight if ship.is_carrying() else null
-	_load_label.text = f.label if f else "NOTHING CLAMPED"
-	_load_label.add_theme_color_override("font_color", Colors.TERM_HIGH if f else Colors.TERM)
+	rows.append(["CARGO", f.label if f else "NONE"])
+	var first: Array = rows.pop_at(_picked)
+	first.append_array([Colors.TERM_HIGH, true])
+	rows.push_front(first)
 	var worth: Variant = f.get("value") if f else null
-	_load_value.text = "%d CR" % int(worth) if worth != null else ""
-
+	if worth != null:
+		rows.append(["WORTH", "%d CR" % int(worth)])
+	if ship.has_boost():
+		rows.append(["BOOST  BURN", "%.1fX  %.1f/S" % [ship.boost_power_multiplier, ship.fuel_consumption_rate]])
+	return rows

@@ -1,0 +1,37 @@
+# The Log's SHIP tab: the ship drawn from above, UP/DOWN picking one of its four parts, whose
+# number goes to the top of the readings. The boost cell is NOT FITTED until the rig is the
+# pilot's (Gear), and the nose says what is clamped to it.
+# Run: tools/play.sh playtests/ship_tab.play   (frames land in .playtest/ship_tab_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+eval gs.progress.unmark("owned_gear", "boost_rig")
+press i
+wait 0.6
+press tab
+wait 0.6
+assert pt.node("log_ui").active_tab_title() == "SHIP" "on the ship"
+eval pt.remember("tab", pt.node("log_ui")._tabs[pt.node("log_ui")._active])
+assert pt.recall("tab").readings()[0][0] == "THRUST" "the drive is picked first"
+press down 2
+wait 0.3
+assert pt.recall("tab").readings()[0].slice(0, 2) == ["BOOST CELL", "NOT FITTED"] "the boost is shut"
+assert pt.recall("tab")._figure.fuel < 0.0 "and dotted"
+screenshot ship_tab_1_not_fitted
+press down
+wait 0.3
+assert pt.recall("tab").readings()[0].slice(0, 2) == ["CARGO", "NONE"] "nothing on the nose"
+press down
+wait 0.3
+assert pt.recall("tab").readings()[0][0] == "THRUST" "round to the drive again"
+eval gs.progress.mark("owned_gear", "boost_rig")
+press up 2
+wait 0.3
+assert str(pt.recall("tab").readings()[0][1]).contains(" / ") "with the rig, what is in the cell"
+assert pt.recall("tab")._figure.fuel > 0.0 "and its slots"
+screenshot ship_tab_2_fitted
+assert pt.engine_errors().is_empty() "no engine errors"
+quit
