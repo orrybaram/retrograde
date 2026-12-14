@@ -1,24 +1,27 @@
 class_name ControlsUI
 extends Control
 
-## The CONTROLS page, beside SETTINGS on the start menu's terminal and the pause's: every action in
-## `Controls.ACTIONS` with its two keyboard and two pad bindings, grouped as listed there.
+## The CONTROLS section of the settings (SettingsPage): every action in `Controls.ACTIONS` with
+## its two keyboard and two pad bindings, grouped as listed there. It can be read from the list of
+## sections, with nothing picked and only the wheel taken, until it is stepped into (`enter`).
 ## UP/DOWN pick a row, LEFT/RIGHT a column, CONFIRM listens for the new input (ESC or
 ## START cancels), CLEAR empties the slot; the wheel scrolls. PAUSE and the MENUS
 ## keys are shown dimmed but can't be changed. The last row puts every default back.
 ##
-## In the half-size type, the one page with this much on it. The row picked is
+## In the half-size type, the one section with this much on it. The row picked is
 ## a solid bar, its slot cut out of the bar until it is the one being changed.
 ##
-## It says what it has to say at the foot of the terminal it is a page of (`frame`), and leaves
-## that one BACK and the tab keys. `back_verb` is what BACK does there.
+## It leaves BACK and the tab keys to the terminal it is on, which shows `message` and `hint` at
+## its foot whenever `foot_changed` says to.
 ##
 ## A new input another action already uses (live at the same time) swaps over: that
 ## action takes this slot's old one, and the line over the keys says so.
 
+signal foot_changed
+
 ## Where each column starts, in cells of the small type: the action, then COLUMNS.
-const STARTS := [2, 30, 54, 78, 102]
-const END := 126
+const STARTS := [2, 23, 42, 61, 79]
+const END := 97
 const WHEEL_STEP := 60
 ## Over each group's heading, and under it.
 const GROUP_GAP := 30.0
@@ -28,9 +31,8 @@ const PAD := 1
 ## [device, slot, heading] per column, left to right.
 const COLUMNS := [[KEY, 0, "KEY"], [KEY, 1, "ALT KEY"], [PAD, 0, "PAD"], [PAD, 1, "ALT PAD"]]
 const RESET := &"__reset"
+const TITLE := "CONTROLS"
 
-var _frame: TerminalScreen
-var _back_verb: String
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 ## One entry per line: {"group": name} or {"id": action} or {"id": RESET}.
@@ -38,34 +40,40 @@ var _entries: Array[Dictionary] = []
 var _lines: Array[Control] = []
 var _row := 0
 var _col := 0
+## Stepped into: a row is picked, and the keys are its own.
+var _inside := false
 var _capturing := false
-
-
-func _init(frame: TerminalScreen, back_verb: String) -> void:
-	_frame = frame
-	_back_verb = back_verb
+var _said := ""
 
 
 func _ready() -> void:
 	visible = false
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("controls_ui")
 	_build()
-	Controls.device_changed.connect(func(_pad: bool) -> void:
-		if is_visible_in_tree():
-			_refresh_hint())
 
 
+## From the top, to be read.
 func open() -> void:
 	visible = true
+	_start(false)
+
+
+func enter() -> void:
+	visible = true
+	_start(true)
+
+
+func _start(inside: bool) -> void:
+	_inside = inside
 	_capturing = false
 	_row = _first_selectable()
 	_col = 0
-	_say("")
 	_redraw()
-	_refresh_hint()
+	_say("")
 
 
 func is_capturing() -> bool:
@@ -78,7 +86,7 @@ func _build() -> void:
 	var page := TerminalScreen.column()
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(page)
-	page.add_child(TerminalScreen.gap(TerminalScreen.SMALL / 2.0))
+	page.add_child(TerminalScreen.inset(TerminalScreen.headline(TITLE), 6.0, 24.0))
 	page.add_child(_line([""] + COLUMNS.map(func(c: Array) -> String: return c[2]), Colors.TERM_DIM))
 
 	_scroll = ScrollContainer.new()
@@ -103,9 +111,22 @@ func _add_line(entry: Dictionary) -> void:
 	_entries.append(entry)
 
 
-## What the screen has to say over the keys; with nothing of its own, that it is ready.
+## What it has to say over the keys; with nothing of its own, that it is ready.
+func message() -> String:
+	return _said if _said != "" else "READY"
+
+
+func hint() -> String:
+	if _capturing:
+		return "ESC/START CANCEL"
+	return "%s SELECT   %s REBIND   %s CLEAR   %s BACK" % [
+		"D-PAD" if Controls.using_pad else "ARROWS",
+		Controls.label(&"menu_accept"), Controls.label(&"menu_clear"), Controls.label(&"menu_back")]
+
+
 func _say(what: String) -> void:
-	_frame.set_message(what if what != "" else "READY")
+	_said = what
+	foot_changed.emit()
 
 
 func _redraw() -> void:
@@ -134,7 +155,7 @@ func _follow() -> void:
 
 func _make_line(i: int) -> Control:
 	var entry := _entries[i]
-	var picked := i == _row
+	var picked := _inside and i == _row
 	if entry.has("group"):
 		var heading := TerminalScreen.column()
 		if i > 0:
@@ -187,36 +208,24 @@ func _line(cells: Array, color: Color, picked := false, slot := -1) -> Control:
 	return bar
 
 
-func _refresh_hint() -> void:
-	var hint := "%s SELECT   %s REBIND   %s CLEAR   %s %s   %s SWITCH" % [
-		"D-PAD" if Controls.using_pad else "ARROWS",
-		Controls.label(&"menu_accept"), Controls.label(&"menu_clear"),
-		Controls.label(&"menu_back"), _back_verb, Controls.label(&"menu_tab_next")]
-	if _capturing:
-		hint = "ESC/START CANCEL"
-	_frame.set_hint(hint)
-
-
 # --- Input -------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if not _capturing:
+		if event is InputEventMouse:
+			_scroll_by(event)  # the rest of the mouse is for the list of sections
+			return
+		if not _inside:
+			return
 		for owned in [&"menu_back", &"menu_tab_prev", &"menu_tab_next", &"pause"]:
 			if event.is_action_pressed(owned):
 				return
-	# Everything else stops here while the screen is up, the menu behind it included.
+	# Every other key stops here, short of the page and the menu it is on.
 	get_viewport().set_input_as_handled()
 	if _capturing:
 		_capture(event)
-		return
-	if event is InputEventMouseButton and event.pressed:
-		match (event as InputEventMouseButton).button_index:
-			MOUSE_BUTTON_WHEEL_UP:
-				_scroll.scroll_vertical -= WHEEL_STEP
-			MOUSE_BUTTON_WHEEL_DOWN:
-				_scroll.scroll_vertical += WHEEL_STEP
 		return
 	match Controls.menu_action(event):
 		&"menu_up":
@@ -241,6 +250,17 @@ func _input(event: InputEvent) -> void:
 			_clear()
 
 
+func _scroll_by(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return
+	match button.button_index:
+		MOUSE_BUTTON_WHEEL_UP:
+			_scroll.scroll_vertical -= WHEEL_STEP
+		MOUSE_BUTTON_WHEEL_DOWN:
+			_scroll.scroll_vertical += WHEEL_STEP
+
+
 func _capture(event: InputEvent) -> void:
 	if Controls.cancels_capture(event):
 		_end_capture("")
@@ -260,11 +280,10 @@ func _capture(event: InputEvent) -> void:
 		_end_capture("%s NOW ON %s" % [what, input])
 
 
-func _end_capture(message: String) -> void:
+func _end_capture(what: String) -> void:
 	_capturing = false
-	_say(message)
+	_say(what)
 	_redraw()
-	_refresh_hint()
 
 
 func _activate() -> void:
@@ -279,7 +298,6 @@ func _activate() -> void:
 	_capturing = true
 	_say("PRESS THE NEW %s" % ("PAD INPUT" if _kind() == PAD else "KEY"))
 	_redraw()
-	_refresh_hint()
 
 
 func _clear() -> void:

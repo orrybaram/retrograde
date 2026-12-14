@@ -1,18 +1,19 @@
-# The CONTROLS screen: a page of the start menu's SETTINGS and of the pause, it lists every
+# CONTROLS: the last section of the settings, on the start menu and in the pause. It lists every
 # action with its keys and pad inputs, rebinds one through capture, swaps a clash, and
 # the new binding flies the ship. Runs on its own controls file (never the player's).
 # Run: tools/play.sh playtests/controls.play
 
 assert main.current_game_state == 0 "boots to menu"
 # NEW GAME is selected on a fresh run (CONTINUE and LOAD GAME are off with no save): SETTINGS
-# is next, with CONTROLS its second page.
+# is next, and UP from its first section comes round to CONTROLS.
 press down
 press enter
-press tab
+press up
 wait_until pt.controls_ui() != null 2
 assert str(pt.screen_text()).contains("THRUST") "lists the flight actions"
 assert str(pt.screen_text()).contains("LS UP") "shows the pad column"
 screenshot controls_01_start
+press enter
 
 # Rebind BOOST's main key (seventh row) to Q: STRAFE LEFT had Q, so it takes SHIFT.
 press down 6
@@ -25,10 +26,12 @@ assert not pt.controls_ui().is_capturing() "capture ended"
 assert str(pt.screen_text()).contains("STRAFE LEFT TOOK ITS OLD INPUT") "the clash swapped"
 screenshot controls_03_swapped
 press escape
+assert pt.controls_ui() != null "ESC steps out to the sections"
+press escape
 wait_until pt.controls_ui() == null 2
 assert pt.visible_ui().has("StartMenu") "back on the start menu"
 
-# In the game: the pause has CONTROLS too.
+# In the game: the pause's settings have CONTROLS too.
 press up
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
@@ -38,9 +41,10 @@ wait_until pt.state_name() == "LandedState" 5
 press escape
 wait_until get_tree().paused 2
 screenshot controls_04_pause
-press tab 2
+press tab
+press up
 wait_until pt.controls_ui() != null 2
-assert str(pt.screen_text()).contains("BOOST") "controls are a page of the pause"
+assert str(pt.screen_text()).contains("BOOST") "controls are in the pause's settings"
 press escape
 wait_until not get_tree().paused 2
 assert pt.controls_ui() == null "gone with it"
