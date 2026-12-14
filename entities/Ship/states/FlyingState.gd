@@ -930,7 +930,7 @@ static func ui_blocks_input(tree: SceneTree) -> bool:
 
 	# Check SpacePortDialogue
 	var spaceport_dialogue = tree.get_first_node_in_group("spaceport_dialogue") as SpacePortDialogue
-	if spaceport_dialogue and spaceport_dialogue.visible:
+	if spaceport_dialogue and spaceport_dialogue.is_open():
 		return true
 
 	# Check StartMenu

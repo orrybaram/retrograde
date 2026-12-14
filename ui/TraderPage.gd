@@ -1,11 +1,12 @@
-extends VBoxContainer
+extends Control
 class_name TraderPage
 
 ## MOSS's page aboard his carrier, told as a text adventure in the dock's terminal (#352). A few
 ## lines of scene as the pilot comes aboard, MOSS's greeting, then numbered replies
-## (MossTalk.TOPICS) on a TalkLog. "What've you got?" swings his monitor round and brings up his
-## stock (TraderStock) on a StockList in the same window: ENTER buys the row there and then,
-## ESC goes back to talking. Back in the talk he answers what was bought, so his voice stays in
+## (MossTalk.TOPICS) on a TalkLog. "What've you got?" swings his monitor round and, once there
+## has been time to read him, brings up his stock (TraderStock) on a StockList beside the talk,
+## his last line coming along to the foot until a key is pressed: ENTER buys the row there and
+## then, ESC goes back to talking. Back in the talk he answers what was bought, so his voice stays in
 ## the conversation and the stock screen keeps to names, prices and what a thing does.
 ## "I should get back." has him see the pilot off; ENTER after that, or ESC any time while
 ## talking, leaves (`leave_requested`).
@@ -35,6 +36,8 @@ var _bought_now: Array[String] = []
 var _bought_here: Array[String] = []
 ## The reply ids offered last, in order.
 var _offered: Array[String] = []
+## What he said as the stock came up, at the foot until a key is pressed.
+var _word := ""
 ## A refusal shown on the stock until the cursor moves.
 var _refused := ""
 ## What he said as each thing was bought, by id (a supply's line moves on each time).
@@ -45,11 +48,13 @@ static var _met_day := -1
 
 func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_talk = TalkLog.new()
+	_talk.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_talk.chosen.connect(_on_chosen)
 	_talk.changed.connect(changed.emit)
 	add_child(_talk)
-	_stock = StockList.new()
+	_stock = StockList.new(MossTalk.STOCK_HEADING)
 	_stock.picked.connect(_on_picked)
 	_stock.moved.connect(func(_i: int) -> void: _refused = ""; _show_detail(); changed.emit())
 	add_child(_stock)
@@ -63,6 +68,7 @@ func open(gs: GameState, aboard: Callable) -> void:
 	_asked.clear()
 	_bought_here.clear()
 	_talk.clear()
+	_stock.drop()
 	_show_mode(Mode.TALK)
 	var visit := MossCarrier.visit(Calendar.day)
 	if _met_day == Calendar.day:
@@ -89,6 +95,9 @@ func handle(event: InputEvent) -> bool:
 				Sfx.play("ui_back")
 				_close_stock()
 				return true
+			if _word != "" and _stock.takes(event):
+				_word = ""
+				changed.emit()
 			return _stock.handle(event)
 		Mode.LEAVING:
 			if _talk.handle(event):
@@ -124,7 +133,7 @@ func _on_chosen(index: int) -> void:
 			return
 		MossTalk.STOCK:
 			_talk.write_all(MossTalk.STOCK_OPEN)
-			_talk.then(_open_stock)
+			_talk.then_after_reading(_open_stock)
 			return
 		MossTalk.SEEDS:
 			_trade_seeds()
@@ -153,13 +162,18 @@ func _trade_seeds() -> void:
 func _open_stock() -> void:
 	_bought_now.clear()
 	_refused = ""
+	_word = "%s: %s" % [MossCarrier.CALLSIGN, _talk.last_said(MossCarrier.CALLSIGN)]
 	_stock.select(0)
+	Sfx.play("panel_in")
+	_stock.open()
 	_show_mode(Mode.STOCK)
 	_refresh_stock()
 
 
 func _close_stock() -> void:
 	_show_mode(Mode.TALK)
+	_talk.held = true  # nothing is said till the stock is out of the way
+	_stock.shut(func() -> void: _talk.held = false)
 	_talk.set_old()
 	if _bought_now.is_empty():
 		_talk.write_all(MossTalk.STOCK_NOTHING)
@@ -212,7 +226,6 @@ func _refresh_stock() -> void:
 			"price": StockList.Price.DONE if done else (StockList.Price.SHORT if _credits_now() < int(it["cost"]) else StockList.Price.OK),
 		})
 	_stock.show_items(rows)
-	_stock.set_purse(thousands(_credits_now()))
 	_show_detail()
 	changed.emit()
 
@@ -233,24 +246,23 @@ func _credits_now() -> int:
 
 func _show_mode(m: Mode) -> void:
 	mode = m
-	_talk.visible = m != Mode.STOCK
-	_stock.visible = m == Mode.STOCK
 	changed.emit()
 
 
 func place() -> String:
-	return MossTalk.STOCK_HEADING if mode == Mode.STOCK else MossTalk.PLACE
+	return MossTalk.PLACE
 
 
-## The day, and the credits while the stock isn't there to show them.
+## The day, and the credits.
 func aside() -> String:
-	var day := "DAY %03d" % Calendar.day
-	return day if mode == Mode.STOCK else "%s   %s CR" % [day, thousands(_credits_now())]
+	return "DAY %03d   %s CR" % [Calendar.day, thousands(_credits_now())]
 
 
 func message() -> String:
 	match mode:
 		Mode.STOCK:
+			if _word != "":
+				return _word
 			return _stock.warning() if _stock.warning() != "" else "READY"
 		Mode.LEAVING:
 			return _talk.message() if _talk.busy() else "AIRLOCK OPEN"

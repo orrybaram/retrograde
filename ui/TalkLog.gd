@@ -13,7 +13,8 @@ class_name TalkLog
 ## of the page down, the replies at the foot. Everything before the
 ## pilot's last reply is faded, so the exchange going on now reads bright, and goes once there
 ## is no room for it. An exchange too long for one page stops when the page is full (`is_paused`)
-## until ENTER turns it, so nothing scrolls away unread.
+## until ENTER turns it, so nothing scrolls away unread. A call that takes the pilot elsewhere
+## leaves the last lines up long enough to read first (`then_after_reading`).
 ## Takes keys only through `handle`, which its owner calls. Whoever owns it answers the
 ## replies: a TraderPage, or any other character with something to say.
 
@@ -28,6 +29,10 @@ const LINE_GAP := 10
 ## Clear of the bar over the page, and of the rule under it.
 const TOP := 20.0
 const BOTTOM := 10.0
+## How long the last lines stay before a call that waits for them to be read: so long a
+## character, and at least this.
+const READ_PER_CHAR := 0.018
+const READ_LEAST := 1.6
 ## A character of the talk, and of the replies.
 const CELL := Vector2(TerminalScreen.READ / 2.0, TerminalScreen.READ)
 ## The space, with a rule across it, above a reply that stands apart.
@@ -52,6 +57,16 @@ var _hurry := TextHurry.new()
 var _cursor: TerminalCursor = null
 ## The page is full and what is left of the exchange waits for ENTER.
 var _paused := false
+## Left of the time the last lines are given to be read, before the call waiting on it.
+var _reading := 0.0
+## Nothing types yet: the page is still coming up (its owner sets it).
+var held := false:
+	set(value):
+		if held == value:
+			return
+		held = value
+		set_process(busy())
+		changed.emit()
 ## The replies waiting for the lines to finish, and the ones up now.
 var _offer: Array[Dictionary] = []
 var _offer_at := 0
@@ -96,6 +111,13 @@ func then(fn: Callable) -> void:
 	set_process(true)
 
 
+## The same, once there has been time to read those lines. A tap that finishes the typing
+## doesn't cut it short; a press after that does.
+func then_after_reading(fn: Callable) -> void:
+	_queue.append({"fn": fn, "read": true})
+	set_process(true)
+
+
 ## Put up `replies` once the lines have typed out, the cursor on reply `at`. Each is {"text"},
 ## and may be "dim", have a word at its "right", and stand "apart" under a rule.
 func offer(replies: Array[Dictionary], at := 0) -> void:
@@ -110,6 +132,7 @@ func clear() -> void:
 	_queue.clear()
 	_stop_typing()
 	_wait = 0.0
+	_reading = 0.0
 	_paused = false
 	_hurry.drop()
 	_offer = []
@@ -131,24 +154,51 @@ func is_paused() -> bool:
 	return _paused
 
 
+## Whether the last lines are up to be read before something waiting on them happens.
+func is_reading() -> bool:
+	return _reading > 0.0
+
+
 ## Finish every waiting line at once, past any full page.
 func skip() -> void:
 	while busy():
 		_finish_page()
 		if _paused:
 			_turn()
+		elif is_reading():
+			_read()
 
 
 ## Finish the lines that fit on the page.
 func _finish_page() -> void:
 	_stop_typing()
 	_wait = 0.0
-	while not _queue.is_empty() and not _paused:
+	while not _queue.is_empty() and not _paused and not is_reading():
 		_next()
 		_stop_typing()
-	if not _paused:
+	if not _paused and not is_reading():
 		set_process(false)
 		_done()
+
+
+## The last lines have been read: on with the call that was waiting.
+func _read() -> void:
+	_reading = 0.0
+	_hurry.drop()
+	_next()
+	if not busy():
+		set_process(false)
+		_done()
+
+
+## How long what has been said since the pilot last spoke takes to read.
+func _reading_time() -> float:
+	var chars := 0
+	for i in range(_said.size() - 1, -1, -1):
+		if _said[i][0] == Kind.YOU:
+			break
+		chars += (_said[i][2] as String).length()
+	return maxf(READ_LEAST, chars * READ_PER_CHAR)
 
 
 ## On with an exchange too long for the page: what was read makes room.
@@ -184,8 +234,12 @@ func message() -> String:
 
 ## The key hint, with ESC doing `back_verb` and ENTER `accept_verb` once there are replies.
 func hint(accept_verb: String, back_verb: String) -> String:
+	if held and busy():
+		return ""
 	if _paused:
 		return "%s READ ON" % Controls.label(&"menu_accept")
+	if is_reading():
+		return "%s NOW" % Controls.label(&"menu_accept")
 	if busy():
 		return TextHurry.hint()
 	return Controls.menu_hint(accept_verb, back_verb)
@@ -229,6 +283,8 @@ func handle(event: InputEvent) -> bool:
 		if TextHurry.is_press(event):
 			if _paused:
 				_turn()
+			elif is_reading():
+				_read()
 			else:
 				_hurry.press()
 			return true
@@ -267,7 +323,12 @@ func _choose(i: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if _paused:
+	if _paused or held:
+		return
+	if is_reading():
+		_reading -= delta
+		if not is_reading():
+			_read()
 		return
 	if _hurry.tapped():
 		_finish_page()
@@ -301,6 +362,12 @@ func _process(delta: float) -> void:
 func _next() -> void:
 	var e: Dictionary = _queue.front()
 	if e.has("fn"):
+		if e.get("read", false):
+			e["read"] = false
+			_reading = _reading_time()
+			_hurry.drop()
+			changed.emit()
+			return
 		_queue.pop_front()
 		e["fn"].call()
 		return

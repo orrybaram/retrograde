@@ -8,6 +8,7 @@ shader_type canvas_item;
 // Uniforms without defaults are pushed by UIGlow.gd.
 
 #include "res://scenes/bloom.gdshaderinc"
+#include "res://ui/tube.gdshaderinc"
 
 uniform sampler2D screen_tex: hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
@@ -50,16 +51,14 @@ const float GLITCH_SLOTS = 4.0;         // tears that can be live at once
 // picture bows, ends at a dark edge, and shows its scanlines. UIGlow.gd fades it in.
 uniform float tube: hint_range(0.0, 1.0) = 0.0;
 uniform float bend: hint_range(0.0, 1.0) = 1.0;    // how much of the bow the glass has: 0 is flat
+// The dock's terminal is light on a glass the world still shows through (AmberView), so at 1
+// the black behind the text covers nothing: only what is lit does.
+uniform float through: hint_range(0.0, 1.0) = 0.0;
 uniform vec3 phosphor;                  // Colors.TERM: the faint light of an empty screen
 uniform float tube_scanlines = 0.3;
 uniform float tube_line = 4.0;          // viewport px a line: two rows of the font at 40 px
 const float RASTER = 0.028;
 const float TUBE_GLOW = 0.3;            // of `strength`: so much solid light needs less
-
-// Where on the flat picture the glass at `uv` shows, both -1..1 from the centre.
-vec2 bow(vec2 p) {
-	return mix(p, vec2(p.x * (1.03 + 0.018 * p.y * p.y), p.y * (1.04 + 0.03 * p.x * p.x)), tube * bend);
-}
 
 float hash(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
@@ -85,7 +84,7 @@ void fragment() {
 	vec2 texel = SCREEN_PIXEL_SIZE;
 	// Viewport px to UV across: the width in viewport px is the height times the aspect.
 	float px_x = texel.x / (view_height * texel.y);
-	vec2 p = bow(SCREEN_UV * 2.0 - 1.0);
+	vec2 p = tube_bow(SCREEN_UV * 2.0 - 1.0, tube * bend);
 	vec2 at = p * 0.5 + 0.5;
 	float shift = tear(at.y * view_height);
 	vec2 uv = at + vec2(shift * px_x, 0.0);
@@ -120,6 +119,7 @@ void fragment() {
 		c.rgb *= mix(1.0, wave * 1.35, tube_scanlines * (1.0 - 0.35 * lum) * tube);
 		c.rgb *= 1.0 - 0.22 * tube * bend * smoothstep(0.6, 1.5, dot(p, p) * 0.75);
 		c.a = max(c.a, tube);
+		c.a = mix(c.a, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0), through);
 	}
 
 	// Glow lands on the text and spills past it into empty space, where it brings its

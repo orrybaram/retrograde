@@ -21,6 +21,12 @@ var _cinematic: WakeCinematic = null
 var _quiet_berth := false
 ## The glide in is under way and the clamps have yet to seat (no clunk on an instant dock).
 var _clamp_pending := false
+## On the way in to a dock with someone to meet: from touching it until its menu opens, the
+## ship stays put and no key opens anything.
+var _arriving := false
+
+## The beat between the clamps seating and the dock's menu coming up.
+const CLAMPED_BEAT := 0.26
 
 func is_settled() -> bool:
 	return not _clamp_pending and _cinematic == null
@@ -77,9 +83,17 @@ func enter() -> void:
 	var at_port := locked_dockable.is_in_group("space_ports")
 	var port_open := at_port and _port_is_open()
 
+	# The glide in and the clamps are seen before any menu covers them
+	_arriving = not instant and (_at_trader() or _at_port() and not _core_cold())
+
 	# Auto-save on landing (wait a frame to ensure position is set)
 	await ship.get_tree().process_frame
 	_autosave()
+
+	if _arriving:
+		if not await _seen_in(port):
+			return
+		port_open = _port_is_open()
 
 	# Aboard MOSS's carrier: his menu, or its prompt on a load
 	if _at_trader():
@@ -111,8 +125,30 @@ func enter() -> void:
 		else:
 			_open_spaceport_dialogue()
 
+## Waits out the glide in to `port`, the clamps and a beat after them, and any screen that came
+## up meanwhile. False if the ship is no longer docked there by then.
+func _seen_in(port: Node2D) -> bool:
+	var since := _docking_start_time
+	var still := func() -> bool:
+		return _is_current() and is_ship_valid() and is_instance_valid(port) \
+			and locked_dockable == port and _docking_start_time == since
+	if not still.call():
+		return false
+	var tree := ship.get_tree()
+	while still.call() and _clamp_pending:
+		await tree.physics_frame
+	if still.call():
+		await tree.create_timer(CLAMPED_BEAT, false).timeout
+	while still.call() and FlyingState.ui_blocks_input(tree):
+		await tree.process_frame
+	if not still.call():
+		return false  # whatever came after has `_arriving` now
+	_arriving = false
+	return true
+
 func exit() -> void:
 	super.exit()
+	_arriving = false
 	_quiet_berth = false
 	_clamp_pending = false
 	_end_cinematic()
@@ -144,7 +180,7 @@ func exit() -> void:
 ## (every menu marks its keys handled), so SPACE or A on a menu row is that row's, and
 ## never also closes the menu under it or reopens one it just closed.
 func _unhandled_input(event: InputEvent) -> void:
-	if not _is_current() or not is_ship_valid() or Rest.is_resting() or _cinematic_playing():
+	if not _is_current() or not is_ship_valid() or Rest.is_resting() or _cinematic_playing() or _arriving:
 		return
 	if event.is_action_pressed(&"action") and not event.is_echo():
 		if _quiet_berth:
@@ -181,7 +217,7 @@ func physics_process(delta: float) -> void:
 	
 	# Release lock if thrusting - transition back to FlyingState
 	# Don't allow takeoff if any UI is open (dialogue, terminal)
-	var is_ui_blocking = (_dialogue and _dialogue.visible) or _is_terminal_open() or Rest.is_resting() or _cinematic_playing()
+	var is_ui_blocking = (_dialogue and _dialogue.is_open()) or _arriving or _is_terminal_open() or Rest.is_resting() or _cinematic_playing()
 	if (ship.want_thrust or ship.want_reverse_thrust) and not is_ui_blocking:
 		Sfx.play(&"undock")
 		_exit_to_flying()
@@ -304,7 +340,7 @@ func _toggle_trader_dialogue() -> void:
 	var dialogue := _find_dialogue()
 	if not dialogue:
 		return
-	if dialogue.visible:
+	if dialogue.is_open():
 		dialogue.close_dialogue()
 	else:
 		dialogue.open_at_trader()
@@ -359,7 +395,7 @@ func _toggle_dialogue() -> void:
 			_dialogue.rest_requested.connect(_on_rest_requested)
 		if _dialogue.has_signal("purchased") and not _dialogue.purchased.is_connected(_autosave):
 			_dialogue.purchased.connect(_autosave)
-		if _dialogue.visible:
+		if _dialogue.is_open():
 			_dialogue.close_dialogue()
 		else:
 			# Find the SpacePort from the group (locked_dockable IS the SpacePort node)
@@ -522,7 +558,7 @@ func _on_dialogue_closed() -> void:
 func _on_rest_requested() -> void:
 	if Rest.is_resting() or not is_ship_valid():
 		return
-	if _dialogue and is_instance_valid(_dialogue) and _dialogue.visible:
+	if _dialogue and is_instance_valid(_dialogue) and _dialogue.is_open():
 		_dialogue.close_dialogue()
 	if _is_terminal_open():
 		_terminal.close()

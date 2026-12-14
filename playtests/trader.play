@@ -22,6 +22,7 @@ eval gs.set("stores", 600)
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
 assert pt.node("spaceport_dialogue").is_trader() "his page"
 assert pt.node("spaceport_dialogue")._page == "trader" "straight onto his page, no hub"
 assert pt.trader().mode == 0 "talking"
