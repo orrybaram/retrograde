@@ -105,6 +105,24 @@ func test_shearing_the_pin_lights_the_burn_at_once() -> void:
 	ship.gs = null
 
 
+## The Log up over a scrap being cut doesn't pause, and the stick is still read there.
+func test_the_pin_never_moves_with_a_menu_up() -> void:
+	var gs := _gs(Progress.Stage.ORDINARY)
+	var ship := _ship(gs)
+	var log_ui := auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
+	add_child(log_ui)
+	log_ui.open_log()
+	for held: bool in [true, false, true, false, true, false]:
+		ship.want_boost = held
+		for i in 6:
+			ship.tick_drive(STEP)
+	for i in int(Regulator.HOLD_TIME / STEP) + 30:
+		_hold_boost(ship)
+	assert_bool(ship.has_boost()).is_false()
+	assert_bool(ship.regulator.is_straining()).is_false()
+	ship.gs = null
+
+
 func test_the_boost_comes_with_an_old_save_and_with_no_game() -> void:
 	var gs := _gs(Progress.Stage.ORDINARY)
 	var ship := _ship(gs)

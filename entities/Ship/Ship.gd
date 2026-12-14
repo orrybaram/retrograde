@@ -350,14 +350,14 @@ func show_gear() -> void:
 func _on_gear_fitted(_id: String) -> void:
 	show_gear()
 
-## One flight step of the Drive, from the wants just sampled: a Burn is tried when the
-## boost is held with thrust on (and is open). Until it is open, the regulator feels the key instead. The flight states call it before
-## anything reads is_lit.
+## One flight step of the Drive, from the wants just sampled: a Burn is tried when the boost is held
+## with thrust on (and is open). Until it is open, the regulator feels the key instead, never with a
+## menu up (the Log, over a scrap being cut). The flight states call it before anything reads is_lit.
 func tick_drive(dt: float) -> void:
 	if has_boost():
 		regulator.reset()
 	else:
-		regulator.tick(dt, want_boost)
+		regulator.tick(dt, want_boost and not FlyingState.ui_blocks_input(get_tree()))
 		if regulator.is_straining():
 			Sfx.hold(&"pin_rattle", regulator.progress())
 	drive.fitted = has_boost()

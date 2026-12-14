@@ -3,8 +3,8 @@ extends Control
 
 ## The drawing at the foot of a manual page (Manual, ManualTab), in a frame: for the regulator,
 ## three short marks and a long one; for orbit, the ship over a world's ring with the jets pushing
-## on both its sides. While the page is dark, bars cover most of it, and what is under them is not
-## drawn.
+## on both its sides. While the page is dark, bars cover most of it: the ends of the marks and the
+## edge of the world still show, and the ship is not drawn at all.
 
 ## The bars' mustard, here and in the text: dim enough that a block this size doesn't bloom under
 ## the glow (UIGlow).
