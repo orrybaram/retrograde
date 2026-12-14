@@ -1,8 +1,8 @@
 extends Control
 class_name ShipSchematic
 
-## SHIP's drawing of the ship from above: terminal line art, the hull in
-## mustard, fitted Components in cream, and a blinking ghost of a Component about to be
+## SHIP's drawing of the ship from above: terminal line art, the hull
+## plain, fitted Components bright, and a blinking ghost of a Component about to be
 ## fitted. A place with nothing in it is never drawn. Components are drawn from the same
 ## outlines the hull wears (Components.fitted_outline), so the drawing cannot disagree
 ## with the ship.
@@ -55,11 +55,11 @@ func _draw() -> void:
 	var to_screen := Transform2D(0.0, Vector2(scale, scale), 0.0, size / 2.0 - box.get_center() * scale)
 
 	_draw_grid(to_screen, box)
-	_outline(to_screen * hull, Colors.PRIMARY)
+	_outline(to_screen * hull, Colors.TERM)
 	for id in fitted:
-		_part(to_screen, id, Colors.PRIMARY_DIM if id == leaving else Colors.TEXT)
+		_part(to_screen, id, Colors.TERM_DIM if id == leaving else Colors.TERM_HIGH)
 	if ghost != "" and fmod(Time.get_ticks_msec() / 1000.0, BLINK) < BLINK / 2.0:
-		_part(to_screen, ghost, Colors.PRIMARY)
+		_part(to_screen, ghost, Colors.TERM)
 
 func _hull() -> PackedVector2Array:
 	if not is_instance_valid(ship):

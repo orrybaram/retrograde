@@ -1,36 +1,29 @@
 extends Control
 class_name StartMenu
 
-## Start menu with terminal-style interface and arrow key navigation.
+## The start menu, a terminal the screen over: the title, its rows, the version and the keys.
+## UP/DOWN and ENTER, or a click.
 
 signal start_game
 signal load_game
 
-@onready var start_button: RichTextLabel = $CenterContainer/VBoxContainer/MenuPanel/MarginContainer/VBoxContainer/StartRow/StartButton
-@onready var load_button: RichTextLabel = $CenterContainer/VBoxContainer/MenuPanel/MarginContainer/VBoxContainer/LoadRow/LoadButton
-@onready var load_row: HBoxContainer = $CenterContainer/VBoxContainer/MenuPanel/MarginContainer/VBoxContainer/LoadRow
-@onready var controls_button: RichTextLabel = $CenterContainer/VBoxContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsRow/ControlsButton
-@onready var quit_button: RichTextLabel = $CenterContainer/VBoxContainer/MenuPanel/MarginContainer/VBoxContainer/QuitRow/QuitButton
-@onready var footer_label: Label = $CenterContainer/VBoxContainer/FooterLabel
+const VERSION := "V0.1"
+## The rows' width, centred under the title.
+const ROWS_WIDTH := 1000.0
+const ROWS_GAP := 40.0
 
+var _frame: TerminalScreen
+var _rows: VBoxContainer
 var _save_exists: bool = false
 var _selected_index: int = 0
-var _menu_items: Array[Dictionary] = []  # [{button: RichTextLabel, action: Callable, enabled: bool, label: String}]
+var _menu_items: Array[Dictionary] = []  # [{action: Callable, enabled: bool, label: String}]
 var _controls: ControlsUI
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # Always process so button works when paused
 	add_to_group("start_menu")
 
-	# Connect click handlers
-	if load_button:
-		load_button.gui_input.connect(_on_item_gui_input.bind(0))
-	if start_button:
-		start_button.gui_input.connect(_on_item_gui_input.bind(1))
-	if controls_button:
-		controls_button.gui_input.connect(_on_item_gui_input.bind(2))
-	if quit_button:
-		quit_button.gui_input.connect(_on_item_gui_input.bind(3))
+	_build()
 
 	# Opened over the menu; while it is up it takes every input first (it is a child).
 	_controls = ControlsUI.new()
@@ -39,6 +32,20 @@ func _ready() -> void:
 	_update_footer()
 
 	_update_display()
+
+func _build() -> void:
+	_frame = TerminalScreen.new()
+	add_child(_frame)
+	_frame.hide_bar()
+	_frame.set_message(VERSION)
+	var page := TerminalScreen.column(int(ROWS_GAP))
+	page.alignment = BoxContainer.ALIGNMENT_CENTER
+	_frame.body.add_child(page)
+	page.add_child(TitleArt.new())
+	_rows = TerminalScreen.column()
+	_rows.custom_minimum_size.x = ROWS_WIDTH
+	_rows.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(_rows)
 
 func _input(event: InputEvent) -> void:
 	if not visible:
@@ -54,7 +61,8 @@ func _input(event: InputEvent) -> void:
 			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_accept":
-			_activate_selection()
+			if not event.is_echo():
+				_activate_selection()
 			get_viewport().set_input_as_handled()
 		&"menu_back":
 			_on_quit_pressed()
@@ -93,6 +101,7 @@ func _on_item_gui_input(event: InputEvent, index: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if index >= 0 and index < _menu_items.size() and _menu_items[index]["enabled"]:
 			_selected_index = index
+			_update_display()
 			_activate_selection()
 
 func _update_display() -> void:
@@ -100,36 +109,29 @@ func _update_display() -> void:
 
 	# Build menu items list
 	_menu_items.clear()
-	_menu_items.append({"button": load_button, "action": _on_load_pressed, "enabled": _save_exists, "label": "CONTINUE"})
-	_menu_items.append({"button": start_button, "action": _on_start_pressed, "enabled": true, "label": "NEW GAME"})
-	_menu_items.append({"button": controls_button, "action": _controls.open, "enabled": true, "label": "CONTROLS"})
-	_menu_items.append({"button": quit_button, "action": _on_quit_pressed, "enabled": true, "label": "QUIT"})
+	_menu_items.append({"action": _on_load_pressed, "enabled": _save_exists, "label": "CONTINUE"})
+	_menu_items.append({"action": _on_start_pressed, "enabled": true, "label": "NEW GAME"})
+	_menu_items.append({"action": _controls.open, "enabled": true, "label": "CONTROLS"})
+	_menu_items.append({"action": _on_quit_pressed, "enabled": true, "label": "QUIT"})
 
 	# Ensure selected index is on an enabled item
 	if not _menu_items[_selected_index]["enabled"]:
 		_move_selection(1)
 
-	# Update all items
-	for i in range(_menu_items.size()):
-		var item = _menu_items[i]
-		var button = item["button"] as RichTextLabel
-		if not button:
-			continue
-
-		var is_selected = (i == _selected_index)
-		var is_enabled = item["enabled"]
-		var label = item["label"]
-
-		if is_selected and is_enabled:
-			button.text = ("[color=#" + Colors.hex(Colors.PRIMARY) + "]>[/color] %s") % label
-		elif is_enabled:
-			button.text = "  %s" % label
-		else:
-			button.text = ("  [color=#" + Colors.hex(Colors.PRIMARY_DIM) + "]%s[/color]") % label
+	for row in _rows.get_children():
+		_rows.remove_child(row)
+		row.queue_free()  # a click on it may still be under way
+	for i in _menu_items.size():
+		if i == _menu_items.size() - 1:
+			_rows.add_child(TerminalScreen.gap(TerminalScreen.CELL.y / 2.0))
+		var item := _menu_items[i]
+		var row := TerminalScreen.row(item["label"], "", i == _selected_index, {"dim": not item["enabled"]})
+		row.mouse_filter = Control.MOUSE_FILTER_STOP
+		row.gui_input.connect(_on_item_gui_input.bind(i))
+		_rows.add_child(row)
 
 func _update_footer() -> void:
-	if footer_label:
-		footer_label.text = "// %s TO SELECT, %s TO CONFIRM //" % [Controls.nav_label(), Controls.label(&"menu_accept")]
+	_frame.set_hint("%s SELECT   %s CONFIRM" % [Controls.nav_label(), Controls.label(&"menu_accept")])
 
 func _on_start_pressed() -> void:
 	start_game.emit()

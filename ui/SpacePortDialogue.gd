@@ -1,7 +1,7 @@
 extends Control
 class_name SpacePortDialogue
 
-## Docked at a port, or at MOSS's carrier: one window (WINDOW_SIZE) with one page up in it.
+## Docked at a port, or at MOSS's carrier: a terminal (TerminalScreen) with one page up in it.
 ##
 ## A port opens on StationPage: coming aboard, the crew who are about, heading back out and
 ## turning in, which ends the day (Rest). SRV-7 sells nothing: MOSS does, off his carrier. With
@@ -9,8 +9,7 @@ class_name SpacePortDialogue
 ## fitted and taken off; BACK returns to the talk. A port nobody runs (SRV-7 before its core
 ## starts, SpacePort.is_open) is met by the core's console instead (CoreTerminal, LandedState).
 ##
-## Docked at MOSS's carrier (MossCarrier) it opens as his (open_at_trader), titled for the
-## carrier, straight onto his page (TraderPage): coming aboard and talking to him as a text
+## Docked at MOSS's carrier (MossCarrier) it opens as his (open_at_trader), straight onto his page (TraderPage): coming aboard and talking to him as a text
 ## adventure, his stock (TraderStock) on its own screen inside it. No resting there: only a
 ## berth at home ends the day. Leaving the talk closes the dialogue; the ship undocks on thrust.
 
@@ -26,13 +25,8 @@ var _page := "station"
 ## Open aboard MOSS's carrier (open_at_trader), not at a port.
 var _trader := false
 
-const TITLE := "/ S P A C E   P O R T /"
-## The title aboard MOSS's carrier.
-const TRADER_TITLE := "/ M O S S ' S   C A R R I E R /"
 ## The gap above BACK.
-const DEPART_GAP := CoreTerminal.DEPART_GAP
-## The one size, whatever page is up: nothing resizes.
-const WINDOW_SIZE := Vector2(800, 480)
+const DEPART_GAP := 20.0
 
 signal dialogue_closed
 ## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
@@ -41,11 +35,7 @@ signal rest_requested
 signal purchased
 
 # Node references (built in _ready)
-var _frame: TerminalWindow = null
-var _page_header: Label = null
-var _page_rule: Control = null
-## Takes up the space under the ship page's rows; the others fill the window themselves.
-var _filler: Control = null
+var _frame: TerminalScreen = null
 var _station_page: StationPage = null
 var _ship_page: ShipPage = null
 var _trader_page: TraderPage = null
@@ -64,44 +54,42 @@ func _build_ui() -> void:
 	for child in get_children():
 		child.queue_free()
 
-	_frame = TerminalWindow.new(WINDOW_SIZE, TITLE, "")
+	_frame = TerminalScreen.new()
 	add_child(_frame)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	_frame.body.add_child(col)
-
-	_page_header = TerminalWindow.header(TerminalWindow.spaced("SHIP"))
-	col.add_child(_page_header)
-	_page_rule = TerminalWindow.rule()
-	col.add_child(_page_rule)
 
 	_station_page = StationPage.new()
 	_station_page.leave_requested.connect(close_dialogue)
 	_station_page.rest_requested.connect(rest_requested.emit)
 	_station_page.ship_requested.connect(_show_page.bind("ship"))
 	_station_page.heard.connect(purchased.emit)
-	_station_page.hint_changed.connect(func(text: String) -> void:
-		if _page == "station":
-			_frame.set_hint(text))
-	col.add_child(_station_page)
+	_station_page.changed.connect(_label_screen)
+	_frame.body.add_child(_station_page)
 
 	_ship_page = ShipPage.new()
 	_ship_page.visible = false
-	col.add_child(_ship_page)
+	_frame.body.add_child(_ship_page)
 
 	_trader_page = TraderPage.new()
 	_trader_page.visible = false
 	_trader_page.leave_requested.connect(close_dialogue)
 	_trader_page.bought.connect(func(_id: String) -> void: purchased.emit())
 	_trader_page.traded.connect(purchased.emit)
-	_trader_page.hint_changed.connect(func(text: String) -> void:
-		if _page == "trader":
-			_frame.set_hint(text))
-	col.add_child(_trader_page)
+	_trader_page.changed.connect(_label_screen)
+	_frame.body.add_child(_trader_page)
 
-	_filler = TerminalWindow.filler()
-	col.add_child(_filler)
+## The bar over the page and the foot under it, for the page that is up.
+func _label_screen() -> void:
+	if _page == "ship":
+		_frame.set_place("SHIP")
+		_frame.set_aside(_station_page.aside())
+		_frame.set_message("READY")
+		_frame.set_hint(Controls.menu_hint("CONFIRM", "BACK"))
+		return
+	var page: Control = _trader_page if _page == "trader" else _station_page
+	_frame.set_place(page.place())
+	_frame.set_aside(page.aside())
+	_frame.set_message(page.message())
+	_frame.set_hint(page.hint())
 
 func _input(event: InputEvent) -> void:
 	if not visible:
@@ -121,7 +109,8 @@ func _input(event: InputEvent) -> void:
 			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_accept":
-			_activate_selection()
+			if not event.is_echo():  # held since it opened the page
+				_activate_selection()
 			get_viewport().set_input_as_handled()
 		&"menu_back":
 			Sfx.play("ui_back")
@@ -169,7 +158,6 @@ func _activate_selection() -> void:
 func open_dialogue(target_spaceport: SpacePort) -> void:
 	spaceport = target_spaceport
 	_trader = false
-	_frame.set_title(TerminalWindow.spaced_title(Names.STATION) if _is_home() else TITLE)
 	_page = "station"
 	_station_page.open(gs, _is_home() and _is_open(), _ship_reply)
 	_show_page("station")
@@ -181,7 +169,6 @@ func open_dialogue(target_spaceport: SpacePort) -> void:
 func open_at_trader() -> void:
 	spaceport = null
 	_trader = true
-	_frame.set_title(TRADER_TITLE)
 	_show_page("trader")
 	visible = true
 	_frame.animate_in()
@@ -209,21 +196,17 @@ func _show_page(page: String) -> void:
 	_station_page.visible = page == "station"
 	_ship_page.visible = ship_up
 	_trader_page.visible = page == "trader"
-	_page_header.visible = ship_up
-	_page_rule.visible = ship_up
-	_filler.visible = ship_up
 	if not ship_up:
 		_ship_page.schematic.show_ship(null, PackedStringArray())  # stop the ghost blinking
 	match page:
 		"trader":
 			_trader_page.open(gs, aboard)
-			_frame.set_hint(_trader_page.hint())
 		"station":
 			if from == "ship":
 				_station_page.resume()
-			_frame.set_hint(_station_page.hint())
-		"ship":
-			_frame.set_hint(Controls.menu_hint("CONFIRM", "BACK"))
+	if page != from:
+		_frame.turn_page()
+	_label_screen()
 	_selected_index = 0
 	_update_rows()
 
@@ -345,8 +328,8 @@ func _update_menu_display() -> void:
 	for i in range(_menu_items.size()):
 		var item: Dictionary = _menu_items[i]
 		if item.get("separator_before", false):
-			container.add_child(TerminalWindow.gap(DEPART_GAP))
-		container.add_child(TerminalWindow.pick_row(item["label"], item.get("right", ""), i == _selected_index, TerminalWindow.HEADER_SIZE))
+			container.add_child(TerminalScreen.gap(DEPART_GAP, true))
+		container.add_child(TerminalScreen.row(item["label"], item.get("right", ""), i == _selected_index))
 	_preview_selection()
 
 

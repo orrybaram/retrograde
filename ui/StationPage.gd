@@ -10,9 +10,9 @@ class_name StationPage
 ## The mechanical bay (MechBay) is a moment the pilot walks about in: its own replies, until they
 ## go back to the corridor or find what is there.
 ##
-## Where the pilot is and the day and battery sit across the top. SpacePortDialogue opens it
-## (`open`, or `resume` back from the ship), passes it the keys (`handle`) and shows its key
-## hint (`hint_changed`).
+## SpacePortDialogue opens it (`open`, or `resume` back from the ship), passes it the keys
+## (`handle`) and shows where it is, the day and battery, and its message and keys round it
+## (`place`, `aside`, `message`, `hint`) whenever they change (`changed`).
 
 signal leave_requested
 signal rest_requested
@@ -20,7 +20,7 @@ signal rest_requested
 signal ship_requested
 ## A moment was read (SpacePortDialogue saves).
 signal heard
-signal hint_changed(text: String)
+signal changed
 
 const CORRIDOR := "CORRIDOR"
 const DOCK := "DOCK"
@@ -30,8 +30,7 @@ var _gs: GameState = null
 var _home := false
 ## () -> the ship reply's text, or "" for none.
 var _ship_reply := Callable()
-var _place: Label
-var _status: Label
+var _place := DOCK
 var _talk: TalkLog
 ## The replies up, each {"id", "text"} with a moment's own keys.
 var _offered: Array[Dictionary] = []
@@ -43,15 +42,6 @@ var _in_bay := false
 
 func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 10)
-	var top := HBoxContainer.new()
-	add_child(top)
-	_place = TerminalWindow.label("", TerminalWindow.SMALL_SIZE, Colors.HULL_LIGHT)
-	top.add_child(_place)
-	top.add_child(TerminalWindow.spacer())
-	_status = TerminalWindow.label("", TerminalWindow.SMALL_SIZE, Colors.PRIMARY)
-	top.add_child(_status)
-	add_child(TerminalWindow.rule())
 	_talk = TalkLog.new()
 	_talk.chosen.connect(_on_chosen)
 	_talk.changed.connect(_refresh)
@@ -183,18 +173,25 @@ func _progress() -> Progress:
 func _refresh() -> void:
 	if not _talk.busy():
 		_at = MechBay.PLACE if _in_bay else ""
-	_place.text = TerminalWindow.spaced(_at if _at != "" else (CORRIDOR if _home else DOCK))
-	_status.text = "DAY %d" % Calendar.day
-	if _gs:
-		_status.text += "    BATTERY %s" % ("SPENT" if is_spent() else "%d%%" % ceili(100.0 * _gs.cell.left / _gs.cell.capacity))
-	hint_changed.emit(hint())
+	_place = _at if _at != "" else (CORRIDOR if _home else DOCK)
+	changed.emit()
 
 
 ## The key hint for what is up now.
 func hint() -> String:
-	if _talk.busy():
-		return "%s SKIP" % Controls.label(&"menu_accept")
-	return Controls.menu_hint("CONFIRM", "LEAVE")
+	return _talk.hint("SAY", "LEAVE")
+
+
+func message() -> String:
+	return _talk.message()
+
+
+## The day and what is left of the battery.
+func aside() -> String:
+	var out := "DAY %03d" % Calendar.day
+	if _gs:
+		out += "   BATTERY %s" % ("SPENT" if is_spent() else "%d%%" % ceili(100.0 * _gs.cell.left / _gs.cell.capacity))
+	return out
 
 
 ## The talk, for asking what is said and offered.
@@ -204,4 +201,4 @@ func talk() -> TalkLog:
 
 ## The part of the ship named at the top.
 func place() -> String:
-	return _place.text
+	return _place

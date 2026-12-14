@@ -32,6 +32,20 @@ uniform float glitch: hint_range(0.0, 1.0);
 const float GLITCH_HZ = 12.0;           // how often the dice are rolled
 const float GLITCH_SLOTS = 4.0;         // tears that can be live at once
 
+// The glass of a full-screen terminal (TerminalScreen), 0 with none up and 1 with one: the
+// picture bows, ends at a dark edge, and shows its scanlines. UIGlow.gd fades it in.
+uniform float tube: hint_range(0.0, 1.0) = 0.0;
+uniform vec3 phosphor;                  // Colors.TERM: the faint light of an empty screen
+uniform float tube_scanlines = 0.3;
+uniform float tube_line = 4.0;          // viewport px a line: two rows of the font at 40 px
+const float RASTER = 0.028;
+const float TUBE_GLOW = 0.3;            // of the panels' own: so much solid light needs less
+
+// Where on the flat picture the glass at `uv` shows, both -1..1 from the centre.
+vec2 bow(vec2 p) {
+	return mix(p, vec2(p.x * (1.03 + 0.018 * p.y * p.y), p.y * (1.04 + 0.03 * p.x * p.x)), tube);
+}
+
 float hash(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
 }
@@ -56,8 +70,10 @@ void fragment() {
 	vec2 texel = SCREEN_PIXEL_SIZE;
 	// Viewport px to UV across: the width in viewport px is the height times the aspect.
 	float px_x = texel.x / (view_height * texel.y);
-	float shift = tear(SCREEN_UV.y * view_height);
-	vec2 uv = SCREEN_UV + vec2(shift * px_x, 0.0);
+	vec2 p = bow(SCREEN_UV * 2.0 - 1.0);
+	vec2 at = p * 0.5 + 0.5;
+	float shift = tear(at.y * view_height);
+	vec2 uv = at + vec2(shift * px_x, 0.0);
 	vec4 c = textureLod(screen_tex, uv, 0.0);
 	if (shift != 0.0) {
 		vec2 split = vec2((1.0 + glitch * 2.0) * px_x, 0.0);
@@ -65,7 +81,24 @@ void fragment() {
 		c.b = textureLod(screen_tex, uv - split, 0.0).b;
 	}
 
-	vec3 g = mip_bloom(screen_tex, SCREEN_UV, texel, levels, threshold) * strength / 2.0;
+	// Inside the glass, with a soft edge two pixels wide.
+	vec2 edge = (1.0 - abs(p)) * 0.5 * vec2(1.0 / px_x, view_height);
+	float inside = mix(1.0, smoothstep(0.0, 2.0, min(edge.x, edge.y)), tube);
+	c *= inside;
+
+	vec3 g = mip_bloom(screen_tex, at, texel, levels, threshold) * strength / 2.0;
+
+	if (tube > 0.0) {
+		// The glow dies off quickly past the edge of the picture.
+		vec2 past = max(abs(p) - 1.0, 0.0);
+		g *= mix(1.0, TUBE_GLOW * exp(-60.0 * max(past.x, past.y)), tube);
+		float lum = max(c.r, max(c.g, c.b));
+		float wave = 0.5 - 0.5 * cos(6.28318 * at.y * view_height / tube_line);
+		c.rgb += phosphor * RASTER * inside * tube;
+		c.rgb *= mix(1.0, wave * 1.35, tube_scanlines * (1.0 - 0.35 * lum) * tube);
+		c.rgb *= 1.0 - 0.22 * tube * smoothstep(0.6, 1.5, dot(p, p) * 0.75);
+		c.a = max(c.a, tube);
+	}
 
 	// Glow lands on the text and spills past it into empty space, where it brings its
 	// own coverage. Back out of premultiplied for COLOR.
@@ -76,7 +109,7 @@ void fragment() {
 	float y = SCREEN_UV.y * view_height;
 	float roll = mod(TIME * band_speed, view_height + band_height) - band_height;
 	if (y >= roll && y < roll + band_height) {
-		float surface = smoothstep(band_min_alpha - 0.02, band_min_alpha, c.a);
+		float surface = (1.0 - tube) * smoothstep(band_min_alpha - 0.02, band_min_alpha, c.a);
 		rgb = mix(rgb, band_color, band_alpha * surface);
 	}
 	COLOR = vec4(rgb, a);

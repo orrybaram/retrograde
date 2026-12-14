@@ -41,7 +41,7 @@ press enter
 wait 0.3
 press enter
 wait 0.2
-assert pt.station().place() == "M E C H A N I C A L   B A Y" "in it"
+assert pt.station().place() == "MECHANICAL BAY" "in it"
 assert pt.station().talk().replies().size() == 4 "three spots and the way out"
 screenshot manual_02_bay
 press enter

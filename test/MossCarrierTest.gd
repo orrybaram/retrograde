@@ -296,7 +296,7 @@ func test_aboard_the_carrier_it_opens_on_his_page_with_no_rest() -> void:
 	assert_bool(dialogue.is_trader()).is_true()
 	assert_str(dialogue._page).is_equal("trader")
 	assert_array(dialogue._menu_items).is_empty()
-	assert_str(dialogue._frame.title()).contains("M O S S")
+	assert_str(dialogue._frame.place()).is_equal(MossTalk.PLACE)
 	var esc := InputEventAction.new()
 	esc.action = &"menu_back"
 	esc.pressed = true

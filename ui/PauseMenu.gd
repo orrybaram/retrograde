@@ -1,16 +1,15 @@
 extends Control
 class_name PauseMenu
 
-## Pause menu with terminal-style interface and arrow key navigation.
+## The pause menu: a small flat panel of the terminal's over the stopped game, no glass on it.
+## UP/DOWN and ENTER, or a click; LEFT/RIGHT turn the sound.
 
 signal resumed
 signal quit_to_menu
 
-@onready var resume_button: RichTextLabel = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ResumeRow/ResumeButton
-@onready var controls_button: RichTextLabel = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsRow/ControlsButton
-@onready var sound_button: RichTextLabel = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/SoundRow/SoundButton
-@onready var quit_button: RichTextLabel = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/QuitRow/QuitButton
+const WIDTH := 560.0
 
+var _rows: VBoxContainer
 var _selected_index: int = 0
 var _menu_items: Array[Dictionary] = []
 var _controls: ControlsUI
@@ -20,20 +19,35 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("pause_menu")
 
-	if resume_button:
-		resume_button.gui_input.connect(_on_item_gui_input.bind(0))
-	if controls_button:
-		controls_button.gui_input.connect(_on_item_gui_input.bind(1))
-	if sound_button:
-		sound_button.gui_input.connect(_on_item_gui_input.bind(2))
-	if quit_button:
-		quit_button.gui_input.connect(_on_item_gui_input.bind(3))
+	_build()
 
 	# Opened over the menu; while it is up it takes every input first (it is a child).
 	_controls = ControlsUI.new()
 	add_child(_controls)
 
 	_build_menu_items()
+
+func _build() -> void:
+	theme = TerminalScreen.terminal_theme()
+	var dim := ColorRect.new()
+	dim.color = Colors.MODAL_DIM
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = WIDTH
+	panel.add_theme_stylebox_override("panel", TerminalScreen.fill(Colors.TERM_GLASS))
+	center.add_child(panel)
+	var column := TerminalScreen.column()
+	panel.add_child(column)
+	column.add_child(TerminalScreen.row("PAUSED", "", true, {"bar": Colors.TERM_BAR_PANEL}))
+	column.add_child(TerminalScreen.gap(20.0))
+	_rows = TerminalScreen.column()
+	column.add_child(_rows)
+	column.add_child(TerminalScreen.gap(20.0))
 
 func _input(event: InputEvent) -> void:
 	# PAUSE toggles; BACK also resumes once paused.
@@ -74,7 +88,8 @@ func _input(event: InputEvent) -> void:
 			Sfx.play("ui_move")
 			get_viewport().set_input_as_handled()
 		&"menu_accept":
-			_activate_selection()
+			if not event.is_echo():
+				_activate_selection()
 			get_viewport().set_input_as_handled()
 		&"menu_left", &"menu_right":
 			if _menu_items[_selected_index].get("adjust"):
@@ -155,40 +170,35 @@ func _on_item_gui_input(event: InputEvent, index: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if index >= 0 and index < _menu_items.size() and _menu_items[index]["enabled"]:
 			_selected_index = index
+			_update_menu_display()
 			_activate_selection()
 
 func _build_menu_items() -> void:
 	_menu_items.clear()
-	_menu_items.append({"button": resume_button, "action": _on_resume_pressed, "enabled": true, "label": "RESUME"})
-	_menu_items.append({"button": controls_button, "action": _controls.open, "enabled": true, "label": "CONTROLS"})
+	_menu_items.append({"action": _on_resume_pressed, "enabled": true, "label": "RESUME"})
+	_menu_items.append({"action": _controls.open, "enabled": true, "label": "CONTROLS"})
 	# Left/right turn it; accept (or a click) steps it up, wrapping from full to silent
-	_menu_items.append({"button": sound_button, "action": _cycle_volume, "adjust": _adjust_volume, "enabled": true, "label": "SOUND"})
-	_menu_items.append({"button": quit_button, "action": _on_quit_pressed, "enabled": true, "label": "QUIT TO MENU"})
+	_menu_items.append({"action": _cycle_volume, "adjust": _adjust_volume, "enabled": true, "label": "SOUND"})
+	_menu_items.append({"action": _on_quit_pressed, "enabled": true, "label": "QUIT TO MENU"})
 
 func _update_menu_display() -> void:
-	for i in range(_menu_items.size()):
-		var item = _menu_items[i]
-		var button = item["button"] as RichTextLabel
-		if not button:
-			continue
+	for row in _rows.get_children():
+		_rows.remove_child(row)
+		row.queue_free()  # a click on it may still be under way
+	for i in _menu_items.size():
+		if i == _menu_items.size() - 1:
+			_rows.add_child(TerminalScreen.gap(20.0))
+		var item := _menu_items[i]
+		var row := TerminalScreen.row(item["label"], volume_text() if item.get("adjust") else "", i == _selected_index,
+			{"dim": not item["enabled"], "bar": Colors.TERM_BAR_PANEL})
+		row.mouse_filter = Control.MOUSE_FILTER_STOP
+		row.gui_input.connect(_on_item_gui_input.bind(i))
+		_rows.add_child(row)
 
-		var is_selected = (i == _selected_index)
-		var is_enabled = item["enabled"]
-		var label = item["label"]
-		if item.get("adjust"):
-			label = volume_label()
-
-		if is_selected and is_enabled:
-			button.text = ("[color=#" + Colors.hex(Colors.PRIMARY) + "]>[/color] %s") % label
-		elif is_enabled:
-			button.text = "  %s" % label
-		else:
-			button.text = ("  [color=#" + Colors.hex(Colors.PRIMARY_DIM) + "]%s[/color]") % label
-
-## The SOUND row: "SOUND  < 60% >" (OFF at 0).
-static func volume_label() -> String:
+## The SOUND row's right side: "< 60% >" (OFF at 0).
+static func volume_text() -> String:
 	var pct := int(round(Sfx.volume * 100.0))
-	return "SOUND  < %s >" % ("OFF" if pct == 0 else "%d%%" % pct)
+	return "< %s >" % ("OFF" if pct == 0 else "%d%%" % pct)
 
 func _adjust_volume(dir: int) -> void:
 	Sfx.step_volume(dir)

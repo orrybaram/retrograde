@@ -33,7 +33,7 @@ func test_a_radio_line_names_the_station() -> void:
 func test_the_core_console_is_titled_with_the_ships_full_name() -> void:
 	var terminal := auto_free(CoreTerminal.new()) as CoreTerminal
 	add_child(terminal)
-	assert_str(terminal._frame.title()).is_equal(TerminalWindow.spaced_title(Names.STATION_FULL))
+	assert_str(terminal._frame.place()).is_equal(Names.STATION_FULL)
 
 
 func test_the_hull_decal_fits_the_towers_side() -> void:

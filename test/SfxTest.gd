@@ -307,7 +307,7 @@ func test_volume_is_remembered() -> void:
 func test_pause_menu_shows_the_level() -> void:
 	_use_test_settings()
 	Sfx.set_volume(0.6)
-	assert_str(PauseMenu.volume_label()).is_equal("SOUND  < 60% >")
+	assert_str(PauseMenu.volume_text()).is_equal("< 60% >")
 	Sfx.set_volume(0.0)
-	assert_str(PauseMenu.volume_label()).is_equal("SOUND  < OFF >")
+	assert_str(PauseMenu.volume_text()).is_equal("< OFF >")
 	_restore_settings()

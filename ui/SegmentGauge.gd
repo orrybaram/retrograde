@@ -1,13 +1,13 @@
 class_name SegmentGauge
 extends Control
 
-## Segmented bar for terminal panels. `pulse` throbs the filled part (low fuel, full hold).
+## Segmented bar for terminal pages. `pulse` throbs the filled part (low fuel, full hold).
 
-const HEIGHT := 12.0
-const GAP := 2.0
+const HEIGHT := 32.0
+const GAP := 4.0
 
 var ratio := 0.0
-var color := Colors.PRIMARY
+var color := Colors.TERM
 var segments := 20
 var pulse := false
 
@@ -43,4 +43,4 @@ func _draw() -> void:
 		if i < filled:
 			draw_rect(rect, fill)
 		else:
-			draw_rect(rect, Colors.PRIMARY_DIM, false, 1.0)
+			draw_rect(rect, Colors.TERM_FAINT)

@@ -1,5 +1,5 @@
 class_name RecordsTab
-extends LogTab
+extends PagedTab
 
 ## The Log's last tab: what the pilot knows of the People, Ships and Celestial Bodies out
 ## here. One list down the left, one cursor through all three sections, and the Record under it
@@ -8,64 +8,19 @@ extends LogTab
 ## Only what the player has earned is listed, never `? ? ?`: a row for anything else would
 ## say how much there is to find. Nothing speaks from inside the Log.
 
-const TEXT_SIZE := TerminalWindow.SMALL_SIZE * 2
-const SMALL_SIZE := TerminalWindow.HEADER_SIZE
-const TITLE_SIZE := 28
-const LIST_WIDTH := 270.0
-const ROW_HEIGHT := 34.0
-const MOON_INDENT := 22.0
-const LINE_SPACING := 10
-
 var gs: GameState = null
 
-var _scroll: ScrollContainer
-var _list: VBoxContainer
-var _detail: VBoxContainer
 var _records: Array[Dictionary] = []
 var _row_nodes: Array[Control] = []
 var _cursor := 0
-
-
-func _init() -> void:
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var columns := HBoxContainer.new()
-	columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override("separation", 32)
-	_scroll = ScrollContainer.new()
-	_scroll.custom_minimum_size.x = LIST_WIDTH
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	LogTab.style_scroll(_scroll)
-	_list = _column(0)
-	_scroll.add_child(_list)
-	columns.add_child(_scroll)
-	columns.add_child(TerminalWindow.rule(true))
-	var page := ScrollContainer.new()
-	page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LogTab.style_scroll(page)
-	_detail = _column(26)
-	page.add_child(_detail)
-	columns.add_child(page)
-	add_child(columns)
-
-
-static func _column(separation: int) -> VBoxContainer:
-	var box := VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", separation)
-	return box
 
 
 func tab_title() -> String:
 	return "RECORDS"
 
 
-func hint() -> String:
-	return "[%s] SELECT   %s" % [Controls.nav_label(), shell_keys()]
+func page_word() -> String:
+	return "RECORD"
 
 
 ## The key of the Record the cursor is on. For tests and playtests.
@@ -75,6 +30,7 @@ func selected_key() -> String:
 
 func refresh() -> void:
 	var held := selected_key()
+	var at := _page.scroll_vertical
 	gs = get_tree().get_first_node_in_group("game_state") as GameState
 	_records = Records.earned(gs)
 	_cursor = 0
@@ -82,6 +38,8 @@ func refresh() -> void:
 		if _records[i]["key"] == held:
 			_cursor = i  # a Record earned while the Log is open never moves the cursor off one
 	_redraw()
+	if selected_key() == held:
+		_page.scroll_vertical = at
 
 
 func handle_action(action: StringName) -> bool:
@@ -112,31 +70,15 @@ func _redraw() -> void:
 	for i in _records.size():
 		var record := _records[i]
 		if record["section"] != section:
-			if section != "":
-				_list.add_child(_gap(18.0))
+			_list.add_child(TerminalScreen.gap(MARGIN))
 			section = record["section"]
-			_list.add_child(TerminalWindow.label(section, SMALL_SIZE, Colors.HULL_LIGHT))
-			_list.add_child(_gap(8.0))
-		var row := _row(record["title"], i == _cursor, record.get("moon_of", "") in keys)
+			_list.add_child(TerminalScreen.row(section, "", false, {"size": TerminalScreen.SMALL, "color": Colors.TERM_DIM}))
+		var row := TerminalScreen.row(record["title"], "", i == _cursor, {"size": TerminalScreen.SMALL,
+			"indent": 4 if record.get("moon_of", "") in keys else 2, "color": Colors.TERM})
 		_list.add_child(row)
 		_row_nodes.append(row)
 	_draw_detail()
 	_follow_cursor.call_deferred()
-
-
-func _row(title: String, selected: bool, indented: bool) -> Control:
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size.y = ROW_HEIGHT
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# As menu_row: a solid lit row blooms under the glow and its words wash out.
-	var bg := TerminalWindow.box(Colors.PRIMARY_GHOST if selected else Color.TRANSPARENT, Colors.PRIMARY, 0)
-	bg.border_width_left = 3 if selected else 0
-	bg.content_margin_left = 12.0 + (MOON_INDENT if indented else 0.0)
-	panel.add_theme_stylebox_override("panel", bg)
-	var text := TerminalWindow.label(title, TEXT_SIZE, Colors.PRIMARY if selected else Colors.TEXT_SECONDARY)
-	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	panel.add_child(text)
-	return panel
 
 
 ## The list keeps the cursor in view, and its section's heading with the first row.
@@ -154,30 +96,25 @@ func _follow_cursor() -> void:
 
 func _draw_detail() -> void:
 	_clear(_detail)
+	_page.scroll_vertical = 0
 	if _cursor >= _records.size():
 		return
 	var record := _records[_cursor]
 	var parts := Records.paragraphs(record, gs)
-	var head := _column(8)
-	head.add_child(TerminalWindow.label(record["title"], TITLE_SIZE, Colors.PRIMARY))
-	head.add_child(TerminalWindow.label(record["sub"], SMALL_SIZE, Colors.HULL_LIGHT))
+	var head := TerminalScreen.column()
+	head.add_child(_title(record["title"]))
+	head.add_child(TerminalScreen.text(record["sub"].to_upper(), Colors.TERM_DIM))
 	_detail.add_child(head)
 	for i in parts.size():
-		var line := TerminalWindow.label(parts[i], TEXT_SIZE, Colors.TEXT if i == 0 else Colors.PRIMARY)
+		var line := TerminalScreen.text(parts[i], Colors.TERM if i == 0 else Colors.TERM_HIGH)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.add_theme_constant_override("line_spacing", LINE_SPACING)
 		_detail.add_child(line)
 
 
-static func _gap(height: float) -> Control:
-	var gap := Control.new()
-	gap.custom_minimum_size.y = height
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return gap
-
-
-## Rows are rebuilt on every cursor move, so they leave the tree at once.
-func _clear(box: Container) -> void:
-	for child in box.get_children():
-		box.remove_child(child)
-		child.free()
+## The name at double height, or a long one at the page's own size on as many lines as it takes.
+func _title(what: String) -> Label:
+	var title := TerminalScreen.headline(what)
+	if what.length() * TerminalScreen.CELL.x * 2.0 > get_viewport_rect().size.x - LIST_WIDTH - MARGIN * 3.0:
+		title.add_theme_font_size_override("font_size", TerminalScreen.LARGE)
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return title

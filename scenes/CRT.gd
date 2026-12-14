@@ -2,7 +2,7 @@ extends CanvasLayer
 class_name CRT
 
 ## The tube over the whole picture: scanlines and bloom at full res across the world and
-## the UI, the screen fade (45) included and below ControlsUI (100). Its BackBufferCopy
+## the UI, the screen fade (45) included. Its BackBufferCopy
 ## hands it a fresh frame: the PixelPass already read the screen this frame, and without
 ## one this pass would see the frame from before that, with no UI in it. The dev panel's
 ## LOOK section drives it.

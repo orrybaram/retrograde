@@ -1,35 +1,63 @@
 class_name LogTab
 extends VBoxContainer
 
-## One tab of the Log. A subclass owns its notch title, its bottom-border hint, its
-## contents and whatever keys it wants; LogUI owns the frame, the notches and the
+## One tab of the Log. A subclass owns its title, its line of keys, its
+## contents and whatever keys it wants; LogUI owns the screen, the tabs in its bar and the
 ## cycling. Adding a tab is one subclass plus one entry in `LogUI.TABS`.
 ##
 ## The Log is the player's own instrument, read alone — no Automaton speaks from
 ## inside a tab.
 
+## What message() or hint() says is different now, with nothing pressed (RecordsTab, once its
+## page is laid out).
+signal foot_changed
+
+## How fast a held scroll key moves a page, px a second.
+const SCROLL_SPEED := 900.0
+
+## Moves `scroll` while the chart's pan keys (W/S, the right stick) are held: they are free on
+## every tab but the chart's. Returns whether it did.
+static func glide(scroll: ScrollContainer, delta: float) -> bool:
+	var push := Input.get_axis(&"chart_pan_up", &"chart_pan_down")
+	if is_zero_approx(push):
+		return false
+	var from := scroll.scroll_vertical
+	scroll.scroll_vertical += roundi(push * SCROLL_SPEED * delta)
+	return scroll.scroll_vertical != from
+
+
+## The glide's keys, for a tab's hint.
+static func glide_keys() -> String:
+	return "RS" if Controls.using_pad else "%s/%s" % [
+		Controls.label(&"chart_pan_up"), Controls.label(&"chart_pan_down")]
+
+
 ## Keys the shell always offers, whichever tab is up, named for the device in use.
 static func shell_keys() -> String:
-	return "[%s] SWITCH   [%s] / [%s]  CLOSE" % [
+	return "%s SWITCH   %s/%s CLOSE" % [
 		Controls.label(&"menu_tab_next"), Controls.label(&"open_log"), Controls.label(&"menu_back")]
 
 
-## A thin mustard bar in place of the engine's grey one.
+## A thin gold bar in place of the engine's grey one.
 static func style_scroll(scroll: ScrollContainer) -> void:
 	var bar := scroll.get_v_scroll_bar()
-	bar.custom_minimum_size.x = 4.0
+	bar.custom_minimum_size.x = 6.0
 	for part in ["grabber", "grabber_highlight", "grabber_pressed"]:
-		bar.add_theme_stylebox_override(part, TerminalWindow.box(Colors.PRIMARY_DIM, Color.TRANSPARENT, 0))
-	bar.add_theme_stylebox_override("scroll", TerminalWindow.box(Colors.PRIMARY_GHOST, Color.TRANSPARENT, 0))
+		bar.add_theme_stylebox_override(part, TerminalScreen.fill(Colors.TERM_DIM))
+	bar.add_theme_stylebox_override("scroll", TerminalScreen.fill(Colors.TERM_FAINT))
 
 
-## This tab's label in the top-left notch, e.g. "HOLD". A tab is a control, not a
-## header, so it reads as a plain word — the window adds the `>` when it is selected.
+## This tab's word in the title bar, e.g. "SHIP".
 func tab_title() -> String:
 	return ""
 
 
-## What the bottom border says while this tab is up. Own keys go before shell_keys().
+## What the machine says over the keys while this tab is up; nothing for most.
+func message() -> String:
+	return ""
+
+
+## The keys at the foot of the screen while this tab is up. Own keys go before shell_keys().
 func hint() -> String:
 	return shell_keys()
 

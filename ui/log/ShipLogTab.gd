@@ -3,16 +3,14 @@ extends LogTab
 
 ## The Log's first tab: the ship's log (ShipLog), read top to bottom, oldest first, opening at
 ## the newest line. Radio talk reads as a transcript: one speaker's lines in a row sit under
-## their name and the time, in their colour. Ship events are quiet one-line rows between, a
-## dot carrying the status. A rule names each day; an entry from a save that kept no day
-## gets none. UP and DOWN scroll. Only the newest MAX_ROWS entries are listed.
+## their name, in their colour, and the time. Ship events are one-line rows between; a critical
+## one is a solid bar. A rule names each day; an entry from a save that kept no day
+## gets none. UP and DOWN scroll a step, the glide keys (LogTab.glide) as long as they are held. Only the newest MAX_ROWS entries are listed.
 
-const TEXT_SIZE := TerminalWindow.SMALL_SIZE * 2
-const SMALL_SIZE := TerminalWindow.HEADER_SIZE
 const MAX_ROWS := 200
 const SCROLL_STEP := 120
-const DOT := 9.0
-const LINE_SPACING := 8
+## Between one block and the next.
+const ROW_GAP := 20
 ## How long a line can trail the same speaker's last and still sit under the same name.
 const SPEECH_GAP := 20.0
 ## A longer silence than this starts a new conversation, set further apart.
@@ -31,27 +29,15 @@ func _init() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rows = _column(22)
+	_rows = TerminalScreen.column()
 	_scroll = ScrollContainer.new()
+	add_child(TerminalScreen.gap(ROW_GAP))
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	LogTab.style_scroll(_scroll)
-	var margin := MarginContainer.new()
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_right", 60)
-	margin.add_child(_rows)
-	_scroll.add_child(margin)
+	_scroll.add_child(_rows)
 	_scroll.get_v_scroll_bar().changed.connect(_settle)
 	add_child(_scroll)
-
-
-static func _column(separation: int) -> VBoxContainer:
-	var box := VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", separation)
-	return box
 
 
 func tab_title() -> String:
@@ -59,7 +45,12 @@ func tab_title() -> String:
 
 
 func hint() -> String:
-	return "[%s] SCROLL   %s" % [Controls.nav_label(), shell_keys()]
+	return "%s SCROLL   %s" % [Controls.nav_label(), shell_keys()]
+
+
+func message() -> String:
+	var count := gs.ship_log.entries.size() if gs and gs.ship_log else 0
+	return "%d %s" % [count, "LINE" if count == 1 else "LINES"]
 
 
 func on_shown() -> void:
@@ -75,7 +66,7 @@ func refresh() -> void:
 		child.free()
 	var log := gs.ship_log if gs else null
 	if log == null or log.entries.is_empty():
-		_rows.add_child(TerminalWindow.label(EMPTY, TEXT_SIZE, Colors.PRIMARY_DIM))
+		_rows.add_child(TerminalScreen.inset(TerminalScreen.text(EMPTY, Colors.TERM_DIM)))
 		return
 	var day := 0
 	var speech: VBoxContainer = null
@@ -86,10 +77,13 @@ func refresh() -> void:
 		if new_day:
 			day = entry["day"]
 			if _rows.get_child_count() > 0:
-				_rows.add_child(Control.new())
+				_rows.add_child(TerminalScreen.gap(ROW_GAP))
 			_rows.add_child(_day_rule(day))
 		elif not last.is_empty() and entry["at"] - last["at"] > TALK_GAP:
-			_rows.add_child(Control.new())
+			_rows.add_child(TerminalScreen.gap(ROW_GAP * 2))
+		elif entry["status"] == ShipLog.COMM or last["status"] == ShipLog.COMM:
+			if not _continues(last, entry):
+				_rows.add_child(TerminalScreen.gap(ROW_GAP))
 		if new_day or not _continues(last, entry):
 			speech = null
 		if entry["status"] != ShipLog.COMM:
@@ -97,7 +91,7 @@ func refresh() -> void:
 		else:
 			if speech == null:
 				speech = _speech(entry)
-				_rows.add_child(speech)
+				_rows.add_child(TerminalScreen.inset(speech))
 			speech.add_child(_words(entry["name"]))
 		last = entry
 
@@ -117,6 +111,11 @@ func handle_action(action: StringName) -> bool:
 			_scroll_by(SCROLL_STEP)
 			return true
 	return false
+
+
+func _process(delta: float) -> void:
+	if is_visible_in_tree() and LogTab.glide(_scroll, delta):
+		_remember()
 
 
 func _scroll_by(step: int) -> void:
@@ -149,7 +148,7 @@ func lines() -> PackedStringArray:
 
 static func _texts(node: Node) -> PackedStringArray:
 	var out := PackedStringArray()
-	if node is Label:
+	if node is Label and not (node as Label).clip_text:  # a dotted leader says nothing
 		out.append((node as Label).text)
 	for child in node.get_children():
 		out.append_array(_texts(child))
@@ -162,48 +161,28 @@ static func line_text(entry: Dictionary) -> String:
 	return "%s  %s" % [entry["name"], entry["value"]]
 
 
-static func _row(separation: int) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", separation)
-	return row
-
-
 func _day_rule(day: int) -> Control:
-	var row := _row(16)
-	row.add_child(TerminalWindow.label("DAY %d" % day, SMALL_SIZE, Colors.PRIMARY))
-	var line := TerminalWindow.rule()
-	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(line)
-	return row
+	return TerminalScreen.inset(TerminalScreen.text("DAY %d" % day, Colors.TERM_DIM))
 
 
 func _event(entry: Dictionary) -> Control:
-	var row := _row(16)
-	var dot := ColorRect.new()
-	dot.custom_minimum_size = Vector2(DOT, DOT)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	dot.color = ShipLog.status_color(entry["status"])
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(dot)
-	row.add_child(TerminalWindow.label(ShipLog.stamp(entry["at"]), SMALL_SIZE, Colors.HULL_LIGHT))
-	row.add_child(TerminalWindow.label(entry["name"], SMALL_SIZE, Colors.HULL_LIGHT))
-	row.add_child(TerminalWindow.label(entry["value"], SMALL_SIZE, Colors.TEXT_SECONDARY))
-	return row
+	var bad: bool = entry["status"] == ShipLog.ERR
+	return TerminalScreen.row("%s  %s" % [ShipLog.stamp(entry["at"]), entry["name"]], entry["value"], bad,
+		{"dots": true, "color": Colors.TERM_HIGH if entry["status"] == ShipLog.WARN else Colors.TERM})
 
 
 func _speech(entry: Dictionary) -> VBoxContainer:
-	var block := _column(14)
-	var head := _row(18)
-	head.add_child(TerminalWindow.label(entry["source"], SMALL_SIZE, CrewChannel.callsign_color(entry["source"])))
-	head.add_child(TerminalWindow.label(ShipLog.stamp(entry["at"]), SMALL_SIZE, Colors.HULL_LIGHT))
+	var block := TerminalScreen.column()
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", int(TerminalScreen.CELL.x * 2.0))
+	head.add_child(TerminalScreen.text(entry["source"], TalkLog.name_color(entry["source"])))
+	head.add_child(TerminalScreen.text(ShipLog.stamp(entry["at"]), Colors.TERM_DIM))
 	block.add_child(head)
 	return block
 
 
 func _words(text: String) -> Label:
-	var words := TerminalWindow.label(text, TEXT_SIZE, Colors.TEXT)
+	var words := TerminalScreen.text(text, Colors.TERM_HIGH)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.add_theme_constant_override("line_spacing", LINE_SPACING)
 	return words

@@ -9,35 +9,31 @@ class_name ShipPage
 
 ## Handling is shown in eighths, never as a number.
 const HANDLING_SEGMENTS := 8
-const STAT_LABEL_WIDTH := 110.0
+const STAT_LABEL_WIDTH := 200.0
 
 var rows: VBoxContainer
 var schematic: ShipSchematic
 
-var _fuel_value: RichTextLabel
+var _fuel_value: Label
 var _handling: Control
 var _handling_now := HANDLING_SEGMENTS
 var _handling_then := HANDLING_SEGMENTS
 
 func _init() -> void:
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", 0)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	schematic = ShipSchematic.new()
 	add_child(schematic)
-	add_child(_header("S T A T U S"))
 	_fuel_value = _stat_row("BOOST")
 	var handling_row := _row("HANDLING")
 	_handling = Control.new()
-	_handling.custom_minimum_size = Vector2(0, 12)
+	_handling.custom_minimum_size = Vector2(0, 28)
 	_handling.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_handling.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_handling.draw.connect(_draw_handling)
 	handling_row.add_child(_handling)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 6
-	add_child(gap)
-	rows = VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 4)
+	add_child(TerminalScreen.gap())
+	rows = TerminalScreen.column()
 	add_child(rows)
 
 ## Show `ship` with the Components `now` on it, previewing `then` (what it would wear after
@@ -56,42 +52,30 @@ func show_ship(ship: Ship, now: PackedStringArray, then: PackedStringArray, ghos
 static func _segments(handling: float) -> int:
 	return clampi(roundi(handling * HANDLING_SEGMENTS), 1, HANDLING_SEGMENTS)
 
-## Eight segments: kept ones mustard, ones a preview would lose rust, ones it would gain
-## sage, the rest dim.
+## Eight segments: ones a preview would gain brightest, kept ones plain, ones it would lose
+## dim, the rest faint.
 func _draw_handling() -> void:
 	var gap := 2.0
 	var w := (_handling.size.x - gap * (HANDLING_SEGMENTS - 1)) / HANDLING_SEGMENTS
 	for i in HANDLING_SEGMENTS:
-		var color := Colors.PRIMARY_DIM
+		var color := Colors.TERM_FAINT
 		if i < mini(_handling_now, _handling_then):
-			color = Colors.PRIMARY
+			color = Colors.TERM
 		elif i < _handling_now:
-			color = Colors.DANGER
+			color = Colors.TERM_DIM
 		elif i < _handling_then:
-			color = Colors.SUCCESS
+			color = Colors.TERM_HIGH
 		_handling.draw_rect(Rect2(i * (w + gap), 0, w, _handling.size.y), color)
-
-func _header(text: String) -> Label:
-	return TerminalWindow.label(text, TerminalWindow.TEXT_SIZE, Colors.PRIMARY)
 
 func _row(title: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var name_label := TerminalWindow.label(title, TerminalWindow.TEXT_SIZE, Colors.PRIMARY_DIM)
+	var name_label := TerminalScreen.text(title, Colors.TERM_DIM)
 	name_label.custom_minimum_size.x = STAT_LABEL_WIDTH
 	row.add_child(name_label)
-	add_child(row)
+	add_child(TerminalScreen.inset(row))
 	return row
 
-func _stat_row(title: String) -> RichTextLabel:
-	var row := _row(title)
-	var value := RichTextLabel.new()
-	value.bbcode_enabled = true
-	value.fit_content = true
-	value.scroll_active = false
-	value.autowrap_mode = TextServer.AUTOWRAP_OFF
-	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	value.add_theme_font_size_override("normal_font_size", TerminalWindow.TEXT_SIZE)
-	value.add_theme_color_override("default_color", Colors.TEXT_SECONDARY)
-	row.add_child(value)
+func _stat_row(title: String) -> Label:
+	var value := TerminalScreen.text("", Colors.TERM_HIGH)
+	_row(title).add_child(value)
 	return value

@@ -10,8 +10,8 @@ class_name CoreTerminal
 ## there but grayed out: the cursor passes over it. REST sits below it, and DEPART is
 ## always the last row, set apart.
 ##
-## UP/DOWN select, ENTER confirms, ESC leaves. REBOOT CORE types a short log the launch key
-## skips, then closes and asks for the reboot (`reboot_requested`); LandedState hands that
+## The readout types itself out the first time it is seen, and the rows don't wait for it.
+## UP/DOWN select, ENTER confirms, ESC leaves. REBOOT CORE types a short log (TerminalLog), then closes and asks for the reboot (`reboot_requested`); LandedState hands that
 ## to the core (CoreHousing.reboot) and the wake plays out on the station itself.
 ##
 ## Built in code; the scene tree holds only the root.
@@ -22,19 +22,9 @@ signal reboot_requested
 ## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
 signal rest_requested
 
-const WINDOW_SIZE := Vector2(560, 300)
-## Each readout line past STATUS_LINES' four grows the window by this much.
-const LINE_HEIGHT := 18.0
 ## The gap above DEPART.
-const DEPART_GAP := 12.0
-const TEXT_SIZE := TerminalWindow.TEXT_SIZE
-const SMALL_SIZE := TerminalWindow.SMALL_SIZE
-const ROW_HEIGHT := 26.0
-const RIGHT_WIDTH := 130.0
-
-## Log pacing: characters a second, the beat between lines, and the hold at the end.
-const LOG_CHARS_PER_SEC := 27.0
-const LOG_LINE_GAP := 0.32
+const DEPART_GAP := 20.0
+## The beat on the log's last line before the console closes.
 const LOG_HOLD := 0.6
 
 ## What the console can see before anything is asked of it, on a station that has just
@@ -62,13 +52,11 @@ var _menu_items: Array[Dictionary] = []
 var _missing := PackedStringArray()
 var _selected_index := 0
 var _running := false
-var _skip := false
 
-var _frame: TerminalWindow
-var _status: Label
-var _readout: VBoxContainer
+var _frame: TerminalScreen
+var _readout: TerminalLog
 var _rows: VBoxContainer
-var _log: VBoxContainer
+var _log: TerminalLog
 
 func _ready() -> void:
 	visible = false
@@ -80,37 +68,19 @@ func _ready() -> void:
 # --- Layout ------------------------------------------------------------------
 
 func _build_ui() -> void:
-	_frame = TerminalWindow.new(WINDOW_SIZE, TerminalWindow.spaced_title(Names.STATION_FULL), "")
+	_frame = TerminalScreen.new(Names.STATION_FULL)
 	add_child(_frame)
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	var col := TerminalScreen.column()
 	_frame.body.add_child(col)
+	col.add_child(TerminalScreen.inset(TerminalScreen.headline("CORE OFFLINE"), 10.0, 10.0))
 
-	_status = TerminalWindow.header(TerminalWindow.spaced("CORE OFFLINE"))
-	col.add_child(_status)
-	col.add_child(TerminalWindow.rule())
-
-	_readout = VBoxContainer.new()
-	_readout.add_theme_constant_override("separation", 2)
-	col.add_child(_readout)
-
-	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", 2)
+	_readout = TerminalLog.new()
+	col.add_child(TerminalScreen.inset(_readout, 0.0, 10.0))
+	_rows = TerminalScreen.column()
 	col.add_child(_rows)
-
-	_log = VBoxContainer.new()
-	_log.add_theme_constant_override("separation", 4)
-	_log.visible = false
-	col.add_child(_log)
-
-	col.add_child(TerminalWindow.filler())
-
-## One selectable row: `> LABEL            right`, dim when it can't be taken.
-func _make_row(item: Dictionary, selected: bool) -> Control:
-	var enabled: bool = item["enabled"]
-	return TerminalWindow.menu_row(item["label"], item["right"], selected and enabled,
-		ROW_HEIGHT, RIGHT_WIDTH, enabled)
+	_log = TerminalLog.new()
+	col.add_child(TerminalScreen.inset(_log))
 
 ## The readout for a station with `missing` pieces still out: each line's text and whether
 ## it is a fault. Whole, it is STATUS_LINES and nothing is.
@@ -138,11 +108,8 @@ static func status_line(what: String, value: String) -> String:
 ## readout lists them and REBOOT CORE can't be taken until there are none.
 func open(missing := PackedStringArray()) -> void:
 	_running = false
-	_skip = false
 	_missing = missing
-	_clear(_log)
-	_log.visible = false
-	_fill_readout()
+	_log.clear()
 	_show_menu(true)
 	var whole := missing.is_empty()
 	_menu_items = [
@@ -154,17 +121,22 @@ func open(missing := PackedStringArray()) -> void:
 	]
 	_selected_index = _first_enabled()
 	_refresh_rows()
-	var lines := _readout.get_child_count()
-	_frame.resize(WINDOW_SIZE + Vector2(0, DEPART_GAP + LINE_HEIGHT * maxi(0, lines - STATUS_LINES.size())))
+	_frame.set_aside("DAY %03d" % Calendar.day)
+	_frame.set_message("STANDING BY")
 	_frame.set_hint(Controls.menu_hint("CONFIRM", "LEAVE"))
 	visible = true
 	_frame.animate_in()
+	var lines := _readout_lines()
+	# All its room from the start, so the rows under it hold still as it types
+	_readout.custom_minimum_size.y = lines.size() * TerminalScreen.CELL.y
+	_readout.type(lines, "core %d" % missing.size())
 
-func _fill_readout() -> void:
-	_clear(_readout)
+## The readout as it types, a fault brighter than the rest.
+func _readout_lines() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	for line in readout(_missing):
-		_readout.add_child(TerminalWindow.label(line["text"], SMALL_SIZE,
-			Colors.DANGER if line["fault"] else Colors.PRIMARY_DIM))
+		out.append({"text": line["text"], "color": Colors.TERM_HIGH if line["fault"] else Colors.TERM})
+	return out
 
 func _first_enabled() -> int:
 	for i in _menu_items.size():
@@ -187,19 +159,22 @@ func close() -> void:
 		return
 	visible = false
 	_running = false
-	_clear(_log)
+	_readout.clear()
+	_log.clear()
 	terminal_closed.emit()
 
 func _show_menu(shown: bool) -> void:
-	_readout.visible = shown
+	_readout.get_parent().visible = shown
 	_rows.visible = shown
 
 func _refresh_rows() -> void:
 	_clear(_rows)
 	for i in _menu_items.size():
 		if _menu_items[i].get("separator_before", false):
-			_rows.add_child(TerminalWindow.gap(DEPART_GAP))
-		_rows.add_child(_make_row(_menu_items[i], i == _selected_index))
+			_rows.add_child(TerminalScreen.gap(DEPART_GAP, true))
+		var item := _menu_items[i]
+		_rows.add_child(TerminalScreen.row(item["label"], item["right"], i == _selected_index and item["enabled"],
+			{"dim": not item["enabled"], "right_dim": true}))
 
 # --- Input -------------------------------------------------------------------
 
@@ -211,9 +186,15 @@ func _input(event: InputEvent) -> void:
 	var action := Controls.menu_action(event)
 
 	if _running:
-		if action in [&"menu_accept", &"menu_back"] or event.is_action_pressed(&"action"):
-			_skip = true
+		if TextHurry.is_press(event):
+			_log.press()
 			get_viewport().set_input_as_handled()
+		elif action != &"":
+			if action == &"menu_back":
+				_log.finish()
+			get_viewport().set_input_as_handled()
+		return
+	if action != &"" and event.is_echo() and action == &"menu_accept":
 		return
 
 	match action:
@@ -244,6 +225,7 @@ func _move_selection(direction: int) -> void:
 		if _menu_items[i]["enabled"]:
 			_selected_index = i
 			break
+	_readout.finish()
 	_refresh_rows()
 
 func _activate_selection() -> void:
@@ -258,52 +240,22 @@ func _activate_selection() -> void:
 # --- Reboot ------------------------------------------------------------------
 
 func _on_reboot_pressed() -> void:
-	await _run_log()
+	_running = true
+	_show_menu(false)
+	_frame.set_message("")
+	_frame.set_hint(TextHurry.hint())
+	var lines: Array[Dictionary] = []
+	for i in REBOOT_LINES.size():
+		lines.append({"text": REBOOT_LINES[i], "color": Colors.TERM_HIGH if i == REBOOT_LINES.size() - 1 else Colors.TERM})
+	_log.type(lines)
+	if not await _log.finished:
+		return
+	await get_tree().create_timer(LOG_HOLD).timeout
+	_running = false
 	if not visible:
 		return
 	close()
 	reboot_requested.emit()
-
-func _run_log() -> void:
-	_running = true
-	_show_menu(false)
-	_clear(_log)
-	_log.visible = true
-	_frame.set_hint(EventBus.inline_key_prompt("action", "SKIP"))
-	for i in REBOOT_LINES.size():
-		if not visible:
-			break
-		var last := i == REBOOT_LINES.size() - 1
-		await _type_line(REBOOT_LINES[i], Colors.CREAM if last else Colors.PRIMARY)
-		if not _skip and visible:
-			await get_tree().create_timer(LOG_LINE_GAP).timeout
-	if visible and not _skip:
-		await get_tree().create_timer(LOG_HOLD).timeout
-	_running = false
-
-func _type_line(text: String, color: Color) -> void:
-	var label := RichTextLabel.new()
-	label.bbcode_enabled = true
-	label.fit_content = true
-	label.scroll_active = false
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("normal_font_size", TEXT_SIZE)
-	label.add_theme_color_override("default_color", color)
-	_log.add_child(label)
-
-	var typer := Typewriter.new()
-	typer.chars_per_second = LOG_CHARS_PER_SEC
-	label.add_child(typer)
-	typer.setup(label)
-	if _skip:
-		typer.show_immediate(text)
-		return
-	typer.type_text(text)
-	while typer.is_typing():
-		if _skip or not visible:
-			typer.skip()
-			break
-		await get_tree().process_frame
 
 func _clear(container: Node) -> void:
 	for child in container.get_children():

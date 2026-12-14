@@ -309,7 +309,7 @@ func test_a_dead_port_offers_only_rest_and_depart() -> void:
 	dialogue.open_dialogue(_port(_station(true)))
 	dialogue.station_page().talk().skip()
 	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([CrewTalk.OUT, CrewTalk.REST])
-	assert_str(dialogue._frame.title().to_upper().replace(" ", "")).not_contains("BERTH")
+	assert_str(dialogue._frame.place().to_upper().replace(" ", "")).not_contains("BERTH")
 
 
 func test_the_core_console_offers_rest_then_depart() -> void:
@@ -359,3 +359,20 @@ func test_the_core_console_offers_reboot_when_whole() -> void:
 	var lines := CoreTerminal.readout(PackedStringArray()).map(
 		func(line: Dictionary) -> String: return line["text"])
 	assert_array(lines).contains_exactly(CoreTerminal.STATUS_LINES)
+
+
+## With every piece out the readout is at its longest, and DEPART still clears the foot.
+func test_the_core_console_fits_with_everything_missing() -> void:
+	var view := auto_free(Control.new()) as Control
+	view.size = Vector2(1280, 720)
+	add_child(view)
+	var terminal := CoreTerminal.new()
+	terminal.size = view.size
+	view.add_child(terminal)
+	terminal.open(PackedStringArray(["FUEL TANK", "SOLAR ARRAY", "DORSAL ARM", "LOWER WING"]))
+	terminal._readout.finish()
+	await get_tree().process_frame
+	var page: Control = terminal._frame.body
+	assert_float(page.get_combined_minimum_size().y).is_less_equal(720.0 - TerminalScreen.CELL.y - TerminalScreen.FOOT)
+	terminal.close()
+	await get_tree().process_frame

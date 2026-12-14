@@ -1,35 +1,35 @@
 extends Control
 class_name SystemMap
 
-## Star chart, carried in the Log's MAP tab (ui/log/MapTab.gd): a terminal frame that
-## expands open from the middle, and a clipped chart view holding the sun, orbits,
-## planets, stations, the ship reticle and the current nav target. It fills whatever
-## rect its parent gives it; the Log owns the backdrop, the window and the key hint.
+## Star chart, carried in the Log's MAP tab (ui/log/MapTab.gd): a clipped chart
+## view holding the sun, orbits, planets, stations, the ship reticle and the current nav
+## target, and a column of readings beside it. It fills whatever rect its parent gives it;
+## the Log owns the rest of the screen and the key hint.
 ##
 ## The arrow keys drive a mark across the chart; ENTER hands it to the NavSystem,
 ## either as the body it has locked onto or as a fixed waypoint out in the black.
 
-## Chart contents. Clipped and scaled by the open animation, so it can never
-## bleed into the padding around the frame.
+## Chart contents. Clipped, so it can never bleed into the readings.
 class ChartCanvas extends Control:
 	var map: SystemMap
 	func _draw() -> void:
 		if map:
 			map.draw_chart(self)
 
-## Frame, corner brackets, title/hint tabs and readouts. Drawn on top of the
-## chart at full size so text stays crisp.
+## The readings beside the plot, and the scale bar over its corner.
 class ChromeCanvas extends Control:
 	var map: SystemMap
 	func _draw() -> void:
 		if map:
 			map.draw_chrome(self)
 
-const BORDER_WIDTH := 2.0
 const OPEN_TIME := 0.24
-const TEXT_SIZE := 9
-const SMALL_SIZE := 8
-const READOUT_INSET := 18.0
+## The terminal's type: its half size on the plot, its full size for a reading.
+const SMALL_SIZE := TerminalScreen.SMALL
+const TEXT_SIZE := TerminalScreen.LARGE
+## The column of readings, right of the plot.
+const READINGS_WIDTH := 340.0
+const READOUT_INSET := 20.0
 const DASH_PERIOD_PX := 20.0
 ## Hazard hatching: spacing between the diagonals, and how far the chart reaches
 ## past the void's edge so the band is always visible at full zoom-out.
@@ -53,7 +53,7 @@ const GATE_MOUTH := deg_to_rad(52.0)
 ## How far apart two Gates have to read on screen before the link between them is worth drawing.
 const GATE_LINK_MIN_PX := 6.0
 ## How far below its own line a Gate's name sits, clear of the planet's name beside it.
-const GATE_LABEL_DROP := 9.0
+const GATE_LABEL_DROP := 20.0
 ## A search area (Minimap.search_areas): something heard but not placed, drawn as sonar
 ## haze. Its rings, how the fill thickens toward the middle, how fast it breathes, and
 ## what a waypoint on it is called.
@@ -76,8 +76,7 @@ enum Reveal { PLANET, ORBIT, MOON, STATION, GATE }
 const REVEAL_SPAN := REVEAL_TIME + REVEAL_STAGGER * float(Reveal.GATE)
 
 @export_group("Colors")
-@export var background_color: Color = Colors.UI_BACKGROUND
-@export var border_color: Color = Colors.UI_BORDER
+@export var background_color: Color = Colors.TERM_GLASS
 @export var orbit_color: Color = Colors.PRIMARY_FADED
 @export var moon_orbit_color: Color = Colors.MOON_ORBIT
 @export var space_station_orbit_color: Color = Colors.MOON_ORBIT
@@ -115,7 +114,6 @@ var cursor_world: Vector2 = Vector2.ZERO  ## World position the mark sits on
 var _chart: ChartCanvas
 var _chrome: ChromeCanvas
 var _font: Font
-var _frame_rect: Rect2 = Rect2()
 var _anim: float = 0.0  ## 0 = closed, 1 = fully open
 var _anim_dir: int = 0  ## +1 opening, 0 settled
 var _time: float = 0.0
@@ -131,7 +129,7 @@ func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_to_group("system_map")
-	_font = get_theme_default_font()
+	_font = TerminalScreen.FONT
 
 	_chart = ChartCanvas.new()
 	_chart.map = self
@@ -156,15 +154,8 @@ func _ready() -> void:
 	EventBus.planets_restored.connect(_prime_charted)
 
 func _layout() -> void:
-	_frame_rect = Rect2(Vector2.ZERO, size.floor())
-
-	_chrome.position = _frame_rect.position
-	_chrome.size = _frame_rect.size
-
-	var inset := Vector2.ONE * BORDER_WIDTH
-	_chart.position = _frame_rect.position + inset
-	_chart.size = _frame_rect.size - inset * 2.0
-	_chart.pivot_offset = _chart.size / 2.0
+	_chrome.size = size.floor()
+	_chart.size = Vector2(maxf(_chrome.size.x - READINGS_WIDTH, 0.0), _chrome.size.y)
 	map_center = _chart.size / 2.0
 
 ## The Log's container sizes the chart a beat after the tab first shows, so the fit
@@ -212,11 +203,6 @@ func _advance_anim(delta: float) -> void:
 		_anim = minf(_anim + delta / OPEN_TIME, 1.0)
 		if is_equal_approx(_anim, 1.0):
 			_anim_dir = 0
-
-	# The frame draws itself on first, then the chart fades up and settles into place.
-	var chart_t := _ease_out(clampf((_anim - 0.35) / 0.65, 0.0, 1.0))
-	_chart.modulate.a = chart_t
-	_chart.scale = Vector2.ONE * lerpf(0.965, 1.0, chart_t)
 
 ## A menu action the Log handed over while the chart is up. Returns true when the chart
 ## takes it. The directions, zoom, pan and center are claimed but polled each frame
@@ -786,7 +772,7 @@ static func _append_outside_circle(points: PackedVector2Array, start: Vector2, d
 ## belongs to the emptiness, not to the line around the system. Sides first,
 ## since a 16:9 chart has the most room there; whichever way fits wins.
 func _draw_void_label(c: Control, rect: Rect2, center: Vector2, inner: float) -> void:
-	var text := TerminalWindow.spaced_title("THE VOID")
+	var text := "THE VOID"
 	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE).x
 	var inset := rect.grow(-14.0)
 
@@ -800,8 +786,8 @@ func _draw_void_label(c: Control, rect: Rect2, center: Vector2, inner: float) ->
 		if not inset.has_point(at) or not inset.has_point(at + Vector2(width, 0.0)):
 			continue
 		# Blank the hatching behind the text so it stays readable
-		c.draw_rect(Rect2(at - Vector2(3.0, SMALL_SIZE), Vector2(width + 6.0, SMALL_SIZE + 5.0)), Color(Colors.UI_BACKGROUND_SOLID, 0.85))
-		c.draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Color(void_color, 0.55))
+		c.draw_rect(Rect2(at - Vector2(4.0, SMALL_SIZE), Vector2(width + 8.0, SMALL_SIZE + 8.0)), Color(Colors.UI_BACKGROUND_SOLID, 0.85))
+		c.draw_string(_font, at.round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Color(void_color, 0.55))
 		return
 
 ## How far the chart reaches from `center` along a cardinal `direction` before
@@ -940,7 +926,7 @@ func _draw_body_label(c: Control, pos: Vector2, radius: float, text: String, col
 	var leader_start := pos + Vector2(radius + 3.0, 0.0)
 	var leader_end := leader_start + Vector2(5.0, drop)
 	c.draw_line(leader_start, leader_end, Color(color, color.a * 0.5), 1.0)
-	c.draw_string(_font, leader_end + Vector2(4.0, 3.0), text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, color)
+	c.draw_string(_font, (leader_end + Vector2(4.0, 6.0)).round(), text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, color)
 
 func _draw_stations(c: Control, rect: Rect2) -> void:
 	for node in get_tree().get_nodes_in_group("space_stations"):
@@ -1096,7 +1082,7 @@ func _draw_search_areas(c: Control, rect: Rect2) -> void:
 		for i in range(1, SEARCH_RINGS + 1):
 			var alpha := (0.08 + 0.06 * float(SEARCH_RINGS + 1 - i) / float(SEARCH_RINGS)) * breath
 			c.draw_arc(pos, r * float(i) / float(SEARCH_RINGS), 0.0, TAU, segments, Color(Colors.PRIMARY, alpha), 1.0, true)
-		c.draw_string(_font, pos + Vector2(-tag_width / 2.0, SMALL_SIZE / 2.0 - 1.0), SEARCH_TAG,
+		c.draw_string(_font, (pos + Vector2(-tag_width / 2.0, 6.0)).round(), SEARCH_TAG,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Color(Colors.PRIMARY, 0.85))
 
 ## The ship's own marks: Freight it has handled and let go of, and hulls
@@ -1174,7 +1160,7 @@ func _draw_nav_target(c: Control, rect: Rect2) -> void:
 		target.get_label().to_upper(),
 		_format_distance(ship.global_position.distance_to(target.get_position()))
 	] if ship and is_instance_valid(ship) else target.get_label().to_upper()
-	c.draw_string(_font, pos + Vector2(-r, r + 12.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Color(nav_color, 0.8))
+	c.draw_string(_font, (pos + Vector2(-r, r + 22.0)).round(), label, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Color(nav_color, 0.8))
 
 func _draw_ship(c: Control) -> void:
 	if not ship or not is_instance_valid(ship):
@@ -1239,36 +1225,10 @@ func _draw_cursor(c: Control) -> void:
 # --- Chrome ------------------------------------------------------------------
 
 func draw_chrome(c: Control) -> void:
-	var w := c.size.x
-	var h := c.size.y
-	var cx := w / 2.0
-	var cy := h / 2.0
-	var half := BORDER_WIDTH / 2.0
+	_draw_readings(c)
+	_draw_scale_bar(c)
 
-	# The frame draws itself on: horizontals sweep out from the middle first,
-	# verticals follow, then the labels fade up.
-	var grow_h := _ease_out(clampf(_anim / 0.55, 0.0, 1.0))
-	var grow_v := _ease_out(clampf((_anim - 0.15) / 0.6, 0.0, 1.0))
-	var text_a := clampf((_anim - 0.45) / 0.55, 0.0, 1.0)
-
-	var span_x := cx * grow_h
-	c.draw_line(Vector2(cx - span_x, half), Vector2(cx + span_x, half), border_color, BORDER_WIDTH)
-	c.draw_line(Vector2(cx - span_x, h - half), Vector2(cx + span_x, h - half), border_color, BORDER_WIDTH)
-
-	if grow_v > 0.0:
-		var span_y := cy * grow_v
-		c.draw_line(Vector2(half, cy - span_y), Vector2(half, cy + span_y), border_color, BORDER_WIDTH)
-		c.draw_line(Vector2(w - half, cy - span_y), Vector2(w - half, cy + span_y), border_color, BORDER_WIDTH)
-
-	if text_a <= 0.01:
-		return
-
-	_draw_corner_brackets(c, text_a)
-	_draw_edge_ticks(c, text_a)
-	_draw_readout(c, text_a)
-	_draw_scale_bar(c, text_a)
-
-## The chart's own keys, for the Log's bottom border. Dropping the point is only
+## The chart's own keys, for the foot of the Log. Dropping the point is only
 ## offered once there is one to drop.
 func hint_text() -> String:
 	var L := Controls.label
@@ -1279,78 +1239,54 @@ func hint_text() -> String:
 	var track: String = L.call(&"menu_accept")
 	if not Controls.using_pad and Controls.label(&"chart_track") != "--":
 		track += "/" + L.call(&"chart_track")
-	var hint := "[ %s ] ZOOM   [ %s ] PAN   [ %s ] MARK   [ %s ] TRACK" % [zoom, pan, mark, track]
+	var hint := "%s ZOOM   %s PAN   %s MARK   %s TRACK" % [zoom, pan, mark, track]
 	if NavSystem.get_target() != null:
-		hint += "   [ %s ] CLEAR" % L.call(&"menu_clear")
-	return hint + "   [ %s ] CENTER" % L.call(&"chart_center")
+		hint += "   %s CLEAR" % L.call(&"menu_clear")
+	return hint + "   %s CENTER" % L.call(&"chart_center")
 
-func _draw_corner_brackets(c: Control, alpha: float) -> void:
-	var arm := 16.0
-	var inset := 7.0
-	var points := PackedVector2Array()
-	for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
-		var origin := Vector2(
-			lerpf(inset, c.size.x - inset, corner.x),
-			lerpf(inset, c.size.y - inset, corner.y)
-		)
-		var dir := Vector2(1.0 if corner.x == 0 else -1.0, 1.0 if corner.y == 0 else -1.0)
-		points.append(origin)
-		points.append(origin + Vector2(arm * dir.x, 0.0))
-		points.append(origin)
-		points.append(origin + Vector2(0.0, arm * dir.y))
-	c.draw_multiline(points, Color(Colors.PRIMARY, alpha), 2.0)
-
-func _draw_edge_ticks(c: Control, alpha: float) -> void:
-	# Instrument ruler along the top and bottom rails
-	var points := PackedVector2Array()
-	var x := 72.0
-	while x < c.size.x - 72.0:
-		points.append(Vector2(x, BORDER_WIDTH))
-		points.append(Vector2(x, BORDER_WIDTH + 5.0))
-		points.append(Vector2(x, c.size.y - BORDER_WIDTH))
-		points.append(Vector2(x, c.size.y - BORDER_WIDTH - 5.0))
-		x += 72.0
-	c.draw_multiline(points, Color(Colors.PRIMARY, 0.18 * alpha), 1.0)
-
-func _draw_readout(c: Control, alpha: float) -> void:
-	var key_color := Color(Colors.PRIMARY, 0.4 * alpha)
-	var value_color := Color(Colors.PRIMARY, 0.8 * alpha)
-	var rows: Array[Array] = [["ZOOM", "x%.1f" % zoom_level]]
+## Beside the plot, a rule between: each reading's name small, with the reading under it.
+func _draw_readings(c: Control) -> void:
+	var left := _chart.size.x
+	c.draw_rect(Rect2(left, 0.0, TerminalScreen.RULE, c.size.y), Colors.TERM_DIM)
+	var rows: Array[Array] = [["ZOOM", "X %.1f" % zoom_level]]
 
 	if ship and is_instance_valid(ship):
 		var relative := ship.global_position - _sun_pos()
-		rows.append(["SHIP", "%+.1f / %+.1f Mm" % [relative.x / 1000.0, relative.y / 1000.0]])
+		rows.append(["SHIP  Mm", "%+.1f / %+.1f" % [relative.x / 1000.0, relative.y / 1000.0]])
 
 	var marked := _snap()
 	if not marked.is_empty():
 		rows.append(["MARK", marked["label"]])
 	else:
 		var offset := cursor_world - _sun_pos()
-		rows.append(["MARK", "%+.1f / %+.1f Mm" % [offset.x / 1000.0, offset.y / 1000.0]])
+		rows.append(["MARK  Mm", "%+.1f / %+.1f" % [offset.x / 1000.0, offset.y / 1000.0]])
 
 	var target := NavSystem.get_target()
 	if target and target.is_valid() and ship and is_instance_valid(ship):
-		rows.append(["NAV", "%s  %s" % [
-			target.get_label().to_upper(),
-			_format_distance(ship.global_position.distance_to(target.get_position()))
-		]])
-
-	var y := READOUT_INSET + _font.get_ascent(TEXT_SIZE)
-	for row in rows:
-		c.draw_string(_font, Vector2(READOUT_INSET, y), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, key_color)
-		c.draw_string(_font, Vector2(READOUT_INSET + 52.0, y), row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, value_color)
-		y += _font.get_height(TEXT_SIZE) + 3.0
+		rows.append(["NAV", target.get_label().to_upper()])
+		rows.append(["RANGE", _format_distance(ship.global_position.distance_to(target.get_position()))])
 
 	# How much further out the ship can go before the dark takes it.
 	if VoidZone.is_inside():
-		var left := VoidZone.distance_left()
-		c.draw_string(_font, Vector2(READOUT_INSET, y), "VOID", HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, Color(void_color, 0.6 * alpha))
-		c.draw_string(_font, Vector2(READOUT_INSET + 52.0, y), _format_distance(left), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, Color(void_color, alpha))
+		rows.append(["VOID", _format_distance(VoidZone.distance_left()), void_color])
 
-func _draw_scale_bar(c: Control, alpha: float) -> void:
+	var x := left + READOUT_INSET
+	var room := READINGS_WIDTH - READOUT_INSET * 2.0
+	var y := READOUT_INSET
+	for row in rows:
+		var ink: Color = row[2] if row.size() > 2 else Colors.TERM_HIGH
+		c.draw_string(_font, Vector2(x, y + _font.get_ascent(SMALL_SIZE)), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Colors.TERM_DIM)
+		y += SMALL_SIZE
+		# A reading too long for the column goes small, and a longer one still is cut
+		var fits: bool = _font.get_string_size(row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x <= room
+		var type_size := TEXT_SIZE if fits else SMALL_SIZE
+		c.draw_string(_font, Vector2(x, y + _font.get_ascent(type_size)), row[1], HORIZONTAL_ALIGNMENT_LEFT, room, type_size, ink)
+		y += TEXT_SIZE + READOUT_INSET
+
+func _draw_scale_bar(c: Control) -> void:
 	var step := _nice_step(120.0 / scale_factor)
 	var length := step * scale_factor
-	var color := Color(Colors.PRIMARY, 0.45 * alpha)
+	var color := Colors.TERM_DIM
 	var origin := Vector2(READOUT_INSET, c.size.y - READOUT_INSET)
 
 	c.draw_multiline(PackedVector2Array([
@@ -1358,7 +1294,7 @@ func _draw_scale_bar(c: Control, alpha: float) -> void:
 		origin + Vector2(0.0, -4.0), origin + Vector2(0.0, 4.0),
 		origin + Vector2(length, -4.0), origin + Vector2(length, 4.0)
 	]), color, 1.0)
-	c.draw_string(_font, origin + Vector2(0.0, -8.0), _format_distance(step), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Color(Colors.PRIMARY, 0.6 * alpha))
+	c.draw_string(_font, origin + Vector2(0.0, -8.0), _format_distance(step), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Colors.TERM)
 
 # --- Helpers -----------------------------------------------------------------
 

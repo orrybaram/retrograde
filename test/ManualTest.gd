@@ -25,6 +25,8 @@ func _open() -> ManualTab:
 ## Everything written on the tab.
 func _written(node: Node) -> String:
 	var out := ""
+	for label in node.find_children("*", "Label", true, false):
+		out += (label as Label).text + "\n"
 	for label in node.find_children("*", "RichTextLabel", true, false):
 		out += (label as RichTextLabel).get_parsed_text() + "\n"
 	return out

@@ -73,16 +73,14 @@ func test_only_the_selected_notch_is_lit() -> void:
 	_assert_notch_lit(log_ui, LogUI.SHIP_TAB, true)
 
 
-## A selected tab is the brighter one and its notch is open at the bottom into the
-## window; an unselected one is dim and closed off by a bottom edge, so the frame line
-## reads as running straight through it. Selection carries no prefix marker: the notch
-## itself says which tab is up.
+## The tab that is up is cut out of the title bar, its word bright on the dark glass; the rest
+## are dark on the bar.
 func _assert_notch_lit(log_ui: LogUI, index: int, lit: bool) -> void:
-	var notch: Label = log_ui._frame._tab_labels[index]
+	var notch: Label = log_ui._frame._tabs[index]
 	assert_object(notch.get_theme_color("font_color")).is_equal(
-			Colors.PRIMARY if lit else Colors.PRIMARY_DIM)
+			Colors.TERM_HIGH if lit else Colors.TERM_INK)
 	var box: StyleBoxFlat = notch.get_theme_stylebox("normal")
-	assert_int(box.border_width_bottom).is_equal(0 if lit else TerminalWindow.BORDER_WIDTH)
+	assert_object(box.bg_color).is_equal(Colors.TERM_GLASS if lit else Color.TRANSPARENT)
 
 
 ## A tab is a control, not a header, so its notch reads as a word rather than as the
@@ -90,13 +88,11 @@ func _assert_notch_lit(log_ui: LogUI, index: int, lit: bool) -> void:
 func test_a_notch_reads_as_a_label_not_a_heading() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
-	assert_str(log_ui._frame._tab_labels[0].text).is_equal("MAP")
-	assert_str(log_ui._frame._tab_labels[1].text).is_equal("LOG")
-	assert_str(log_ui._frame._tab_labels[2].text).is_equal("SHIP")
-	assert_str(log_ui._frame._tab_labels[3].text).is_equal("MANUAL")
-	assert_str(log_ui._frame._tab_labels[4].text).is_equal("RECORDS")
-	for notch in log_ui._frame._tab_labels:
-		assert_int(notch.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_LEFT)
+	assert_str(log_ui._frame._tabs[0].text).is_equal("MAP")
+	assert_str(log_ui._frame._tabs[1].text).is_equal("LOG")
+	assert_str(log_ui._frame._tabs[2].text).is_equal("SHIP")
+	assert_str(log_ui._frame._tabs[3].text).is_equal("MANUAL")
+	assert_str(log_ui._frame._tabs[4].text).is_equal("RECORDS")
 
 
 ## Closing on another tab and reopening puts the player back on the ship's log.
@@ -110,13 +106,13 @@ func test_reopens_on_the_ship_log() -> void:
 	assert_str(log_ui.active_tab_title()).is_equal("LOG")
 
 
-## The bottom border is the active tab's hint(), not a constant on the frame.
+## The foot of the screen is the active tab's hint(), not a constant on the frame.
 func test_hint_comes_from_the_active_tab() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
-	assert_str(log_ui._frame._hint.text).is_equal(log_ui._tabs[LogUI.LOG_TAB].hint())
+	assert_str(log_ui._frame.hint()).is_equal(log_ui._tabs[LogUI.LOG_TAB].hint())
 	_press_tab()
-	assert_str(log_ui._frame._hint.text).is_equal(log_ui._tabs[LogUI.SHIP_TAB].hint())
+	assert_str(log_ui._frame.hint()).is_equal(log_ui._tabs[LogUI.SHIP_TAB].hint())
 
 
 ## The Log is the player's own instrument, read alone — no robot on this screen.
@@ -173,12 +169,12 @@ func test_the_chart_goes_down_with_its_tab() -> void:
 	assert_bool(log_ui.is_on_map()).is_false()
 
 
-## The chart's own keys ride in the Log's bottom border, beside the shell's.
+## The chart's own keys ride at the foot of the Log, beside the shell's.
 func test_the_map_hint_carries_the_chart_keys() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_map()
-	assert_str(log_ui._frame._hint.text).contains("ZOOM")
-	assert_str(log_ui._frame._hint.text).contains(LogTab.shell_keys())
+	assert_str(log_ui._frame.hint()).contains("ZOOM")
+	assert_str(log_ui._frame.hint()).contains(LogTab.shell_keys())
 
 
 func _map(log_ui: LogUI) -> SystemMap:

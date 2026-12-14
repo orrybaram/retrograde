@@ -20,7 +20,8 @@ class_name DerelictTerminal
 ## usual one, and reading the NAV LOG then marks it as any read does.
 ##
 ## UP/DOWN select, ENTER confirms, ESC leaves (or goes back from a log to the menu). A log
-## typing itself out is skipped by ENTER, ESC or the action key. While it is open the ship
+## typing itself out (TerminalLog) is hurried by ENTER or the action key, held, and finished by
+## a tap of either, or ESC. While it is open the ship
 ## takes no input (FlyingState.ui_blocks_input) and the radio waits (RadioPanel).
 ##
 ## Built in code; the scene tree holds only the root (Main.tscn, %DerelictTerminal).
@@ -43,31 +44,20 @@ const WAKE_HOLD := 0.8
 
 const MSG_NAV_LOG := preload("res://entities/Robot/radio/messages/derelict_nav_log.tres")
 
-const WINDOW_SIZE := Vector2(560, 320)
-const TEXT_SIZE := TerminalWindow.TEXT_SIZE
-const ROW_HEIGHT := 26.0
-const RIGHT_WIDTH := 130.0
-
-## Log pacing: characters a second, the beat between lines, and the hold at the end.
-const LOG_CHARS_PER_SEC := 40.0
-const LOG_LINE_GAP := 0.25
-
 enum Phase { CLOSED, BOOT, MENU, PAGE }
 
 var computer_key := ""
 var _phase := Phase.CLOSED
 var _menu_items: Array[Dictionary] = []
 var _selected_index := 0
-var _running := false
-var _skip := false
-## Bumped by every open and every page: a log still typing for an older one stops.
+## Bumped by every open and every page: a beat waited out for an older one does nothing.
 var _gen := 0
 
-var _frame: TerminalWindow
-var _status: Label
-var _boot: VBoxContainer
+var _frame: TerminalScreen
+var _headline: Label
+var _boot: TerminalLog
 var _rows: VBoxContainer
-var _page: VBoxContainer
+var _page: TerminalLog
 
 func _ready() -> void:
 	visible = false
@@ -116,62 +106,20 @@ static func radio_vars() -> Dictionary:
 # --- Layout ------------------------------------------------------------------
 
 func _build_ui() -> void:
-	_frame = TerminalWindow.new(WINDOW_SIZE, TerminalWindow.spaced_title("MV " + SHIP_NAME), "")
+	_frame = TerminalScreen.new("MV " + SHIP_NAME)
 	add_child(_frame)
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	var col := TerminalScreen.column()
 	_frame.body.add_child(col)
-
-	_status = TerminalWindow.header("")
-	col.add_child(_status)
-	col.add_child(TerminalWindow.rule())
-
-	_boot = VBoxContainer.new()
-	_boot.add_theme_constant_override("separation", 4)
-	col.add_child(_boot)
-
-	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", 2)
+	_headline = TerminalScreen.headline("")
+	col.add_child(TerminalScreen.inset(_headline, 20.0, 20.0))
+	_boot = TerminalLog.new()
+	col.add_child(TerminalScreen.inset(_boot, 0.0, 20.0))
+	_rows = TerminalScreen.column()
 	col.add_child(_rows)
-
-	_page = VBoxContainer.new()
-	_page.add_theme_constant_override("separation", 8)
-	_page.visible = false
-	col.add_child(_page)
-
-	col.add_child(TerminalWindow.filler())
-
-## One selectable row: `> LABEL            right`.
-func _make_row(item: Dictionary, selected: bool) -> Control:
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size.y = ROW_HEIGHT
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := TerminalWindow.box(Colors.PRIMARY_GHOST if selected else Color.TRANSPARENT, Colors.PRIMARY_DIM, 0)
-	if selected:
-		bg.border_width_left = 2
-		bg.border_color = Colors.PRIMARY
-	bg.content_margin_left = 10
-	bg.content_margin_right = 10
-	panel.add_theme_stylebox_override("panel", bg)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	panel.add_child(row)
-
-	var caret := TerminalWindow.label(">" if selected else " ", TEXT_SIZE, Colors.PRIMARY)
-	caret.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(caret)
-	var name_label := TerminalWindow.label(item["label"], TEXT_SIZE, Colors.PRIMARY)
-	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(name_label)
-	row.add_child(TerminalWindow.spacer())
-	var right := TerminalWindow.label(item["right"], TEXT_SIZE, Colors.PRIMARY_DIM)
-	right.custom_minimum_size.x = RIGHT_WIDTH
-	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(right)
-	return panel
+	_page = TerminalLog.new()
+	_page.add_theme_constant_override("separation", 20)
+	col.add_child(TerminalScreen.inset(_page))
 
 # --- Open / close ------------------------------------------------------------
 
@@ -180,38 +128,27 @@ func _make_row(item: Dictionary, selected: bool) -> Control:
 func open(key: String) -> void:
 	computer_key = key
 	_gen += 1
-	var gen := _gen
-	_running = false
-	_skip = false
 	_selected_index = 0
-	_clear(_boot)
-	_clear(_page)
+	_page.clear()
 	_clear(_rows)
-	_page.visible = false
-	_boot.visible = true
-	_status.text = TerminalWindow.spaced("COMPUTER")
+	_boot.get_parent().visible = true
+	_headline.text = "COMPUTER"
+	_frame.set_aside("AUX 4%")
 	visible = true
 	_frame.animate_in()
+	var lines := _boot_lines()
+	var out: Array[Dictionary] = []
+	for i in lines.size():
+		out.append({"text": lines[i], "color": Colors.TERM_HIGH if i == 2 or lines[i] == WAKE_BOOT_LINE else Colors.TERM})
 	if is_read() and not wake_pending():
-		var lines := _boot_lines()
-		for i in lines.size():
-			_boot.add_child(_line_label(lines[i], Colors.CREAM if i == 2 else Colors.PRIMARY, TEXT_SIZE))
+		_boot.show_all(out)
 		_show_menu()
 		return
 	_phase = Phase.BOOT
-	_running = true
-	_frame.set_hint(EventBus.inline_key_prompt("action", "SKIP"))
-	var lines := _boot_lines()
-	for i in lines.size():
-		if not visible or gen != _gen:
-			return
-		await _type_line(_boot, lines[i], Colors.CREAM if i == 2 or lines[i] == WAKE_BOOT_LINE else Colors.PRIMARY, TEXT_SIZE)
-		if not _skip and visible:
-			await get_tree().create_timer(LOG_LINE_GAP).timeout
-	if gen != _gen:
-		return
-	_running = false
-	if visible and _phase == Phase.BOOT:
+	_frame.set_message("")
+	_frame.set_hint(TextHurry.hint())
+	_boot.type(out, "derelict boot %d" % out.size())
+	if await _boot.finished and visible and _phase == Phase.BOOT:
 		_show_menu()
 
 func close() -> void:
@@ -219,9 +156,9 @@ func close() -> void:
 		return
 	_gen += 1
 	visible = false
-	_running = false
 	_phase = Phase.CLOSED
-	_clear(_page)
+	_boot.clear()
+	_page.clear()
 	terminal_closed.emit()
 
 func is_open() -> bool:
@@ -229,7 +166,12 @@ func is_open() -> bool:
 
 ## True while a log is typing itself out.
 func is_running() -> bool:
-	return _running
+	return _boot.is_typing() or _page.is_typing()
+
+## All of a log typing itself out, now.
+func finish() -> void:
+	_boot.finish()
+	_page.finish()
 
 func phase() -> Phase:
 	return _phase
@@ -266,10 +208,9 @@ func read_nav_log() -> bool:
 
 func _show_menu() -> void:
 	_phase = Phase.MENU
-	_status.text = TerminalWindow.spaced("COMPUTER")
-	_page.visible = false
-	_clear(_page)
-	_boot.visible = true
+	_headline.text = "COMPUTER"
+	_page.clear()
+	_boot.get_parent().visible = true
 	_rows.visible = true
 	if wake_pending():
 		_menu_items = [
@@ -284,12 +225,14 @@ func _show_menu() -> void:
 		]
 	_selected_index = clampi(_selected_index, 0, _menu_items.size() - 1)
 	_refresh_rows()
+	_frame.set_message("READY")
 	_frame.set_hint(Controls.menu_hint("READ", "DISCONNECT"))
 
 func _refresh_rows() -> void:
 	_clear(_rows)
 	for i in _menu_items.size():
-		_rows.add_child(_make_row(_menu_items[i], i == _selected_index))
+		_rows.add_child(TerminalScreen.row(_menu_items[i]["label"], _menu_items[i]["right"], i == _selected_index,
+			{"right_dim": true}))
 
 # --- Pages ---------------------------------------------------------------------
 
@@ -321,29 +264,24 @@ func _show_nav_log() -> void:
 	if await _show_page("NAV LOG", lines, lines.size() - 1):
 		read_nav_log()
 
-## A log's page in place of the menu, typed out line by line (`bright` in cream). Returns
+## A log's page in place of the menu, typed out line by line (`bright` brighter). Returns
 ## whether it got to the end with the page still up.
 func _show_page(title: String, lines: Array[String], bright: int) -> bool:
 	_gen += 1
-	var gen := _gen
 	_phase = Phase.PAGE
-	_status.text = TerminalWindow.spaced(title)
-	_boot.visible = false
+	_headline.text = title
+	_boot.get_parent().visible = false
 	_rows.visible = false
-	_clear(_page)
-	_page.visible = true
-	_running = true
-	_skip = false
-	_frame.set_hint(EventBus.inline_key_prompt("action", "SKIP"))
+	_frame.turn_page()
+	_frame.set_message("")
+	_frame.set_hint(TextHurry.hint())
+	var out: Array[Dictionary] = []
 	for i in lines.size():
-		if not visible or gen != _gen:
-			return false
-		await _type_line(_page, lines[i], Colors.CREAM if i == bright else Colors.PRIMARY, TEXT_SIZE)
-		if not _skip and visible:
-			await get_tree().create_timer(LOG_LINE_GAP).timeout
-	if not visible or gen != _gen:
+		out.append({"text": lines[i], "color": Colors.TERM_HIGH if i == bright else Colors.TERM})
+	_page.type(out, "derelict " + title)
+	if not await _page.finished or not visible:
 		return false
-	_running = false
+	_frame.set_message("END OF LOG")
 	_frame.set_hint("%s BACK" % Controls.label(&"menu_back"))
 	return true
 
@@ -354,11 +292,18 @@ func _input(event: InputEvent) -> void:
 		return
 	var action := Controls.menu_action(event)
 
-	if _running:
-		if action in [&"menu_accept", &"menu_back"] or event.is_action_pressed(&"action"):
-			_skip = true
+	if is_running():
+		var log := _boot if _boot.is_typing() else _page
+		if TextHurry.is_press(event):
+			log.press()
+			get_viewport().set_input_as_handled()
+		elif action != &"":
+			if action == &"menu_back":
+				log.finish()
 			get_viewport().set_input_as_handled()
 		return
+	if action == &"menu_accept" and event.is_echo():
+		return  # held since the log was typing
 
 	if action == &"" and event.is_action_pressed(&"action"):
 		action = &"menu_accept"  # SPACE picks, as it opens
@@ -413,49 +358,11 @@ func choose(label: String) -> void:
 
 ## Every line showing, top to bottom (for scenarios and tests).
 func shown_text() -> String:
-	var out: Array[String] = []
-	for box in [_boot, _page]:
-		if not box.visible:
-			continue
-		for child in box.get_children():
-			if child is RichTextLabel:
-				out.append((child as RichTextLabel).get_parsed_text())
-			elif child is Label:
-				out.append((child as Label).text)
+	var out := PackedStringArray()
+	if _boot.get_parent().visible:
+		out.append_array(_boot.lines())
+	out.append_array(_page.lines())
 	return "\n".join(out)
-
-# --- Typing --------------------------------------------------------------------
-
-func _line_label(text: String, color: Color, font_size: int) -> RichTextLabel:
-	var label := RichTextLabel.new()
-	label.bbcode_enabled = false
-	label.fit_content = true
-	label.scroll_active = false
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("normal_font_size", font_size)
-	label.add_theme_color_override("default_color", color)
-	label.add_theme_constant_override("line_separation", 3)
-	label.text = text
-	return label
-
-func _type_line(into: VBoxContainer, text: String, color: Color, font_size: int) -> void:
-	var label := _line_label("", color, font_size)
-	into.add_child(label)
-	var typer := Typewriter.new()
-	typer.chars_per_second = LOG_CHARS_PER_SEC
-	label.add_child(typer)
-	typer.setup(label)
-	if _skip:
-		typer.show_immediate(text)
-		return
-	typer.type_text(text)
-	while typer.is_typing():
-		if _skip or not visible:
-			typer.skip()
-			break
-		await get_tree().process_frame
 
 func _clear(container: Node) -> void:
 	for child in container.get_children():

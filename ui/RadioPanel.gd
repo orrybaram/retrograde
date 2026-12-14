@@ -9,12 +9,14 @@ extends Control
 ## wait for the player. Sits bottom-right, clear of the dashboard and the action message.
 ## Hidden while a menu is open. Runs while paused. Added to the HUD at runtime.
 
-const PANEL_SIZE := Vector2(600, 202)
+const PANEL_SIZE := Vector2(604, 230)
 const SCREEN_MARGIN := Vector2(16, 72)  # right, bottom (clears action message + save indicator)
-const TITLE := "/ I N C O M I N G   T R A N S M I S S I O N /"
+const TITLE := "INCOMING TRANSMISSION"
 const ROBOT_FONT_SIZE := 16
-const TEXT_SIZE := 12
-const SMALL_SIZE := 10
+const TEXT_SIZE := TerminalScreen.SMALL
+const TITLE_HEIGHT := 30.0
+## The robot's script is drawn at one size.
+const ALIEN_SIZE := 12
 const CHARS_PER_SECOND := 40.0
 ## A stand-in for the robot's language: every letter drawn as a made-up glyph
 ## (tools/make_alien_font.py).
@@ -92,41 +94,42 @@ func _build() -> void:
 	offset_left = offset_right - PANEL_SIZE.x
 	offset_top = offset_bottom - PANEL_SIZE.y
 
-	var frame := Panel.new()
-	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(Colors.SPACE_BG, 0.95)
-	box.border_color = Colors.UI_BORDER
-	box.set_border_width_all(2)
-	frame.add_theme_stylebox_override("panel", box)
-	add_child(frame)
+	theme = TerminalScreen.terminal_theme()
+	var ground := ColorRect.new()
+	ground.color = Colors.TERM_GLASS
+	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ground)
 
 	# Auto-dismiss countdown along the bottom edge
 	_timer_bar = ColorRect.new()
-	_timer_bar.color = Colors.PRIMARY_DIM
+	_timer_bar.color = Colors.TERM_DIM
 	_timer_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_timer_bar.position = Vector2(2, PANEL_SIZE.y - 5)
-	_timer_bar.size = Vector2(0, 3)
+	_timer_bar.position = Vector2(0, PANEL_SIZE.y - 4)
+	_timer_bar.size = Vector2(0, 4)
 	add_child(_timer_bar)
 
-	var title := _label(TITLE, SMALL_SIZE, Colors.PRIMARY)
-	var title_bg := StyleBoxFlat.new()
-	title_bg.bg_color = Colors.UI_BACKGROUND_SOLID
-	title_bg.content_margin_left = 6
-	title_bg.content_margin_right = 6
-	title.add_theme_stylebox_override("normal", title_bg)
-	title.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	title.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	title.offset_right = -16
-	title.offset_top = -6
-	add_child(title)
+	var bar := PanelContainer.new()
+	var fill := TerminalScreen.fill(Colors.TERM_BAR_PANEL)
+	fill.content_margin_left = 10.0
+	fill.content_margin_right = 10.0
+	bar.add_theme_stylebox_override("panel", fill)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_bottom = TITLE_HEIGHT
+	add_child(bar)
+	var heads := HBoxContainer.new()
+	bar.add_child(heads)
+	heads.add_child(TerminalScreen.text(TITLE, Colors.TERM_INK, TEXT_SIZE))
+	heads.add_child(TerminalWindow.spacer())
+	_counter = TerminalScreen.text("", Colors.TERM_INK, TEXT_SIZE)
+	heads.add_child(_counter)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_top", int(TITLE_HEIGHT) + 10)
 	margin.add_theme_constant_override("margin_right", 16)
 	margin.add_theme_constant_override("margin_bottom", 12)
 	add_child(margin)
@@ -142,16 +145,10 @@ func _build() -> void:
 
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 8)
 	row.add_child(column)
 
-	var header := HBoxContainer.new()
-	column.add_child(header)
-	_speaker = _label("", SMALL_SIZE, Colors.PRIMARY)
-	_speaker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_speaker)
-	_counter = _label("", SMALL_SIZE, Colors.PRIMARY_DIM)
-	header.add_child(_counter)
+	_speaker = TerminalScreen.text("", Colors.TERM, TEXT_SIZE)
+	column.add_child(_speaker)
 
 	_message = RichTextLabel.new()
 	_message.bbcode_enabled = true
@@ -160,14 +157,14 @@ func _build() -> void:
 	_message.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_message.add_theme_font_size_override("normal_font_size", TEXT_SIZE)
-	_message.add_theme_color_override("default_color", Colors.TEXT)
-	_message.add_theme_constant_override("line_separation", 6)
+	_message.add_theme_color_override("default_color", Colors.TERM_HIGH)
+	_message.add_theme_constant_override("line_separation", 2)
 	column.add_child(_message)
 
-	_choice = _label("", TEXT_SIZE, Colors.PRIMARY)
+	_choice = TerminalScreen.text("", Colors.TERM, TEXT_SIZE)
 	column.add_child(_choice)
 
-	_hint = _label("", SMALL_SIZE, Colors.PRIMARY_DIM)
+	_hint = TerminalScreen.text("", Colors.TERM_DIM, TEXT_SIZE)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	column.add_child(_hint)
 
@@ -180,14 +177,6 @@ func _build() -> void:
 	_beeper = RobotBeeper.new()
 	add_child(_beeper)
 
-func _label(text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
-
 # --- Playback ----------------------------------------------------------------
 
 func _show_line(line: RadioLine, conv: RadioConversation) -> void:
@@ -196,11 +185,14 @@ func _show_line(line: RadioLine, conv: RadioConversation) -> void:
 	_conv = conv
 	# The robot has no name, and speaks its own script
 	var robot_speaks := line.speaker_name() == RobotRadio.SPEAKER_NAME
-	_speaker.text = "" if robot_speaks else "%s >" % line.speaker_name().to_upper()
+	_speaker.visible = not robot_speaks
+	_speaker.text = "" if robot_speaks else line.speaker_name().to_upper()
 	if robot_speaks:
 		_message.add_theme_font_override("normal_font", _alien_font)
+		_message.add_theme_font_size_override("normal_font_size", ALIEN_SIZE)
 	else:
 		_message.remove_theme_font_override("normal_font")
+		_message.add_theme_font_size_override("normal_font_size", TEXT_SIZE)
 	var pending := RobotRadio.queue.pending_count()
 	_counter.text = "%d/%d" % [RobotRadio.queue.line_index + 1, conv.lines.size()]
 	if pending > 0:
@@ -222,7 +214,7 @@ func _show_line(line: RadioLine, conv: RadioConversation) -> void:
 	_typewriter.type_text(line.display_text(conv.vars))
 	_choice.visible = line.is_confirm()
 	_choice.text = ">  %s" % line.confirm_text(conv.vars)
-	_choice.add_theme_color_override("font_color", Colors.PRIMARY_DIM)
+	_choice.add_theme_color_override("font_color", Colors.TERM_DIM)
 	if opening:
 		Sfx.play(&"radio_open")
 	_beeper.chirp(line.expression)
@@ -248,7 +240,7 @@ func _titan_influence() -> int:
 func _on_typing_finished() -> void:
 	robot.talking = false
 	robot.glitch_rate = 0.0
-	_choice.add_theme_color_override("font_color", Colors.PRIMARY)
+	_choice.add_theme_color_override("font_color", Colors.TERM_HIGH)
 	if _line and _waits_for_player():
 		_hold_total = 0.0
 		_hold_left = 0.0
@@ -330,7 +322,7 @@ func _process(delta: float) -> void:
 		_churn_garble(delta)
 	if not _typewriter.is_typing() and _hold_left > 0.0:
 		_hold_left -= delta
-		_timer_bar.size.x = (PANEL_SIZE.x - 4.0) * maxf(_hold_left, 0.0) / _hold_total
+		_timer_bar.size.x = PANEL_SIZE.x * maxf(_hold_left, 0.0) / _hold_total
 		if _hold_left <= 0.0:
 			RobotRadio.advance()
 	if _hold_left <= 0.0:

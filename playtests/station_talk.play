@@ -33,11 +33,11 @@ eval pt.remember("said", pt.station().talk().replies()[0])
 eval pt.remember("left", pt.station().talk().replies().size())
 press enter
 wait 0.6
-assert pt.station().place() != "C O R R I D O R" "the room is named"
+assert pt.station().place() != "CORRIDOR" "the room is named"
 screenshot talk_03_room
 press enter
 wait 0.2
-assert pt.station().place() == "C O R R I D O R" "back in the corridor"
+assert pt.station().place() == "CORRIDOR" "back in the corridor"
 assert not pt.station().talk().replies().has(pt.recall("said")) "read: gone"
 assert pt.station().talk().replies().size() == pt.recall("left") - 1 "and nothing in its place"
 screenshot talk_04_after
