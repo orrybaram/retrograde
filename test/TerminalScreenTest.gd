@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
 ## The menus' terminal (TerminalScreen) and what types on it: the font covers what the menus
-## say, three sizes and no others, the glass over the picture only while a terminal is up, the
+## say, four sizes and no others, the glass over the picture only while a terminal is up, the
 ## speed each machine types at, and ENTER held or tapped (TextHurry) never picking a reply.
 
 ## Characters the font has to have beyond ASCII: what the game's lines and menus write.
@@ -74,7 +74,7 @@ func _strings(v: Variant, into: Array[String]) -> void:
 
 
 func test_a_character_is_a_cell_wide_and_tall_at_every_size() -> void:
-	for size: int in [TerminalScreen.SMALL, TerminalScreen.LARGE, TerminalScreen.DOUBLE]:
+	for size: int in [TerminalScreen.SMALL, TerminalScreen.READ, TerminalScreen.LARGE, TerminalScreen.DOUBLE]:
 		var box := TerminalScreen.FONT.get_string_size("MMMM", HORIZONTAL_ALIGNMENT_LEFT, -1, size)
 		assert_vector(box).is_equal(Vector2(size * 2.0, size))
 
@@ -85,6 +85,27 @@ func test_the_bar_and_foot_say_what_they_are_told() -> void:
 	assert_str(s.place()).is_equal("HERE")
 	assert_str(s.message()).is_equal("READY")
 	assert_str(s.hint()).is_equal("KEYS")
+
+
+## The keys read the same size on every screen, however few there are.
+func test_the_keys_are_always_in_the_small_type() -> void:
+	var s := _screen()
+	for keys: String in ["ESC BACK", "ESC BACK   ".repeat(12)]:
+		s.set_hint(keys)
+		assert_int(s._hint.get_theme_font_size("font_size")).is_equal(TerminalScreen.SMALL)
+
+
+func test_the_talk_keeps_to_its_column() -> void:
+	var talk := _talk()
+	await get_tree().process_frame
+	assert_int(talk.columns()).is_equal(int(TerminalScreen.READ_WIDTH / TalkLog.CELL.x))
+	talk.write(TalkLog.Kind.PROSE, "Words enough to wrap it onto a second row of the column, and then some.")
+	talk.offer([{"text": "One"}] as Array[Dictionary])
+	talk.skip()
+	await get_tree().process_frame
+	assert_float(talk._lines.size.x).is_equal(TerminalScreen.READ_WIDTH)
+	assert_float((talk._lines.get_child(0) as Control).size.y).is_equal(TalkLog.CELL.y * 2.0)
+	assert_float(talk._choices.size.x).is_less(TerminalScreen.READ_WIDTH + TerminalScreen.CELL.x * 2.0)
 
 
 func test_the_glass_is_up_only_with_a_terminal() -> void:
@@ -184,7 +205,7 @@ func test_no_line_is_too_tall_for_its_page() -> void:
 	for source in [CrewTalk, MossTalk]:
 		_strings((source as Script).get_script_constant_map(), said)
 	for line in said:
-		assert_int(TalkLog.rows_of("FOREMAN  " + line, 62)).override_failure_message(line).is_less_equal(6)
+		assert_int(TalkLog.rows_of("FOREMAN  " + line, int(TerminalScreen.READ_WIDTH / TalkLog.CELL.x))).override_failure_message(line).is_less_equal(6)
 
 
 func test_a_log_read_before_comes_up_fast() -> void:
@@ -200,9 +221,9 @@ func test_a_log_read_before_comes_up_fast() -> void:
 	assert_float(log.speed()).is_equal(TerminalLog.SEEN_CHARS_PER_SEC)
 
 
-## Three sizes of one font and no others, on every menu, so its pixels stay whole. The robot's
+## Four sizes of one font and no others, on every menu. The robot's
 ## own script is the exception, as it is nobody's terminal.
-func test_every_menu_keeps_to_the_three_sizes() -> void:
+func test_every_menu_keeps_to_the_four_sizes() -> void:
 	var gs := auto_free(GameState.new()) as GameState
 	add_child(gs)
 	var port := auto_free(Control.new()) as Control
@@ -230,7 +251,7 @@ func _sizes_off(node: Node) -> Array[String]:
 	if node is Label or node is RichTextLabel:
 		var l := node as Control
 		var size := l.get_theme_font_size(kind + "font_size")
-		if not size in [TerminalScreen.SMALL, TerminalScreen.LARGE, TerminalScreen.DOUBLE] \
+		if not size in [TerminalScreen.SMALL, TerminalScreen.READ, TerminalScreen.LARGE, TerminalScreen.DOUBLE] \
 				or l.get_theme_font(kind + "font") != TerminalScreen.FONT:
 			out.append("%s at %d" % [l.get("text"), size])
 	for child in node.get_children():

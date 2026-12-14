@@ -156,9 +156,9 @@ func test_a_long_record_scrolls_to_its_end() -> void:
 			scrolled += 1
 			assert_str(tab.message()).is_equal("MORE")
 			assert_str(tab.hint()).contains("SCROLL")
-			Input.action_press(&"chart_pan_down")
+			Input.action_press(&"menu_page_down")
 			await _until(func() -> bool: return tab._page.scroll_vertical >= int(bar.max_value - bar.page))
-			Input.action_release(&"chart_pan_down")
+			Input.action_release(&"menu_page_down")
 			assert_str(tab.message()).is_equal("END OF RECORD")
 		else:
 			assert_str(tab.message()).is_empty()

@@ -106,7 +106,9 @@ func _draw_detail() -> void:
 	head.add_child(TerminalScreen.text(record["sub"].to_upper(), Colors.TERM_DIM))
 	_detail.add_child(head)
 	for i in parts.size():
-		var line := TerminalScreen.text(parts[i], Colors.TERM if i == 0 else Colors.TERM_HIGH)
+		var line := TerminalScreen.text(parts[i], Colors.TERM if i == 0 else Colors.TERM_HIGH, TerminalScreen.READ)
+		line.custom_minimum_size.x = TerminalScreen.READ_WIDTH
+		line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detail.add_child(line)
 
