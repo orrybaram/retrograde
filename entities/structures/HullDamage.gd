@@ -42,6 +42,9 @@ const CHUNK_OVAL := Vector2(1080.0, 420.0)
 
 var _rng := RandomNumberGenerator.new()
 var _marks: Array[Dictionary] = []
+## The clean parts' polygons (SKIP), station space: no mark lands on one, though the hull
+## behind it takes damage.
+var _clean: Array[PackedVector2Array] = []
 var _flaps: Array[Dictionary] = []
 var _chunks: Array[Dictionary] = []
 var _clock := 0.0
@@ -68,9 +71,12 @@ func _parts() -> Array[Dictionary]:
 	if root == null:
 		return out
 	for p in SpaceStation.hull_parts(root):
-		if p.polygon.size() < 3 or SKIP.has(str(p.name)):
+		if p.polygon.size() < 3:
 			continue
 		var poly: PackedVector2Array = (root as Node2D).transform * SpaceStation.part_transform(p, root) * p.polygon
+		if SKIP.has(str(p.name)):
+			_clean.append(poly)
+			continue
 		var area := absf(_area(poly))
 		if area >= MIN_PART_AREA:
 			out.append({"poly": poly, "area": area})
@@ -127,9 +133,12 @@ func _fit(poly: PackedVector2Array, size: float) -> Variant:
 	var box := _bounds(poly)
 	for t in TRIES:
 		var p := Vector2(_rng.randf_range(box.position.x, box.end.x), _rng.randf_range(box.position.y, box.end.y))
-		if _clear(poly, p, size):
+		if _clear(poly, p, size) and not _on_clean(p):
 			return p
 	return null
+
+func _on_clean(p: Vector2) -> bool:
+	return _clean.any(func(poly: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, poly))
 
 static func _clear(poly: PackedVector2Array, p: Vector2, r: float) -> bool:
 	if not Geometry2D.is_point_in_polygon(p, poly):
