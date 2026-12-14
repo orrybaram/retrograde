@@ -1,12 +1,9 @@
 extends GdUnitTestSuite
 
-## The cell gauge on the dial's left arc (CellGauge): ten blue blocks climbing from the
-## bottom, orange LOW, rust on reserve; a bolt at the arc's foot that gives way to a blinking
+## The cell gauge on the dial's left arc (CellGauge): ten amber blocks climbing from the
+## bottom, red from LOW down; its name at the arc's foot, which gives way to a blinking
 ## REST on reserve; a spend flashes the stretch it took. And the BoostGauge's Aux notch
 ## follows the cell's ceiling.
-
-const CENTER := Vector2(96, 80)
-const RADIUS := 70.0
 
 
 func _gauge() -> CellGauge:
@@ -29,14 +26,10 @@ func test_it_lights_ten_blocks_from_the_bottom_and_fills_the_top_one_partway() -
 	assert_float(Vector2.from_angle(CellGauge.angle_at(0.5)).x).is_less(0.0)
 
 
-func test_blue_when_ok_orange_when_low_rust_on_reserve() -> void:
-	assert_object(CellGauge.color_for(Cell.level_for(Cell.LENGTH))).is_equal(Colors.CELL)
-	assert_object(Colors.CELL).is_equal(Colors.BLUE)
-	assert_object(CellGauge.color_for(Cell.level_for(Cell.LENGTH * 0.29))).is_equal(Colors.ORANGE)
+func test_amber_when_ok_red_once_it_warns() -> void:
+	assert_object(CellGauge.color_for(Cell.level_for(Cell.LENGTH))).is_equal(Colors.TERM)
+	assert_object(CellGauge.color_for(Cell.level_for(Cell.LENGTH * 0.29))).is_equal(Colors.DANGER)
 	assert_object(CellGauge.color_for(Cell.level_for(0.0))).is_equal(Colors.DANGER)
-	assert_object(CellGauge.bolt_color(Cell.Level.OK)).is_equal(Colors.CELL_DIM)
-	assert_object(CellGauge.bolt_color(Cell.Level.LOW)).is_equal(Colors.ORANGE)
-	assert_object(CellGauge.bolt_color(Cell.Level.RESERVE)).is_equal(Colors.DANGER)
 
 
 func test_rest_shows_only_on_reserve() -> void:
@@ -54,24 +47,13 @@ func test_rest_shows_only_on_reserve() -> void:
 	assert_bool(CellGauge.tag_lit(0.6)).is_false()
 
 
-func test_the_bolt_stands_at_the_arcs_foot_clear_of_it() -> void:
-	var rect := CellGauge.bolt_rect(CENTER, RADIUS)
-	var outer := CellGauge.outer_radius(RADIUS)
-	assert_float(outer).is_equal(RADIUS + BoostGauge.FUEL_OFFSET + BoostGauge.FUEL_WIDTH / 2.0)
-	assert_vector(rect.size).is_equal(Vector2(11, 17))
-	# Its bottom is level with the bottom of the arc's outer edge
-	var foot := CENTER + Vector2.from_angle(CellGauge.angle_at(0.0)) * outer
-	assert_float(rect.end.y).is_equal_approx(foot.y, 0.001)
-	# Left of the dial, outside the arc: BOLT_GAP from its outer edge at the bolt's top...
-	assert_float(rect.end.x).is_less(CENTER.x)
-	var edge_x := CENTER.x - sqrt(outer * outer - pow(rect.position.y - CENTER.y, 2.0))
-	assert_float(edge_x - rect.end.x).is_equal_approx(CellGauge.BOLT_GAP, 0.001)
-	# ...and no corner of it reaches the arc
-	for corner in [rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end]:
-		assert_float((corner - CENTER).length()).is_greater(outer)
-	# And it stays on the dial (192 x 160)
-	assert_float(rect.position.x).is_greater(0.0)
-	assert_float(rect.end.y).is_less(160.0)
+func test_low_blinks_its_name_and_ok_holds_still() -> void:
+	var gauge := _gauge()
+	gauge.set_cell(0.2, Cell.Level.LOW)
+	assert_bool(gauge.is_processing()).is_true()
+	gauge.set_cell(1.0, Cell.Level.OK)
+	gauge._process(CellGauge.FLASH_TIME + 0.01)
+	assert_bool(gauge.is_processing()).is_false()
 
 
 func test_a_spend_flashes_the_blocks_it_took_and_the_drain_does_not() -> void:
@@ -130,12 +112,12 @@ func test_the_aux_notch_follows_the_cells_ceiling_with_a_ghost_at_one_x() -> voi
 	assert_float(boost.cruise_notch_angle()).is_equal_approx(BoostGauge.engine_angle(1.0), 0.0001)
 	var cell := Cell.new()
 	cell.set_left(Cell.LENGTH * 0.15)
-	boost.set_cell(cell.aux_ceiling(), Colors.ORANGE)
+	boost.set_cell(cell.aux_ceiling(), Colors.DANGER)
 	assert_float(boost.aux_ceiling).is_equal_approx(0.75, 0.0001)
 	assert_float(boost.cruise_notch_angle()).is_equal_approx(BoostGauge.engine_angle(0.75), 0.0001)
 	# Lower thrust sits further down the bar (toward its 0x end at the bottom)
 	assert_float(boost.cruise_notch_angle()).is_greater(BoostGauge.engine_angle(1.0))
-	assert_object(boost.notch_color).is_equal(Colors.ORANGE)
+	assert_object(boost.notch_color).is_equal(Colors.DANGER)
 	cell.empty()
 	boost.set_cell(cell.aux_ceiling(), Colors.DANGER)
 	assert_float(boost.cruise_notch_angle()).is_equal_approx(BoostGauge.engine_angle(Cell.FLOOR), 0.0001)

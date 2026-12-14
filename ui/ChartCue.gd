@@ -2,14 +2,12 @@ extends Control
 class_name ChartCue
 
 ## The tutorial's one pointer at the star chart: the first thing that goes on it (in
-## practice a Mount's call finding a Section, Progress.FOUND_SECTIONS) raises one line in the
-## bottom-right corner, `> ON THE CHART  [M]`, typed in like the log's cue (LogCue) and held
+## practice a Mount's call finding a Section, Progress.FOUND_SECTIONS) raises ON THE CHART
+## over its key (KeyPrompt) in the bottom-right corner, typed in like the log's cue (LogCue) and held
 ## there, until the chart is first opened (Progress.CHART_OPENED, LogUI). Then never again.
 ## It sits above the log's cue when both are up.
 
-const TEXT_SIZE := LogCue.TEXT_SIZE
-const OUTLINE := LogCue.OUTLINE
-const TEXT := "> ON THE CHART"
+const TEXT := "ON THE CHART"
 const TYPE_RATE := LogCue.TYPE_RATE
 
 var radio: Control = null
@@ -18,7 +16,7 @@ var crew_log: Control = null
 var log_cue: Control = null
 ## The dashboard whose bottom edge the corner shares (HUD sets it), as LogCue's.
 var dashboard: Control = null
-var _label: RichTextLabel
+var _prompt: KeyPrompt
 var _age := -1.0  # seconds into it showing; < 0 when it is not
 
 
@@ -28,9 +26,9 @@ static func due(progress: Progress) -> bool:
 			and not progress.flagged(Progress.CHART_OPENED)
 
 
-## The whole line, `[M]` named for the device in hand.
+## The words over the key, `[M]` named for the device in hand.
 static func full_text() -> String:
-	return "%s  [%s]" % [TEXT, Controls.label(&"open_map")]
+	return "%s\n[%s]" % [TEXT, Controls.label(&"open_map")]
 
 
 func _ready() -> void:
@@ -39,16 +37,8 @@ func _ready() -> void:
 	# Main.clear_screen_effects: a new game, a load or a quit to the menu types it on afresh
 	add_to_group("screen_effects")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label = RichTextLabel.new()
-	_label.bbcode_enabled = true
-	_label.fit_content = true
-	_label.scroll_active = false
-	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_font_size_override("normal_font_size", TEXT_SIZE)
-	_label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
-	_label.add_theme_constant_override("outline_size", OUTLINE)
-	add_child(_label)
+	_prompt = KeyPrompt.new(Control.SIZE_SHRINK_END)
+	add_child(_prompt)
 	visible = false
 
 
@@ -63,7 +53,7 @@ func is_showing() -> bool:
 
 
 func text() -> String:
-	return _label.get_parsed_text() if visible else ""
+	return _prompt.text() if visible else ""
 
 
 func _process(dt: float) -> void:
@@ -75,12 +65,8 @@ func _process(dt: float) -> void:
 	if _age < 0.0:
 		_age = 0.0
 	_age += dt
-	var line := full_text()
-	var shown := mini(int(_age * TYPE_RATE), line.length())
-	var head := line.left(mini(shown, TEXT.length()))
-	var tail := line.substr(TEXT.length(), maxi(shown - TEXT.length(), 0))
-	_label.text = "[color=#%s]%s[/color][color=#%s]%s[/color]" % [
-		Colors.hex(Colors.PRIMARY), head, Colors.hex(Colors.PRIMARY_DIM), tail.replace("[", "[lb]")]
+	_prompt.set_text(full_text())
+	_prompt.type(int(_age * TYPE_RATE))
 	visible = true
 	_place()
 
@@ -98,7 +84,7 @@ func _can_show() -> bool:
 ## Bottom right, where the log's cue goes: a gap above that cue while it is up, or above
 ## UNIT-7's panel.
 func _place() -> void:
-	var box := _label.get_combined_minimum_size()
+	var box := _prompt.get_combined_minimum_size()
 	var bottom := get_parent_area_size().y + (dashboard.offset_bottom if dashboard else 0.0)
 	if radio and radio.visible:
 		bottom = radio.position.y - LogCue.GAP
@@ -106,6 +92,6 @@ func _place() -> void:
 		bottom = crew_log.position.y - LogCue.GAP
 	if log_cue and log_cue.visible:
 		bottom = log_cue.position.y - LogCue.GAP
-	_label.size = box
+	_prompt.size = box
 	size = box
 	position = Vector2(get_parent_area_size().x - LogCue.RIGHT_MARGIN - box.x, bottom - box.y)

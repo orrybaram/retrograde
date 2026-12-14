@@ -580,22 +580,6 @@ static func leads(tree: SceneTree, pos: Vector2) -> PlanetDescent:
 			best_field = field
 	return best
 
-## What the HUD shows under the speed while the ship is in a descent planet's field, or "".
-static func readout(tree: SceneTree) -> String:
-	for n in tree.get_nodes_in_group(&"planet_descents"):
-		var d := n as PlanetDescent
-		if d == null or not d.leading:
-			continue
-		if d.layer == Layer.ORBIT:
-			return "IN ORBIT"
-		if d.layer == Layer.RISING:
-			return "RISING %d%%" % roundi((1.0 - d.depth) * 100.0)
-		if d.layer == Layer.SINKING:
-			return "SINKING %d%%" % roundi(d.depth * 100.0)
-		if d.in_step:
-			return "IN STEP"
-	return ""
-
 func _process(_dt: float) -> void:
 	if not _started or planet == null:
 		return

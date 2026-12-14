@@ -7,14 +7,13 @@ class_name TrackingIndicator
 ## On screen: a diamond over the target with name and distance.
 
 const EDGE_MARGIN := 40.0
-const ARROW_SIZE := 7.0
+const ARROW_SIZE := 10.0
 const MARKER_SIZE := 9.0
-const READOUT_GAP := 20.0
+const READOUT_GAP := 24.0
 const HOLDING_SPEED := 2.0
-const LABEL_FONT_SIZE := 10
-const READOUT_FONT_SIZE := 9
-const READOUT_DETAIL_FONT_SIZE := 7
-const READOUT_ALPHA := 0.8
+const FONT_SIZE := TerminalScreen.SMALL
+## The closing speed and drift, under the name and distance.
+const DETAIL_ALPHA := 0.8
 
 var color: Color = Colors.NAV
 ## HUD panels the chevron and readout must not cover.
@@ -36,13 +35,13 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_readout = VBoxContainer.new()
 	_readout.mouse_filter = MOUSE_FILTER_IGNORE
-	_readout.add_theme_constant_override("separation", 1)
+	_readout.add_theme_constant_override("separation", 0)
 	# Containers grow on their own but never shrink back.
 	_readout.minimum_size_changed.connect(_readout.reset_size)
 	add_child(_readout)
-	_readout_title = _make_label(READOUT_FONT_SIZE, Color(color, READOUT_ALPHA), _readout)
-	_readout_detail = _make_label(READOUT_DETAIL_FONT_SIZE, Color(color, READOUT_ALPHA * 0.85), _readout)
-	_marker_label = _make_label(LABEL_FONT_SIZE, color)
+	_readout_title = _make_label(FONT_SIZE, color, _readout)
+	_readout_detail = _make_label(FONT_SIZE, Color(color, DETAIL_ALPHA), _readout)
+	_marker_label = _make_label(FONT_SIZE, color)
 	_set_active(false)
 	# Out in the Void the tracker goes the way of the rest of the HUD
 	add_child(VoidGlitch.new())
@@ -99,7 +98,7 @@ func _draw() -> void:
 		var pts := PackedVector2Array([
 			_screen_pos + Vector2(0, -s), _screen_pos + Vector2(s, 0),
 			_screen_pos + Vector2(0, s), _screen_pos + Vector2(-s, 0), _screen_pos + Vector2(0, -s)])
-		draw_polyline(pts, color, 2.0)
+		draw_polyline(pts, color, 1.5, true)
 		return
 
 	var rect := _edge_rect()
@@ -112,7 +111,7 @@ func _draw() -> void:
 		tip_base - dir * ARROW_SIZE * 0.4 + perp * ARROW_SIZE * 0.7,
 		tip_base - dir * ARROW_SIZE * 0.4 - perp * ARROW_SIZE * 0.7,
 		tip,
-	]), color, 1.5)
+	]), color, 1.5, true)
 
 ## Point on the screen edge along `dir`, slid out from under any blocker.
 func _edge_marker(rect: Rect2, dir: Vector2) -> Vector2:
@@ -156,10 +155,10 @@ func _make_label(font_size: int, font_color: Color, parent: Node = self) -> Labe
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", font_color)
-	label.add_theme_constant_override("line_spacing", 2)
+	label.add_theme_constant_override("line_spacing", 0)
 	# Thin dark outline keeps the text legible over stations and debris.
 	label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
-	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_constant_override("outline_size", 4)
 	parent.add_child(label)
 	return label
 

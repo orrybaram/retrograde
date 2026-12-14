@@ -1,6 +1,6 @@
 # The ship's log (ShipLog): a new game's SRV-7 CRITICAL and 3 SECTIONS MISSING, written
 # silently; nothing about the parts until the fuel tank is seated, then FUEL TANK SEATED and
-# 2 SECTIONS MISSING - with the only cue on screen a line in the bottom-right corner, `> LOG UPDATED [I]`, typed
+# 2 SECTIONS MISSING - with the only cue on screen a line in the bottom-right corner, LOG UPDATED over its key, typed
 # then faded. A Sweep at an empty Mount makes it call its Section with a hull-grey ring of its
 # own, the Section answers with a bigger one back past the Mount, and as that lands the log
 # says SOLAR ARRAY ... LOCATED and the minimap marks it. All of it survives a reload, and the
@@ -30,7 +30,7 @@ assert gs.ship_log.entries[-1]["name"] == "SECTIONS MISSING" and gs.ship_log.ent
 assert gs.ship_log.entries[-1]["status"] == "warn" "a warning"
 wait_until pt.node("log_cue").is_showing() 5
 wait 1.0
-assert pt.node("log_cue").text().begins_with("> LOG UPDATED") "the cue says so"
+assert pt.node("log_cue").text().begins_with("LOG UPDATED") "the cue says so"
 assert pt.node("log_cue").get_global_rect().position.x > get_viewport().get_visible_rect().size.x / 2.0 "on the right"
 assert pt.node("log_cue").get_global_rect().position.y > get_viewport().get_visible_rect().size.y / 2.0 "at the bottom"
 screenshot ship_log_0_cue

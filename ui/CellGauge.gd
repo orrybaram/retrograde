@@ -3,15 +3,13 @@ class_name CellGauge
 
 ## The ship's Aux cell (Cell) wrapped around the minimap's left rim: the fuel arc's mirror.
 ## Ten blocks climbing from the bottom, the top lit one filling part-way like the fuel's:
-## blue while the cell is OK, orange LOW, rust on the reserve; empty blocks a dim blue. A
-## lightning bolt stands outside the arc's foot, dim blue when OK and in the cell's colour
-## once it warns.
+## amber while the cell is OK, red once it is LOW. Its name, BAT, sits under the arc's foot,
+## dim until the cell warns and then blinking red with it.
 ##
-## On the reserve the blocks go dark rust, a thin rust line inside the arc counts the reserve
-## down, and the bolt gives way to a blinking `REST` lettered round the rim like BoostGauge's
-## AUX (tops toward the dial, so on this side it reads downward).
+## On the reserve the blocks go dark red, a thin red line inside the arc counts the reserve
+## down, and the name gives way to a blinking REST.
 ##
-## A spend that takes cell at once (a ping, a repair) flashes the stretch it took in rust,
+## A spend that takes cell at once (a ping, a repair) flashes the stretch it took in red,
 ## fading over FLASH_TIME. It is told apart from the flight drain by size: a frame's drain is
 ## a fraction of a second, a spend is more than SPEND_MIN.
 ##
@@ -25,26 +23,17 @@ const ARC := BoostGauge.ARC
 const OFFSET := BoostGauge.FUEL_OFFSET
 const WIDTH := BoostGauge.FUEL_WIDTH
 const BLOCK_GAP := BoostGauge.BLOCK_GAP
-## The bolt, px: its foot level with the foot of the arc's outer edge, its right edge
-## BOLT_GAP clear of that edge at the bolt's top (where the arc comes closest).
-const BOLT_SIZE := Vector2(11.0, 17.0)
-const BOLT_GAP := 3.0
-## The bolt's outline on a 6 x 9 grid, scaled to BOLT_SIZE.
-const BOLT_POINTS := [Vector2(3.6, 0.0), Vector2(0.4, 5.0), Vector2(2.6, 5.0), Vector2(1.8, 9.0),
-		Vector2(5.6, 3.6), Vector2(3.4, 3.6)]
-const BOLT_GRID := Vector2(6.0, 9.0)
-## `REST` outside the arc, one letter at each fraction of the sweep up from the bottom, read
-## downward; letter centres LABEL_OFFSET px outside the arc's outer edge (where the old hull bar's HP sat).
+const NAME := "BAT"
 const TAG := "REST"
-const TAG_AT := [0.24, 0.17, 0.10, 0.03]
-const TAG_SIZE := 8
-const LABEL_OFFSET := 7.0
-## REST blinks: lit this much of each period, in seconds. The reserve line breathes with it.
+## Where the name ends, from the minimap's centre (BoostGauge's starts as far the other side).
+const NAME_AT := BoostGauge.NAME_AT * Vector2(-1.0, 1.0)
+## REST and the name blink: lit this much of each period, in seconds. The reserve line
+## breathes with it.
 const BLINK_PERIOD := 0.7
 const BLINK_LIT := 0.45
-## The reserve line's stroke, and the dark rust of the spent blocks behind it.
+## The reserve line's stroke, and the dark red of the spent blocks behind it.
 const RESERVE_WIDTH := 2.0
-const RESERVE_EMPTY_ALPHA := 0.3
+const WARN_EMPTY_ALPHA := BoostGauge.WARN_EMPTY_ALPHA
 ## A drop of more than this many seconds of cell between two feeds is a spend, and flashes.
 const SPEND_MIN := 1.0
 ## Seconds a spend's flash takes to fade, and its flicker (period, lit share of it).
@@ -59,6 +48,8 @@ const FLASH_FLICKER_LIT := 0.1
 var ratio := 1.0
 var level := Cell.Level.OK
 var reserve_ratio := 1.0
+## The scale the dial is drawn at (HUD), undone for its lettering (BoostGauge.draw_name).
+var dial_scale := 1.0
 
 ## The last spend: the stretch of the arc it took (fractions of the sweep from the bottom,
 ## low..high) and the seconds of flash left.
@@ -99,7 +90,7 @@ func set_cell(r: float, lvl: Cell.Level, reserve_r := 1.0, jumps := 0, full := C
 	ratio = r
 	level = lvl
 	reserve_ratio = reserve_r
-	set_process(flash > 0.0 or level == Cell.Level.RESERVE)
+	set_process(flash > 0.0 or level != Cell.Level.OK)
 	if changed:
 		queue_redraw()
 
@@ -110,19 +101,9 @@ static func _arc_share(r: float, reserve_r: float, lvl: Cell.Level) -> float:
 	return reserve_r if lvl == Cell.Level.RESERVE else r
 
 
-## The blocks' colour at `lvl`.
+## The blocks' colour at `lvl`: the terminal's amber, or red once the cell warns.
 static func color_for(lvl: Cell.Level) -> Color:
-	match lvl:
-		Cell.Level.LOW:
-			return Colors.ORANGE
-		Cell.Level.RESERVE:
-			return Colors.DANGER
-	return Colors.CELL
-
-
-## The bolt's colour at `lvl`: dim blue while the cell is fine, the cell's colour once it warns.
-static func bolt_color(lvl: Cell.Level) -> Color:
-	return Colors.CELL_DIM if lvl == Cell.Level.OK else color_for(lvl)
+	return Colors.TERM if lvl == Cell.Level.OK else Colors.DANGER
 
 
 ## How many of the blocks show light at `r` of a full cell: any cell left lights one.
@@ -140,21 +121,6 @@ static func tag_lit(t: float) -> bool:
 	return fmod(t, BLINK_PERIOD) < BLINK_LIT
 
 
-## The radius of the arc's outer edge for a rim of `radius`.
-static func outer_radius(radius: float) -> float:
-	return radius + OFFSET + WIDTH / 2.0
-
-
-## Where the bolt sits for a rim at `center`, `radius`: outside the arc, its foot level with
-## the foot of the arc's outer edge, its right edge BOLT_GAP clear of that edge at its top.
-static func bolt_rect(center: Vector2, radius: float) -> Rect2:
-	var r := outer_radius(radius)
-	var foot := center.y + sin(PI - ARC) * r
-	var top := foot - BOLT_SIZE.y
-	var right := center.x - sqrt(r * r - pow(top - center.y, 2.0)) - BOLT_GAP
-	return Rect2(Vector2(right - BOLT_SIZE.x, top), BOLT_SIZE)
-
-
 ## The angle of `share` of the sweep up from the bottom. 9 o'clock is PI; y is down, so
 ## PI - ARC is the bottom and the angle climbs upward.
 static func angle_at(share: float) -> float:
@@ -168,7 +134,7 @@ func shows_rest() -> bool:
 
 func _process(delta: float) -> void:
 	flash = maxf(flash - delta, 0.0)
-	if flash <= 0.0 and level != Cell.Level.RESERVE:
+	if flash <= 0.0 and level == Cell.Level.OK:
 		set_process(false)
 	queue_redraw()
 
@@ -180,7 +146,7 @@ func _draw() -> void:
 	var gap := BLOCK_GAP / r
 	var on_reserve := level == Cell.Level.RESERVE
 	var color := color_for(level)
-	var empty := Color(Colors.DANGER, RESERVE_EMPTY_ALPHA) if on_reserve else Colors.CELL_DIM
+	var empty := Colors.TERM_FAINT if level == Cell.Level.OK else Color(Colors.DANGER, WARN_EMPTY_ALPHA)
 	for i in SEGMENTS:
 		var bottom := angle_at(float(i) / SEGMENTS) + gap / 2.0
 		var top := bottom + span - gap
@@ -195,33 +161,12 @@ func _draw() -> void:
 		var lit := fmod(t, FLASH_FLICKER) < FLASH_FLICKER_LIT
 		var bite := Color(Colors.DANGER, flash / FLASH_TIME * (1.0 if lit else 0.55))
 		_arc(r, angle_at(flash_from), angle_at(flash_to), bite, WIDTH + 1.0)
-	if on_reserve:
-		if tag_lit(t):
-			_draw_tag(outer_radius(rim_radius) + LABEL_OFFSET)
-	else:
-		_draw_bolt()
-
-
-func _draw_bolt() -> void:
-	var rect := bolt_rect(rim_center, rim_radius)
-	var points := PackedVector2Array()
-	for p: Vector2 in BOLT_POINTS:
-		points.append(rect.position + p / BOLT_GRID * rect.size)
-	draw_colored_polygon(points, bolt_color(level))
-
-
-func _draw_tag(radius: float) -> void:
-	var font := get_theme_default_font()
-	for i in TAG.length():
-		var letter := TAG[i]
-		var angle := angle_at(TAG_AT[i])
-		var glyph := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE)
-		draw_set_transform(rim_center + Vector2.from_angle(angle) * radius, angle - PI / 2.0)
-		draw_string(font, Vector2(-glyph.x / 2.0, font.get_ascent(TAG_SIZE) - glyph.y / 2.0), letter,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, Colors.DANGER)
-	draw_set_transform(Vector2.ZERO)
+	var ink := Colors.TERM_DIM
+	if level != Cell.Level.OK:
+		ink = color if tag_lit(t) else Color(color, BoostGauge.BLINK_DIM)
+	BoostGauge.draw_name(self, rim_center + NAME_AT, TAG if on_reserve else NAME, ink, true, dial_scale)
 
 
 func _arc(r: float, from: float, to: float, color: Color, width: float) -> void:
 	var points := maxi(2, ceili(absf(to - from) / deg_to_rad(4.0)) + 1)
-	draw_arc(rim_center, r, from, to, points, color, width, false)
+	draw_arc(rim_center, r, from, to, points, color, width, true)

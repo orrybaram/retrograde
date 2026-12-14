@@ -196,7 +196,7 @@ func harvest_prompt() -> String:
 	return action_prompt("HARVEST")
 
 ## "HARVEST" over "[SPACE]": what it does, then the bound action key on the line below.
-## The prompt label centres each line, so the key sits under the middle of the word.
+## KeyPrompt draws it.
 func action_prompt(verb: String) -> String:
 	return key_prompt("action", verb)
 
@@ -208,27 +208,9 @@ func key_prompt(action: String, verb: String) -> String:
 func inline_key_prompt(action: String, verb: String) -> String:
 	return "[%s] %s" % [_key_label(action), verb]
 
-## Several prompts side by side, each still word over key, centred in its own column.
-## The prompt font is monospace, so padding with spaces lines the columns up.
-func prompt_row(prompts: Array[String], gap := 3) -> String:
-	var cols: Array = []
-	var rows := 0
-	for p in prompts:
-		var lines := p.split("\n")
-		var width := 0
-		for line in lines:
-			width = maxi(width, line.length())
-		cols.append({"lines": lines, "width": width})
-		rows = maxi(rows, lines.size())
-	var out: PackedStringArray = []
-	for r in rows:
-		var cells: PackedStringArray = []
-		for c in cols:
-			var line: String = c["lines"][r] if r < c["lines"].size() else ""
-			var pad: int = c["width"] - line.length()
-			cells.append(" ".repeat(pad / 2) + line + " ".repeat(pad - pad / 2))
-		out.append(" ".repeat(gap).join(cells))
-	return "\n".join(out)
+## Several prompts side by side: each whole, a blank line between them (KeyPrompt lays them out).
+func prompt_row(prompts: Array[String]) -> String:
+	return "\n\n".join(prompts)
 
 func _key_label(action: String) -> String:
 	return Controls.label(action)

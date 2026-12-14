@@ -15,11 +15,10 @@ class_name PlacardPanel
 ##
 ## The dots are the part to copy; the glyph column is the optional channel.
 
-const FONT_SIZE := 11
-const SMALL_SIZE := 9
-const CELL := Vector2(18, 14)
-const PAD := 10.0
-const GLYPH_WIDTH := 62.0
+const FONT_SIZE := TerminalScreen.SMALL
+const CELL := Vector2(24, 22)
+const PAD := 12.0
+const GLYPH_WIDTH := 90.0
 ## How far the panel sits from the hardware on screen, px, and from the screen's edges.
 const OFFSET := Vector2(110, -40)
 const MARGIN := 16.0
@@ -50,9 +49,9 @@ func _process(delta: float) -> void:
 func panel_size(def: ProcedureDef, font: Font) -> Vector2:
 	var rows := def.marks().size()
 	var title := font.get_string_size(def.title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
-	var commit := CELL.x * 3.5 + 8 + font.get_string_size(COMMIT_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE).x
+	var commit := CELL.x * 3.5 + 8 + font.get_string_size(COMMIT_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 	var body := CELL.x * Resonance.SLOTS + 10 + GLYPH_WIDTH
-	return Vector2(PAD * 2 + maxf(body, maxf(title, commit)), PAD * 2 + 16 + rows * CELL.y + 22)
+	return Vector2(PAD * 2 + maxf(body, maxf(title, commit)), PAD * 2 + 26 + rows * CELL.y + 28)
 
 func _draw() -> void:
 	if _alpha <= 0.0 or _target == null or not is_instance_valid(_target):
@@ -71,27 +70,27 @@ func _draw() -> void:
 	box.position = box.position.clamp(Vector2(MARGIN, MARGIN), view - size - Vector2(MARGIN, MARGIN))
 
 	var corner := Vector2(box.end.x if left else box.position.x, clampf(at.y, box.position.y, box.end.y))
-	draw_line(at, corner, _c(Colors.PRIMARY_DIM, a), 1.0)
-	draw_rect(box, _c(Colors.UI_BACKGROUND, a))
-	draw_rect(box, _c(Colors.UI_BORDER, a), false, 1.0)
+	draw_line(at, corner, _c(Colors.TERM_DIM, a), 1.0)
+	draw_rect(box, _c(Colors.TERM_INK, a))
+	draw_rect(box, _c(Colors.TERM, a), false, 1.5)
 
 	var x0 := box.position.x + PAD
-	var y := box.position.y + PAD + 10
-	draw_string(font, Vector2(x0, y), def.title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _c(Colors.PRIMARY, a))
-	y += 8
+	var y := box.position.y + PAD + 16
+	draw_string(font, Vector2(x0, y), def.title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _c(Colors.TERM, a))
+	y += 10
 	var marks := def.marks()
 	for row in marks.size():
 		for col in Resonance.SLOTS:
 			var cell := Rect2(x0 + col * CELL.x, y + row * CELL.y, CELL.x, CELL.y)
-			draw_rect(cell, _c(Colors.PRIMARY_DIM, a), false, 1.0)
+			draw_rect(cell, _c(Colors.TERM_DIM, a), false, 1.0)
 			if col == marks[row] - 1:
-				draw_circle(cell.get_center(), 3.5, _c(Colors.PRIMARY, a))
-		draw_string(font, Vector2(x0 + CELL.x * Resonance.SLOTS + 10, y + row * CELL.y + CELL.y - 3),
-			def.glyph(row), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, _c(Colors.TEXT_SECONDARY, a))
-	y += marks.size() * CELL.y + 8
-	var bar := Rect2(x0 + CELL.x * 2, y, CELL.x * 1.5, 8)
-	draw_rect(bar, _c(Colors.PRIMARY, a))
-	draw_string(font, Vector2(bar.end.x + 8, bar.end.y), COMMIT_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, _c(Colors.TEXT_SECONDARY, a))
+				draw_circle(cell.get_center(), 3.5, _c(Colors.TERM, a))
+		draw_string(font, Vector2(x0 + CELL.x * Resonance.SLOTS + 10, y + row * CELL.y + CELL.y - 5),
+			def.glyph(row), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _c(Colors.TERM_HIGH, a))
+	y += marks.size() * CELL.y + 14
+	var bar := Rect2(x0 + CELL.x * 2, y, CELL.x * 1.5, 12)
+	draw_rect(bar, _c(Colors.TERM, a))
+	draw_string(font, Vector2(bar.end.x + 8, bar.end.y + 1), COMMIT_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _c(Colors.TERM_HIGH, a))
 
 static func _c(c: Color, a: float) -> Color:
 	return Color(c.r, c.g, c.b, c.a * clampf(a, 0.0, 1.0))

@@ -50,6 +50,8 @@ const NOD_GAP_MAX := 7.0
 
 var hud: Control = null
 var dashboard: Control = null
+## The day and credits in the top corner: they drop out, shake and rot with the dashboard.
+var corner: Control = null
 
 var _labels: Array[Label] = []
 var _clean: Array[String] = []   ## what the HUD last wrote, before we got to it
@@ -58,6 +60,7 @@ var _written: Array[String] = [] ## what we last wrote, to tell ours from theirs
 ## a position: the anchors follow the screen, so a resize mid-glitch still restores to
 ## the bottom corner instead of pinning the panel where the old screen size had it.
 var _home := Rect2()
+var _corner_home := Vector2.ZERO
 var _cut_left := 0.0  ## seconds remaining in the current dropout
 var _next_cut := 0.0  ## seconds until the next one
 var _blink_left := 0.0  ## seconds remaining in the Titan's own interruption
@@ -168,6 +171,8 @@ func _process(delta: float) -> void:
 		dashboard.modulate.a = lerpf(1.0, 0.55, sev)
 	if titan and not acute:
 		_place(Vector2(_rng.randf_range(-1.0, 1.0) * TitanInfluence.BLINK_TEAR_PX, 0.0))
+	if corner:
+		corner.modulate.a = dashboard.modulate.a
 	_rot_labels(sev, titan)
 
 ## All four, because they needn't agree with the size: HUD._fit_dashboard sets the top for
@@ -184,6 +189,8 @@ func _place(shift: Vector2) -> void:
 	dashboard.offset_top = at.position.y
 	dashboard.offset_right = at.end.x
 	dashboard.offset_bottom = at.end.y
+	if corner:
+		corner.position = _corner_home + shift
 
 ## True while the Titan is breaking in on the dashboard.
 func is_titan_glitching() -> bool:
@@ -206,7 +213,12 @@ func _bind() -> void:
 	if dashboard == null:
 		return
 	_home = _offsets()
-	for node in dashboard.find_children("*", "Label", true, false):
+	corner = hud.get_node_or_null("Corner") as Control
+	var labels := dashboard.find_children("*", "Label", true, false)
+	if corner:
+		_corner_home = corner.position
+		labels.append_array([hud.get("day_label"), hud.get("stores_label")])
+	for node in labels:
 		_labels.append(node as Label)
 		_clean.append((node as Label).text)
 		_written.append("")
@@ -261,9 +273,9 @@ func _rot_labels(sev: float, titan := false) -> void:
 		var out := corrupt(_clean[i], rot, _rng)
 		label.text = out
 		_written[i] = out
-		# Mustard is the readout color; damage and the void aren't, so the rot reads as
-		# alarm. The Titan's interference is its own purple.
-		label.modulate = Colors.PRIMARY.lerp(Colors.TITAN if titan else Colors.DANGER, rot * _rng.randf())
+		# Tinted off the readout's own color, so the rot reads as alarm. The Titan's
+		# interference is its own purple.
+		label.modulate = Color.WHITE.lerp(Colors.TITAN if titan else Colors.DANGER, rot * _rng.randf())
 
 ## Replaces about `amount` of the characters with line noise, leaving spaces be
 ## so the layout doesn't shift under the corruption.
@@ -295,6 +307,8 @@ func restore() -> void:
 	if dashboard:
 		_place(Vector2.ZERO)
 		dashboard.modulate.a = 1.0
+		if corner:
+			corner.modulate.a = 1.0
 	for i in _labels.size():
 		var label := _labels[i]
 		if not is_instance_valid(label):

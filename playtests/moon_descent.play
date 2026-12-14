@@ -50,7 +50,6 @@ eval pt.remember("zoom", ship.camera.zoom.x)
 eval pt.park_near_planet("Rook", pt.recall("rook_r") * 1.35, 90, true)
 frames 5
 assert pt.planet("Rook").get_node("Descent").in_step "a circular orbit in Rook's band is in step with its scrap"
-assert str(pt.screen_text()).contains("IN STEP") "the HUD reads IN STEP"
 eval pt.remember("piece", pt.recall("ring").nodes()[0])
 eval pt.remember("a0", pt.recall("piece").global_position.angle_to_point(pt.planet("Rook").global_position))
 wait 1.5
@@ -70,7 +69,6 @@ up strafe_right
 frames 3
 assert pt.planet("Rook").radius == pt.planet("Rook").authored_radius() "in orbit, Rook is its own size"
 assert not pt.planet("Rook").ghost "and solid"
-assert str(pt.screen_text()).contains("IN ORBIT") "the HUD reads IN ORBIT"
 assert pt.recall("stn").modulate.a < 0.01 "deep space is gone above"
 assert not pt.recall("ring").nodes()[0].untouchable "in orbit, the scrap is in reach"
 assert pt.recall("ring").nodes()[0].scale.x >= 0.5 "and full size"
@@ -85,7 +83,6 @@ eval pt.park_near_planet("Rook", pt.planet("Rook").field_radius() * 0.95, 200)
 wait_until pt.planet("Rook").get_node("Descent").layer == 2 1
 wait 1.0
 assert pt.planet("Rook").get_node("Descent").depth < 1.0 and pt.planet("Rook").get_node("Descent").depth > 0.5 "part way out, part way up"
-assert str(pt.screen_text()).contains("RISING") "the HUD reads RISING"
 assert absf(ship.camera.zoom.x - pt.recall("zoom")) < 0.001 "out at the orbit's edge the camera doesn't pull back"
 screenshot moon_descent_2a_rising
 eval pt.park_near_planet("Rook", pt.planet("Rook").radius * 1.35, 90, true)

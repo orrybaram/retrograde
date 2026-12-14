@@ -67,7 +67,6 @@ frames 3
 assert pt.planet("Veld").radius == pt.planet("Veld").authored_radius() "in orbit, Veld is its own size"
 assert not pt.planet("Veld").ghost "and solid"
 assert pt.planet("Veld").get_node("CollisionShape2D").disabled == false "its ground is there to land on"
-assert str(pt.screen_text()).contains("IN ORBIT") "the HUD reads IN ORBIT"
 assert absf(ship.camera.zoom.x - pt.recall("zoom")) < 0.001 "the camera never zoomed: Veld grew round the ship"
 assert ship.global_position.distance_to(pt.planet("Veld").global_position) > pt.planet("Veld").radius * 1.15 "the ship rode out with the ground, still in the band"
 wait 1.0

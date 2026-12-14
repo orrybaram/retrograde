@@ -12,7 +12,7 @@ class_name Minimap
 ##   The beam still lights a planet's near face as it passes - a crescent return that
 ##   fades - the way real sonar only hears the side turned toward it.
 ## - **Solid echoes.** Every hull, chunk of scrap and bit of debris comes back as the same
-##   mustard smudge, stretched a little along the sweep. Size is the only thing that tells
+##   amber smudge, stretched a little along the sweep. Size is the only thing that tells
 ##   them apart, down to ECHO_MIN_PX. Reading the scope is a skill, not a legend. Something
 ##   big enough to have a shape (MinimapTarget.echo_outline: the derelict) comes back as it.
 ## - **Pings.** Things that answer (MinimapTarget.is_ping): when the beam crosses one it
@@ -88,9 +88,9 @@ const CRESCENT_ALPHA := 0.35
 const DEFAULT_WORLD_RANGE := 1500.0
 @export var world_range: float = DEFAULT_WORLD_RANGE
 
-@export var ring_color: Color = Colors.PRIMARY_MEDIUM
-@export var border_color: Color = Colors.UI_BORDER
-@export var ship_color: Color = Colors.CREAM
+@export var ring_color: Color = Colors.TERM_FAINT
+@export var border_color: Color = Colors.TERM
+@export var ship_color: Color = Colors.TERM_HIGH
 @export var nav_color: Color = Colors.NAV
 ## The Void is hatched in the same red, at the same spacing and strength, as on the chart.
 @export var void_color: Color = Colors.DANGER
@@ -335,9 +335,9 @@ func echoes() -> Array[Dictionary]:
 func _draw() -> void:
 	var center := size / 2.0
 	for i in range(1, ring_count + 1):
-		draw_arc(center, display_radius * float(i) / ring_count, 0, TAU, 64, ring_color, 1.0)
+		draw_arc(center, display_radius * float(i) / ring_count, 0, TAU, 64, ring_color, 1.0, true)
 	if not ship or not is_instance_valid(ship):
-		draw_arc(center, display_radius, 0, TAU, 64, border_color, 2.0)
+		draw_arc(center, display_radius, 0, TAU, 96, border_color, 1.5, true)
 		return
 	var ship_rotation := ship.rotation if rotate_with_ship else 0.0
 	var inside := _interior() != null
@@ -352,10 +352,10 @@ func _draw() -> void:
 		if e.get("interior", false) == inside:
 			_draw_echo(center, e, t - e["time"], ship_rotation)
 	_draw_grain(center)
-	draw_line(center, center + Vector2.from_angle(beam) * display_radius, Color(Colors.PRIMARY, BEAM_ALPHA), BEAM_WIDTH_PX, true)
+	draw_line(center, center + Vector2.from_angle(beam) * display_radius, Color(Colors.TERM, BEAM_ALPHA), BEAM_WIDTH_PX, true)
 	if not inside:
 		_draw_nav_target(center, ship_rotation)
-	draw_arc(center, display_radius, 0, TAU, 64, border_color, 2.0)
+	draw_arc(center, display_radius, 0, TAU, 96, border_color, 1.5, true)
 	draw_chevron(self, center, SHIP_SIZE, -PI / 2 if rotate_with_ship else ship.rotation, ship_color)
 
 ## The derelict interior the ship is in (group `interiors`), or null; one being left (hidden,
@@ -387,7 +387,7 @@ func _draw_trail(center: Vector2, beam: float) -> void:
 		var wedge := PackedVector2Array([center,
 			center + Vector2.from_angle(a0) * display_radius,
 			center + Vector2.from_angle(a1) * display_radius])
-		draw_colored_polygon(wedge, Color(Colors.PRIMARY, 0.14 * BEAM_ALPHA * (1.0 - f0)))
+		draw_colored_polygon(wedge, Color(Colors.TERM, 0.14 * BEAM_ALPHA * (1.0 - f0)))
 
 func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float) -> void:
 	if e["charted"]:
@@ -403,7 +403,7 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 	var pos: Vector2 = at + e["jitter"]
 	var a := glow(age) * float(e["strength"])
 	var r: float = e["radius"]
-	var tint: Color = e.get("color", Colors.PRIMARY)
+	var tint: Color = e.get("color", Colors.TERM)
 	if e["ping"]:
 		_draw_ping(pos, age, a, tint)
 		return
@@ -421,32 +421,32 @@ func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float
 	draw_arc(center, d, th - half, th + half, 6, Color(tint, 0.22 * a), r * 2.6)
 	draw_arc(center, d, th - half * 0.7, th + half * 0.7, 6, Color(tint, 0.95 * a), r * 1.3)
 	if age < HIT_FLASH_TIME:
-		draw_circle(pos, r * 0.9, Color(Colors.CREAM, HIT_FLASH * float(e["strength"]) * (1.0 - age / HIT_FLASH_TIME)))
+		draw_circle(pos, r * 0.9, Color(Colors.TERM_HIGH, HIT_FLASH * float(e["strength"]) * (1.0 - age / HIT_FLASH_TIME)))
 
 ## A derelict wall's edge, as the line it is, glowing as the beam crosses and fading.
 func _draw_wall_edge(center: Vector2, edge: PackedVector2Array, age: float, ship_rotation: float) -> void:
 	var a := _interior_to_scope(center, edge[0], ship_rotation)
 	var b := _interior_to_scope(center, edge[1], ship_rotation)
 	var g := glow(age)
-	draw_line(a, b, Color(Colors.PRIMARY, 0.25 * g), INTERIOR_LINE_PX * 2.5)
-	draw_line(a, b, Color(Colors.PRIMARY, 0.95 * g), INTERIOR_LINE_PX)
+	draw_line(a, b, Color(Colors.TERM, 0.25 * g), INTERIOR_LINE_PX * 2.5)
+	draw_line(a, b, Color(Colors.TERM, 0.95 * g), INTERIOR_LINE_PX)
 	if age < HIT_FLASH_TIME:
-		draw_line(a, b, Color(Colors.CREAM, HIT_FLASH * (1.0 - age / HIT_FLASH_TIME)), INTERIOR_LINE_PX)
+		draw_line(a, b, Color(Colors.TERM_HIGH, HIT_FLASH * (1.0 - age / HIT_FLASH_TIME)), INTERIOR_LINE_PX)
 
 ## An echo in the thing's own shape (MinimapTarget.echo_outline), where the beam found it:
-## filled like a smudge, its edge brighter, flashing cream as the beam crosses.
+## filled like a smudge, its edge brighter, flashing bright as the beam crosses.
 func _draw_shaped_echo(center: Vector2, outline: PackedVector2Array, age: float, a: float, strength: float, ship_rotation: float) -> void:
 	var points := PackedVector2Array()
 	for p in outline:
 		points.append(_to_minimap_unclamped(center, p, ship_rotation))
 	if Geometry2D.triangulate_polygon(points).is_empty():
 		return
-	draw_colored_polygon(points, Color(Colors.PRIMARY, 0.35 * a))
+	draw_colored_polygon(points, Color(Colors.TERM, 0.35 * a))
 	var edge := points.duplicate()
 	edge.append(points[0])
-	draw_polyline(edge, Color(Colors.PRIMARY, 0.95 * a), 1.0, true)
+	draw_polyline(edge, Color(Colors.TERM, 0.95 * a), 1.0, true)
 	if age < HIT_FLASH_TIME:
-		draw_colored_polygon(points, Color(Colors.CREAM, HIT_FLASH * strength * (1.0 - age / HIT_FLASH_TIME)))
+		draw_colored_polygon(points, Color(Colors.TERM_HIGH, HIT_FLASH * strength * (1.0 - age / HIT_FLASH_TIME)))
 
 ## What the beam adds to something already on the chart, drawn where it is now (the chart
 ## moves with it): a planet's crescent, or a discovery's rings.
@@ -467,7 +467,7 @@ func _draw_charted_return(center: Vector2, e: Dictionary, age: float, ship_rotat
 		return
 	var toward := (center - pos).angle()
 	var half := deg_to_rad(CRESCENT_DEG) * 0.5
-	draw_arc(pos, r, toward - half, toward + half, 48, Color(Colors.PRIMARY, CRESCENT_ALPHA * a), CRESCENT_WIDTH_PX, true)
+	draw_arc(pos, r, toward - half, toward + half, 48, Color(Colors.TERM, CRESCENT_ALPHA * a), CRESCENT_WIDTH_PX, true)
 
 ## Where the beam meets a body: the point of its outline nearest the ship. Null if the
 ## body is off the scope altogether, or the ship is inside it.
@@ -491,8 +491,8 @@ func _draw_chart(center: Vector2, ship_rotation: float) -> void:
 		if (pos - center).length() - maxf(r, HOME_MIN_PX) > display_radius:
 			continue
 		if target.is_body():
-			draw_circle(pos, r, Color(Colors.PRIMARY, CHART_FILL_ALPHA))
-			draw_arc(pos, r, 0, TAU, 48, Color(Colors.PRIMARY, CHART_LINE_ALPHA), 1.0, true)
+			draw_circle(pos, r, Color(Colors.TERM, CHART_FILL_ALPHA))
+			draw_arc(pos, r, 0, TAU, 48, Color(Colors.TERM, CHART_LINE_ALPHA), 1.0, true)
 		elif r >= HOME_MIN_PX and not target.chart_outline().is_empty():
 			_draw_outline(center, target, ship_rotation)
 		elif target.echo_is_diamond():
@@ -501,8 +501,8 @@ func _draw_chart(center: Vector2, ship_rotation: float) -> void:
 			var halo := PackedVector2Array()
 			for p in points:
 				halo.append(pos + (p - pos) * 1.6)
-			draw_colored_polygon(halo, Color(Colors.PRIMARY, 0.18 * CHART_HOME_ALPHA))
-			draw_colored_polygon(points, Color(Colors.PRIMARY, CHART_HOME_ALPHA))
+			draw_colored_polygon(halo, Color(Colors.TERM, 0.18 * CHART_HOME_ALPHA))
+			draw_colored_polygon(points, Color(Colors.TERM, CHART_HOME_ALPHA))
 		else:
 			draw_arc(pos, r, 0, TAU, 16, Color(target.echo_color(), CHART_LINE_ALPHA * 1.5), 1.0, true)
 
@@ -524,12 +524,12 @@ func _draw_outline(center: Vector2, target: MinimapTarget, ship_rotation: float)
 		draw_rect(Rect2(at - Vector2.ONE * BROKEN_PX / 2.0, Vector2.ONE * BROKEN_PX), red)
 
 ## A ping: hollow rings going out from where the beam found it, and a dot left behind.
-func _draw_ping(pos: Vector2, age: float, a: float, tint := Colors.PRIMARY) -> void:
+func _draw_ping(pos: Vector2, age: float, a: float, tint := Colors.TERM) -> void:
 	_draw_rings(pos, age, tint)
 	draw_circle(pos, 0.8, Color(tint, PING_ALPHA * 0.7 * a))
 
 ## The rings of a ping, `age` seconds after the beam set them off.
-func _draw_rings(pos: Vector2, age: float, tint := Colors.PRIMARY) -> void:
+func _draw_rings(pos: Vector2, age: float, tint := Colors.TERM) -> void:
 	for i in PING_RINGS:
 		var f := (age - i * PING_DURATION * 0.25) / PING_DURATION
 		if f < 0.0 or f > 1.0:
@@ -543,7 +543,7 @@ func _draw_grain(center: Vector2) -> void:
 	for i in int(GRAIN_DOTS * GRAIN):
 		var at := center + Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * display_radius
 		var s := 0.35 + _rng.randf() * 0.4
-		draw_rect(Rect2(at, Vector2(s, s)), Color(Colors.PRIMARY, 0.05 + _rng.randf() * 0.12 * GRAIN))
+		draw_rect(Rect2(at, Vector2(s, s)), Color(Colors.TERM, 0.05 + _rng.randf() * 0.12 * GRAIN))
 
 ## The Void, as the chart draws it (SystemMap._draw_void) but unlabelled: diagonals past
 ## EDGE_RADIUS, doubled past DEEP_RADIUS, and the boundary line, breathing red while the

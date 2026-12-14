@@ -29,9 +29,8 @@ class_name BootLog
 ## the ship's state, and where Freight and Mounts are, and how long a load has been carried,
 ## for when to open the later sections.
 
-const TEXT_SIZE := 11
-## The log's own size, bigger than the corner's other text; the dev panel tunes `text_size`.
-const DEFAULT_SIZE := 16
+## The log's size; the dev panel tunes `text_size`.
+const DEFAULT_SIZE := TerminalScreen.SMALL
 const SIZE_LIMIT := Vector2i(8, 32)
 const OUTLINE := 4
 ## Its inset from the screen's left edge; its bottom edge is the dashboard's.
@@ -93,7 +92,7 @@ var _was_docked := false
 ## The last diagnostic ran to PASS, so the pilot was handed the controls (HUD powers the
 ## dashboard up for this, and simply shows it for anything else that ends the log).
 var handed_over := false
-## Font size of the log; its small aside scales with it.
+## Font size of the log.
 var text_size := DEFAULT_SIZE:
 	set(value):
 		text_size = clampi(value, SIZE_LIMIT.x, SIZE_LIMIT.y)
@@ -112,7 +111,7 @@ func _ready() -> void:
 	_label.scroll_active = false
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_color_override("default_color", Colors.PRIMARY)
+	_label.add_theme_color_override("default_color", Colors.TERM)
 	_label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
 	_label.add_theme_constant_override("outline_size", OUTLINE)
 	add_child(_label)
@@ -165,7 +164,6 @@ func begin() -> void:
 
 func _start() -> void:
 	checklist = BootChecklist.new()
-	checklist.small_size = _small_size()
 	checklist.restore(_passed)
 	_delay = START_DELAY
 	_carried = 0.0
@@ -362,14 +360,9 @@ func _process(dt: float) -> void:
 		_fade.tween_callback(stop)
 
 
-func _small_size() -> int:
-	return maxi(1, roundi(text_size * float(BootChecklist.SMALL_SIZE) / TEXT_SIZE))
-
-
 func _apply_size() -> void:
 	_label.add_theme_font_size_override("normal_font_size", text_size)
 	if checklist:
-		checklist.small_size = _small_size()
 		_label.text = checklist.render()
 	var font := _label.get_theme_font("normal_font")
 	if font:
@@ -494,7 +487,7 @@ func _show_seat_range(ship: Ship) -> void:
 	for seat in mount.seats():
 		best = minf(best, seat.origin.distance_to(f.global_position))
 	if best <= Mount.SEAT_RANGE:
-		checklist.set_range(BootChecklist.LET_GO, SEAT_TURN, Colors.PRIMARY)
+		checklist.set_range(BootChecklist.LET_GO, SEAT_TURN, Colors.TERM)
 	else:
 		_show_range(BootChecklist.LET_GO, best, false)
 
@@ -503,9 +496,9 @@ func _show_range(section: String, distance: float, in_range: bool) -> void:
 	if in_range:
 		checklist.set_range(section, BootChecklist.IN_RANGE, Colors.SUCCESS)
 	elif is_inf(distance):
-		checklist.set_range(section, BootChecklist.RANGE_UNKNOWN, Colors.PRIMARY_DIM)
+		checklist.set_range(section, BootChecklist.RANGE_UNKNOWN, Colors.TERM_DIM)
 	else:
-		checklist.set_range(section, TrackingSolution.format_distance(distance).to_upper(), Colors.TEXT)
+		checklist.set_range(section, TrackingSolution.format_distance(distance).to_upper(), Colors.TERM_HIGH)
 
 
 ## The ship has left its berth and is flying.

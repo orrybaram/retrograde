@@ -606,14 +606,14 @@ func test_the_hud_shows_the_cell_and_the_day() -> void:
 	await get_tree().process_frame
 	assert_int(gauge.level).is_equal(Cell.Level.LOW)
 	assert_str(day.text).is_equal("DAY 007")
-	# The Aux notch slides down to the derated ceiling and goes orange with the cell
+	# The Aux notch slides down to the derated ceiling and goes red with the cell
 	var boost: BoostGauge = hud.boost_gauge
 	assert_float(boost.aux_ceiling).is_equal_approx(_gs.cell.aux_ceiling(), 0.0001)
 	assert_float(boost.aux_ceiling).is_less(1.0)
-	assert_object(boost.notch_color).is_equal(Colors.ORANGE)
+	assert_object(boost.notch_color).is_equal(Colors.DANGER)
 	Calendar.end_day()
 	await get_tree().process_frame
 	assert_float(gauge.ratio).is_equal(1.0)
 	assert_str(day.text).is_equal("DAY 008")
 	assert_float(boost.aux_ceiling).is_equal(1.0)
-	assert_object(boost.notch_color).is_equal(Colors.PRIMARY)
+	assert_object(boost.notch_color).is_equal(Colors.TERM)

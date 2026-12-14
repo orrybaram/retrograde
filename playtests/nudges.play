@@ -1,5 +1,5 @@
 # Two Act 1 nudges. The first Section a Mount's call finds goes on the star chart, and a
-# bottom-right cue, `> ON THE CHART  [M]`, holds until the chart is opened, after which it
+# bottom-right cue, ON THE CHART over its key, holds until the chart is opened, after which it
 # never shows again (ChartCue, #224). The last piece of SRV-7 going home lights the dock's
 # lamps and points the tracker at the dock, and docking there clears it (PilotPad, #225).
 # Run: PLAYTEST_PORT=7861 tools/play.sh --headless playtests/nudges.play
@@ -26,7 +26,7 @@ hold action 0.1
 wait_until gs.progress.holds("found_sections", "solar_array") 30
 wait 1.5
 assert pt.node("chart_cue").is_showing() "the cue is up"
-assert pt.node("chart_cue").text() == "> ON THE CHART  [M]" "naming the chart's key"
+assert pt.node("chart_cue").text() == "ON THE CHART\n[M]" "naming the chart's key"
 wait 3.0
 assert pt.node("chart_cue").is_showing() "and it holds"
 screenshot nudges_0_chart_cue
