@@ -36,9 +36,6 @@ func take_damage(amount: float) -> void:
 	if current_hp <= 0.0:
 		died.emit()
 
-func is_dead() -> bool:
-	return current_hp <= 0.0
-
 func get_hp_ratio() -> float:
 	return current_hp / max_hp if max_hp > 0.0 else 0.0
 

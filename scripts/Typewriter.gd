@@ -12,7 +12,6 @@ signal typing_finished
 @export var tick_sound: StringName = &"type"
 
 var _target: RichTextLabel = null
-var _full_text: String = ""
 var _visible_chars: int = 0
 var _is_typing: bool = false
 var _timer: float = 0.0
@@ -26,21 +25,9 @@ func type_text(text: String) -> void:
 	if not _target:
 		return
 
-	_full_text = text
 	_target.text = text
 	_target.visible_characters = 0
 	_visible_chars = 0
-	_timer = 0.0
-	_is_typing = true
-
-func append_text(text: String) -> void:
-	if not _target:
-		return
-
-	_full_text += text
-	_target.text = _full_text
-	# Keep already-visible chars, start typing the new portion
-	_visible_chars = _target.get_total_character_count() - _count_visible_chars(text)
 	_timer = 0.0
 	_is_typing = true
 
@@ -58,7 +45,6 @@ func is_typing() -> bool:
 func show_immediate(text: String) -> void:
 	if not _target:
 		return
-	_full_text = text
 	_target.text = text
 	_target.visible_characters = -1
 	_is_typing = false
@@ -81,13 +67,3 @@ func _process(delta: float) -> void:
 			_target.visible_characters = -1
 			typing_finished.emit()
 			break
-
-func _count_visible_chars(text: String) -> int:
-	## Count non-BBCode characters in a string.
-	var stripped = _strip_bbcode(text)
-	return stripped.length()
-
-func _strip_bbcode(text: String) -> String:
-	var regex = RegEx.new()
-	regex.compile("\\[.*?\\]")
-	return regex.sub(text, "", true)

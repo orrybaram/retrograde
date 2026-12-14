@@ -205,9 +205,6 @@ static func edge_fade(from_centre: float, reach: float, radius: float) -> float:
 func _is_sun() -> bool:
 	return planet != null and planet.planet_type == Planet.PlanetType.SUN
 
-func _casts_shadow() -> bool:
-	return not _is_sun()
-
 func _get_sun() -> Node2D:
 	if is_instance_valid(_sun):
 		return _sun

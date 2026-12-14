@@ -210,7 +210,7 @@ func _draw_rows() -> void:
 
 func _draw_readings() -> void:
 	TerminalScreen.empty(_readings)
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	var card := Pilots.card(Pilots.current)
 	for reading in [
 		["WHERE", Whereabouts.of(_ship())],
@@ -243,7 +243,7 @@ func _activate(i: int) -> void:
 	Sfx.play("ui_select")
 	if _refusal != "":
 		_ask_to_leave(_refusal)
-	elif Save.save(_game_state(), _ship()) == OK:
+	elif Save.save(GameState.of(self), _ship()) == OK:
 		_leave()
 	else:
 		_ask_to_leave("THE SAVE COULD NOT BE WRITTEN.")
@@ -256,7 +256,7 @@ func _ask_to_leave(why: String) -> void:
 
 ## How much play the pilot's save hasn't got.
 func _unsaved() -> String:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	var card := Pilots.card(Pilots.current)
 	return Pilots.span((gs.mission_time if gs else 0.0) - float(card.get("played", 0.0)))
 
@@ -285,7 +285,3 @@ func _put_away() -> void:
 
 func _ship() -> Ship:
 	return get_tree().get_first_node_in_group("ship") as Ship
-
-
-func _game_state() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState

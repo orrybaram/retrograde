@@ -8,6 +8,32 @@ const PLANET_SCENE := preload("res://entities/Planet/Planet.tscn")
 const HOME_SYSTEM := "res://scenes/HomeSystem.tscn"
 const SAVE_FILE := "user://calendar_test_save.cfg"
 
+## Where every body of HomeSystem stands (global px) on each of LAYOUT_DAYS. A change to how
+## orbits are set up must leave these alone; one that means to move a body updates them.
+const LAYOUT_DAYS: Array[int] = [1, 7, 40]
+const LAYOUT := {
+	"Sun/TERRA-0/Gate": [Vector2(38111.67, 58135.76), Vector2(13833.603, 68267.5), Vector2(-65926.125, -22007.068)],
+	"Sun/TERRA-0": [Vector2(26754.857, 41916.55), Vector2(8708.985, 49142.17), Vector2(-46201.47, -20281.385)],
+	"Sun/Roke/Cairn": [Vector2(64027.367, -44034.723), Vector2(63790.77, -25958.5), Vector2(64670.81, 52412.164)],
+	"Sun/Roke/Gate": [Vector2(66789.97, -53436.195), Vector2(76260.72, -36455.344), Vector2(55026.883, 55271.53)],
+	"Sun/Roke": [Vector2(54949.844, -49126.742), Vector2(63660.72, -36455.344), Vector2(59336.336, 43431.402)],
+	"Sun/Sonder/Char": [Vector2(-23607.908, 107551.09), Vector2(-29271.844, 95168.84), Vector2(-71273.234, 101845.26)],
+	"Sun/Sonder/Gate": [Vector2(-6273.1787, 84067.26), Vector2(-9364.75, 83548.98), Vector2(-54771.867, 96998.734)],
+	"Sun/Sonder": [Vector2(-1272.1111, 112429.72), Vector2(-14365.817, 111911.44), Vector2(-79713.4, 82598.734)],
+	"Sun/Crom/Dross": [Vector2(-180752.77, 36478.707), Vector2(-171544.81, 22415.045), Vector2(-172827.72, -23542.533)],
+	"Sun/Crom/Barrow": [Vector2(-165212.88, 30300.625), Vector2(-162677.45, 28037.076), Vector2(-181789.11, -43095.605)],
+	"Sun/Crom/Gate": [Vector2(-187588.56, 40611.05), Vector2(-189042.89, 24750.586), Vector2(-165914.6, -42559.09)],
+	"Sun/Crom": [Vector2(-173188.56, 40611.05), Vector2(-175511.31, 29675.676), Vector2(-175170.73, -31528.049)],
+	"Sun/Veld/Rook/SpaceStation": [Vector2(-224617.34, -132768.28), Vector2(-216545.13, -126412.11), Vector2(-210588.77, -189108.92)],
+	"Sun/Veld/Rook": [Vector2(-221517.34, -132768.28), Vector2(-213445.13, -126412.11), Vector2(-207488.77, -189108.92)],
+	"Sun/Veld/BigDerelict": [Vector2(-231980.3, -124952.47), Vector2(-226276.42, -128270.34), Vector2(-204135.77, -175915.81)],
+	"Sun/Veld/Gate": [Vector2(-228365.56, -127652.664), Vector2(-221765.95, -127617.13), Vector2(-205181.58, -180030.83)],
+	"Sun/Veld/CallowPod": [Vector2(-238139.63, -120351.45), Vector2(-233840, -129365.7), Vector2(-202176.52, -168206.72)],
+	"Sun/Veld": [Vector2(-237018.02, -121189.3), Vector2(-232454.45, -129165.05), Vector2(-202521.36, -169563.58)],
+	"Sun/SunStation": [Vector2(16180.34, 11755.705), Vector2(11755.705, 16180.34), Vector2(-17820.13, 9079.81)],
+	"Sun/Gate": [Vector2(14386.796, 13893.168), Vector2(9389.432, 17658.951), Vector2(-18910.371, 6511.3633)],
+}
+
 var _days: Array[int] = []
 
 
@@ -273,6 +299,16 @@ func test_the_home_system_lays_out_the_same_on_the_same_day_across_fresh_loads()
 		if other[key] != first[key]:
 			moved += 1
 	assert_int(moved).is_greater(0)
+
+
+func test_every_body_of_the_home_system_stands_where_it_always_has() -> void:
+	for i in LAYOUT_DAYS.size():
+		var layout := await _layout_on(LAYOUT_DAYS[i])
+		assert_array(layout.keys()).contains_exactly_in_any_order(LAYOUT.keys())
+		for key: String in LAYOUT:
+			assert_vector(layout[key]).override_failure_message("%s on day %d: %s, not %s" \
+					% [key, LAYOUT_DAYS[i], layout[key], LAYOUT[key][i]]) \
+				.is_equal_approx(LAYOUT[key][i], Vector2(0.1, 0.1))
 
 
 ## A new game opens on day 1 with SRV-7 off Rook's left side (west of the moon, level with it).

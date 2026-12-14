@@ -24,7 +24,7 @@ class_name Readout
 ## save.
 ##
 ## Something that is part of the Titan is `undecipherable`, for now: it is read like anything
-## else, but its heading, title and rows come back as glyph noise in the Titan's purple, the
+## else, but its heading and rows come back as glyph noise in the Titan's purple, the
 ## same noise every time, shaped like what it holds. Nothing was
 ## learned.
 
@@ -148,7 +148,7 @@ static func kind(at: String) -> Dictionary:
 
 ## Read it: mark it in the ledger and say what was read.
 func read() -> void:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	var at := ledger_key()
 	if gs and at != "":
 		gs.progress.mark(Progress.READ_READOUTS, at)
@@ -167,18 +167,15 @@ func ledger_key() -> String:
 
 ## Whether it has ever been read, in this save.
 func is_read() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	var at := ledger_key()
 	return gs != null and at != "" and gs.progress.holds(Progress.READ_READOUTS, at)
 
 
-## What the player sees of the heading, the title and the rows: the thing itself, or its
-## noise when it is undecipherable.
+## What the player sees of the heading and the rows: the thing itself, or its noise when it
+## is undecipherable.
 func shown_heading() -> String:
 	return garble(heading, ledger_key() + "/h") if undecipherable else heading
-
-func shown_title() -> String:
-	return garble(title, ledger_key() + "/t") if undecipherable else title
 
 func shown_rows() -> Array[ReadoutRow]:
 	var out := rows_now()
@@ -210,7 +207,3 @@ func rows_now() -> Array[ReadoutRow]:
 	if source and source.has_method("readout_rows"):
 		return source.readout_rows()
 	return rows.duplicate()
-
-
-func _game_state() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null

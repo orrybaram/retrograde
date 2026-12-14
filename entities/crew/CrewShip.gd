@@ -684,11 +684,6 @@ func is_holding() -> bool:
 	return phase == Phase.HOLDING
 
 
-## The hold spot (hold_at).
-func hold_point() -> Vector2:
-	return _hold_point
-
-
 func _flanking(delta: float) -> void:
 	if pilot == null or not is_instance_valid(pilot) or flank_goal == null or not is_instance_valid(flank_goal):
 		go_home()
@@ -1600,12 +1595,6 @@ static func escort_pair(tree: SceneTree, point: Vector2, radius: float, exclude:
 static func diagnostic_owed(tree: SceneTree) -> bool:
 	var log := tree.get_first_node_in_group(&"boot_log")
 	return log != null and log.call("is_owed")
-
-## Off the berth, through the ship's manual diagnostic (BootLog), and the crew channel
-## quiet: the escort is the next thing that happens, never on top of either.
-func _pilot_undocked() -> bool:
-	return _pilot_off_berth() and _morning_said()
-
 
 ## Off the berth and through the ship's manual diagnostic (BootLog): an escort waiting in
 ## its berth moves off now; its line waits for the morning (_morning_said).
