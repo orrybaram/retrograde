@@ -63,15 +63,16 @@ screenshot mark_4_cleared
 press m
 wait_until not pt.node("log_ui").is_on_map() 2
 
-# Dying with the chart up used to be a dead end: the radio panel steps aside for
-# menus, so a transmission that pauses the game got stuck behind the map with no
-# way to answer it. The chart gets out of the way instead.
+# With the ship lost the chart stays down: a transmission that pauses the game is coming,
+# and the radio panel steps aside for menus, so it would be stuck behind the map.
 hold thrust 1.2
 wait_until pt.state_name() == "FlyingState" 3
-press m
-wait 0.6
-assert pt.node("log_ui").is_on_map() "map open"
 eval ship.explode()
+wait 0.2
+press m
+wait 0.2
+assert not pt.node("log_ui").is_on_map() "no chart over a lost ship"
+assert not get_tree().paused "and no pause"
 wait_until main.current_game_state == 2 10
 # The next clone comes up on its own; the guide's call after it pauses the game
 wait_until main.current_game_state == 1 30

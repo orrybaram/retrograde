@@ -4,7 +4,7 @@
 # then faded. A Sweep at an empty Mount makes it call its Section with a hull-grey ring of its
 # own, the Section answers with a bigger one back past the Mount, and as that lands the log
 # says SOLAR ARRAY ... LOCATED and the minimap marks it. All of it survives a reload, and the
-# Log opens on the LOG tab with every line.
+# Log opens on it, in the Records, with every line.
 # Run: PLAYTEST_PORT=7851 tools/play.sh --headless playtests/ship_log.play
 
 # The post-storm opening (Progress.Stage.POST_STORM): SRV-7 wrecked, the ship adrift
@@ -74,10 +74,18 @@ assert not pt.node("log_cue").is_pending() "a load has nothing new to say"
 # --- The Log opens on it ---
 press i
 wait_until pt.visible_ui().has("LogUI") 2
-assert pt.node("log_ui").active_tab_title() == "LOG" "the Log opens on the ship's log"
+assert pt.node("log_ui")._tabs[3].selected_key() == "log_all" "the Log opens on the ship's log"
 assert str(pt.screen_text()["LogUI"]).contains("LOCATED") "the find is listed"
 assert str(pt.screen_text()["LogUI"]).contains("CRITICAL") "and the first line"
 screenshot ship_log_3_tab
+press down
+wait 0.3
+assert not str(pt.screen_text()["LogUI"]).contains("LOCATED") "CONVOS leaves the ship's lines out"
+screenshot ship_log_4_convos
+press down
+wait 0.3
+assert str(pt.screen_text()["LogUI"]).contains("LOCATED") "SYSTEM has them"
+screenshot ship_log_5_system
 press i
 wait_until pt.visible_ui().is_empty() 2
 quit

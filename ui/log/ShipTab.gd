@@ -2,7 +2,7 @@ class_name ShipTab
 extends LogTab
 
 ## The Log's SHIP tab: the ship drawn from above (ShipFigure) and its numbers beside it. UP/DOWN
-## picks a part, and that part's number goes to the top, boxed.
+## picks a part, and that part's number is boxed where it stands.
 
 const READINGS_WIDTH := 340.0
 const READINGS_INSET := 20.0
@@ -92,7 +92,8 @@ func _draw_readings() -> void:
 		TerminalDrawing.readings(_readings, Vector2(READINGS_INSET, READINGS_INSET), READINGS_WIDTH - READINGS_INSET * 2.0, readings())
 
 
-## The ship's numbers, the picked part's first (TerminalDrawing.readings).
+## The ship's numbers, one for each of ShipFigure.PARTS in order and then the rest, the picked
+## part's boxed (TerminalDrawing.readings).
 func readings() -> Array[Array]:
 	var rows: Array[Array] = [["THRUST", "%d" % ship.thrust_power], ["TURN RATE", "%.1f" % ship.turn_speed]]
 	if ship.has_boost():
@@ -102,9 +103,7 @@ func readings() -> Array[Array]:
 		rows.append(["BOOST CELL", "NOT FITTED"])
 	var f := ship.freight if ship.is_carrying() else null
 	rows.append(["CARGO", f.label if f else "NONE"])
-	var first: Array = rows.pop_at(_picked)
-	first.append_array([Colors.TERM_HIGH, true])
-	rows.push_front(first)
+	rows[_picked].append_array([Colors.TERM_HIGH, true])
 	var worth: Variant = f.get("value") if f else null
 	if worth != null:
 		rows.append(["WORTH", "%d CR" % int(worth)])

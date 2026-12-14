@@ -136,16 +136,12 @@ func _input(event: InputEvent) -> void:
 	if dev_panel and dev_panel.visible:
 		return
 
-	if event.is_action_pressed(&"open_log"):
-		_toggle_log()
+	# The Log pauses the game, and this with it: it closes itself (LogUI)
+	if event.is_action_pressed(&"open_log") and _can_open_log():
+		log_ui.open_log()
 	# Straight to the Log's star chart tab
-	elif event.is_action_pressed(&"open_map"):
-		_toggle_system_map()
-	# BACK closes the Log (the chart included)
-	elif event.is_action_pressed(&"menu_back") and log_ui and log_ui.visible:
-		Sfx.play("ui_back")
-		log_ui.close_log()
-		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"open_map") and _can_open_log():
+		log_ui.open_map()
 
 ## A transmission that pauses the game has to be answered, and the radio panel
 ## steps aside for any open menu. So the menus go instead: otherwise the pause
@@ -156,39 +152,10 @@ func _on_radio_line_started(_line: RadioLine, conversation: RadioConversation) -
 	if log_ui and log_ui.visible:
 		log_ui.close_log()
 
-func _toggle_log() -> void:
-	if not log_ui:
-		return
-
-	# Don't toggle if other menus are open
-	if start_menu and start_menu.visible:
-		return
-	if pause_menu and pause_menu.visible:
-		return
-
-	if log_ui.visible:
-		Sfx.play("ui_back")
-		log_ui.close_log()
-	else:
-		log_ui.open_log()
-
-## M opens the Log on its star chart, jumps to the chart from another tab, and closes
-## the Log when the chart is already up.
-func _toggle_system_map() -> void:
-	if not log_ui:
-		return
-
-	# Don't toggle if other menus are open
-	if start_menu and start_menu.visible:
-		return
-	if pause_menu and pause_menu.visible:
-		return
-
-	if log_ui.is_on_map():
-		Sfx.play("ui_back")
-		log_ui.close_log()
-	else:
-		log_ui.open_map()
+## Whether the Log may come up, which pauses the game: not over anything running on its own clock
+## (a launch, a rest, a transit, a ship just lost).
+func _can_open_log() -> bool:
+	return log_ui != null and not (game_over_pending or is_dark() or Session.is_launching())
 
 func _on_start_game(pilot: int) -> void:
 	fly_as(pilot)

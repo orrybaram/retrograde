@@ -12,10 +12,12 @@ wait_until pt.state_name() == "LandedState" 5
 # --- The pilot starts out knowing the two ships ---
 press i
 wait_until pt.visible_ui().has("LogUI") 2
-press tab 3
 frames 2
-assert pt.node("log_ui").active_tab_title() == "RECORDS" "TAB moves to Records"
-assert pt.node("log_ui")._tabs[4].selected_key() == "srv7" "home is the first Record"
+assert pt.node("log_ui").active_tab_title() == "RECORDS" "the Log opens on Records"
+assert pt.node("log_ui")._tabs[3].selected_key() == "log_all" "on the ship's log"
+press down 3
+frames 2
+assert pt.node("log_ui")._tabs[3].selected_key() == "srv7" "home is the first Record"
 assert not str(pt.screen_text()["LogUI"]).contains("CELESTIAL BODIES") "no heading over an empty section"
 screenshot records_1_start
 press escape
@@ -45,7 +47,7 @@ assert gs.progress.holds("visited_bodies", "Sun/Veld") "Veld earns its own Recor
 
 press i
 wait_until pt.visible_ui().has("LogUI") 2
-press tab 3
+press down 3
 frames 2
 wait 0.4
 assert str(pt.screen_text()["LogUI"]).contains("CELESTIAL BODIES") "the section is up"
@@ -53,7 +55,7 @@ assert not str(pt.screen_text()["LogUI"]).contains("? ? ?") "the Log never shows
 assert not str(pt.screen_text()["LogUI"]).contains("CROM") "nowhere unreached gets a row"
 press down 2
 frames 2
-assert pt.node("log_ui")._tabs[4].selected_key() == "Sun/Veld" "the cursor runs on into the Bodies"
+assert pt.node("log_ui")._tabs[3].selected_key() == "Sun/Veld" "the cursor runs on into the Bodies"
 assert str(pt.screen_text()["LogUI"]).contains("Rust-coloured") "and the page follows it"
 screenshot records_2_veld
 
@@ -62,7 +64,7 @@ eval gs.progress.mark("met_crew", "DALLA")
 frames 2
 press up 3
 frames 2
-assert pt.node("log_ui")._tabs[4].selected_key() == "DALLA" "Dalla is listed"
+assert pt.node("log_ui")._tabs[3].selected_key() == "DALLA" "Dalla is listed"
 assert not str(pt.screen_text()["LogUI"]).contains("stay out there") "no storm line yet"
 eval gs.progress.flag("storm_hit")
 frames 2
@@ -72,6 +74,8 @@ press escape
 wait_until not pt.visible_ui().has("LogUI") 2
 
 # --- Kept ---
+# The game stood still under the Log: let it run on before the warp
+wait 4
 eval pt.redock()
 wait_until pt.visible_ui().has("SpacePortDialogue") 5
 press escape

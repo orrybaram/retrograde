@@ -49,9 +49,14 @@ func _process(delta: float) -> void:
 		LogTab.glide(_page, delta)
 
 
+## What scrolls the page that is up.
+func page_scroll() -> ScrollContainer:
+	return _page
+
+
 ## Whether the page runs past the foot of the screen.
 func can_scroll() -> bool:
-	var bar := _page.get_v_scroll_bar()
+	var bar := page_scroll().get_v_scroll_bar()
 	return bar.max_value > bar.page
 
 

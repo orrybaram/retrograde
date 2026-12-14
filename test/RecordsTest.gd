@@ -39,8 +39,14 @@ func _tab() -> RecordsTab:
 	return tab
 
 
+## Past the log's rows, onto the first Record.
+func _to_records(tab: RecordsTab) -> void:
+	for i in RecordsTab.LOGS.size():
+		tab.handle_action(&"menu_down")
+
+
 func _text(node: Node) -> String:
-	return "\n".join(ShipLogTab._texts(node))
+	return "\n".join(ShipLogPage._texts(node))
 
 
 func test_a_new_game_holds_only_the_two_ships_it_starts_with() -> void:
@@ -122,15 +128,17 @@ func test_blurbs_stay_short() -> void:
 func test_the_cursor_runs_through_every_section_and_wraps() -> void:
 	_earn_all()
 	var tab := _tab()
+	_to_records(tab)
 	for r in Records.ALL:
 		assert_str(tab.selected_key()).is_equal(r["key"])
 		assert_str(_text(tab._detail)).contains(r["title"])
 		assert_bool(tab.handle_action(&"menu_down")).is_true()
-	assert_str(tab.selected_key()).is_equal("FOREMAN")
+	assert_str(tab.selected_key()).is_equal("log_all")
 
 
 func test_earning_a_record_keeps_the_cursor_where_it_was() -> void:
 	var tab := _tab()
+	_to_records(tab)
 	tab.handle_action(&"menu_down")
 	_gs.progress.mark(Progress.MET_CREW, "DALLA")
 	tab.refresh()
@@ -147,6 +155,7 @@ func test_a_long_record_scrolls_to_its_end() -> void:
 	tab.size = Vector2(1280, 720.0 - TerminalScreen.CELL.y - TerminalScreen.FOOT)
 	_gs.progress.flag(Progress.STORM_HIT)
 	tab.refresh()
+	_to_records(tab)
 	var scrolled := 0
 	for r in Records.ALL:
 		for frame in 4:
@@ -173,3 +182,17 @@ func _until(done: Callable) -> void:
 	while not done.call() and Time.get_ticks_msec() < timeout:
 		await get_tree().process_frame
 	assert_bool(done.call()).is_true()
+
+
+func test_the_logs_are_whole_then_talk_then_system() -> void:
+	_gs.ship_log.add_comm(1.0, "BEX", "Said.", 1)
+	_gs.ship_log.add(2.0, ShipLog.SYS, "HULL", "FIXED", ShipLog.INFO, 1)
+	var tab := _tab()
+	for want in [["log_all", true, true, "2 LINES"], ["log_convos", true, false, "1 LINE"], ["log_system", false, true, "1 LINE"]]:
+		assert_str(tab.selected_key()).is_equal(want[0])
+		var shown := "\n".join(tab._log.lines())
+		assert_bool(shown.contains("Said.")).is_equal(want[1])
+		assert_bool(shown.contains("FIXED")).is_equal(want[2])
+		assert_str(tab.message()).is_equal(want[3])
+		tab.handle_action(&"menu_down")
+	assert_bool(tab._log.visible).override_failure_message("a Record in its place").is_false()

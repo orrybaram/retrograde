@@ -46,7 +46,7 @@ wait 3.6
 eval pt.caption("Fly to it and the guide finally names it")
 eval pt.park_at_gate("Crom", 900.0)
 # gate_identified does not pause the game, so SPACE is not its key: a non-pausing tip
-# is advanced with TAB (radio_next) and auto-dismisses on RadioLine.read_time() anyway.
+# is advanced with ENTER (radio_next) and auto-dismisses on RadioLine.read_time() anyway.
 wait_until get_tree().root.get_node("RobotRadio").queue.current != null 6
 wait_until not pt.node("radio_panel").is_typing() 8
 wait 1.2

@@ -8,7 +8,7 @@ class_name ShipLog
 ##   T+00:00  SYS   SRV-7 STATUS   CRITICAL   (err)
 ##   T+01:40  SONR  SOLAR ARRAY    LOCATED    (info)
 ##
-## The Log's LOG tab lists it (ShipLogTab); the HUD only says it was updated (LogCue).
+## The Log's Records list it (ShipLogPage); the HUD only says it was updated (LogCue).
 ## GameState owns it, writes it (`write_log`) and Save keeps it. This is the model only.
 
 const INFO := "info"

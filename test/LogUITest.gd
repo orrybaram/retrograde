@@ -13,6 +13,11 @@ func before_test() -> void:
 	add_child(_gs)
 
 
+## The Log pauses the game while it is up.
+func after_test() -> void:
+	get_tree().paused = false
+
+
 func _log_in_tree() -> LogUI:
 	_log = auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
 	add_child(_log)
@@ -33,31 +38,25 @@ func test_opens_on_the_ship_log() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
 	assert_bool(log_ui.visible).is_true()
-	assert_str(log_ui.active_tab_title()).is_equal("LOG")
+	assert_str(log_ui.active_tab_title()).is_equal("RECORDS")
+	assert_str(_records(log_ui).selected_key()).is_equal("log_all")
 
 
-func test_tab_moves_through_records_and_map_and_back() -> void:
+func test_tab_moves_through_every_tab_and_back() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
-	_press_tab()
-	assert_str(log_ui.active_tab_title()).is_equal("SHIP")
-	_press_tab()
-	assert_str(log_ui.active_tab_title()).is_equal("MANUAL")
-	_press_tab()
-	assert_str(log_ui.active_tab_title()).is_equal("RECORDS")
-	_press_tab()
-	assert_str(log_ui.active_tab_title()).is_equal("MAP")
-	_press_tab()
-	assert_str(log_ui.active_tab_title()).is_equal("LOG")
+	for title in ["MAP", "SHIP", "MANUAL", "RECORDS"]:
+		_press_tab()
+		assert_str(log_ui.active_tab_title()).is_equal(title)
 
 
 func test_shift_tab_reverses() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
 	_press_tab(true)
-	assert_str(log_ui.active_tab_title()).is_equal("MAP")
+	assert_str(log_ui.active_tab_title()).is_equal("MANUAL")
 	_press_tab(true)
-	assert_str(log_ui.active_tab_title()).is_equal("RECORDS")
+	assert_str(log_ui.active_tab_title()).is_equal("SHIP")
 
 
 ## Only the tab that is up is lit; the rest of the notches stay dim. Which one the
@@ -66,11 +65,11 @@ func test_shift_tab_reverses() -> void:
 func test_only_the_selected_notch_is_lit() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
-	_assert_notch_lit(log_ui, LogUI.LOG_TAB, true)
-	_assert_notch_lit(log_ui, LogUI.MAP_TAB, false)
+	_assert_notch_lit(log_ui, LogUI.RECORDS_TAB, true)
+	_assert_notch_lit(log_ui, LogUI.SHIP_TAB, false)
 	_press_tab()
-	_assert_notch_lit(log_ui, LogUI.LOG_TAB, false)
-	_assert_notch_lit(log_ui, LogUI.SHIP_TAB, true)
+	_assert_notch_lit(log_ui, LogUI.RECORDS_TAB, false)
+	_assert_notch_lit(log_ui, LogUI.MAP_TAB, true)
 
 
 ## The tab that is up is cut out of the title bar, its word bright on the dark glass; the rest
@@ -89,30 +88,78 @@ func test_a_notch_reads_as_a_label_not_a_heading() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
 	assert_str(log_ui._frame._tabs[0].text).is_equal("MAP")
-	assert_str(log_ui._frame._tabs[1].text).is_equal("LOG")
-	assert_str(log_ui._frame._tabs[2].text).is_equal("SHIP")
-	assert_str(log_ui._frame._tabs[3].text).is_equal("MANUAL")
-	assert_str(log_ui._frame._tabs[4].text).is_equal("RECORDS")
+	assert_str(log_ui._frame._tabs[1].text).is_equal("SHIP")
+	assert_str(log_ui._frame._tabs[2].text).is_equal("MANUAL")
+	assert_str(log_ui._frame._tabs[3].text).is_equal("RECORDS")
 
 
 ## Closing on another tab and reopening puts the player back on the ship's log.
 func test_reopens_on_the_ship_log() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
+	_records(log_ui).handle_action(&"menu_down")
 	_press_tab()
 	log_ui.close_log()
 	assert_bool(log_ui.visible).is_false()
 	log_ui.open_log()
-	assert_str(log_ui.active_tab_title()).is_equal("LOG")
+	assert_str(_records(log_ui).selected_key()).is_equal("log_all")
+
+
+func test_the_game_is_paused_while_the_log_is_up() -> void:
+	var log_ui := _log_in_tree()
+	log_ui.open_map()
+	assert_bool(get_tree().paused).is_true()
+	_press(&"menu_back")
+	assert_bool(log_ui.visible).is_false()
+	assert_bool(get_tree().paused).is_false()
+
+
+## Main is paused under the Log, so its own keys close it from inside.
+func test_its_own_keys_close_it() -> void:
+	var log_ui := _log_in_tree()
+	for action: StringName in [&"open_log", &"open_map", &"menu_back"]:
+		log_ui.open_map()
+		_press(action)
+		assert_bool(log_ui.visible).override_failure_message(action).is_false()
+	log_ui.open_log()
+	_press(&"open_map")
+	assert_bool(log_ui.is_on_map()).override_failure_message("M goes to the chart first").is_true()
+
+
+## The chart's zoom lasts while the Log is up, and the next time starts fully in.
+func test_the_chart_opens_fully_zoomed_in_every_time() -> void:
+	var log_ui := _log_in_tree()
+	log_ui.open_map()
+	var map := _map(log_ui)
+	assert_float(map.zoom_level).is_equal(100.0)
+	map._zoom_to(4.0)
+	for i in LogUI.TABS.size():
+		_press_tab()
+	assert_float(map.zoom_level).is_equal(4.0)
+	log_ui.close_log()
+	log_ui.open_map()
+	assert_float(map.zoom_level).is_equal(100.0)
+
+
+## The picked part's number is boxed where it stands: no row moves.
+func test_picking_a_part_moves_no_reading() -> void:
+	var tab := auto_free(ShipTab.new()) as ShipTab
+	tab.ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	var names := func() -> Array: return tab.readings().map(func(r: Array) -> String: return r[0])
+	var first: Array = names.call()
+	for part in ShipFigure.PARTS.size():
+		tab._picked = part
+		assert_array(names.call()).is_equal(first)
+		assert_int(tab.readings()[part].size()).is_equal(4)
 
 
 ## The foot of the screen is the active tab's hint(), not a constant on the frame.
 func test_hint_comes_from_the_active_tab() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
-	assert_str(log_ui._frame.hint()).is_equal(log_ui._tabs[LogUI.LOG_TAB].hint())
+	assert_str(log_ui._frame.hint()).is_equal(log_ui._tabs[LogUI.RECORDS_TAB].hint())
 	_press_tab()
-	assert_str(log_ui._frame.hint()).is_equal(log_ui._tabs[LogUI.SHIP_TAB].hint())
+	assert_str(log_ui._frame.hint()).is_equal(log_ui._tabs[LogUI.MAP_TAB].hint())
 
 
 ## The Log is the player's own instrument, read alone — no robot on this screen.
@@ -175,6 +222,17 @@ func test_the_map_hint_carries_the_chart_keys() -> void:
 	log_ui.open_map()
 	assert_str(log_ui._frame.hint()).contains("ZOOM")
 	assert_str(log_ui._frame.hint()).contains(LogTab.shell_keys())
+
+
+func _press(action: StringName) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	_log._input(ev)
+
+
+func _records(log_ui: LogUI) -> RecordsTab:
+	return log_ui._tabs[LogUI.RECORDS_TAB] as RecordsTab
 
 
 func _map(log_ui: LogUI) -> SystemMap:

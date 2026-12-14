@@ -191,11 +191,13 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
-	# A pausing transmission, or the pause menu behind us, owns the pause instead.
+	# A pausing transmission, or the pause menu or the Log behind us, owns the pause instead.
 	# (Untyped on purpose: PauseMenu names DevPanel, and two class_names that name
 	# each other break the script class cache.)
 	var pause_menu := get_tree().get_first_node_in_group("pause_menu") as CanvasItem
-	var held: bool = RobotRadio.is_pausing() or (pause_menu != null and pause_menu.visible)
+	var log_ui := get_tree().get_first_node_in_group("log_ui") as CanvasItem
+	var held: bool = RobotRadio.is_pausing() or (pause_menu != null and pause_menu.visible) \
+		or (log_ui != null and log_ui.visible)
 	if not held:
 		get_tree().paused = false
 	closed.emit()
