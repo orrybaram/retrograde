@@ -9,7 +9,7 @@ eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 eval gs.progress.set_stage(pt.stage_id("ORDINARY"))
 
 # --- The page, blacked out ---
-eval pt.node("log_ui").open_log(3)
+eval pt.node("log_ui").open_log(2)
 press down
 frames 2
 assert pt.node("log_ui").active_tab_title() == "MANUAL" "the manual"
@@ -97,7 +97,7 @@ reload
 wait_until main.current_game_state == 1 10
 wait 1
 # (the manual opens on the page it was left at)
-eval pt.node("log_ui").open_log(3)
+eval pt.node("log_ui").open_log(2)
 frames 2
 assert str(pt.screen_text()["LogUI"]).contains("TAP BOOST THREE TIMES") "clean"
 screenshot manual_05_clean

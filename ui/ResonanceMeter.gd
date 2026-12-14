@@ -21,6 +21,7 @@ var _alpha := 0.0
 var _anchor := Vector2.ZERO
 
 func _ready() -> void:
+	add_to_group("ship_meters")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -32,6 +33,11 @@ func _showing() -> bool:
 	if not (_ship.sonar.charging or not _ship.resonance.marks.is_empty()):
 		return false
 	return Resonance.available_for(_ship)
+
+## Whether the bar or its result is still on screen: the prompt shares its place and waits
+## (IndicatorManager).
+func is_showing() -> bool:
+	return _alpha > 0.0
 
 func _process(delta: float) -> void:
 	var target := 1.0 if _showing() else 0.0

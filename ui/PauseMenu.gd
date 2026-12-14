@@ -68,7 +68,7 @@ func _build() -> void:
 	_settings = SettingsPage.new()
 	_settings.foot_changed.connect(_update_foot)
 	_frame.body.add_child(_settings)
-	_controls = ControlsUI.new(_frame)
+	_controls = ControlsUI.new(_frame, "RESUME")
 	_frame.body.add_child(_controls)
 	_ask = AskBand.new()
 	_frame.add_child(_ask)
@@ -214,7 +214,6 @@ func _draw_readings() -> void:
 	var card := Pilots.card(Pilots.current)
 	for reading in [
 		["WHERE", Whereabouts.of(_ship())],
-		["PILOT", str(Pilots.current)],
 		["CREDITS", "%d CR" % (gs.stores if gs else 0)],
 		["PLAYED", Pilots.span(gs.mission_time if gs else 0.0)],
 		["LAST SAVE", "NONE YET" if card.is_empty() else Pilots.ago(card["at"])],

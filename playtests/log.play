@@ -1,4 +1,4 @@
-# The Log: the Ship tab's systems and what is clamped, then the Records tab.
+# The Log: up on the ship's log with the game paused, then round its tabs.
 # Run: tools/play.sh playtests/log.play
 
 press enter
@@ -31,10 +31,23 @@ wait_until pt.visible_ui().has("LogUI") 2
 wait 0.6
 screenshot log_stocked
 assert pt.screen_text().has("LogUI") "Log text visible"
-assert pt.node("log_ui").active_tab_title() == "LOG" "the Log opens on the ship's log"
+assert pt.node("log_ui")._tabs[3].selected_key() == "log_all" "the Log opens on the ship's log"
+assert get_tree().paused "and the game is paused under it"
 assert str(pt.screen_text()["LogUI"]).contains(Names.STATION + " STATUS") "a new game's first line is up"
+press down 3
+frames 2
+screenshot log_records
+assert str(pt.screen_text()["LogUI"]).contains("SRV-7 EREBVS") "the home ship, under the logs"
+assert not str(pt.screen_text()["LogUI"]).contains("? ? ?") "the Log never shows ? ? ?"
 press tab
 frames 2
+assert pt.node("log_ui").active_tab_title() == "MAP" "TAB moves on to the chart"
+assert pt.node("system_map").zoom_level == 100.0 "fully zoomed in"
+screenshot log_map
+assert pt.node("system_map").visible "the chart is up in its tab"
+press tab
+frames 2
+assert not pt.node("system_map").visible "the chart goes down with its tab"
 assert pt.node("log_ui").active_tab_title() == "SHIP" "TAB moves to the Ship tab"
 assert not str(pt.screen_text()["LogUI"]).contains("U P G R A D E S") "nothing is bought, so there are no upgrade tiers"
 assert not str(pt.screen_text()["LogUI"]).contains(Names.GUIDE) "the Log is read alone"
@@ -57,23 +70,18 @@ frames 2
 assert str(pt.screen_text()["LogUI"]).contains("TAP BOOST THREE TIMES") "clean with the disc in"
 screenshot log_manual_clean
 
-# TAB to Records and back
 press tab
 frames 2
-assert pt.node("log_ui").active_tab_title() == "RECORDS" "TAB moves to Records"
-screenshot log_records
-assert str(pt.screen_text()["LogUI"]).contains("SRV-7 EREBVS") "Records opens with the home ship"
-assert not str(pt.screen_text()["LogUI"]).contains("? ? ?") "the Log never shows ? ? ?"
-press tab
-frames 2
-assert pt.node("log_ui").active_tab_title() == "MAP" "TAB moves on to the chart"
-screenshot log_map
-assert pt.node("system_map").visible "the chart is up in its tab"
-press tab
-frames 2
-assert pt.node("log_ui").active_tab_title() == "LOG" "TAB comes back round to the ship's log"
-assert not pt.node("system_map").visible "the chart goes down with its tab"
+assert pt.node("log_ui").active_tab_title() == "RECORDS" "TAB comes back round to Records"
 
 press escape
 wait_until not pt.visible_ui().has("LogUI") 2
-assert not get_tree().paused "ESC closes the Log without pausing"
+assert not get_tree().paused "ESC closes the Log and the game goes on"
+
+# TAB opens it too, on the chart
+press tab
+wait_until pt.node("log_ui").is_on_map() 2
+assert get_tree().paused "paused again"
+press m
+wait_until not pt.visible_ui().has("LogUI") 2
+assert not get_tree().paused "M closes it from the chart"

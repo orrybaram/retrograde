@@ -1,15 +1,17 @@
-class_name ShipLogTab
-extends LogTab
+class_name ShipLogPage
+extends VBoxContainer
 
-## The Log's first tab: the ship's log (ShipLog), read top to bottom, oldest first, opening at
-## the newest line. Radio talk reads as a transcript: one speaker's lines in a row sit under
-## their name, in their colour, and the time. Ship events are one-line rows between; a critical
-## one is a solid bar. A rule names each day; an entry from a save that kept no day
-## gets none. It keeps to a column (TerminalScreen.READ_WIDTH). UP and DOWN scroll a step, the
-## glide keys (LogTab.glide) as long as they are held. Only the newest MAX_ROWS entries are listed.
+## The ship's log (ShipLog) as the Log's Records show it: all of it, or only what was said over
+## the radio, or only what the ship's systems wrote (`show_log`). Read top to bottom, oldest first,
+## opening at the newest line. Radio talk reads as a transcript: one speaker's lines in a row sit
+## under their name, in their colour, and the time. Ship events are one-line rows between; a
+## critical one is a solid bar. A rule names each day; an entry from a save that kept no day
+## gets none. It keeps to a column (TerminalScreen.READ_WIDTH). Only the newest MAX_ROWS entries
+## are listed.
+
+enum Kind { ALL, CONVOS, SYSTEM }
 
 const MAX_ROWS := 200
-const SCROLL_STEP := 120
 ## Between one block and the next.
 const ROW_GAP := 20
 ## How long a line can trail the same speaker's last and still sit under the same name.
@@ -18,9 +20,10 @@ const SPEECH_GAP := 20.0
 const TALK_GAP := 60.0
 const EMPTY := "NO ENTRIES"
 
-var gs: GameState = null
+var kind := Kind.ALL
+var scroll: ScrollContainer
 var _rows: VBoxContainer
-var _scroll: ScrollContainer
+var _count := 0
 ## Where the list should sit once its wrapped lines have been laid out: at its end, or at _at.
 var _at_end := true
 var _at := 0
@@ -31,51 +34,46 @@ func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows = TerminalScreen.column()
-	_scroll = ScrollContainer.new()
+	scroll = ScrollContainer.new()
 	add_child(TerminalScreen.gap(ROW_GAP))
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_scroll.custom_minimum_size.x = TerminalScreen.READ_WIDTH + TerminalScreen.CELL.x * 2.0
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	LogTab.style_scroll(_scroll)
-	_scroll.add_child(_rows)
-	_scroll.get_v_scroll_bar().changed.connect(_settle)
-	add_child(_scroll)
-
-
-func tab_title() -> String:
-	return "LOG"
-
-
-func hint() -> String:
-	return "%s SCROLL   %s" % [Controls.nav_label(), shell_keys()]
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	scroll.custom_minimum_size.x = TerminalScreen.READ_WIDTH + TerminalScreen.CELL.x * 2.0
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	LogTab.style_scroll(scroll)
+	scroll.add_child(_rows)
+	scroll.get_v_scroll_bar().changed.connect(_settle)
+	add_child(scroll)
 
 
 func message() -> String:
-	var count := gs.ship_log.entries.size() if gs and gs.ship_log else 0
-	return "%d %s" % [count, "LINE" if count == 1 else "LINES"]
+	return "%d %s" % [_count, "LINE" if _count == 1 else "LINES"]
 
 
-func on_shown() -> void:
-	_at_end = true
-	_settle()
-
-
-func refresh() -> void:
-	_remember()
-	gs = get_tree().get_first_node_in_group("game_state") as GameState
+## Lists `log`'s entries of `which` kind: from the newest, or where the reader was when it is
+## the kind already up.
+func show_log(log: ShipLog, which: Kind) -> void:
+	if which == kind and visible:
+		_remember()
+	else:
+		_at_end = true
+	kind = which
+	visible = true
 	for child in _rows.get_children():
 		_rows.remove_child(child)
 		child.free()
-	var log := gs.ship_log if gs else null
-	if log == null or log.entries.is_empty():
+	var entries: Array[Dictionary] = []
+	if log:
+		entries = log.entries.filter(func(e: Dictionary) -> bool: return is_kind(e, kind))
+	_count = entries.size()
+	if entries.is_empty():
 		_rows.add_child(TerminalScreen.inset(TerminalScreen.text(EMPTY, Colors.TERM_DIM, TerminalScreen.READ)))
 		return
 	var day := 0
 	var speech: VBoxContainer = null
 	var last := {}
-	for i in range(maxi(log.entries.size() - MAX_ROWS, 0), log.entries.size()):
-		var entry := log.entries[i]
+	for i in range(maxi(entries.size() - MAX_ROWS, 0), entries.size()):
+		var entry := entries[i]
 		var new_day: bool = entry["day"] > 0 and entry["day"] != day
 		if new_day:
 			day = entry["day"]
@@ -97,6 +95,17 @@ func refresh() -> void:
 				_rows.add_child(TerminalScreen.inset(speech))
 			speech.add_child(_words(entry["name"]))
 		last = entry
+	_settle()
+
+
+static func is_kind(entry: Dictionary, which: Kind) -> bool:
+	return which == Kind.ALL or (entry["status"] == ShipLog.COMM) == (which == Kind.CONVOS)
+
+
+## Back to the newest line.
+func to_end() -> void:
+	_at_end = true
+	_settle()
 
 
 ## Whether `entry` is the same speaker carrying straight on from `last`.
@@ -105,38 +114,22 @@ static func _continues(last: Dictionary, entry: Dictionary) -> bool:
 		and last["source"] == entry["source"] and entry["at"] - last["at"] <= SPEECH_GAP
 
 
-func handle_action(action: StringName) -> bool:
-	match action:
-		&"menu_up":
-			_scroll_by(-SCROLL_STEP)
-			return true
-		&"menu_down":
-			_scroll_by(SCROLL_STEP)
-			return true
-	return false
-
-
 func _process(delta: float) -> void:
-	if is_visible_in_tree() and LogTab.glide(_scroll, delta):
+	if is_visible_in_tree() and LogTab.glide(scroll, delta):
 		_remember()
-
-
-func _scroll_by(step: int) -> void:
-	_scroll.scroll_vertical += step
-	_remember()
 
 
 ## Where the list sits now, however it got there: the wheel moves it without an action.
 func _remember() -> void:
-	_at = _scroll.scroll_vertical
-	var bar := _scroll.get_v_scroll_bar()
+	_at = scroll.scroll_vertical
+	var bar := scroll.get_v_scroll_bar()
 	_at_end = _at >= int(bar.max_value - bar.page)
 
 
 ## Lines wrap after they are added, which changes how long the list is: put it back where it
 ## was, or at its end, each time that happens.
 func _settle() -> void:
-	_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value) if _at_end else _at
+	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value) if _at_end else _at
 
 
 ## The text of every listed block, as the player reads it (for tests).

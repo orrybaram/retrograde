@@ -2,10 +2,10 @@ class_name LogUI
 extends Control
 
 ## The Log: the player's own screen, kept by the ship, not by the Titan. A tabbed
-## terminal, the screen over: the Map tab carries the star chart, then the ship's log (ShipLogTab),
-## which "I" opens on, then the Hold and the ship's manual; the Records tab holds what the pilot knows of people,
-## ships and worlds. Opens and closes
-## with "I", or with "M" straight onto the chart (ESC also closes; see Main).
+## terminal, the screen over: the Map tab carries the star chart, then the ship and its manual;
+## the Records tab holds the ship's log and what the pilot knows of people, ships and worlds.
+## "M" or TAB opens it on the chart and "I" on the ship's log (Main); once it is up TAB turns the
+## tabs, and "I", "M" on the chart or ESC closes it. The game is paused for as long as it is up.
 ##
 ## No Automaton speaks from inside the Log — it is the player's own instrument, read
 ## alone. UNIT-7 is met at SRV-7 and heard on the radio, never carried around in a menu.
@@ -18,18 +18,16 @@ signal dialogue_closed
 ## The tabs, in the bar's order.
 const TABS := [
 	preload("res://ui/log/MapTab.gd"),
-	preload("res://ui/log/ShipLogTab.gd"),
 	preload("res://ui/log/ShipTab.gd"),
 	preload("res://ui/log/ManualTab.gd"),
 	preload("res://ui/log/RecordsTab.gd"),
 ]
 ## Where the star chart sits in TABS, for "M" to open straight onto it.
 const MAP_TAB := 0
-## The ship's log: what "I" opens on.
-const LOG_TAB := 1
-const SHIP_TAB := 2
-const MANUAL_TAB := 3
-const RECORDS_TAB := 4
+const SHIP_TAB := 1
+const MANUAL_TAB := 2
+## The ship's log is at the top of it: what "I" opens on.
+const RECORDS_TAB := 3
 
 var gs: GameState = null
 
@@ -41,6 +39,7 @@ var _ship: Ship = null
 
 func _ready() -> void:
 	visible = false
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("log_ui")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
@@ -61,9 +60,18 @@ func _ready() -> void:
 	add_child(VoidGlitch.new())
 
 
-func open_log(tab := LOG_TAB) -> void:
+## Opens on `tab`; the Records open on the ship's log.
+func open_log(tab := RECORDS_TAB) -> void:
 	_connect_ship()
+	get_tree().paused = true
 	visible = true
+	# The cues that point here stand still with the game, so they can't see it's up
+	for cue in ["log_cue", "chart_cue"]:
+		get_tree().call_group(cue, "clear_now")
+	for t in _tabs:
+		t.on_opened()
+	if tab == RECORDS_TAB:
+		(_tabs[tab] as RecordsTab).pick_log()
 	_show_tab(tab)
 	_frame.animate_in()
 
@@ -82,7 +90,12 @@ func is_on_map() -> bool:
 
 
 func close_log() -> void:
+	if not visible:
+		return
 	visible = false
+	# A pausing radio transmission keeps the game held until it's done.
+	if not RobotRadio.is_pausing():
+		get_tree().paused = false
 	if _tabs.is_empty():
 		return
 	_tabs[_active].visible = false
@@ -174,12 +187,23 @@ func _connect_ship() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	# The Log and chart shortcuts and BACK stay with Main, which owns opening and closing.
-	for owned in [&"open_log", &"open_map", &"menu_back"]:
-		if event.is_action_pressed(owned):
-			return
+	# The dev panel owns every key while it is up
+	var dev_panel := get_tree().get_first_node_in_group("dev_panel") as CanvasItem
+	if dev_panel and dev_panel.visible:
+		return
+	# A menu's own keys come first, so TAB turns the tabs in here though it opened the Log
 	var action := Controls.menu_action(event)
 	if action == &"":
+		return
+	if action in [&"open_log", &"open_map", &"menu_back"]:
+		get_viewport().set_input_as_handled()
+		if event.is_echo():
+			return
+		if action == &"open_map" and not is_on_map():
+			open_map()
+		else:
+			Sfx.play("ui_back")
+			close_log()
 		return
 	if action == &"menu_tab_prev" or action == &"menu_tab_next":
 		if not event.is_echo():

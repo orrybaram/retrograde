@@ -74,6 +74,11 @@ func handle_action(_action: StringName) -> bool:
 	return false
 
 
+## The Log has just come up, on whichever tab.
+func on_opened() -> void:
+	pass
+
+
 func on_shown() -> void:
 	pass
 

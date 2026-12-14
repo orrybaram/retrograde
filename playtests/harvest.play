@@ -27,12 +27,26 @@ wait_until pt.state_name() == "FlyingState" 3
 stage_harvest 40 plain
 assert pt.staged.hits_left == 3 "normal scrap takes 3 hits"
 screenshot harvest_a_before
+wait_until get_tree().get_first_node_in_group("indicator_manager")._prompt.visible 2
 down action
+wait 0.3
+assert get_tree().get_first_node_in_group("ship_meters").is_showing() and not get_tree().get_first_node_in_group("indicator_manager")._prompt.visible "the bar takes the prompt's place"
 wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
 up action
 wait_until pt.staged._state_machine.get_current_state_name() == "ScrapInRangeState" 2
 assert pt.staged.hits_left == 2 "first hit lands"
-wait 0.6
+assert get_tree().get_first_node_in_group("ship_meters").is_showing() != get_tree().get_first_node_in_group("indicator_manager")._prompt.visible "the result and the prompt never share the screen"
+wait 0.1
+assert get_tree().get_first_node_in_group("ship_meters").is_showing() != get_tree().get_first_node_in_group("indicator_manager")._prompt.visible "the result and the prompt never share the screen"
+wait 0.1
+assert get_tree().get_first_node_in_group("ship_meters").is_showing() != get_tree().get_first_node_in_group("indicator_manager")._prompt.visible "the result and the prompt never share the screen"
+wait 0.1
+assert get_tree().get_first_node_in_group("ship_meters").is_showing() != get_tree().get_first_node_in_group("indicator_manager")._prompt.visible "the result and the prompt never share the screen"
+wait 0.1
+assert get_tree().get_first_node_in_group("ship_meters").is_showing() != get_tree().get_first_node_in_group("indicator_manager")._prompt.visible "the result and the prompt never share the screen"
+wait 0.1
+assert get_tree().get_first_node_in_group("ship_meters").is_showing() != get_tree().get_first_node_in_group("indicator_manager")._prompt.visible "the result and the prompt never share the screen"
+wait 0.1
 assert pt.state_name() == "HarvestingState" "ship stays focused between hits"
 assert ship.camera.zoom.x > 1.4 "camera stays zoomed between hits"
 assert pt.last_drops.size() >= 2 and pt.last_drops.size() <= 4 "perfect chip drops 2-4 gems"

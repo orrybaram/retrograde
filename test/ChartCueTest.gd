@@ -12,6 +12,11 @@ func before_test() -> void:
 	add_child(_gs)
 
 
+## The Log pauses the game while it is up.
+func after_test() -> void:
+	get_tree().paused = false
+
+
 func test_a_new_game_has_nothing_on_the_chart_to_point_at() -> void:
 	assert_bool(ChartCue.due(Progress.new())).is_false()
 
@@ -52,6 +57,6 @@ func test_opening_the_log_on_the_chart_records_it() -> void:
 	var log_ui := auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
 	add_child(log_ui)
 	log_ui.open_log()
-	assert_bool(_gs.progress.flagged(Progress.CHART_OPENED)).override_failure_message("the LOG tab is not the chart").is_false()
+	assert_bool(_gs.progress.flagged(Progress.CHART_OPENED)).override_failure_message("the ship's log is not the chart").is_false()
 	log_ui.open_map()
 	assert_bool(_gs.progress.flagged(Progress.CHART_OPENED)).is_true()

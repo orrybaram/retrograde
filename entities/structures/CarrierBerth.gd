@@ -1,8 +1,8 @@
 extends Node2D
 
 ## The berth on MOSS's carrier (MossCarrier, its parent, which builds it): a Dockable
-## (entities/structures/Dockable.gd) under the middle pod, turned so a docked ship lies nose
-## out, away from SRV-7. It takes a ship only while the carrier is in. Docked
+## (entities/structures/Dockable.gd) under the crew capsule, turned so a docked ship lies nose
+## out, down toward SRV-7. It takes a ship only while the carrier is in. Docked
 ## here the ship is aboard the trader (LandedState, MossCarrier.BERTH_GROUP).
 ##
 ## Names no class: the carrier names nothing of this, and this asks it by method.

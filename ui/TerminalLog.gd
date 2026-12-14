@@ -3,7 +3,7 @@ extends VBoxContainer
 
 ## Lines a console types out one after another: SRV-7's core, a Gate, the TALLOW's computer
 ## (`type`, with `finished` when the last is out). ENTER held runs them, tapped finishes them
-## (TextHurry): the owner passes a press on (`press`). A log already read this session, by its
+## (TextHurry), and so does ESC: the owner passes the keys on (`handle`). A log already read this session, by its
 ## `key`, comes up fast.
 
 const CHARS_PER_SEC := 30.0
@@ -73,6 +73,18 @@ func clear() -> void:
 
 func is_typing() -> bool:
 	return _busy
+
+
+## The keys while its owner is busy with it: ENTER or the action key hurries it, ESC finishes it,
+## and the rest of a menu's do nothing. Returns whether it took the event.
+func handle(event: InputEvent) -> bool:
+	if TextHurry.is_press(event):
+		press()
+		return true
+	var action := Controls.menu_action(event)
+	if action == &"menu_back":
+		finish()
+	return action != &""
 
 
 ## ENTER went down on it.

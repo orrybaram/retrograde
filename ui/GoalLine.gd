@@ -180,7 +180,7 @@ func _label(font_size: int, color: Color, parent: Node) -> Label:
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
+	label.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 	label.add_theme_constant_override("outline_size", OUTLINE)
 	parent.add_child(label)
 	return label

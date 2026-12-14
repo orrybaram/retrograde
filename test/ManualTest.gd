@@ -15,6 +15,11 @@ func before_test() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
 
 
+## The Log pauses the game while it is up.
+func after_test() -> void:
+	get_tree().paused = false
+
+
 func _open() -> ManualTab:
 	_log = auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
 	add_child(_log)

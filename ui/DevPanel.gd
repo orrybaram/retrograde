@@ -197,11 +197,13 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
-	# A pausing transmission, or the pause menu behind us, owns the pause instead.
+	# A pausing transmission, or the pause menu or the Log behind us, owns the pause instead.
 	# (Untyped on purpose: PauseMenu names DevPanel, and two class_names that name
 	# each other break the script class cache.)
 	var pause_menu := get_tree().get_first_node_in_group("pause_menu") as CanvasItem
-	var held: bool = RobotRadio.is_pausing() or (pause_menu != null and pause_menu.visible)
+	var log_ui := get_tree().get_first_node_in_group("log_ui") as CanvasItem
+	var held: bool = RobotRadio.is_pausing() or (pause_menu != null and pause_menu.visible) \
+		or (log_ui != null and log_ui.visible)
 	if not held:
 		get_tree().paused = false
 	closed.emit()
@@ -882,7 +884,7 @@ func _day_rows() -> Array[Dictionary]:
 
 	rows.append(_value_row(
 		"MOSS",
-		"MOSS's carrier off the strip: arrows force it IN or OUT whatever the day, ENTER goes back to its schedule (day 2, then every 3rd, MossCarrier.in_on). Forcing isn't saved.",
+		"MOSS's carrier over SRV-7: arrows force it IN or OUT whatever the day, ENTER goes back to its schedule (day 2, then every 3rd, MossCarrier.in_on). Forcing isn't saved.",
 		func() -> String:
 			var carrier := MossCarrier.find(get_tree())
 			var shown := "IN" if carrier and carrier.present else "OUT"
@@ -1458,7 +1460,9 @@ func _look_rows() -> Array[Dictionary]:
 	rows.append(_tune_row("GLOW THRESHOLD", "How bright a pixel must be before it blooms. Lower spreads it to hulls.", crt, &"glow_threshold", 0.05,
 		func(v: float) -> String: return "%.2f" % v))
 
-	rows.append(_tune_row("TEXT GLOW", "Bloom on the UI alone, on top of the CRT's.", ui, &"text_glow", 0.1,
+	rows.append(_tune_row("TEXT GLOW", "Bloom on the terminals alone, on top of the CRT's.", ui, &"text_glow", 0.1,
+		func(v: float) -> String: return "%.1f" % v))
+	rows.append(_tune_row("HUD GLOW", "Bloom on the flight display, on top of the CRT's.", ui, &"hud_glow", 0.1,
 		func(v: float) -> String: return "%.1f" % v))
 	rows.append(_tune_row("TEXT GLOW SIZE", "How far the UI bloom reaches; each step doubles it.", ui, &"text_glow_size", 1,
 		func(v: int) -> String: return "%d" % v))
