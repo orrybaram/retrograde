@@ -15,6 +15,14 @@ uniform float strength;
 uniform float threshold = 0.2;          // how bright before it blooms
 uniform int levels;                     // mip levels summed: more reaches further
 
+// The flight display (no terminal up) is light thrown on the canopy, and its letters are so
+// thin they all but vanish once blurred. So its halo has a steep gain and a low ceiling: a
+// line of text reaches HUD_HALO as surely as a solid bar does, and a bar goes no further.
+// The curve starts slow, so faint lines (the scope's rings) don't fog.
+uniform float hud_strength;             // of HUD_HALO
+const float HUD_HALO = 0.4;
+const float HUD_GAIN = 4.0;
+
 // The boot screen's rolling band, on every UI surface: a faint strip of light creeping
 // down the glass. Only where the UI drew, so the world under it doesn't get one, and
 // only on surfaces: the dim behind a modal doesn't, the modal's panel does.
@@ -40,7 +48,7 @@ uniform vec3 phosphor;                  // Colors.TERM: the faint light of an em
 uniform float tube_scanlines = 0.3;
 uniform float tube_line = 4.0;          // viewport px a line: two rows of the font at 40 px
 const float RASTER = 0.028;
-const float TUBE_GLOW = 0.3;            // of the panels' own: so much solid light needs less
+const float TUBE_GLOW = 0.3;            // of `strength`: so much solid light needs less
 
 // Where on the flat picture the glass at `uv` shows, both -1..1 from the centre.
 vec2 bow(vec2 p) {
@@ -87,12 +95,16 @@ void fragment() {
 	float inside = mix(1.0, smoothstep(0.0, 2.0, min(edge.x, edge.y)), tube);
 	c *= inside;
 
-	vec3 g = mip_bloom(screen_tex, at, texel, levels, threshold) * strength / 2.0;
+	vec3 g = mip_bloom(screen_tex, at, texel, levels, mix(0.0, threshold, tube)) / 2.0;
+	float light = max(g.r, max(g.g, g.b));
+	vec3 halo = g / max(light, 0.0001) * HUD_HALO * hud_strength * (1.0 - exp(-pow(light * HUD_GAIN, 1.5)));
+	halo *= 1.0 - 0.85 * max(c.r, max(c.g, c.b));  // round the light, not on it: the dial stays dim
+	g = mix(halo, g * strength * TUBE_GLOW, tube);
 
 	if (tube > 0.0) {
 		// The glow dies off quickly past the edge of the picture.
 		vec2 past = max(abs(p) - 1.0, 0.0);
-		g *= mix(1.0, TUBE_GLOW * exp(-60.0 * max(past.x, past.y)), tube);
+		g *= mix(1.0, exp(-60.0 * max(past.x, past.y)), tube);
 		float lum = max(c.r, max(c.g, c.b));
 		float wave = 0.5 - 0.5 * cos(6.28318 * at.y * view_height / tube_line);
 		c.rgb += phosphor * RASTER * inside * tube;

@@ -112,7 +112,7 @@ func _ready() -> void:
 	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.add_theme_color_override("default_color", Colors.TERM)
-	_label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
+	_label.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 	_label.add_theme_constant_override("outline_size", OUTLINE)
 	add_child(_label)
 	_apply_size()

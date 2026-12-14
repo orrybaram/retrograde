@@ -6,6 +6,9 @@ class_name IndicatorManager
 ## With a full hold the harvest prompt gives way to HOLD FULL: gems knocked loose would only
 ## wait in space.
 ##
+## The harvest and resonance meters draw in the same place (group `ship_meters`), so the
+## prompt waits until theirs has faded: the two are never up together.
+##
 ## Aboard a derelict (an interior in group `interiors`) it says only what the ship can do
 ## in there (the interior's `prompt`): nothing out in the frozen world counts.
 
@@ -52,11 +55,17 @@ func prompt_text() -> String:
 		return str(inside.get("prompt"))
 	return _prompt_text
 
+## Whether a meter is up under the ship, its fading result included.
+func _metering() -> bool:
+	return get_tree().get_nodes_in_group("ship_meters").any(
+		func(m: Node) -> bool: return m.call("is_showing"))
+
 func _place_prompt() -> void:
 	var text := prompt_text()
 	var target: Node2D = ship
 	var view := camera
-	var shown := text != "" and view != null and is_instance_valid(target) and not get_tree().paused
+	var shown := text != "" and view != null and is_instance_valid(target) and not get_tree().paused \
+			and not _metering()
 	_prompt.visible = shown
 	if not shown:
 		return

@@ -1452,7 +1452,9 @@ func _look_rows() -> Array[Dictionary]:
 	rows.append(_tune_row("GLOW THRESHOLD", "How bright a pixel must be before it blooms. Lower spreads it to hulls.", crt, &"glow_threshold", 0.05,
 		func(v: float) -> String: return "%.2f" % v))
 
-	rows.append(_tune_row("TEXT GLOW", "Bloom on the UI alone, on top of the CRT's.", ui, &"text_glow", 0.1,
+	rows.append(_tune_row("TEXT GLOW", "Bloom on the terminals alone, on top of the CRT's.", ui, &"text_glow", 0.1,
+		func(v: float) -> String: return "%.1f" % v))
+	rows.append(_tune_row("HUD GLOW", "Bloom on the flight display, on top of the CRT's.", ui, &"hud_glow", 0.1,
 		func(v: float) -> String: return "%.1f" % v))
 	rows.append(_tune_row("TEXT GLOW SIZE", "How far the UI bloom reaches; each step doubles it.", ui, &"text_glow_size", 1,
 		func(v: int) -> String: return "%d" % v))

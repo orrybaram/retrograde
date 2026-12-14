@@ -76,7 +76,7 @@ func _build_tag() -> void:
 	_tag.mouse_filter = MOUSE_FILTER_IGNORE
 	_tag.add_theme_font_size_override("font_size", TAG_SIZE)
 	_tag.add_theme_color_override("font_color", Colors.TERM)
-	_tag.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
+	_tag.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 	_tag.add_theme_constant_override("outline_size", 4)
 	_tag.visible = false
 	label.add_child(_tag)

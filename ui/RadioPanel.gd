@@ -15,6 +15,8 @@ const TITLE := "INCOMING TRANSMISSION"
 const ROBOT_FONT_SIZE := 16
 const TEXT_SIZE := TerminalScreen.SMALL
 const TITLE_HEIGHT := 30.0
+## The panel is thrown on the canopy like the rest of the flight display: space shows through.
+const GROUND_ALPHA := 0.6
 ## The robot's script is drawn at one size.
 const ALIEN_SIZE := 12
 const CHARS_PER_SECOND := 40.0
@@ -96,7 +98,7 @@ func _build() -> void:
 
 	theme = TerminalScreen.terminal_theme()
 	var ground := ColorRect.new()
-	ground.color = Colors.TERM_GLASS
+	ground.color = Color(Colors.TERM_GLASS, GROUND_ALPHA)
 	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ground)
@@ -110,7 +112,7 @@ func _build() -> void:
 	add_child(_timer_bar)
 
 	var bar := PanelContainer.new()
-	var fill := TerminalScreen.fill(Colors.TERM_BAR_PANEL)
+	var fill := TerminalScreen.fill(Colors.TERM_FAINT)
 	fill.content_margin_left = 10.0
 	fill.content_margin_right = 10.0
 	bar.add_theme_stylebox_override("panel", fill)
@@ -120,9 +122,9 @@ func _build() -> void:
 	add_child(bar)
 	var heads := HBoxContainer.new()
 	bar.add_child(heads)
-	heads.add_child(TerminalScreen.text(TITLE, Colors.TERM_INK, TEXT_SIZE))
+	heads.add_child(TerminalScreen.text(TITLE, Colors.TERM_HIGH, TEXT_SIZE))
 	heads.add_child(TerminalWindow.spacer())
-	_counter = TerminalScreen.text("", Colors.TERM_INK, TEXT_SIZE)
+	_counter = TerminalScreen.text("", Colors.TERM, TEXT_SIZE)
 	heads.add_child(_counter)
 
 	var margin := MarginContainer.new()

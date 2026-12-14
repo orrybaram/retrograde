@@ -101,9 +101,9 @@ static func _arc_share(r: float, reserve_r: float, lvl: Cell.Level) -> float:
 	return reserve_r if lvl == Cell.Level.RESERVE else r
 
 
-## The blocks' colour at `lvl`: the terminal's amber, or red once the cell warns.
+## The blocks' colour at `lvl`: the dial's amber, or red once the cell warns.
 static func color_for(lvl: Cell.Level) -> Color:
-	return Colors.TERM if lvl == Cell.Level.OK else Colors.DANGER
+	return Colors.TERM_GAUGE if lvl == Cell.Level.OK else Colors.DANGER
 
 
 ## How many of the blocks show light at `r` of a full cell: any cell left lights one.

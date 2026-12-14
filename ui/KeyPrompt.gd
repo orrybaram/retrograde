@@ -1,7 +1,7 @@
 extends HBoxContainer
 class_name KeyPrompt
 
-## What a key does, and the key: the action in large bright text over the key on a block with
+## What a key does, and the key: the action in bright text over the key on a block with
 ## a lip along its bottom, so it reads as a key to press. Several sit side by side. Every
 ## prompt in flight is one: the ship's (IndicatorManager), the corner cues (LogCue, ChartCue)
 ## and the reveal card's line (RevealCard).
@@ -9,15 +9,15 @@ class_name KeyPrompt
 ## It takes the text EventBus builds: "DOCK\n[SPACE]", several joined by a blank line
 ## (EventBus.prompt_row). A line with no key ("TOO FAST TO LAND") shows the words alone.
 
-const ACTION_SIZE := 26
-const KEY_SIZE := 20
+const ACTION_SIZE := 20
+const KEY_SIZE := 15
 const OUTLINE := 4
 ## Between the action and its key, and between one prompt and the next.
-const KEY_GAP := 4
-const COLUMN_GAP := 28
+const KEY_GAP := 3
+const COLUMN_GAP := 22
 ## The key's block: the room either side of its name, and the lip's height.
-const KEY_PAD := 7
-const KEY_LIP := 4
+const KEY_PAD := 5
+const KEY_LIP := 2
 
 ## How each action and key line up: centred under the ship, at the end in the right corner.
 var align := Control.SIZE_SHRINK_CENTER
@@ -63,7 +63,7 @@ func set_text(message: String) -> void:
 		column.add_theme_constant_override("separation", KEY_GAP)
 		var action := TerminalScreen.text(prompt[0], Colors.TERM_HIGH, ACTION_SIZE)
 		action.size_flags_horizontal = align
-		action.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
+		action.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 		action.add_theme_constant_override("outline_size", OUTLINE)
 		column.add_child(action)
 		var key: Control = null
@@ -105,8 +105,8 @@ func _key(key_name: String) -> Control:
 	cap.border_width_bottom = KEY_LIP
 	cap.content_margin_left = KEY_PAD
 	cap.content_margin_right = KEY_PAD
-	cap.content_margin_top = 1
-	cap.content_margin_bottom = KEY_LIP + 1
+	cap.content_margin_top = 0
+	cap.content_margin_bottom = KEY_LIP
 	block.add_theme_stylebox_override("panel", cap)
 	block.add_child(TerminalScreen.text(key_name, Colors.TERM, KEY_SIZE))
 	return block

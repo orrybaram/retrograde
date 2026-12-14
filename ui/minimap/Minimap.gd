@@ -89,7 +89,7 @@ const DEFAULT_WORLD_RANGE := 1500.0
 @export var world_range: float = DEFAULT_WORLD_RANGE
 
 @export var ring_color: Color = Colors.TERM_FAINT
-@export var border_color: Color = Colors.TERM
+@export var border_color: Color = Color(Colors.TERM_DIM, 0.8)
 @export var ship_color: Color = Colors.TERM_HIGH
 @export var nav_color: Color = Colors.NAV
 ## The Void is hatched in the same red, at the same spacing and strength, as on the chart.
