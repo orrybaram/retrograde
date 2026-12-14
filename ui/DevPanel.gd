@@ -1500,7 +1500,7 @@ func _save_rows() -> Array[Dictionary]:
 	rows.append(_action_row(
 		"DELETE SAVE",
 		"Removes the save file. The run in front of you keeps going.",
-		func() -> void: DirAccess.remove_absolute(Playtest.save_path())
+		func() -> void: DirAccess.remove_absolute(Pilots.save_path())
 	))
 	rows.append(_action_row(
 		"RESET ALL STATE",

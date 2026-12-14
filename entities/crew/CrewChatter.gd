@@ -138,7 +138,7 @@ func enabled() -> bool:
 
 ## SRV-7 has the ship in tow from `reach` out: they hear about it once they are up.
 func on_towed(reach: TowReach.Reach = TowReach.Reach.MID) -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	towed_owed = gs != null and _crew_talk(gs)
 	towed_reach = reach
 	_up_for = 0.0
@@ -146,7 +146,7 @@ func on_towed(reach: TowReach.Reach = TowReach.Reach.MID) -> void:
 
 func play_towed() -> void:
 	towed_owed = false
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null or not _crew_talk(gs):
 		return
 	var pool: Array = CrewLines.TOWED[towed_reach]
@@ -156,7 +156,7 @@ func play_towed() -> void:
 
 
 func _tick_stray() -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null or not _crew_talk(gs) or not _pilot_up():
 		return
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
@@ -197,7 +197,7 @@ func play_morning() -> void:
 	_up_for = 0.0
 	if stage != _stage() or not enabled():
 		return
-	var progress := _gs().progress
+	var progress := GameState.of(self).progress
 	var lines: Array = CrewLines.turn(CrewLines.pool(CrewLines.MORNING, stage), Calendar.day)
 	if _again:
 		lines = CrewLines.MORNING_AGAIN
@@ -225,7 +225,7 @@ func _on_stage_changed(stage: int) -> void:
 ## A new day. One that brings another stage has its morning owed from that (_on_stage_changed,
 ## whichever of the two comes first); one on the same stage is owed here.
 func _on_day_started(_day: int) -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if morning_owed >= 0 or gs == null or gs.progress.flagged(Progress.STORM_HIT):
 		return
 	_owe_morning(_stage(), _stage() == Progress.Stage.DAY_1)
@@ -256,7 +256,7 @@ func idle_open() -> bool:
 		return false
 	if CrewShip.lesson_running(get_tree()):
 		return false
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null or gs.progress.flagged(Progress.STORM_HIT):
 		return false
 	var odd := get_tree().get_first_node_in_group(&"odd_return")
@@ -294,7 +294,7 @@ func play_idle() -> void:
 
 ## The tip, once nobody else is talking and no lesson runs.
 func _tick_battery() -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null or not _crew_talk(gs) or RobotRadio.has_seen(BATTERY_KEY):
 		battery_owed = false
 		return
@@ -314,7 +314,7 @@ func _tick_artifact() -> void:
 			or (held as ScrapBlock).is_chunk():
 		return
 	var block := held as ScrapBlock
-	var gs := _gs()
+	var gs := GameState.of(self)
 	var intake := ScrapIntake.find(get_tree())
 	if block.is_buried() or intake == null or gs == null or not _crew_talk(gs) or RobotRadio.has_seen(ARTIFACT_KEY):
 		return
@@ -335,7 +335,7 @@ func _tick_refusal() -> void:
 	# Aboard a derelict the ship flies the interior's own space, far from any bay
 	if ship.has_method("is_aboard") and ship.call("is_aboard"):
 		return
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null or not _crew_talk(gs) or not _pilot_up() or RobotRadio.has_seen(refused_key(Calendar.day)):
 		return
 	if bay_distance(held) <= REFUSE_SIGHT:
@@ -382,7 +382,7 @@ static func refused_key(day: int) -> StringName:
 ## The pilot has made out Gate `gate` for the first time (Gate.identify). The broken one gets a
 ## word, once a save, in the prologue: nobody is awake or left to say it otherwise.
 func _on_gate_identified(gate: Node2D) -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gate == null or not gate.get("broken") or gs == null or not _crew_talk(gs) or RobotRadio.has_seen(RING_KEY):
 		return
 	RobotRadio.mark_seen(RING_KEY)
@@ -398,7 +398,7 @@ func _on_gate_identified(gate: Node2D) -> void:
 func _tick_ring() -> void:
 	if RobotRadio.has_seen(RING_KNEW_KEY) or not _dalla_along():
 		return
-	var gs := _gs()
+	var gs := GameState.of(self)
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	if ship == null or gs == null or not _crew_talk(gs) or not _pilot_up():
 		return
@@ -435,7 +435,7 @@ static func fitted_lines(id: int, fitted: int) -> Array:
 ## Chunk `id` is home in the Veld Gate, on a fit that powered nothing: the crew on it
 ## (fitted_lines). Only while the crew talk.
 func _on_stone_fitted(id: int, powered: bool) -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if powered or gs == null or not _crew_talk(gs) or Rest.is_resting():
 		return
 	var lines := fitted_lines(id, gs.progress.list(Progress.FITTED_STONES).size())
@@ -450,7 +450,7 @@ func _on_stone_fitted(id: int, powered: bool) -> void:
 ## morning (Mornings). Nothing if he never brought the job up, or the signal or the TALLOW's
 ## stone came first.
 func _on_gear_fitted(id: String) -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if id != Gear.CELL or gs == null or not _crew_talk(gs) or not gs.progress.flagged(Progress.JOB_TOLD):
 		return
 	if gs.progress.flagged(Progress.SIGNAL_FOUND) or Mornings.pick(gs.progress) != Progress.Stage.HEADING:
@@ -463,7 +463,7 @@ func _on_gear_fitted(id: String) -> void:
 ## save, over a lesson too. Silent once nobody is there to say it (_crew_talk), or if a new game
 ## took the drawer back meanwhile.
 func _on_seeds_stored() -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs == null or not _crew_talk(gs) or Rest.is_resting() or not gs.progress.flagged(Progress.SEEDS_HELD):
 		return
 	for line in CrewLines.SEEDS_STORED:
@@ -474,7 +474,7 @@ func _on_seeds_stored() -> void:
 ## The cell stepped: told to head in. Dalla says it if a lesson is hers, so nobody else talks
 ## over her.
 func _on_cell_level(level: int) -> void:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if level == Cell.Level.OK or gs == null or not _crew_talk(gs) or not _pilot_up():
 		return
 	var who := "DALLA" if CrewShip.lesson_running(get_tree()) else "FOREMAN"
@@ -506,7 +506,7 @@ func _on_delivered() -> void:
 		battery_owed = true
 	if CrewShip.lesson_running(get_tree()):
 		return
-	var gs := _gs()
+	var gs := GameState.of(self)
 	if gs and gs.progress.blocks_today() <= 1:
 		var first: Array = CrewLines.turn(CrewLines.pool(CrewLines.FIRST_DELIVERY, stage), Calendar.day)
 		RobotRadio.crew(first[0], first[1])
@@ -534,9 +534,5 @@ func _pilot_up() -> bool:
 
 
 func _stage() -> int:
-	var gs := _gs()
+	var gs := GameState.of(self)
 	return gs.progress.stage() if gs else Progress.Stage.POST_STORM
-
-
-func _gs() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null

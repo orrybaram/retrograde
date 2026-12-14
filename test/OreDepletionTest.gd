@@ -209,7 +209,7 @@ func test_regrow_timers_round_trip_through_the_save() -> void:
 	cfg.set_value("stats", "stores", 5)
 	cfg.save(SAVE_FILE)
 	Save.save_ore_regrowth({"Veld/Rook#0": 2, "Sun/Crom#1": 1}, SAVE_FILE)
-	var loaded := Save.load_ore_regrowth(SAVE_FILE)
+	var loaded := SaveSnapshot.read(SAVE_FILE).ore_regrowth()
 	assert_dict(loaded).is_equal({"Veld/Rook#0": 2, "Sun/Crom#1": 1})
 	cfg.load(SAVE_FILE)
 	assert_int(cfg.get_value("stats", "stores")).is_equal(5)
@@ -220,7 +220,7 @@ func test_a_full_save_keeps_the_days_left() -> void:
 	ore.spend()
 	Save.save(_gs, null, SAVE_FILE)
 	var gs := auto_free(GameState.new()) as GameState
-	gs.spent_ore = Save.load_ore_regrowth(SAVE_FILE)
+	gs.spent_ore = SaveSnapshot.read(SAVE_FILE).ore_regrowth()
 	assert_int(gs.ore_regrow_left(ore.ore_id())).is_equal(OreDeposit.RICH_REGROW_DAYS)
 
 
@@ -229,7 +229,7 @@ func test_a_save_from_before_days_loads_its_spent_seams_as_one_day() -> void:
 	cfg.set_value("stats", "stores", 5)
 	cfg.set_value("ore", "regrow", {"Veld/Rook#0": 312.5, "Sun/Crom#1": 0.0})
 	cfg.save(SAVE_FILE)
-	var loaded := Save.load_ore_regrowth(SAVE_FILE)
+	var loaded := SaveSnapshot.read(SAVE_FILE).ore_regrowth()
 	assert_dict(loaded).is_equal({"Veld/Rook#0": 1})
 	# The next write carries days, and the seconds go
 	Save.save_ore_regrowth(loaded, SAVE_FILE)
@@ -237,10 +237,10 @@ func test_a_save_from_before_days_loads_its_spent_seams_as_one_day() -> void:
 	written.load(SAVE_FILE)
 	assert_bool(written.has_section_key("ore", "regrow")).is_false()
 	assert_int(written.get_value("stats", "stores")).is_equal(5)
-	assert_dict(Save.load_ore_regrowth(SAVE_FILE)).is_equal({"Veld/Rook#0": 1})
+	assert_dict(SaveSnapshot.read(SAVE_FILE).ore_regrowth()).is_equal({"Veld/Rook#0": 1})
 
 
 func test_regrow_save_needs_an_existing_save() -> void:
 	Save.save_ore_regrowth({"Crom#0": 1}, SAVE_FILE)
 	assert_bool(FileAccess.file_exists(SAVE_FILE)).is_false()
-	assert_dict(Save.load_ore_regrowth(SAVE_FILE)).is_empty()
+	assert_dict(SaveSnapshot.read(SAVE_FILE).ore_regrowth()).is_empty()

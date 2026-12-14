@@ -241,9 +241,6 @@ func wants_open() -> bool:
 func _bound_for_locker(block: Node) -> bool:
 	return has_arm() and block is ScrapBlock and (block as ScrapBlock).artifact
 
-func is_hatch_open() -> bool:
-	return hatch >= 1.0
-
 ## Take `f`, which has just been let go of within `fits`: the Stores are the player's now
 ## (and in the save), and the block rides the beam down and is freed.
 func seat(f: Freight, wait := 0.0) -> void:

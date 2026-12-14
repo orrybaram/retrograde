@@ -1,35 +1,36 @@
 class_name ControlsUI
 extends Control
 
-## The CONTROLS screen, opened from the start and pause menus: every action in
+## The CONTROLS page, beside SETTINGS on the start menu's terminal and the pause's: every action in
 ## `Controls.ACTIONS` with its two keyboard and two pad bindings, grouped as listed there.
 ## UP/DOWN pick a row, LEFT/RIGHT a column, CONFIRM listens for the new input (ESC or
-## START cancels), CLEAR empties the slot, BACK closes; the wheel scrolls. PAUSE and the MENUS
+## START cancels), CLEAR empties the slot; the wheel scrolls. PAUSE and the MENUS
 ## keys are shown dimmed but can't be changed. The last row puts every default back.
 ##
-## A whole terminal in the half-size type, the one page with this much on it. The row picked is
+## In the half-size type, the one page with this much on it. The row picked is
 ## a solid bar, its slot cut out of the bar until it is the one being changed.
 ##
-## It is a screen of its own, or with a `host` a page of that terminal's (the pause's CONTROLS tab),
-## saying what it has to say at the host's foot and leaving it BACK and the tab keys.
+## It says what it has to say at the foot of the terminal it is a page of (`frame`), and leaves
+## that one BACK and the tab keys. `back_verb` is what BACK does there.
 ##
 ## A new input another action already uses (live at the same time) swaps over: that
 ## action takes this slot's old one, and the line over the keys says so.
-
-signal closed
 
 ## Where each column starts, in cells of the small type: the action, then COLUMNS.
 const STARTS := [2, 30, 54, 78, 102]
 const END := 126
 const WHEEL_STEP := 60
+## Over each group's heading, and under it.
+const GROUP_GAP := 30.0
+const HEADING_GAP := 8.0
 const KEY := 0
 const PAD := 1
 ## [device, slot, heading] per column, left to right.
 const COLUMNS := [[KEY, 0, "KEY"], [KEY, 1, "ALT KEY"], [PAD, 0, "PAD"], [PAD, 1, "ALT PAD"]]
 const RESET := &"__reset"
 
-var _host: TerminalScreen
 var _frame: TerminalScreen
+var _back_verb: String
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 ## One entry per line: {"group": name} or {"id": action} or {"id": RESET}.
@@ -40,8 +41,9 @@ var _col := 0
 var _capturing := false
 
 
-func _init(host: TerminalScreen = null) -> void:
-	_host = host
+func _init(frame: TerminalScreen, back_verb: String) -> void:
+	_frame = frame
+	_back_verb = back_verb
 
 
 func _ready() -> void:
@@ -64,14 +66,6 @@ func open() -> void:
 	_say("")
 	_redraw()
 	_refresh_hint()
-	if _host == null:
-		_frame.animate_in()
-
-
-func close() -> void:
-	visible = false
-	_capturing = false
-	closed.emit()
 
 
 func is_capturing() -> bool:
@@ -82,14 +76,8 @@ func is_capturing() -> bool:
 
 func _build() -> void:
 	var page := TerminalScreen.column()
-	if _host:
-		_frame = _host
-		page.set_anchors_preset(Control.PRESET_FULL_RECT)
-		add_child(page)
-	else:
-		_frame = TerminalScreen.new("CONTROLS")
-		add_child(_frame)
-		_frame.body.add_child(page)
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(page)
 	page.add_child(TerminalScreen.gap(TerminalScreen.SMALL / 2.0))
 	page.add_child(_line([""] + COLUMNS.map(func(c: Array) -> String: return c[2]), Colors.TERM_DIM))
 
@@ -148,7 +136,13 @@ func _make_line(i: int) -> Control:
 	var entry := _entries[i]
 	var picked := i == _row
 	if entry.has("group"):
-		return _line([entry["group"]], Colors.TERM_DIM)
+		var heading := TerminalScreen.column()
+		if i > 0:
+			heading.add_child(TerminalScreen.gap(GROUP_GAP))
+		if entry["group"] != "":
+			heading.add_child(_line([entry["group"]], Colors.TERM_DIM))
+			heading.add_child(TerminalScreen.gap(HEADING_GAP))
+		return heading
 	if entry["id"] == RESET:
 		return _line(["RESET TO DEFAULTS"], Colors.TERM_HIGH, picked)
 	var id: StringName = entry["id"]
@@ -194,11 +188,10 @@ func _line(cells: Array, color: Color, picked := false, slot := -1) -> Control:
 
 
 func _refresh_hint() -> void:
-	var hint := "%s SELECT   %s REBIND   %s CLEAR   %s BACK" % [
+	var hint := "%s SELECT   %s REBIND   %s CLEAR   %s %s   %s SWITCH" % [
 		"D-PAD" if Controls.using_pad else "ARROWS",
-		Controls.label(&"menu_accept"), Controls.label(&"menu_clear"), Controls.label(&"menu_back")]
-	if _host:
-		hint = hint.trim_suffix("BACK") + "RESUME   %s SWITCH" % Controls.label(&"menu_tab_next")
+		Controls.label(&"menu_accept"), Controls.label(&"menu_clear"),
+		Controls.label(&"menu_back"), _back_verb, Controls.label(&"menu_tab_next")]
 	if _capturing:
 		hint = "ESC/START CANCEL"
 	_frame.set_hint(hint)
@@ -209,7 +202,7 @@ func _refresh_hint() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if _host and not _capturing:
+	if not _capturing:
 		for owned in [&"menu_back", &"menu_tab_prev", &"menu_tab_next", &"pause"]:
 			if event.is_action_pressed(owned):
 				return
@@ -246,11 +239,6 @@ func _input(event: InputEvent) -> void:
 		&"menu_clear":
 			Sfx.play("ui_select")
 			_clear()
-		&"menu_back":
-			if event.is_echo():
-				return
-			Sfx.play("ui_back")
-			close()
 
 
 func _capture(event: InputEvent) -> void:

@@ -128,10 +128,9 @@ func _relax(_delta: float) -> void:
 		_inside = false
 		exited.emit()
 
-## Menus and game overs take the ship out of the dark.
+## Menus and game overs take the ship out of the dark, and with no Main there is no dark.
 func _playing() -> bool:
-	var main := get_tree().get_first_node_in_group("main")
-	return main != null and main.current_game_state == main.MainGameState.PLAYING
+	return Gameplay.is_playing(self, false)
 
 func _is_flying() -> bool:
 	var sm: StateMachine = _ship.state_machine

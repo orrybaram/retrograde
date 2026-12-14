@@ -117,10 +117,9 @@ func spawn_docked_at(station: Node2D) -> void:
 		return
 	await spawn_at_dock(dock)
 
-## Home: the saved dock, or the default if that one is gone.
-## `path` is the save whose dock is home (the game save when empty).
-func spawn_home(_gs: GameState, path: String = "") -> void:
-	var dock: Node2D = await find_saved_dock(path)
+## Home: the dock in `saved`, or the default if that one is gone.
+func spawn_home(saved: SaveSnapshot) -> void:
+	var dock: Node2D = await find_saved_dock(saved)
 	if not dock:
 		dock = await find_default_dock()
 	if not dock:
@@ -179,10 +178,10 @@ func find_default_dock() -> Node2D:
 	# Fallback: first dockable
 	return dockables[0]
 
-## Find the saved dock from the save file.
-## Returns null if no save exists or dock not found.
-func find_saved_dock(path: String = "") -> Node2D:
-	var dockable_key = Save.load_dockable_key(path)
+## Find the dock `saved` was made in.
+## Returns null if it has none, or it is not found.
+func find_saved_dock(saved: SaveSnapshot) -> Node2D:
+	var dockable_key := saved.dockable_key()
 	if dockable_key == "":
 		return null
 	

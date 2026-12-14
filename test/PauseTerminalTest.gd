@@ -10,9 +10,9 @@ var _port: Control
 func before_test() -> void:
 	# Pilot files of the test's own, as a playtest has
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = "user://pause_terminal_test.cfg"
+	Pilots.save_file = "user://pause_terminal_test.cfg"
 	Playtest._erase_pilots()
 	Pilots.current = 1
 	_port = auto_free(Control.new()) as Control
@@ -25,7 +25,7 @@ func after_test() -> void:
 		Settings.reset(section)
 	Playtest._erase_pilots()
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	get_tree().paused = false
 	await await_idle_frame()  # rows drawn over are freed a frame late
 
@@ -61,8 +61,8 @@ func _text(node: Node) -> String:
 func _save(pilot: int, day := 1) -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("calendar", "day", day)
-	cfg.set_value(Save.PILOT_SECTION, Save.SAVED_AT_KEY, 100.0 * pilot)
-	cfg.save(Playtest.save_path(pilot))
+	cfg.set_value(SaveSnapshot.PILOT_SECTION, SaveSnapshot.SAVED_AT_KEY, 100.0 * pilot)
+	cfg.save(Pilots.save_path(pilot))
 
 
 func _ship() -> Ship:
@@ -234,3 +234,23 @@ func test_back_held_down_steps_back_once() -> void:
 	assert_int(menu._screen).is_equal(StartMenu.Screen.SETTINGS)
 	_press(menu, &"menu_back")
 	assert_int(menu._screen).is_equal(StartMenu.Screen.MAIN)
+
+
+func test_the_controls_are_a_page_of_the_settings() -> void:
+	_save(1)
+	var menu := _start_menu()
+	assert_str(_text(menu)).not_contains("CONTROLS")
+	for i in 3:
+		_press(menu, &"menu_down")
+	_press(menu, &"menu_accept")
+	assert_bool(menu._settings.is_visible_in_tree()).is_true()
+	_press(menu, &"menu_tab_next")
+	assert_bool(menu._settings.is_visible_in_tree()).is_false()
+	assert_bool(menu._controls.is_visible_in_tree()).is_true()
+	assert_str(_text(menu)).contains("THRUST").contains("ESC BACK")
+	_press(menu, &"menu_tab_next")
+	assert_bool(menu._settings.is_visible_in_tree()).is_true()
+	_press(menu, &"menu_tab_prev")
+	_press(menu, &"menu_back")
+	assert_int(menu._screen).is_equal(StartMenu.Screen.MAIN)
+	assert_bool(menu._controls.visible).is_false()

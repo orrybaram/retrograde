@@ -48,15 +48,17 @@ enum Phase { CLOSED, BOOT, MENU, PAGE }
 
 var computer_key := ""
 var _phase := Phase.CLOSED
-var _menu_items: Array[Dictionary] = []
-var _selected_index := 0
+## The rows up now.
+var _menu_items: Array[Dictionary]:
+	get:
+		return _menu.items()
 ## Bumped by every open and every page: a beat waited out for an older one does nothing.
 var _gen := 0
 
 var _frame: TerminalScreen
 var _headline: Label
 var _boot: TerminalLog
-var _rows: VBoxContainer
+var _menu: TerminalMenu
 var _page: TerminalLog
 
 func _ready() -> void:
@@ -115,8 +117,10 @@ func _build_ui() -> void:
 	col.add_child(TerminalScreen.inset(_headline, 20.0, 20.0))
 	_boot = TerminalLog.new()
 	col.add_child(TerminalScreen.inset(_boot, 0.0, 20.0))
-	_rows = TerminalScreen.column()
-	col.add_child(_rows)
+	_menu = TerminalMenu.new()
+	_menu.right_dim = true
+	_menu.back.connect(close)
+	col.add_child(_menu)
 	_page = TerminalLog.new(TerminalScreen.READ)
 	_page.custom_minimum_size.x = TerminalScreen.READ_WIDTH
 	_page.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -130,9 +134,8 @@ func _build_ui() -> void:
 func open(key: String) -> void:
 	computer_key = key
 	_gen += 1
-	_selected_index = 0
 	_page.clear()
-	_clear(_rows)
+	_menu.clear()
 	_boot.get_parent().visible = true
 	_headline.text = "COMPUTER"
 	_frame.set_aside("AUX 4%")
@@ -213,28 +216,20 @@ func _show_menu() -> void:
 	_headline.text = "COMPUTER"
 	_page.clear()
 	_boot.get_parent().visible = true
-	_rows.visible = true
+	_menu.visible = true
 	if wake_pending():
-		_menu_items = [
+		_menu.show_items([
 			{"action": _wake_unit, "label": WAKE_LABEL, "right": "AUX 4%"},
 			{"action": close, "label": "DISCONNECT", "right": ""},
-		]
+		])
 	else:
-		_menu_items = [
+		_menu.show_items([
 			{"action": _show_crew_log, "label": "CREW LOG", "right": "%d ENTRIES" % crew_log_lines().size()},
 			{"action": _show_nav_log, "label": "NAV LOG", "right": "SENT" if is_read() else "1 ENTRY"},
 			{"action": close, "label": "DISCONNECT", "right": ""},
-		]
-	_selected_index = clampi(_selected_index, 0, _menu_items.size() - 1)
-	_refresh_rows()
+		])
 	_frame.set_message("READY")
 	_frame.set_hint(Controls.menu_hint("READ", "DISCONNECT"))
-
-func _refresh_rows() -> void:
-	_clear(_rows)
-	for i in _menu_items.size():
-		_rows.add_child(TerminalScreen.row(_menu_items[i]["label"], _menu_items[i]["right"], i == _selected_index,
-			{"right_dim": true}))
 
 # --- Pages ---------------------------------------------------------------------
 
@@ -273,7 +268,7 @@ func _show_page(title: String, lines: Array[String], bright: int) -> bool:
 	_phase = Phase.PAGE
 	_headline.text = title
 	_boot.get_parent().visible = false
-	_rows.visible = false
+	_menu.visible = false
 	_frame.turn_page()
 	_frame.set_message("")
 	_frame.set_hint(TextHurry.hint())
@@ -292,71 +287,36 @@ func _show_page(title: String, lines: Array[String], bright: int) -> bool:
 func _input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed():
 		return
-	var action := Controls.menu_action(event)
-
 	if is_running():
-		var log := _boot if _boot.is_typing() else _page
-		if TextHurry.is_press(event):
-			log.press()
-			get_viewport().set_input_as_handled()
-		elif action != &"":
-			if action == &"menu_back":
-				log.finish()
+		if (_boot if _boot.is_typing() else _page).handle(event):
 			get_viewport().set_input_as_handled()
 		return
-	if action == &"menu_accept" and event.is_echo():
-		return  # held since the log was typing
 
+	var action := Controls.menu_action(event)
 	if action == &"" and event.is_action_pressed(&"action"):
 		action = &"menu_accept"  # SPACE picks, as it opens
-
+	var taken := false
 	match _phase:
 		Phase.PAGE:
-			if action in [&"menu_accept", &"menu_back"]:
-				Sfx.play("ui_select" if action == &"menu_accept" else "ui_back")
-				_show_menu()
-				get_viewport().set_input_as_handled()
+			taken = _leave_page(action, event.is_echo())
 		Phase.MENU:
-			match action:
-				&"menu_up":
-					_move_selection(-1)
-					Sfx.play("ui_move")
-					get_viewport().set_input_as_handled()
-				&"menu_down":
-					_move_selection(1)
-					Sfx.play("ui_move")
-					get_viewport().set_input_as_handled()
-				&"menu_accept":
-					_activate_selection()
-					get_viewport().set_input_as_handled()
-				&"menu_back":
-					Sfx.play("ui_back")
-					close()
-					get_viewport().set_input_as_handled()
+			taken = _menu.handle(action, event.is_echo())
+	if taken:
+		get_viewport().set_input_as_handled()
 
-func _move_selection(direction: int) -> void:
-	var n := _menu_items.size()
-	if n == 0:
-		return
-	_selected_index = (_selected_index + direction + n) % n
-	_refresh_rows()
-
-func _activate_selection() -> void:
-	if _selected_index < 0 or _selected_index >= _menu_items.size():
-		return
-	var action: Callable = _menu_items[_selected_index]["action"]
-	if action.is_valid():
-		Sfx.play("ui_select")
-		action.call()
+## ENTER or ESC on a log read to its end: back to the menu.
+func _leave_page(action: StringName, echo: bool) -> bool:
+	if not action in [&"menu_accept", &"menu_back"]:
+		return false
+	if action == &"menu_accept" and echo:
+		return true  # held since the log was typing
+	Sfx.play("ui_select" if action == &"menu_accept" else "ui_back")
+	_show_menu()
+	return true
 
 ## Picks the menu row labelled `label` and runs it (for scenarios and tests).
 func choose(label: String) -> void:
-	for i in _menu_items.size():
-		if _menu_items[i]["label"] == label:
-			_selected_index = i
-			_refresh_rows()
-			_activate_selection()
-			return
+	_menu.choose(label)
 
 ## Every line showing, top to bottom (for scenarios and tests).
 func shown_text() -> String:
@@ -365,11 +325,6 @@ func shown_text() -> String:
 		out.append_array(_boot.lines())
 	out.append_array(_page.lines())
 	return "\n".join(out)
-
-func _clear(container: Node) -> void:
-	for child in container.get_children():
-		container.remove_child(child)
-		child.queue_free()
 
 func _game_state() -> GameState:
 	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null

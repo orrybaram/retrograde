@@ -21,9 +21,9 @@ var _saves := 0
 
 func before_test() -> void:
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = SAVE_FILE
+	Pilots.save_file = SAVE_FILE
 	RobotRadio.reset()
 	MossCarrier.force = MossCarrier.Force.AUTO
 	_gs = auto_free(GameState.new()) as GameState
@@ -57,7 +57,7 @@ func after_test() -> void:
 	RobotRadio.reset()
 	Calendar.restore(Calendar.FIRST_DAY)
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 
 

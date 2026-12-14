@@ -68,7 +68,6 @@ var _local_center := Vector2.ZERO
 var _local_radius := 0.0
 var _xform := Transform2D()
 var _inv := Transform2D()
-var _scale := 1.0
 var _has_xform := false
 ## What the outline was last built from, to notice it changing.
 var _src_poly := PackedVector2Array()
@@ -197,10 +196,9 @@ func refresh() -> void:
 		return
 	_xform = xf
 	_inv = xf.affine_inverse()
-	_scale = maxf(xf.x.length(), xf.y.length())
 	_has_xform = true
 	center = xf * _local_center
-	bound_radius = _local_radius * _scale
+	bound_radius = _local_radius * maxf(xf.x.length(), xf.y.length())
 
 ## Whether global `p` is inside (call refresh() first in a frame).
 func contains(p: Vector2) -> bool:
@@ -251,20 +249,6 @@ func entry_point(from: Vector2, to: Vector2, step := 2.0) -> Vector2:
 		went += step
 		p = to + back * minf(went, length)
 	return p
-
-## The outline in global space: polygons (empty for a circle).
-func global_polygons() -> Array[PackedVector2Array]:
-	var out: Array[PackedVector2Array] = []
-	for poly in _polys:
-		out.append(_xform * poly)
-	return out
-
-## For a circle: its global centre and radius (radius 0 when it is a polygon).
-func global_circle() -> Vector3:
-	if not _circle:
-		return Vector3.ZERO
-	var c := _xform.origin
-	return Vector3(c.x, c.y, _circle_radius * _scale)
 
 ## The reactive outline's samples in global space (empty unless reactive).
 func global_samples() -> PackedVector2Array:

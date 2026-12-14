@@ -159,31 +159,36 @@ func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 	return launch
 
 
-## Continue the save at `path` (the game save when empty). The world comes back in the order
+## Continue the save in `saved` (the game save when null): read once, here at the start, so
+## nothing written to the file while the load runs (docking saves) changes what comes back. Only
+## the ledger is read as it stands (Save.load_into). The world comes back in the order
 ## it depends on: the save's state, then its wrecks and Freight swapped in in one step (so no
 ## save in between can drop them), the deep-space field, the day (which places every body), and only then are the
 ## planets announced; a physics frame settles them before the ship is placed. A ship saved
 ## in flight comes back where it was, heading and speed the same, in the orbit it was in and
 ## carrying what it had clamped; one saved docked comes home, and so does one from before saves
-## said which (Save.load_in_flight). A save made with the ship inside a derelict (Save.load_aboard) comes back in flight
+## said which (SaveSnapshot.in_flight). A save made with the ship inside a derelict (SaveSnapshot.aboard) comes back in flight
 ## at rest outside its breach (BigDerelict.breach_park), never inside. It boots if the save's
 ## SRV-7 is powered, which the ledger says before anything loads.
-func resume(path := "") -> Launch:
+func resume(saved: SaveSnapshot = null) -> Launch:
+	if saved == null:
+		saved = Save.snapshot()
 	var launch := Launch.new()
 	launch.boots = _gs != null and _gs.progress.resumed().flagged(Progress.CORE_STARTED)
 	# Handed from restore_world to place_ship (a lambda can't reassign a captured local)
 	var held := {"clamped": null}
 	launch.restore_world = func() -> void:
 		if _gs and _ship:
-			Save.load_into(_gs, _ship, path)
+			Save.load_into(_gs, _ship, saved)
 			_clear_world()
 			var world := _ship.get_parent()
-			Save.restore_derelicts(world, _ship.ship_polygon, path)
-			held.clamped = Save.restore_freight(world, _gs.progress, path)
+			DerelictShip.restore_all(world, _ship.ship_polygon, saved.derelicts())
+			# Freight decides which rows come back: none for a Section the ledger holds as seated
+			held.clamped = Freight.restore_all(world, saved.freight(), _gs.progress)
 		var field := EncounterField.get_instance(_tree)
 		if field:
-			field.restore(Save.load_encounters(path))
-		Calendar.restore(Save.load_day(path))
+			field.restore(saved.encounters())
+		Calendar.restore(saved.day())
 		Rest.clear()
 		EventBus.planets_restored.emit()
 		await _tree.physics_frame
@@ -191,27 +196,25 @@ func resume(path := "") -> Launch:
 		if not _spawner:
 			return
 		var clamped: Variant = held.clamped
-		var aboard := Save.load_aboard(path)
-		# Read before the ship is placed: docking saves
-		var orbits: Variant = Save.load_orbits(path)
+		var orbits: Variant = saved.orbits()
 		if orbits != null:
 			PlanetDescent.set_orbits(_tree, [])
 		if clamped != null:
-			await _spawner.spawn_in_flight(Save.load_spawn_position(path), Save.load_spawn_rotation(path), Save.load_spawn_velocity(path))
+			await _spawner.spawn_in_flight(saved.spawn_position(), saved.spawn_rotation(), saved.spawn_velocity())
 			if is_instance_valid(clamped) and not _ship.carry(clamped, true):
 				Freight.unpack_stack(clamped)
-		elif aboard != "":
-			var at := Transform2D(Save.load_spawn_rotation(path), Save.load_spawn_position(path))
-			var d := BigDerelict.find_by_key(_tree, aboard)
+		elif saved.aboard() != "":
+			var at := Transform2D(saved.spawn_rotation(), saved.spawn_position())
+			var d := BigDerelict.find_by_key(_tree, saved.aboard())
 			if d:
 				at = d.breach_park()
 			await _spawner.spawn_in_flight(at.origin, at.get_rotation(), Vector2.ZERO)
-		elif Save.load_in_flight(path):
-			await _spawner.spawn_in_flight(Save.load_spawn_position(path), Save.load_spawn_rotation(path), Save.load_spawn_velocity(path))
+		elif saved.in_flight():
+			await _spawner.spawn_in_flight(saved.spawn_position(), saved.spawn_rotation(), saved.spawn_velocity())
 		else:
-			if Save.load_dockable_key(path) == "":
+			if saved.dockable_key() == "":
 				PlanetDescent.set_orbits(_tree, [])  # not coming back to where it was: see new_game
-			await _spawner.spawn_home(_gs, path)
+			await _spawner.spawn_home(saved)
 		if orbits != null:
 			PlanetDescent.set_orbits(_tree, orbits)
 	return launch
@@ -234,7 +237,7 @@ func relaunch() -> Launch:
 	launch.place_ship = func() -> void:
 		if _spawner:
 			PlanetDescent.set_orbits(_tree, [])  # lost in orbit, home is not: see new_game
-			await _spawner.spawn_home(_gs)
+			await _spawner.spawn_home(Save.snapshot())
 	return launch
 
 
@@ -261,7 +264,7 @@ func tow() -> Launch:
 	launch.place_ship = func() -> void:
 		if _spawner:
 			PlanetDescent.set_orbits(_tree, [])  # lost in orbit, home is not: see new_game
-			await _spawner.spawn_home(_gs)
+			await _spawner.spawn_home(Save.snapshot())
 	return launch
 
 
