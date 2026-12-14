@@ -74,6 +74,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_material.set_shader_parameter("hit", _hit)
+	_material.set_shader_parameter("tearing", 0.0 if Settings.soft_flashes() else 1.0)
 
 ## Gone at once, not eased out: a relaunch or a load boots onto a clean screen.
 func clear_now() -> void:

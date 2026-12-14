@@ -273,10 +273,10 @@ func _process(delta: float) -> void:
 		return
 	if _typing:
 		var total := _typing.get_total_character_count()
-		_typed += _hurry.rate(CHARS_PER_SEC) * delta
+		_typed += _hurry.rate(Settings.typing(CHARS_PER_SEC)) * delta
 		_typing.visible_characters = mini(total, int(_typed))
 		if _typed >= total:
-			_wait = PAUSE[_typing.get_meta("kind")] / (TextHurry.TIMES if _hurry.held() else 1.0)
+			_wait = PAUSE[_typing.get_meta("kind")] / maxf(Settings.typing(1.0), TextHurry.TIMES if _hurry.held() else 1.0)
 			_stop_typing()
 			if _wait <= 0.0 and _queue.is_empty():
 				_done()

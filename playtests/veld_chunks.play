@@ -101,14 +101,7 @@ assert pt.chunk_count(3) == 1 "one floater after a reload"
 assert pt.gate("Veld").find_chunk(3).lodged "still lodged to the Gate"
 assert pt.chunk_count(0) + pt.chunk_count(2) == 0 "and no other chunk appeared"
 assert pt.chunk_count(1) == 1 "one stone 2, still in its rock"
-# A reload resumes docked at the station: undock as at the start
-wait_until pt.state_name() == "LandedState" 5
-press action
-wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press esc
-wait_until pt.visible_ui().is_empty() 2
-hold thrust 0.4
-wait_until pt.state_name() == "FlyingState" 3
+assert pt.state_name() == "FlyingState" "saved flying, back flying"
 
 # --- Clamp the floater ---------------------------------------------------------------------
 wait 0.5

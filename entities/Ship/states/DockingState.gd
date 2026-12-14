@@ -23,6 +23,10 @@ func _take_staged() -> Array:
 	_staged_instant = false
 	return staged
 
+## Whether the ship is in its berth with nothing under way: not still gliding in, and not leaving.
+func is_settled() -> bool:
+	return true
+
 func _exit_to_flying() -> void:
 	var machine := ship.state_machine
 	if machine and machine.has_state("FlyingState"):

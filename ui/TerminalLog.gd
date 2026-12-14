@@ -95,7 +95,7 @@ func finish() -> void:
 
 ## How fast it types now.
 func speed() -> float:
-	return _hurry.rate(SEEN_CHARS_PER_SEC if _key != "" and _seen.has(_key) else CHARS_PER_SEC)
+	return _hurry.rate(Settings.typing(SEEN_CHARS_PER_SEC if _key != "" and _seen.has(_key) else CHARS_PER_SEC))
 
 
 func _process(delta: float) -> void:

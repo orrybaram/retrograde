@@ -1,0 +1,133 @@
+# The pause: a terminal with three pages. RESUME, the settings (turned, kept, reset), the
+# controls; SAVE AND QUIT from open flight and CONTINUE to the same place; and QUIT TO MENU
+# where there is no saving, which asks first.
+# Run: tools/play.sh playtests/pause.play
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+
+# --- Up and away again ---
+press escape
+wait_until get_tree().paused and pt.node("pause_menu").visible 2
+wait 0.4
+assert str(pt.screen_text()).contains("DOCKED AT SRV-7") "says where the ship is"
+assert str(pt.screen_text()).contains("SAVE AND QUIT") "docked, so quitting saves"
+screenshot pause_01_docked
+press enter
+wait_until not get_tree().paused 2
+
+# --- Settings ---
+press escape
+wait_until pt.node("pause_menu").visible 2
+press tab
+assert pt.node("pause_menu").page_title() == "SETTINGS" "TAB turns the page"
+wait 0.3
+screenshot pause_02_settings
+press enter
+press left 3
+wait 0.2
+assert get_node("/root/Settings").choice("master") == 7 "three steps down"
+assert str(pt.screen_text()).contains("EVERYTHING YOU HEAR.") "the foot says what it does"
+screenshot pause_03_sound
+press down 4
+press enter
+assert get_node("/root/Settings").choice("master") == 10 "reset puts the section back"
+assert str(pt.screen_text()).contains("SOUND IS BACK TO STANDARD.") "and says so"
+press escape
+assert pt.node("pause_menu").visible "ESC steps out of the section, not out of the pause"
+press down
+press enter
+wait 0.2
+screenshot pause_04_display
+press escape
+press down
+press enter
+press left 5
+wait 0.3
+assert pt.node("crt").scanlines == 0.0 "the tube follows at once"
+screenshot pause_05_tube
+press right 5
+press down 2
+press right
+wait 0.3
+screenshot pause_06_flat
+press left
+press escape
+press down
+press enter
+wait 0.2
+screenshot pause_07_comfort
+press escape
+press down
+press enter
+press right
+wait 0.6
+screenshot pause_08_text
+press left
+press escape
+
+# --- Controls ---
+press tab
+assert pt.controls_ui() != null "the controls are a page here"
+wait 0.3
+screenshot pause_09_controls
+press down
+press enter
+assert pt.controls_ui().is_capturing() "listening for a key"
+press escape
+assert pt.node("pause_menu").visible and not pt.controls_ui().is_capturing() "ESC ends the listening, not the pause"
+press tab
+assert pt.node("pause_menu").page_title() == "PAUSE" "and round to the first page"
+press escape
+wait_until not get_tree().paused 2
+
+# --- Save and quit in open flight, and continue ---
+hold thrust 1.5
+eval pt.warp_to(ship.global_position + Vector2(0, -30000))
+frames 5
+eval ship.set("linear_velocity", Vector2(90, -40))
+frames 3
+press escape
+wait_until pt.node("pause_menu").visible 2
+wait 0.4
+eval pt.remember("at", ship.global_position)
+eval pt.remember("turn", ship.rotation)
+assert str(pt.screen_text()).contains("OPEN FLIGHT") "in the open"
+screenshot pause_10_flight
+press down
+press enter
+wait_until main.current_game_state == 0 3
+assert pt.visible_ui().has("StartMenu") "back at the start menu"
+wait 0.5
+screenshot pause_11_start
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert pt.state_name() == "FlyingState" "back in flight"
+assert ship.global_position.distance_to(pt.recall("at")) < 200.0 "where it was"
+assert absf(angle_difference(ship.rotation, pt.recall("turn"))) < 0.05 "heading the same way"
+assert ship.linear_velocity.distance_to(Vector2(90, -40)) < 10.0 "at the same speed"
+
+# --- No saving in the Void ---
+eval pt.remember("save", pt.pilot(1)["at"])
+eval pt.warp_to(Vector2(0, -345000))
+wait_until get_node("/root/VoidZone").is_inside() 3
+press escape
+wait_until pt.node("pause_menu").visible 2
+wait 0.4
+assert str(pt.screen_text()).contains("QUIT TO MENU") "no saving here, and the row says so"
+press down
+press enter
+assert str(pt.screen_text()).contains("NO SAVING IN THE VOID. QUIT AND LOSE") "it asks first"
+wait 0.2
+screenshot pause_12_ask
+press enter
+assert pt.node("pause_menu").visible "the cursor starts on NO"
+assert main.current_game_state == 1 "still playing"
+press enter
+press up
+press enter
+wait_until main.current_game_state == 0 3
+assert pt.pilot(1)["at"] == pt.recall("save") "and nothing was saved"
+quit

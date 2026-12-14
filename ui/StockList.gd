@@ -101,7 +101,7 @@ func warning() -> String:
 
 
 func _process(delta: float) -> void:
-	_typed += CHARS_PER_SEC * delta
+	_typed += Settings.typing(CHARS_PER_SEC) * delta
 	_detail.visible_characters = int(_typed)
 	if _typed >= _detail.get_total_character_count():
 		_detail.visible_characters = -1

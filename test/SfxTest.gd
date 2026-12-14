@@ -262,52 +262,32 @@ func test_a_ping_takes_the_hold_as_0_to_1() -> void:
 	assert_float(Ship.sonar_mod(60.0)).is_equal(1.0)
 
 
-const SETTINGS_FILE := "user://sfx_test_audio.cfg"
+func test_the_buses_follow_the_settings() -> void:
+	var sfx := AudioServer.get_bus_index(Sfx.BUS)
+	var voices := AudioServer.get_bus_index(Sfx.VOICES_BUS)
+	assert_float(AudioServer.get_bus_volume_db(sfx)).is_equal_approx(0.0, 0.01)
+	Settings.put(&"effects", 5)
+	Settings.put(&"voices", 0)
+	Settings.put(&"master", 8)
+	assert_float(AudioServer.get_bus_volume_db(sfx)).is_equal_approx(linear_to_db(0.5), 0.01)
+	assert_bool(AudioServer.is_bus_mute(voices)).is_true()
+	assert_bool(AudioServer.is_bus_mute(sfx)).is_false()
+	assert_float(AudioServer.get_bus_volume_db(0)).is_equal_approx(linear_to_db(0.8), 0.01)
+	Settings.reset(0)
+	assert_bool(AudioServer.is_bus_mute(voices)).is_false()
 
 
-func _use_test_settings() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_FILE))
-	Sfx.use_settings_path(SETTINGS_FILE)
+func test_it_goes_quiet_while_away_only_if_asked() -> void:
+	Sfx.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_bool(AudioServer.is_bus_mute(0)).is_false()  # plays on, unless asked
+	Settings.put(&"away", 0)
+	assert_bool(AudioServer.is_bus_mute(0)).is_true()
+	Settings.reset(0)
+	Sfx.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	assert_bool(AudioServer.is_bus_mute(0)).is_false()
 
 
-func _restore_settings() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_FILE))
-	Sfx.use_settings_path(Sfx.DEFAULT_SETTINGS_PATH)
-
-
-func test_volume_starts_full_without_a_settings_file() -> void:
-	_use_test_settings()
-	assert_float(Sfx.volume).is_equal(1.0)
-	_restore_settings()
-
-
-func test_volume_steps_and_stops_at_the_ends() -> void:
-	_use_test_settings()
-	Sfx.set_volume(0.5)
-	Sfx.step_volume(1)
-	assert_float(Sfx.volume).is_equal_approx(0.6, 0.001)
-	for i in 20:
-		Sfx.step_volume(-1)
-	assert_float(Sfx.volume).is_equal(0.0)
-	assert_bool(AudioServer.is_bus_mute(AudioServer.get_bus_index(Sfx.BUS))).is_true()
-	Sfx.step_volume(1)
-	assert_bool(AudioServer.is_bus_mute(AudioServer.get_bus_index(Sfx.BUS))).is_false()
-	_restore_settings()
-
-
-func test_volume_is_remembered() -> void:
-	_use_test_settings()
-	Sfx.set_volume(0.3)
-	Sfx.set_volume(1.0, false)
-	Sfx.load_settings()
-	assert_float(Sfx.volume).is_equal_approx(0.3, 0.001)
-	_restore_settings()
-
-
-func test_pause_menu_shows_the_level() -> void:
-	_use_test_settings()
-	Sfx.set_volume(0.6)
-	assert_str(PauseMenu.volume_text()).is_equal("< 60% >")
-	Sfx.set_volume(0.0)
-	assert_str(PauseMenu.volume_text()).is_equal("< OFF >")
-	_restore_settings()
+func test_the_crews_voices_have_their_own_bus() -> void:
+	assert_str(Sfx.bus_for(&"voice_bex")).is_equal(Sfx.VOICES_BUS)
+	assert_str(Sfx.bus_for(&"crew_type")).is_equal(Sfx.VOICES_BUS)
+	assert_str(Sfx.bus_for(&"thrust")).is_equal(Sfx.BUS)

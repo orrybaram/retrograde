@@ -58,7 +58,8 @@ class_name PlanetDescent
 ##   the ship sinks (PlanetVisual.haze).
 ## - Draw order: far below, the layer draws under everything in deep space (FAR_Z).
 ##
-## Nothing here is saved: a load inside a planet's grown band starts it in orbit (restore).
+## A save keeps which bodies are in orbit (in_orbit) and a load puts them back (set_orbits). One
+## from before that goes by where the ship is: inside a planet's grown band starts it in orbit (restore).
 
 ## Far below, a body Sonder's size (FAR_REF_RADIUS) is FAR_FIT_PX in radius: about the
 ## half-height of the screen at the flight zoom (720 / 1.2 / 2 = 300), so it nearly fills it.
@@ -311,6 +312,24 @@ func restore() -> void:
 		var full := planet.authored_radius()
 		inside = dist >= full * planet.collision_radius_ratio and dist <= full * band_of(planet).y
 	_set_layer(Layer.ORBIT if inside else Layer.FAR)
+
+## The bodies in their orbit layer now (Planet.save_key), for a save.
+static func in_orbit(tree: SceneTree) -> PackedStringArray:
+	var keys := PackedStringArray()
+	for n in tree.get_nodes_in_group(&"planet_descents"):
+		var d := n as PlanetDescent
+		if d and d.planet and d.layer == Layer.ORBIT:
+			keys.append(d.planet.save_key())
+	return keys
+
+## A load: the bodies `keys` names in orbit and the rest far below, whatever the ship is near.
+## A planet before its moons, which are placed against it.
+static func set_orbits(tree: SceneTree, keys: PackedStringArray) -> void:
+	for moons in [false, true]:
+		for n in tree.get_nodes_in_group(&"planet_descents"):
+			var d := n as PlanetDescent
+			if d and d.planet and d.planet.is_moon() == moons:
+				d._set_layer(Layer.ORBIT if d.planet.save_key() in keys else Layer.FAR)
 
 func _ship() -> Ship:
 	if not is_inside_tree():

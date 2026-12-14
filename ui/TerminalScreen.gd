@@ -351,6 +351,22 @@ static func column(separation := 0) -> VBoxContainer:
 	return c
 
 
+## `what` doing `then` when clicked.
+static func clickable(what: Control, then: Callable) -> Control:
+	what.mouse_filter = Control.MOUSE_FILTER_STOP
+	what.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			then.call())
+	return what
+
+
+## Everything off `list`, to be drawn again. Freed later: a click on a row may still be under way.
+static func empty(list: Node) -> void:
+	for row in list.get_children():
+		list.remove_child(row)
+		row.queue_free()
+
+
 static func fill(color: Color) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.bg_color = color

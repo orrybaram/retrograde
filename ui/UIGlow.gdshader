@@ -35,6 +35,7 @@ const float GLITCH_SLOTS = 4.0;         // tears that can be live at once
 // The glass of a full-screen terminal (TerminalScreen), 0 with none up and 1 with one: the
 // picture bows, ends at a dark edge, and shows its scanlines. UIGlow.gd fades it in.
 uniform float tube: hint_range(0.0, 1.0) = 0.0;
+uniform float bend: hint_range(0.0, 1.0) = 1.0;    // how much of the bow the glass has: 0 is flat
 uniform vec3 phosphor;                  // Colors.TERM: the faint light of an empty screen
 uniform float tube_scanlines = 0.3;
 uniform float tube_line = 4.0;          // viewport px a line: two rows of the font at 40 px
@@ -43,7 +44,7 @@ const float TUBE_GLOW = 0.3;            // of the panels' own: so much solid lig
 
 // Where on the flat picture the glass at `uv` shows, both -1..1 from the centre.
 vec2 bow(vec2 p) {
-	return mix(p, vec2(p.x * (1.03 + 0.018 * p.y * p.y), p.y * (1.04 + 0.03 * p.x * p.x)), tube);
+	return mix(p, vec2(p.x * (1.03 + 0.018 * p.y * p.y), p.y * (1.04 + 0.03 * p.x * p.x)), tube * bend);
 }
 
 float hash(float n) {
@@ -96,7 +97,7 @@ void fragment() {
 		float wave = 0.5 - 0.5 * cos(6.28318 * at.y * view_height / tube_line);
 		c.rgb += phosphor * RASTER * inside * tube;
 		c.rgb *= mix(1.0, wave * 1.35, tube_scanlines * (1.0 - 0.35 * lum) * tube);
-		c.rgb *= 1.0 - 0.22 * tube * smoothstep(0.6, 1.5, dot(p, p) * 0.75);
+		c.rgb *= 1.0 - 0.22 * tube * bend * smoothstep(0.6, 1.5, dot(p, p) * 0.75);
 		c.a = max(c.a, tube);
 	}
 

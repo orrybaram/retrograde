@@ -22,6 +22,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Controls="*res://scripts/Controls.gd"
+Settings="*res://scripts/Settings.gd"
 RNG="*res://scripts/RNG.gd"
 EventBus="*res://scripts/EventBus.gd"
 Calendar="*res://scripts/Calendar.gd"
