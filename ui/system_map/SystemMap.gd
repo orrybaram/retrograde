@@ -9,12 +9,12 @@ class_name SystemMap
 ## The arrow keys drive a mark across the chart; ENTER hands it to the NavSystem,
 ## either as the body it has locked onto or as a fixed waypoint out in the black.
 
-## Chart contents. Clipped, so it can never bleed into the readings.
-class ChartCanvas extends Control:
+## Chart contents, on a sheet of their own, so they can never bleed into the readings.
+class ChartCanvas extends TerminalDrawing:
 	var map: SystemMap
-	func _draw() -> void:
+	func _lines(c: CanvasItem) -> void:
 		if map:
-			map.draw_chart(self)
+			map.draw_chart(c)
 
 ## The readings beside the plot, and the scale bar over its corner.
 class ChromeCanvas extends Control:
@@ -30,10 +30,9 @@ const TEXT_SIZE := TerminalScreen.LARGE
 ## The column of readings, right of the plot.
 const READINGS_WIDTH := 340.0
 const READOUT_INSET := 20.0
-const DASH_PERIOD_PX := 20.0
-## Hazard hatching: spacing between the diagonals, and how far the chart reaches
-## past the void's edge so the band is always visible at full zoom-out.
-const HATCH_SPACING_PX := 13.0
+## Hazard hatching: spacing between the diagonals (half that past the deep line), and how far
+## the chart reaches past the void's edge so the band is always visible at full zoom-out.
+const HATCH_SPACING_PX := TerminalDrawing.HATCH_GAP * 2.0
 const VOID_CHART_MARGIN := 1.02
 ## Where the single "THE VOID" label sits, from the deep line (0) out to the chart rim (1).
 const VOID_LABEL_DEPTH := 0.5
@@ -47,27 +46,44 @@ const MARK_FLASH_TIME := 0.5
 ## of it takes, and the head start each piece has over the next.
 const REVEAL_TIME := 0.9
 const REVEAL_STAGGER := 0.15
-## The powered Gate's glyph: a small ring with the same mouth the Gate itself leaves open.
-const GATE_GLYPH_RADIUS := 5.0
-const GATE_MOUTH := deg_to_rad(52.0)
+## The powered Gate's glyph: a ring with the same mouth the Gate itself leaves open.
+const GATE_GLYPH_RADIUS := 9.0
+const GATE_MOUTH := deg_to_rad(58.0)
 ## How far apart two Gates have to read on screen before the link between them is worth drawing.
 const GATE_LINK_MIN_PX := 6.0
-## How far below its own line a Gate's name sits, clear of the planet's name beside it.
-const GATE_LABEL_DROP := 20.0
-## A search area (Minimap.search_areas): something heard but not placed, drawn as sonar
-## haze. Its rings, how the fill thickens toward the middle, how fast it breathes, and
-## what a waypoint on it is called.
+## The least a planet and a moon are drawn, px across from the middle.
+const WORLD_MIN := 5.0
+const MOON_MIN := 3.0
+## A small thing's mark (Freight, a hull, somewhere located), px from the middle.
+const THING := 6.0
+## A search area (Minimap.search_areas): something heard but not placed, so it is rings of
+## dots, brighter toward the middle and breathing. The least it is drawn, how fast it breathes,
+## and what a waypoint on it is called.
 const SEARCH_RINGS := 5
-const SEARCH_FILL_LAYERS := 6
-const SEARCH_FILL_ALPHA := 0.12
+const SEARCH_MIN := 14.0
 const SEARCH_BREATH := 1.4
-const SEARCH_TAG := "? ? ?"
 const SEARCH_WAYPOINT_LABEL := "???"
+## The sun's grid: what a spoke's room is, of the rings', before the spokes double.
+const SPOKES := 12
+const SPOKE_ROOM := 0.6
+## The pilot's own ship, nose along +x.
+const YOU: PackedVector2Array = [Vector2(13, 0), Vector2(-10, 9), Vector2(-5, 0), Vector2(-10, -9)]
+## Who is named first where there isn't room for everyone. What the mark is on comes before all.
+enum Rank { PICKED, WORLD, STATION, THING, MOON }
+## Between a thing and its name.
+const LABEL_GAP := 8.0
+## A thing this far across from its middle has room for a name in it, px.
+const NAME_INSIDE := 60.0
+## The least a route is worth drawing, and worth an arrow, px.
+const ROUTE_MIN := 30.0
+const ROUTE_ARROW_MIN := 90.0
 ## How close the ship has to come to a located thing for its waypoint to count as reached.
 const LOCATED_ARRIVAL := 200.0
 
-## How long SRV-7's outline is on the chart, px.
-const HOME_OUTLINE_PX := 34.0
+## The least SRV-7's outline is on the chart, px from end to end; zoomed right in it is its own
+## size. Short of HOME_FULL_PX its modules would close up in full lines, so they are thin.
+const HOME_OUTLINE_PX := 56.0
+const HOME_FULL_PX := 90.0
 var _home_chart: SpaceStationMinimapTarget
 
 ## The order the pieces of a Charted region arrive in, outwards from the planet.
@@ -76,23 +92,12 @@ enum Reveal { PLANET, ORBIT, MOON, STATION, GATE }
 const REVEAL_SPAN := REVEAL_TIME + REVEAL_STAGGER * float(Reveal.GATE)
 
 @export_group("Colors")
-@export var background_color: Color = Colors.TERM_GLASS
-@export var orbit_color: Color = Colors.PRIMARY_FADED
-@export var moon_orbit_color: Color = Colors.MOON_ORBIT
-@export var space_station_orbit_color: Color = Colors.MOON_ORBIT
-@export var sun_color: Color = Colors.SUN
-@export var ship_color: Color = Colors.PRIMARY
-@export var space_station_color: Color = Colors.HULL_LIGHT
 @export var nav_color: Color = Colors.NAV
 @export var gate_color: Color = Colors.TITAN
-@export var freight_color: Color = Colors.PRIMARY
 @export var void_color: Color = Colors.DANGER
 
 @export_group("Display")
 @export var padding: float = 44.0  ## Gap between the frame and the outermost orbit
-@export var planet_size_multiplier: float = 1.0  ## Multiplier for planet size (0.5 = half actual size for visibility)
-@export var sun_size_multiplier: float = 1.0  ## Multiplier for sun size
-@export var ship_size: float = 8.0  ## Ship indicator size
 
 @export_group("Zoom and Pan")
 @export var min_zoom_level: float = 1.0  ## Minimum zoom level (1.0 fits the whole system)
@@ -111,6 +116,13 @@ var zoom_level: float = 0.0  ## Current zoom multiplier (0 until the first open,
 var pan_offset: Vector2 = Vector2.ZERO  ## Current pan offset from center
 var cursor_world: Vector2 = Vector2.ZERO  ## World position the mark sits on
 
+## Names waiting for a place on the plot (`_name`), and how big each thing on it is drawn, by
+## where: {at, radius}.
+var _names: Array[Dictionary] = []
+var _drawn: Array[Dictionary] = []
+## The sun's grid as last worked out, and the view it was worked out for.
+var _grid := PackedVector2Array()
+var _grid_view: Array = []
 var _chart: ChartCanvas
 var _chrome: ChromeCanvas
 var _font: Font
@@ -133,8 +145,6 @@ func _ready() -> void:
 
 	_chart = ChartCanvas.new()
 	_chart.map = self
-	_chart.clip_contents = true
-	_chart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_chart)
 
 	_chrome = ChromeCanvas.new()
@@ -195,7 +205,7 @@ func _process(delta: float) -> void:
 	_refresh_charted()
 	_advance_reveals(delta)
 	_mark_flash = maxf(_mark_flash - delta / MARK_FLASH_TIME, 0.0)
-	_chart.queue_redraw()
+	_chart.redraw()
 	_chrome.queue_redraw()
 
 func _advance_anim(delta: float) -> void:
@@ -667,61 +677,105 @@ func _map_pos(world_pos: Vector2) -> Vector2:
 func _unmap_pos(chart_pos: Vector2) -> Vector2:
 	return _sun_pos() + (chart_pos - map_center - pan_offset) / maxf(scale_factor, 0.0001)
 
-func draw_chart(c: Control) -> void:
-	var rect := Rect2(Vector2.ZERO, c.size)
-	# Black until earned: no stars, no rings, only what has been sighted or Charted, the
-	# station, and the ship's own marks.
-	c.draw_rect(rect, background_color)
-
+func draw_chart(c: CanvasItem) -> void:
+	var rect := Rect2(Vector2.ZERO, _chart.size)
 	if not sun or not is_instance_valid(sun):
 		return
+	_names.clear()
+	_drawn.clear()
+	var mark := _snap()
+	var picked: Node2D = mark.get("body")
 
+	# Nothing on it but a grid until earned: only what has been sighted or Charted, the
+	# station, and the ship's own marks.
+	_draw_sun_grid(c, rect)
 	if _void_charted():
 		_draw_void(c, rect)
 	_draw_orbits(c, rect)
 	_draw_child_orbits(c, rect)
+	_draw_route(c, rect)
 	# The sun holds the Core, and the Core's own Gate is the last thing to take power,
 	# so the middle of the chart stays empty for the whole game.
 	if _charted(sun):
-		_draw_sun(c)
-	_draw_planets(c, rect)
-	_draw_stations(c, rect)
-	_draw_gates(c, rect)
+		_draw_sun(c, picked)
 	_draw_search_areas(c, rect)
+	_draw_planets(c, rect, picked)
+	_draw_stations(c, rect, picked)
+	_draw_gates(c, rect, picked)
 	_draw_freight_marks(c, rect)
-	_draw_located(c, rect)
+	_draw_located(c, rect, picked)
 	_draw_nav_target(c, rect)
 	_draw_ship(c)
-	_draw_cursor(c)
+	_draw_cursor(c, mark)
+	_draw_scale_bar(c)
+	_place_names(rect)
 
-## Everything past the last orbit, struck through with hazard hatching: one set of
-## diagonals from the edge out, a second set crossing them past DEEP_RADIUS where
-## there is nothing left to see by. The boundary itself pulses once the ship is in it.
-func _draw_void(c: Control, rect: Rect2) -> void:
+## Rings and spokes from the sun, only just there. Two rings are always one length of the
+## scale bar. They stop at the Void once it is on the chart; until then they just run on.
+func _draw_sun_grid(c: CanvasItem, rect: Rect2) -> void:
+	var edge := VoidZone.EDGE_RADIUS * scale_factor if _void_charted() else INF
+	var center := _map_pos(_sun_pos())
+	var view := [center, rect, scale_factor, edge]
+	if view != _grid_view:  # the same lines until the view moves
+		_grid_view = view
+		_grid = PackedVector2Array()
+		for points in sun_grid(center, rect, ring_gap(scale_factor), edge):
+			for i in points.size() - 1:
+				_grid.append(points[i])
+				_grid.append(points[i + 1])
+	if not _grid.is_empty():
+		c.draw_multiline(_grid, Colors.TERM_GRID, TerminalDrawing.THIN)
+
+## Between two rings, px: half the scale bar.
+static func ring_gap(px_per_unit: float) -> float:
+	return scale_step(px_per_unit) * px_per_unit / 2.0
+
+## The lines of the sun's grid that cross `rect`: rings `gap` apart round `center`, and spokes
+## that double in number as they spread, out to `edge`.
+static func sun_grid(center: Vector2, rect: Rect2, gap: float, edge: float) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	var far := 0.0
+	for corner in TerminalDrawing.box(rect):
+		far = maxf(far, center.distance_to(corner))
+	far = minf(far, edge)
+	var near := center.distance_to(center.clamp(rect.position, rect.end))
+	for k in range(maxi(1, ceili(near / gap)), int(far / gap) + 1):
+		var arc := _visible_arc(center, k * gap, rect)
+		if arc.y > 0.0:
+			out.append(TerminalDrawing.circle(center, k * gap, arc.x, arc.x + arc.y))
+	var view := Vector2(0.0, TAU) if rect.has_point(center) else _visible_arc(center, (near + far) / 2.0, rect)
+	var spokes := SPOKES
+	var from := gap
+	while from < far and view.y > 0.0:
+		for i in range(ceili(view.x / TAU * spokes), ceili((view.x + view.y) / TAU * spokes)):
+			if spokes > SPOKES and i % 2 == 0:
+				continue  # already there, from further in
+			var along := Vector2.from_angle(i * TAU / spokes)
+			out.append(PackedVector2Array([center + along * maxf(from, near), center + along * far]))
+		spokes *= 2
+		from = ceilf(SPOKE_ROOM * spokes / TAU) * gap
+	return out
+
+## Everything past the last orbit, struck through with hazard hatching, twice as close past
+## DEEP_RADIUS where there is nothing left to see by. The boundary itself pulses once the ship
+## is in it.
+func _draw_void(c: CanvasItem, rect: Rect2) -> void:
 	var center := _map_pos(_sun_pos())
 	var edge := VoidZone.EDGE_RADIUS * scale_factor
 	var deep := VoidZone.DEEP_RADIUS * scale_factor
 	var alarm := VoidZone.shroud
-	# Two passes at the same angle, the second offset half a step, so the hatching
-	# simply doubles in density past DEEP_RADIUS instead of changing character.
-	_draw_hatching(c, rect, center, edge, 0.0, Color(void_color, 0.11 + 0.07 * alarm))
-	_draw_hatching(c, rect, center, deep, HATCH_SPACING_PX / 2.0, Color(void_color, 0.09 + 0.07 * alarm))
-
-	# The boundary: a hairline normally, breathing red while the ship is past it.
-	var boundary := Color(void_color, lerpf(0.3, 0.75, alarm * (0.6 + 0.4 * sin(_time * 4.0))))
-	_draw_void_arc(c, rect, center, edge, boundary)
-	_draw_void_arc(c, rect, center, deep, Color(void_color, boundary.a * 0.4))
-
-	_draw_void_label(c, rect, center, maxf(edge, deep))
+	_draw_hatching(c, rect, center, edge, 0.0, void_color)
+	_draw_hatching(c, rect, center, deep, HATCH_SPACING_PX / 2.0, void_color)
+	var breath := lerpf(1.0, 0.5 + 0.5 * sin(_time * 4.0), alarm)
+	_draw_void_arc(c, rect, center, edge, TerminalDrawing.faded(void_color, lerpf(0.4, 1.0, breath)))
+	_draw_void_label(rect, center, maxf(edge, deep))
 
 ## One set of parallel diagonals across the chart, clipped to the outside of a
 ## circle. Each line contributes at most two segments, so the whole band costs a
 ## single multiline however far out the chart is panned. `phase` shifts the set
 ## sideways, which is how the deep band doubles its own density.
-func _draw_hatching(c: Control, rect: Rect2, center: Vector2, radius: float, phase: float, color: Color) -> void:
-	if color.a <= 0.002:
-		return
-	var direction := Vector2.from_angle(PI / 4.0)
+func _draw_hatching(c: CanvasItem, rect: Rect2, center: Vector2, radius: float, phase: float, color: Color) -> void:
+	var direction := Vector2.from_angle(-PI / 4.0)
 	var normal := direction.orthogonal()
 	# Walk the diagonals across the chart's diagonal span, measured from its middle.
 	var span := rect.size.length()
@@ -735,14 +789,14 @@ func _draw_hatching(c: Control, rect: Rect2, center: Vector2, radius: float, pha
 		_append_outside_circle(points, line_start, direction, span, center, radius)
 		offset += HATCH_SPACING_PX
 	if not points.is_empty():
-		c.draw_multiline(points, color, 1.0)
+		c.draw_multiline(points, color, TerminalDrawing.WIDTH)
 
 ## An arc of the void's boundary, drawn only where it crosses the chart.
-func _draw_void_arc(c: Control, rect: Rect2, center: Vector2, radius: float, color: Color) -> void:
+func _draw_void_arc(c: CanvasItem, rect: Rect2, center: Vector2, radius: float, color: Color) -> void:
 	var arc := _visible_arc(center, radius, rect)
 	if arc.y <= 0.0:
 		return
-	c.draw_arc(center, radius, arc.x, arc.x + arc.y, clampi(int(radius * arc.y / 5.0), 12, 256), color, 1.0, true)
+	TerminalDrawing.path(c, TerminalDrawing.circle(center, radius, arc.x, arc.x + arc.y), color)
 
 ## Appends the parts of the segment start -> start + direction * length that fall
 ## outside the circle, as point pairs.
@@ -771,9 +825,9 @@ static func _append_outside_circle(points: PackedVector2Array, start: Vector2, d
 ## One "THE VOID", set out in the dark rather than on the boundary — the label
 ## belongs to the emptiness, not to the line around the system. Sides first,
 ## since a 16:9 chart has the most room there; whichever way fits wins.
-func _draw_void_label(c: Control, rect: Rect2, center: Vector2, inner: float) -> void:
+func _draw_void_label(rect: Rect2, center: Vector2, inner: float) -> void:
 	var text := "THE VOID"
-	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE).x
+	var width := text.length() * TerminalDrawing.LETTER.x
 	var inset := rect.grow(-14.0)
 
 	for direction: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
@@ -785,9 +839,7 @@ func _draw_void_label(c: Control, rect: Rect2, center: Vector2, inner: float) ->
 		var at := center + direction * lerpf(inner, rim, VOID_LABEL_DEPTH) - Vector2(width / 2.0, 0.0)
 		if not inset.has_point(at) or not inset.has_point(at + Vector2(width, 0.0)):
 			continue
-		# Blank the hatching behind the text so it stays readable
-		c.draw_rect(Rect2(at - Vector2(4.0, SMALL_SIZE), Vector2(width + 8.0, SMALL_SIZE + 8.0)), Color(Colors.UI_BACKGROUND_SOLID, 0.85))
-		c.draw_string(_font, at.round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Color(void_color, 0.55))
+		_chart.word(at - Vector2(0.0, TerminalDrawing.LETTER.y / 2.0), text, void_color, TerminalDrawing.Side.LEFT, true)
 		return
 
 ## How far the chart reaches from `center` along a cardinal `direction` before
@@ -801,7 +853,7 @@ static func _rim_distance(center: Vector2, direction: Vector2, rect: Rect2) -> f
 		return maxf(rect.end.y - center.y, 0.0)
 	return maxf(center.y - rect.position.y, 0.0)
 
-func _draw_orbits(c: Control, rect: Rect2) -> void:
+func _draw_orbits(c: CanvasItem, rect: Rect2) -> void:
 	var center := _map_pos(_sun_pos())
 	for planet in planets:
 		if not planet or not is_instance_valid(planet):
@@ -814,9 +866,9 @@ func _draw_orbits(c: Control, rect: Rect2) -> void:
 		var reveal := _body_reveal(planet, Reveal.ORBIT)
 		if reveal <= 0.0:
 			continue
-		_draw_dashed_orbit(c, rect, center, planet.orbital_distance, _eccentricity(planet), Color(orbit_color, orbit_color.a * reveal), 1.0)
+		_draw_dashed_orbit(c, rect, center, planet.orbital_distance, _eccentricity(planet), TerminalDrawing.faded(Colors.TERM_DIM, reveal))
 
-func _draw_child_orbits(c: Control, rect: Rect2) -> void:
+func _draw_child_orbits(c: CanvasItem, rect: Rect2) -> void:
 	# Moons and stations both orbit a parent planet, drawn in the same dashed style
 	for planet in planets:
 		if not planet or not is_instance_valid(planet):
@@ -830,7 +882,7 @@ func _draw_child_orbits(c: Control, rect: Rect2) -> void:
 		if reveal <= 0.0:
 			continue
 		var center := _map_pos(chart_position(planet.parent_planet))
-		_draw_dashed_orbit(c, rect, center, planet.orbital_distance, _eccentricity(planet), Color(moon_orbit_color, moon_orbit_color.a * reveal), 1.5, 6.0)
+		_draw_dashed_orbit(c, rect, center, planet.orbital_distance, _eccentricity(planet), TerminalDrawing.faded(Colors.TERM_FAINT, reveal), 6.0)
 
 	for node in get_tree().get_nodes_in_group("space_stations"):
 		var station := node as SpaceStation
@@ -842,7 +894,7 @@ func _draw_child_orbits(c: Control, rect: Rect2) -> void:
 		if reveal <= 0.0:
 			continue
 		var center := _map_pos(chart_position(station.parent_planet))
-		_draw_dashed_orbit(c, rect, center, station.orbital_distance, _eccentricity(station), Color(space_station_orbit_color, space_station_orbit_color.a * reveal), 1.5, 6.0)
+		_draw_dashed_orbit(c, rect, center, station.orbital_distance, _eccentricity(station), TerminalDrawing.faded(Colors.TERM_FAINT, reveal), 6.0)
 
 ## Where the chart puts `body`: where its orbit puts it. Far below, a Planet is drawn shifted
 ## toward the ship by its parallax (PlanetDescent); the chart leaves that out, so a body sits
@@ -857,7 +909,7 @@ func _eccentricity(body: Node) -> float:
 ## Dashed ellipse (or circle when e == 0) in chart space. The dashes go out as a
 ## single multiline, and only the arc that crosses the chart is generated at all:
 ## a ring 20000px across otherwise costs thousands of draw calls a frame.
-func _draw_dashed_orbit(c: Control, rect: Rect2, center: Vector2, a: float, e: float, color: Color, width: float, min_radius: float = 0.0) -> void:
+func _draw_dashed_orbit(c: CanvasItem, rect: Rect2, center: Vector2, a: float, e: float, color: Color, min_radius: float = 0.0) -> void:
 	var radius_px := maxf(a * scale_factor, min_radius)
 	if radius_px < 1.5:
 		return
@@ -868,7 +920,7 @@ func _draw_dashed_orbit(c: Control, rect: Rect2, center: Vector2, a: float, e: f
 	if arc.y <= 0.0:
 		return
 
-	var dashes := clampi(int(radius_px * arc.y / DASH_PERIOD_PX), 1, 400)
+	var dashes := clampi(int(radius_px * arc.y / (TerminalDrawing.DASH.x + TerminalDrawing.DASH.y)), 1, 400)
 	var step := arc.y / float(dashes)
 	var points := PackedVector2Array()
 	for d in range(dashes):
@@ -876,59 +928,101 @@ func _draw_dashed_orbit(c: Control, rect: Rect2, center: Vector2, a: float, e: f
 		var to_angle := from_angle + step * 0.6
 		points.append(_orbit_point(center, a, e, from_angle, min_radius))
 		points.append(_orbit_point(center, a, e, to_angle, min_radius))
-	c.draw_multiline(points, color, width)
+	c.draw_multiline(points, color, TerminalDrawing.WIDTH)
 
 func _orbit_point(center: Vector2, a: float, e: float, angle: float, min_radius: float) -> Vector2:
 	var r := a if e == 0.0 else a * (1.0 - e * e) / (1.0 + e * cos(angle))
 	return center + Vector2.from_angle(angle) * maxf(r * scale_factor, min_radius)
 
-func _draw_sun(c: Control) -> void:
+func _draw_sun(c: CanvasItem, picked: Node2D) -> void:
 	var pos := _map_pos(_sun_pos())
-	var radius := maxf(sun.radius * scale_factor * sun_size_multiplier, 2.0)
+	var radius := maxf(sun.authored_radius() * scale_factor, WORLD_MIN)
+	var color := Colors.TERM_HIGH if picked == sun else Colors.TERM
+	TerminalDrawing.path(c, TerminalDrawing.circle(pos, radius), color, true)
+	for i in 12:
+		var ray := Vector2.from_angle(TAU * i / 12.0) * radius
+		TerminalDrawing.path(c, PackedVector2Array([pos + ray * 1.25, pos + ray * 1.6]), Colors.TERM_DIM)
+	_name(pos, radius * 1.6, sun.planet_name, Colors.TERM_DIM, Rank.WORLD, picked == sun)
 
-	# Layered corona, brightest at the core
-	for i in range(4, 0, -1):
-		c.draw_circle(pos, radius * (1.0 + 0.5 * float(i)), Color(sun_color, 0.035))
-	c.draw_circle(pos, radius, sun.color)
-	c.draw_arc(pos, radius + 1.0, 0.0, TAU, 48, Color(sun_color, 0.5), 1.0, true)
-	_draw_body_label(c, pos, radius, sun.planet_name, Color(sun_color, 0.7))
-
-func _draw_planets(c: Control, rect: Rect2) -> void:
+## Each world at the size it was authored, however far the ship has sunk toward it, with the
+## side away from the sun dotted.
+func _draw_planets(c: CanvasItem, rect: Rect2, picked: Node2D) -> void:
 	for planet in planets:
 		if not planet or not is_instance_valid(planet):
 			continue
 		if not _charted(planet):
 			continue
 
+		var is_moon := planet.parent_planet != null and planet.parent_planet != sun
 		var pos := _map_pos(chart_position(planet))
-		var radius := maxf(planet.radius * scale_factor * planet_size_multiplier, 2.0)
+		var radius := maxf(planet.authored_radius() * scale_factor, MOON_MIN if is_moon else WORLD_MIN)
 		if not rect.grow(radius + 8.0).has_point(pos):
 			continue
 
-		var is_moon := planet.parent_planet != null and planet.parent_planet != sun
 		var reveal := _body_reveal(planet, Reveal.MOON if is_moon else Reveal.PLANET)
 		if reveal <= 0.0:
 			continue
 
-		c.draw_circle(pos, radius, Color(planet.color, planet.color.a * reveal))
-		c.draw_arc(pos, radius + 1.5, 0.0, TAU, 40, Color(planet.color, 0.45 * reveal), 1.0, true)
-
+		var color := Colors.TERM_HIGH if picked == planet else Colors.TERM
+		TerminalDrawing.world(c, pos, radius, TerminalDrawing.faded(color, reveal), _map_pos(_sun_pos()),
+				TerminalDrawing.faded(Colors.TERM_DIM, reveal))
 		# Moons stay unlabelled unless they are big enough to read against
-		if not is_moon or radius >= 3.5:
-			var label_alpha := (0.55 if not is_moon else 0.35) * reveal
-			_draw_body_label(c, pos, radius, planet.planet_name, Color(Colors.PRIMARY, label_alpha))
+		if not is_moon or radius >= 3.5 or picked == planet:
+			_name(pos, radius, planet.planet_name, TerminalDrawing.faded(Colors.TERM_DIM, reveal),
+					Rank.MOON if is_moon else Rank.WORLD, picked == planet)
+		else:
+			_drawn.append({"at": pos, "radius": radius})
 
-## `drop` sets the label below the body's own line, so a Gate sitting on top of its
-## planet at full zoom-out doesn't write over the planet's name.
-func _draw_body_label(c: Control, pos: Vector2, radius: float, text: String, color: Color, drop: float = 0.0) -> void:
-	if text.is_empty():
-		return
-	var leader_start := pos + Vector2(radius + 3.0, 0.0)
-	var leader_end := leader_start + Vector2(5.0, drop)
-	c.draw_line(leader_start, leader_end, Color(color, color.a * 0.5), 1.0)
-	c.draw_string(_font, (leader_end + Vector2(4.0, 6.0)).round(), text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, color)
+# --- Names -------------------------------------------------------------------
 
-func _draw_stations(c: Control, rect: Rect2) -> void:
+## Give the thing at `at`, `radius` px across from its middle, its name. It is written once
+## everything is drawn (`_place_names`), where there is room.
+func _name(at: Vector2, radius: float, text: String, color: Color, rank: Rank, picked := false, picked_color := Colors.TERM_HIGH) -> void:
+	_drawn.append({"at": at, "radius": radius})
+	if not text.is_empty():
+		_names.append({"at": at, "radius": radius, "text": text.to_upper(), "color": picked_color if picked else color,
+				"rank": Rank.PICKED if picked else rank})
+
+## Beside, under or over its thing, or inside a big one, whichever is free, what the mark is on first. A name with
+## no room is left off; the mark's own never is.
+func _place_names(rect: Rect2) -> void:
+	var taken: Array[Rect2] = []
+	_names.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["rank"] < b["rank"])
+	for n in _names:
+		var at: Vector2 = n["at"]
+		var off: float = n["radius"] + LABEL_GAP
+		var half := TerminalDrawing.LETTER.y / 2.0
+		var spots := [
+			[at + Vector2(off, -half), TerminalDrawing.Side.LEFT], [at + Vector2(-off, -half), TerminalDrawing.Side.RIGHT],
+			[at + Vector2(0, off), TerminalDrawing.Side.CENTER], [at + Vector2(0, -off - half * 2.0), TerminalDrawing.Side.CENTER],
+		]
+		if n["radius"] > NAME_INSIDE:
+			spots.append([at - Vector2(0, half), TerminalDrawing.Side.CENTER])
+		var best := []
+		for spot: Array in spots:
+			var room := TerminalDrawing.word_box(spot[0], n["text"], spot[1])
+			if rect.encloses(room) and not taken.any(func(t: Rect2) -> bool: return t.intersects(room)) \
+					and not _drawn.any(func(d: Dictionary) -> bool: return crosses_rim(room, d["at"], d["radius"])):
+				best = spot
+				break
+		if best.is_empty() and n["rank"] == Rank.PICKED:
+			# As near as the plot allows
+			var room := TerminalDrawing.word_box(spots[0][0], n["text"])
+			best = [room.position.clamp(rect.position, (rect.end - room.size).max(rect.position)), TerminalDrawing.Side.LEFT]
+		if not best.is_empty():
+			taken.append(_chart.word(best[0], n["text"], n["color"], best[1], true))
+
+## Whether a name in `room` would sit on the rim of a thing `radius` px round `at`, or cover it.
+## Wholly inside one is fine: zoomed right in, a world is all there is behind the names.
+static func crosses_rim(room: Rect2, at: Vector2, radius: float) -> bool:
+	if at.distance_to(at.clamp(room.position, room.end)) > radius:
+		return false
+	for corner in TerminalDrawing.box(room):
+		if at.distance_to(corner) > radius:
+			return true
+	return false
+
+func _draw_stations(c: CanvasItem, rect: Rect2, picked: Node2D) -> void:
 	for node in get_tree().get_nodes_in_group("space_stations"):
 		var station := node as SpaceStation
 		if not station or not is_instance_valid(station):
@@ -937,59 +1031,58 @@ func _draw_stations(c: Control, rect: Rect2) -> void:
 			continue
 
 		var pos := _map_pos(station.global_position)
-		if not rect.grow(16.0).has_point(pos):
+		# Home has been on the chart all along; another station arrives with its planet
+		var home := station == _home_station()
+		var box := _home_box(station) if home else Rect2()
+		var length := maxf(box.size.x, box.size.y) * _home_scale(box) if home else 20.0
+		if not rect.grow(length / 2.0 + 6.0).has_point(pos):
 			continue
 
-		# Home has been on the chart all along; another station arrives with its planet
-		var reveal := 1.0 if station == _home_station() else _body_reveal(station.parent_planet, Reveal.STATION)
+		var reveal := 1.0 if home else _body_reveal(station.parent_planet, Reveal.STATION)
 		if reveal <= 0.0:
 			continue
 
-		var r := 4.5
-		if station == _home_station():
-			_draw_home_outline(c, station, pos)
-			r = HOME_OUTLINE_PX * 0.25
-		else:
-			# Hollow diamond, so stations never read as a planet
-			var diamond := PackedVector2Array([
-				pos + Vector2(0.0, -r), pos + Vector2(r, 0.0),
-				pos + Vector2(0.0, r), pos + Vector2(-r, 0.0),
-				pos + Vector2(0.0, -r)
-			])
-			c.draw_polygon(diamond.slice(0, 4), PackedColorArray([Color(Colors.SPACE_BG, 0.9 * reveal)]))
-			c.draw_polyline(diamond, Color(space_station_color, space_station_color.a * reveal), 1.2, true)
-			c.draw_line(pos + Vector2(-r - 3.0, 0.0), pos + Vector2(r + 3.0, 0.0), Color(space_station_color, 0.4 * reveal), 1.0)
+		var color := TerminalDrawing.faded(Colors.TERM_HIGH if picked == station else Colors.TERM, reveal)
+		if home:
+			_draw_home_outline(c, pos, box, color)
+			_name(pos, length / 2.0, Names.STATION, Colors.TERM_DIM, Rank.STATION, picked == station)
+			continue
+		# Two modules on a spine, so a station never reads as a planet
+		TerminalDrawing.path(c, PackedVector2Array([pos + Vector2(-10, 0), pos + Vector2(10, 0)]), color)
+		for x: float in [-6.0, 4.0]:
+			c.draw_rect(Rect2(pos + Vector2(x - 2, -6), Vector2(4, 12)), color)
+		_name(pos, 10.0, "STATION", TerminalDrawing.faded(Colors.TERM_DIM, reveal), Rank.STATION, picked == station)
 
-		# Only label it once it has pulled clear of its planet's own label
-		if station.orbital_distance * scale_factor > 16.0:
-			_draw_body_label(c, pos, r + 2.0, "STATION", Color(space_station_color, 0.6 * reveal))
-
-## SRV-7 as its own outline at one size whatever the zoom (HOME_OUTLINE_PX long), centred on
-## `pos`, with a red dot on each part it is missing (SpaceStationMinimapTarget).
-func _draw_home_outline(c: Control, station: SpaceStation, pos: Vector2) -> void:
+## SRV-7's outline (SpaceStationMinimapTarget) as a box, in its own units.
+func _home_box(station: SpaceStation) -> Rect2:
 	if _home_chart == null or _home_chart.station != station:
 		_home_chart = SpaceStationMinimapTarget.new(station)
-	var contours := _home_chart.chart_outline()
 	var box := Rect2()
-	for i in contours.size():
-		for p in contours[i]:
+	for contour in _home_chart.chart_outline():
+		for p in contour:
 			box = box.expand(p) if box.has_area() or box.position != Vector2.ZERO else Rect2(p, Vector2.ZERO)
-	if box.size.x <= 0.0:
-		return
-	var px := HOME_OUTLINE_PX / maxf(box.size.x, box.size.y)
+	return box
+
+## Px to one of those units on the plot.
+func _home_scale(box: Rect2) -> float:
+	return maxf(HOME_OUTLINE_PX / maxf(maxf(box.size.x, box.size.y), 1.0), scale_factor)
+
+## SRV-7 as its own outline, centred on `pos`, with a red dot on each part it is missing.
+func _draw_home_outline(c: CanvasItem, pos: Vector2, box: Rect2, color: Color) -> void:
+	var px := _home_scale(box)
+	var full := maxf(box.size.x, box.size.y) * px > HOME_FULL_PX
 	var mid := box.get_center()
-	for contour in contours:
+	for contour in _home_chart.chart_outline():
 		var points := PackedVector2Array()
 		for p in contour:
 			points.append(pos + (p - mid) * px)
-		points.append(points[0])
-		c.draw_polyline(points, space_station_color, 1.0, true)
+		TerminalDrawing.path(c, points, color, true, TerminalDrawing.WIDTH if full else TerminalDrawing.THIN)
 	for p in _home_chart.broken_points():
-		c.draw_rect(Rect2(pos + (p - mid) * px - Vector2.ONE, Vector2.ONE * 2.0), Colors.DANGER)
+		c.draw_rect(Rect2(pos + (p - mid) * px - Vector2(2, 2), Vector2(4, 4)), Colors.DANGER)
 
 ## Powered Gates, and the Titan's links between every pair of them. The network is the
 ## thing the player is putting back together, so it is drawn as it grows.
-func _draw_gates(c: Control, rect: Rect2) -> void:
+func _draw_gates(c: CanvasItem, rect: Rect2, picked: Node2D) -> void:
 	var powered := _powered_gates()
 	if powered.is_empty():
 		return
@@ -1006,14 +1099,13 @@ func _draw_gates(c: Control, rect: Rect2) -> void:
 
 		# The glyph is the Gate seen from above: a ring with the berth's mouth in it
 		var start := PI / 2.0 + GATE_MOUTH / 2.0
-		var span := TAU - GATE_MOUTH
-		c.draw_arc(pos, GATE_GLYPH_RADIUS + 2.0, start, start + span, 24, Color(gate_color, 0.18 * reveal), 3.0, true)
-		c.draw_arc(pos, GATE_GLYPH_RADIUS, start, start + span, 24, Color(gate_color, 0.9 * reveal), 1.4, true)
-		c.draw_circle(pos, 1.4, Color(gate_color, reveal))
-		_draw_body_label(c, pos, GATE_GLYPH_RADIUS + 2.0, _gate_label(gate), Color(gate_color, 0.7 * reveal), GATE_LABEL_DROP)
+		var color := TerminalDrawing.faded(gate_color, reveal)
+		TerminalDrawing.path(c, TerminalDrawing.circle(pos, GATE_GLYPH_RADIUS, start, start + TAU - GATE_MOUTH), color)
+		c.draw_rect(Rect2(pos - Vector2(2, 2), Vector2(4, 4)), color)
+		_name(pos, GATE_GLYPH_RADIUS + 2.0, _gate_label(gate), color, Rank.THING, picked == gate, gate_color)
 
 ## A line between every pair of powered Gates: what one Module can reach from another.
-func _draw_gate_links(c: Control, rect: Rect2, powered: Array[Gate]) -> void:
+func _draw_gate_links(c: CanvasItem, rect: Rect2, powered: Array[Gate]) -> void:
 	for i in range(powered.size()):
 		for j in range(i + 1, powered.size()):
 			var from := _map_pos(powered[i].global_position)
@@ -1024,7 +1116,7 @@ func _draw_gate_links(c: Control, rect: Rect2, powered: Array[Gate]) -> void:
 			if leg.size() != 2:
 				continue
 			var reveal := minf(_reveal(_gate_key(powered[i]), Reveal.GATE), _reveal(_gate_key(powered[j]), Reveal.GATE))
-			c.draw_line(leg[0], leg[1], Color(gate_color, 0.3 * reveal), 1.0, true)
+			TerminalDrawing.path(c, leg, TerminalDrawing.faded(gate_color, 0.4 * reveal))
 
 ## A Gate is never named on the chart: nobody knows what it is.
 func _gate_label(_gate: Gate) -> String:
@@ -1048,42 +1140,36 @@ func _located() -> Array[Dictionary]:
 
 ## A located thing: a small diamond where it is, with its name. Drawn over a Freight mark
 ## for the same piece, which it replaces.
-func _draw_located(c: Control, rect: Rect2) -> void:
+func _draw_located(c: CanvasItem, rect: Rect2, picked: Node2D) -> void:
 	for thing in _located():
 		var pos := _map_pos(thing["position"])
 		if not rect.grow(20.0).has_point(pos):
 			continue
-		var r := 4.5
-		var diamond := PackedVector2Array([
-			pos + Vector2(0, -r), pos + Vector2(r, 0), pos + Vector2(0, r), pos + Vector2(-r, 0), pos + Vector2(0, -r),
-		])
-		c.draw_colored_polygon(diamond, Color(Colors.SPACE_BG, 0.9))
-		c.draw_polyline(diamond, Colors.PRIMARY, 1.2, true)
-		_draw_body_label(c, pos, r + 2.0, thing["label"], Color(Colors.PRIMARY, 0.85))
+		var on: bool = picked != null and picked == thing["node"]
+		var r := THING + 2.0
+		var diamond := PackedVector2Array([pos + Vector2(0, -r), pos + Vector2(r, 0), pos + Vector2(0, r), pos + Vector2(-r, 0)])
+		TerminalDrawing.solid(c, diamond, Colors.TERM_GLASS)
+		TerminalDrawing.path(c, diamond, Colors.TERM_HIGH if on else Colors.TERM, true)
+		_name(pos, r, thing["label"], Colors.TERM_DIM, Rank.THING, on)
 
-## Each search area as sonar haze: a fill that thickens toward the middle, five rings
-## brightening inward and breathing slowly, and a `? ? ?` at the centre. No hard rim:
-## the thing is somewhere in there, not at an edge. Off-screen ones are skipped.
-func _draw_search_areas(c: Control, rect: Rect2) -> void:
-	var k := sin(_time * SEARCH_BREATH) * 0.5 + 0.5
-	var breath := 0.7 + 0.3 * k
-	var tag_width := _font.get_string_size(SEARCH_TAG, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE).x
+## Each search area as rings of dots, brighter toward the middle and breathing slowly: the
+## thing is somewhere in there, and a dot is always a guess. Off-screen ones are skipped.
+func _draw_search_areas(c: CanvasItem, rect: Rect2) -> void:
+	var breath := 0.8 + 0.2 * sin(_time * SEARCH_BREATH)
 	for area in _search_areas():
 		var pos := _map_pos(area["center"])
-		var r: float = float(area["radius"]) * scale_factor
-		if r < 1.0 or not Rect2(pos - Vector2(r, r), Vector2(r, r) * 2.0).intersects(rect):
+		var r := maxf(float(area["radius"]) * scale_factor, SEARCH_MIN)
+		if not Rect2(pos - Vector2(r, r), Vector2(r, r) * 2.0).intersects(rect):
 			continue
-		# Stacked discs, each the same faint alpha, add up to SEARCH_FILL_ALPHA at the
-		# centre and fall away to nothing at the rim.
-		var layer := 1.0 - pow(1.0 - SEARCH_FILL_ALPHA, 1.0 / float(SEARCH_FILL_LAYERS))
-		for i in range(SEARCH_FILL_LAYERS, 0, -1):
-			c.draw_circle(pos, r * float(i) / float(SEARCH_FILL_LAYERS), Color(Colors.PRIMARY, layer))
-		var segments := clampi(int(r / 4.0), 24, 256)
 		for i in range(1, SEARCH_RINGS + 1):
-			var alpha := (0.08 + 0.06 * float(SEARCH_RINGS + 1 - i) / float(SEARCH_RINGS)) * breath
-			c.draw_arc(pos, r * float(i) / float(SEARCH_RINGS), 0.0, TAU, segments, Color(Colors.PRIMARY, alpha), 1.0, true)
-		c.draw_string(_font, (pos + Vector2(-tag_width / 2.0, 6.0)).round(), SEARCH_TAG,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Color(Colors.PRIMARY, 0.85))
+			var ring := r * float(i) / float(SEARCH_RINGS)
+			if ring < 5.0:
+				continue
+			var arc := _visible_arc(pos, ring, rect)
+			if arc.y > 0.0:
+				TerminalDrawing.dashes(c, TerminalDrawing.circle(pos, ring, arc.x, arc.x + arc.y),
+						TerminalDrawing.faded(Colors.TERM if i <= SEARCH_RINGS / 2 else Colors.TERM_DIM, breath), TerminalDrawing.DOT)
+		_name(pos, r, SEARCH_WAYPOINT_LABEL, Colors.TERM_DIM, Rank.THING)
 
 ## The ship's own marks: Freight it has handled and let go of, and hulls
 ## abandoned with Freight still clamped, labelled with what they hold. Each is
@@ -1102,7 +1188,7 @@ static func freight_marks(tree: SceneTree) -> Array[Dictionary]:
 	return marks
 
 ## A hollow square for a piece of Freight; a hull holding one gets a chevron over it.
-func _draw_freight_marks(c: Control, rect: Rect2) -> void:
+func _draw_freight_marks(c: CanvasItem, rect: Rect2) -> void:
 	var located := {}
 	for thing in _located():
 		located[thing["position"]] = true
@@ -1112,121 +1198,95 @@ func _draw_freight_marks(c: Control, rect: Rect2) -> void:
 		var pos := _map_pos(mark["position"])
 		if not rect.grow(20.0).has_point(pos):
 			continue
-		var r := 3.5
-		var box := Rect2(pos - Vector2(r, r), Vector2(r, r) * 2.0)
-		c.draw_rect(box, Color(Colors.SPACE_BG, 0.9))
-		c.draw_rect(box, freight_color, false, 1.2)
+		var square := TerminalDrawing.box(Rect2(pos, Vector2.ZERO).grow(THING))
+		TerminalDrawing.solid(c, square, Colors.TERM_GLASS)
+		TerminalDrawing.path(c, square, Colors.TERM, true)
 		if mark["hull"]:
-			c.draw_polyline(PackedVector2Array([
-				pos + Vector2(-r - 2.0, -r - 2.0), pos + Vector2(0.0, -r - 5.0), pos + Vector2(r + 2.0, -r - 2.0)
-			]), freight_color, 1.2, true)
-		_draw_body_label(c, pos, r + 2.0, mark["label"], Color(freight_color, 0.8))
+			TerminalDrawing.path(c, PackedVector2Array([
+				pos + Vector2(-THING - 2, -THING - 5), pos + Vector2(0, -THING - 11), pos + Vector2(THING + 2, -THING - 5)
+			]), Colors.TERM)
+		_name(pos, THING, mark["label"], Colors.TERM_DIM, Rank.THING)
 
-func _draw_nav_target(c: Control, rect: Rect2) -> void:
+## The way to what is tracked: blue dots with one arrow along them. Blue is navigation only.
+## Docked at the target, the two ends coincide, so it is dropped. Zoomed in, either end can sit
+## a long way off the chart, so only the stretch that crosses it is drawn: it still points out.
+func _draw_route(c: CanvasItem, rect: Rect2) -> void:
+	var target := NavSystem.get_target()
+	if target == null or not target.is_valid() or not ship or not is_instance_valid(ship):
+		return
+	var leg := _clip_segment(_map_pos(ship.global_position), _map_pos(target.get_position()), rect.grow(8.0))
+	if leg.size() != 2:
+		return
+	var length := leg[0].distance_to(leg[1])
+	if length < ROUTE_MIN:
+		return
+	TerminalDrawing.dashes(c, leg, nav_color, TerminalDrawing.DOT)
+	if length > ROUTE_ARROW_MIN:
+		var middle := (leg[0] + leg[1]) / 2.0
+		var reach := (leg[1] - leg[0]).normalized() * minf(length * 0.1, 40.0)
+		TerminalDrawing.arrow(c, middle - reach, middle + reach, nav_color)
+
+func _draw_nav_target(c: CanvasItem, rect: Rect2) -> void:
 	var target := NavSystem.get_target()
 	if target == null or not target.is_valid():
 		return
-
 	var pos := _map_pos(target.get_position())
-	var ship_pos := _map_pos(ship.global_position) if ship and is_instance_valid(ship) else pos
-	var apart := ship_pos.distance_to(pos) > 30.0
-
-	# Dotted run from the ship to the marker: blue is navigation only. Docked at
-	# the target, the two markers coincide, so the leg and label are dropped.
-	# Zoomed in, either end can sit a long way off the chart, so only the stretch
-	# that crosses it is dashed — the leg still points the way out.
-	if apart:
-		var leg := _clip_segment(ship_pos, pos, rect.grow(8.0))
-		if leg.size() == 2:
-			c.draw_dashed_line(leg[0], leg[1], Color(nav_color, 0.22), 1.0, 5.0)
-
 	if not rect.grow(24.0).has_point(pos):
 		return
+	var on := _drawn_radius(pos)
+	var r := maxf(on + 7.0, 13.0)
+	TerminalDrawing.path(c, TerminalDrawing.circle(pos, r), nav_color, true)
+	_ticks(c, pos, r, r + 9.0, nav_color)
+	# A waypoint in empty space has no name of its own on the chart
+	if on <= 0.0:
+		_name(pos, r + 9.0, target.get_label(), nav_color, Rank.PICKED, true, nav_color)
+	else:
+		for n in _names:
+			if n["at"].is_equal_approx(pos):
+				n["radius"] = r + 9.0
 
-	var r := 9.0
-	c.draw_arc(pos, r, 0.0, TAU, 32, Color(nav_color, 0.7), 1.0, true)
-	var ticks := PackedVector2Array()
-	for i in range(4):
-		var dir := Vector2.from_angle(TAU * float(i) / 4.0)
-		ticks.append(pos + dir * (r - 3.0))
-		ticks.append(pos + dir * (r + 4.0))
-	c.draw_multiline(ticks, Color(nav_color, 0.7), 1.0)
+## How far out the thing at `pos` is drawn, 0 over bare space.
+func _drawn_radius(pos: Vector2) -> float:
+	var radius := 0.0
+	for thing in _drawn:
+		if thing["at"].distance_to(pos) < 2.0:
+			radius = maxf(radius, thing["radius"])
+	return radius
 
-	if not apart:
-		return
+static func _ticks(c: CanvasItem, at: Vector2, from: float, to: float, color: Color) -> void:
+	for direction: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		TerminalDrawing.path(c, PackedVector2Array([at + direction * from, at + direction * to]), color)
 
-	# Below the marker, clear of the body label that shares the spot
-	var label := "%s  %s" % [
-		target.get_label().to_upper(),
-		_format_distance(ship.global_position.distance_to(target.get_position()))
-	] if ship and is_instance_valid(ship) else target.get_label().to_upper()
-	c.draw_string(_font, (pos + Vector2(-r, r + 22.0)).round(), label, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Color(nav_color, 0.8))
-
-func _draw_ship(c: Control) -> void:
+## Solid and the brightest thing on the plot: the pilot's own ship is found at a glance.
+func _draw_ship(c: CanvasItem) -> void:
 	if not ship or not is_instance_valid(ship):
 		return
-
 	var pos := _map_pos(ship.global_position)
+	var shape := TerminalDrawing.placed(YOU, pos, 1.0, ship.global_rotation)
+	TerminalDrawing.path(c, shape, Colors.TERM_GLASS, true, TerminalDrawing.WIDTH * 2.0)
+	# In two halves: the notch in its tail
+	for half: PackedVector2Array in [PackedVector2Array([shape[0], shape[1], shape[2]]), PackedVector2Array([shape[0], shape[2], shape[3]])]:
+		TerminalDrawing.solid(c, half, Colors.TERM_HIGH)
 
-	# Radar ping, so the eye finds the ship immediately
-	var ping := fmod(_time, 2.2) / 2.2
-	c.draw_arc(pos, lerpf(11.0, 34.0, ping), 0.0, TAU, 40, Color(ship_color, 0.3 * (1.0 - ping)), 1.0, true)
-
-	# Slowly turning bracket reticle
-	var spin := _time * 0.5
-	var brackets := PackedVector2Array()
-	for i in range(4):
-		var start := spin + TAU * float(i) / 4.0 + 0.22
-		for seg in range(4):
-			brackets.append(pos + Vector2.from_angle(start + 0.66 * float(seg) / 4.0) * 13.0)
-			brackets.append(pos + Vector2.from_angle(start + 0.66 * float(seg + 1) / 4.0) * 13.0)
-	c.draw_multiline(brackets, Color(ship_color, 0.45), 1.0)
-
-	# Heading vector scaled by speed
-	var speed := ship.linear_velocity.length()
-	if speed > 5.0:
-		var heading := ship.linear_velocity.normalized()
-		c.draw_line(pos, pos + heading * minf(10.0 + speed * 0.05, 34.0), Color(ship_color, 0.4), 1.0, true)
-
-	# Triangle points UP at angle 0, but ship rotation 0 = RIGHT, so add PI/2
-	var angle := ship.global_rotation + PI / 2.0
-	var points := PackedVector2Array()
-	for point in [Vector2(0, -ship_size), Vector2(-ship_size * 0.7, ship_size * 0.6), Vector2(ship_size * 0.7, ship_size * 0.6)]:
-		points.append(pos + point.rotated(angle))
-	c.draw_polygon(points, PackedColorArray([ship_color, ship_color, ship_color]))
-	var outline := points.duplicate()
-	outline.append(points[0])
-	c.draw_polyline(outline, Color(Colors.SPACE_BG, 0.8), 1.0, true)
-
-## The mark: a broken crosshair the arrow keys drive around, ringed once it has
-## locked onto a body or a search area. Blue, because all of it is navigation.
-func _draw_cursor(c: Control) -> void:
-	var mark := _snap()
+## The mark: a broken crosshair the arrow keys drive around, opened out round what it has
+## locked onto. Blue, because all of it is navigation.
+func _draw_cursor(c: CanvasItem, mark: Dictionary) -> void:
 	var locked := not mark.is_empty()
 	var at := _map_pos(mark["position"] if locked else cursor_world)
-	var gap := 4.0
-	var arm := 7.0
-
-	var ticks := PackedVector2Array()
-	for direction: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-		ticks.append(at + direction * gap)
-		ticks.append(at + direction * (gap + arm))
-	c.draw_multiline(ticks, Color(nav_color, 0.85), 1.0)
-
-	if locked:
-		c.draw_arc(at, gap + 2.0, 0.0, TAU, 24, Color(nav_color, 0.45), 1.0, true)
-	else:
-		c.draw_rect(Rect2(at - Vector2.ONE, Vector2(2.0, 2.0)), Color(nav_color, 0.85))
+	var from := maxf(_drawn_radius(at) + 7.0, 13.0) if locked else 5.0
+	_ticks(c, at, from, from + 12.0, nav_color)
+	if not locked:
+		c.draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), nav_color)
 
 	# A ring going out from the mark confirms the point was taken
 	if _mark_flash > 0.0:
-		c.draw_arc(at, lerpf(26.0, 6.0, _mark_flash), 0.0, TAU, 32, Color(nav_color, _mark_flash * 0.6), 1.0, true)
+		TerminalDrawing.path(c, TerminalDrawing.circle(at, from + lerpf(26.0, 6.0, _mark_flash)),
+				TerminalDrawing.faded(nav_color, _mark_flash), true)
 
 # --- Chrome ------------------------------------------------------------------
 
 func draw_chrome(c: Control) -> void:
 	_draw_readings(c)
-	_draw_scale_bar(c)
 
 ## The chart's own keys, for the foot of the Log. Dropping the point is only
 ## offered once there is one to drop.
@@ -1257,6 +1317,7 @@ func _draw_readings(c: Control) -> void:
 	var marked := _snap()
 	if not marked.is_empty():
 		rows.append(["MARK", marked["label"]])
+		rows.append(["TYPE", mark_type(marked)])
 	else:
 		var offset := cursor_world - _sun_pos()
 		rows.append(["MARK  Mm", "%+.1f / %+.1f" % [offset.x / 1000.0, offset.y / 1000.0]])
@@ -1264,43 +1325,54 @@ func _draw_readings(c: Control) -> void:
 	var target := NavSystem.get_target()
 	if target and target.is_valid() and ship and is_instance_valid(ship):
 		rows.append(["NAV", target.get_label().to_upper()])
-		rows.append(["RANGE", _format_distance(ship.global_position.distance_to(target.get_position()))])
+		rows.append(["RANGE", _format_distance(ship.global_position.distance_to(target.get_position())), nav_color, true])
 
 	# How much further out the ship can go before the dark takes it.
 	if VoidZone.is_inside():
 		rows.append(["VOID", _format_distance(VoidZone.distance_left()), void_color])
 
-	var x := left + READOUT_INSET
-	var room := READINGS_WIDTH - READOUT_INSET * 2.0
-	var y := READOUT_INSET
-	for row in rows:
-		var ink: Color = row[2] if row.size() > 2 else Colors.TERM_HIGH
-		c.draw_string(_font, Vector2(x, y + _font.get_ascent(SMALL_SIZE)), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Colors.TERM_DIM)
-		y += SMALL_SIZE
-		# A reading too long for the column goes small, and a longer one still is cut
-		var fits: bool = _font.get_string_size(row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x <= room
-		var type_size := TEXT_SIZE if fits else SMALL_SIZE
-		c.draw_string(_font, Vector2(x, y + _font.get_ascent(type_size)), row[1], HORIZONTAL_ALIGNMENT_LEFT, room, type_size, ink)
-		y += TEXT_SIZE + READOUT_INSET
+	TerminalDrawing.readings(c, Vector2(left + READOUT_INSET, READOUT_INSET), READINGS_WIDTH - READOUT_INSET * 2.0, rows)
 
-func _draw_scale_bar(c: Control) -> void:
-	var step := _nice_step(120.0 / scale_factor)
+## What kind of thing the mark is on (`_snap`).
+func mark_type(mark: Dictionary) -> String:
+	var body: Node2D = mark.get("body")
+	if body == null:
+		return "SIGNAL"
+	if body is Planet:
+		if body == sun:
+			return "STAR"
+		var parent := (body as Planet).parent_planet
+		return "MOON" if parent != null and parent != sun else "WORLD"
+	if body is SpaceStation:
+		return "STATION"
+	if body is Freight:
+		return "FREIGHT"
+	if body is Gate:
+		return "UNKNOWN"
+	# A wreck nobody has made out yet is only what was heard of it
+	var read := not (body is HaulerWreck and not (body as HaulerWreck).is_identified()) \
+			and not (body is BigDerelict and (body as BigDerelict).is_sought())
+	return "WRECK" if read else "SIGNAL"
+
+func _draw_scale_bar(c: CanvasItem) -> void:
+	var step := scale_step(scale_factor)
 	var length := step * scale_factor
-	var color := Colors.TERM_DIM
-	var origin := Vector2(READOUT_INSET, c.size.y - READOUT_INSET)
-
-	c.draw_multiline(PackedVector2Array([
-		origin, origin + Vector2(length, 0.0),
-		origin + Vector2(0.0, -4.0), origin + Vector2(0.0, 4.0),
-		origin + Vector2(length, -4.0), origin + Vector2(length, 4.0)
-	]), color, 1.0)
-	c.draw_string(_font, origin + Vector2(0.0, -8.0), _format_distance(step), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE, Colors.TERM)
+	var origin := Vector2(READOUT_INSET + 4.0, _chart.size.y - READOUT_INSET)
+	TerminalDrawing.path(c, PackedVector2Array([origin, origin + Vector2(length, 0)]), Colors.TERM_DIM)
+	for i in 6:
+		var at := origin + Vector2(length * i / 5.0, 0)
+		TerminalDrawing.path(c, PackedVector2Array([at + Vector2(0, 2), at - Vector2(0, 6 if i % 5 else 12)]), Colors.TERM_DIM)
+	_chart.word(origin - Vector2(0, 34), _format_distance(step), Colors.TERM_DIM, TerminalDrawing.Side.LEFT, true)
 
 # --- Helpers -----------------------------------------------------------------
 
 static func _ease_out(t: float) -> float:
 	var x := clampf(t, 0.0, 1.0)
 	return 1.0 - pow(1.0 - x, 3.0)
+
+## What the scale bar measures: a round distance 120 px long or a little more.
+static func scale_step(px_per_unit: float) -> float:
+	return _nice_step(120.0 / px_per_unit)
 
 ## Round a raw distance up to the nearest 1/2/5 x 10^n, for rings and scale bars.
 static func _nice_step(raw: float) -> float:

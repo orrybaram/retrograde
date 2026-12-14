@@ -8,7 +8,8 @@ class_name CoreTerminal
 ##
 ## Until every piece of SRV-7 is home the readout lists what is missing and REBOOT CORE is
 ## there but grayed out: the cursor passes over it. REST sits below it, and DEPART is
-## always the last row, set apart.
+## always the last row, set apart. Beside it all is a plan of the station (StationPlan), what is
+## missing dotted in its place.
 ##
 ## The readout types itself out the first time it is seen, and the rows don't wait for it.
 ## UP/DOWN select, ENTER confirms, ESC leaves. REBOOT CORE types a short log (TerminalLog), then closes and asks for the reboot (`reboot_requested`); LandedState hands that
@@ -24,6 +25,8 @@ signal rest_requested
 
 ## The gap above DEPART.
 const DEPART_GAP := 20.0
+## The readout and the rows; the plan has the rest.
+const TEXT_WIDTH := 650.0
 ## The beat on the log's last line before the console closes.
 const LOG_HOLD := 0.6
 
@@ -54,6 +57,7 @@ var _selected_index := 0
 var _running := false
 
 var _frame: TerminalScreen
+var _plan: StationPlan
 var _readout: TerminalLog
 var _rows: VBoxContainer
 var _log: TerminalLog
@@ -71,8 +75,19 @@ func _build_ui() -> void:
 	_frame = TerminalScreen.new(Names.STATION_FULL)
 	add_child(_frame)
 
+	var columns := HBoxContainer.new()
+	columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", 0)
+	_frame.body.add_child(columns)
 	var col := TerminalScreen.column()
-	_frame.body.add_child(col)
+	col.custom_minimum_size.x = TEXT_WIDTH
+	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	columns.add_child(col)
+	columns.add_child(TerminalScreen.rule(true))
+	_plan = StationPlan.new()
+	_plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(_plan)
 	col.add_child(TerminalScreen.inset(TerminalScreen.headline("CORE OFFLINE"), 10.0, 10.0))
 
 	_readout = TerminalLog.new()
@@ -109,6 +124,7 @@ static func status_line(what: String, value: String) -> String:
 func open(missing := PackedStringArray()) -> void:
 	_running = false
 	_missing = missing
+	_plan.show_missing(missing)
 	_log.clear()
 	_show_menu(true)
 	var whole := missing.is_empty()

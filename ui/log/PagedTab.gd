@@ -9,6 +9,7 @@ extends LogTab
 const LIST_WIDTH := 350.0
 const MARGIN := 20.0
 
+var _columns: HBoxContainer
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _page: ScrollContainer
@@ -19,28 +20,28 @@ func _init() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var columns := HBoxContainer.new()
-	columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override("separation", 0)
+	_columns = HBoxContainer.new()
+	_columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_columns.add_theme_constant_override("separation", 0)
 	_scroll = ScrollContainer.new()
 	_scroll.custom_minimum_size.x = LIST_WIDTH
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	LogTab.style_scroll(_scroll)
 	_list = TerminalScreen.column()
 	_scroll.add_child(_list)
-	columns.add_child(_scroll)
-	columns.add_child(TerminalScreen.rule(true))
+	_columns.add_child(_scroll)
+	_columns.add_child(TerminalScreen.rule(true))
 	_page = ScrollContainer.new()
 	_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	LogTab.style_scroll(_page)
 	_detail = TerminalScreen.column(int(MARGIN))
 	_page.add_child(TerminalScreen.inset(_detail, MARGIN, MARGIN))
-	columns.add_child(_page)
+	_columns.add_child(_page)
 	_page.get_v_scroll_bar().changed.connect(foot_changed.emit)
 	_page.get_v_scroll_bar().value_changed.connect(func(_at: float) -> void: foot_changed.emit())
-	add_child(columns)
+	add_child(_columns)
 
 
 func _process(delta: float) -> void:
