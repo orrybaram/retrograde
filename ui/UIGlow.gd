@@ -2,8 +2,9 @@ extends CanvasGroup
 class_name UIGlow
 
 ## Every UI panel, drawn into its own buffer so the UI gets a look the world doesn't: a
-## soft bloom, the boot screen's rolling band on modal surfaces, and now and then a torn
-## row. A pass over the whole frame can't do this; by then UI and world are one image.
+## soft bloom, the boot screen's rolling band on modal surfaces, now and then a torn row,
+## and the curved glass of a full-screen terminal (`fit_tube`). A pass over the whole frame
+## can't do this; by then UI and world are one image.
 ##
 ## Controls under a CanvasGroup have three quirks, handled here:
 ## - Anchors under a Node2D measure against nothing, so the panels hang off one Control
@@ -12,6 +13,9 @@ class_name UIGlow
 ##   the screen, so it draws an invisible full-screen rect of its own.
 ## - clip_children can't nest inside: clipping is a canvas group of its own, and it draws
 ##   as a solid white shape. Mask in a shader instead (see ScopeDisc.gdshader).
+
+## As long as a terminal takes to fade in (TerminalScreen.FADE_TIME).
+const TUBE_FADE := 0.15
 
 const DEFAULTS := {"text_glow": 0.2, "text_glow_size": 3, "glitch": 0.2}
 
@@ -32,12 +36,15 @@ var glitch: float = DEFAULTS.glitch:
 		_material.set_shader_parameter("glitch", glitch)
 
 var _material := ShaderMaterial.new()
+var _tube := 0.0
+var _tube_fade: Tween
 
 
 func _init() -> void:
 	_material.shader = preload("res://ui/UIGlow.gdshader")
 	var band := Colors.PRIMARY
 	_material.set_shader_parameter("band_color", Vector3(band.r, band.g, band.b))
+	_material.set_shader_parameter("phosphor", Vector3(Colors.TERM.r, Colors.TERM.g, Colors.TERM.b))
 	_material.set_shader_parameter("band_min_alpha", Colors.MODAL_DIM.a + 0.03)
 	material = _material
 	use_mipmaps = true
@@ -57,6 +64,30 @@ func _ready() -> void:
 	text_glow_size = text_glow_size
 	glitch = glitch
 	get_viewport().size_changed.connect(_fit)
+
+
+## A full-screen terminal came up or went (TerminalScreen calls this on the "ui_glow" group):
+## the glass goes over the picture while any is up, and never over the flight display.
+func fit_tube() -> void:
+	var up := get_tree().get_nodes_in_group("terminal_screen").any(
+		func(n: Node) -> bool: return (n as CanvasItem).is_visible_in_tree())
+	if _tube_fade and _tube_fade.is_valid():
+		_tube_fade.kill()
+	if not up:
+		_set_tube(0.0)
+		return
+	_tube_fade = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_tube_fade.tween_method(_set_tube, _tube, 1.0, TUBE_FADE)
+
+
+## How far the glass is over the picture, 0..1.
+func tube() -> float:
+	return _tube
+
+
+func _set_tube(amount: float) -> void:
+	_tube = amount
+	_material.set_shader_parameter("tube", amount)
 
 
 func _draw() -> void:

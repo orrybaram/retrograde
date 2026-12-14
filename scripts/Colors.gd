@@ -67,6 +67,16 @@ const UI_BORDER = MUSTARD
 ## this to land on a modal's panel and not on the dim around it.
 const MODAL_DIM = Color(SPACE, 0.75)
 
+# --- Terminal menus (TerminalScreen and the panels in its font) ---
+## One phosphor at four strengths. Only the menus: the HUD and the world keep PRIMARY.
+const TERM = Color(1.0, 0.659, 0.129, 1.0)             # #FFA821 running text
+const TERM_HIGH = Color(1.0, 0.867, 0.522, 1.0)        # #FFDD85 what to read first
+const TERM_DIM = Color(0.663, 0.408, 0.059, 1.0)       # #A9680F labels, keys, out of reach
+const TERM_FAINT = Color(0.302, 0.188, 0.039, 1.0)     # #4D300A empty gauge, work not begun
+const TERM_BAR = Color(1.0, 0.714, 0.220, 1.0)         # #FFB638 a solid bar
+const TERM_INK = Color(0.059, 0.047, 0.024, 1.0)       # #0F0C06 text on a bar, and a panel's ground
+const TERM_GLASS = Color(0.0, 0.0, 0.0, 1.0)
+
 const TEXT = CREAM
 const TEXT_SECONDARY = CREAM_SOFT
 const TEXT_MUTED = HULL_LIGHT
