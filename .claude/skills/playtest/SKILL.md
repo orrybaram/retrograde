@@ -6,6 +6,8 @@ description: Launch and play Retrograde to verify a change in the running game �
 # Playtesting Retrograde
 
 Driver: `scripts/Playtest.gd` (autoload, inert unless launched with `--playtest`).
+It extends `scripts/Staging.gd`, the helpers that put the world somewhere or find a thing in it
+(`pt.park_at_gate`, `pt.board_derelict`, ...), which the dev panel's warps use too.
 Everything goes through real `InputEventKey`s, so the game sees what a player would do.
 Each run gets its own `user://playtest/save_<pid>.cfg` (deleted when it ends), so the player's real
 save is never touched and parallel runs — including other worktrees, which share the user dir — can't
@@ -202,6 +204,8 @@ the wall clock, so without it they drift from the physics. Orbits don't: bodies 
 - Flight keys are read in physics ticks: headless runs uncapped, so a `press thrust` tap can fall between ticks. Use `hold thrust 0.1`.
 - Expressions can't assign: use `eval gs.set("stores", 100)`. Start coroutines with `eval main.call_deferred("load_game")`.
 - After adding driver commands, update the doc comment at the top of `scripts/Playtest.gd` and this file.
+- A new helper that moves the ship or stages the world goes in `scripts/Staging.gd` with a doc comment; one that reads the
+  screen, the save or the run goes in `scripts/Playtest.gd`.
 
 `playtests/derelict_board.play` boards the big derelict short of Veld (#212, #241, #243): the breach is open from day 1, flying in fades through (`InteriorHost.fly_in`) and the ship itself flies inside (`BoardedState`) with a share of its speed carried, the world outside frozen and hidden (Calendar day, Rook's position and the cell hold), the ship flies/brakes/stops on walls/pings (rings in the interior's realm, `ship.sonar.realm()`; it is near black inside (`InteriorLamp.gdshader`, a faint glow round the ship) and a ring looks the same inside as out; the gauges stay and the minimap's beam traces the walls' faces as a line outline that fades like debris, `pt.node("minimap")._interior()`, `pt.interior().sweep_edges()`, echoes with `interior` and `edge` in `pt.node("minimap").echoes()`), flying back into the breach fades out and puts it just outside `pt.big_derelict().breach_park()`, drifting away, and a save made inside reloads outside (`.playtest/derelict_*.png`). Helpers: `pt.board_derelict()` (warp and board at once, no fade), `pt.in_interior()`, `pt.interior()` (`cell_center(cell)`, `cells_of(letter)`, `is_exit_armed()`, `ship_velocity()`), `pt.interior_position()` (the ship in the interior's space), `pt.ship_to(cell, turn_deg)` (place the ship at rest inside), `pt.leave_interior()`, `pt.reset_derelict()` (the dev panel's DERELICT (RESET): doors shut, boarded and computer marks taken back, parked off the breach). A held `action` doesn't carry through a boarding (`Ship.hold_ping_until_released`).
 `playtests/derelict_doors.play` opens the Spine's two doors (#213): a tap from in front of door 1 reaches its lock through one grate tile, a tap dies in door 2's three-tile grate column and a 1.2 s hold gets through, the ship flies through, and both stay open after a save, reload and re-board (`.playtest/doors_*.png`). Helpers: `pt.ship_to(cell, turn_deg)`, `pt.lock_cell(n)`, `pt.lock_heard(n)`, `pt.door_open(n)` (passable: slid up, collision off); `pt.interior().door(n)` / `.lock(n)`.

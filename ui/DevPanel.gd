@@ -20,6 +20,8 @@ class_name DevPanel
 
 signal closed
 
+const Staging := preload("res://scripts/Staging.gd")
+
 const WINDOW_SIZE := Vector2(820, 460)
 const TEXT_SIZE := TerminalWindow.TEXT_SIZE
 const SMALL_SIZE := TerminalWindow.SMALL_SIZE
@@ -58,6 +60,8 @@ const VOID_OVERSHOOT := 2_000.0
 const CHUNK_ORDER: Array[int] = [GateChunks.FLOATER, GateChunks.STONE_1, GateChunks.STONE_2, GateChunks.STONE_3]
 
 var gs: GameState = null
+## Moves the ship and sets the world up, as a scenario's helpers do.
+var _staging: Staging = null
 
 var _sections: Array[Dictionary] = []
 var _section_index := 0
@@ -88,6 +92,8 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gs = get_tree().get_first_node_in_group("game_state") as GameState
+	_staging = Staging.new()
+	add_child(_staging)
 	_build_ui()
 	_build_sections()
 	_build_descent_readout.call_deferred()
@@ -491,7 +497,7 @@ func _progress_rows() -> Array[Dictionary]:
 	rows.append(_action_row(
 		Names.STATION + " WHOLE",
 		"Seats every Section and pushes the wing true: the station whole and dark, the core listening.",
-		func() -> void: Playtest.seat_sr7()
+		func() -> void: _staging.seat_sr7()
 	))
 
 	rows.append(_value_row(
@@ -504,7 +510,7 @@ func _progress_rows() -> Array[Dictionary]:
 			# A running core means every piece is home: it does not listen until the station
 			# is whole (CoreHousing.listens), so starting it seats them too. Otherwise the
 			# save keeps a lit station with its Sections still floating outside it.
-			Playtest.seat_sr7()
+			_staging.seat_sr7()
 			gs.progress.flag(Progress.CORE_STARTED)
 			RobotRadio.guide_awake = true
 			get_tree().call_group("core_housing", "refresh")
@@ -633,8 +639,8 @@ func _progress_rows() -> Array[Dictionary]:
 	rows.append(_value_row(
 		"SEED BUMPS",
 		"The hard knocks the seed drawer has taken, in the bay or out of it: arrows change the count, ENTER clears it.",
-		func() -> String: return str(Playtest.seed_bumps()),
-		func(direction: int) -> void: _set_seed_bumps(Playtest.seed_bumps() + direction if direction != 0 else 0)
+		func() -> String: return str(_staging.seed_bumps()),
+		func(direction: int) -> void: _set_seed_bumps(_staging.seed_bumps() + direction if direction != 0 else 0)
 	))
 
 	rows.append(_toggle_row(
@@ -665,7 +671,7 @@ func _hold_seeds(on: bool) -> void:
 		return
 	if on:
 		gs.progress.flag(Progress.SEEDS_FOUND)
-		gs.progress.hold_seeds(Playtest.seed_bumps())
+		gs.progress.hold_seeds(_staging.seed_bumps())
 		CallowPod.clear_drawers(get_tree())
 		return
 	_trade_seeds(false)
@@ -1210,24 +1216,24 @@ func _warp_rows() -> Array[Dictionary]:
 	rows.append(_action_row(
 		"HOME PORT (DOCK)",
 		"Warps to Rook's port and docks, as if the ship had flown in and landed.",
-		func() -> void: _warp(func() -> void: Playtest.redock())
+		func() -> void: _warp(func() -> void: _staging.redock())
 	))
 
 	if BigDerelict.find(get_tree()):
 		rows.append(_action_row(
 			"DERELICT (BREACH)",
 			"Parks off the big derelict short of Veld, still, facing its breach.",
-			func() -> void: _warp(func() -> void: Playtest.park_at_derelict())
+			func() -> void: _warp(func() -> void: _staging.park_at_derelict())
 		))
 		rows.append(_action_row(
 			"DERELICT (RESET)",
 			"Resets the big derelict (doors shut, not boarded or seen, computer unread) and parks off its breach, nose in, ready to fly in.",
-			func() -> void: _warp(func() -> void: Playtest.reset_derelict())
+			func() -> void: _warp(func() -> void: _staging.reset_derelict())
 		))
 		rows.append(_action_row(
 			"DERELICT (BOARD)",
 			"Parks at the big derelict's breach and boards it: the ship inside, the world outside frozen.",
-			func() -> void: _warp(func() -> void: Playtest.board_derelict())
+			func() -> void: _warp(func() -> void: _staging.board_derelict())
 		))
 
 	for node in get_tree().get_nodes_in_group("gates"):
@@ -1238,21 +1244,21 @@ func _warp_rows() -> Array[Dictionary]:
 		rows.append(_action_row(
 			"CORE GATE" if gate.is_core else "GATE: %s" % planet_name.to_upper(),
 			"Parks on the approach to that Gate's berth, lined up and matched to its orbit.",
-			func() -> void: _warp(func() -> void: Playtest.park_at_gate(planet_name))
+			func() -> void: _warp(func() -> void: _staging.park_at_gate(planet_name))
 		))
 
 	if _broken_gate() and _broken_gate().rock and not _broken_gate().is_chunk_fitted(GateChunks.STONE_2):
 		rows.append(_action_row(
 			"GATE ROCK (STONE 2)",
 			"Parks off the boulder past the Veld Gate, still, nose on stone 2's Lug (in the rock or not).",
-			func() -> void: _warp(func() -> void: Playtest.park_at_rock())
+			func() -> void: _warp(func() -> void: _staging.park_at_rock())
 		))
 
 	if CallowPod.find(get_tree()) and CallowPod.find_drawer(get_tree()):
 		rows.append(_action_row(
 			"CALLOW POD (SEED DRAWER)",
 			"Parks off the CALLOW's stores pod over Veld, still, nose on the seed drawer's Lug (in the pod or not).",
-			func() -> void: _warp(func() -> void: Playtest.park_at_drawer())
+			func() -> void: _warp(func() -> void: _staging.park_at_drawer())
 		))
 
 	for planet in _orbit_planets():
@@ -1261,7 +1267,7 @@ func _warp_rows() -> Array[Dictionary]:
 		rows.append(_action_row(
 			"ORBIT: %s" % planet_name.to_upper(),
 			"Drops the ship into a circular orbit just clear of the surface.",
-			func() -> void: _warp(func() -> void: Playtest.park_near_planet(planet_name, distance, 180.0, true))
+			func() -> void: _warp(func() -> void: _staging.park_near_planet(planet_name, distance, 180.0, true))
 		))
 
 	rows.append(_action_row(
@@ -1347,7 +1353,7 @@ func _warp_to_void() -> void:
 	var direction := (ship.global_position - origin).normalized() if ship else Vector2.RIGHT
 	if direction == Vector2.ZERO:
 		direction = Vector2.RIGHT
-	Playtest.warp_to(origin + direction * (VoidZone.EDGE_RADIUS + VOID_OVERSHOOT))
+	_staging.warp_to(origin + direction * (VoidZone.EDGE_RADIUS + VOID_OVERSHOOT))
 
 
 # --- LOOK --------------------------------------------------------------------
