@@ -72,6 +72,8 @@ const YOU: PackedVector2Array = [Vector2(13, 0), Vector2(-10, 9), Vector2(-5, 0)
 enum Rank { PICKED, WORLD, STATION, THING, MOON }
 ## Between a thing and its name.
 const LABEL_GAP := 8.0
+## A thing this far across from its middle has room for a name in it, px.
+const NAME_INSIDE := 60.0
 ## The least a route is worth drawing, and worth an arrow, px.
 const ROUTE_MIN := 30.0
 const ROUTE_ARROW_MIN := 90.0
@@ -981,7 +983,7 @@ func _name(at: Vector2, radius: float, text: String, color: Color, rank: Rank, p
 		_names.append({"at": at, "radius": radius, "text": text.to_upper(), "color": picked_color if picked else color,
 				"rank": Rank.PICKED if picked else rank})
 
-## Beside, under or over its thing, whichever is free, what the mark is on first. A name with
+## Beside, under or over its thing, or inside a big one, whichever is free, what the mark is on first. A name with
 ## no room is left off; the mark's own never is.
 func _place_names(rect: Rect2) -> void:
 	var taken: Array[Rect2] = []
@@ -994,13 +996,19 @@ func _place_names(rect: Rect2) -> void:
 			[at + Vector2(off, -half), TerminalDrawing.Side.LEFT], [at + Vector2(-off, -half), TerminalDrawing.Side.RIGHT],
 			[at + Vector2(0, off), TerminalDrawing.Side.CENTER], [at + Vector2(0, -off - half * 2.0), TerminalDrawing.Side.CENTER],
 		]
-		var best: Array = spots[0] if n["rank"] == Rank.PICKED else []
+		if n["radius"] > NAME_INSIDE:
+			spots.append([at - Vector2(0, half), TerminalDrawing.Side.CENTER])
+		var best := []
 		for spot: Array in spots:
 			var room := TerminalDrawing.word_box(spot[0], n["text"], spot[1])
 			if rect.encloses(room) and not taken.any(func(t: Rect2) -> bool: return t.intersects(room)) \
 					and not _drawn.any(func(d: Dictionary) -> bool: return crosses_rim(room, d["at"], d["radius"])):
 				best = spot
 				break
+		if best.is_empty() and n["rank"] == Rank.PICKED:
+			# As near as the plot allows
+			var room := TerminalDrawing.word_box(spots[0][0], n["text"])
+			best = [room.position.clamp(rect.position, (rect.end - room.size).max(rect.position)), TerminalDrawing.Side.LEFT]
 		if not best.is_empty():
 			taken.append(_chart.word(best[0], n["text"], n["color"], best[1], true))
 
@@ -1023,18 +1031,20 @@ func _draw_stations(c: CanvasItem, rect: Rect2, picked: Node2D) -> void:
 			continue
 
 		var pos := _map_pos(station.global_position)
-		if not rect.grow(16.0).has_point(pos):
-			continue
-
 		# Home has been on the chart all along; another station arrives with its planet
 		var home := station == _home_station()
+		var box := _home_box(station) if home else Rect2()
+		var length := maxf(box.size.x, box.size.y) * _home_scale(box) if home else 20.0
+		if not rect.grow(length / 2.0 + 6.0).has_point(pos):
+			continue
+
 		var reveal := 1.0 if home else _body_reveal(station.parent_planet, Reveal.STATION)
 		if reveal <= 0.0:
 			continue
 
 		var color := TerminalDrawing.faded(Colors.TERM_HIGH if picked == station else Colors.TERM, reveal)
 		if home:
-			var length := _draw_home_outline(c, station, pos, color)
+			_draw_home_outline(c, pos, box, color)
 			_name(pos, length / 2.0, Names.STATION, Colors.TERM_DIM, Rank.STATION, picked == station)
 			continue
 		# Two modules on a spine, so a station never reads as a planet
@@ -1043,29 +1053,32 @@ func _draw_stations(c: CanvasItem, rect: Rect2, picked: Node2D) -> void:
 			c.draw_rect(Rect2(pos + Vector2(x - 2, -6), Vector2(4, 12)), color)
 		_name(pos, 10.0, "STATION", TerminalDrawing.faded(Colors.TERM_DIM, reveal), Rank.STATION, picked == station)
 
-## SRV-7 as its own outline, centred on `pos`, with a red dot on each part it is missing
-## (SpaceStationMinimapTarget). Gives how long it is drawn, px.
-func _draw_home_outline(c: CanvasItem, station: SpaceStation, pos: Vector2, color: Color) -> float:
+## SRV-7's outline (SpaceStationMinimapTarget) as a box, in its own units.
+func _home_box(station: SpaceStation) -> Rect2:
 	if _home_chart == null or _home_chart.station != station:
 		_home_chart = SpaceStationMinimapTarget.new(station)
-	var contours := _home_chart.chart_outline()
 	var box := Rect2()
-	for i in contours.size():
-		for p in contours[i]:
+	for contour in _home_chart.chart_outline():
+		for p in contour:
 			box = box.expand(p) if box.has_area() or box.position != Vector2.ZERO else Rect2(p, Vector2.ZERO)
-	if box.size.x <= 0.0:
-		return 0.0
-	var across := maxf(box.size.x, box.size.y)
-	var px := maxf(HOME_OUTLINE_PX / across, scale_factor)
+	return box
+
+## Px to one of those units on the plot.
+func _home_scale(box: Rect2) -> float:
+	return maxf(HOME_OUTLINE_PX / maxf(maxf(box.size.x, box.size.y), 1.0), scale_factor)
+
+## SRV-7 as its own outline, centred on `pos`, with a red dot on each part it is missing.
+func _draw_home_outline(c: CanvasItem, pos: Vector2, box: Rect2, color: Color) -> void:
+	var px := _home_scale(box)
+	var full := maxf(box.size.x, box.size.y) * px > HOME_FULL_PX
 	var mid := box.get_center()
-	for contour in contours:
+	for contour in _home_chart.chart_outline():
 		var points := PackedVector2Array()
 		for p in contour:
 			points.append(pos + (p - mid) * px)
-		TerminalDrawing.path(c, points, color, true, TerminalDrawing.WIDTH if across * px > HOME_FULL_PX else TerminalDrawing.THIN)
+		TerminalDrawing.path(c, points, color, true, TerminalDrawing.WIDTH if full else TerminalDrawing.THIN)
 	for p in _home_chart.broken_points():
 		c.draw_rect(Rect2(pos + (p - mid) * px - Vector2(2, 2), Vector2(4, 4)), Colors.DANGER)
-	return across * px
 
 ## Powered Gates, and the Titan's links between every pair of them. The network is the
 ## thing the player is putting back together, so it is drawn as it grows.

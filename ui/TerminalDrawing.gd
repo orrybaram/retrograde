@@ -83,6 +83,7 @@ func _init() -> void:
 	_over = Words.new()
 	_over.drawing = self
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.clip_contents = true  # the lines stop at the sheet's edge; so do the words
 	add_child(_over)
 
 
