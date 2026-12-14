@@ -37,6 +37,16 @@ func _press(node: Node, action: StringName) -> void:
 	node._input(event)
 
 
+## The key still down, repeating.
+func _held(node: Node, key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.physical_keycode = key
+	event.pressed = true
+	event.echo = true
+	node._input(event)
+
+
 func _text(node: Node) -> String:
 	var out := ""
 	if node is CanvasItem and not (node as CanvasItem).visible:
@@ -211,3 +221,16 @@ func test_load_game_flies_the_pilot_picked() -> void:
 	_press(menu, &"menu_down")  # it starts on whoever flew last
 	_press(menu, &"menu_accept")
 	assert_array(loaded).is_equal([1])
+
+
+func test_back_held_down_steps_back_once() -> void:
+	_save(1)
+	var menu := _start_menu()
+	for i in 3:
+		_press(menu, &"menu_down")
+	_press(menu, &"menu_accept")
+	assert_int(menu._screen).is_equal(StartMenu.Screen.SETTINGS)
+	_held(menu, KEY_ESCAPE)
+	assert_int(menu._screen).is_equal(StartMenu.Screen.SETTINGS)
+	_press(menu, &"menu_back")
+	assert_int(menu._screen).is_equal(StartMenu.Screen.MAIN)

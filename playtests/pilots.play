@@ -39,6 +39,25 @@ reload
 assert pt.whereabouts() == "IN ORBIT, SONDER" "still in orbit after the load"
 assert (ship.global_position - pt.planet("Sonder").global_position).distance_to(pt.recall("off")) < 150.0 "in the same place round it"
 
+# --- On the ground ---
+eval pt.park_near_planet("Sonder", 5 * pt.planet("Sonder").radius)
+eval pt.descend("Rook")
+eval pt.survey("Rook")
+eval pt.park_near_planet("Rook", pt.planet("Rook").radius + 400, 30, true)
+frames 5
+eval pt.hover_over_ore("Rook", 10)
+wait_until pt.state_name() == "PlanetLandedState" 6
+wait 1
+wait_until pt.refusal() == "" 5
+assert pt.refusal() == "" "standing on a moon is calm"
+assert pt.whereabouts() == "ON ROOK" "and it says so"
+eval pt.save_now()
+reload
+eval pt.remember("hit", ship.get("_last_hit_time"))
+wait 3
+assert ship.get("_last_hit_time") == pt.recall("hit") "back on the ground without a knock"
+assert absf(pt.altitude("Rook")) < 60.0 "and still on it"
+
 # --- Somebody else's file ---
 eval pt.remember("one", pt.save_hash(1))
 eval main.fly_as(2)

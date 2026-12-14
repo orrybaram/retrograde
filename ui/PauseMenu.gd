@@ -98,6 +98,8 @@ func _input(event: InputEvent) -> void:
 	if action == &"":
 		return
 	get_viewport().set_input_as_handled()
+	if action == &"menu_back" and event.is_echo():
+		return  # held: one press, one step back
 	if _ask.visible:
 		_ask.handle(action, event.is_echo())
 		_update_foot()

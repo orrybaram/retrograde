@@ -368,6 +368,11 @@ func start_game(stage := Progress.Stage.DAY_1, diagnose := true) -> void:
 ## manual diagnostic passed runs it again from the top, locked from the first frame.
 func load_game() -> void:
 	clear_screen_effects()
+	# The ledger first: the world runs a frame before the rest is loaded, and a fact marked on an
+	# empty one would write over the save's
+	var ledger := get_tree().get_first_node_in_group("game_state") as GameState
+	if ledger:
+		ledger.progress = ledger.progress.resumed()
 	var diagnostic := Save.load_diagnostic_owed() and (force_boot_log or not Playtest.active)
 	get_tree().call_group("boot_log", "forget")
 	if diagnostic:

@@ -248,6 +248,8 @@ func _input(event: InputEvent) -> void:
 			Sfx.play("ui_select")
 			_clear()
 		&"menu_back":
+			if event.is_echo():
+				return
 			Sfx.play("ui_back")
 			close()
 
