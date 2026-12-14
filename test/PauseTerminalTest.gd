@@ -234,3 +234,23 @@ func test_back_held_down_steps_back_once() -> void:
 	assert_int(menu._screen).is_equal(StartMenu.Screen.SETTINGS)
 	_press(menu, &"menu_back")
 	assert_int(menu._screen).is_equal(StartMenu.Screen.MAIN)
+
+
+func test_the_controls_are_a_page_of_the_settings() -> void:
+	_save(1)
+	var menu := _start_menu()
+	assert_str(_text(menu)).not_contains("CONTROLS")
+	for i in 3:
+		_press(menu, &"menu_down")
+	_press(menu, &"menu_accept")
+	assert_bool(menu._settings.is_visible_in_tree()).is_true()
+	_press(menu, &"menu_tab_next")
+	assert_bool(menu._settings.is_visible_in_tree()).is_false()
+	assert_bool(menu._controls.is_visible_in_tree()).is_true()
+	assert_str(_text(menu)).contains("THRUST").contains("ESC BACK")
+	_press(menu, &"menu_tab_next")
+	assert_bool(menu._settings.is_visible_in_tree()).is_true()
+	_press(menu, &"menu_tab_prev")
+	_press(menu, &"menu_back")
+	assert_int(menu._screen).is_equal(StartMenu.Screen.MAIN)
+	assert_bool(menu._controls.visible).is_false()
