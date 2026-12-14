@@ -62,11 +62,14 @@ func test_the_drawer_waits_for_every_spot_and_is_kept() -> void:
 		assert_array(ids.call()).contains([spot]).not_contains(["kick"])
 		MechBay.do(_p, spot)
 		_p = _p.resumed()
-	assert_array(MechBay.enter_lines(_p)).is_equal(MechBay.ENTER_AGAIN)
+		if spot != "drawers":
+			assert_array(MechBay.enter_lines(_p)).is_equal(MechBay.ENTER_AGAIN)
+	assert_array(MechBay.enter_lines(_p)).is_equal(MechBay.ENTER_STUCK)
 	assert_array(ids.call()).contains_exactly(["kick", "leave"])
 	MechBay.do(_p, "kick")
 	_p = _p.resumed()
 	assert_array(ids.call()).contains_exactly(["load", "leave"])
+	assert_array(MechBay.enter_lines(_p)).is_equal(MechBay.ENTER_DISC)
 	assert_array(_ids(9)).override_failure_message("found, not loaded: still there").contains([MechBay.ID])
 
 
