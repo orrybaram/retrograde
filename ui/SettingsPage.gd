@@ -144,8 +144,12 @@ func _turn(by: int) -> void:
 	_said = ""
 	Settings.step(r["id"], by)
 	# Heard at the new level, through what it is the level of
-	Sfx.play(&"voice_bex" if r["id"] == &"voices" else &"ui_move")
-	if r["id"] == &"shake":
+	var id: StringName = r["id"]
+	if id == &"voices":
+		Sfx.play(&"voice_bex")
+	else:
+		Sfx.play(&"ui_move")
+	if id == &"shake":
 		_jolt()
 	_typed = 0.0
 	_redraw()
