@@ -1,7 +1,7 @@
 # Act 1 in one save (#399), up to the ring waking: day 1's block, the Foreman's job, the cell off
 # MOSS, the heading, the flight out with Dalla past the ring, the TALLOW's stone, fitted on the way
 # home without going near the bay, then the hunt: the floater, stone 2 burnt out of its boulder
-# with MOSS's rig, the CALLOW's seeds traded for stone 3, and the last piece in wakes the ring.
+# with the boost's regulator sheared off, the CALLOW's seeds traded for stone 3, and the last piece in wakes the ring.
 # The long legs are flown (coasting); the fiddly ends are staged, and the credits are given.
 # Run: tools/play.sh --timeout 900 --out "$PWD/.playtest/act1" playtests/act1.play
 
@@ -168,8 +168,16 @@ wait_until gs.progress.holds("fitted_stones", "3") 4
 wait 3
 assert not str(gs.ship_log.entries).contains("it took it") "only the first piece surprises Bex"
 
-# --- Stone 2, with the rig ---
-eval pt.grant_gear("boost_rig")
+# --- Stone 2, with the boost: three taps and a hold ---
+assert not ship.has_boost() "still shut"
+hold boost 0.1
+wait 0.15
+hold boost 0.1
+wait 0.15
+hold boost 0.1
+wait 0.15
+hold boost 3.4
+assert ship.has_boost() "the pin sheared"
 eval pt.park_at_rock(20.0)
 wait 0.3
 hold action 0.8

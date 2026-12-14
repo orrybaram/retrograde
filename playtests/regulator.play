@@ -1,0 +1,72 @@
+# The boost's regulator (#419) on day one, the manual never opened: two taps and a hold, three taps
+# and a short hold, and a plain long hold leave the boost shut; three taps and three seconds shear
+# the pin, the gauge grows its tank, the Burn lights, and it is still open after a reload.
+# Run: tools/play.sh --out "$PWD/.playtest/regulator" playtests/regulator.play   (frames regulator_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == 0 "day one"
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+wait_until pt.state_name() == "LandedState" 10
+wait 1.0
+eval get_tree().root.get_node("RobotRadio").silence()
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+wait 0.5
+assert not ship.has_boost() "shut"
+
+# --- Not quite ---------------------------------------------------------------------------------
+hold boost 4.0
+wait 0.7
+assert not ship.has_boost() "a plain long hold"
+hold boost 0.1
+wait 0.15
+hold boost 0.1
+wait 0.15
+hold boost 4.0
+wait 0.7
+assert not ship.has_boost() "two taps and a hold"
+hold boost 0.1
+wait 0.15
+hold boost 0.1
+wait 0.15
+hold boost 0.1
+wait 0.15
+hold boost 2.0
+wait 0.7
+assert not ship.has_boost() "let go after two seconds"
+screenshot regulator_01_shut
+
+# --- Three taps, and hold ----------------------------------------------------------------------
+hold boost 0.1
+wait 0.15
+hold boost 0.1
+wait 0.15
+hold boost 0.1
+wait 0.15
+down boost
+wait 2.6
+assert ship.regulator.is_straining() "under load"
+assert ship.camera.offset != ship.camera_base_offset "the camera shakes"
+screenshot regulator_02_strain
+wait_until ship.has_boost() 2
+frames 2
+screenshot regulator_03_sheared
+up boost
+assert gs.progress.holds("owned_gear", "boost_rig") "in the ledger"
+wait 0.5
+down boost
+down thrust
+wait 0.4
+assert ship.drive.is_lit() "the Burn lights"
+screenshot regulator_04_burn
+up thrust
+up boost
+
+# --- And for good ------------------------------------------------------------------------------
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+assert ship.has_boost() "open after a reload"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

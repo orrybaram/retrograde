@@ -49,7 +49,7 @@ var fuel: float:
 var burn_rate := 15.0
 ## The dev panel's infinite tank: the Burn still lights, the gauge never moves.
 var infinite := false
-## Whether the boost rig (Gear.BOOST) is on the hull. Without it there is no Burn at all:
+## Whether the boost is open (Gear.BOOST: the Regulator's pin is off). Until it is there is no Burn at all:
 ## holding boost is ordinary thrust, nothing is tried, so nothing coughs or waits on the
 ## recharge. The Ship keeps it in step with the ledger (Ship.has_boost); this class never
 ## asks the game itself.
@@ -84,7 +84,7 @@ func level() -> Level:
 func warning() -> Level:
 	return level() if _flying else Level.OK
 
-## Is the Burn lit? It needs the rig fitted, the boost held with thrust on, fuel in the
+## Is the Burn lit? It needs the boost open, the boost held with thrust on, fuel in the
 ## tank, and an engine that is not coughing. Failing any of those leaves ordinary Aux thrust.
 func is_lit() -> bool:
 	return fitted and _attempting and fuel > 0.0 and not is_coughing()

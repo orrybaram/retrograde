@@ -83,6 +83,8 @@ var _last_hit_time := -INF
 ## The Aux and the Burn: the tank, its recharge, the cough, and
 ## whether the boost is lit. Every fuel read and write goes through it.
 var drive := Drive.new()
+## What keeps the boost shut until the pilot shears its pin (ticked in tick_drive).
+var regulator := Regulator.new()
 ## Dev-panel overrides (ui/DevPanel.gd), off in normal play. Nothing but that panel
 ## writes them, and it only exists in a debug build.
 ## On SRV-7's line home (tow_reset .. tow_done): nothing can hit it, and it can't be towed again.
@@ -121,6 +123,9 @@ const DAMAGE_REFERENCE := 20.0
 @export var harvest_lockon_shake_duration: float = 0.3  # Duration of lock-on bump
 ## Clamping Freight: the camera bump, the particle burst (x the base clunk) and the hitstop.
 const CLAMP_SHAKE_INTENSITY := 1.5
+## Where the boost's regulator sits (the starboard flank), and the camera's bump as its pin goes.
+const PIN := Vector2(-4.0, 5.0)
+const PIN_SHAKE := 4.0
 const CLAMP_SHAKE_DURATION := 0.3
 const CLAMP_BURST := 1.7
 ## How many times more particles than the burst's strength alone gives, clamping and letting go.
@@ -191,6 +196,8 @@ func _ready() -> void:
 	update_mass()
 	show_gear()
 	EventBus.gear_fitted.connect(_on_gear_fitted)
+	regulator.knocked.connect(func() -> void: Sfx.play(&"pin_knock"))
+	regulator.sheared.connect(_on_regulator_sheared)
 	
 	# Store initial camera offset for shake calculations
 	if camera:
@@ -244,6 +251,7 @@ func _physics_process(dt: float) -> void:
 	# The flight states tick the Drive themselves, straight after sampling the stick
 	if not _in_flight():
 		drive.rest()
+		regulator.reset()
 	if not (gs and gs.cell.is_exhausted()):
 		drive.recharge(dt)  # a spent cell charges nothing: the pilot has to rest
 	if gs and _drains_cell():
@@ -320,9 +328,9 @@ func wants_sonar() -> bool:
 	var flying := state_machine.states.get("FlyingState") as FlyingState
 	return flying == null or not flying._is_ui_blocking_input()
 
-## Whether the boost rig is on the hull (Gear.BOOST, bought at the store or owned by the
-## story's stage). Without it there is no Burn and no boost gauge. Asked live, every step
-## (`drive.fitted`), so a purchase, a load, a new game or the dev panel shows at once. A ship
+## Whether the boost is open: its regulator sheared off (Gear.BOOST), or owned by the story's
+## stage. Until then there is no Burn and no boost gauge. Asked live, every step
+## (`drive.fitted`), so the pin going, a load, a new game or the dev panel shows at once. A ship
 ## with no game about (tests, labs) has it.
 func has_boost() -> bool:
 	return owns_gear(Gear.BOOST)
@@ -335,7 +343,7 @@ func owns_gear(id: String) -> bool:
 ## game or the dev panel shows, and on Gear's announcement, so a purchase shows at once.
 ## The cell's light blinks with it.
 func show_gear() -> void:
-	for id in Gear.ALL:
+	for id in HullGear.WORN:
 		HullGear.wear(self, id, owns_gear(id))
 	HullGear.blink(self, Time.get_ticks_msec() / 1000.0)
 
@@ -343,11 +351,30 @@ func _on_gear_fitted(_id: String) -> void:
 	show_gear()
 
 ## One flight step of the Drive, from the wants just sampled: a Burn is tried when the
-## boost is held with thrust on (and the rig is fitted). The flight states call it before
+## boost is held with thrust on (and is open). Until it is open, the regulator feels the key instead. The flight states call it before
 ## anything reads is_lit.
 func tick_drive(dt: float) -> void:
+	if has_boost():
+		regulator.reset()
+	else:
+		regulator.tick(dt, want_boost)
+		if regulator.is_straining():
+			Sfx.hold(&"pin_rattle", regulator.progress())
 	drive.fitted = has_boost()
 	drive.tick(dt, want_boost and (want_thrust or want_reverse_thrust))
+
+## The regulator's pin has gone: the boost is open for good. Sparks off the starboard flank, a
+## beat of hitstop and a hard bump.
+func _on_regulator_sheared() -> void:
+	if is_instance_valid(gs):
+		Gear.grant(gs.progress, Gear.BOOST)
+	var at := to_global(PIN)
+	ClampFX.burst(get_parent(), at, linear_velocity, CLAMP_BURST, CLAMP_DENSITY)
+	HarvestJuice.ring(get_parent(), at, Color(Colors.CREAM, CLAMP_RING_ALPHA), 60.0, linear_velocity)
+	HarvestJuice.hitstop(get_tree(), CLAMP_HITSTOP)
+	Sfx.play(&"pin_shear")
+	damage_shake_time = damage_shake_duration
+	damage_shake_current_intensity = PIN_SHAKE
 
 ## Free flight or harvesting: the only states the engines run in.
 func _in_flight() -> bool:

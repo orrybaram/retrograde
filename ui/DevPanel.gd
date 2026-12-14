@@ -383,11 +383,11 @@ func _ship_rows() -> Array[Dictionary]:
 				gs.stores = maxi(0, gs.stores + (STORES_JUMP if direction == 0 else direction * STORES_STEP))
 	))
 
-	for gear in [[Gear.BOOST, "BOOST RIG"], [Gear.CELL, "BIG CELL"]]:
+	for gear in [[Gear.BOOST, "BOOST"], [Gear.CELL, "BIG CELL"]]:
 		var id: String = gear[0]
 		rows.append(_toggle_row(
 			gear[1],
-			"Store gear, granted free or taken back. (A save from before the store counts it owned by its stage.)",
+			"Gear, granted free or taken back; BOOST off puts the regulator back. (A save from before the store counts it owned by its stage.)",
 			func() -> bool: return gs != null and Gear.owns(gs.progress, id),
 			func(on: bool) -> void:
 				if gs == null:

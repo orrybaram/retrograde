@@ -1,6 +1,6 @@
 # The CALLOW's stores pod (CallowPod) and the seed drawer in it, from day one: the pod circles
 # Veld in deep space, across it from the Veld Gate and far nearer in. A Sweep from 700 px gets
-# the drawer's answer, the Aux alone (no boost rig) slides it out onto the nose, and the first
+# the drawer's answer, the Aux alone (the boost shut) slides it out onto the nose, and the first
 # clamp earns its Record and the LOG UPDATED cue. One drawer through a reload mid-tow. Sinking
 # into Veld's orbit takes the pod out of sight and reach, and flying back up at it does no harm.
 # Run: tools/play.sh --out "$PWD/.playtest/seeds_pod" playtests/seeds_pod.play   (frames seeds_pod_*.png)
@@ -26,7 +26,7 @@ assert pt.recall("out").normalized().dot(pt.recall("gate").normalized()) < -0.99
 assert pt.seed_drawers() == 1 "one seed drawer"
 assert pt.seed_drawer().lodged and pt.seed_drawer().lodged_in == pt.callow_pod() "lodged in the pod"
 assert not pt.seed_drawer().is_buried() "not buried: nothing to tear it out of"
-assert not pt.owns_gear("boost_rig") "no boost rig on day one"
+assert not pt.owns_gear("boost_rig") "the boost is shut on day one"
 assert not gs.progress.flagged("seeds_found") "not found yet"
 
 # --- Nobody near it sinks by accident --------------------------------------------------------
