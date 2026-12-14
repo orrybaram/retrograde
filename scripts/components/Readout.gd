@@ -148,7 +148,7 @@ static func kind(at: String) -> Dictionary:
 
 ## Read it: mark it in the ledger and say what was read.
 func read() -> void:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	var at := ledger_key()
 	if gs and at != "":
 		gs.progress.mark(Progress.READ_READOUTS, at)
@@ -167,7 +167,7 @@ func ledger_key() -> String:
 
 ## Whether it has ever been read, in this save.
 func is_read() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	var at := ledger_key()
 	return gs != null and at != "" and gs.progress.holds(Progress.READ_READOUTS, at)
 
@@ -210,7 +210,3 @@ func rows_now() -> Array[ReadoutRow]:
 	if source and source.has_method("readout_rows"):
 		return source.readout_rows()
 	return rows.duplicate()
-
-
-func _game_state() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null

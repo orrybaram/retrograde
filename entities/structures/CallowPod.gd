@@ -165,7 +165,7 @@ func _settle() -> void:
 ## The drawer in the pod, unless it is already out in the world or the story has it: see the
 ## class doc. One still lodged is lodged again where it was.
 func ensure_drawer() -> void:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs == null:
 		return
 	if gs.progress.flagged(Progress.SEEDS_HELD):
@@ -203,10 +203,6 @@ func _part_from(ship: PhysicsBody2D) -> void:
 	get_tree().create_timer(PART_TIME).timeout.connect(func() -> void:
 		if is_instance_valid(self) and is_instance_valid(ship):
 			remove_collision_exception_with(ship))
-
-
-func _game_state() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null
 
 
 ## Where the drawer is put: beside the ship, as any Freight is.

@@ -164,7 +164,7 @@ func refresh_orbit_visual() -> void:
 func orbit_earned() -> bool:
 	if not is_moon():
 		return true
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs == null or on_chart(parent_planet, gs)
 
 ## Whether `body` is on the chart: sighted (Sightings), or its region's Gate powered.
@@ -262,19 +262,14 @@ func is_moon() -> bool:
 ## True once this Body has been surveyed. Nothing surveys in play now: the planetary
 ## scan is gone until `ECHO` is designed.
 func is_scanned() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs != null and gs.is_planet_scanned(save_key())
 
 ## True once the ship has entered this Body's inner orbit, which earns it a Record in
 ## the Log whether or not it has been surveyed.
 func is_visited() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs != null and gs.progress.holds(Progress.VISITED_BODIES, save_key())
-
-func _game_state() -> GameState:
-	if not is_inside_tree():
-		return null
-	return get_tree().get_first_node_in_group("game_state") as GameState
 
 ## The Body in `tree` carrying this save key, or null when it isn't loaded. For the Log,
 ## which holds keys rather than nodes: it looks up a Body it already has a Record for

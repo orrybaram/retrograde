@@ -186,7 +186,7 @@ func arm_home() -> bool:
 func is_working() -> bool:
 	if not arm_home():
 		return false
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs == null or gs.progress.flagged(Progress.CORE_STARTED)
 
 ## A load in the claw, or the pad still coming back up from taking one below.

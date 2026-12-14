@@ -212,26 +212,21 @@ func readout_bounds() -> Rect2:
 func save_key() -> String:
 	return parent_planet.save_key() if parent_planet else ""
 
-func _game_state() -> GameState:
-	if not is_inside_tree():
-		return null
-	return get_tree().get_first_node_in_group("game_state") as GameState
-
 ## True once this Gate's Module is online.
 func is_powered() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs != null and gs.progress.holds(Progress.POWERED_GATES, save_key())
 
 ## True once the Guide has named this Gate. Until then the minimap reads `? ? ?`.
 func is_identified() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs != null and gs.progress.holds(Progress.IDENTIFIED_GATES, save_key())
 
 ## Names the Gate. The Guide's line is `once` per save, so only the first Gate the
 ## player ever reaches gets a word about it; every later one flips silently.
 ## Returns true when this call is what identified it.
 func identify() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs == null or not gs.progress.mark(Progress.IDENTIFIED_GATES, save_key()):
 		return false
 	EventBus.radio_message_requested.emit(MSG_IDENTIFIED)
@@ -288,7 +283,7 @@ func _make_holes() -> void:
 ## Whether chunk `id` is back in this broken Gate's ring (in the ledger; it may still be on
 ## its way in).
 func is_chunk_fitted(id: int) -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs != null and gs.progress.holds(Progress.FITTED_STONES, str(id))
 
 ## How many chunks are back in the ring.
@@ -363,7 +358,7 @@ func spawn_loose_chunk(id: int) -> ScrapBlock:
 ## One let go of elsewhere stays where it is. A loose copy of any chunk already fitted (a dev
 ## edit) is freed.
 func ensure_floater() -> void:
-	if not broken or not is_inside_tree() or _game_state() == null:
+	if not broken or not is_inside_tree() or GameState.of(self) == null:
 		return
 	for id in GateChunks.COUNT:
 		if is_chunk_fitted(id):
@@ -407,7 +402,7 @@ func _place_the_rock() -> void:
 ## stays wherever it is.
 func ensure_stone_2() -> void:
 	var id := GateChunks.STONE_2
-	if not broken or rock == null or not is_inside_tree() or _game_state() == null:
+	if not broken or rock == null or not is_inside_tree() or GameState.of(self) == null:
 		return
 	rock.clear_old_plating()
 	if is_chunk_fitted(id):
@@ -432,7 +427,7 @@ func chunk_home(id: int) -> void:
 ## powers up as any Gate's does (_glow from 0), and Dalla says so, once (the mark is the
 ## once: a reload finds it powered and says nothing).
 func _check_stones() -> void:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if not broken or gs == null or save_key() == "":
 		return
 	_settle_old_save(gs)
