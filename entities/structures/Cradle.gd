@@ -79,7 +79,6 @@ func fit(id := "") -> String:
 	gs.cradled = left
 	gs.progress.mark(Progress.FITTED_COMPONENTS, id)
 	_refit(gs)
-	EventBus.component_fitted.emit(id)
 	return id
 
 ## The Component fitting `id` would take off the ship (the one in its place), or "".

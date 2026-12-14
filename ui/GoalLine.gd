@@ -75,15 +75,6 @@ func _ready() -> void:
 	_show(false)
 
 
-## What the line says right now (for scenarios): the goal's text, or "" when dark.
-func goal_text() -> String:
-	return _goal["text"] if visible else ""
-
-
-func goal_detail() -> String:
-	return _goal["detail"] if visible else ""
-
-
 ## Whether NEW is up beside the line.
 func is_new() -> bool:
 	return _new_t >= 0.0 and _new_t < NEW_TIME

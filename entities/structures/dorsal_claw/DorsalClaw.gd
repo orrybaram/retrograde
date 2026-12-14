@@ -395,15 +395,6 @@ func laden_near() -> Freight:
 	var f := ship.freight
 	return f if pose_of(f).origin.distance_to(drop_point) <= warn_radius else null
 
-## What the glide slope lamps say, in words: "HIGH", "LEVEL", "LOW" or "DARK".
-func slope_reading() -> String:
-	var lamps := slope_lamps()
-	if lamps[0] == Colors.MUSTARD_DARK:
-		return "DARK"
-	if lamps[0] == Colors.RUST_RED:
-		return "HIGH"
-	return "LOW" if lamps[1] == Colors.RUST_RED else "LEVEL"
-
 ## Whether the bay can take a load: the claw working, and not busy with one.
 func is_open() -> bool:
 	return is_working() and not is_full()
