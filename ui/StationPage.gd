@@ -179,7 +179,7 @@ func _refresh() -> void:
 
 ## The key hint for what is up now.
 func hint() -> String:
-	return _talk.hint("SAY", "LEAVE")
+	return _talk.hint("CONFIRM", "LEAVE")
 
 
 func message() -> String:

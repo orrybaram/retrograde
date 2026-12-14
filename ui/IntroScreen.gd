@@ -131,7 +131,7 @@ func _build() -> void:
 	_cursor.size = TerminalScreen.CELL
 	_text.add_child(_cursor)
 
-	_prompt = TerminalScreen.text(PROMPT, Colors.TERM_DIM)
+	_prompt = TerminalScreen.text(PROMPT, Colors.TERM_DIM, TerminalScreen.SMALL)
 	_prompt.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_prompt.offset_top = TerminalScreen.CELL.y * -2.5 - TerminalScreen.FOOT
 	_prompt.offset_bottom = _prompt.offset_top + TerminalScreen.CELL.y
