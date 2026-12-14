@@ -3,7 +3,8 @@ class_name CrewTalk
 
 ## What is said aboard SRV-7 (StationPage): the line the pilot comes in to, and the moments on
 ## offer. A moment is one short exchange with one person, opening on the part of the ship it
-## happens in. A line is [who, text]: "" for the scene, a callsign for speech, as in MossTalk.
+## happens in. A line is [who, text]: "" for the scene, a callsign for speech, as in MossTalk, and
+## a word the pilot should take away is *marked* (TalkLog).
 ## The channel's lines are CrewLines', and so is the crew's voice.
 ##
 ## Talking must never feel like homework, so a day has at most PER_DAY moments, each with
@@ -50,28 +51,28 @@ const STORY := {
 	"story_job": {"who": "FOREMAN", "place": "BRIDGE", "text": "Ask the Foreman about the job", "lines": [
 		["", "The bridge. Rook fills half the long front window, and the tally board takes up most of the back wall."],
 		["", "The Foreman is chalking up numbers and doesn't turn round."],
-		["FOREMAN", "It's something I want looked at. Far enough out that you won't get home on the cell you've got."],
-		["FOREMAN", "Moss sells a bigger one. Get that, then we'll talk."],
+		["FOREMAN", "It's something I want looked at. Far enough out that you won't get home on the *cell* you've got."],
+		["FOREMAN", "Moss sells a *bigger one*. Get that, then we'll talk."],
 	]},
 	"story_cell": {"who": "FOREMAN", "place": "BRIDGE", "text": "Tell the Foreman you got the cell", "lines": [
 		["", "The bridge. Every screen is turned down low except the one with the crew's dots on it."],
-		["FOREMAN", "I saw. Get some sleep. You'll have the heading in the morning."],
+		["FOREMAN", "I saw. Get some sleep. You'll have the *heading* in the morning."],
 	]},
 	"story_signal": {"who": "FOREMAN", "place": "BRIDGE", "text": "Ask the Foreman about the signal", "lines": [
 		["", "The bridge. There's a paper chart taped over the good screen, with a pencil ring drawn on it, out toward Veld."],
 		["FOREMAN", "If I knew what it was, I wouldn't be sending you."],
-		["FOREMAN", "Out toward Veld, past the old ring. Take Dalla. Don't be a hero."],
+		["FOREMAN", "Out toward *Veld*, past the *old ring*. Take Dalla. Don't be a hero."],
 	]},
 	"story_stone": {"who": "BEX", "place": "TOWER", "text": "Ask Bex what that thing is", "lines": [
 		["", "The tower. Glass on every side, and the cargo arm folded up outside with its claw tucked in."],
 		["", "Bex has a pencil drawing of the old ring taped over the console, and she's already pointing at it."],
-		["BEX", "Same lines. It's a piece of it. It has to be."],
-		["BEX", "Put it back in. I want to see what happens. Don't tell the Foreman I said that."],
+		["BEX", "Same lines. It's a *piece of it*. It has to be."],
+		["BEX", "*Put it back in.* I want to see what happens. Don't tell the Foreman I said that."],
 	]},
 	"story_fitted": {"who": "BEX", "place": "TOWER", "text": "Tell Bex it went right in", "lines": [
 		["", "The tower. The heater's off, and the long-range screen is turned up as bright as it goes."],
 		["BEX", "I know! I was watching! Well, I was watching your dot."],
-		["BEX", "It's still got holes in it. You saw that, right?"],
+		["BEX", "It's still got *holes* in it. You saw that, right?"],
 	]},
 }
 

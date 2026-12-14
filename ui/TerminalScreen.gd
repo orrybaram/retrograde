@@ -9,13 +9,17 @@ extends Control
 ## Everything sits on a grid of CELL, the font's own cell at LARGE. Text comes in four sizes
 ## and no others: LARGE for what is picked from or read at a glance, READ for what is read
 ## through (talk, the logs, a record), which also keeps to a column READ_WIDTH wide, SMALL for
-## the keys at the foot and pages with a lot on them, DOUBLE for the one thing a page is about. One colour at three strengths (Colors.TERM, TERM_HIGH,
-## TERM_DIM); what is picked is a solid bar (`row`). Only a person's name has a colour of its own.
+## the keys at the foot and pages with a lot on them, DOUBLE for the one thing a page is about.
+## One colour at three strengths (Colors.TERM, TERM_HIGH, TERM_DIM); what is picked is a solid
+## bar (`row`). Only a person's name has a colour of its own, and in a talk (TalkLog) the scene
+## and the words that matter.
 ##
 ## The rows and labels are static, so a panel over the game (PauseMenu, RadioPanel) can be
 ## built of them too, under `terminal_theme()`.
 
 const FONT := preload("res://assets/fonts/glass_tty_filled.ttf")
+## Its bold, on the same cell, so a word in it keeps the grid.
+const BOLD := preload("res://assets/fonts/glass_tty_filled_bold.ttf")
 const SMALL := 20
 const LARGE := 40
 const DOUBLE := 80
@@ -233,6 +237,7 @@ static func terminal_theme() -> Theme:
 		_theme = Theme.new()
 		_theme.default_font = FONT
 		_theme.default_font_size = LARGE
+		_theme.set_font("bold_font", "RichTextLabel", BOLD)
 		_theme.set_constant("line_spacing", "Label", 0)
 		_theme.set_constant("line_separation", "RichTextLabel", 0)
 		for kind in ["VBoxContainer", "HBoxContainer"]:
@@ -259,6 +264,7 @@ static func prose(font_size := LARGE) -> RichTextLabel:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_font_size_override("normal_font_size", font_size)
+	l.add_theme_font_size_override("bold_font_size", font_size)
 	l.add_theme_color_override("default_color", Colors.TERM)
 	return l
 
