@@ -70,7 +70,8 @@ const UI_BORDER = MUSTARD
 const MODAL_DIM = Color(SPACE, 0.75)
 
 # --- Terminal menus (TerminalScreen and the panels in its font) ---
-## One phosphor at four strengths. The menus only: the world keeps PRIMARY.
+## One phosphor at four strengths, and two colors more in a talk (TERM_SCENE, TERM_KEY). The
+## menus only: the world keeps PRIMARY.
 const TERM = Color(1.0, 0.659, 0.129, 1.0)             # #FFA821 running text
 const TERM_HIGH = Color(1.0, 0.867, 0.522, 1.0)        # #FFDD85 what to read first
 const TERM_DIM = Color(0.663, 0.408, 0.059, 1.0)       # #A9680F labels, keys, out of reach
@@ -79,6 +80,8 @@ const TERM_GRID = Color(0.071, 0.047, 0.012, 1.0)      # #120C03 the grid behind
 const TERM_BAR = Color(1.0, 0.714, 0.220, 1.0)         # #FFB638 a solid bar
 const TERM_BAR_PANEL = Color(0.851, 0.608, 0.188, 1.0)   # #D99B30 the same, on a panel over the game: no glass, so more glow
 const TERM_INK = Color(0.059, 0.047, 0.024, 1.0)       # #0F0C06 text on a bar, and a panel's ground
+const TERM_SCENE = Color(0.478, 0.467, 0.439, 1.0)     # #7A7770 the scene round a talk: dim gray, so the words said stand out
+const TERM_KEY = Color(0.400, 0.690, 1.0, 1.0)         # #66B0FF a word that matters in a talk, in bold
 const TERM_GLASS = Color(0.0, 0.0, 0.0, 1.0)
 
 # --- Flight display ---

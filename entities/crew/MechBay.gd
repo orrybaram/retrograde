@@ -28,7 +28,7 @@ const SPOTS: Array[Dictionary] = [
 	]},
 	{"id": "drawers", "text": "Go through the drawers", "lines": [
 		["", "Fuses. Fuses. A fork. Fuses."],
-		["", "The bottom drawer is stuck."],
+		["", "The *bottom drawer* is stuck."],
 	]},
 	{"id": "lockers", "text": "Check the lockers", "lines": [
 		["", "Four lockers, three with names on tape."],
@@ -38,12 +38,12 @@ const SPOTS: Array[Dictionary] = [
 ## Once every spot has been looked at.
 const KICK := {"id": "kick", "text": "Give the bottom drawer a kick", "lines": [
 	["", "It comes open. Rags, mostly."],
-	["", "Under them is a disc with SHIP MECHANICS DOCS written on it in marker."],
+	["", "Under them is a disc with *SHIP MECHANICS DOCS* written on it in marker."],
 ]}
 ## Once the drawer is open. The last of it: the bay is done with.
 const LOAD := {"id": "load", "text": "Load it up", "lines": [
 	["", "You take it out to the ship and feed it to the reader. It grinds for a while."],
-	["", "One page of your manual comes back clean."],
+	["", "One page of your *manual* comes back clean."],
 ]}
 const LEAVE := {"id": "leave", "text": "Back to the corridor", "lines": [["", "You pull the hatch to behind you."]]}
 
