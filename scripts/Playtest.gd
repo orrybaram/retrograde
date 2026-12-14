@@ -936,10 +936,10 @@ func visible_ui() -> Array:
 			names.append(str(c.name))
 	return names
 
-## The CONTROLS screen that is up, or null. The start menu and the pause menu each own one.
+## The CONTROLS section that is up, or null. The start menu's settings and the pause's each have one.
 func controls_ui() -> ControlsUI:
 	for n in get_tree().get_nodes_in_group("controls_ui"):
-		if n.visible:
+		if n.is_visible_in_tree():
 			return n
 	return null
 

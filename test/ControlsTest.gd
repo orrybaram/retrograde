@@ -179,13 +179,16 @@ func test_menus_read_keys_and_pad_alike() -> void:
 func test_the_screen_rebinds_through_capture() -> void:
 	var frame: TerminalScreen = auto_free(TerminalScreen.new())
 	add_child(frame)
-	var ui := ControlsUI.new(frame, "BACK")
+	var ui := ControlsUI.new()
 	frame.body.add_child(ui)
 	ui.open()
+	ui._input(_key_event(KEY_ENTER, false))
+	assert_bool(ui.is_capturing()).is_false()  # only being read
+	ui.enter()
 	# First row is THRUST, first column its main key.
 	ui._input(_key_event(KEY_ENTER, false))
 	assert_bool(ui.is_capturing()).is_true()
 	ui._input(_key_event(KEY_K))
 	assert_bool(ui.is_capturing()).is_false()
 	assert_bool(_key_event(KEY_K).is_action("thrust")).is_true()
-	assert_str(ui._frame.message()).contains("THRUST NOW ON K")
+	assert_str(ui.message()).contains("THRUST NOW ON K")
