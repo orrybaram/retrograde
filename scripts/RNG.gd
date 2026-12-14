@@ -17,9 +17,3 @@ func get_seeded_rng(seed_offset: int) -> RandomNumberGenerator:
 	var seeded_rng = RandomNumberGenerator.new()
 	seeded_rng.seed = seed_value + seed_offset
 	return seeded_rng
-
-# Set the global seed (affects all future random calls)
-func set_seed(new_seed: int) -> void:
-	seed_value = new_seed
-	if rng:
-		rng.seed = new_seed

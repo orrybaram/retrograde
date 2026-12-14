@@ -654,7 +654,7 @@ func _cells_rect(cells: Array[Vector2i]) -> Rect2:
 	return r
 
 func _on_lock_heard(n: int) -> void:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs:
 		gs.progress.mark(Progress.OPENED_DOORS, door_key(n))
 	if n == crew_door and doors.has(n) and not (doors[n] as Door).opened.is_connected(_tell_the_crew):
@@ -668,7 +668,7 @@ func _tell_the_crew() -> void:
 
 ## Doors already marked open (a load, a second boarding) start open, their locks lit.
 func _open_what_was_opened() -> void:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs == null:
 		return
 	for n in doors:
@@ -676,9 +676,6 @@ func _open_what_was_opened() -> void:
 			(doors[n] as Door).open(false)
 			if locks.has(n):
 				(locks[n] as GrateLock).set_heard_quietly()
-
-func _game_state() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null
 
 # --- The hold: cargo floor, its lip, and containers ------------------------------
 
@@ -879,7 +876,7 @@ func _build_holds() -> void:
 	for h in all:
 		cells.append_array(h.cargo_cells())
 	add_cargo(cells)
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	var out := gs != null and gs.progress.holds(Progress.ARTIFACT_OUT, derelict_key)
 	for h in all:
 		place_containers(h.rows, h.origin, out)
@@ -997,7 +994,7 @@ func open_credit_crate(c: HoldCrate) -> bool:
 	c.paid = HoldCrate.roll_credits(RNG.rng)
 	c.set_opened(true, true)
 	c.punch()
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs:
 		gs.stores += c.paid
 		gs.progress.mark(Progress.OPENED_CRATES, crate_key(c))

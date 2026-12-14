@@ -430,7 +430,7 @@ func test_a_load_after_the_wake_keeps_the_robot_awake_and_the_crew_silent() -> v
 	_gs.make_station_intact()
 	_gs.progress.flag(Progress.STORM_HIT)
 	RobotRadio.guide_awake = false
-	Save.load_into(_gs, null, SAVE_FILE)
+	Save.load_into(_gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_bool(RobotRadio.guide_awake).is_true()
 	assert_bool(RobotRadio.crew_off).is_true()
 	assert_float(RobotRadio.crew_signal).is_equal(0.0)
@@ -441,12 +441,12 @@ func test_an_old_save_loads_as_before() -> void:
 	cfg.set_value("stats", "stores", 0)
 	cfg.save(SAVE_FILE)
 	_gs.progress.flag(Progress.CORE_STARTED)  # POST_STORM, no stage: an old save
-	Save.load_into(_gs, null, SAVE_FILE)
+	Save.load_into(_gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_bool(RobotRadio.guide_awake).is_true()
 	assert_bool(RobotRadio.crew_off).is_false()
 	# A day-3 save before the wake: the robot sleeps
 	_gs.progress.set_stage(Progress.Stage.HEADING)
-	Save.load_into(_gs, null, SAVE_FILE)
+	Save.load_into(_gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_bool(RobotRadio.guide_awake).is_false()
 
 

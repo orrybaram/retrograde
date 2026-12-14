@@ -12,12 +12,12 @@ enum Tier { SHARD, GEM, CRYSTAL, ARTIFACT }
 ## What a block pays, delivered (a sim of these rolls, mean): plain scrap ~56 CR on GOOD cuts,
 ## ~110 on all PERFECT; a trophy ~215 / ~340. Before 2026-12-08 PERFECT paid ~3x GOOD and a
 ## clean trophy ~975, which bought MOSS's whole stock by day 2.
-## value: Stores. space: the hold units it once took. size: drawn half-width in px.
+## value: Stores. space: the hold units it once took.
 const TIERS := {
-	Tier.SHARD:    {"item_id": "shard",    "display_name": "Shard",    "value": 2,   "space": 1, "size": 3.2},
-	Tier.GEM:      {"item_id": "gem",      "display_name": "Gem",      "value": 7,   "space": 1, "size": 4.4},
-	Tier.CRYSTAL:  {"item_id": "crystal",  "display_name": "Crystal",  "value": 18,  "space": 2, "size": 5.8},
-	Tier.ARTIFACT: {"item_id": "artifact", "display_name": "Artifact", "value": 40,  "space": 3, "size": 7.0},
+	Tier.SHARD:    {"item_id": "shard",    "display_name": "Shard",    "value": 2,   "space": 1},
+	Tier.GEM:      {"item_id": "gem",      "display_name": "Gem",      "value": 7,   "space": 1},
+	Tier.CRYSTAL:  {"item_id": "crystal",  "display_name": "Crystal",  "value": 18,  "space": 2},
+	Tier.ARTIFACT: {"item_id": "artifact", "display_name": "Artifact", "value": 40,  "space": 3},
 }
 
 const ROLL_WEIGHTS := {Tier.SHARD: 60, Tier.GEM: 30, Tier.CRYSTAL: 9, Tier.ARTIFACT: 1}
@@ -156,9 +156,6 @@ static func value_of(id: String) -> int:
 static func space_of(id: String) -> int:
 	return _field(id, "space", 1)
 
-static func size_of(id: String) -> float:
-	return _field(id, "size", 2.0)
-
 static func display_name(id: String) -> String:
 	return _field(id, "display_name", id.capitalize())
 
@@ -185,7 +182,7 @@ static func ids_value(ids: Array) -> int:
 		total += value_of(str(id))
 	return total
 
-## Stores a set of {item_id: quantity} is worth (an old save's hold, Save.old_hold_value).
+## Stores a set of {item_id: quantity} is worth (an old save's hold, SaveSnapshot.old_hold_value).
 ## Non-gem ids count for nothing.
 static func hold_value(items: Dictionary) -> int:
 	var total := 0

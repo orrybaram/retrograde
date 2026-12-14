@@ -3,9 +3,15 @@ class_name Pilots
 
 ## The three pilots: one save file each, and nothing shared between them (the settings are the
 ## machine's, Settings). Pilot 1's is the save the game always had. Which file the game reads and
-## writes is `current`'s: Playtest.save_path() asks here, and Main.fly_as changes who it is.
+## writes is `current`'s (save_path), and Main.fly_as changes who it is.
 
 const COUNT := 3
+## Pilot 1's save, the player's own.
+const SAVE_FILE := "user://save.cfg"
+
+## Pilot 1's file in this run: the player's, or one of its own for a playtest or the test suite
+## (the Playtest driver sets it before anything is read), so neither ever touches the player's.
+static var save_file := SAVE_FILE
 
 ## Who is flying, 1 to COUNT.
 static var current := 1
@@ -16,6 +22,11 @@ static func path(first: String, pilot: int) -> String:
 	return first if pilot == 1 else "%s_%d.%s" % [first.get_basename(), pilot, first.get_extension()]
 
 
+## The save of `pilot`, or of whoever is flying.
+static func save_path(pilot := 0) -> String:
+	return path(save_file, pilot if pilot > 0 else current)
+
+
 static func exists(pilot: int) -> bool:
 	return not card(pilot).is_empty()
 
@@ -23,17 +34,17 @@ static func exists(pilot: int) -> bool:
 ## What a pilot's save says about it, or {} for none: day, credits, place, played (s), at
 ## (unix time it was made).
 static func card(pilot: int) -> Dictionary:
-	var file := Playtest.save_path(pilot)
-	var cfg := ConfigFile.new()
-	if cfg.load(file) != OK:
+	var file := save_path(pilot)
+	var saved := SaveSnapshot.read(file)
+	if not saved.found:
 		return {}
 	return {
-		"day": Save.load_day(file),
-		"credits": int(cfg.get_value("stats", "stores", 0)),
-		"place": str(cfg.get_value(Save.PILOT_SECTION, Save.PLACE_KEY, "DOCKED" if str(cfg.get_value("stats", "docked_at", "")) != "" else "OPEN FLIGHT")),
-		"played": float(cfg.get_value(Save.SHIP_LOG_SECTION, Save.SHIP_LOG_TIME_KEY, 0.0)),
+		"day": saved.day(),
+		"credits": saved.stores(),
+		"place": saved.place(),
+		"played": saved.mission_time(),
 		# A save from before this was kept: when the file was last written
-		"at": float(cfg.get_value(Save.PILOT_SECTION, Save.SAVED_AT_KEY, FileAccess.get_modified_time(file))),
+		"at": saved.saved_at(FileAccess.get_modified_time(file)),
 	}
 
 
@@ -58,7 +69,7 @@ static func first_empty() -> int:
 
 
 static func erase(pilot: int) -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Playtest.save_path(pilot)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path(pilot)))
 
 
 ## "2 H 14 MIN", "6 MIN", "UNDER A MINUTE".

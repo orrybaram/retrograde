@@ -11,8 +11,8 @@ class_name CrewFleet
 ## berths in the station's space, fields in the route frame toward the body it orbits.
 ##
 ## For the day's script: ships(), ship(callsign), recall_all() (everyone home and docked,
-## e.g. for roll call; `all_home` fires once they are), release_all(), send_all_away(), and
-## build(stage, routes) to fly a roster of your own.
+## e.g. for roll call; `all_home` fires once they are), release_all(), and build(stage, routes)
+## to fly a roster of your own.
 ##
 ## Ghosts: no physics, no collision, no harvest (CrewShip). Inside a derelict the fleet is
 ## frozen and hidden with the rest of the world (WorldFreeze).
@@ -177,19 +177,6 @@ func are_all_home() -> bool:
 		if not s.is_home():
 			return false
 	return true
-
-
-## Everyone flies off to `world_point` (default: far out past SRV-7, away from its body) and
-## is gone.
-func send_all_away(world_point: Variant = null) -> void:
-	var home := _station()
-	var to: Vector2 = world_point if world_point != null else Vector2.ZERO
-	if world_point == null and home:
-		var body := _planet(home)
-		var away := (home.global_position - _body_position(body)).normalized() if body else Vector2.UP
-		to = home.global_position + away * 6000.0
-	for s in ships():
-		s.send_away(to)
 
 
 func _on_docked_home() -> void:

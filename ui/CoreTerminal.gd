@@ -23,8 +23,6 @@ signal reboot_requested
 ## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
 signal rest_requested
 
-## The gap above DEPART.
-const DEPART_GAP := 20.0
 ## The readout and the rows; the plan has the rest.
 const TEXT_WIDTH := 650.0
 ## The beat on the log's last line before the console closes.
@@ -50,16 +48,18 @@ const REBOOT_LINES: Array[String] = [
 	"CORE .............. CAUGHT",
 ]
 
-var _menu_items: Array[Dictionary] = []
+## The rows up now.
+var _menu_items: Array[Dictionary]:
+	get:
+		return _menu.items()
 ## The pieces of SRV-7 still out when the console was opened (CoreHousing.missing_pieces).
 var _missing := PackedStringArray()
-var _selected_index := 0
 var _running := false
 
 var _frame: TerminalScreen
 var _plan: StationPlan
 var _readout: TerminalLog
-var _rows: VBoxContainer
+var _menu: TerminalMenu
 var _log: TerminalLog
 
 func _ready() -> void:
@@ -92,8 +92,11 @@ func _build_ui() -> void:
 
 	_readout = TerminalLog.new()
 	col.add_child(TerminalScreen.inset(_readout, 0.0, 10.0))
-	_rows = TerminalScreen.column()
-	col.add_child(_rows)
+	_menu = TerminalMenu.new()
+	_menu.right_dim = true
+	_menu.moved.connect(_readout.finish)
+	_menu.back.connect(close)
+	col.add_child(_menu)
 	_log = TerminalLog.new()
 	col.add_child(TerminalScreen.inset(_log))
 
@@ -128,15 +131,14 @@ func open(missing := PackedStringArray()) -> void:
 	_log.clear()
 	_show_menu(true)
 	var whole := missing.is_empty()
-	_menu_items = [
+	_menu.clear()
+	_menu.show_items([
 		{"enabled": whole, "action": _on_reboot_pressed, "label": "REBOOT CORE",
 			"right": "" if whole else "HULL OPEN"},
 		{"enabled": true, "action": rest_requested.emit, "label": "REST", "right": "END DAY"},
 		# Always last, and set apart: the way out
 		{"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK", "separator_before": true},
-	]
-	_selected_index = _first_enabled()
-	_refresh_rows()
+	])
 	_frame.set_aside("DAY %03d" % Calendar.day)
 	_frame.set_message("STANDING BY")
 	_frame.set_hint(Controls.menu_hint("CONFIRM", "LEAVE"))
@@ -154,17 +156,9 @@ func _readout_lines() -> Array[Dictionary]:
 		out.append({"text": line["text"], "color": Colors.TERM_HIGH if line["fault"] else Colors.TERM})
 	return out
 
-func _first_enabled() -> int:
-	for i in _menu_items.size():
-		if _menu_items[i]["enabled"]:
-			return i
-	return 0
-
 ## The label of the row under the cursor ("" with none).
 func selected_label() -> String:
-	if _selected_index < 0 or _selected_index >= _menu_items.size():
-		return ""
-	return _menu_items[_selected_index]["label"]
+	return _menu.selected_label()
 
 ## True while the reboot log is typing itself out; the terminal takes no other input.
 func is_running() -> bool:
@@ -181,77 +175,16 @@ func close() -> void:
 
 func _show_menu(shown: bool) -> void:
 	_readout.get_parent().visible = shown
-	_rows.visible = shown
-
-func _refresh_rows() -> void:
-	_clear(_rows)
-	for i in _menu_items.size():
-		if _menu_items[i].get("separator_before", false):
-			_rows.add_child(TerminalScreen.gap(DEPART_GAP, true))
-		var item := _menu_items[i]
-		_rows.add_child(TerminalScreen.row(item["label"], item["right"], i == _selected_index and item["enabled"],
-			{"dim": not item["enabled"], "right_dim": true}))
+	_menu.visible = shown
 
 # --- Input -------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if not event.is_pressed():
-		return
-	var action := Controls.menu_action(event)
-
-	if _running:
-		if TextHurry.is_press(event):
-			_log.press()
-			get_viewport().set_input_as_handled()
-		elif action != &"":
-			if action == &"menu_back":
-				_log.finish()
-			get_viewport().set_input_as_handled()
-		return
-	if action != &"" and event.is_echo() and action == &"menu_accept":
-		return
-
-	match action:
-		&"menu_up":
-			_move_selection(-1)
-			Sfx.play("ui_move")
-			get_viewport().set_input_as_handled()
-		&"menu_down":
-			_move_selection(1)
-			Sfx.play("ui_move")
-			get_viewport().set_input_as_handled()
-		&"menu_accept":
-			_activate_selection()
-			get_viewport().set_input_as_handled()
-		&"menu_back":
-			Sfx.play("ui_back")
-			close()
-			get_viewport().set_input_as_handled()
-
-## Step the cursor, passing over rows that can't be taken.
-func _move_selection(direction: int) -> void:
-	var n := _menu_items.size()
-	if n == 0:
-		return
-	var i := _selected_index
-	for _step in n:
-		i = (i + direction + n) % n
-		if _menu_items[i]["enabled"]:
-			_selected_index = i
-			break
-	_readout.finish()
-	_refresh_rows()
-
-func _activate_selection() -> void:
-	if _selected_index < 0 or _selected_index >= _menu_items.size():
-		return
-	var item := _menu_items[_selected_index]
-	var action: Callable = item["action"]
-	if item["enabled"] and action.is_valid():
-		Sfx.play("ui_select")
-		action.call()
+	var taken := _log.handle(event) if _running else _menu.handle(Controls.menu_action(event), event.is_echo())
+	if taken:
+		get_viewport().set_input_as_handled()
 
 # --- Reboot ------------------------------------------------------------------
 
@@ -272,8 +205,3 @@ func _on_reboot_pressed() -> void:
 		return
 	close()
 	reboot_requested.emit()
-
-func _clear(container: Node) -> void:
-	for child in container.get_children():
-		container.remove_child(child)
-		child.queue_free()

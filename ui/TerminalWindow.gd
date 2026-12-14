@@ -58,10 +58,6 @@ func _init(size_px: Vector2, title: String, hint: String) -> void:
 	_window.add_child(body)
 
 
-func set_title(text: String) -> void:
-	_title.text = text
-
-
 func title() -> String:
 	return _title.text
 

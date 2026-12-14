@@ -11,6 +11,8 @@ const MAIN_SOURCE := """extends Node
 enum MainGameState { MENU, PLAYING, GAME_OVER }
 var current_game_state := MainGameState.PLAYING
 var force_crew_chatter := true
+func is_playing() -> bool:
+	return current_game_state == MainGameState.PLAYING
 """
 
 var _world: Node2D
@@ -40,9 +42,9 @@ func before_test() -> void:
 	_world.add_child(_ship)
 	_ship.get_node("HarvestCone").free()
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = SAVE_FILE
+	Pilots.save_file = SAVE_FILE
 	_heard.clear()
 	_stored = 0
 	EventBus.scrap_delivered.connect(_on_delivered)
@@ -64,7 +66,7 @@ func after_test() -> void:
 	NavSystem.track_home()
 	RobotRadio.reset()
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 	_ship.free()
 	_station.free()

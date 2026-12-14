@@ -124,20 +124,20 @@ func test_anything_that_brings_a_clone_up_leaves_first() -> void:
 func test_a_save_made_inside_puts_the_ship_outside_the_breach() -> void:
 	_host.board(_derelict)
 	Save.save(_gs, _ship, SAVE_PATH)
-	assert_str(Save.load_aboard(SAVE_PATH)).is_equal(BigDerelict.FIRST)
+	assert_str(SaveSnapshot.read(SAVE_PATH).aboard()).is_equal(BigDerelict.FIRST)
 	var park := _derelict.breach_park()
-	assert_vector(Save.load_spawn_position(SAVE_PATH)).is_equal_approx(park.origin, Vector2.ONE * 0.01)
-	assert_float(Save.load_spawn_rotation(SAVE_PATH)).is_equal_approx(park.get_rotation(), 0.0001)
-	assert_vector(Save.load_spawn_velocity(SAVE_PATH)).is_equal(Vector2.ZERO)
+	assert_vector(SaveSnapshot.read(SAVE_PATH).spawn_position()).is_equal_approx(park.origin, Vector2.ONE * 0.01)
+	assert_float(SaveSnapshot.read(SAVE_PATH).spawn_rotation()).is_equal_approx(park.get_rotation(), 0.0001)
+	assert_vector(SaveSnapshot.read(SAVE_PATH).spawn_velocity()).is_equal(Vector2.ZERO)
 
 
 func test_a_save_made_outside_is_not_aboard() -> void:
 	Save.save(_gs, _ship, SAVE_PATH)
-	assert_str(Save.load_aboard(SAVE_PATH)).is_equal("")
+	assert_str(SaveSnapshot.read(SAVE_PATH).aboard()).is_equal("")
 	_host.board(_derelict)
 	_host.leave()
 	Save.save(_gs, _ship, SAVE_PATH)
-	assert_str(Save.load_aboard(SAVE_PATH)).is_equal("")
+	assert_str(SaveSnapshot.read(SAVE_PATH).aboard()).is_equal("")
 
 
 func test_the_cell_holds_and_no_tow_comes_while_aboard() -> void:

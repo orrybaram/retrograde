@@ -105,18 +105,6 @@ func _take_available(variant_name: String) -> OrbitalNode:
 		push_error("ResourceNodePool: dropped a freed %s instance; something freed a pooled node instead of returning it" % variant_name)
 	return null
 
-## Get a random instance from scrap variants (Scrap1-5)
-func get_random_scrap_instance(parent: Node) -> OrbitalNode:
-	var variants = ["Scrap1", "Scrap2", "Scrap3", "Scrap4", "Scrap5"]
-	var selected = variants[RNG.rng.randi() % variants.size()]
-	return get_instance(selected, parent)
-
-## Get a random instance from debris variants (Debris1-3)
-func get_random_debris_instance(parent: Node) -> OrbitalNode:
-	var variants = ["Debris1", "Debris2", "Debris3", "Debris4", "Debris5"]
-	var selected = variants[RNG.rng.randi() % variants.size()]
-	return get_instance(selected, parent)
-
 func _return_to_pool(instance: OrbitalNode, variant_name: String) -> void:
 	if not _pools.has(variant_name):
 		return

@@ -274,7 +274,7 @@ script = ExtResource("18_intake")
 underside = true
 
 [node name="MossCarrier" type="StaticBody2D" parent="."]
-position = Vector2(-313, 270)
+position = Vector2(24, -870)
 script = ExtResource("19_carrier")
 
 [node name="DorsalClaw" type="Node2D" parent="."]

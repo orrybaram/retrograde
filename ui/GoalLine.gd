@@ -75,15 +75,6 @@ func _ready() -> void:
 	_show(false)
 
 
-## What the line says right now (for scenarios): the goal's text, or "" when dark.
-func goal_text() -> String:
-	return _goal["text"] if visible else ""
-
-
-func goal_detail() -> String:
-	return _goal["detail"] if visible else ""
-
-
 ## Whether NEW is up beside the line.
 func is_new() -> bool:
 	return _new_t >= 0.0 and _new_t < NEW_TIME
@@ -172,8 +163,7 @@ func _work_out() -> Dictionary:
 func _active() -> bool:
 	if boot_log and boot_log.holds_corner():
 		return false
-	var main := get_tree().get_first_node_in_group("main")
-	if main and main.current_game_state != main.MainGameState.PLAYING:
+	if not Gameplay.is_playing(self):
 		return false
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
 	return ship != null and not ship.is_destroyed()

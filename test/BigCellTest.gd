@@ -83,7 +83,7 @@ func test_the_save_restores_the_big_cell() -> void:
 	gs.cell.restore(1300.0)
 	Save.save(gs, null, SAVE_FILE)
 	gs.cell.refill()
-	Save.load_into(gs, null, SAVE_FILE)
+	Save.load_into(gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_float(gs.cell.capacity).is_equal_approx(Cell.LENGTH * 1.5, 0.001)
 	assert_float(gs.cell.left).override_failure_message("past a stock cell's length").is_equal_approx(1300.0, 0.001)
 

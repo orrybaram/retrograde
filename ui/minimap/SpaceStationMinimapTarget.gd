@@ -186,7 +186,7 @@ static func _single_outer(merged: Array[PackedVector2Array]) -> PackedVector2Arr
 		return PackedVector2Array()
 	var biggest := merged[0]
 	for poly in merged:
-		if absf(_area(poly)) > absf(_area(biggest)):
+		if Polygons.unsigned_area(poly) > Polygons.unsigned_area(biggest):
 			biggest = poly
 	var outers := merged.filter(func(poly: PackedVector2Array) -> bool:
 		return Geometry2D.is_polygon_clockwise(poly) == Geometry2D.is_polygon_clockwise(biggest))
@@ -201,7 +201,7 @@ func _collect_hull(node: Node, hull: Array[Polygon2D]) -> void:
 		var poly := child as Polygon2D
 		if poly == null:
 			_collect_hull(child, hull)
-		elif absf(_area(poly.polygon)) < MIN_PIECE_AREA:
+		elif Polygons.unsigned_area(poly.polygon) < MIN_PIECE_AREA:
 			continue
 		# A clip mask (the dorsal claw's Well) is a window to draw through, not plating
 		elif poly.clip_children != CanvasItem.CLIP_CHILDREN_DISABLED:
@@ -209,9 +209,3 @@ func _collect_hull(node: Node, hull: Array[Polygon2D]) -> void:
 		# Only shapes that will fill: a degenerate one would fail to draw
 		elif poly.polygon.size() >= 3 and not Geometry2D.triangulate_polygon(poly.polygon).is_empty():
 			hull.append(poly)
-
-static func _area(poly: PackedVector2Array) -> float:
-	var a := 0.0
-	for i in poly.size():
-		a += poly[i].cross(poly[(i + 1) % poly.size()])
-	return a / 2.0

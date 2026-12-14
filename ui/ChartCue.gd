@@ -1,23 +1,15 @@
-extends Control
+extends CornerCue
 class_name ChartCue
 
 ## The tutorial's one pointer at the star chart: the first thing that goes on it (in
 ## practice a Mount's call finding a Section, Progress.FOUND_SECTIONS) raises ON THE CHART
-## over its key (KeyPrompt) in the bottom-right corner, typed in like the log's cue (LogCue) and held
+## over its key in the bottom-right corner (CornerCue), typed in like the log's cue (LogCue) and held
 ## there, until the chart is first opened (Progress.CHART_OPENED, LogUI). Then never again.
 ## It sits above the log's cue when both are up.
 
 const TEXT := "ON THE CHART"
-const TYPE_RATE := LogCue.TYPE_RATE
 
-var radio: Control = null
-## The crew's chatter log, in the same corner as UNIT-7's panel.
-var crew_log: Control = null
 var log_cue: Control = null
-## The dashboard whose bottom edge the corner shares (HUD sets it), as LogCue's.
-var dashboard: Control = null
-var _prompt: KeyPrompt
-var _age := -1.0  # seconds into it showing; < 0 when it is not
 
 
 ## Whether the cue is due: something is on the chart and the chart has never been opened.
@@ -32,28 +24,14 @@ static func full_text() -> String:
 
 
 func _ready() -> void:
+	super()
 	name = "ChartCue"
 	add_to_group("chart_cue")
-	# Main.clear_screen_effects: a new game, a load or a quit to the menu types it on afresh
-	add_to_group("screen_effects")
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt = KeyPrompt.new(Control.SIZE_SHRINK_END)
-	add_child(_prompt)
-	visible = false
-
-
-func clear_now() -> void:
-	_age = -1.0
-	visible = false
 
 
 ## Whether it is on screen now (for scenarios).
 func is_showing() -> bool:
 	return visible and _age >= 0.0
-
-
-func text() -> String:
-	return _prompt.text() if visible else ""
 
 
 func _process(dt: float) -> void:
@@ -65,33 +43,9 @@ func _process(dt: float) -> void:
 	if _age < 0.0:
 		_age = 0.0
 	_age += dt
-	_prompt.set_text(full_text())
-	_prompt.type(int(_age * TYPE_RATE))
-	visible = true
-	_place()
+	_show(full_text())
 
 
-func _can_show() -> bool:
-	var main := get_tree().get_first_node_in_group("main")
-	if main and main.current_game_state != main.MainGameState.PLAYING:
-		return false
-	if get_tree().paused:
-		return false
-	var ship := get_tree().get_first_node_in_group("ship") as Ship
-	return ship != null and not ship.is_destroyed()
-
-
-## Bottom right, where the log's cue goes: a gap above that cue while it is up, or above
-## UNIT-7's panel.
-func _place() -> void:
-	var box := _prompt.get_combined_minimum_size()
-	var bottom := get_parent_area_size().y + (dashboard.offset_bottom if dashboard else 0.0)
-	if radio and radio.visible:
-		bottom = radio.position.y - LogCue.GAP
-	elif crew_log and crew_log.visible:
-		bottom = crew_log.position.y - LogCue.GAP
-	if log_cue and log_cue.visible:
-		bottom = log_cue.position.y - LogCue.GAP
-	_prompt.size = box
-	size = box
-	position = Vector2(get_parent_area_size().x - LogCue.RIGHT_MARGIN - box.x, bottom - box.y)
+## A gap above the log's cue while that is up.
+func _bottom() -> float:
+	return log_cue.position.y - GAP if log_cue and log_cue.visible else super()

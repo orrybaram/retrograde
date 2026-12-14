@@ -62,7 +62,7 @@ func fits(f: Freight) -> bool:
 
 ## The chunk is home, in the ledger.
 func is_filled() -> bool:
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	return gs != null and gs.progress.holds(Progress.FITTED_STONES, str(chunk_id))
 
 ## A chunk is being drawn in: the Gate still draws the hole until it is home.
@@ -84,7 +84,7 @@ func seat(f: Freight) -> void:
 	block.process_mode = Node.PROCESS_MODE_DISABLED
 	block.reparent(self, true)
 	_block = block
-	var gs := _game_state()
+	var gs := GameState.of(self)
 	if gs:
 		gs.progress.mark(Progress.FITTED_STONES, str(chunk_id))
 		if chunk_id == GateChunks.STONE_1:
@@ -129,6 +129,3 @@ func tracking_target() -> NodeTrackingTarget:
 	if _tracking == null:
 		_tracking = NodeTrackingTarget.new(self, TRACK_LABEL, TRACK_ARRIVAL)
 	return _tracking
-
-func _game_state() -> GameState:
-	return get_tree().get_first_node_in_group("game_state") as GameState if is_inside_tree() else null
