@@ -2,8 +2,8 @@ class_name ShipFigure
 extends TerminalDrawing
 
 ## The ship on the Log's SHIP tab: the hull from above with its four parts named (PARTS)
-## and the one picked solid. The boost cell fills with what is in it, and is dotted while it
-## isn't fitted; so is the place on the nose while nothing is clamped there.
+## and the one picked solid. The boost cell fills with what is in it, and is hatched over
+## while it is locked out; the place on the nose is dotted while nothing is clamped there.
 
 enum { DRIVE, JETS, BOOST, CARGO }
 const PARTS: Array[String] = ["DRIVE", "SIDE JETS", "BOOST CELL", "CARGO"]
@@ -23,7 +23,7 @@ const BLINK := 0.5
 
 ## The part picked, of PARTS.
 var picked := 0
-## How full the boost cell is, or -1 with none fitted.
+## How full the boost cell is, or -1 while it is locked out.
 var fuel := -1.0
 ## How many blocks are on the nose.
 var loads := 0
@@ -85,8 +85,7 @@ func _lines(c: CanvasItem) -> void:
 func _cell(c: CanvasItem, put: Transform2D) -> void:
 	var on := picked == BOOST
 	if fuel < 0.0:
-		dashes(c, put * box(Rect2(-8.4, -4.6, (CELL_SLOTS - 1) * 1.4 + 1.05, 3.6)),
-				Colors.TERM_HIGH if on else Colors.TERM_DIM, DOT, true)
+		_locked(c, put * Rect2(-8.4, -4.6, (CELL_SLOTS - 1) * 1.4 + 1.05, 3.6), Colors.TERM_HIGH if on else Colors.TERM_DIM)
 		return
 	for i in CELL_SLOTS:
 		var slot := put * box(Rect2(-8.4 + i * 1.4, -4.6, 1.05, 3.6))
@@ -96,6 +95,18 @@ func _cell(c: CanvasItem, put: Transform2D) -> void:
 			solid(c, slot, Colors.TERM_HIGH)
 		else:
 			path(c, slot, Colors.TERM, true, THIN)  # full lines would run together
+
+
+## A part that is there and can't be used: its outline, hatched over.
+func _locked(c: CanvasItem, r: Rect2, color: Color) -> void:
+	var x := HATCH_GAP - r.size.y
+	while x < r.size.x:
+		var from := maxf(x, 0.0)
+		var to := minf(x + r.size.y, r.size.x)
+		path(c, PackedVector2Array([Vector2(r.position.x + from, r.end.y - (from - x)),
+				Vector2(r.position.x + to, r.end.y - (to - x))]), color, false, THIN)
+		x += HATCH_GAP
+	path(c, box(r), color, true)
 
 
 ## What is clamped to the nose at `from`, a line and a crate for each. Gives the first one's middle.
