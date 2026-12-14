@@ -1,6 +1,6 @@
 extends Control
 
-## In-game HUD, in the menus' terminal font and amber: boost gauge and the Aux cell
+## In-game HUD, in the menus' terminal font, each readout in its own colour (Colors.HUD_*): boost gauge and the Aux cell
 ## (CellGauge) around the minimap, the day and the Stores (gains fly in as
 ## CreditChips) in the top-left corner, the robot's radio panel and the cue that the ship's
 ## log has a new line (LogCue). Subscribes to ship signals. (Action prompts live in
@@ -42,6 +42,8 @@ var boot_log: BootLog = null
 var aboard := false
 var _tracking: Control = null
 const DEFAULT_DASHBOARD_SCALE := 1.35
+## How far past the scope's rim the dial's gauges and notches go, dial px.
+const DIAL_REACH := 26.0
 ## How big the dashboard draws, scaled from its bottom-left corner so it stays tucked into
 ## the screen's. The dev panel adjusts it; not saved.
 var dashboard_scale := DEFAULT_DASHBOARD_SCALE:
@@ -145,6 +147,13 @@ func _process(dt: float) -> void:
 	_cede_corner()
 	_power_up_step(dt)
 	_update_labels()
+	_place_scope_glow()
+
+## The dial glows less than the text round it: tell the glow where it is.
+func _place_scope_glow() -> void:
+	var at := boost_gauge.get_global_transform()
+	var reach := (boost_gauge.rim_radius + DIAL_REACH) * at.get_scale().x if boost_gauge.is_visible_in_tree() else 0.0
+	get_tree().call_group("ui_glow", "set_scope", at * boost_gauge.rim_center, reach)
 
 ## Dark while the diagnostic has the corner. Back when it lets go: powered up a piece at a
 ## time if it handed the pilot the controls, at once if anything else ended it (a load, a

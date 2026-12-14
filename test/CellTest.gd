@@ -616,4 +616,4 @@ func test_the_hud_shows_the_cell_and_the_day() -> void:
 	assert_float(gauge.ratio).is_equal(1.0)
 	assert_str(day.text).is_equal("DAY 008")
 	assert_float(boost.aux_ceiling).is_equal(1.0)
-	assert_object(boost.notch_color).is_equal(Colors.TERM_GAUGE)
+	assert_object(boost.notch_color).is_equal(Colors.GAUGE_BATTERY)

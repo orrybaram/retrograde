@@ -2,7 +2,7 @@ class_name CreditChips
 extends Control
 
 ## Credits coming in, shown arriving: a gain (EventBus.credits_gained) bursts into a few
-## amber chips at the screen point it came from (a delivered block, an opened credit crate),
+## mustard chips at the screen point it came from (a delivered block, an opened credit crate),
 ## and they arc into the HUD's Stores readout (`label`). Each chip that lands adds its share
 ## to the number, bumps it and ticks a little higher; a `+N` tag beside the readout counts what
 ## has landed. The last one flares the readout and rings it in.
@@ -75,7 +75,7 @@ func _build_tag() -> void:
 	_tag.name = "CreditTag"
 	_tag.mouse_filter = MOUSE_FILTER_IGNORE
 	_tag.add_theme_font_size_override("font_size", TAG_SIZE)
-	_tag.add_theme_color_override("font_color", Colors.TERM)
+	_tag.add_theme_color_override("font_color", Colors.HUD_CREDITS)
 	_tag.add_theme_color_override("font_outline_color", Colors.HUD_RIM)
 	_tag.add_theme_constant_override("outline_size", 4)
 	_tag.visible = false
@@ -205,8 +205,8 @@ func _draw() -> void:
 		var s := roundf(CHIP_SIZE * (1.4 - 0.6 * u))
 		# Outlined like the HUD's lettering, so it reads over hull art; a hot core
 		draw_rect(Rect2(c.pos - Vector2.ONE * (s * 0.5 + 1.0), Vector2.ONE * (s + 2.0)), Colors.SPACE_BG)
-		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.5, Vector2.ONE * s), Colors.TERM)
-		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.25, Vector2.ONE * s * 0.5), Colors.TERM_HIGH)
+		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.5, Vector2.ONE * s), Colors.HUD_CREDITS)
+		draw_rect(Rect2(c.pos - Vector2.ONE * s * 0.25, Vector2.ONE * s * 0.5), Colors.CREAM)
 
 ## A canvas point in this control's own space.
 func _local(canvas_point: Vector2) -> Vector2:

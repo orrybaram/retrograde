@@ -5,7 +5,7 @@ class_name RollCall
 ## REST at SRV-7; before the dark comes down (Rest.run) the Foreman calls the crew home
 ## (CrewFleet.recall_all), and the chatter log plays:
 ##
-##   the Foreman's call -> (the crew fly in, up to RECALL_WAIT) -> each crew member checks in
+##   the Foreman's call -> (the crew land, up to RECALL_WAIT) -> each crew member checks in
 ##   -> the Foreman's own check-in and the tally -> his verdict
 ##   -> EventBus.tally_read(stage, topped), and any hold -> MOSS due tomorrow? -> the forecast
 ##
@@ -28,9 +28,10 @@ class_name RollCall
 ##
 ## Lines are data (CrewLines), taken by the calendar day. Nothing here rolls a random number.
 
-## Longest the roll call waits for the crew to fly home before the check-ins (s). Anyone still
+## Longest the roll call waits for the crew to land before the check-ins (s): they are put in
+## their berths or on the last of the approach (CrewFleet.recall_all). Anyone still
 ## out then is put in their berth: nobody checks in from anywhere else.
-const RECALL_WAIT := 15.0
+const RECALL_WAIT := 5.0
 ## Roll call's lines stay up this share of a line's usual read time (RadioLine.read_scale):
 ## short call-and-answer lines, read at a glance.
 const READ_PACE := 0.65

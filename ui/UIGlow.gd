@@ -20,7 +20,7 @@ const TUBE_FADE := 0.15
 ## The shader's own tube_scanlines, which SCANLINES (Settings) turns up and down.
 const TUBE_SCANLINES := 0.3
 
-const DEFAULTS := {"text_glow": 0.2, "hud_glow": 1.0, "text_glow_size": 3, "glitch": 0.2}
+const DEFAULTS := {"text_glow": 0.2, "hud_glow": 0.35, "scope_glow": 0.1, "text_glow_size": 3, "glitch": 0.2}
 
 ## Bloom on the terminals alone, apart from the CRT's.
 var text_glow: float = DEFAULTS.text_glow:
@@ -32,6 +32,11 @@ var hud_glow: float = DEFAULTS.hud_glow:
 	set(value):
 		hud_glow = clampf(value, 0.0, 4.0)
 		_material.set_shader_parameter("hud_strength", hud_glow)
+## The same on the dial alone (the scope and its gauges), in place of `hud_glow`.
+var scope_glow: float = DEFAULTS.scope_glow:
+	set(value):
+		scope_glow = clampf(value, 0.0, 4.0)
+		_material.set_shader_parameter("scope_strength", scope_glow)
 ## Mip levels the bloom sums: each one reaches twice as far.
 var text_glow_size: int = DEFAULTS.text_glow_size:
 	set(value):
@@ -70,6 +75,7 @@ func _ready() -> void:
 	add_to_group("ui_glow")
 	text_glow = text_glow
 	hud_glow = hud_glow
+	scope_glow = scope_glow
 	text_glow_size = text_glow_size
 	glitch = glitch
 	for id in [&"scanlines", &"glow", &"glass", &"interference"]:
@@ -77,6 +83,12 @@ func _ready() -> void:
 	Settings.changed.connect(_on_setting)
 	get_viewport().size_changed.connect(_fit)
 	fit_tube()  # the start menu was up before this was ready to be told
+
+
+## Where the dial is, for `scope_glow`: `center` and `radius` in viewport px (HUD calls this).
+func set_scope(center: Vector2, radius: float) -> void:
+	_material.set_shader_parameter("scope_center", center)
+	_material.set_shader_parameter("scope_radius", radius)
 
 
 ## The player's TUBE settings, over the look the UI was made with.
@@ -87,6 +99,7 @@ func _on_setting(id: StringName) -> void:
 		&"glow":
 			text_glow = DEFAULTS.text_glow * Settings.times(id)
 			hud_glow = DEFAULTS.hud_glow * Settings.times(id)
+			scope_glow = DEFAULTS.scope_glow * Settings.times(id)
 		&"glass":
 			_material.set_shader_parameter("bend", 1.0 if Settings.choice(id) == 0 else 0.0)
 		&"interference":

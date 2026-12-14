@@ -47,9 +47,10 @@ func chart_outline() -> Array[PackedVector2Array]:
 func broken_points() -> PackedVector2Array:
 	return PackedVector2Array()
 
-## The colour its smudge comes back in: the scope's own, unless it is a friend.
+## The colour it comes back in, and is charted in: the scope's mustard, unless it is
+## something to tell apart (a planet, home, a friend, cargo).
 func echo_color() -> Color:
-	return Colors.TERM
+	return Colors.SCOPE_ECHO
 
 ## A planet: comes back as a disc at true scale rather than a smudge.
 func is_body() -> bool:
