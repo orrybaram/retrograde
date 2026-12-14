@@ -12,10 +12,6 @@ extends Control
 ## the log's own RNG. A signal that drifts as the ship moves doesn't re-roll them every frame
 ## (signal_moved): a faint interference stays a faint flicker.
 ##
-## A choice can sit under the rows (show_choice): one
-## row of `<  NAME  >` in bright amber, with a hint below it. The log stays up while it shows,
-## however quiet the channel goes. The log draws it; whoever asked takes the keys.
-##
 ## Its only key is CONFIRM (ENTER): it finishes the newest line's typing, or else moves the
 ## channel on, as the radio panel's does (skip). SPACE stays the flight action key, so
 ## flight is never blocked. While UNIT-7 is on air its RadioPanel wins,
@@ -84,9 +80,6 @@ var _type_sound_left := 0.0
 var _fade: Tween
 ## The log's own generator. Never RNG.rng — that one rolls gameplay.
 var _rng := RandomNumberGenerator.new()
-var _choice_box: VBoxContainer
-var _choice_label: Label
-var _choice_hint: Label
 
 func _ready() -> void:
 	name = "CrewLog"
@@ -113,44 +106,6 @@ func row_texts() -> PackedStringArray:
 	for r in _row_nodes:
 		out.append("%s  %s" % [r["who"], r["msg"]])
 	return out
-
-## Puts a choice under the rows, `option` shown as `<  OPTION  >`, with `hint` beneath it,
-## and keeps the log up (with its history) until hide_choice. Calling it again changes the
-## option shown.
-func show_choice(option: String, hint: String) -> void:
-	_choice_label.text = choice_text(option)
-	_choice_hint.text = hint
-	if _choice_box.visible:
-		return
-	_choice_box.visible = true
-	_rebuild_rows()
-	_show_typed()
-	_fade_to(1.0)
-
-
-## Takes the choice down; the log goes back to fading once the channel is quiet.
-func hide_choice() -> void:
-	if not _choice_box.visible:
-		return
-	_choice_box.visible = false
-	if not RobotRadio.crew_channel.is_active():
-		_fade_to(0.0)
-
-
-func is_choosing() -> bool:
-	return _choice_box.visible
-
-
-## The choice row as shown: "<  STRING LIGHTS  >".
-static func choice_text(option: String) -> String:
-	return "<  %s  >" % option
-
-
-## The choice row and its hint as shown, or "" when there is none.
-func choice_texts() -> PackedStringArray:
-	if not _choice_box.visible:
-		return PackedStringArray()
-	return PackedStringArray([_choice_label.text, _choice_hint.text])
 
 # --- Layout ------------------------------------------------------------------
 
@@ -183,28 +138,6 @@ func _build() -> void:
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override("separation", ROW_GAP)
 	_col.add_child(_rows)
-
-	# The choice under them (show_choice): `<  NAME  >`, a hint below
-	_choice_box = VBoxContainer.new()
-	_choice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_choice_box.add_theme_constant_override("separation", ROW_GAP)
-	_choice_box.visible = false
-	_choice_label = _label("", text_size, Colors.TERM_HIGH)
-	_choice_box.add_child(_choice_label)
-	_choice_hint = _label("", text_size, Colors.TERM)
-	_choice_box.add_child(_choice_hint)
-	_col.add_child(_choice_box)
-
-func _label(text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Colors.SPACE_BG)
-	label.add_theme_constant_override("outline_size", OUTLINE)
-	return label
 
 ## The newest VISIBLE_ROWS of the history: the newest typing (from nothing), the one before
 ## it whole and dimmed.
@@ -258,8 +191,6 @@ func _fit_width(r: Dictionary) -> void:
 
 ## What is up now, at the new size, without starting the line over.
 func _apply_size() -> void:
-	_choice_label.add_theme_font_size_override("font_size", text_size)
-	_choice_hint.add_theme_font_size_override("font_size", text_size)
 	for r in _row_nodes:
 		var row := r["row"] as RichTextLabel
 		row.add_theme_font_size_override("normal_font_size", text_size)
@@ -297,7 +228,7 @@ func _message_length() -> int:
 static func _escape(text: String) -> String:
 	return text.replace("[", "[lb]")
 
-## Only as tall as the rows and the choice: the top edge follows them up.
+## Only as tall as the rows: the top edge follows them up.
 func _fit_height() -> void:
 	var box := _panel.get_combined_minimum_size()
 	_panel.size = box
@@ -321,8 +252,7 @@ func _on_line(_line: RadioLine, _vars: Dictionary) -> void:
 func _on_quiet() -> void:
 	_typing = false
 	_hold_left = 0.0
-	if not is_choosing():
-		_fade_to(0.0)
+	_fade_to(0.0)
 
 ## Seconds until the noise re-rolls at `signal_strength`: GARBLE_PERIOD at the worst scramble,
 ## easing out to FAINT_GARBLE_PERIOD as the scramble thins.
@@ -359,7 +289,7 @@ func _fade_to(alpha: float) -> void:
 	_fade.tween_property(self, "modulate:a", alpha, FADE_TIME)
 	if alpha <= 0.0:
 		_fade.tween_callback(func() -> void:
-			if not RobotRadio.crew_channel.is_active() and not is_choosing():
+			if not RobotRadio.crew_channel.is_active():
 				visible = false)
 
 func _process(delta: float) -> void:
@@ -367,8 +297,6 @@ func _process(delta: float) -> void:
 		delta /= Engine.time_scale  # talk over a reveal keeps real time
 	_fit_height()
 	if not RobotRadio.crew_channel.is_active():
-		if is_choosing():
-			visible = not _is_held()
 		return
 	var held := _is_held()
 	visible = not held
@@ -414,9 +342,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 ## One press: finish the newest line's typing, or else end it and play the next. Not while
-## a choice is up (whoever asked takes the keys) or while the log is held. Whether it did.
+## the log is held. Whether it did.
 func skip() -> bool:
-	if not RobotRadio.crew_channel.is_active() or is_choosing() or _is_held() \
+	if not RobotRadio.crew_channel.is_active() or _is_held() \
 			or _row_nodes.is_empty():
 		return false
 	Sfx.play(&"advance")

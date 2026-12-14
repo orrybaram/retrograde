@@ -238,6 +238,3 @@ func _build_ghost() -> void:
 	_chime.name = "FoundChime"
 	ghost.add_child(_chime)
 	station.add_child.call_deferred(ghost)
-
-func is_locking() -> bool:
-	return _locking != null and _locking.is_running()

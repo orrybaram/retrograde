@@ -495,7 +495,7 @@ func _j_poly(points: PackedVector2Array, color: Color) -> void:
 			break
 	var parts: Array = [points] if inside else Geometry2D.intersect_polygons(points, _glass_poly)
 	for part in parts:
-		if _area(part) > 0.01:
+		if Polygons.unsigned_area(part) > 0.01:
 			_jungle.append([&"poly", part, color])
 
 
@@ -557,13 +557,6 @@ func _j_swag(x1: float, x2: float, sag: float) -> void:
 	for i in range(1, pts.size() - 1):
 		_j_leaf(pts[i].x, pts[i].y, _rng.randf_range(0.3, 2.8), _rng.randf_range(1.8, 2.6),
 			_rng.randf_range(1.2, 1.8), J_LT if _rng.randf() < 0.5 else J_MD)
-
-
-static func _area(pts: PackedVector2Array) -> float:
-	var a := 0.0
-	for i in pts.size():
-		a += pts[i].cross(pts[(i + 1) % pts.size()])
-	return absf(a) * 0.5
 
 
 # --- Drawing ----------------------------------------------------------------------------

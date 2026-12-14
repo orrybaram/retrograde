@@ -37,5 +37,4 @@ func _game_state() -> GameState:
 func _active() -> bool:
 	if not is_instance_valid(_ship) or _ship.is_destroyed():
 		return false
-	var main := get_tree().get_first_node_in_group("main")
-	return main == null or main.current_game_state == main.MainGameState.PLAYING
+	return Gameplay.is_playing(self)
