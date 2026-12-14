@@ -99,8 +99,8 @@ func test_the_dev_override_forces_it_in_or_out_whatever_the_day() -> void:
 
 # --- On the minimap ---------------------------------------------------------------------
 
-func test_the_minimap_charts_it_as_its_green_hull_only_while_it_is_in() -> void:
-	var t := MossCarrierMinimapTarget.new(_carrier, MossCarrier.hull_boxes(), MossCarrier.spine_box())
+func test_the_minimap_charts_it_as_its_own_shape_in_green_only_while_it_is_in() -> void:
+	var t := MossCarrierMinimapTarget.new(_carrier, MossCarrier.chart_parts())
 	assert_bool(t.is_charted()).is_true()
 	assert_object(t.echo_color()).is_equal(Colors.FRIENDLY)
 	_restored_on(3)
@@ -114,14 +114,54 @@ func test_the_minimap_charts_it_as_its_green_hull_only_while_it_is_in() -> void:
 	var hull := Rect2(outline[0][0], Vector2.ZERO)
 	for p in outline[0]:
 		hull = hull.expand(p)
-	for box in MossCarrier.hull_boxes():
-		var at := _carrier.global_transform * box.get_center()
-		assert_bool(hull.grow(1.0).has_point(at)).override_failure_message("covers every hull").is_true()
+	# Everything the ship is recognised by, not just its hulls
+	var k := MossCarrier.SCALE
+	for part: Rect2 in [MossCarrier.ENGINE, MossCarrier.GLASS, MossCarrier.CREW, MossCarrier.PANEL_OLD,
+			MossCarrier.PANEL_NEW, MossCarrier.RAD_OLD, MossCarrier.RAD_NEW]:
+		var at := _carrier.global_transform * (part.get_center() * k)
+		assert_bool(Geometry2D.is_point_in_polygon(at, outline[0])).override_failure_message("covers %s" % part).is_true()
+	var drawn := _carrier.global_transform * MossCarrier.BOUNDS
+	assert_bool(drawn.grow(1.0).encloses(hull)).override_failure_message("no bigger than the ship").is_true()
+	assert_float(hull.size.x).is_greater(drawn.size.x * 0.9)
+	assert_float(hull.size.y).is_greater(drawn.size.y * 0.8)
 
 
-func test_its_hull_boxes_all_join_on_the_spine() -> void:
-	var shape := MossCarrierMinimapTarget.silhouette(MossCarrier.hull_boxes(), MossCarrier.spine_box())
+func test_its_charted_parts_all_join() -> void:
+	var shape := MossCarrierMinimapTarget.silhouette(MossCarrier.chart_parts())
 	assert_bool(shape.is_empty()).is_false()
+
+
+# --- On the system map -------------------------------------------------------------------
+
+func test_the_system_map_holds_it_only_while_it_is_in() -> void:
+	var map: SystemMap = auto_free(load("res://ui/system_map/SystemMap.tscn").instantiate())
+	add_child(map)
+	_restored_on(3)
+	assert_array(map._snap_candidates()).not_contains([_carrier])
+	_restored_on(2)
+	assert_array(map._snap_candidates()).contains([_carrier])
+	assert_str(map._body_label(_carrier)).is_equal("MOSS")
+	assert_str(map.mark_type({"body": _carrier})).is_equal("TRADER")
+
+
+## Zoomed out SRV-7 is drawn bigger than it is, so MOSS is stood off it by as much.
+func test_the_system_map_never_draws_it_over_srv7() -> void:
+	var map: SystemMap = auto_free(load("res://ui/system_map/SystemMap.tscn").instantiate())
+	add_child(map)
+	_restored_on(2)
+	for scale: float in [0.001, 0.01, 0.1, 1.0]:
+		map.scale_factor = scale
+		var apart := map._map_pos(map._plot_position(_carrier)).distance_to(map._map_pos(_station.global_position))
+		assert_float(apart).override_failure_message("at %f" % scale).is_greater(SystemMap.CURSOR_SNAP_PX)
+	# At true size it is exactly where it is
+	assert_vector(map._plot_position(_carrier)).is_equal_approx(_carrier.global_position, Vector2(0.5, 0.5))
+
+
+func test_a_waypoint_on_it_goes_when_it_does() -> void:
+	_restored_on(2)
+	NavSystem.track(NodeTrackingTarget.new(_carrier, "MOSS"))
+	_restored_on(3)
+	assert_object(NavSystem.get_target()).is_null()
 
 
 # --- In and out by the day ---------------------------------------------------------------

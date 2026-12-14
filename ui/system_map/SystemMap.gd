@@ -85,6 +85,8 @@ const LOCATED_ARRIVAL := 200.0
 const HOME_OUTLINE_PX := 56.0
 const HOME_FULL_PX := 90.0
 var _home_chart: SpaceStationMinimapTarget
+## The least MOSS's outline is on the chart, px from end to end.
+const MOSS_OUTLINE_PX := 24.0
 
 ## The order the pieces of a Charted region arrive in, outwards from the planet.
 enum Reveal { PLANET, ORBIT, MOON, STATION, GATE }
@@ -329,12 +331,18 @@ func _zoom_out() -> void:
 ## Zoom around the mark: whatever it sits on stays put on screen, so the player
 ## closes in on what they are looking at instead of being yanked to the ship.
 func _zoom_to(level: float) -> void:
+	# How far MOSS stands off SRV-7 goes with the zoom (_plot_position), so a mark on him moves too
+	var moss := _snap_body() as MossCarrier
+	if moss:
+		cursor_world = _plot_position(moss)
 	var anchor := _map_pos(cursor_world)
 	var was := zoom_level
 	zoom_level = clamp(level, min_zoom_level, max_zoom_level)
 	if not is_equal_approx(zoom_level, was):
 		Sfx.play("chart_move")
 	_calculate_scale()
+	if moss:
+		cursor_world = _plot_position(moss)
 	if is_equal_approx(zoom_level, min_zoom_level):
 		# Fully zoomed out always frames the whole system.
 		pan_offset = Vector2.ZERO
@@ -450,8 +458,8 @@ func _snap() -> Dictionary:
 	var best_distance := INF
 	var body := _snap_body()
 	if body:
-		best = {"position": chart_position(body), "label": _body_label(body), "body": body}
-		best_distance = _map_pos(chart_position(body)).distance_to(at)
+		best = {"position": _plot_position(body), "label": _body_label(body), "body": body}
+		best_distance = _map_pos(_plot_position(body)).distance_to(at)
 	for thing in _located():
 		var node: Node2D = thing["node"]
 		var distance := _map_pos(thing["position"]).distance_to(at)
@@ -496,7 +504,7 @@ func _snap_body() -> Node2D:
 	var best_distance := CURSOR_SNAP_PX
 	var at := _map_pos(cursor_world)
 	for body in _snap_candidates():
-		var distance := _map_pos(chart_position(body)).distance_to(at)
+		var distance := _map_pos(_plot_position(body)).distance_to(at)
 		if distance < best_distance:
 			best_distance = distance
 			best = body
@@ -516,6 +524,9 @@ func _snap_candidates() -> Array[Node2D]:
 		var station := node as SpaceStation
 		if station and is_instance_valid(station) and _station_charted(station):
 			bodies.append(station)
+	var moss := _moss()
+	if moss:
+		bodies.append(moss)
 	for gate in _powered_gates():
 		bodies.append(gate)
 	return bodies
@@ -525,10 +536,27 @@ func _body_label(body: Node2D) -> String:
 		return (body as Planet).planet_name.to_upper()
 	if body is Gate:
 		return _gate_label(body as Gate)
+	if body is MossCarrier:
+		return MossCarrier.CALLSIGN
 	return NavSystem.HOME_LABEL if body == _home_station() else "STATION"
 
 func _home_station() -> Node2D:
 	return get_tree().get_first_node_in_group("space_stations") as Node2D
+
+## MOSS's carrier while it is in, or null: it parks off SRV-7, which is always on the chart.
+func _moss() -> MossCarrier:
+	var carrier := MossCarrier.find(get_tree())
+	return carrier if carrier and carrier.present else null
+
+## Where on the plot a thing is drawn, as a world position: chart_position, but MOSS is stood
+## off SRV-7 at the size SRV-7 is drawn. Zoomed out that is bigger than it is (HOME_OUTLINE_PX),
+## and at its true distance the carrier would be lost under it.
+func _plot_position(body: Node2D) -> Vector2:
+	var home := _home_station() as SpaceStation if body is MossCarrier else null
+	if home == null:
+		return chart_position(body)
+	var grown := _home_scale(_home_box(home)) / scale_factor
+	return home.global_position + (body.global_position - home.global_position) * grown
 
 ## Whether the chart draws a station: home always, any other with its planet.
 func _station_charted(station: SpaceStation) -> bool:
@@ -705,6 +733,7 @@ func draw_chart(c: CanvasItem) -> void:
 	_draw_search_areas(c, rect)
 	_draw_planets(c, rect, picked)
 	_draw_stations(c, rect, picked)
+	_draw_moss(c, rect, picked)
 	_draw_gates(c, rect, picked)
 	_draw_freight_marks(c, rect)
 	_draw_located(c, rect, picked)
@@ -1084,6 +1113,26 @@ func _draw_home_outline(c: CanvasItem, pos: Vector2, box: Rect2, color: Color) -
 	for p in _home_chart.broken_points():
 		c.draw_rect(Rect2(pos + (p - mid) * px - Vector2(2, 2), Vector2(4, 4)), Colors.DANGER)
 
+## MOSS's ship as the minimap traces it, in the same friendly green.
+func _draw_moss(c: CanvasItem, rect: Rect2, picked: Node2D) -> void:
+	var carrier := _moss()
+	var target := carrier.chart_target() if carrier else null
+	if target == null:
+		return
+	var pos := _map_pos(_plot_position(carrier))
+	var long := MossCarrier.BOUNDS.size.x
+	var px := maxf(MOSS_OUTLINE_PX / long, _home_scale(_home_box(_home_station() as SpaceStation)))
+	if not rect.grow(long * px / 2.0 + 6.0).has_point(pos):
+		return
+	var on := picked == carrier
+	for contour in target.chart_outline():
+		var points := PackedVector2Array()
+		for p in contour:
+			points.append(pos + (p - carrier.global_position) * px)
+		TerminalDrawing.path(c, points, Colors.TERM_HIGH if on else target.echo_color(), true,
+				TerminalDrawing.WIDTH if long * px > HOME_FULL_PX * 2.0 else TerminalDrawing.THIN)
+	_name(pos, long * px / 2.0, MossCarrier.CALLSIGN, target.echo_color(), Rank.THING, on)
+
 ## Powered Gates, and the Titan's links between every pair of them. The network is the
 ## thing the player is putting back together, so it is drawn as it grows.
 func _draw_gates(c: CanvasItem, rect: Rect2, picked: Node2D) -> void:
@@ -1234,7 +1283,8 @@ func _draw_nav_target(c: CanvasItem, rect: Rect2) -> void:
 	var target := NavSystem.get_target()
 	if target == null or not target.is_valid():
 		return
-	var pos := _map_pos(target.get_position())
+	var tracked := target as NodeTrackingTarget
+	var pos := _map_pos(_plot_position(tracked.node) if tracked and tracked.node is MossCarrier else target.get_position())
 	if not rect.grow(24.0).has_point(pos):
 		return
 	var on := _drawn_radius(pos)
@@ -1349,6 +1399,8 @@ func mark_type(mark: Dictionary) -> String:
 		return "MOON" if parent != null and parent != sun else "WORLD"
 	if body is SpaceStation:
 		return "STATION"
+	if body is MossCarrier:
+		return "TRADER"
 	if body is Freight:
 		return "FREIGHT"
 	if body is Gate:
