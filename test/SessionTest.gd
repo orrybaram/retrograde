@@ -164,7 +164,7 @@ func test_a_relaunch_comes_up_on_the_next_day() -> void:
 	assert_int(_events.count("day_started")).is_equal(1)
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
-	assert_int(Save.load_day(SAVE_PATH)).is_equal(7)
+	assert_int(SaveSnapshot.read(SAVE_PATH).day()).is_equal(7)
 
 ## A crash of Ship.FATAL_DAMAGE ends the clone whatever its cell holds, and the next one
 ## comes up on a full cell the day after (#205).
@@ -188,7 +188,7 @@ func test_a_resume_starts_no_day() -> void:
 	_save_and_forget()
 	_events.clear()
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_int(Calendar.day).is_equal(12)
 	assert_array(_events).not_contains(["day_started"])
 
@@ -277,7 +277,7 @@ func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_st
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
 	assert_int(cfg.get_value("stats", "stores")).is_equal(100 - Economy.TOW_COST)
-	assert_int(Save.load_day(SAVE_PATH)).is_equal(7)
+	assert_int(SaveSnapshot.read(SAVE_PATH).day()).is_equal(7)
 
 ## A tow never takes the Stores below nothing: it takes what there is.
 func test_a_tow_takes_only_the_stores_there_are() -> void:
@@ -350,7 +350,7 @@ func test_a_depleted_save_resumes_depleted_and_the_tow_then_puts_it_right() -> v
 	_gs.cell.refill()
 	_gs.stores = 0
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_bool(_gs.cell.is_depleted()).is_true()
 	assert_int(_gs.stores).is_equal(80)
 	await session.run(session.tow())
@@ -473,7 +473,7 @@ func test_a_new_game_opens_on_day_one_of_the_prologue_docked_at_a_whole_sr7() ->
 	assert_str(cfg.get_value("progress", Progress.STAGE)[0]).is_equal("DAY_1")
 	assert_bool(cfg.get_value("sections", "core_started")).is_true()
 	_gs.progress = Progress.new(Progress.FileStore.new(SAVE_PATH))  # the continue reads the file
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.DAY_1)
 	assert_bool(_gs.station_whole()).is_true()
 	assert_bool(RobotRadio.guide_awake).is_false()
@@ -499,7 +499,7 @@ func test_a_save_without_a_stage_resumes_post_storm() -> void:
 	cfg.erase_section_key("progress", Progress.STAGE)
 	cfg.save(SAVE_PATH)
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.POST_STORM)
 	assert_bool(_gs.progress.in_prologue()).is_false()
 	assert_bool(RobotRadio.guide_awake).is_true()
@@ -513,7 +513,7 @@ func test_a_saved_stage_round_trips() -> void:
 		_save_and_forget()
 		assert_int(_gs.progress.stage()).is_equal(Progress.Stage.POST_STORM)  # forgotten
 		var session := _session()
-		await session.run(session.resume(SAVE_PATH))
+		await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 		assert_int(_gs.progress.stage()).is_equal(stage)
 
 ## The wreck takes the whole, running SRV-7 back to the post-storm opening's: every piece
@@ -546,7 +546,7 @@ func test_a_resume_restores_the_world_then_places_the_ship_then_saves() -> void:
 	_berth()
 	_save_and_forget()
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_array(_events).contains_exactly(
 		["cover", "planets_restored", "uncover", "live", "ship_respawned", "save"])
 
@@ -561,7 +561,7 @@ func test_a_resume_brings_the_save_back_and_saves_it_again() -> void:
 	_save_and_forget()
 
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 
 	assert_int(_gs.stores).is_equal(17)
 	assert_int(_gs.death_count).is_equal(4)
@@ -589,7 +589,7 @@ func test_a_save_made_in_flight_comes_back_where_it_was() -> void:
 	_ship.rotation = 0.0
 	_ship.linear_velocity = Vector2.ZERO
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("FlyingState")
 	assert_float(_ship.global_position.distance_to(Vector2(-4000, 2500))).is_less(5.0)
 	assert_float(_ship.rotation).is_equal_approx(1.2, 0.01)
@@ -603,13 +603,86 @@ func test_a_save_that_does_not_say_comes_home() -> void:
 	_save_and_forget()
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
-	cfg.erase_section_key("stats", Save.IN_FLIGHT_KEY)
-	cfg.erase_section_key("stats", Save.ORBITS_KEY)
+	cfg.erase_section_key("stats", SaveSnapshot.IN_FLIGHT_KEY)
+	cfg.erase_section_key("stats", SaveSnapshot.ORBITS_KEY)
 	cfg.save(SAVE_PATH)
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
 	assert_float(_ship.global_position.distance_to(berth.global_position)).is_less(1.0)
+
+
+## The load reads the save once, at its start. Docking saves, and so can anything else that hears
+## the planets come back or the ship placed: none of it changes what the resume restores. What
+## is written here is a whole other save, so every read that went back to the file would show.
+func test_a_write_during_the_load_does_not_change_what_comes_back() -> void:
+	_berth()  # a dock it must not go home to
+	_ship.global_position = Vector2(-4000, 2500)
+	_ship.rotation = 1.2
+	_ship.linear_velocity = Vector2(120, -80)
+	_gs.stores = 17
+	_gs.cell.restore(345.0)
+	RobotRadio.load_seen(PackedStringArray(["first_scrap"]))
+	var load_ := Freight.spawn(_world, Vector2(500, 900))
+	load_.label = "LEFT HERE"
+	Calendar.restore(8)
+	_save_and_forget()
+
+	var other := ConfigFile.new()
+	other.set_value("stats", "stores", 999)
+	other.set_value("stats", "fuel", 1.0)
+	other.set_value("stats", "in_flight", false)
+	other.set_value("stats", "aboard", "nowhere")
+	other.set_value("stats", "spawn_position_x", 7777.0)
+	other.set_value("calendar", "day", 40)
+	other.set_value("cell", "left", 5.0)
+	other.set_value("radio", "seen", PackedStringArray(["something_else"]))
+	other.set_value("wreck", "freight", [])
+	var written := [0]
+	var overwrite := func() -> void:
+		other.save(SAVE_PATH)
+		written[0] += 1
+	var session := _session()
+	var launch := session.resume(SaveSnapshot.read(SAVE_PATH))
+	# In the frame before the world is restored, again as it is, and once more as the ship is placed
+	overwrite.call()
+	EventBus.planets_restored.connect(overwrite)
+	_connections.append([EventBus.planets_restored, overwrite])
+	_spawner.spawn_complete.connect(overwrite)
+	await session.run(launch)
+
+	assert_int(written[0]).is_equal(3)
+	assert_int(_gs.stores).is_equal(17)
+	assert_float(_gs.cell.left).is_equal_approx(345.0, 1.0)
+	assert_int(Calendar.day).is_equal(8)
+	assert_array(Array(RobotRadio.seen_ids())).is_equal(["first_scrap"])
+	var labels := get_tree().get_nodes_in_group("freight").map(func(f: Freight) -> String: return f.label)
+	assert_array(labels).contains_exactly(["LEFT HERE"])
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("FlyingState")
+	assert_float(_ship.global_position.distance_to(Vector2(-4000, 2500))).is_less(5.0)
+	# And the save the resume ends on holds what came back, not what was written meanwhile
+	var after := SaveSnapshot.read(SAVE_PATH)
+	assert_int(after.stores()).is_equal(17)
+	assert_int(after.day()).is_equal(8)
+	RobotRadio.reset()
+
+
+## The one thing the load does read as it stands: a fact marked after it started is in the
+## ledger's Store already, and the resumed ledger keeps it.
+func test_a_fact_marked_during_the_load_is_kept() -> void:
+	_berth()
+	_gs.progress = Progress.new(Progress.FileStore.new(SAVE_PATH))
+	_gs.progress.mark(Progress.IDENTIFIED_GATES, "Veld")
+	_save_and_forget()
+	_gs.progress = _gs.progress.resumed()  # as Main does, before the world runs
+	var session := _session()
+	var launch := session.resume(SaveSnapshot.read(SAVE_PATH))
+	_gs.progress.mark(Progress.SIGHTED_BODIES, "Veld/Rook")
+	await session.run(launch)
+	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, "Veld/Rook")).is_true()
+	assert_bool(_gs.progress.holds(Progress.IDENTIFIED_GATES, "Veld")).is_true()
+	var after := Progress.new(Progress.FileStore.new(SAVE_PATH)).resumed()
+	assert_bool(after.holds(Progress.SIGHTED_BODIES, "Veld/Rook")).is_true()
 
 
 func test_a_resume_brings_the_day_back() -> void:
@@ -618,7 +691,7 @@ func test_a_resume_brings_the_day_back() -> void:
 	_save_and_forget()
 	Calendar.restore(Calendar.FIRST_DAY)
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_int(Calendar.day).is_equal(23)
 	Calendar.restore(Calendar.FIRST_DAY)
 
@@ -635,7 +708,7 @@ func test_a_save_from_before_days_resumes_on_day_one() -> void:
 	cfg.set_value("planets", "Veld/Rook", 0.7)
 	cfg.save(SAVE_PATH)
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
 	assert_array(_events).contains_exactly(
 		["cover", "planets_restored", "uncover", "live", "ship_respawned", "save"])
@@ -663,8 +736,8 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 	assert_int(cfg.load(PRE_DAYS_SAVE)).is_equal(OK)
 	assert_bool(cfg.has_section("planets")).is_true()
 	assert_bool(cfg.has_section_key("encounters", "elapsed")).is_true()
-	assert_bool(cfg.has_section(Save.CALENDAR_SECTION)).is_false()
-	assert_bool(cfg.has_section(Save.SHIFT_SECTION)).is_false()
+	assert_bool(cfg.has_section(SaveSnapshot.CALENDAR_SECTION)).is_false()
+	assert_bool(cfg.has_section(SaveSnapshot.SHIFT_SECTION)).is_false()
 	assert_int(cfg.save(SAVE_PATH)).is_equal(OK)
 	# Start somewhere else, so landing on day one is the load's doing
 	Calendar.restore(9)
@@ -679,7 +752,7 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 	var collector := ErrorCollector.new()
 	OS.add_logger(collector)
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	await get_tree().process_frame
 	OS.remove_logger(collector)
 
@@ -705,7 +778,7 @@ func test_a_real_save_from_before_days_resumes_on_day_one_with_a_full_shift() ->
 	# And what it saves back is the day-model save: a day, no angles, no ring clock
 	var saved := ConfigFile.new()
 	assert_int(saved.load(SAVE_PATH)).is_equal(OK)
-	assert_int(Save.load_day(SAVE_PATH)).is_equal(1)
+	assert_int(SaveSnapshot.read(SAVE_PATH).day()).is_equal(1)
 	assert_bool(saved.has_section("planets")).is_false()
 	assert_bool(saved.has_section_key("encounters", "elapsed")).is_false()
 	system.free()
@@ -729,15 +802,15 @@ func test_a_resume_brings_the_cell_back_and_a_save_without_one_is_full() -> void
 	_save_and_forget()
 	_gs.cell.refill()
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_float(_gs.cell.left).is_equal_approx(345.0, 0.001)
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_PATH)).is_equal(OK)
-	cfg.erase_section(Save.CELL_SECTION)
+	cfg.erase_section(SaveSnapshot.CELL_SECTION)
 	cfg.save(SAVE_PATH)
 	_gs.cell.empty()
 	var again := _session()
-	await again.run(again.resume(SAVE_PATH))
+	await again.run(again.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 
 func test_a_new_game_starts_on_day_one() -> void:
@@ -760,7 +833,7 @@ func test_a_resume_with_freight_clamped_comes_back_in_flight_carrying_it() -> vo
 	_ship.global_position = Vector2(8000, 8000)
 
 	var session := _session()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 
 	# Carried through the verb: CarryingState, holding the piece from the save
 	assert_bool(_ship.is_carrying()).is_true()
@@ -782,11 +855,11 @@ func test_a_resume_boots_only_on_a_powered_station_and_only_the_prologue_new_gam
 	var screen := RecordingScreen.new(_events)
 	var session := Session.new(get_tree(), _ship, _spawner, _gs, screen, func(_g, _s) -> void: pass)
 	_save_and_forget()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_bool(screen.boots_asked).is_false()
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_save_and_forget()
-	await session.run(session.resume(SAVE_PATH))
+	await session.run(session.resume(SaveSnapshot.read(SAVE_PATH)))
 	assert_bool(screen.boots_asked).is_true()
 	await session.run(session.new_game(Progress.Stage.POST_STORM))
 	assert_bool(screen.boots_asked).is_false()

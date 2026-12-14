@@ -355,7 +355,7 @@ func test_the_save_holds_the_day_and_not_the_planets_angles() -> void:
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load(SAVE_FILE)).is_equal(OK)
 	assert_bool(cfg.has_section("planets")).is_false()
-	assert_int(Save.load_day(SAVE_FILE)).is_equal(17)
+	assert_int(SaveSnapshot.read(SAVE_FILE).day()).is_equal(17)
 
 
 func test_a_save_from_before_days_loads_on_day_one() -> void:
@@ -365,6 +365,6 @@ func test_a_save_from_before_days_loads_on_day_one() -> void:
 	cfg.set_value("planets", "Veld/Rook", 0.7)
 	cfg.set_value("encounters", "elapsed", 900.0)
 	cfg.save(SAVE_FILE)
-	assert_int(Save.load_day(SAVE_FILE)).is_equal(Calendar.FIRST_DAY)
+	assert_int(SaveSnapshot.read(SAVE_FILE).day()).is_equal(Calendar.FIRST_DAY)
 	# And with no save at all
-	assert_int(Save.load_day("user://no_such_save.cfg")).is_equal(Calendar.FIRST_DAY)
+	assert_int(SaveSnapshot.read("user://no_such_save.cfg").day()).is_equal(Calendar.FIRST_DAY)

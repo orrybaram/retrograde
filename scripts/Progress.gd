@@ -551,7 +551,7 @@ class FileStore extends Store:
 
 	var _path: String
 
-	## `path` is the save file: Main hands it Playtest.save_path().
+	## `path` is the save file: Main hands it Pilots.save_path().
 	func _init(path: String) -> void:
 		_path = path
 

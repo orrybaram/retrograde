@@ -32,9 +32,9 @@ func before_test() -> void:
 	_ship.get_node("HarvestCone").free()
 	# Point Save at a scratch file rather than the player's own save.
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = SAVE_FILE
+	Pilots.save_file = SAVE_FILE
 	_delivered.clear()
 	_shown.clear()
 	EventBus.scrap_delivered.connect(_on_delivered)
@@ -49,7 +49,7 @@ func after_test() -> void:
 	Freight.clear_all(get_tree())
 	NavSystem.track_home()
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 	_ship.free()
 	_station.free()
@@ -182,7 +182,7 @@ func test_an_old_saves_hold_is_paid_into_the_stores() -> void:
 	cfg.set_value("cargo", "scrap", 9)  # the retired tier system: worth nothing
 	cfg.set_value("wreck", "gems", [["crystal", 0.0, 0.0]])
 	cfg.save(SAVE_FILE)
-	Save.load_into(_gs, _ship)
+	Save.load_into(_gs, _ship, Save.snapshot())
 	var expected := 5 + 3 * GemData.value_of("gem") + GemData.value_of("crystal")
 	assert_int(_gs.stores).is_equal(expected)
 
@@ -192,14 +192,14 @@ func test_a_delivery_after_an_old_save_drops_the_hold_so_it_pays_once() -> void:
 	cfg.set_value("cargo", "gem", 3)
 	cfg.set_value("wreck", "gems", [["crystal", 0.0, 0.0]])
 	cfg.save(SAVE_FILE)
-	Save.load_into(_gs, _ship)
+	Save.load_into(_gs, _ship, Save.snapshot())
 	var paid := _gs.stores
 	Save.save_delivery(paid + 7, get_tree(), SAVE_FILE)
 	var after := ConfigFile.new()
 	after.load(SAVE_FILE)
 	assert_bool(after.has_section("cargo")).is_false()
 	assert_bool(after.has_section_key("wreck", "gems")).is_false()
-	Save.load_into(_gs, _ship)
+	Save.load_into(_gs, _ship, Save.snapshot())
 	assert_int(_gs.stores).is_equal(paid + 7)
 
 

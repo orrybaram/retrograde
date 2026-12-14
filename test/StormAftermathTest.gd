@@ -149,7 +149,7 @@ func test_a_load_after_the_wake_runs_it_on_the_respawn() -> void:
 	_wake()
 	RobotRadio.reset()
 	RobotRadio.guide_awake = false
-	Save.load_into(_gs, null, path)
+	Save.load_into(_gs, null, SaveSnapshot.read(path))
 	assert_bool(RobotRadio.guide_awake).is_true()
 	EventBus.ship_respawned.emit()
 	assert_int(_aftermath.runs).is_equal(1)

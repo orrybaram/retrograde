@@ -21,9 +21,9 @@ func before_test() -> void:
 	_gs.set_process(false)
 	add_child(_gs)
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = SAVE_FILE
+	Pilots.save_file = SAVE_FILE
 	_was_crew_off = RobotRadio.crew_off
 	RobotRadio.crew_off = false
 	RobotRadio.silence()
@@ -35,7 +35,7 @@ func after_test() -> void:
 	RobotRadio.silence()
 	RobotRadio.crew_off = _was_crew_off
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 
 

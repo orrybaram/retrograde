@@ -200,7 +200,7 @@ func test_seen_flags_round_trip_through_save() -> void:
 	radio.save_path = SAVE_FILE
 	radio.request(_conv(&"first_tip", Priority.HINT, 1, true))
 	radio.request(_conv(&"second_tip", Priority.HINT, 1, true))
-	var loaded := Save.load_radio_seen(SAVE_FILE)
+	var loaded := SaveSnapshot.read(SAVE_FILE).radio_seen()
 	assert_array(Array(loaded)).contains_exactly_in_any_order(["first_tip", "second_tip"])
 
 	var fresh := _radio()
@@ -216,7 +216,7 @@ func test_saving_flags_keeps_other_save_data() -> void:
 	cfg = ConfigFile.new()
 	cfg.load(SAVE_FILE)
 	assert_int(cfg.get_value("stats", "stores", 0)).is_equal(42)
-	assert_array(Array(Save.load_radio_seen(SAVE_FILE))).is_equal(["a"])
+	assert_array(Array(SaveSnapshot.read(SAVE_FILE).radio_seen())).is_equal(["a"])
 
 
 ## A radio nobody pointed at a save (every one but the game's) keeps its flags in memory.
@@ -225,7 +225,7 @@ func test_a_radio_with_no_save_path_writes_nothing() -> void:
 	var radio := _radio()
 	radio.request(_conv(&"tip", Priority.HINT, 1, true))
 	assert_bool(radio.has_seen(&"tip")).is_true()
-	assert_int(Save.load_radio_seen(SAVE_FILE).size()).is_equal(0)
+	assert_int(SaveSnapshot.read(SAVE_FILE).radio_seen().size()).is_equal(0)
 
 
 func test_flags_never_create_a_save_file() -> void:
@@ -234,7 +234,7 @@ func test_flags_never_create_a_save_file() -> void:
 
 
 func test_missing_save_has_no_flags() -> void:
-	assert_int(Save.load_radio_seen("user://no_such_radio_save.cfg").size()).is_equal(0)
+	assert_int(SaveSnapshot.read("user://no_such_radio_save.cfg").radio_seen().size()).is_equal(0)
 
 
 func test_reset_forgets_flags_and_silences() -> void:

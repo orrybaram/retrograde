@@ -20,9 +20,9 @@ var _hold_on_read := false
 
 func before_test() -> void:
 	_was_active = Playtest.active
-	_was_file = Playtest._save_file
+	_was_file = Pilots.save_file
 	Playtest.active = true
-	Playtest._save_file = SAVE_FILE
+	Pilots.save_file = SAVE_FILE
 	RobotRadio.silence()
 	Calendar.restore(Calendar.FIRST_DAY)
 	Rest.clear()
@@ -47,7 +47,7 @@ func after_test() -> void:
 	Rest.clear()
 	Calendar.restore(Calendar.FIRST_DAY)
 	Playtest.active = _was_active
-	Playtest._save_file = _was_file
+	Pilots.save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 
 
