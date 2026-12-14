@@ -3,7 +3,7 @@ class_name TraderStock
 ## What MOSS sells off his carrier (MossCarrier), on the stock screen of his page (TraderPage,
 ## which SpacePortDialogue runs while the ship is docked at the carrier's berth), and how a
 ## thing is bought with credits (GameState.stores). There are three sorts:
-##   - ship gear (Gear): the BOOST rig and the big CELL. Owned in Progress.OWNED_GEAR
+##   - ship gear (Gear): the big CELL. Owned in Progress.OWNED_GEAR
 ##     (Gear.grant).
 ##   - station goods (StationGoods): the observatory globe and three plants. Owned in
 ##     Progress.STATION_GOODS with the day bought (StationGoods.record). A plant can be had
@@ -22,7 +22,7 @@ class_name TraderStock
 ## Prices, against what a prologue day earns. A day is Cell.LENGTH / GameState.PROLOGUE_CELL_DRAIN
 ## = 400 s of cell. A new hand brings in 2-3 blocks a day at ~55 CR (GOOD cuts): ~150 CR a day;
 ## a sharp pilot 4-5 blocks at ~110 (PERFECT cuts) and the odd trophy: ~450-500 (GemData). The
-## cell is a new hand's couple of days (the Foreman's job waits on it), the rig longer; the
+## cell is a new hand's couple of days (the Foreman's job waits on it); the
 ## observatory is the long thing to save for, far past the prologue's days. The plants and
 ## supplies are small change beside it. Untuned.
 
@@ -40,9 +40,6 @@ const SUPPLY_COUNT := "#"
 
 ## MOSS's stock, in the order the list shows it.
 const ITEMS: Array[Dictionary] = [
-	{"id": Gear.BOOST, "label": "BOOST RIG", "cost": 800, "sort": GEAR,
-		"text": "Fits the Burn: hold {key:boost} with thrust for a hard shove. Tears loose what thrust can't.",
-		"says": "Bolted on. Don't go burning a hole in the bay."},
 	{"id": Gear.CELL, "label": "BIG CELL", "cost": 300, "sort": GEAR,
 		"text": "Half again the Aux cell. Longer shifts, and further out.",
 		"says": "Half again the juice in her. Your shifts'll run long now."},

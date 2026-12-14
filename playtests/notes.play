@@ -24,8 +24,7 @@ assert gs.titan_influence() == 0 "a new game has no Module online"
 # --- No Gate powered: the Record already carries its first Note ---------------
 press i
 wait_until pt.visible_ui().has("LogUI") 2
-press tab
-press tab
+press tab 3
 frames 2
 wait 0.4
 assert pt.node("log_ui").active_tab_title() == "RECORDS" "TAB moves to Records"
@@ -61,8 +60,7 @@ press escape
 wait_until not pt.node("dev_panel").visible 2
 press i
 wait_until pt.visible_ui().has("LogUI") 2
-press tab
-press tab
+press tab 3
 frames 2
 wait 0.4
 assert str(pt.screen_text()["LogUI"]).contains("Talks in tones") "the first Note stays"
@@ -82,8 +80,7 @@ press escape
 wait_until not pt.node("dev_panel").visible 2
 press i
 wait_until pt.visible_ui().has("LogUI") 2
-press tab
-press tab
+press tab 3
 frames 2
 wait 0.4
 assert str(pt.screen_text()["LogUI"]).contains("IT CHEERED") "the Notes so far stay"
@@ -102,8 +99,7 @@ press escape
 wait_until not pt.node("dev_panel").visible 2
 press i
 wait_until pt.visible_ui().has("LogUI") 2
-press tab
-press tab
+press tab 3
 frames 2
 wait 0.4
 assert str(pt.screen_text()["LogUI"]).contains("IT REMEMBE-") "the 3-Module Note appears"
@@ -122,8 +118,7 @@ press escape
 wait_until not pt.node("dev_panel").visible 2
 press i
 wait_until pt.visible_ui().has("LogUI") 2
-press tab
-press tab
+press tab 3
 frames 2
 wait 0.4
 assert str(pt.screen_text()["LogUI"]).contains("Talks in tones") "nothing is taken back"
@@ -141,8 +136,7 @@ reload
 assert gs.titan_influence() == 5 "the powered Gates came back"
 press i
 wait_until pt.visible_ui().has("LogUI") 2
-press tab
-press tab
+press tab 3
 frames 2
 wait 0.4
 assert str(pt.screen_text()["LogUI"]).contains("ALL FIVE LIT") "and the Notes with them"

@@ -2,9 +2,9 @@ extends RefCounted
 class_name HullGear
 
 ## The ship's gear (Gear) drawn on its hull the way the crew's ships carry it (CrewShip):
-## the BOOST rig a second booster down the starboard side, matching the port flank, and the
-## big CELL a running light on it that blinks. Polygon2Ds under the Body, as FittedParts
-## draws, so a hull left as a derelict keeps them (DerelictShip copies every Polygon2D).
+## the big CELL a running light on the starboard side that blinks. Polygon2Ds under the Body, as
+## FittedParts draws, so a hull left as a derelict keeps them (DerelictShip copies every
+## Polygon2D). The boost is every hull's own (Regulator), so it adds nothing.
 ## Art only: no collider, no mass.
 ##
 ## Ship.show_gear puts on exactly what is owned, every physics step and on Gear's
@@ -13,8 +13,8 @@ class_name HullGear
 
 const ART := "Gear"
 
-## The crew's starboard stripe (CrewShip.STRIPE, unscaled): the boost rig's booster.
-const BOOSTER: Array[Vector2] = [Vector2(-9.0, 2.0), Vector2(3.0, 2.0), Vector2(6.0, 3.6), Vector2(3.0, 5.2), Vector2(-9.0, 5.2)]
+## The gear that shows on the hull.
+const WORN: Array[String] = [Gear.CELL]
 ## The running light's square, where the crew carry theirs on the stripe, and its blink (s).
 const LIGHT := Rect2(-7.0, 2.6, 2.0, 2.0)
 const BLINK := 2.2
@@ -35,9 +35,6 @@ static func wear(ship: Node2D, id: String, on: bool) -> void:
 		var piece := _piece(id)
 		if piece:
 			art.add_child(piece)
-		var light := art.get_node_or_null(NodePath(Gear.CELL))
-		if light:
-			art.move_child(light, -1)  # the light sits on the booster, never under it
 		return
 	var piece := art.get_node(NodePath(id))
 	art.remove_child(piece)
@@ -60,8 +57,6 @@ static func _piece(id: String) -> Node2D:
 	var part := Node2D.new()
 	part.name = id
 	match id:
-		Gear.BOOST:
-			_boost(part)
 		Gear.CELL:
 			_cell(part)
 		_:
@@ -70,14 +65,8 @@ static func _piece(id: String) -> Node2D:
 	return part
 
 
-## A booster down the starboard side, in the port flank's metal: the crew's livery stripe,
-## on the pilot's cream ship.
-static func _boost(part: Node2D) -> void:
-	_poly(part, BOOSTER, Colors.HULL_LIGHT)
-
-
-## A running light on the booster, in the cell's blue (Colors.CELL) so it still reads on the
-## cream hull of a ship that has no booster. HullGear.blink makes it blink.
+## A running light in the cell's blue (Colors.CELL), so it reads on the cream hull.
+## HullGear.blink makes it blink.
 static func _cell(part: Node2D) -> void:
 	_rect(part, LIGHT, Colors.CELL)
 

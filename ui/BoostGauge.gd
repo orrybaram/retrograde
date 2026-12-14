@@ -12,7 +12,7 @@ class_name BoostGauge
 ## fine, sliding down toward FLOOR as it runs low, with a dim ghost tick left at 1x. It takes
 ## the cell's colour once the cell warns (CellGauge.color_for). HUD feeds it through set_cell.
 ##
-## Without the boost rig (Ship.has_boost) a stock ship has no Burn: the tank's blocks and the
+## Until its regulator is off (Ship.has_boost) a stock ship has no Burn: the tank's blocks and the
 ## bar past 1x are not drawn, only the AUX stretch and its cruise notch.
 ##
 ## Shares the minimap's centre and sits outside its clip mask, so the arcs can draw past
@@ -62,7 +62,7 @@ var max_fuel := 100.0
 var engine := 0.0  # shown multiplier, eased toward engine_output()
 ## The Aux ceiling (the notch's multiplier) and the notch's colour, from the cell.
 var aux_ceiling := 1.0
-## The ship has its boost rig: the tank and the Burn's stretch of the bar are drawn.
+## The ship's boost is open: the tank and the Burn's stretch of the bar are drawn.
 var _rig := true
 var notch_color := Colors.PRIMARY
 
@@ -126,7 +126,7 @@ static func blink_dim(current: float, max_val: float, t: float) -> bool:
 	return fmod(t, period) > period * 0.6
 
 func _process(delta: float) -> void:
-	# No boost rig: only the AUX stretch is drawn (Ship.has_boost)
+	# Boost still shut: only the AUX stretch is drawn (Ship.has_boost)
 	var rig := ship == null or not is_instance_valid(ship) or ship.has_boost()
 	if rig != _rig:
 		_rig = rig

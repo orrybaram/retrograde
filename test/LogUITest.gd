@@ -42,6 +42,8 @@ func test_tab_moves_through_records_and_map_and_back() -> void:
 	_press_tab()
 	assert_str(log_ui.active_tab_title()).is_equal("SHIP")
 	_press_tab()
+	assert_str(log_ui.active_tab_title()).is_equal("MANUAL")
+	_press_tab()
 	assert_str(log_ui.active_tab_title()).is_equal("RECORDS")
 	_press_tab()
 	assert_str(log_ui.active_tab_title()).is_equal("MAP")
@@ -91,7 +93,8 @@ func test_a_notch_reads_as_a_label_not_a_heading() -> void:
 	assert_str(log_ui._frame._tab_labels[0].text).is_equal("MAP")
 	assert_str(log_ui._frame._tab_labels[1].text).is_equal("LOG")
 	assert_str(log_ui._frame._tab_labels[2].text).is_equal("SHIP")
-	assert_str(log_ui._frame._tab_labels[3].text).is_equal("RECORDS")
+	assert_str(log_ui._frame._tab_labels[3].text).is_equal("MANUAL")
+	assert_str(log_ui._frame._tab_labels[4].text).is_equal("RECORDS")
 	for notch in log_ui._frame._tab_labels:
 		assert_int(notch.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_LEFT)
 

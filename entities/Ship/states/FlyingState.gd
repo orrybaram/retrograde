@@ -502,6 +502,9 @@ func _update_camera_shake(dt: float) -> void:
 			cos(damage_shake_phase * 1.9) * current_damage_intensity
 		)
 	
+	# The regulator's pin, knocked and strained (nothing once the boost is open)
+	shake_offset += ship.regulator.shake()
+	
 	# Add boost shake on top of damage shake (only while the boost is actually lit)
 	if _boosting() and ship.want_thrust:
 		# Apply camera shake during boost

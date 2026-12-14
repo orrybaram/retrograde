@@ -1,6 +1,6 @@
 # The CALLOW's stores pod (CallowPod) and the seed drawer in it, from day one: the pod circles
 # Veld in deep space, across it from the Veld Gate and far nearer in. A Sweep from 700 px gets
-# the drawer's answer, the Aux alone (no boost rig) slides it out onto the nose, and the first
+# the drawer's answer, the Aux alone (the boost shut) slides it out onto the nose, and the first
 # clamp earns its Record and the LOG UPDATED cue. One drawer through a reload mid-tow. Sinking
 # into Veld's orbit takes the pod out of sight and reach, and flying back up at it does no harm.
 # Run: tools/play.sh --out "$PWD/.playtest/seeds_pod" playtests/seeds_pod.play   (frames seeds_pod_*.png)
@@ -26,7 +26,7 @@ assert pt.recall("out").normalized().dot(pt.recall("gate").normalized()) < -0.99
 assert pt.seed_drawers() == 1 "one seed drawer"
 assert pt.seed_drawer().lodged and pt.seed_drawer().lodged_in == pt.callow_pod() "lodged in the pod"
 assert not pt.seed_drawer().is_buried() "not buried: nothing to tear it out of"
-assert not pt.owns_gear("boost_rig") "no boost rig on day one"
+assert not pt.owns_gear("boost_rig") "the boost is shut on day one"
 assert not gs.progress.flagged("seeds_found") "not found yet"
 
 # --- Nobody near it sinks by accident --------------------------------------------------------
@@ -109,15 +109,14 @@ assert gs.progress.flagged("seeds_found") "still found"
 # --- The Record ------------------------------------------------------------------------------------
 press i
 wait_until pt.visible_ui().has("LogUI") 3
-press tab
-press tab
+press tab 3
 frames 2
 assert pt.node("log_ui").active_tab_title() == "RECORDS" "on Records"
 # One row down a poll; `or` runs both sides, so the poll that finds it moves one on too
-wait_until pt.node("log_ui")._tabs[3].selected_key() == "callow_stores" or not pt.node("log_ui")._tabs[3].handle_action("menu_down") 5
+wait_until pt.node("log_ui")._tabs[4].selected_key() == "callow_stores" or not pt.node("log_ui")._tabs[4].handle_action("menu_down") 5
 press up
 wait 0.4
-assert pt.node("log_ui")._tabs[3].selected_key() == "callow_stores" "the drawer's Record"
+assert pt.node("log_ui")._tabs[4].selected_key() == "callow_stores" "the drawer's Record"
 assert str(pt.screen_text()["LogUI"]).contains("CALLOW STORES 3") "titled"
 assert not str(pt.screen_text()["LogUI"]).contains("MOSS") "and not a word of MOSS"
 screenshot seeds_pod_05_record

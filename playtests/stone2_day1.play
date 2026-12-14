@@ -1,10 +1,10 @@
 # Stone 2 is out there from the very first day of a new game (#391, #392): buried in its
-# boulder 2,500 px past the Veld Gate, no boost rig yet.
+# boulder 2,500 px past the Veld Gate, the boost still shut.
 # Run: tools/play.sh --headless playtests/stone2_day1.play
 press enter
 wait_until main.current_game_state == 1 15
 assert gs.progress.stage() == 0 "day one"
-assert not gs.progress.holds("owned_gear", "boost_rig") "no boost rig"
+assert not gs.progress.holds("owned_gear", "boost_rig") "the boost shut"
 wait_until pt.stone_2() != null 5
 assert pt.chunk_count(1) == 1 "one stone 2"
 assert pt.stone_2().is_buried() "buried"

@@ -6,7 +6,7 @@ class_name BuriedArtifact
 ## up. Nobody shows it to the pilot: it answers a Sweep from past the ring's reach
 ## (ANSWER_RANGE), so the pilot finds it alone. It holds
 ## harder than the Aux can pull (THRESHOLD), so only the Burn tears it free, and the Burn
-## needs the boost rig (Gear.BOOST); then it is towed to the cargo bay like any block.
+## needs the boost open (Gear.BOOST); then it is towed to the cargo bay like any block.
 ##
 ## It is not spawned for now (`wanted` is always false): day 2 used to wait on it, and now
 ## asks only for a trophy (Progress.outcome_met). The code stays for a later chapter, which
