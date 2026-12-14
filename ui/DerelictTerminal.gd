@@ -147,7 +147,7 @@ func open(key: String) -> void:
 	_phase = Phase.BOOT
 	_frame.set_message("")
 	_frame.set_hint(TextHurry.hint())
-	_boot.type(out)
+	_boot.type(out, "derelict boot %d" % out.size())
 	if await _boot.finished and visible and _phase == Phase.BOOT:
 		_show_menu()
 

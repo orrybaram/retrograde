@@ -40,6 +40,7 @@ var _message: Label
 var _hint: Label
 var _tabs: Array[Label] = []
 var _fade: Tween
+var _page_top := CELL.y
 
 
 func _init(place := "", hint := "") -> void:
@@ -108,6 +109,14 @@ func _notification(what: int) -> void:
 		get_tree().call_group.call_deferred("ui_glow", "fit_tube")
 
 
+## The screen without its bar, the page running up to the top, for one that isn't a place
+## (the start menu, the intro).
+func hide_bar() -> void:
+	_bar.visible = false
+	_page_top = 0.0
+	_slide_body(0.0)
+
+
 ## Where the pilot is, at the left of the bar.
 func set_place(where: String) -> void:
 	_place.text = where
@@ -125,6 +134,7 @@ func set_aside(what: String) -> void:
 ## What the machine has to say, over the keys, with its cursor after it.
 func set_message(what: String) -> void:
 	_message.text = what
+	_fit_type(_message)
 	_message.visible = what != ""  # and its cursor: nothing to say while text types above
 
 
@@ -132,11 +142,15 @@ func message() -> String:
 	return _message.text
 
 
-## The keys. A line of them too long for the screen goes in the small type.
 func set_hint(what: String) -> void:
 	_hint.text = what
-	var fits := (what.length() + 2) * CELL.x <= get_viewport_rect().size.x if is_inside_tree() else true
-	_hint.add_theme_font_size_override("font_size", LARGE if fits else SMALL)
+	_fit_type(_hint)
+
+
+## A line at the foot too long for the screen goes in the small type.
+func _fit_type(line: Label) -> void:
+	var fits := (line.text.length() + 2) * CELL.x <= get_viewport_rect().size.x if is_inside_tree() else true
+	line.add_theme_font_size_override("font_size", LARGE if fits else SMALL)
 
 
 func hint() -> String:
@@ -201,7 +215,7 @@ func _slide(by: float) -> void:
 
 
 func _slide_body(by: float) -> void:
-	body.offset_top = CELL.y + by
+	body.offset_top = _page_top + by
 	body.offset_bottom = -FOOT + by
 
 
@@ -248,7 +262,7 @@ static func prose(font_size := LARGE) -> RichTextLabel:
 
 ## One row of a list: `what` at the left, `right` flush right, joined by a dotted leader when
 ## `dots`. Picked, it is a solid bar with dark text. `dim`: it can't be taken, or is done with;
-## `right_dim` fades the right side alone (a price out of reach). Long text wraps.
+## `right_dim` fades the right side alone (a price out of reach); `bar` is the bar's colour. Long text wraps.
 static func row(what: String, right := "", picked := false, opts := {}) -> Control:
 	var size: int = opts.get("size", LARGE)
 	var cell := CELL.x * size / LARGE
@@ -256,7 +270,7 @@ static func row(what: String, right := "", picked := false, opts := {}) -> Contr
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var ground := fill(Colors.TERM_BAR if picked else Color.TRANSPARENT)
+	var ground := fill(opts.get("bar", Colors.TERM_BAR) if picked else Color.TRANSPARENT)
 	ground.content_margin_left = cell * (1 + int(opts.get("indent", 0)))
 	ground.content_margin_right = cell
 	panel.add_theme_stylebox_override("panel", ground)

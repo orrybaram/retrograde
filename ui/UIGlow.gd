@@ -64,6 +64,7 @@ func _ready() -> void:
 	text_glow_size = text_glow_size
 	glitch = glitch
 	get_viewport().size_changed.connect(_fit)
+	fit_tube()  # the start menu was up before this was ready to be told
 
 
 ## A full-screen terminal came up or went (TerminalScreen calls this on the "ui_glow" group):

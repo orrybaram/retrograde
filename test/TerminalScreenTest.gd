@@ -198,3 +198,41 @@ func test_a_log_read_before_comes_up_fast() -> void:
 	assert_array(log.lines()).is_equal(PackedStringArray(["CORE .... COLD"]))
 	log.type(lines, "core")
 	assert_float(log.speed()).is_equal(TerminalLog.SEEN_CHARS_PER_SEC)
+
+
+## Three sizes of one font and no others, on every menu, so its pixels stay whole. The robot's
+## own script is the exception, as it is nobody's terminal.
+func test_every_menu_keeps_to_the_three_sizes() -> void:
+	var gs := auto_free(GameState.new()) as GameState
+	add_child(gs)
+	var port := auto_free(Control.new()) as Control
+	port.size = Vector2(1280, 720)
+	add_child(port)
+	var start := (load("res://ui/StartMenu.tscn") as PackedScene).instantiate() as Control
+	var pause := (load("res://ui/PauseMenu.tscn") as PackedScene).instantiate() as Control
+	var boot := (load("res://ui/LoadingScreen.tscn") as PackedScene).instantiate() as Control
+	var log_ui := (load("res://ui/log/LogUI.tscn") as PackedScene).instantiate() as Control
+	var dock := (load("res://ui/SpacePortDialogue.tscn") as PackedScene).instantiate() as Control
+	var radio := RadioPanel.new()
+	var screens: Array[Control] = [start, pause, boot, log_ui, dock, radio, IntroScreen.new(), ControlsUI.new(),
+		CoreTerminal.new(), GateTerminal.new(), DerelictTerminal.new()]
+	for screen in screens:
+		port.add_child(screen)
+		assert_array(_sizes_off(screen)).override_failure_message(
+			"%s: %s" % [screen.get_script().resource_path, _sizes_off(screen)]).is_empty()
+	await get_tree().process_frame
+
+
+## Every label under `node` in another font than the terminal's, or at another size.
+func _sizes_off(node: Node) -> Array[String]:
+	var out: Array[String] = []
+	var kind := "normal_" if node is RichTextLabel else ""
+	if node is Label or node is RichTextLabel:
+		var l := node as Control
+		var size := l.get_theme_font_size(kind + "font_size")
+		if not size in [TerminalScreen.SMALL, TerminalScreen.LARGE, TerminalScreen.DOUBLE] \
+				or l.get_theme_font(kind + "font") != TerminalScreen.FONT:
+			out.append("%s at %d" % [l.get("text"), size])
+	for child in node.get_children():
+		out.append_array(_sizes_off(child))
+	return out

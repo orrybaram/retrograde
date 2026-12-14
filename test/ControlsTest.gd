@@ -144,4 +144,4 @@ func test_the_screen_rebinds_through_capture() -> void:
 	ui._input(_key_event(KEY_K))
 	assert_bool(ui.is_capturing()).is_false()
 	assert_bool(_key_event(KEY_K).is_action("thrust")).is_true()
-	assert_str(ui._status.text).contains("THRUST NOW ON K")
+	assert_str(ui._frame.message()).contains("THRUST NOW ON K")

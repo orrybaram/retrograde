@@ -30,7 +30,8 @@ func test_every_boot_line_is_padded_to_the_same_width() -> void:
 		var row := LoadingScreen.row_text(message, "[ OK ]")
 		assert_str(row).is_equal(row.to_upper())
 		assert_int(row.length()).is_equal(LoadingScreen.ROW_WIDTH)
-	assert_int(LoadingScreen.meter_text(0.38).length()).is_equal(LoadingScreen.ROW_WIDTH)
+	assert_int(LoadingScreen.filled_cells(1.0)).is_equal(LoadingScreen.ROW_WIDTH)
+	assert_int(LoadingScreen.filled_cells(0.0)).is_equal(0)
 
 
 func test_the_checklist_runs_from_ghosted_to_stamped() -> void:
@@ -39,17 +40,19 @@ func test_the_checklist_runs_from_ghosted_to_stamped() -> void:
 	screen.show_loading()
 	var last: String = screen._boot_messages[-1]
 	assert_str(screen.terminal_label.text).contains(LoadingScreen.dotted(last))
-	assert_str(screen.terminal_label.text).not_contains("[ OK ]")
+	assert_str(screen.terminal_label.get_parsed_text()).not_contains("[ OK ]")
+	assert_str(screen._frame.message()).is_equal(LoadingScreen.FOOTER)
 	# Run the clock out: every check is stamped and the bar reads full.
 	screen._elapsed = screen.duration
 	screen._render()
-	assert_str(screen.terminal_label.text).contains("[ OK ]")
-	assert_str(LoadingScreen.meter_text(1.0)).contains("100%")
+	assert_str(screen.terminal_label.get_parsed_text()).contains("[ OK ]")
+	assert_str(screen._percent.text).is_equal("100%")
+	assert_str(screen._frame.message()).is_equal(LoadingScreen.READY)
 
 
-func test_the_frame_never_changes_size_while_it_animates() -> void:
-	# Dots writing out, the cursor blinking and READY arriving must all stay inside the
-	# same box: the frame is auto-sized and centred, so any growth walks it around.
+func test_the_rows_never_move_while_it_animates() -> void:
+	# Dots writing out and the cursor blinking keep every row, and the bar under them, where
+	# they are.
 	var screen := _screen()
 	add_child(screen)
 	screen.show_loading()
@@ -57,5 +60,5 @@ func test_the_frame_never_changes_size_while_it_animates() -> void:
 	for step in 80:
 		screen._elapsed = step * screen.duration / 60.0
 		screen._render()
-		sizes[screen._panel.get_combined_minimum_size()] = true
+		sizes[screen.terminal_label.get_combined_minimum_size().y] = true
 	assert_int(sizes.size()).is_equal(1)
