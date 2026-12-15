@@ -109,7 +109,7 @@ wait 1
 # (the manual opens on the page it was left at)
 eval pt.node("log_ui").open_log(2)
 frames 2
-assert str(pt.screen_text()["LogUI"]).contains("TAP BOOST THREE TIMES") "clean"
+assert str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "clean"
 screenshot manual_05_clean
 press down
 frames 2

@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## The ship's manual (#420): the controls page clean, the regulator and orbit pages under bars that
+## The ship's manual (#420): the preflight page clean, the regulator and orbit pages under bars that
 ## hide every word they cover, the regulator's lifted for good by the disc, and the Log's MANUAL tab
 ## showing just that.
 
@@ -44,7 +44,7 @@ func test_bars_are_as_long_as_the_words_under_them() -> void:
 
 func test_which_pages_are_dark() -> void:
 	var p := _gs.progress
-	assert_bool(Manual.is_dark(Manual.page("2.1"), p)).is_false()
+	assert_bool(Manual.is_dark(Manual.page(Manual.CONTROLS), p)).is_false()
 	assert_bool(Manual.is_dark(Manual.page(Manual.REGULATOR), p)).is_true()
 	assert_bool(Manual.is_dark(Manual.page(Manual.ORBIT), p)).is_true()
 	p.flag(Progress.MANUAL_DISC)
@@ -61,18 +61,18 @@ func test_the_disc_is_kept_in_the_save() -> void:
 func test_the_tab_never_writes_what_the_bars_hide() -> void:
 	var tab := _open()
 	assert_str(_log.active_tab_title()).is_equal("MANUAL")
-	assert_str(tab.selected_id()).is_equal("2.1")
-	assert_str(_written(tab)).contains("REGULATED FOR NOVICE PILOTS").not_contains("ORBIT")
+	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
+	assert_str(_written(tab)).contains("MAIN DRIVE").contains("REGULATED").not_contains("ORBIT")
 	tab.handle_action(&"menu_down")
 	assert_str(tab.selected_id()).is_equal(Manual.REGULATOR)
-	for word in ["BURN", "TAP", "BOOST", "HOLD", "SHAKE"]:
+	for word in ["TAP", "BOOST", "HOLD", "SHAKE", "PIN"]:
 		assert_str(_written(tab)).not_contains(word)
-	assert_str(_written(tab)).contains("THE REGULATOR KEEPS IT SHUT").contains("DO NOT").contains("THREE")
+	assert_str(_written(tab)).contains("REGULATOR, REMOVAL").contains("DO NOT").contains("CAUTION")
 	tab.handle_action(&"menu_down")
 	for word in ["ORBIT", "RING", "DUST", "STRAFE", "FINS"]:
 		assert_str(_written(tab)).not_contains(word)
 	tab.handle_action(&"menu_down")
-	assert_str(tab.selected_id()).is_equal("2.1")
+	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
 
 
 ## Loaded while the Log is up: the page clears in front of the pilot.
@@ -80,7 +80,7 @@ func test_the_page_clears_with_the_disc() -> void:
 	var tab := _open()
 	tab.handle_action(&"menu_down")
 	_gs.progress.flag(Progress.MANUAL_DISC)
-	assert_str(_written(tab)).contains("TAP BOOST THREE TIMES").contains("THEN HOLD BOOST").contains("REGULATOR, REMOVAL")
+	assert_str(_written(tab)).contains("TAP 3 TIMES").contains("HOLD 3 SECONDS").contains("REGULATOR, REMOVAL")
 
 
 ## What the clean page says is what shears the pin.

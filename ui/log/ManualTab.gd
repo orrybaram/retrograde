@@ -2,7 +2,8 @@ class_name ManualTab
 extends PagedTab
 
 ## The Log's MANUAL tab: the ship's handbook (Manual). Its pages' numbers down the left, the one
-## the cursor is on beside them, and that page's drawing (ManualFigure) at the right. What a page
+## the cursor is on beside them as a checklist (item, dotted leader, action), and that page's
+## drawing (ManualFigure) at the right. What a page
 ## blacks out is drawn as bars and is nowhere in the text.
 
 ## Room for a page's number.
@@ -13,6 +14,7 @@ const STEP_GAP := 4
 const LINE_GAP := 4
 ## Between the parts of a page: tight enough that the regulator's fits without scrolling.
 const PART_GAP := 12
+const CAUTION_PAD := 8.0
 
 var gs: GameState = null
 
@@ -69,28 +71,81 @@ func _redraw() -> void:
 		_list.add_child(TerminalScreen.row(p["id"], "", i == _cursor, {"size": TerminalScreen.SMALL, "color": Colors.TERM}))
 	var page := Manual.PAGES[_cursor]
 	var dark := Manual.is_dark(page, progress)
+	var say := func(key: String) -> String: return Manual.shown(page[key], dark)
 	var head := TerminalScreen.column()
-	head.add_child(_text(Manual.shown(page["title"], dark), Colors.TERM_HIGH))
-	head.add_child(_text(Manual.shown(page["intro"], dark), Colors.TERM_DIM, TerminalScreen.SMALL))
+	head.add_child(_text(say.call("section"), Colors.TERM_DIM, TerminalScreen.SMALL))
+	head.add_child(_text(say.call("title"), Colors.TERM_HIGH))
+	if page.has("intro"):
+		head.add_child(_text(say.call("intro"), Colors.TERM_DIM, TerminalScreen.SMALL))
 	_detail.add_child(head)
-	var steps := TerminalScreen.column(STEP_GAP)
-	for i in page["steps"].size():
-		var step := HBoxContainer.new()
-		step.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		step.add_theme_constant_override("separation", int(TerminalScreen.CELL.x))
-		var number := TerminalScreen.text(str(i + 1), Colors.TERM_DIM)
-		number.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		step.add_child(number)
-		step.add_child(_text(Manual.shown(page["steps"][i], dark), Colors.TERM_HIGH))
-		steps.add_child(step)
-	_detail.add_child(steps)
-	_detail.add_child(_text(Manual.shown(page["foot"], dark), Colors.TERM_DIM, TerminalScreen.SMALL))
+	var checks := TerminalScreen.column(STEP_GAP)
+	for i in page["checks"].size():
+		var check: Array = page["checks"][i]
+		checks.add_child(_check(i + 1, Manual.shown(check[0], dark), Manual.shown(check[1], dark)))
+	_detail.add_child(checks)
+	if page.has("caution"):
+		_detail.add_child(_caution(say.call("caution")))
+	if page.has("note"):
+		var note := HBoxContainer.new()
+		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		note.add_theme_constant_override("separation", int(TerminalScreen.CELL.x / 2.0))
+		var word := TerminalScreen.text("NOTE", Colors.TERM_DIM, TerminalScreen.SMALL)
+		word.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		note.add_child(word)
+		note.add_child(_text(say.call("note"), Colors.TERM, TerminalScreen.SMALL))
+		_detail.add_child(note)
+	if page.has("foot"):
+		_detail.add_child(_text(say.call("foot"), Colors.TERM_DIM, TerminalScreen.SMALL))
 	_figure.show_page(page["id"], dark)
 
 
+## One line of a checklist: its number, the item, a dotted leader, and what to do with it.
+func _check(number: int, item: String, action: String) -> Control:
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", int(TerminalScreen.CELL.x / 2.0))
+	line.add_child(TerminalScreen.text(str(number), Colors.TERM_DIM, TerminalScreen.READ))
+	line.add_child(_text(item, Colors.TERM_HIGH, TerminalScreen.READ, false))
+	var leader := TerminalScreen.text(".".repeat(200), Colors.TERM_DIM, TerminalScreen.READ)
+	leader.clip_text = true
+	leader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(leader)
+	line.add_child(_text(action, Colors.TERM_HIGH, TerminalScreen.READ, false))
+	return line
+
+
+## A CAUTION: boxed, its word on a bar.
+func _caution(what: String) -> Control:
+	var box := PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color.TRANSPARENT
+	frame.border_color = Colors.TERM
+	frame.set_border_width_all(int(TerminalScreen.RULE))
+	frame.set_content_margin_all(CAUTION_PAD)
+	box.add_theme_stylebox_override("panel", frame)
+	var inside := TerminalScreen.column(STEP_GAP)
+	var word := PanelContainer.new()
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	word.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var bar := TerminalScreen.fill(Colors.TERM_BAR)
+	bar.content_margin_left = CAUTION_PAD
+	bar.content_margin_right = CAUTION_PAD
+	word.add_theme_stylebox_override("panel", bar)
+	word.add_child(TerminalScreen.text("CAUTION", Colors.TERM_INK, TerminalScreen.SMALL))
+	inside.add_child(word)
+	inside.add_child(_text(what, Colors.TERM_HIGH, TerminalScreen.READ))
+	box.add_child(inside)
+	return box
+
+
 ## `what` as Manual.shown gives it, its bars (the font's solid block) in their own colour.
-func _text(what: String, color: Color, font_size := TerminalScreen.LARGE) -> RichTextLabel:
+## `wraps` off: one line, as wide as it is.
+func _text(what: String, color: Color, font_size := TerminalScreen.LARGE, wraps := true) -> RichTextLabel:
 	var line := TerminalScreen.prose(font_size)
+	if not wraps:
+		line.autowrap_mode = TextServer.AUTOWRAP_OFF
+		line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	line.add_theme_constant_override("line_separation", LINE_GAP)
 	line.add_theme_color_override("default_color", color)
 	var bars := RegEx.create_from_string(Manual.BAR + "+")
