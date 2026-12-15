@@ -257,6 +257,7 @@ func test_a_ping_in_flight_spends_the_cell() -> void:
 	ship.sonar.pulsed.connect(func(_at: Vector2) -> void: pings[0] += 1)
 	Input.action_press("action")
 	await _settle(6)
+	ship.sonar._held = SonarPulse.MIN_CHARGE
 	var before := _gs.cell.left
 	Input.action_release("action")
 	await _settle(1)
@@ -282,6 +283,7 @@ func test_a_ping_off_the_flight_states_is_free() -> void:
 	ship.sonar.pulsed.connect(func(_at: Vector2) -> void: pings[0] += 1)
 	Input.action_press("action")
 	await _settle(6)
+	ship.sonar._held = SonarPulse.MIN_CHARGE
 	Input.action_release("action")
 	await _settle(1)
 	assert_int(pings[0]).is_equal(1)

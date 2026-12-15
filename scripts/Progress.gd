@@ -167,6 +167,12 @@ const SERVICE_KEY := "manual_disc"
 ## What the pilot has been through in SRV-7's mechanical bay (MechBay), by its spots' ids.
 const BAY_LOOKED := "bay_looked"
 
+## Dalla's lesson is over (CrewShip._on_delivered): the manual has its salvage pages (Manual).
+## A single-key kind.
+const SALVAGE_TAUGHT := "salvage_taught"
+## MOSS's copy of those pages, with a pilot's marks on them (TraderStock.PAGES). A single-key kind.
+const MANUAL_MARKED := "manual_marked"
+
 ## What the pilot has asked MOSS, on any visit, by topic id (MossTalk.TOPICS): dimmed from then on.
 const MOSS_ASKED := "moss_asked"
 
@@ -184,7 +190,8 @@ const KINDS: Array[String] = [
 	FITTED_STONES, CRATES_OUT, SEEDS_FOUND, SEEDS_HELD,
 	SEEDS_TRADED, JOB_TOLD,
 	TALLOW_EARLY, CREW_HEARD, CREW_OFFERED,
-	SERVICE_KEY, BAY_LOOKED, MOSS_ASKED,
+	SERVICE_KEY, BAY_LOOKED,
+	SALVAGE_TAUGHT, MANUAL_MARKED, MOSS_ASKED,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),

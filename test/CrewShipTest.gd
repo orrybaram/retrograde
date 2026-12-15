@@ -229,6 +229,25 @@ func test_escort_moves_off_at_once_and_says_her_line_after_the_morning() -> void
 	RobotRadio.crew_channel.clear()
 
 
+## Day 1's escort points the pilot at the manual after her start line, once a save.
+func test_dalla_says_where_the_manual_is_once() -> void:
+	var r := CrewDays.routes(Progress.Stage.DAY_1)[0]
+	var s := _ship(r)
+	RobotRadio.load_seen([])
+	RobotRadio.crew_channel.clear()
+	s._say_start()
+	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewDays.DALLA_ON_ME)
+	for text in CrewDays.DALLA_MANUAL:
+		RobotRadio.crew_advance()
+		assert_str(RobotRadio.crew_channel.current_line().text).is_equal(text)
+	assert_str(RobotRadio.crew_channel.current_line().display_text()) \
+		.is_equal("Press TAB for your log, then TAB over to MANUAL.")
+	RobotRadio.crew_channel.clear()
+	s._say_start()
+	assert_int(RobotRadio.crew_channel.pending_count()).is_equal(0)
+	RobotRadio.crew_channel.clear()
+
+
 class _Flyer:
 	extends _DockedPilot
 	var freight: Node = null
@@ -309,9 +328,14 @@ func test_the_lesson_shows_each_step_and_waits_for_the_pilot() -> void:
 	_run(s, func() -> bool: return false, 60.0)
 	assert_int(s.lesson.step).is_equal(CrewLesson.Step.CLAMP_WAIT)
 	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_false()
-	# The pilot's delivery is what ends it
+	# The pilot's delivery is what ends it, and puts the salvage pages in the manual
+	var gs := auto_free(GameState.new()) as GameState
+	gs.set_process(false)
+	add_child(gs)
+	assert_bool(gs.progress.flagged(Progress.SALVAGE_TAUGHT)).is_false()
 	EventBus.scrap_delivered.emit(9)
 	assert_bool(s.lesson.is_running()).is_false()
+	assert_bool(gs.progress.flagged(Progress.SALVAGE_TAUGHT)).is_true()
 	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_true()
 	_run(s, func() -> bool: return false, CrewShip.LESSON_TAIL + 1.0)
 	assert_bool(CrewShip.lesson_running(get_tree())).is_false()

@@ -3,7 +3,7 @@ class_name SonarEcho
 
 ## A Sweep answered: rings sent back out from whatever a ring reached - the Titan's own
 ## colour, because the things that answer are part of it. An answer scales with the ping
-## that woke it (answer_ping): a tap gets a small ring back, a long charge one half as wide
+## that woke it (answer_ping): a short charge gets a small ring back, a long one one half as wide
 ## and as slow to fade, so a big Sweep through a crowd of pieces comes back as a crowd of
 ## big rings. Lives as a child of the thing answering, so the echo rides with it, and frees
 ## itself once its rings have faded. Scrap uses it too, as one small cream ring: found, not

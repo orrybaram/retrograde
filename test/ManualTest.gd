@@ -66,21 +66,31 @@ func test_the_tab_never_writes_what_the_bars_hide() -> void:
 	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
 	assert_str(_written(tab)).contains("MAIN DRIVE").contains("REGULATED").not_contains("ORBIT")
 	tab.handle_action(&"menu_down")
+	assert_str(tab.selected_id()).is_equal(Manual.ORBIT)
+	for word in ["ORBIT", "RING", "DUST", "STRAFE", "FINS"]:
+		assert_str(_written(tab)).not_contains(word)
+	tab.handle_action(&"menu_down")
 	assert_str(tab.selected_id()).is_equal(Manual.REGULATOR)
 	for word in ["TAP", "BOOST", "HOLD", "SHAKE", "PIN"]:
 		assert_str(_written(tab)).not_contains(word)
 	assert_str(_written(tab)).contains("REGULATOR, REMOVAL").contains("DO NOT").contains("CAUTION")
 	tab.handle_action(&"menu_down")
-	for word in ["ORBIT", "RING", "DUST", "STRAFE", "FINS"]:
-		assert_str(_written(tab)).not_contains(word)
-	tab.handle_action(&"menu_down")
 	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
+
+
+## Pages run in the order of their numbers, each section headed once, a dark title under its bars.
+func test_the_list_groups_the_pages_by_section() -> void:
+	var tab := _open()
+	var rows: Array = tab._list.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_array(rows).is_equal(["4  NORMAL PROCEDURES", "4.1 PREFLIGHT", "4.6 █████, ENTRY",
+		"8  SERVICING", "8.3 REGULATOR, REMOVAL"])
 
 
 ## Flagged while the Log is up: the page clears in front of the pilot.
 func test_the_page_clears_with_the_key() -> void:
 	var tab := _open()
-	tab.handle_action(&"menu_down")
+	while tab.selected_id() != Manual.REGULATOR:
+		tab.handle_action(&"menu_down")
 	_gs.progress.flag(Progress.SERVICE_KEY)
 	assert_str(_written(tab)).contains("TAP 3 TIMES").contains("HOLD 3 SECONDS").contains("REGULATOR, REMOVAL")
 
@@ -106,3 +116,39 @@ func test_the_key_is_the_name_then_the_shift() -> void:
 	assert_bool(Manual.fits(["PICKLE", "1039"])).is_false()
 	assert_bool(Manual.fits(["PICKLE", "214", "9"])).is_false()
 	assert_bool(Manual.fits([])).is_false()
+
+
+# --- The salvage pages -------------------------------------------------------
+
+func _ids() -> Array:
+	return Manual.pages(_gs.progress).map(func(p: Dictionary) -> String: return p["id"])
+
+
+func test_the_salvage_pages_come_with_the_lesson() -> void:
+	assert_array(_ids()).is_equal([Manual.CONTROLS, Manual.ORBIT, Manual.REGULATOR])
+	_gs.progress.flag(Progress.SALVAGE_TAUGHT)
+	assert_array(_ids()).is_equal([Manual.CONTROLS, Manual.ORBIT, Manual.REGULATOR, Manual.HARVESTING, Manual.TOWING])
+
+
+## A save past day 1 has them, whether or not the lesson was finished in it.
+func test_a_save_past_the_first_day_has_the_salvage_pages() -> void:
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
+	assert_array(_ids()).contains([Manual.HARVESTING, Manual.TOWING])
+
+
+func test_the_pages_are_clean_until_the_marked_copy_is_bought() -> void:
+	_gs.progress.flag(Progress.SALVAGE_TAUGHT)
+	var tab := _open()
+	for i in 3:
+		tab.handle_action(&"menu_down")
+	assert_str(tab.selected_id()).is_equal(Manual.HARVESTING)
+	assert_str(_written(tab)).contains("STOP IN THE BAND").contains("SCRAP PAYS MORE THAN PLATING.")
+	assert_str(tab.pen().page_id()).is_empty()
+	_gs.progress.flag(Progress.MANUAL_MARKED)
+	assert_str(tab.pen().page_id()).is_equal(Manual.HARVESTING)
+	tab.handle_action(&"menu_down")
+	assert_str(tab.pen().page_id()).is_equal(Manual.TOWING)
+	assert_str(_written(tab)).contains("CAPACITY").contains("1 BLOCK")
+	tab.handle_action(&"menu_down")
+	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
+	assert_str(tab.pen().page_id()).is_empty()

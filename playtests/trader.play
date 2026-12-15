@@ -57,7 +57,7 @@ wait 0.3
 eval pt.trader().talk().skip()
 wait 0.2
 assert pt.trader().mode == 1 "his stock is up"
-assert pt.trader().stock().labels().size() == 7 "seven things"
+assert pt.trader().stock().labels().size() == 8 "eight things"
 assert pt.trader().stock().labels()[0] == "BIG CELL" "the cell first, and no boost"
 assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("10,000") "the observatory's price"
 screenshot trader_04_stock
@@ -69,12 +69,22 @@ assert pt.trader().stock().row(0)["right"] == "OWNED" "shown owned"
 assert gs.stores == 300 "300 CR spent"
 assert gs.cell_capacity() > 1200.0 "half again the cell"
 
+# --- The manual's section 9, with a pilot's marks on it ---
+press down
+wait 0.2
+screenshot trader_04b_pages
+press enter
+wait 0.2
+assert pt.trader().stock().row(1)["right"] == "OWNED" "shown owned"
+assert gs.stores == 100 "200 CR spent"
+assert gs.progress.flagged("manual_marked") "the marked copy is the pilot's"
+
 # --- The observatory: far too dear ---
 press down
 press enter
 wait 0.2
 assert pt.trader().stock().detail().contains("short") "MOSS: so many short"
-assert gs.stores == 300 "nothing spent"
+assert gs.stores == 100 "nothing spent"
 screenshot trader_05_short
 
 # --- A fern, with no globe to put it in ---
@@ -95,7 +105,7 @@ press enter
 wait 0.2
 assert pt.trader().stock().detail().contains("last case") "only the one case"
 assert gs.stores == 840 "nothing spent"
-assert pt.trader().stock().row(5)["right"] == "GONE" "shown gone"
+assert pt.trader().stock().row(6)["right"] == "GONE" "shown gone"
 
 # --- Mouthwash: there's always more ---
 press down

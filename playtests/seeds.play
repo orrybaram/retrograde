@@ -19,7 +19,7 @@ wait_until pt.state_name() == "FlyingState" 3
 # --- The pod, the Sweep, the clamp, the Record -------------------------------------------------
 eval pt.park_at_drawer(600.0)
 wait 2.0
-hold action 0.1
+hold action 2.2
 wait_until pt.seed_drawer().get("_lug_line").width > 3.2 4
 wait 2.5
 eval pt.park_at_drawer(20.0)

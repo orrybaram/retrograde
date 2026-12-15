@@ -26,6 +26,12 @@ const OVER_THE_BOW := Vector2(1010.0, -330.0)
 ## Dalla leading the pilot out on day 1: setting off, and holding for a pilot who has fallen
 ## behind. Her lesson over the scrap is CrewLines.LESSON.
 const DALLA_ON_ME := "On me. Stay close."
+## Day 1, on the way out after the flight check: the controls are in the ship's manual (Manual,
+## 4.1), and how to open it (by TAB, where the chart is on it). She says nothing of its blacked-out pages.
+const DALLA_MANUAL: Array[String] = [
+	"Forget any of those controls, they're all in your ship's manual.",
+	"Press {key:open_map|menu_tab_next} for your log, then {key:menu_tab_next} over to MANUAL.",
+]
 ## Day 1, coming up on Rook for the first time.
 const DALLA_ROOK: Array[String] = [
 	"There she is. Welcome to Rook. Beautiful, isn't she?",
@@ -68,6 +74,8 @@ static func _dalla_escort() -> CrewRoute:
 	r.escort = true
 	r.lesson = CrewLesson.CUT
 	r.escort_start_line = DALLA_ON_ME
+	r.manual_lines = DALLA_MANUAL
+	r.manual_key = &"crew_dalla_manual"
 	r.escort_lag_line = DALLA_KEEP_UP
 	r.snap_radius = 2000.0
 	r.sight_lines = DALLA_ROOK

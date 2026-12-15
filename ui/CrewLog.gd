@@ -12,6 +12,8 @@ extends Control
 ## the log's own RNG. A signal that drifts as the ship moves doesn't re-roll them every frame
 ## (signal_moved): a faint interference stays a faint flicker.
 ##
+## A key a line names is drawn as a key, on a block (KeyCapEffect).
+##
 ## Its only key is CONFIRM (ENTER): it finishes the newest line's typing, or else moves the
 ## channel on, as the radio panel's does (skip). SPACE stays the flight action key, so
 ## flight is never blocked. While UNIT-7 is on air its RadioPanel wins,
@@ -104,7 +106,7 @@ func is_typing() -> bool:
 func row_texts() -> PackedStringArray:
 	var out := PackedStringArray()
 	for r in _row_nodes:
-		out.append("%s  %s" % [r["who"], r["msg"]])
+		out.append("%s  %s" % [r["who"], (r["msg"] as String).replace(RadioLine.KEY_EDGE, "")])
 	return out
 
 # --- Layout ------------------------------------------------------------------
@@ -153,6 +155,7 @@ func _rebuild_rows() -> void:
 		var line: RadioLine = entry["line"]
 		var row := RichTextLabel.new()
 		row.bbcode_enabled = true
+		row.install_effect(KeyCapEffect.new(row))
 		row.fit_content = true
 		row.scroll_active = false
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -176,7 +179,7 @@ func _rebuild_rows() -> void:
 ## member it names in theirs.
 func _draw_row(r: Dictionary) -> void:
 	var row := r["row"] as RichTextLabel
-	var msg := CrewChannel.tint_names(_escape(r["msg"]), r["who"])
+	var msg := KeyCapEffect.markup(CrewChannel.tint_names(_escape(r["msg"]), r["who"]), text_size)
 	row.text = "[color=#%s]%s[/color]  %s" % [Colors.hex(r["tint"]), _escape(r["who"]), msg]
 	_fit_width(r)
 
@@ -195,7 +198,7 @@ func _apply_size() -> void:
 		var row := r["row"] as RichTextLabel
 		row.add_theme_font_size_override("normal_font_size", text_size)
 		row.custom_minimum_size.x = 0.0
-		_fit_width(r)
+		_draw_row(r)
 
 ## The newest row as far as it has typed: its callsign is up at once, the message types.
 func _show_typed() -> void:
@@ -277,7 +280,7 @@ func _rescramble() -> void:
 	for r in _row_nodes:
 		var entry: Dictionary = r["entry"]
 		var line: RadioLine = entry["line"]
-		r["msg"] = CrewChannel.garble(line.display_text(entry["vars"]), RobotRadio.crew_signal, _rng)
+		r["msg"] = CrewChannel.garble(line.display_text(entry["vars"], true), RobotRadio.crew_signal, _rng)
 		_draw_row(r)
 
 func _fade_to(alpha: float) -> void:
