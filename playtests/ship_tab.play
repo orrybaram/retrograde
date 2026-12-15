@@ -1,5 +1,5 @@
 # The Log's SHIP tab: the ship drawn from above, UP/DOWN picking one of its four parts, whose
-# number is boxed where it stands in the readings. The boost cell is NOT FITTED until the rig is the
+# number is boxed where it stands in the readings. The boost cell is REGULATED until the rig is the
 # pilot's (Gear), and the nose says what is clamped to it.
 # Run: tools/play.sh playtests/ship_tab.play   (frames land in .playtest/ship_tab_*.png)
 
@@ -19,9 +19,9 @@ eval pt.remember("tab", pt.node("log_ui")._tabs[pt.node("log_ui")._active])
 assert pt.recall("tab").readings()[0].size() == 4 "the drive is picked first"
 press down 2
 wait 0.3
-assert pt.recall("tab").readings()[2].slice(0, 2) == ["BOOST CELL", "NOT FITTED"] "the boost is shut"
+assert pt.recall("tab").readings()[2].slice(0, 2) == ["BOOST CELL", "REGULATED"] "the boost is shut"
 assert pt.recall("tab")._figure.fuel < 0.0 "and dotted"
-screenshot ship_tab_1_not_fitted
+screenshot ship_tab_1_regulated
 press down
 wait 0.3
 assert pt.recall("tab").readings()[3].slice(0, 2) == ["CARGO", "NONE"] "nothing on the nose"

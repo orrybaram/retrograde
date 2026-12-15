@@ -1,8 +1,8 @@
 class_name ManualFigure
 extends TerminalDrawing
 
-## The drawing beside a manual page (Manual, ManualTab), one for all of its steps: every jet and
-## its name for the controls; the regulator and its pin over what the hand does and what the hull
+## The drawing beside a manual page (Manual, ManualTab), one for all of its steps: every jet
+## numbered as the preflight checklist is; the regulator and its pin over what the hand does and what the hull
 ## does, on one clock; and for orbit the ring, the ship with its fins out and the way down. While
 ## a page is dark, bars cover most of its drawing and nothing is named: the ends of the marks and
 ## the edge of the world still show, and the ship over the ring is not drawn at all.
@@ -11,6 +11,8 @@ extends TerminalDrawing
 ## (UIGlow).
 const BAR_COLOR := Colors.TERM_DIM
 const WIDE := 628.0
+## The ring round a station's number on the controls page.
+const STATION_RADIUS := 16.0
 ## What a figure is laid out in. It sits in the middle of whatever room there is.
 const PLATE := Vector2(600, 562)
 
@@ -75,11 +77,19 @@ func _draw_controls(c: CanvasItem, o: Vector2) -> void:
 			[Vector2(5, -6.4), 0.55, PI / 2], [Vector2(-7.5, 7.9), 0.55, -PI / 2], [Vector2(-2.5, 7.5), 0.8, -PI / 2],
 			[Vector2(-2.5, -7.5), 0.8, PI / 2]]:
 		jet(c, at + j[0] * s, s * j[1], j[2], true)
-	tag(c, at + Vector2(-13.6, 2) * s, o + Vector2(76, 400), "THRUST", Colors.TERM, Side.CENTER)
-	tag(c, at + Vector2(10, 3.6) * s, o + Vector2(500, 400), "REVERSE", Colors.TERM, Side.CENTER)
-	tag(c, at + Vector2(5, -7.4) * s, o + Vector2(440, 92), "TURN", Colors.TERM)
-	tag(c, at + Vector2(-2.5, 8.6) * s, o + Vector2(340, 462), "STRAFE", Colors.TERM, Side.CENTER)
-	tag(c, at + Vector2(-6.3, -3.4) * s, o + Vector2(150, 92), "BOOST", Colors.TERM_DIM, Side.RIGHT)
+	# The preflight's stations, numbered as its checklist is (Manual.CONTROLS)
+	_station(c, at + Vector2(-13.6, 2) * s, o + Vector2(76, 420), 1, Colors.TERM)
+	_station(c, at + Vector2(10, 3.6) * s, o + Vector2(500, 420), 2, Colors.TERM)
+	_station(c, at + Vector2(5, -7.4) * s, o + Vector2(440, 92), 3, Colors.TERM)
+	_station(c, at + Vector2(-2.5, 8.6) * s, o + Vector2(340, 470), 4, Colors.TERM)
+	_station(c, at + Vector2(-6.3, -3.4) * s, o + Vector2(150, 92), 5, Colors.TERM_DIM)
+
+
+## A numbered station: a line from `part` to a ring at `to` with `number` in it.
+func _station(c: CanvasItem, part: Vector2, to: Vector2, number: int, color: Color) -> void:
+	path(c, PackedVector2Array([part, to + (part - to).normalized() * STATION_RADIUS]), color)
+	path(c, circle(to, STATION_RADIUS), color, true)
+	word(to - Vector2(0, LETTER.y / 2.0), str(number), Colors.TERM_HIGH if color == Colors.TERM else color, Side.CENTER)
 
 
 func _draw_regulator(c: CanvasItem, o: Vector2) -> void:
@@ -144,7 +154,7 @@ func _draw_clock(c: CanvasItem, o: Vector2) -> void:
 	word(Vector2(x.call(0.0), o.y + HULL_Y - 46), "HULL", Colors.TERM_DIM)
 	for i in TAPS.size():
 		word(Vector2(x.call(TAPS[i] + TAP / 2.0), key + 16), str(i + 1), Colors.TERM_HIGH, Side.CENTER)
-	word(Vector2(x.call(HOLD_AT), key + 16), "COUNT", Colors.TERM_HIGH)
+	word(Vector2(x.call(HOLD_AT), key + 16), "HOLD", Colors.TERM_HIGH)
 	for i in range(1, int(Regulator.HOLD_TIME) + 1):
 		var at: float = x.call(HOLD_AT + i)
 		path(c, PackedVector2Array([Vector2(at, key + 6), Vector2(at, key + 16)]), Colors.TERM_DIM)
