@@ -205,11 +205,14 @@ func test_the_mechanical_bay() -> void:
 	assert_array(Array(_talk().replies())).contains_exactly([
 		"Look under the tarp", "Go through the drawers", "Check the lockers", "Look under the bench",
 		"Go through the coat by the hatch", "Back to the corridor"])
+	assert_array(Array(_talk().dimmed())).is_empty()
 	_take("Go through the drawers")
+	assert_array(Array(_talk().dimmed())).contains_exactly(["Go through the drawers again"])
 	assert_int(saves[0]).is_equal(1)
 	assert_str(_dialogue.station_page().place()).override_failure_message("still in it").is_equal("MECHANICAL BAY")
 	_take("Back to the corridor")
 	assert_str(_dialogue.station_page().place()).is_equal("CORRIDOR")
+	assert_array(Array(_talk().dimmed())).override_failure_message("more to find in it").not_contains(["Look in on the mechanical bay"])
 	_take("Look in on the mechanical bay")
 	assert_str(_talk().transcript()[-1]).is_equal(MechBay.ENTER_AGAIN[0][1])
 	_take("Look under the tarp")
@@ -229,6 +232,7 @@ func test_the_mechanical_bay() -> void:
 	# Back another day, the key still not in: the bay is still there
 	Calendar.restore(MechBay.FIRST_DAY + CrewTalk.DAYS.size())  # the next quiet day
 	_open()
+	assert_array(Array(_talk().dimmed())).override_failure_message("all of it found").contains(["Look in on the mechanical bay"])
 	_take("Look in on the mechanical bay")
 	assert_str(_talk().transcript()[-1]).is_equal(MechBay.ENTER_OPEN[0][1])
 	assert_array(Array(_talk().replies())).contains(["Look in the bottom drawer again", "Look under the bench again"])

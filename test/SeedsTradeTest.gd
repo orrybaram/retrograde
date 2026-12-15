@@ -111,6 +111,27 @@ func test_without_the_seeds_his_talk_is_as_ever() -> void:
 		"What's with all the plants?", ROCK, "Why does it smell like mint in here?", "I should get back."])
 
 
+## What he has been asked stays dim on a later visit, where he answers it again in full, and what
+## it brought up is still there. His stock never dims.
+func test_what_was_asked_is_dim_from_then_on() -> void:
+	var saves := [0]
+	_dialogue.purchased.connect(func() -> void: saves[0] += 1)
+	_open()
+	assert_array(Array(_talk().dimmed())).is_empty()
+	_pick("What's with all the plants?")
+	assert_int(saves[0]).is_equal(1)
+	_talk().skip()
+	assert_array(Array(_talk().dimmed())).contains_exactly(["What's with all the plants?"])
+	_dialogue.close_dialogue()
+	Calendar.restore(5)
+	_open()
+	assert_array(Array(_talk().dimmed())).contains_exactly(["What's with all the plants?"])
+	assert_array(_replies()).contains(["Why does it smell like mint in here?"])
+	_pick("What's with all the plants?")
+	_talk().skip()
+	assert_str(_talk().last_said("MOSS")).is_equal(MossTalk.ANSWERS["plants"][1][1])
+
+
 func test_found_but_not_home_is_no_reply() -> void:
 	_gs.progress.flag(Progress.SEEDS_FOUND)
 	_open()

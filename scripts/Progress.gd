@@ -173,6 +173,9 @@ const SALVAGE_TAUGHT := "salvage_taught"
 ## MOSS's copy of those pages, with a pilot's marks on them (TraderStock.PAGES). A single-key kind.
 const MANUAL_MARKED := "manual_marked"
 
+## What the pilot has asked MOSS, on any visit, by topic id (MossTalk.TOPICS): dimmed from then on.
+const MOSS_ASKED := "moss_asked"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -188,7 +191,7 @@ const KINDS: Array[String] = [
 	SEEDS_TRADED, JOB_TOLD,
 	TALLOW_EARLY, CREW_HEARD, CREW_OFFERED,
 	SERVICE_KEY, BAY_LOOKED,
-	SALVAGE_TAUGHT, MANUAL_MARKED,
+	SALVAGE_TAUGHT, MANUAL_MARKED, MOSS_ASKED,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),
