@@ -60,7 +60,7 @@ assert pt.interior().is_exit_armed() "far enough from the start for the breach t
 hold reverse_thrust 1.5
 wait 0.5
 eval pt.remember("cell", gs.cell.left)
-hold action 2.2
+hold action 1.3
 wait 0.25
 assert ship.sonar.ring_count() == 1 "a charged ping sends a ring"
 assert ship.sonar.realm() == pt.interior() "rung inside"

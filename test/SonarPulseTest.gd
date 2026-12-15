@@ -79,15 +79,19 @@ func test_holding_charges_and_letting_go_sends_one_ring() -> void:
 	assert_bool(_ship.sonar.charging).is_false()
 	assert_int(_ship.sonar.ring_count()).is_equal(1)
 
-func test_a_ring_leaves_the_ship_on_the_bus_when_let_go() -> void:
+func test_a_ring_leaves_the_arms_head_on_the_bus_when_let_go() -> void:
 	var pings: Array[Vector2] = []
 	var on_ping := func(origin: Vector2) -> void: pings.append(origin)
 	EventBus.sonar_pulsed.connect(on_ping)
 	_ship.global_position = Vector2(300, -120)
-	await _ping()
+	await _hold_action(true)
+	_charged()
+	_arm()._process(0.0)
+	await _hold_action(false)
 	EventBus.sonar_pulsed.disconnect(on_ping)
 	assert_int(pings.size()).is_equal(1)
-	assert_that(pings[0]).is_equal(_ship.global_position)
+	var out := _ship.to_global(PingArm.OUT + Vector2(0.5, 0.0))
+	assert_float(pings[0].distance_to(out)).is_less(1.0)
 
 func test_no_charge_is_worth_an_ordinary_ring() -> void:
 	assert_float(SonarPulse.strength_for(0.0)).is_equal(1.0)
@@ -152,6 +156,67 @@ func test_a_hold_that_was_refused_stays_ignored_until_let_go() -> void:
 	assert_bool(_ship.sonar.charging).is_true()
 
 # --- the recharge ---
+
+func test_a_longer_hold_draws_a_line_for_each_ring_of_charge() -> void:
+	assert_int(SonarPulse.lines_for(SonarPulse.CHARGE_TIME * 0.5)).is_equal(1)
+	assert_int(SonarPulse.lines_for(SonarPulse.CHARGE_TIME * 2.0)).is_equal(3)
+	assert_int(SonarPulse.lines_for(SonarPulse.CHARGE_TIME * 100.0)).is_equal(SonarPulse.MAX_LINES)
+
+# --- the arm ---
+
+func _arm() -> PingArm:
+	return _ship.ship_polygon.get_node("PingArm") as PingArm
+
+func test_the_arm_is_all_the_way_out_just_as_the_ping_is_ready() -> void:
+	var arm := _arm()
+	assert_int(arm.get_index()).is_equal(0)
+	assert_float(arm.extended).is_equal(0.0)
+	await _hold_action(true)
+	_charged(SonarPulse.MIN_CHARGE * 0.5)
+	arm._process(0.0)
+	assert_float(arm.extended).is_equal_approx(0.5, 0.1)
+	assert_that(arm.head_color()).is_equal(Colors.HULL_LIGHT)
+	_charged()
+	arm._process(0.0)
+	assert_float(arm.extended).is_equal(1.0)
+	assert_that(arm.tip()).is_equal(PingArm.OUT)
+	assert_that(arm.head_color()).is_equal(Colors.PRIMARY)
+
+func test_the_arm_is_stowed_when_the_recharge_ends() -> void:
+	await _hold_action(true)
+	_charged()
+	_arm()._process(0.0)
+	await _hold_action(false)
+	assert_float(_arm().extended).is_greater(0.5)
+	await await_millis(int(SonarPulse.RECHARGE_TIME * 1000.0) + 100)
+	assert_bool(_ship.sonar.is_recharging()).is_false()
+	assert_float(_arm().extended).is_equal(0.0)
+
+## A ring passes through whatever it starts inside, so the head in a wall must not send it.
+func test_a_ring_leaves_the_ship_itself_when_the_head_is_in_a_wall() -> void:
+	var wall: Node2D = auto_free(Node2D.new())
+	add_child(wall)
+	var shape := CollisionPolygon2D.new()
+	shape.polygon = PackedVector2Array([Vector2(-60, 11), Vector2(60, 11), Vector2(60, 40), Vector2(-60, 40)])
+	wall.add_child(shape)
+	SonarSurface.attach(wall, shape, SonarSurface.Preset.ROCK)
+	await get_tree().physics_frame
+	_arm().extended = 1.0
+	_ship.global_position = Vector2.ZERO
+	_ship.rotation = 0.0
+	assert_int(SonarPulse.active_surfaces(get_tree()).size()).is_equal(1)
+	assert_that(_ship.sonar._sends_from()).is_equal(_ship.sonar.global_position)
+	wall.position = Vector2(0, 100)
+	assert_that(_ship.sonar._sends_from()).is_equal(_arm().head_at())
+
+func test_the_arm_goes_back_when_the_charge_is_dropped() -> void:
+	await _hold_action(true)
+	_charged(SonarPulse.MIN_CHARGE * 0.6)
+	_arm()._process(0.0)
+	await _hold_action(false)
+	assert_int(_ship.sonar.ring_count()).is_equal(0)
+	await await_millis(int(SonarPulse.RECHARGE_TIME * 1000.0))
+	assert_float(_arm().extended).is_equal(0.0)
 
 ## A listening Procedure device, right where the ship is.
 class Device extends Node2D:
