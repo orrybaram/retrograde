@@ -7,7 +7,8 @@ extends Control
 ##
 ## Everything is in this control's own pixels. The marks mean one thing everywhere:
 ## - an outline is an object, a solid shape the part doing the work, or the pilot's own ship;
-## - dashes are a path, dots a thing missing, not fitted or guessed at, hatching keep out;
+## - dashes are a path, dots a thing missing, not fitted or guessed at, hatching keep out
+##   or a part that is there and shut off (`hatched`);
 ## - amber, with blue for navigation, purple for a Gate, red for the Void.
 ## The sheet is opaque, black under the lines: to fade a line, darken it (`faded`).
 ##
@@ -256,6 +257,18 @@ static func circle(at: Vector2, radius: float, from := 0.0, to := TAU) -> Packed
 	for i in n + 1:
 		out.append(at + Vector2.from_angle(lerpf(from, to, float(i) / n)) * radius)
 	return out
+
+
+## A part that is there and shut off: its outline, hatched over.
+static func hatched(c: CanvasItem, r: Rect2, color: Color) -> void:
+	var x := HATCH_GAP - r.size.y
+	while x < r.size.x:
+		var from := maxf(x, 0.0)
+		var to := minf(x + r.size.y, r.size.x)
+		path(c, PackedVector2Array([Vector2(r.position.x + from, r.end.y - (from - x)),
+				Vector2(r.position.x + to, r.end.y - (to - x))]), color, false, THIN)
+		x += HATCH_GAP
+	path(c, box(r), color, true)
 
 
 static func box(r: Rect2) -> PackedVector2Array:

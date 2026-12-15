@@ -51,6 +51,8 @@ var glitch: float = DEFAULTS.glitch:
 var _material := ShaderMaterial.new()
 var _tube := 0.0
 var _tube_fade: Tween
+## Whether the dock's terminal is up, and works the glass itself (`look_through`).
+var _through := false
 
 
 func _init() -> void:
@@ -106,9 +108,23 @@ func _on_setting(id: StringName) -> void:
 			glitch = DEFAULTS.glitch * Settings.times(id)
 
 
+## The dock's terminal turned `amount` of the way up, 0..1, over a world that stays in sight
+## behind its text (AmberView). It works the glass itself until it is back at 0.
+func look_through(amount: float) -> void:
+	_through = amount > 0.0
+	if _through:
+		if _tube_fade and _tube_fade.is_valid():
+			_tube_fade.kill()
+		_set_tube(amount)
+	# The panels' dark grounds go early, so the world never dims half way
+	_material.set_shader_parameter("through", minf(1.0, amount * 4.0))
+
+
 ## A full-screen terminal came up or went (TerminalScreen calls this on the "ui_glow" group):
 ## the glass goes over the picture while any is up, and never over the flight display.
 func fit_tube() -> void:
+	if _through:
+		return
 	var up := get_tree().get_nodes_in_group("terminal_screen").any(
 		func(n: Node) -> bool: return (n as CanvasItem).is_visible_in_tree())
 	if _tube_fade and _tube_fade.is_valid():

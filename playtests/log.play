@@ -59,7 +59,7 @@ assert pt.node("log_ui").active_tab_title() == "MANUAL" "TAB moves to the manual
 screenshot log_manual
 press down
 frames 2
-assert not str(pt.screen_text()["LogUI"]).contains("REGULATOR") "what it blacks out is nowhere on screen"
+assert not str(pt.screen_text()["LogUI"]).contains("TAP 3") "what it blacks out is nowhere on screen"
 screenshot log_manual_dark
 press down
 frames 2

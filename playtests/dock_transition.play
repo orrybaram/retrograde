@@ -1,0 +1,56 @@
+# Coming aboard and leaving: the view turns into the dock's terminal and back, a trace of it
+# behind the text the whole time, and MOSS's stock coming up beside the talk once he has been read.
+# Run: tools/play.sh playtests/dock_transition.play   (frames land in .playtest/turn_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+eval gs.progress.set_stage(pt.stage_id("ORDINARY"))
+eval gs.get_node("/root/Calendar").set_day(2)
+eval gs.set("stores", 600)
+eval pt.carrier().refresh()
+wait 1
+eval pt.dock_at_carrier()
+wait 0.4
+assert not pt.node("spaceport_dialogue").visible "the glide in is seen"
+screenshot turn_1_clamps
+wait_until pt.node("spaceport_dialogue").visible 3
+wait 0.35
+screenshot turn_2_turning
+wait_until pt.node("amber_view").turned() == 1.0 2
+screenshot turn_3_amber
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
+assert pt.node("spaceport_dialogue").is_open() "up"
+wait 2.6
+screenshot turn_4_settled
+eval pt.trader().talk().skip()
+press enter
+wait_until pt.trader().talk().is_reading() 5
+assert pt.trader().mode == 0 "time to read him"
+screenshot turn_5_reading
+wait_until pt.trader().mode == 1 5
+wait 0.6
+assert pt.trader().talk().last_said("MOSS").contains("Have a look") "the talk still up"
+screenshot turn_6_stock
+press down
+press enter
+wait 0.2
+screenshot turn_7_short
+press esc
+wait 0.4
+wait_until not pt.trader().talk().busy() 5
+screenshot turn_8_back
+press esc
+wait_until pt.node("amber_view").turned() < 0.7 2
+assert pt.node("spaceport_dialogue").visible "the view still coming back"
+screenshot turn_9_leaving
+wait_until pt.visible_ui().is_empty() 2
+wait 0.3
+screenshot turn_a_gone
+eval pt.redock()
+wait_until pt.node("spaceport_dialogue").is_open() 4
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
+wait 2.6
+screenshot turn_b_srv7
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

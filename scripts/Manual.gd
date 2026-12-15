@@ -5,8 +5,9 @@ class_name Manual
 ##
 ## It came with the ship, and most of it is blacked out. What the black hides already works
 ## (Regulator, PlanetDescent.fins_out): the manual only says how, and nobody tells the pilot to
-## look. Words in `{braces}` are under a bar while the page is dark (is_dark), and the bars are
-## the length of what they hide, letter for letter.
+## look. That the boost is regulated is in the open; how to take the regulator off is not. Words
+## in `{braces}` are under a bar while the page is dark (is_dark), and the bars are the length of
+## what they hide, letter for letter.
 ##
 ## Write it as a working handbook: numbered by section, checklists of item and action, CAUTION
 ## and NOTE set apart. Plain words, no jokes and no attitude; those belong to the crew.
@@ -29,9 +30,9 @@ const PAGES: Array[Dictionary] = [
 		"intro": "CHECK EACH STATION IN ORDER. NUMBERS MATCH FIG 4.1.",
 		"checks": [["MAIN DRIVE", "THRUST, FORWARD"], ["NOSE JETS", "REVERSE, BRAKE"], ["TURN JETS", "NOSE LEFT, RIGHT"],
 			["SIDE JETS", "STRAFE, SIDEWAYS"], ["BOOST CELL", "REGULATED"]],
-		"note": "APPLY THRUST TO UNDOCK. FOR THE BOOST CELL, SEE 8.3.",
+		"note": "APPLY THRUST TO UNDOCK. REGULATOR REMOVAL, SEE 8.3.",
 		"foot": "DEBA MK 5 OPERATING MANUAL, REVISION 9"},
-	{"id": REGULATOR, "section": "SECTION 8  SERVICING", "title": "{REGULATOR}, REMOVAL", "clears": Progress.MANUAL_DISC,
+	{"id": REGULATOR, "section": "SECTION 8  SERVICING", "title": "REGULATOR, REMOVAL", "clears": Progress.MANUAL_DISC,
 		"checks": [["{BERTH}", "{CLEAR}"], ["{BOOST}", "{TAP} 3 {TIMES}"], ["{BOOST}", "{HOLD} 3 {SECONDS}"], ["{PIN}", "{BROKEN}"]],
 		"caution": "{THE HULL WILL SHAKE}. DO NOT {RELEASE BOOST UNTIL THE PIN BREAKS}.",
 		"note": "REMOVAL VOIDS THE WARRANTY."},

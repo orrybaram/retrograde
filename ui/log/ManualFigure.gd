@@ -68,11 +68,9 @@ func _draw_controls(c: CanvasItem, o: Vector2) -> void:
 	var at := o + Vector2(300, 262)
 	var s := 13.0
 	ship(c, at, s, 0.0, Colors.TERM)
-	var boost := box(Rect2(at + Vector2(-8.6, -3.4) * s, Vector2(4.6, 6.8) * s))
-	solid(c, boost, Colors.TERM_GLASS)
-	dashes(c, boost, Colors.TERM_DIM, DOT, true)
-	dashes(c, PackedVector2Array([boost[0], boost[2]]), Colors.TERM_DIM, DOT)
-	dashes(c, PackedVector2Array([boost[1], boost[3]]), Colors.TERM_DIM, DOT)
+	var boost := Rect2(at + Vector2(-8.6, -3.4) * s, Vector2(4.6, 6.8) * s)
+	solid(c, box(boost), Colors.TERM_GLASS)
+	hatched(c, boost, Colors.TERM_DIM)
 	for j: Array in [[Vector2(-12.8, 0), 1.15, 0.0], [Vector2(9.4, -3.2), 0.6, PI + 0.3], [Vector2(9.4, 3.2), 0.6, PI - 0.3],
 			[Vector2(5, -6.4), 0.55, PI / 2], [Vector2(-7.5, 7.9), 0.55, -PI / 2], [Vector2(-2.5, 7.5), 0.8, -PI / 2],
 			[Vector2(-2.5, -7.5), 0.8, PI / 2]]:

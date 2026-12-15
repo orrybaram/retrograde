@@ -12,6 +12,24 @@ class_name SpacePortDialogue
 ## Docked at MOSS's carrier (MossCarrier) it opens as his (open_at_trader), straight onto his page (TraderPage): coming aboard and talking to him as a text
 ## adventure, his stock (TraderStock) on its own screen inside it. No resting there: only a
 ## berth at home ends the day. Leaving the talk closes the dialogue; the ship undocks on thrust.
+##
+## Coming aboard, the view itself turns into the terminal: it drains to amber, bends to the glass
+## (AmberView, UIGlow.look_through) and fades behind the first lines, which start once it has
+## turned. A trace of it (VIEW_LEFT) stays behind the text the whole time aboard, and leaving
+## brings the colour back. ENTER hurries it coming up.
+
+## How long the view takes to turn, then to fade back behind the page, then to settle while the
+## first lines type; and leaving, to brighten and to turn back.
+const TURN_TIME := 0.65
+const FADE_TIME := 0.45
+const SETTLE_TIME := 2.2
+const BRIGHTEN_TIME := 0.25
+const RETURN_TIME := 0.37
+## How bright the view is as the text starts, and from then on.
+const VIEW_FIRST := 0.3
+const VIEW_LEFT := 0.05
+## How much faster it comes up for an ENTER.
+const HURRY := 5.0
 
 var ship: Ship = null
 var spaceport: SpacePort = null
@@ -25,6 +43,14 @@ var _menu_items: Array[Dictionary]:
 var _page := "station"
 ## Open aboard MOSS's carrier (open_at_trader), not at a port.
 var _trader := false
+
+## How far the terminal is up over the view, 0..1, and how bright the view is behind it.
+var _up := 0.0
+var _view := 1.0
+var _turn: Tween
+## Coming up: the page isn't typing yet. Going: closed, with the view still coming back.
+var _opening := false
+var _closing := false
 
 signal dialogue_closed
 ## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
@@ -95,7 +121,15 @@ func _label_screen() -> void:
 	_frame.set_hint(page.hint())
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	# No other screen over a view half way turned
+	if (_opening or _closing) and (event.is_action_pressed(&"open_log") or event.is_action_pressed(&"open_map")):
+		get_viewport().set_input_as_handled()
+		return
+	if not is_open():
+		return
+	if _opening and _talk().busy() and TextHurry.is_press(event):
+		_turn.set_speed_scale(HURRY)
+		get_viewport().set_input_as_handled()
 		return
 	if _page != "ship":
 		if (_trader_page if _page == "trader" else _station_page).handle(event):
@@ -121,8 +155,7 @@ func open_dialogue(target_spaceport: SpacePort) -> void:
 	_page = "station"
 	_station_page.open(gs, _is_home() and _is_open(), _ship_reply)
 	_show_page("station")
-	visible = true
-	_frame.animate_in()
+	_come_up()
 	EventBus.action_message_changed.emit("")
 
 ## Opens aboard MOSS's carrier, on his page.
@@ -130,8 +163,7 @@ func open_at_trader() -> void:
 	spaceport = null
 	_trader = true
 	_show_page("trader")
-	visible = true
-	_frame.animate_in()
+	_come_up()
 	EventBus.action_message_changed.emit("")
 
 ## Whether the dialogue is open (or last opened) aboard MOSS's carrier.
@@ -139,9 +171,80 @@ func is_trader() -> bool:
 	return _trader
 
 func close_dialogue() -> void:
-	visible = false
+	if not is_open():
+		return
 	spaceport = null
+	_go_down()
 	dialogue_closed.emit()
+
+## Whether it is up and has the keys: not while the view is coming back after it has closed.
+func is_open() -> bool:
+	return visible and not _closing
+
+## Whether the view is still turning into the terminal, its text yet to start.
+func is_opening() -> bool:
+	return _opening
+
+## The view turns into the terminal, from however far back it had got, and the talk starts.
+func _come_up() -> void:
+	visible = true
+	_closing = false
+	_opening = true
+	_talk().held = true
+	_start_turn()
+	_look(_up, _view)
+	Sfx.play("relay")
+	_turn.tween_method(_set_up, _up, 1.0, TURN_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_turn.parallel().tween_method(_set_view, _view, 1.0, TURN_TIME)
+	_turn.tween_callback(Sfx.play.bind("panel_in"))
+	_turn.tween_method(_set_view, 1.0, VIEW_FIRST, FADE_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_turn.tween_callback(func() -> void:
+		_opening = false
+		_turn.set_speed_scale(1.0)
+		_talk().held = false)
+	_turn.tween_method(_set_view, VIEW_FIRST, VIEW_LEFT, SETTLE_TIME)
+
+## The view brightens behind the page, then is itself again. At once where there is no view.
+func _go_down() -> void:
+	_opening = false
+	_talk().held = true
+	_closing = true
+	_start_turn()
+	if get_tree().get_first_node_in_group("amber_view") == null:
+		_turn.kill()
+		_gone()
+		return
+	_turn.tween_method(_set_view, _view, 1.0, BRIGHTEN_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_turn.tween_callback(Sfx.play.bind("relay"))
+	_turn.tween_method(_set_up, _up, 0.0, RETURN_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_turn.tween_callback(_gone)
+
+func _gone() -> void:
+	_look(0.0, 1.0)
+	_closing = false
+	visible = false
+
+func _start_turn() -> void:
+	if _turn and _turn.is_valid():
+		_turn.kill()
+	_turn = create_tween()
+
+func _set_up(amount: float) -> void:
+	_look(amount, _view)
+
+func _set_view(light: float) -> void:
+	_look(_up, light)
+
+func _look(amount: float, light: float) -> void:
+	_up = amount
+	_view = light
+	_frame.modulate.a = amount
+	get_tree().call_group("ui_glow", "look_through", amount)
+	get_tree().call_group("amber_view", "look", amount, light)
+
+## The talk of the page it opened on.
+func _talk() -> TalkLog:
+	return _trader_page.talk() if _trader else _station_page.talk()
 
 ## Put `page` up ("station", "ship" or "trader").
 func _show_page(page: String) -> void:

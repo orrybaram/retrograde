@@ -488,7 +488,7 @@ func test_asking_him_things() -> void:
 	assert_int(_page().mode).is_equal(TraderPage.Mode.TALK)
 
 
-## "What've you got?" brings up the stock: every row with its price, the credits at the top.
+## "What've you got?" brings up the stock: every row with its price, beside the talk.
 func test_his_stock_screen() -> void:
 	_gs.stores = 200
 	await _open_trader()
@@ -499,7 +499,13 @@ func test_his_stock_screen() -> void:
 	assert_int(_row("OBSERVATORY")["price"]).is_equal(StockList.Price.SHORT)
 	assert_int(_row("FERN")["price"]).is_equal(StockList.Price.OK)
 	assert_str(_page().stock().detail()).contains("Half again the Aux cell").contains("100 SHORT")
-	assert_str(_page().stock()._purse.text).is_equal("200")
+	assert_bool(_page().talk().is_visible_in_tree()).override_failure_message("the talk stays up beside it").is_true()
+	assert_str(_dialogue._frame.place()).is_equal(MossTalk.PLACE)
+	assert_str(_dialogue._frame._aside.text).contains("200 CR")
+	# What he said comes along to the foot, until a key moves on from it
+	assert_str(_dialogue._frame.message()).is_equal("MOSS: " + MossTalk.STOCK_OPEN[1][1])
+	_press(&"menu_down")
+	_press(&"menu_up")
 	assert_str(_dialogue._frame.message()).contains("100 SHORT")
 
 
