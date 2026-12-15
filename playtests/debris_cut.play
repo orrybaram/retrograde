@@ -15,9 +15,15 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 
+# Ring pieces are only in reach from inside the moon's orbit
+eval pt.drop_into_orbit("Rook")
+wait 2
 stage_harvest 40 kind:Debris
 assert pt.staged.kind == "Debris" "staged on a piece of debris"
 assert pt.staged.hits_left == 3 "debris takes 3 hits"
+wait_until pt.node("readout_lock").is_locked(pt.staged) 3
+assert pt.node("readout_lock")._locks.size() == 1 "only the piece the press would cut is bracketed"
+wait 0.3
 screenshot debris_before
 down action
 wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3

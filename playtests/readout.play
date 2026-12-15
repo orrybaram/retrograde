@@ -55,6 +55,6 @@ wait 0.5
 assert not pt.staged.get_node("Readout").is_read() "found from range is not read"
 eval pt.warp_to(pt.staged.global_position + Vector2(50, 0))
 wait_until pt.staged.get_node("Readout").is_read() 3
-wait_until pt.node("readout_lock").is_locked(pt.staged.get_node("Readout")) 3
+wait_until pt.node("readout_lock").is_locked(pt.staged) 3
 screenshot readout_5_scrap
 state

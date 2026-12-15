@@ -1,13 +1,13 @@
 extends Control
 class_name ReadoutLock
 
-## Lock brackets around something the ship is working on: found scrap the ship is in range to
-## cut holds its lock (`hold`, ScrapNode), so the player sees which piece a harvest press will
-## cut. The brackets start wide and close around the thing, and stay while it is held.
+## Lock brackets around something the ship is working on: the piece a harvest press would cut
+## right now, scrap or debris, holds its lock (`hold`, ScrapInRangeState). The brackets start
+## wide and close around the thing, and stay while it is held.
 ## Something of the Titan's locks in its purple. Reading something up close shows nothing on
 ## screen: there is no readout panel any more (the ship's log, ShipLog, says what matters).
 ##
-## It draws in the HUD's canvas from the thing's world bounds (Readout.world_bounds), so it
+## It draws in the HUD's canvas from the thing's `world_bounds()`, so it
 ## follows the thing as the camera moves.
 
 ## Seconds the brackets take to close.
@@ -23,7 +23,7 @@ const SMALL_ARM := 4.0
 const SMALL_SIZE := 40.0
 const WIDTH := 1.5
 
-## By the readout's instance id: {readout, age}.
+## By the thing's instance id: {thing, age}.
 var _locks := {}
 
 
@@ -35,24 +35,21 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Keep `readout` locked while `on`.
-func hold(readout: Node, on: bool) -> void:
-	var r := readout as Readout
-	if r == null:
+## Keep `thing` (a Readout, or anything else with `world_bounds()`) locked while `on`.
+func hold(thing: Node2D, on: bool) -> void:
+	var id := thing.get_instance_id()
+	if on == _locks.has(id):
 		return
-	var id := r.get_instance_id()
-	if not on:
+	if on:
+		_locks[id] = {"thing": thing, "age": 0.0}
+	else:
 		_locks.erase(id)
-		queue_redraw()
-		return
-	if not _locks.has(id):
-		_locks[id] = {"readout": r, "age": 0.0}
 	queue_redraw()
 
 
-## Whether `readout` is locked onto right now.
-func is_locked(readout: Node) -> bool:
-	return _locks.has(readout.get_instance_id())
+## Whether `thing` is locked onto right now.
+func is_locked(thing: Node) -> bool:
+	return _locks.has(thing.get_instance_id())
 
 
 func clear_now() -> void:
@@ -64,8 +61,7 @@ func _process(dt: float) -> void:
 	if _locks.is_empty():
 		return
 	for id in _locks.keys():
-		var r := instance_from_id(id) as Readout
-		if r == null or not is_instance_valid(r):
+		if not is_instance_id_valid(id):
 			_locks.erase(id)
 			continue
 		_locks[id].age += dt
@@ -88,12 +84,12 @@ func _draw() -> void:
 	var world_to_me := get_global_transform_with_canvas().affine_inverse() * get_viewport().get_canvas_transform()
 	for id in _locks:
 		var lock: Dictionary = _locks[id]
-		var r: Readout = lock.readout
-		if not is_instance_valid(r):
+		if not is_instance_valid(lock.thing):
 			continue
+		var r := lock.thing as Readout
 		var close := closing(lock.age)
-		var rect := _screen_rect(world_to_me, r.world_bounds())
-		var color: Color = Colors.TITAN if r.undecipherable else Colors.TERM
+		var rect := _screen_rect(world_to_me, lock.thing.world_bounds())
+		var color: Color = Colors.TITAN if r and r.undecipherable else Colors.TERM
 		_draw_brackets(bracket_box(rect, close), rect.size.length() < SMALL_SIZE, Color(color, 0.45 + 0.55 * close))
 
 
