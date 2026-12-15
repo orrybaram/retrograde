@@ -28,6 +28,8 @@ var _lock: ServiceLock
 var _show: UnlockShow
 ## The page's name, as drawn now.
 var _title: RichTextLabel
+## The list's row for the page the cursor is on.
+var _row: Control
 
 
 func _init() -> void:
@@ -135,8 +137,11 @@ func _redraw() -> void:
 			_list.add_child(TerminalScreen.row(section.trim_prefix("SECTION "), "", false,
 				{"size": TerminalScreen.SMALL, "color": Colors.TERM_DIM}))
 		var title := Manual.shown(p["title"], Manual.is_dark(p, progress))
-		_list.add_child(TerminalScreen.row("%s %s" % [p["id"], title], "", i == _cursor,
-			{"size": TerminalScreen.SMALL, "indent": 2, "color": Colors.TERM}))
+		var row := TerminalScreen.row("%s %s" % [p["id"], title], "", i == _cursor,
+			{"size": TerminalScreen.SMALL, "indent": 2, "color": Colors.TERM})
+		_list.add_child(row)
+		if i == _cursor:
+			_row = row
 	var page := Manual.PAGES[_cursor]
 	var dark := Manual.is_dark(page, progress) or _show.is_dark()
 	var say := func(key: String) -> String: return Manual.shown(page[key], dark)
@@ -176,7 +181,7 @@ func _locked() -> bool:
 
 ## The key went in: the page is clean for good, and the show takes the lock and the bars away.
 func _on_key_accepted() -> void:
-	_show.start(_lock, _detail, _figure, func() -> Array: return [_title, _list.get_child(_cursor + 1)])
+	_show.start(_lock, _detail, _figure, func() -> Array: return [_title, _row])
 	if gs:
 		gs.progress.flag(Progress.SERVICE_KEY)
 

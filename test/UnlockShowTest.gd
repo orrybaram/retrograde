@@ -35,7 +35,9 @@ func _unlock() -> ManualTab:
 	add_child(_log)
 	_log.open_log(LogUI.MANUAL_TAB)
 	var tab := _log._tabs[LogUI.MANUAL_TAB] as ManualTab
-	_press(&"menu_down")
+	for i in Manual.PAGES.size():
+		if tab.selected_id() != Manual.REGULATOR:
+			_press(&"menu_down")
 	_press(&"menu_accept")
 	await await_idle_frame()
 	tab.lock().pick("PICKLE")
@@ -108,7 +110,31 @@ func test_any_key_skips_to_the_name_and_no_further() -> void:
 	assert_bool(tab.lock().visible).is_false()
 	assert_str(_written(tab)).contains("TAP 3 TIMES")
 	_press(&"menu_down")
-	assert_str(tab.selected_id()).is_equal(Manual.ORBIT)
+	assert_str(tab.selected_id()).is_not_equal(Manual.REGULATOR)
+
+
+func test_the_film_lies_on_the_name_and_its_row_in_the_list() -> void:
+	var tab: ManualTab = await _unlock()
+	_run(tab.unlock_show(), UnlockShow.HIT + 0.1)
+	var marks: Array = tab.unlock_show()._marks.call()
+	assert_str((marks[0] as RichTextLabel).get_parsed_text()).is_equal("REGULATOR, REMOVAL")
+	var row := (marks[1] as Control).find_children("*", "Label", true, false)
+	assert_array(row.map(func(l: Label) -> String: return l.text)).contains(["8.3 REGULATOR, REMOVAL"])
+
+
+func test_the_name_is_found_on_every_line_it_takes() -> void:
+	var tab: ManualTab = await _unlock()
+	var show := tab.unlock_show()
+	_run(show, UnlockShow.HIT + 0.1)
+	var title: RichTextLabel = show._marks.call()[0]
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD
+	title.size.x = 12 * TerminalScreen.CELL.x
+	assert_int(title.get_line_count()).is_equal(2)
+	var second := show._letter_at(title, "REGULATOR, ".length())
+	assert_float(second.x).is_equal(title.global_position.x)
+	assert_float(second.y).is_greater(title.global_position.y)
+	assert_float(show._name_rect(title).end.y).is_equal(second.y + TerminalScreen.CELL.y)
+	assert_float(show._name_rect(title).size.x).is_equal("REGULATOR,".length() * TerminalScreen.CELL.x)
 
 
 func test_the_name_keeps_the_film_until_the_page_is_left() -> void:

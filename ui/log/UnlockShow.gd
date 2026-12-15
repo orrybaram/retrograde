@@ -234,11 +234,26 @@ func _find_words() -> Array[Dictionary]:
 		var label := texts[i]
 		var font_size := label.get_theme_font_size("normal_font_size")
 		for run in bars.search_all(label.get_parsed_text()):
-			var line := label.get_character_line(run.get_start())
-			var at := Vector2((run.get_start() - label.get_line_range(line).x) * font_size / 2.0, label.get_line_offset(line))
 			var room := Vector2(run.get_string().length() * font_size / 2.0, font_size)
-			out.append({"rect": Rect2(label.global_position + at, room), "label": i, "from": run.get_start(),
+			out.append({"rect": Rect2(_letter_at(label, run.get_start()), room), "label": i, "from": run.get_start(),
 				"text": run.get_string(), "size": font_size, "at": 0.0})
+	return out
+
+
+## Where a text's letter is on the screen, whichever line it wrapped to.
+func _letter_at(label: RichTextLabel, index: int) -> Vector2:
+	var line := label.get_character_line(index)
+	var across := (index - label.get_line_range(line).x) * label.get_theme_font_size("normal_font_size") / 2.0
+	return label.global_position + Vector2(across, label.get_line_offset(line))
+
+
+## Round the letters of the page's name, over as many lines as it takes.
+func _name_rect(title: RichTextLabel) -> Rect2:
+	var text := title.get_parsed_text()
+	var out := Rect2(_letter_at(title, 0), TerminalScreen.CELL)
+	for i in text.length():
+		if text[i] != " ":
+			out = out.merge(Rect2(_letter_at(title, i), TerminalScreen.CELL))
 	return out
 
 
@@ -260,7 +275,6 @@ func _light() -> void:
 			spots.append(Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
 			heat.append(minf(amount, 1.0))
 	var marks: Array = _marks.call()
-	var title: Control = marks[0]
 	var row: Control = marks[1]
 	if u < 0.0:
 		var key := _lock.key_rect()
@@ -284,7 +298,7 @@ func _light() -> void:
 	while spots.size() < UIGlow.FILM_SPOTS:
 		spots.append(Vector4.ZERO)
 		heat.append(0.0)
-	var name_rect := Rect2(title.global_position, Vector2(title.get_parsed_text().length() * TerminalScreen.CELL.x, TerminalScreen.CELL.y))
+	var name_rect := _name_rect(marks[0])
 	var first := maxf(0.3 * (1.0 if d < 0.0 else exp(-d)), exp(-maxf(0.0, u - 0.5) * 2.0)) if u > 0.0 else 0.0
 	var second := 0.6 * exp(-maxf(0.0, d - 0.6) * 1.6) if d > 0.0 else 0.0
 	var over := size / 2.0 + global_position
@@ -385,18 +399,19 @@ func _draw_name() -> void:
 	var d := _t - _named_at
 	for i in text.length():
 		var u := d - i * 0.035
-		if u >= 0.0 and u <= 0.5:
+		if u >= 0.0 and u <= 0.5 and text[i] != " ":
 			var e := exp(-u * 8.0)
-			_letter(text[i], Rect2(title.global_position + Vector2(i * cell.x, 0), cell), 1.0 + 0.16 * e, -3.0 * e, Colors.TERM_HIGH.lerp(WHITE, e))
+			_letter(text[i], Rect2(_letter_at(title, i), cell), 1.0 + 0.16 * e, -3.0 * e, Colors.TERM_HIGH.lerp(WHITE, e))
 	var sparkles := 14
-	var step := text.length() * cell.x / sparkles
+	var room := _name_rect(title)
+	var step := room.size.x / sparkles
 	for k in sparkles:
 		var u := d - 0.05 - k * 0.05
 		var q := u / 0.75
 		if q > 0.0 and q < 1.0:
 			var side := 1.0 if k % 2 else -1.0
-			var off := 16.0 + 26.0 * (1.0 - exp(-u * 4.0)) * (0.5 + _chance(k * 5))
-			_star(title.global_position + Vector2(8.0 + k * step + _chance(k) * 10.0, cell.y / 2.0 + side * off),
+			var off := (room.size.y - cell.y) / 2.0 + 16.0 + 26.0 * (1.0 - exp(-u * 4.0)) * (0.5 + _chance(k * 5))
+			_star(room.position + Vector2(8.0 + k * step + _chance(k) * 10.0, room.size.y / 2.0 + side * off),
 				sin(q * PI) * (2.0 + _chance(k * 3) * 2.5), sin(q * PI))
 
 
