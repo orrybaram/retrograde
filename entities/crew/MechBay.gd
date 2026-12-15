@@ -10,7 +10,7 @@ class_name MechBay
 ##
 ## Every find gives the lock one word and one number (`finds`), so its two columns stay even. The
 ## lines mark none of them: the pilot reads the bay, not a list. A spot looked at stays on offer,
-## so nothing that matters is said only once. What was looked at is kept in the ledger
+## dimmed, so nothing that matters is said only once. What was looked at is kept in the ledger
 ## (Progress.BAY_LOOKED), in the order it was found.
 
 ## The first day of CrewTalk.DAYS with no chats.
@@ -64,6 +64,11 @@ static func is_open(progress: Progress, day: int) -> bool:
 	return day >= FIRST_DAY and not progress.flagged(Progress.SERVICE_KEY)
 
 
+## The moment as offered now: dimmed once the drawer is open, with nothing new left in here.
+static func moment(progress: Progress) -> Dictionary:
+	return MOMENT.merged({"dim": progress.holds(Progress.BAY_LOOKED, KICK["id"])})
+
+
 static func enter_lines(progress: Progress) -> Array:
 	if progress.count(Progress.BAY_LOOKED) == 0:
 		return ENTER
@@ -71,7 +76,7 @@ static func enter_lines(progress: Progress) -> Array:
 
 
 ## What there is to do in it now, the way out last: every spot, the drawer once they have all been
-## looked at, each by its `again` once done.
+## looked at, each by its `again` and dimmed once done.
 static func offers(progress: Progress) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var all_seen := true
@@ -103,4 +108,5 @@ static func _as_offered(spot: Dictionary, progress: Progress) -> Dictionary:
 		return spot
 	var again := spot.duplicate()
 	again["text"] = spot["again"]
+	again["dim"] = true
 	return again

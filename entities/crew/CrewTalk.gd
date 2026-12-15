@@ -168,7 +168,7 @@ static func moments(progress: Progress, day: int, is_in: Callable) -> Array[Dict
 		met.append(STORY[story]["who"])
 		room -= 1
 	if room > 0 and MechBay.is_open(progress, day):
-		out.append(MechBay.MOMENT)
+		out.append(MechBay.moment(progress))
 		room -= 1
 	var chats_today := today.filter(func(id: String) -> bool: return not STORY.has(id) and id != MechBay.ID).size()
 	room = mini(room, int(_day(day)["chats"]) - chats_today)

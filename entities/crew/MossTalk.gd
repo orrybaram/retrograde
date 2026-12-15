@@ -26,7 +26,8 @@ const STOCK := "stock"
 const SEEDS := "seeds"
 const LEAVE := "leave"
 
-## What the pilot can say, in order (topics). "after": only once that topic has been asked.
+## What the pilot can say, in order (topics). "after": only once that topic has been asked,
+## on this visit or an earlier one.
 ## "with" and "without": only while that single-key kind of the ledger is set, or isn't.
 const TOPICS: Array[Dictionary] = [
 	{"id": STOCK, "text": "What've you got?"},
@@ -113,11 +114,16 @@ const PLACE := "LUCKY KETTLE"
 ## `progress`.
 static func topics(progress: Progress, asked: Array[String]) -> Array[Dictionary]:
 	return TOPICS.filter(func(t: Dictionary) -> bool:
-		if t.has("after") and not t["after"] in asked:
+		if t.has("after") and not was_asked(progress, asked, t["after"]):
 			return false
 		if t.has("with") and not (progress and progress.flagged(t["with"])):
 			return false
 		return not (t.has("without") and progress and progress.flagged(t["without"])))
+
+
+## Whether topic `id` has been asked, this time aboard (`asked`) or before (Progress.MOSS_ASKED).
+static func was_asked(progress: Progress, asked: Array[String], id: String) -> bool:
+	return id in asked or (progress != null and progress.holds(Progress.MOSS_ASKED, id))
 
 
 ## The pilot's words for topic `id`.

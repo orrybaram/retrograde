@@ -167,6 +167,9 @@ const SERVICE_KEY := "manual_disc"
 ## What the pilot has been through in SRV-7's mechanical bay (MechBay), by its spots' ids.
 const BAY_LOOKED := "bay_looked"
 
+## What the pilot has asked MOSS, on any visit, by topic id (MossTalk.TOPICS): dimmed from then on.
+const MOSS_ASKED := "moss_asked"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -181,7 +184,7 @@ const KINDS: Array[String] = [
 	FITTED_STONES, CRATES_OUT, SEEDS_FOUND, SEEDS_HELD,
 	SEEDS_TRADED, JOB_TOLD,
 	TALLOW_EARLY, CREW_HEARD, CREW_OFFERED,
-	SERVICE_KEY, BAY_LOOKED,
+	SERVICE_KEY, BAY_LOOKED, MOSS_ASKED,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),
