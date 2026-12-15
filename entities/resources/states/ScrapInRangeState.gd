@@ -6,6 +6,10 @@ class_name ScrapInRangeState
 
 var _can_harvest: bool = false
 
+## Whether a press right now would start a cut.
+func can_harvest() -> bool:
+	return _can_harvest
+
 func enter() -> void:
 	super.enter()
 	scrap_node._hold_lock()  # no-op until found; reveal() holds it then
