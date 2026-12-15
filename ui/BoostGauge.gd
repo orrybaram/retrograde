@@ -12,8 +12,9 @@ class_name BoostGauge
 ## fine, sliding down toward FLOOR as it runs low, with a dim ghost tick left at 1x. It takes
 ## the cell's colour once the cell warns (CellGauge.color_for). HUD feeds it through set_cell.
 ##
-## Until its regulator is off (Ship.has_boost) a stock ship has no Burn: the tank's blocks and the
-## bar past 1x are not drawn, nor the name: only the stretch up to 1x and its cruise notch.
+## Until its regulator is off (Ship.has_boost) a stock ship has no Burn: the tank's blocks, the
+## bar past 1x and the name are drawn greyed out (OFF), there but dead; only the stretch up to 1x
+## and its cruise notch work.
 ##
 ## Shares the minimap's centre and sits outside its clip mask, so the arcs can draw past
 ## the scope's edge. HUD feeds it the tank through set_fuel; it reads the ship's wants
@@ -51,6 +52,9 @@ const NAME_OUTLINE := 4
 const BLINK_DIM := 0.35
 ## The empty blocks of a tank (or cell) running low: its red, this faint.
 const WARN_EMPTY_ALPHA := 0.3
+## The tank, the Burn's stretch and the name while the boost is still shut: grey, not lit.
+const OFF := Color(Colors.HULL_MID, 0.8)
+const OFF_NAME := Color(Colors.HULL_LIGHT, 0.6)
 
 @export var rim_center := Vector2(80, 80)
 @export var rim_radius := 70.0
@@ -141,14 +145,18 @@ func _draw() -> void:
 	_draw_engine()
 
 func _draw_fuel() -> void:
-	if not _rig:
-		return
 	var total := block_count(max_fuel)
 	if total <= 0:
 		return
 	var r := rim_radius + FUEL_OFFSET
 	var span := ARC * 2.0 / total
 	var gap := BLOCK_GAP / r
+	if not _rig:
+		draw_name(self, rim_center + NAME_AT, NAME, OFF_NAME, false, dial_scale)
+		for i in total:
+			var bottom := ARC - i * span - gap / 2.0
+			_arc(r, bottom, bottom - span + gap, OFF, FUEL_WIDTH)
+		return
 	var color := fuel_color(fuel, max_fuel)
 	var low := is_low(fuel, max_fuel)
 	var empty := Color(Colors.DANGER, WARN_EMPTY_ALPHA) if low else Colors.HUD_EMPTY
@@ -170,6 +178,8 @@ func _draw_engine() -> void:
 	_arc(r, _engine_angle(0.0), _engine_angle(top), Colors.HUD_EMPTY, ENGINE_WIDTH)
 	if _rig:
 		_arc(r, _engine_angle(boost), _engine_angle(ENGINE_SCALE), Color(Colors.DANGER, 0.6), ENGINE_WIDTH)
+	else:
+		_arc(r, _engine_angle(1.0), _engine_angle(ENGINE_SCALE), OFF, ENGINE_WIDTH)
 	var shown := clampf(engine + _flutter, 0.0, top)
 	if shown > 0.03:
 		_arc(r, _engine_angle(0.0), _engine_angle(shown), Colors.GAUGE_ENGINE, ENGINE_WIDTH)

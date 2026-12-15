@@ -86,7 +86,8 @@ const TERM_GLASS = Color(0.0, 0.0, 0.0, 1.0)
 
 # --- Flight display ---
 ## Station paint: gold words in a bronze frame, so the dial and the amber menus read as one
-## machine. Green is the ship's own (battery, sweep), orange its boost, blue is places.
+## machine. Green is the ship's own (battery), orange its boost, yellow the scope's sweep and its
+## planets, blue is places.
 const HUD_RIM = Color(SPACE, 0.4)                      # round text thrown on the canopy: a shade, not a cut-out
 const HUD_TEXT = YELLOW                                # what to do now: prompts
 const HUD_LABEL = Color(0.847, 0.706, 0.400, 1.0)      # #D8B466 the day, keys, meter names
@@ -106,10 +107,10 @@ const GAUGE_ENGINE = HUD_LABEL
 # --- The scope (Minimap) ---
 const SCOPE_RING = Color(HUD_FRAME, 0.22)
 const SCOPE_RIM = Color(HUD_FRAME, 0.8)
-const SCOPE_BEAM = SAGE
+const SCOPE_BEAM = YELLOW                              # the sweep and its trail
 const SCOPE_ECHO = MUSTARD                             # scrap, debris, anything unnamed
 const SCOPE_FLASH = HUD_TEXT                           # an echo as the beam crosses it
-const SCOPE_BODY = BLUE                                # a planet
+const SCOPE_BODY = YELLOW                              # a planet, drawn as the chart draws it
 const SCOPE_HOME = HUD_TEXT                            # the station, and the ship itself
 
 const TEXT = CREAM
