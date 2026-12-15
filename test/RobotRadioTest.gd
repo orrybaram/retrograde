@@ -459,6 +459,20 @@ func test_vars_fill_text_and_confirm_label() -> void:
 func test_key_tokens_use_the_input_map() -> void:
 	var line := RadioLine.make("Hold {key:thrust}, then {key:radio_next}.")
 	assert_str(line.display_text()).is_equal("Hold UP, then ENTER.")
+	assert_str(RadioLine.make("{key:open_map|menu_tab_next}").display_text()).is_equal("TAB")
+
+
+## The crew log draws a key on a block: marked in its text, and the same length typed or not.
+func test_a_key_in_crew_talk_is_marked_for_its_block() -> void:
+	var marked := RadioLine.make("Hold {key:thrust}, now.").display_text({}, true)
+	assert_str(marked.replace(RadioLine.KEY_EDGE, "|")).is_equal("Hold |UP|, now.")
+	var label := auto_free(RichTextLabel.new()) as RichTextLabel
+	label.bbcode_enabled = true
+	label.install_effect(KeyCapEffect.new(label))
+	add_child(label)
+	label.text = KeyCapEffect.markup(marked, 20)
+	assert_str(label.get_parsed_text()).is_equal(marked)
+	assert_str(label.text).contains("[keycap n=2]UP[/keycap]")
 
 
 func test_speaker_defaults_to_the_guide() -> void:

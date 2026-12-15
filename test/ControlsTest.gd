@@ -144,6 +144,8 @@ func test_tab_opens_the_chart_and_nothing_else_in_flight() -> void:
 	assert_bool(tab.is_action("open_map")).is_true()
 	assert_bool(tab.is_action("radio_next")).is_false()
 	assert_str(Controls.label(&"open_map")).is_equal("M")
+	assert_str(Controls.shared_label(&"open_map", &"menu_tab_next")).is_equal("TAB")
+	assert_str(Controls.shared_label(&"open_log", &"menu_tab_next")).is_equal("I")
 
 
 ## A file from when TAB was the radio's.

@@ -399,7 +399,7 @@ func advance(delta: float) -> void:
 	if _start_line_owed and _morning_said():
 		_start_line_owed = false
 		if escorting:
-			RobotRadio.crew(route.callsign, route.escort_start_line)
+			_say_start()
 	if lesson and lesson.is_running():
 		lesson.tick(delta)
 	match phase:
@@ -1646,10 +1646,20 @@ func _morning_said() -> bool:
 func _start_escort() -> void:
 	if route.escort_start_line != "":
 		if _morning_said():
-			RobotRadio.crew(route.callsign, route.escort_start_line)
+			_say_start()
 		else:
 			_start_line_owed = true
 	NavSystem.track(NodeTrackingTarget.new(self, route.callsign, ESCORT_TRACK_RADIUS))
+
+
+## Her start line, then where the manual is, the first time out.
+func _say_start() -> void:
+	RobotRadio.crew(route.callsign, route.escort_start_line)
+	if route.manual_lines.is_empty() or RobotRadio.has_seen(route.manual_key):
+		return
+	RobotRadio.mark_seen(route.manual_key)
+	for text in route.manual_lines:
+		RobotRadio.crew(route.callsign, text)
 
 
 func _untrack() -> void:

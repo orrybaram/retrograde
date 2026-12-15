@@ -3,7 +3,8 @@ extends Resource
 
 ## One line of radio chatter. `{key:<action>}` in `text` becomes that action's key
 ## name (e.g. "{key:thrust}" -> "UP") so hints follow the input map, and `{name}`
-## is filled from the conversation's `vars`.
+## is filled from the conversation's `vars`. `{key:<action>|<other>}` names the key the two
+## share, if they do (Controls.shared_label).
 ##
 ## Who says it (`kind`) decides where it plays (RobotRadio.request): UNIT-7's lines in
 ## RadioPanel with the face, a crew member's (`callsign`) in the crew chatter log
@@ -11,6 +12,9 @@ extends Resource
 
 enum Kind { ROBOT, CREW }
 
+## Either side of a key's name in display_text(vars, true), for a log that draws keys as
+## blocks (KeyCapEffect): a no-break space.
+const KEY_EDGE := "\u00a0"
 const MIN_READ_TIME := 3.0
 const MAX_READ_TIME := 9.0
 const READ_SECONDS_PER_CHAR := 0.06
@@ -66,8 +70,9 @@ func speaker_name() -> String:
 			return callsign if callsign != "" else "CREW"
 	return speaker if speaker != "" else RobotRadio.SPEAKER_NAME
 
-func display_text(vars: Dictionary = {}) -> String:
-	var filled := _fill(text, vars)
+## `mark_keys` puts a KEY_EDGE either side of every key named.
+func display_text(vars: Dictionary = {}, mark_keys := false) -> String:
+	var filled := _fill(text, vars, KEY_EDGE if mark_keys else "")
 	return scramble(filled) if garbled else filled
 
 ## Line noise shaped like the original: word lengths and punctuation spacing
@@ -76,7 +81,7 @@ static func scramble(source: String) -> String:
 	var out := ""
 	for i in source.length():
 		var c := source[i]
-		out += c if c == " " or c == "\n" else RobotFaces.GLITCH_CHARS[randi() % RobotFaces.GLITCH_CHARS.length()]
+		out += c if c in [" ", "\n", KEY_EDGE] else RobotFaces.GLITCH_CHARS[randi() % RobotFaces.GLITCH_CHARS.length()]
 	return out
 
 func confirm_text(vars: Dictionary = {}) -> String:
@@ -86,11 +91,13 @@ func confirm_text(vars: Dictionary = {}) -> String:
 static func fill(template: String, vars: Dictionary = {}) -> String:
 	return _fill(template, vars)
 
-static func _fill(template: String, vars: Dictionary) -> String:
-	var regex := RegEx.create_from_string("\\{key:([a-z_]+)\\}")
+static func _fill(template: String, vars: Dictionary, edge := "") -> String:
+	var regex := RegEx.create_from_string("\\{key:([a-z_]+)(?:\\|([a-z_]+))?\\}")
 	var out := Names.fill(template)
 	for m in regex.search_all(template):
-		out = out.replace(m.get_string(), Controls.label(m.get_string(1)))
+		var key: String = Controls.label(m.get_string(1)) if m.get_string(2) == "" \
+			else Controls.shared_label(m.get_string(1), m.get_string(2))
+		out = out.replace(m.get_string(), edge + key + edge)
 	return out.format(vars) if not vars.is_empty() else out
 
 ## Seconds the finished line stays up before it auto-dismisses.

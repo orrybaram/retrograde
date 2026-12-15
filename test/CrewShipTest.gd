@@ -229,6 +229,25 @@ func test_escort_moves_off_at_once_and_says_her_line_after_the_morning() -> void
 	RobotRadio.crew_channel.clear()
 
 
+## Day 1's escort points the pilot at the manual after her start line, once a save.
+func test_dalla_says_where_the_manual_is_once() -> void:
+	var r := CrewDays.routes(Progress.Stage.DAY_1)[0]
+	var s := _ship(r)
+	RobotRadio.load_seen([])
+	RobotRadio.crew_channel.clear()
+	s._say_start()
+	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewDays.DALLA_ON_ME)
+	for text in CrewDays.DALLA_MANUAL:
+		RobotRadio.crew_advance()
+		assert_str(RobotRadio.crew_channel.current_line().text).is_equal(text)
+	assert_str(RobotRadio.crew_channel.current_line().display_text()) \
+		.is_equal("Press TAB for your log, then TAB over to MANUAL.")
+	RobotRadio.crew_channel.clear()
+	s._say_start()
+	assert_int(RobotRadio.crew_channel.pending_count()).is_equal(0)
+	RobotRadio.crew_channel.clear()
+
+
 class _Flyer:
 	extends _DockedPilot
 	var freight: Node = null

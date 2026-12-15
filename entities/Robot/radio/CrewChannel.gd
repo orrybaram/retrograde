@@ -109,7 +109,7 @@ static func garble(text: String, signal_strength: float, rng: RandomNumberGenera
 	var out := ""
 	for i in text.length():
 		var c := text[i]
-		if c != " " and c != "\n" and rng.randf() < share:
+		if not c in [" ", "\n", RadioLine.KEY_EDGE] and rng.randf() < share:
 			c = RobotFaces.GLITCH_CHARS[rng.randi() % RobotFaces.GLITCH_CHARS.length()]
 		out += c
 	return out
