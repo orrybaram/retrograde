@@ -103,6 +103,7 @@ func _build_ui() -> void:
 	_trader_page.leave_requested.connect(close_dialogue)
 	_trader_page.bought.connect(func(_id: String) -> void: purchased.emit())
 	_trader_page.traded.connect(purchased.emit)
+	_trader_page.heard.connect(purchased.emit)
 	_trader_page.changed.connect(_label_screen)
 	_frame.body.add_child(_trader_page)
 

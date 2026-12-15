@@ -115,14 +115,19 @@ func world_bounds() -> Rect2:
 	var source := get_parent()
 	if source and source.has_method("readout_bounds"):
 		return source.readout_bounds()
+	return drawn_bounds(source if source is Node2D else self)
+
+
+## The box, in world space, around every visible polygon under `thing`.
+static func drawn_bounds(thing: Node2D) -> Rect2:
 	var out := Rect2()
 	var any := false
-	for node in _polygons(source if source else self):
+	for node in _polygons(thing):
 		for point in node.polygon:
 			var at: Vector2 = node.global_transform * (point + node.offset)
 			out = out.expand(at) if any else Rect2(at, Vector2.ZERO)
 			any = true
-	return out if any else Rect2(global_position - Vector2(16, 16), Vector2(32, 32))
+	return out if any else Rect2(thing.global_position - Vector2(16, 16), Vector2(32, 32))
 
 
 static func _polygons(root: Node) -> Array[Polygon2D]:

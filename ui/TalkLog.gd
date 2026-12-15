@@ -119,7 +119,7 @@ func then_after_reading(fn: Callable) -> void:
 
 
 ## Put up `replies` once the lines have typed out, the cursor on reply `at`. Each is {"text"},
-## and may be "dim", have a word at its "right", and stand "apart" under a rule.
+## and may be "dim" (nothing new behind it, or not to be had now), have a word at its "right", and stand "apart" under a rule.
 func offer(replies: Array[Dictionary], at := 0) -> void:
 	_offer = replies
 	_offer_at = at
@@ -250,6 +250,15 @@ func replies() -> PackedStringArray:
 	var out := PackedStringArray()
 	for r in _shown:
 		out.append(r["text"])
+	return out
+
+
+## The ones of them that are dim.
+func dimmed() -> PackedStringArray:
+	var out := PackedStringArray()
+	for r in _shown:
+		if r.get("dim", false):
+			out.append(r["text"])
 	return out
 
 

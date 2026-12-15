@@ -57,3 +57,16 @@ func test_a_held_lock_stays_and_goes_when_let_go() -> void:
 	assert_bool(_lock.is_locked(r)).override_failure_message("held, it never times out").is_true()
 	_lock.hold(r, false)
 	assert_bool(_lock.is_locked(r)).is_false()
+
+
+func test_debris_takes_the_lock_around_its_own_plate() -> void:
+	var debris := ResourceNodePool.get_instance("Debris1", self) as DebrisNode
+	await get_tree().process_frame
+	debris.hold_lock(true)
+	assert_bool(_lock.is_locked(debris)).is_true()
+	var bounds := debris.world_bounds()
+	assert_bool(bounds.has_area()).is_true()
+	assert_bool(bounds.grow(1.0).has_point(debris.global_position)).is_true()
+	debris.hold_lock(false)
+	assert_bool(_lock.is_locked(debris)).is_false()
+	ResourceNodePool.return_instance(debris)

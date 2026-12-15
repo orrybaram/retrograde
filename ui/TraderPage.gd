@@ -21,6 +21,8 @@ signal leave_requested
 signal bought(id: String)
 ## The seeds went for his stone (SpacePortDialogue saves).
 signal traded
+## He was asked something new (SpacePortDialogue saves).
+signal heard
 signal changed
 
 enum Mode { TALK, STOCK, LEAVING }
@@ -116,9 +118,11 @@ func handle(event: InputEvent) -> bool:
 func _offer_topics() -> void:
 	var replies: Array[Dictionary] = []
 	_offered.clear()
-	for t in MossTalk.topics(_gs.progress if _gs else null, _asked):
+	var progress := _gs.progress if _gs else null
+	for t in MossTalk.topics(progress, _asked):
 		_offered.append(t["id"])
-		replies.append({"text": t["text"], "dim": t["id"] in _asked and t["id"] != MossTalk.STOCK})
+		# Asked before, on any visit. His stock is never old news
+		replies.append({"text": t["text"], "dim": t["id"] != MossTalk.STOCK and MossTalk.was_asked(progress, _asked, t["id"])})
 	_talk.offer(replies)
 
 
@@ -142,6 +146,8 @@ func _on_chosen(index: int) -> void:
 	_talk.write_all(MossTalk.ANSWERS[id] if not id in _asked else MossTalk.ASKED_AGAIN)
 	if not id in _asked:
 		_asked.append(id)
+		if _gs and _gs.progress.mark(Progress.MOSS_ASKED, id):
+			heard.emit()
 	_offer_topics()
 
 
