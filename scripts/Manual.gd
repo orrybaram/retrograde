@@ -4,8 +4,8 @@ class_name Manual
 ## here; the tab only lists and draws them.
 ##
 ## It came with the ship, and most of it is blacked out. What the black hides already works
-## (Regulator, PlanetDescent.fins_out): the manual only says how, and nobody tells the pilot to
-## look. That the boost is regulated is in the open; how to take the regulator off is not. Words
+## (Regulator, PlanetDescent.fins_out): the manual only says how. Dalla says on day 1 that the
+## controls are in here and how to open it (CrewDays.DALLA_MANUAL); nobody mentions the rest. That the boost is regulated is in the open; how to take the regulator off is not. Words
 ## in `{braces}` are under a bar while the page is dark (is_dark), and the bars are the length of
 ## what they hide, letter for letter.
 ##
