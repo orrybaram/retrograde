@@ -166,7 +166,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	EventBus.unregister_resource_node(self)
-	_release_lock()
+	hold_lock(false)
 	if minimap_target:
 		var minimap = Minimap.get_instance(get_tree())
 		if minimap:

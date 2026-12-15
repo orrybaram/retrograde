@@ -264,8 +264,6 @@ func reveal(animate := true) -> void:
 			sparkles.modulate.a = 1.0
 	if is_trophy:
 		_start_trophy_pulse()
-	if _state_machine and _state_machine.current_state is ScrapInRangeState:
-		_hold_lock()
 
 ## Whether the story is on the prologue's first day.
 func _on_first_day() -> bool:
@@ -415,7 +413,7 @@ func _deplete_resource() -> void:
 
 	_is_depleted = true
 	resource_depleted.emit()
-	_release_lock()
+	hold_lock(false)
 
 	# Disable all collision so ship can't interact.
 	# Also disconnect body_shape_entered — Godot can fire it during reparent even with monitoring=false,
@@ -470,7 +468,7 @@ func on_despawn() -> void:
 	# Unregister from EventBus
 	EventBus.unregister_resource_node(self)
 
-	_release_lock()
+	hold_lock(false)
 
 	# Remove from group
 	if is_in_group("resource_nodes"):
@@ -505,15 +503,15 @@ func on_despawn() -> void:
 
 	super.on_despawn()
 
-## While the ship is in range to cut it, found scrap holds its lock (ReadoutLock), so the
-## player sees which piece a harvest press will cut.
-func _hold_lock() -> void:
-	if _readout and is_found():
-		get_tree().call_group("readout_lock", "hold", _readout, true)
+## Hold the lock brackets (ReadoutLock) on this piece while `on`, so the player sees which
+## piece a harvest press will cut.
+func hold_lock(on: bool) -> void:
+	if is_inside_tree():
+		get_tree().call_group("readout_lock", "hold", self, on)
 
-func _release_lock() -> void:
-	if _readout and is_inside_tree():
-		get_tree().call_group("readout_lock", "hold", _readout, false)
+## What the lock brackets close around.
+func world_bounds() -> Rect2:
+	return Readout.drawn_bounds(self)
 
 func max_hits() -> int:
 	return TROPHY_HITS if is_trophy else NORMAL_HITS

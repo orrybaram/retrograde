@@ -10,16 +10,12 @@ var _can_harvest: bool = false
 func can_harvest() -> bool:
 	return _can_harvest
 
-func enter() -> void:
-	super.enter()
-	scrap_node._hold_lock()  # no-op until found; reveal() holds it then
-
 func exit() -> void:
 	if _can_harvest:
 		_can_harvest = false
 		scrap_node.can_harvest_changed.emit(false)
 	EventBus.action_message_changed.emit("")
-	scrap_node._release_lock()
+	scrap_node.hold_lock(false)
 	super.exit()
 
 func process(delta: float) -> void:
@@ -59,7 +55,11 @@ func process(delta: float) -> void:
 		_can_harvest = new_can_harvest
 		scrap_node.can_harvest_changed.emit(_can_harvest)
 
-	if _can_harvest and Input.is_action_just_pressed("action") and _is_primary_target(ship, cone):
+	# Only the piece the press would cut is bracketed: a ring can put several in reach
+	var is_target := _can_harvest and _is_primary_target(ship, cone)
+	scrap_node.hold_lock(is_target)
+
+	if is_target and Input.is_action_just_pressed("action"):
 		_try_start_harvest()
 
 ## One extraction at a time. While the ship is focused on a live scrap, only that scrap

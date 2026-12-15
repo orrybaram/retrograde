@@ -5,7 +5,8 @@ class_name DebrisNode
 ##
 ## It is scrap that never hides and never shines, until it is cut: then fragments fly to the
 ## ship as off any scrap. No Sweep needed to cut it (it was never
-## passing for anything), no light-up, no sparkles, no readout and never a trophy; and its
+## passing for anything), no light-up, no sparkles, no readout and never a trophy
+## (the lock brackets close on it like on any piece the ship can cut); and its
 ## cuts only crack off shards (GemData.junk_drops), so its block is worth a fraction of
 ## found scrap's. It keeps its own heavy-plating shape and mass, its "debris_nodes" group and
 ## its plain debris echo on the minimap. A crew beam never picks it (CrewShip.workable).
