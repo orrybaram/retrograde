@@ -167,6 +167,12 @@ const SERVICE_KEY := "manual_disc"
 ## What the pilot has been through in SRV-7's mechanical bay (MechBay), by its spots' ids.
 const BAY_LOOKED := "bay_looked"
 
+## Dalla's lesson is over (CrewShip._on_delivered): the manual has its salvage pages (Manual).
+## A single-key kind.
+const SALVAGE_TAUGHT := "salvage_taught"
+## MOSS's copy of those pages, with a pilot's marks on them (TraderStock.PAGES). A single-key kind.
+const MANUAL_MARKED := "manual_marked"
+
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
 const KINDS: Array[String] = [
@@ -182,6 +188,7 @@ const KINDS: Array[String] = [
 	SEEDS_TRADED, JOB_TOLD,
 	TALLOW_EARLY, CREW_HEARD, CREW_OFFERED,
 	SERVICE_KEY, BAY_LOOKED,
+	SALVAGE_TAUGHT, MANUAL_MARKED,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),

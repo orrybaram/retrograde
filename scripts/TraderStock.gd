@@ -2,13 +2,15 @@ class_name TraderStock
 
 ## What MOSS sells off his carrier (MossCarrier), on the stock screen of his page (TraderPage,
 ## which SpacePortDialogue runs while the ship is docked at the carrier's berth), and how a
-## thing is bought with credits (GameState.stores). There are three sorts:
+## thing is bought with credits (GameState.stores). There are four sorts:
 ##   - ship gear (Gear): the big CELL. Owned in Progress.OWNED_GEAR
 ##     (Gear.grant).
 ##   - station goods (StationGoods): the observatory globe and three plants. Owned in
 ##     Progress.STATION_GOODS with the day bought (StationGoods.record). A plant can be had
 ##     before the globe: it lives loose in the crew cabin until then, and only shows in the
 ##     globe once there is one (Garden).
+##   - the manual's salvage pages with a pilot's marks on them (PAGES): they take the place of the
+##     clean ones (Manual.is_marked). Owned as Progress.MANUAL_MARKED.
 ##   - supplies (SUPPLY): bought any number of times, never owned. A case of BEER (one a visit:
 ##     MOSS has the one case each run) that the crew answer on the channel, and MOUTHWASH, of
 ##     which MOSS has no end, and never says why. Each purchase is a key in Progress.SUPPLIES.
@@ -30,6 +32,10 @@ class_name TraderStock
 const GEAR := "gear"
 const GOODS := "goods"
 const SUPPLY := "supply"
+const PAGES := "pages"
+
+## The marked pages' id.
+const MARKED_PAGES := "marked_pages"
 
 ## The supplies' ids.
 const BEER := "beer"
@@ -43,6 +49,9 @@ const ITEMS: Array[Dictionary] = [
 	{"id": Gear.CELL, "label": "BIG CELL", "cost": 300, "sort": GEAR,
 		"text": "Half again the Aux cell. Longer shifts, and further out.",
 		"says": "Half again the juice in her. Your shifts'll run long now."},
+	{"id": MARKED_PAGES, "label": "SECTION 9, USED", "cost": 200, "sort": PAGES,
+		"text": "The manual pages you've got already. Somebody has written on these.",
+		"says": "Out of a DEBA like yours. Last pilot had opinions."},
 	{"id": StationGoods.OBSERVATORY, "label": "OBSERVATORY", "cost": 10000, "sort": GOODS,
 		"text": "A glass globe for SRV-7's spine, forward of the med bay. Lift, gallery and a trellis.",
 		"says": "Glass is the easy part. Keep it clean and the light does the rest."},
@@ -81,6 +90,8 @@ static func owns(gs: GameState, id: String) -> bool:
 			return Gear.owns(gs.progress, id)
 		GOODS:
 			return StationGoods.owns(gs.progress, id)
+		PAGES:
+			return gs.progress.flagged(Progress.MANUAL_MARKED)
 	return false
 
 
@@ -126,6 +137,8 @@ static func buy(gs: GameState, id: String, aboard: bool, day: int) -> String:
 	match it["sort"]:
 		GEAR:
 			Gear.grant(gs.progress, id)
+		PAGES:
+			gs.progress.flag(Progress.MANUAL_MARKED)
 		SUPPLY:
 			record_supply(gs.progress, id, day)
 			var answer := crew_answer(gs.progress, id)

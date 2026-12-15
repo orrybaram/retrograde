@@ -929,6 +929,7 @@ func _finish_lesson(done: String) -> void:
 	_last_reply_msec = Time.get_ticks_msec()
 	RobotRadio.crew_cut(route.callsign)
 	RobotRadio.crew(route.callsign, CrewLines.LESSON[done])
+	RobotRadio.crew(route.callsign, CrewLines.LESSON["CUT_MANUAL"])
 	escort_done.emit()
 	if phase == Phase.TEACHING:
 		if _tow:
@@ -952,6 +953,9 @@ func _on_delivered(_value: int) -> void:
 		_untrack()
 	_sights_left = 0.0
 	_finish_lesson("CUT_DONE")
+	var gs := get_tree().get_first_node_in_group(&"game_state") as GameState
+	if gs and gs.progress:
+		gs.progress.flag(Progress.SALVAGE_TAUGHT)
 
 
 ## Bringing blocks home on this run (CrewRoute.haul): cut for real and stacked. Never while

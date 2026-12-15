@@ -328,9 +328,14 @@ func test_the_lesson_shows_each_step_and_waits_for_the_pilot() -> void:
 	_run(s, func() -> bool: return false, 60.0)
 	assert_int(s.lesson.step).is_equal(CrewLesson.Step.CLAMP_WAIT)
 	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_false()
-	# The pilot's delivery is what ends it
+	# The pilot's delivery is what ends it, and puts the salvage pages in the manual
+	var gs := auto_free(GameState.new()) as GameState
+	gs.set_process(false)
+	add_child(gs)
+	assert_bool(gs.progress.flagged(Progress.SALVAGE_TAUGHT)).is_false()
 	EventBus.scrap_delivered.emit(9)
 	assert_bool(s.lesson.is_running()).is_false()
+	assert_bool(gs.progress.flagged(Progress.SALVAGE_TAUGHT)).is_true()
 	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_true()
 	_run(s, func() -> bool: return false, CrewShip.LESSON_TAIL + 1.0)
 	assert_bool(CrewShip.lesson_running(get_tree())).is_false()

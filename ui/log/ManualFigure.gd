@@ -46,6 +46,28 @@ func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
+## The harvesting page: the ship and the piece it cuts, over the bar of the cut (HarvestMeter). The
+## band is drawn where HarvestTiming can put it, and as wide.
+const PIECE_AT := Vector2(440, 120)
+const PIECE: PackedVector2Array = [Vector2(-40, 0), Vector2(-20, -28), Vector2(-2, -33), Vector2(34, -27),
+	Vector2(32, 18), Vector2(19, 38), Vector2(-12, 45)]
+const BAR := Rect2(40, 288, 520, 14)
+const BAR_CELLS := 40
+const BAND_AT := 0.56
+const MARKER := 0.66
+## The towing page: a block on the nose, then one in the bay's beam.
+const BLOCK_AT := Vector2(287, 140)
+const BLOCK_SCALE := 5.0
+const BEAM_Y := 430.0
+const BEAM_BLOCK := Vector2(300, BEAM_Y)
+const BEAM_SCALE := 2.6
+## A block as ScrapBlock's plainest outline, laid along x, and the straps round it.
+const BLOCK: PackedVector2Array = [Vector2(-15, -12), Vector2(16, -12), Vector2(17, 0), Vector2(16, 12), Vector2(-15, 12)]
+const STRAPS: PackedFloat32Array = [-6.0, 7.0]
+## From one stacked block to the next.
+const BLOCK_STEP := 33.0
+
+
 func show_page(id: String, dark: bool) -> void:
 	_id = id
 	_dark = dark
@@ -86,7 +108,13 @@ func _lines(c: CanvasItem) -> void:
 			_draw_regulator(c, o)
 		Manual.ORBIT:
 			_draw_orbit(c, o)
-	if _id != "":
+		Manual.HARVESTING:
+			_draw_harvesting(c, o)
+		Manual.TOWING:
+			_draw_towing(c, o)
+	if _id in [Manual.HARVESTING, Manual.TOWING]:  # their foot is where the pen goes
+		word(o + Vector2(PLATE.x - 14, 14), "FIG " + _id, Colors.TERM_DIM, Side.RIGHT)
+	elif _id != "":
 		word(o + Vector2(PLATE.x - 48, PLATE.y - 32), "FIG " + _id, Colors.TERM_DIM, Side.RIGHT)
 
 
@@ -183,6 +211,79 @@ func _draw_clock(c: CanvasItem, o: Vector2) -> void:
 		var at: float = x.call(HOLD_AT + i)
 		path(c, PackedVector2Array([Vector2(at, key + 6), Vector2(at, key + 16)]), Colors.TERM_DIM)
 		word(Vector2(at - 10, key + 16), str(i), Colors.TERM_HIGH, Side.CENTER)
+
+
+func _draw_harvesting(c: CanvasItem, o: Vector2) -> void:
+	var at := o + Vector2(90, PIECE_AT.y)
+	var s := 5.4
+	path(c, PackedVector2Array([at + Vector2(11.52 * s, 0), o + PIECE_AT + PIECE[0]]), Colors.TERM_HIGH)
+	ship(c, at, s, 0.0, Colors.TERM)
+	path(c, placed(PIECE, o + PIECE_AT, 1.0), Colors.TERM, true)
+	word(at + Vector2(-8, 58), "SHIP", Colors.TERM_DIM, Side.CENTER)
+	word(o + PIECE_AT + Vector2(0, 58), "PLATING OR SCRAP", Colors.TERM_DIM, Side.CENTER)
+	var bar := Rect2(BAR.position + o, BAR.size)
+	var step := BAR.size.x / BAR_CELLS
+	var from := bar.position.x + BAND_AT * BAR.size.x
+	var to := from + HarvestTiming.NORMAL_ZONE_WIDTH * BAR.size.x
+	var middle := band_middle()
+	for i in BAR_CELLS:
+		var x := bar.position.x + (i + 0.5) * step
+		var along := (i + 0.5) / BAR_CELLS
+		var head := absf(along - MARKER) <= 0.5 / BAR_CELLS
+		var tall := 26.0 if head else BAR.size.y
+		var color := Colors.TERM_FAINT
+		if head or absf(x - middle.x) < HarvestTiming.PERFECT_FRACTION * (to - from) / 2.0:
+			color = Colors.TERM_HIGH
+		elif along <= MARKER or (x > from and x < to):
+			color = Colors.TERM
+		solid(c, box(Rect2(x - step / 2.0, bar.get_center().y - tall / 2.0, step - 4.0, tall)), color)
+	var top := bar.position.y
+	path(c, PackedVector2Array([Vector2(from, top - 8), Vector2(from, top - 18), Vector2(to, top - 18), Vector2(to, top - 8)]), Colors.TERM_HIGH)
+	word(Vector2(to + 10, top - 28), "BAND", Colors.TERM_HIGH)
+	var under := bar.end.y + 10.0
+	path(c, PackedVector2Array([Vector2(bar.position.x, under + 8), Vector2(bar.position.x, under), Vector2(middle.x, under),
+		Vector2(middle.x, under + 8)]), Colors.TERM_DIM)
+	word(Vector2((bar.position.x + from) / 2.0, under + 10), "HOLD", Colors.TERM, Side.CENTER)
+	word(Vector2(middle.x, under + 10), "RELEASE", Colors.TERM_HIGH, Side.CENTER)
+
+
+func _draw_towing(c: CanvasItem, o: Vector2) -> void:
+	var at := o + Vector2(120, BLOCK_AT.y)
+	ship(c, at, 8.0, 0.0, Colors.TERM)
+	_draw_block(c, o + BLOCK_AT, BLOCK_SCALE)
+	var lug := o + BLOCK_AT + Vector2(-15 * BLOCK_SCALE, 20)
+	for part: Array in [[at + Vector2(-20, 64), "SHIP", Colors.TERM_DIM], [lug, "LUG", Colors.TERM_HIGH]]:
+		tag(c, part[0], Vector2(part[0].x, at.y + 90), part[1], part[2], Side.CENTER)
+	# The bay, its beam and the block it draws in, all on one line
+	var y := o.y + BEAM_Y
+	var bay := o.x + 32.0
+	path(c, PackedVector2Array([Vector2(bay + 18, y - 52), Vector2(bay, y - 52), Vector2(bay, y + 52), Vector2(bay + 18, y + 52)]), Colors.TERM)
+	var edge := o.x + BEAM_BLOCK.x - 15 * BEAM_SCALE
+	dotted(c, PackedVector2Array([Vector2(bay + 8, y - 12), Vector2(edge - 6, y - 44), Vector2(edge - 6, y + 44), Vector2(bay + 8, y + 12)]), Colors.TERM_FAINT)
+	for side: float in [-1.0, 1.0]:
+		path(c, PackedVector2Array([Vector2(bay + 8, y + side * 12), Vector2(edge - 6, y + side * 44)]), Colors.TERM)
+	arrow(c, Vector2(edge - 34, y), Vector2(bay + 74, y), Colors.TERM_HIGH)
+	_draw_block(c, o + BEAM_BLOCK, BEAM_SCALE)
+	word(Vector2(bay - 4, y + 62), "BAY", Colors.TERM_DIM)
+	word(o + BEAM_BLOCK + Vector2(0, 62), "BLOCK", Colors.TERM_DIM, Side.CENTER)
+
+
+## A block with the one Lug the manual owns up to (ManualPen draws the other).
+func _draw_block(c: CanvasItem, at: Vector2, s: float) -> void:
+	for x in STRAPS:
+		path(c, placed(PackedVector2Array([Vector2(x, -12), Vector2(x, 12)]), at, s), Colors.TERM)
+	path(c, placed(BLOCK, at, s), Colors.TERM_HIGH, true)
+	solid(c, placed(box(Rect2(-15, -4, 3, 8)), at, s), Colors.TERM_HIGH)
+
+
+## The middle of the cut's band, where a PERFECT is, in this drawing.
+func band_middle() -> Vector2:
+	return _plate_at() + BAR.position + Vector2((BAND_AT + HarvestTiming.NORMAL_ZONE_WIDTH / 2.0) * BAR.size.x, 0)
+
+
+## Where the plate's top left corner is on the screen.
+func plate_on_screen() -> Vector2:
+	return global_position + _plate_at()
 
 
 func _draw_orbit(c: CanvasItem, o: Vector2) -> void:
