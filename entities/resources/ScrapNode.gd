@@ -352,6 +352,15 @@ func harvest_timing() -> HarvestTiming:
 func harvest_spent() -> bool:
 	return _is_depleted or amount <= 0
 
+## True while the ship is cutting this scrap or could cut it again right now: the meter
+## stays up between cuts instead of handing back to the prompt.
+func harvest_engaged() -> bool:
+	var state := _state_machine.current_state if _state_machine else null
+	if state is ScrapHarvestingState:
+		return true
+	var in_range := state as ScrapInRangeState
+	return in_range != null and in_range.can_harvest()
+
 func _update_visual() -> void:
 	if _is_depleted:
 		return

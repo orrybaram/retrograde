@@ -9,7 +9,7 @@ class_name ResonanceMeter
 ## The bar draws the diagram as you play it: under it, each Mark laid down is a row with a
 ## dot in its Slot - the same rows of dots printed on the placard.
 
-const BAR_SIZE := HarvestMeter.BAR_SIZE
+const BAR_SIZE := Vector2(180, 20)
 const OFFSET_Y := HarvestMeter.OFFSET_Y
 ## One row of the diagram under the bar, px.
 const ROW_HEIGHT := 7.0
