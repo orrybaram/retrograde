@@ -60,6 +60,49 @@ uniform float tube_line = 4.0;          // viewport px a line: two rows of the f
 const float RASTER = 0.028;
 const float TUBE_GLOW = 0.3;            // of `strength`: so much solid light needs less
 
+// A holographic film over what is lit: pink, cyan and lemon turning slowly, a fine grid
+// printed in it. UnlockShow says where (UIGlow.film); 0 and it costs nothing.
+uniform float film = 0.0;               // how much of the light takes its colour
+uniform float film_time = 0.0;
+uniform vec4 film_spots[32];            // left, top, right, bottom, viewport px
+uniform float film_heat[32];            // of `film`, in each
+uniform vec4 film_sweeps[2];            // x, y, how far its edge has got, how much behind it
+uniform vec4 film_name;                 // the page's name, which takes it at full strength...
+uniform float film_title = 0.0;         // ...this much of it...
+uniform float film_dim = 0.0;           // ...and the rest of the screen steps back
+
+vec3 holo(vec2 px, float light) {
+	vec2 p = px / 210.0;
+	float t = film_time * 1.6;
+	float a = sin(p.x * 1.7 + t * 0.9 + sin(p.y * 2.1 - t * 0.6) * 1.3);
+	float b = sin(p.y * 2.6 - t * 0.7 + a * 1.5);
+	float s = (a + b + sin((p.x + p.y) * 1.3 + t * 0.5 + b * 1.2)) / 6.0 + 0.5;
+	vec3 k = mix(vec3(1.0, 0.5, 0.86), vec3(0.42, 0.95, 1.0), smoothstep(0.25, 0.75, s));
+	k = mix(k, vec3(1.0, 0.95, 0.55), pow(0.5 + 0.5 * sin(px.x * 0.012 - px.y * 0.02 + film_time * 1.4), 3.0));
+	float grid = max(step(0.86, fract((px.x + px.y * 0.35) / 14.0)), step(0.86, fract((px.y - px.x * 0.2) / 14.0)));
+	return k * light * (1.05 + grid * 0.6);
+}
+
+// How far `px` is outside `box`, 0 within it.
+float outside(vec2 px, vec4 box) {
+	return length(max(max(box.xy - px, px - box.zw), vec2(0.0)));
+}
+
+float film_at(vec2 px) {
+	float amount = 0.0;
+	for (int i = 0; i < 32; i++) {
+		if (film_heat[i] > 0.0) {
+			amount = max(amount, film_heat[i] * (1.0 - smoothstep(0.0, 6.0, outside(px, film_spots[i]))));
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		if (film_sweeps[i].z > 0.0) {
+			amount = max(amount, film_sweeps[i].w * (1.0 - smoothstep(-30.0, 30.0, distance(px, film_sweeps[i].xy) - film_sweeps[i].z)));
+		}
+	}
+	return amount * film;
+}
+
 float hash(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
 }
@@ -108,6 +151,18 @@ void fragment() {
 	vec3 halo = g / max(light, 0.0001) * HUD_HALO * mix(hud_strength, scope_strength, on_scope) * (1.0 - exp(-pow(light * HUD_GAIN, 1.5)));
 	halo *= 1.0 - 0.85 * max(c.r, max(c.g, c.b));  // round the light, not on it: the dial stays dim
 	g = mix(halo, g * strength * TUBE_GLOW, tube);
+
+	if (film > 0.0) {
+		vec2 px = at * vec2(1.0 / px_x, view_height);
+		float off_name = smoothstep(0.0, 14.0, outside(px, film_name));
+		float on = max(film_at(px), film_title * (1.0 - off_name));
+		float lit = max(c.r, max(c.g, c.b));
+		c.rgb = mix(c.rgb, holo(px, lit), on);
+		g = mix(g, holo(px, max(g.r, max(g.g, g.b))), on) * (1.0 + 1.6 * on);
+		float back = 1.0 - film_dim * off_name;
+		c.rgb *= back;
+		g *= back;
+	}
 
 	if (tube > 0.0) {
 		// The glow dies off quickly past the edge of the picture.
