@@ -7,15 +7,16 @@ class_name RollCall
 ##
 ##   the Foreman's call -> (the crew land, up to RECALL_WAIT) -> each crew member checks in
 ##   -> the Foreman's own check-in and the tally -> his verdict
-##   -> EventBus.tally_read(stage, topped), and any hold -> MOSS due tomorrow? -> the forecast
+##   -> EventBus.tally_read(stage, beat_dalla), and any hold -> MOSS due tomorrow? -> the forecast
 ##
 ## The rest waits for it to finish, so the pilot sees it all in the berth. After the storm, the first rest plays it once more, empty (run_empty):
 ## the crew slots go by with nobody in them. Nothing after that.
 ##
 ## The tally reads the Stores the pilot delivered that day (Progress.delivered_today) against
 ## the crew's (standings). On DAY_1 the crew's numbers are scripted from the pilot's, who comes
-## in last. From then on it is a race: the crew have numbers of their own, by the day, and a
-## pilot who brings in more than Dalla tops it, narrowly. Topping it marks Progress.TOPPED_TALLY.
+## in last. From then on it is a race with Dalla: she has numbers of her own, by the day, and a
+## pilot who brings in more comes in ahead of her, narrowly. That marks Progress.BEAT_DALLA.
+## Ollo tops the board every night, with OLLO_DAY or better: he knows all the tricks.
 ##
 ## Only those who fly are on the tally: Dalla, Ollo and the pilot (CrewDays).
 ##
@@ -45,18 +46,18 @@ const TALLY_PACE := 0.4
 ## nothing plays out (no chatter log) must never hold the rest forever.
 const QUIET_SLACK := 6.0
 
-## The crew's day-1 numbers when the pilot brings in little: [callsign, floor, scale, add].
-## Each reads max(floor, ceil(pilot * scale) + add), so everyone stays ahead of the pilot.
-const DAY_1_CREW := [
-	["DALLA", 64, 1.5, 6],
-	["OLLO", 42, 1.08, 2],
-]
-## After day 1, what the crew bring in on their own: [callsign, by the day in turn]. Dalla is
-## always the one to beat.
-const CREW_DAY := [["DALLA", [47, 58, 52, 64]], ["OLLO", [39, 44, 36, 51]]]
-## A pilot who beats Dalla has the crew right behind them: each trails by no more than
-## max(min_gap, ceil(pilot * share)) - [min_gap, share]. Dalla runs them closest.
-const CHASE := {"DALLA": [1, 0.04], "OLLO": [4, 0.3]}
+## Dalla's day-1 number: max(floor, ceil(pilot * scale) + add), so she stays ahead of the pilot.
+const DALLA_DAY_1 := {"floor": 64, "scale": 1.5, "add": 6}
+## After day 1, what Dalla brings in on her own, by the day in turn: the one to beat.
+const DALLA_DAY: Array[int] = [47, 58, 52, 64]
+## A pilot who beats Dalla has her right behind them, by no more than
+## max(min_gap, ceil(pilot * share)).
+const DALLA_CHASE := {"min_gap": 1, "share": 0.04}
+## What Ollo brings in, by the day in turn, day 1 included: never under 300.
+const OLLO_DAY: Array[int] = [318, 342, 326, 365]
+## On a night someone else nears or passes that, Ollo still leads the next best by at least
+## max(min_gap, ceil(next best * share)).
+const OLLO_LEAD := {"min_gap": 6, "share": 0.05}
 
 ## The empty roll call after the storm (run_empty): [callsign, text] in the order the slots
 ## go by. The crew's slots come and go with nothing in them, the pilot checks in as always,
@@ -102,35 +103,27 @@ static func is_held() -> bool:
 ## name (crew callsigns and CrewLines.PILOT) with its Stores, highest first. Ties keep the
 ## crew ahead of the pilot.
 static func standings(stage: int, pilot: int, day: int) -> Array:
-	var rows := []
+	var dalla: int
 	if stage == Progress.Stage.DAY_1:
-		for c in DAY_1_CREW:
-			rows.append([c[0], maxi(c[1], ceili(pilot * c[2]) + c[3])])
+		dalla = maxi(DALLA_DAY_1["floor"], ceili(pilot * DALLA_DAY_1["scale"]) + DALLA_DAY_1["add"])
 	else:
-		var beaten: bool = pilot > int(CrewLines.turn(CREW_DAY[0][1], day))
-		for c in CREW_DAY:
-			var own: int = CrewLines.turn(c[1], day)
-			var behind: Array = CHASE[c[0]]
-			if beaten:
-				own = maxi(own, pilot - maxi(behind[0], ceili(pilot * behind[1])))
-			rows.append([c[0], own])
-	rows.append([CrewLines.PILOT, pilot])
-	# Stable: insertion sort, highest first, the pilot after anyone they only tie
-	var out := []
-	for row in rows:
-		var at := out.size()
-		while at > 0 and out[at - 1][1] < row[1]:
-			at -= 1
-		out.insert(at, row)
-	return out
+		dalla = CrewLines.turn(DALLA_DAY, day)
+		if pilot > dalla:
+			dalla = maxi(dalla, pilot - maxi(DALLA_CHASE["min_gap"], ceili(pilot * DALLA_CHASE["share"])))
+	var next := maxi(dalla, pilot)
+	var ollo := maxi(CrewLines.turn(OLLO_DAY, day), next + maxi(OLLO_LEAD["min_gap"], ceili(next * OLLO_LEAD["share"])))
+	var race := [["DALLA", dalla], [CrewLines.PILOT, pilot]]
+	if pilot > dalla:
+		race.reverse()
+	return [["OLLO", ollo]] + race
 
 
-## Whether the pilot leads `standings`.
-static func topped(rows: Array) -> bool:
-	return not rows.is_empty() and rows[0][0] == CrewLines.PILOT
+## Whether the pilot is ahead of Dalla in `standings`: second, as Ollo always leads.
+static func beat_dalla(rows: Array) -> bool:
+	return rows.size() > 1 and rows[1][0] == CrewLines.PILOT
 
 
-## The Foreman reading `standings` out: "Dalla 64. Me 57. ... New hand 12."
+## The Foreman reading `standings` out: "Ollo 318. Dalla 64. New hand 12."
 static func tally_text(rows: Array) -> String:
 	var parts := PackedStringArray()
 	for row in rows:
@@ -140,7 +133,7 @@ static func tally_text(rows: Array) -> String:
 
 ## Which verdict (CrewLines.VERDICT) follows the tally. A TALLOW day speaks of her once the
 ## signal has come up; before that, and on any other day, it is how the pilot did on the board.
-static func verdict(progress: Progress, is_top: bool) -> String:
+static func verdict(progress: Progress, ahead: bool) -> String:
 	var blocks := progress.blocks_today()
 	if progress.stage() == Progress.Stage.DAY_1:
 		return "day1_last" if blocks > 0 else "day1_none"
@@ -149,8 +142,8 @@ static func verdict(progress: Progress, is_top: bool) -> String:
 	# Her stone out as the day began is old news: that day is judged on the board
 	if progress.stage() in [Progress.Stage.HEADING, Progress.Stage.REMIND] and progress.flagged(Progress.SIGNAL_FOUND):
 		return "stone_out" if progress.count(Progress.ARTIFACT_OUT) > 0 else "signal_waiting"
-	if is_top:
-		return "top"
+	if ahead:
+		return "second"
 	return "short" if blocks > 0 else "none"
 
 
@@ -171,13 +164,13 @@ static func carrier_due(tomorrow: int, progress: Progress) -> Array:
 
 ## Roll call's lines on calendar day `day` for what `progress` holds, with the shower
 ## `shower_days` off, in parts: {open, check_ins, tally, verdict, carrier, forecast} (each
-## [[callsign, text], ...]) and `topped`. Empty when the stage has no roll call.
+## [[callsign, text], ...]) and `beat_dalla`. Empty when the stage has no roll call.
 static func script(progress: Progress, shower_days: int, day: int) -> Dictionary:
 	var stage := progress.stage()
 	if not plays_on(stage):
 		return {}
 	var rows := standings(stage, progress.delivered_today(), day)
-	var is_top := topped(rows)
+	var ahead := beat_dalla(rows)
 	var check_ins := []
 	var lines: Dictionary = CrewLines.turn(CrewLines.pool(CrewLines.CHECK_IN, stage), day)
 	for who in CrewLines.CHECK_IN_ORDER:
@@ -186,10 +179,10 @@ static func script(progress: Progress, shower_days: int, day: int) -> Dictionary
 		"open": [CrewLines.turn(CrewLines.pool(CrewLines.ROLL_CALL_OPEN, stage), day)],
 		"check_ins": check_ins,
 		"tally": [["FOREMAN", CrewLines.TALLY_INTRO], ["FOREMAN", tally_text(rows)]],
-		"verdict": CrewLines.turn(CrewLines.VERDICT[verdict(progress, is_top)], day).duplicate(),
+		"verdict": CrewLines.turn(CrewLines.VERDICT[verdict(progress, ahead)], day).duplicate(),
 		"carrier": carrier_due(day + 1, progress),
 		"forecast": forecast(shower_days) if progress.outcome_met() else [],
-		"topped": is_top,
+		"beat_dalla": ahead,
 		"standings": rows,
 	}
 
@@ -226,11 +219,11 @@ static func run(tree: SceneTree, alive := Callable()) -> void:
 		return
 	_say(parts["check_ins"], CHECK_IN_PACE)
 	_say(parts["tally"] + parts["verdict"], TALLY_PACE)
-	if parts["topped"]:
-		gs.progress.flag(Progress.TOPPED_TALLY)
+	if parts["beat_dalla"]:
+		gs.progress.flag(Progress.BEAT_DALLA)
 	if not await _quiet(tree, alive):
 		return
-	EventBus.tally_read.emit(stage, parts["topped"])
+	EventBus.tally_read.emit(stage, parts["beat_dalla"])
 	if not await _wait(tree, alive, func() -> bool: return not is_held(), INF):
 		return
 	_say(parts["carrier"] + parts["forecast"])

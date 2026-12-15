@@ -107,7 +107,7 @@ const MORNING := {
 	Progress.Stage.ORDINARY: [
 		[
 			["FOREMAN", "Morning. Tally's back to zero."],
-			["OLLO", "Loser cooks tonight."],
+			["OLLO", "Winner cooks tonight."],
 			["DALLA", "Ollo cooks every night."],
 		],
 		[
@@ -115,7 +115,7 @@ const MORNING := {
 		],
 		[
 			["FOREMAN", "Morning. Board's wide open."],
-			["BEX", "Bring a good piece in and you might even beat her, fresh paint."],
+			["BEX", "Bring a good piece in and you might even beat Dalla, fresh paint."],
 		],
 	],
 	# The one morning the Foreman brings up the job (Progress.JOB_TOLD): nobody repeats it
@@ -187,7 +187,7 @@ const MORNING_AGAIN := [
 ## The pilot is told to set the waypoint themselves (the tracker is not set for them).
 const SIGNAL := [
 	["FOREMAN", "Sweep's got an unknown signal out toward Veld, past the old ring. Go have a look. Dalla, go with them."],
-	["DALLA", "Top of the board gets the curiosity run. Course they do."],
+	["DALLA", "New hand gets the curiosity run. Course they do."],
 	["DALLA", "Your lead this time. Open your map, {key:open_map}, and find that signal."],
 	["DALLA", "Park the mark on it and hit {key:chart_track}. That's a waypoint. Set it and I'm on your wing."],
 	["BEX", "Probably nothing. Famous last words."],
@@ -428,7 +428,7 @@ const DELIVERY := {
 	Progress.Stage.HEADING: [
 		["OLLO", "Sky's gone a funny colour out past the ring. Pretty, though."],
 		["DALLA", "Nice one. Don't wander."],
-		["BEX", "Another block. Somebody wants off cooking."],
+		["BEX", "Another block. Somebody wants Ollo's spot."],
 	],
 }
 
@@ -449,9 +449,9 @@ const IDLE := {
 		[["OLLO", "Rook looks bigger today. Or I'm closer. One of those."]],
 	],
 	Progress.Stage.ORDINARY: [
-		[["BEX", "Tally check. Who's winning? Don't answer that, Dalla."],
-			["DALLA", "I'm not saying anything. I'm cutting."]],
-		[["OLLO", "If I win, nobody gets to complain about my stew for a week."]],
+		[["BEX", "Tally check. Who's winning? Don't answer that, Ollo."],
+			["OLLO", "I'm not saying anything. I'm cutting."]],
+		[["OLLO", "When I win, nobody gets to complain about my stew for a week."]],
 		[["FOREMAN", "Less talk, more tow. Board's wide open."]],
 		[["BEX", "Greenhorn, you sweep like you're angry at it. I like it."]],
 		[["OLLO", "Cutter's running hot again. Foreman, I'm putting in a ticket."],
@@ -539,24 +539,24 @@ const VERDICT := {
 		["FOREMAN", "Bottom of the board, but you brought it home. That's a first day done."],
 		["DALLA", "They kept up. Mostly."],
 	]],
-	"top": [
+	"second": [
 		[
-			["FOREMAN", "The rookie tops the board. Dalla, you hearing this?"],
+			["FOREMAN", "Rookie takes second. Dalla, you hearing this?"],
 			["DALLA", "I heard. Enjoy it while it lasts."],
 		],
 		[
-			["FOREMAN", "New hand takes the board tonight. Somebody write that down."],
+			["FOREMAN", "New hand beats Dalla tonight. Somebody write that down."],
 			["BEX", "Already did. In ink."],
 		],
 	],
 	"short": [
-		[["FOREMAN", "Dalla takes it. Get her tomorrow, rookie."]],
+		[["FOREMAN", "Ollo takes it. He knows all the tricks. Watch him, rookie."]],
 		[["FOREMAN", "Steady shift, kid. Same again tomorrow."]],
 	],
 	"none": [
 		[
-			["FOREMAN", "Nothing from you today, kid. Dalla takes it again."],
-			["DALLA", "Again."],
+			["FOREMAN", "Nothing from you today, kid. Ollo takes it again."],
+			["OLLO", "Again."],
 		],
 		[["FOREMAN", "Quiet one from you, kid. The board'll still be there tomorrow."]],
 	],

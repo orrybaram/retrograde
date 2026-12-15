@@ -81,8 +81,9 @@ const VOID_CHARTED := "void_charted"
 ## (a found Section), a cue says which key opens it (ChartCue). A single-key kind.
 const CHART_OPENED := "chart_opened"
 
-## The pilot has topped the prologue's tally at roll call (RollCall). A single-key kind.
-const TOPPED_TALLY := "topped_tally"
+## The pilot has come in ahead of Dalla on the prologue's tally at roll call (RollCall): second,
+## behind Ollo. A single-key kind; the key is from when that topped the board, kept for old saves.
+const BEAT_DALLA := "topped_tally"
 ## The storm hit SRV-7 (OddReturn.storm_hits): the pilot woke the robot at the derelict's
 ## console, UNIT-7 is awake from then on, and the crew channel is silent for good. The stage
 ## stays where it was until the pilot leaves the derelict (the aftermath sets POST_STORM,
@@ -182,7 +183,7 @@ const KINDS: Array[String] = [
 	VISITED_BODIES, IDENTIFIED_GATES, IDENTIFIED_WRECKS, MET_AUTOMATONS, POWERED_GATES,
 	SEATED_SECTIONS, FITTED_COMPONENTS, CORE_STARTED, READ_READOUTS, FOUND_SECTIONS,
 	BOARDED_DERELICTS, OPENED_DOORS, READ_COMPUTERS,
-	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, TOPPED_TALLY,
+	PINPOINTED, SIGHTED_BODIES, VOID_CHARTED, CHART_OPENED, BEAT_DALLA,
 	STORM_HIT, EMPTY_ROLL_CALL, SCRAP_DELIVERED, ARTIFACT_DELIVERED,
 	SIGNAL_FOUND, MET_CREW,
 	SEEN_DERELICTS, STORM_ARMED, TALLOW_DONE, SIGNAL_PINNED, OPENED_CRATES,

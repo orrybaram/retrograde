@@ -115,9 +115,9 @@ signal storm_hit
 ## channel is cut for good. The pilot is still inside the derelict (InteriorHost), parked at
 ## the console; the aftermath waits for them to leave it (InteriorHost.left).
 
-signal tally_read(stage: int, topped: bool)
-## The Foreman has read roll call's tally for prologue Stage `stage` (RollCall): `topped`
-## when the pilot led it. Roll call waits, before the forecast, for anything that holds it
+signal tally_read(stage: int, beat_dalla: bool)
+## The Foreman has read roll call's tally for prologue Stage `stage` (RollCall):
+## `beat_dalla` when the pilot came in ahead of her. Roll call waits, before the forecast, for anything that holds it
 ## from here (RollCall.hold / RollCall.release).
 
 signal cell_level_changed(level: int)
