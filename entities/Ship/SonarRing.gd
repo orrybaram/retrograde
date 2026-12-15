@@ -60,6 +60,12 @@ var origin := Vector2.ZERO
 var strength := 1.0
 var marks: Array[int] = []
 var sweep := true
+## How many lines the ring is drawn as, one behind the other: a ping's, one per ordinary ring
+## of charge (SonarPulse.lines_for). Only the first is the ring; nothing hears the rest.
+var lines := 1
+const LINE_GAP := 8.0
+## How much dimmer each line is than the one ahead of it.
+const LINE_FADE := 0.14
 
 ## Ray directions, and the directions a third, a half and two thirds of the way to the next
 ## ray (drawing): the same for every ring, so worked out once.
@@ -639,17 +645,23 @@ func draw(ci: CanvasItem) -> void:
 	var base := alpha * (1.0 - t)
 	if base <= 0.001:
 		return
+	for n in lines:
+		_draw_line(ci, base * (1.0 - n * LINE_FADE), n * LINE_GAP)
+	_draw_bounces(ci, base)
+
+## The ring as one line, `lag` px behind its front: as bright there as the front was going by.
+func _draw_line(ci: CanvasItem, base: float, lag: float) -> void:
 	# Each ray's drawn front and brightness, and which segments are drawn
 	var fd := PackedFloat32Array()
 	fd.resize(RAYS)
 	var amp := PackedFloat32Array()
 	amp.resize(RAYS)
 	var uniform := true
-	var d0 := maxf(_dist[0] - _over[0], 0.0)
-	var a0 := _amp[0] * (0.45 if _inside[0] == 1 else 1.0)
+	var d0 := maxf(_dist[0] - _over[0] - lag, 0.0)
+	var a0 := _line_amp(0, d0, lag)
 	for i in RAYS:
-		var d := maxf(_dist[i] - _over[i], 0.0)
-		var a := _amp[i] * (0.45 if _inside[i] == 1 else 1.0)
+		var d := maxf(_dist[i] - _over[i] - lag, 0.0)
+		var a := _line_amp(i, d, lag)
 		fd[i] = d
 		amp[i] = a
 		if uniform and (absf(d - d0) > 0.05 or absf(a - a0) > 0.002):
@@ -659,7 +671,6 @@ func draw(ci: CanvasItem) -> void:
 			var c := color
 			c.a = base * a0
 			ci.draw_arc(origin, d0, 0.0, TAU, clampi(ceili(TAU * d0 / 8.0), 32, 1024), c, width, true)
-		_draw_bounces(ci, base)
 		return
 	var dtheta := TAU / RAYS
 	var ok := PackedByteArray()
@@ -714,7 +725,13 @@ func draw(ci: CanvasItem) -> void:
 		c.a = aj
 		cols.append(c)
 	_flush(ci, pts, cols)
-	_draw_bounces(ci, base)
+
+## Ray `i`'s brightness `d` px out: the front's own, or for a line behind it, what the ray
+## had there (`_hist`).
+func _line_amp(i: int, d: float, lag: float) -> float:
+	if lag <= 0.0:
+		return _amp[i] * (0.45 if _inside[i] == 1 else 1.0)
+	return maxf(_hist[i * _cells + clampi(int(d / CELL), 0, _cells - 1)], 0.0)
 
 ## Reflected arcs: joined where they came off neighbouring rays, faint, cream.
 func _draw_bounces(ci: CanvasItem, base: float) -> void:

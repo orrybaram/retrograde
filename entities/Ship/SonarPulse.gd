@@ -2,9 +2,9 @@ extends Node2D
 class_name SonarPulse
 
 ## Sonar resonance: a ring that goes out from the ship when `action` is let go. It
-## has to charge for MIN_CHARGE first (an arc closes round the hull meanwhile): let go sooner
+## has to charge for MIN_CHARGE first (its arm slides out meanwhile, PingArm): let go sooner
 ## and nothing is sent. Past that, the longer the hold the further the one ring reaches -
-## with no ceiling, and with nothing but a faint glow at the hull to say so. That is left
+## with no ceiling, and with nothing but a blink of the arm's head to say so. That is left
 ## for the player to find. Always on offer - in flight, over a scrap, on the
 ## ground - so it is the one thing the ship can always do; the states that can't (docked,
 ## stranded, gone, carrying) say so through ShipState.allows_sonar(), and Ship drives
@@ -34,8 +34,8 @@ class_name SonarPulse
 ## the ring then - and gets `on_sonar_touched(strength, clarity)` with a strength that
 ## carries its answer back to the ship.
 ##
-## After the ship fires (fire), it can't start charging again for RECHARGE_TIME: a dim arc
-## closes round the hull meanwhile. Ship skips it near a Procedure device, where Marks are
+## After the ship fires (fire), it can't start charging again for RECHARGE_TIME: its arm is
+## stowed meanwhile. Ship skips it near a Procedure device, where Marks are
 ## laid down in quick taps, and SRV-7's dish (send) never has one.
 ##
 ## A pulse only rings in its own realm (SonarSurface.realm_of, or realm_override): the
@@ -58,19 +58,13 @@ const LIFETIME := 1.0
 const START_RADIUS := 6.0
 const END_RADIUS := 280.0
 ## Every this many seconds held adds another ordinary ring's reach. Uncapped.
-const CHARGE_TIME := 1.5
+const CHARGE_TIME := 1.0
 ## A Sweep let go before this many seconds of charge sends nothing (Ship._drive_sonar).
-const MIN_CHARGE := 2.0
+const MIN_CHARGE := 1.0
 const MAX_ALPHA := 0.22
 const WIDTH := 1.0
-## The glow at the hull while charging: its radius, how bright its arc is while it closes
-## (MIN_CHARGE), and how bright the closed ring gets from there.
-const CHARGE_GLOW_RADIUS := 14.0
-const CHARGE_GLOW_ALPHA := 0.3
-const CHARGE_GLOW_MAX_ALPHA := 0.6
-## After firing, how long before a new charge can start, and the arc that shows it.
+## After firing, how long before a new charge can start.
 const RECHARGE_TIME := 0.8
-const RECHARGE_ARC_ALPHA := 0.5
 
 ## A Sweep: the ship's own search. SRV-7's dish sends rings through a pulse of its own with
 ## this off - they light scrap up like any ring, but nobody was looking (ScrapNode.on_swept).
@@ -91,18 +85,19 @@ var _held := 0.0
 var _recharge := 0.0
 ## Sound "ping_ready" as the recharge ends: the player's own Sweep only (Ship turns it on).
 var chimes_ready := false
+## Where the rings leave from, global, if not this pulse's own place: the ship's PingArm's head.
+var sender := Callable()
 ## Live rings (SonarRing: age, lifetime, radius, color, ...).
 var _rings: Array[SonarRing] = []
 ## The realm this pulse rings in when it isn't the one it sits in: the ship's, while it flies
 ## inside a derelict (InteriorHost), is that interior. Null: realm_of(self).
 var realm_override: Node = null
 ## Rings draw on their own layer above the station and planets (z RINGS_Z, absolute), so a
-## ring is seen breaking against a hull rather than hidden under its art. The charge and
-## recharge glows stay on the pulse itself, under the ship.
+## ring is seen breaking against a hull rather than hidden under its art.
 const RINGS_Z := 2
 var _ring_layer: Node2D
 
-## An exhausted pilot's sonar flickers (Ship sets this from the Cell's reserve): the charge glow and
+## An exhausted pilot's sonar flickers (Ship sets this from the Cell's reserve): the arm's head and
 ## the rings drop in and out of sight. Only the picture: a ring still goes as far and
 ## finds what it finds. Rolled on its own RNG, never RNG.rng.
 var flicker := false:
@@ -228,6 +223,10 @@ func charge_progress() -> float:
 func is_charged() -> bool:
 	return _held >= MIN_CHARGE
 
+## Seconds until a new charge can start.
+func recharge_left() -> float:
+	return _recharge
+
 ## Whether a new charge has to wait: the last ring fired less than RECHARGE_TIME ago.
 func is_recharging() -> bool:
 	return _recharge > 0.0
@@ -236,15 +235,18 @@ func is_recharging() -> bool:
 ## Then RECHARGE_TIME before the next charge, unless `recharges` is off (Marks).
 func fire(marks: Array[int] = [], recharges := true) -> void:
 	var strength := strength_for(_held)
+	var lines := lines_for(_held)
 	charging = false
 	_recharge = RECHARGE_TIME if recharges else 0.0
 	send(strength, MAX_ALPHA, WIDTH, Colors.PRIMARY, marks)
+	_rings.back().lines = lines
 
 ## Send one ring worth `strength` ordinary rings, drawn at `alpha` and `width` - the ship's
 ## own ring by default; SRV-7's dish sends a far bigger, brighter, Titan-purple one
 ## (CommDish.ping).
 func send(strength: float, alpha := MAX_ALPHA, width := WIDTH, color := Colors.PRIMARY, marks: Array[int] = []) -> void:
-	var ring := SonarRing.new(global_position, strength, END_RADIUS * strength, LIFETIME * strength, START_RADIUS)
+	var from := _sends_from()
+	var ring := SonarRing.new(from, strength, END_RADIUS * strength, LIFETIME * strength, START_RADIUS)
 	ring.alpha = alpha
 	ring.width = width
 	ring.color = color
@@ -257,11 +259,29 @@ func send(strength: float, alpha := MAX_ALPHA, width := WIDTH, color := Colors.P
 			ring.listen(listeners_in(get_tree(), here))
 	_rings.append(ring)
 	if heard:
-		pulsed.emit(global_position)
+		pulsed.emit(from)
 		if not marks.is_empty():
 			committed.emit(marks)
-		EventBus.sonar_pulsed.emit(global_position)
+		EventBus.sonar_pulsed.emit(from)
 	queue_redraw()
+
+## `sender`'s place, or this pulse's own when something solid is between the two (the arm's
+## head poked into a wall): a ring passes through whatever it starts inside.
+func _sends_from() -> Vector2:
+	if not sender.is_valid() or not is_inside_tree():
+		return global_position
+	var at: Vector2 = sender.call()
+	var steps := maxi(ceili(global_position.distance_to(at) / SENDER_STEP), 1)
+	for surface in active_surfaces(get_tree(), realm()):
+		if surface.contains(global_position):
+			continue
+		for i in range(1, steps + 1):
+			if surface.contains(global_position.lerp(at, float(i) / steps)):
+				return global_position
+	return at
+
+## How finely the way out to the sender is looked over for something solid, px.
+const SENDER_STEP := 2.0
 
 ## Drop the charge without a ring: the key was taken for something else.
 func cancel() -> void:
@@ -271,6 +291,12 @@ func cancel() -> void:
 ## How many ordinary rings' worth of reach a hold of `held` seconds buys.
 static func strength_for(held_seconds: float) -> float:
 	return 1.0 + maxf(held_seconds, 0.0) / CHARGE_TIME
+
+## How many lines a ping held for `held_seconds` is drawn as: one, and another for each whole
+## CHARGE_TIME, to MAX_LINES.
+const MAX_LINES := 6
+static func lines_for(held_seconds: float) -> int:
+	return mini(1 + int(held_seconds / CHARGE_TIME), MAX_LINES)
 
 ## A ring reached a listener (SonarRing.hear): it hears it now. A listener freed meanwhile
 ## is simply skipped. A ring carrying Marks hands them to listeners that take a Procedure.
@@ -316,22 +342,8 @@ func widest_ring() -> float:
 	return widest
 
 func _draw() -> void:
-	if charging:
-		var glow := Colors.PRIMARY
-		glow.a = lerpf(CHARGE_GLOW_ALPHA, CHARGE_GLOW_MAX_ALPHA, 1.0 - MIN_CHARGE / maxf(_held, MIN_CHARGE))
-		_draw_hull_arc(charge_progress(), glow)
-	elif _recharge > 0.0:
-		_draw_hull_arc(1.0 - _recharge / RECHARGE_TIME, Color(Colors.HULL_LIGHT, RECHARGE_ARC_ALPHA))
 	if _ring_layer == null:
 		_draw_rings_on(self)
-
-## `done` (0..1) of a circle round the hull: from 12 o'clock on screen, clockwise, whichever
-## way the ship is turned.
-func _draw_hull_arc(done: float, tint: Color) -> void:
-	if done <= 0.0:
-		return
-	var top := -PI / 2.0 - global_rotation
-	draw_arc(Vector2.ZERO, CHARGE_GLOW_RADIUS, top, top + TAU * done, maxi(2, ceili(24 * done)), tint, WIDTH, true)
 
 func _draw_rings() -> void:
 	_draw_rings_on(_ring_layer)

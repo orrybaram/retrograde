@@ -183,6 +183,7 @@ func _ready() -> void:
 	sonar.name = "SonarPulse"
 	sonar.chimes_ready = true
 	add_child(sonar)
+	PingArm.fit(ship_polygon, sonar)
 	resonance = Resonance.new()
 	resonance.name = "Resonance"
 	add_child(resonance)
