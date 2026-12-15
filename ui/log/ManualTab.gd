@@ -1,16 +1,16 @@
 class_name ManualTab
 extends PagedTab
 
-## The Log's MANUAL tab: the ship's handbook (Manual). Its pages' numbers down the left, the one
-## the cursor is on beside them as a checklist (item, dotted leader, action), and that page's
+## The Log's MANUAL tab: the ship's handbook (Manual). Its pages down the left under their
+## sections, as RecordsTab lists its Records, the one the cursor is on beside them as a checklist (item, dotted leader, action), and that page's
 ## drawing (ManualFigure) at the right. What a page
 ## blacks out is drawn as bars and is nowhere in the text.
 ##
 ## A page under the service lock says so, and CONFIRM on it brings the lock up over the tab
 ## (ServiceLock). It holds every key until it is put away; the right key clears the page for good.
 
-## Room for a page's number.
-const NUMBERS_WIDTH := 80.0
+## The list, just the longest title wide: the drawing needs its room, and the page the rest.
+const PAGES_WIDTH := 260.0
 
 const STEP_GAP := 4
 ## Between wrapped lines, so the bars on one don't run into those on the next.
@@ -29,7 +29,7 @@ var _lock: ServiceLock
 func _init() -> void:
 	super()
 	_detail.add_theme_constant_override("separation", PART_GAP)
-	_scroll.custom_minimum_size.x = NUMBERS_WIDTH
+	_scroll.custom_minimum_size.x = PAGES_WIDTH
 	_columns.add_child(TerminalScreen.rule(true))
 	_figure = ManualFigure.new()
 	_columns.add_child(_figure)
@@ -109,10 +109,17 @@ func _redraw() -> void:
 	_clear(_detail)
 	_page.scroll_vertical = 0
 	var progress := gs.progress if gs else null
-	_list.add_child(TerminalScreen.gap(MARGIN))
+	var section := ""
 	for i in Manual.PAGES.size():
 		var p := Manual.PAGES[i]
-		_list.add_child(TerminalScreen.row(p["id"], "", i == _cursor, {"size": TerminalScreen.SMALL, "color": Colors.TERM}))
+		if p["section"] != section:
+			section = p["section"]
+			_list.add_child(TerminalScreen.gap(MARGIN))
+			_list.add_child(TerminalScreen.row(section.trim_prefix("SECTION "), "", false,
+				{"size": TerminalScreen.SMALL, "color": Colors.TERM_DIM}))
+		var title := Manual.shown(p["title"], Manual.is_dark(p, progress))
+		_list.add_child(TerminalScreen.row("%s %s" % [p["id"], title], "", i == _cursor,
+			{"size": TerminalScreen.SMALL, "indent": 2, "color": Colors.TERM}))
 	var page := Manual.PAGES[_cursor]
 	var dark := Manual.is_dark(page, progress)
 	var say := func(key: String) -> String: return Manual.shown(page[key], dark)
@@ -183,13 +190,13 @@ func _check(number: int, item: String, action: String) -> Control:
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_theme_constant_override("separation", int(TerminalScreen.CELL.x / 2.0))
-	line.add_child(TerminalScreen.text(str(number), Colors.TERM_DIM, TerminalScreen.READ))
-	line.add_child(_text(item, Colors.TERM_HIGH, TerminalScreen.READ, false))
-	var leader := TerminalScreen.text(".".repeat(200), Colors.TERM_DIM, TerminalScreen.READ)
+	line.add_child(TerminalScreen.text(str(number), Colors.TERM_DIM, TerminalScreen.SMALL))
+	line.add_child(_text(item, Colors.TERM_HIGH, TerminalScreen.SMALL, false))
+	var leader := TerminalScreen.text(".".repeat(200), Colors.TERM_DIM, TerminalScreen.SMALL)
 	leader.clip_text = true
 	leader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(leader)
-	line.add_child(_text(action, Colors.TERM_HIGH, TerminalScreen.READ, false))
+	line.add_child(_text(action, Colors.TERM_HIGH, TerminalScreen.SMALL, false))
 	return line
 
 
