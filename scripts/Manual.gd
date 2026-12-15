@@ -39,7 +39,8 @@ const KEY_ROOM := 4
 
 ## A page: its handbook `section` and `title`, an optional `intro` line, the checklist (`checks`,
 ## each [item, action], drawn with a dotted leader between), then an optional `caution` (boxed),
-## `note` and `foot`. The controls page's items are numbered on its drawing (ManualFigure).
+## `note` and `foot`. In the order of their numbers, so a section's pages are together: the tab
+## heads each section once. The controls page's items are numbered on its drawing (ManualFigure).
 const PAGES: Array[Dictionary] = [
 	{"id": CONTROLS, "section": "SECTION 4  NORMAL PROCEDURES", "title": "PREFLIGHT",
 		"intro": "CHECK EACH STATION IN ORDER. NUMBERS MATCH FIG 4.1.",
@@ -47,15 +48,15 @@ const PAGES: Array[Dictionary] = [
 			["SIDE JETS", "STRAFE, SIDEWAYS"], ["BOOST CELL", "REGULATED"]],
 		"note": "APPLY THRUST TO UNDOCK. REGULATOR REMOVAL, SEE 8.3.",
 		"foot": "DEBA MK 5 OPERATING MANUAL, REVISION 9"},
+	{"id": ORBIT, "section": "SECTION 4  NORMAL PROCEDURES", "title": "{ORBIT}, ENTRY",
+		"checks": [["{DUST RING}", "{ENTER}"], ["{SPEED}", "{MATCH DUST}"], ["{THRUST}", "{OFF}"], ["{STRAFE JETS}", "{BOTH}, HOLD"],
+			["{FINS}", "{OUT}"]],
+		"note": "{THE SHIP WILL DROP INTO ORBIT}. {TO LEAVE}, {FLY OUT PAST THE RING}."},
 	{"id": REGULATOR, "section": "SECTION 8  SERVICING", "title": "REGULATOR, REMOVAL", "clears": Progress.SERVICE_KEY,
 		"locked": true,
 		"checks": [["{BERTH}", "{CLEAR}"], ["{BOOST}", "{TAP} 3 {TIMES}"], ["{BOOST}", "{HOLD} 3 {SECONDS}"], ["{PIN}", "{BROKEN}"]],
 		"caution": "{THE HULL WILL SHAKE}. DO NOT {RELEASE BOOST UNTIL THE PIN BREAKS}.",
 		"note": "REMOVAL VOIDS THE WARRANTY."},
-	{"id": ORBIT, "section": "SECTION 4  NORMAL PROCEDURES", "title": "{ORBIT}, ENTRY",
-		"checks": [["{DUST RING}", "{ENTER}"], ["{SPEED}", "{MATCH DUST}"], ["{THRUST}", "{OFF}"], ["{STRAFE JETS}", "{BOTH}, HOLD"],
-			["{FINS}", "{OUT}"]],
-		"note": "{THE SHIP WILL DROP INTO ORBIT}. {TO LEAVE}, {FLY OUT PAST THE RING}."},
 ]
 
 
