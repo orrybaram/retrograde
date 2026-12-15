@@ -409,16 +409,16 @@ func _ship_rows() -> Array[Dictionary]:
 		))
 
 	rows.append(_toggle_row(
-		"MANUAL DISC",
-		"The disc out of SRV-7's mechanical bay, loaded: the manual's regulator page reads clean. Off, and the bay is as it was before anyone looked in.",
-		func() -> bool: return gs != null and gs.progress.flagged(Progress.MANUAL_DISC),
+		"SERVICE KEY",
+		"The Foreman's key in the manual's lock: the regulator page reads clean. Off, and the bay is as it was before anyone looked in.",
+		func() -> bool: return gs != null and gs.progress.flagged(Progress.SERVICE_KEY),
 		func(on: bool) -> void:
 			if gs == null:
 				return
 			if on:
-				gs.progress.flag(Progress.MANUAL_DISC)
+				gs.progress.flag(Progress.SERVICE_KEY)
 			else:
-				gs.progress.clear(Progress.MANUAL_DISC)
+				gs.progress.clear(Progress.SERVICE_KEY)
 				gs.progress.clear(Progress.BAY_LOOKED)
 	))
 

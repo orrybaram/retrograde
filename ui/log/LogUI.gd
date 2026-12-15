@@ -195,6 +195,15 @@ func _input(event: InputEvent) -> void:
 	var action := Controls.menu_action(event)
 	if action == &"":
 		return
+	# A window up in the tab (the manual's service lock) has every key but the Log's own
+	if not _tabs.is_empty() and _tabs[_active].holds_keys() and action != &"open_log":
+		get_viewport().set_input_as_handled()
+		# A held CONFIRM or DEL does it once: its repeats would pick or take off a row each
+		if event.is_echo() and action in [&"menu_accept", &"menu_clear"]:
+			return
+		_tabs[_active].handle_action(action)
+		_update_foot(_tabs[_active])
+		return
 	if action in [&"open_log", &"open_map", &"menu_back"]:
 		get_viewport().set_input_as_handled()
 		if event.is_echo():

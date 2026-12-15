@@ -13,7 +13,7 @@ func before_test() -> void:
 	_store = Progress.MemoryStore.new()
 	_p = Progress.new(_store)
 	_p.set_stage(Progress.Stage.ORDINARY)
-	_p.flag(Progress.MANUAL_DISC)  # the mechanical bay done with: these are the crew's (MechBayTest)
+	_p.flag(Progress.SERVICE_KEY)  # the mechanical bay done with: these are the crew's (MechBayTest)
 
 
 func _everyone(_who: String) -> bool:
@@ -53,7 +53,7 @@ func test_nothing_read_comes_back() -> void:
 	for is_in: Callable in [_everyone, _nobody_flying]:
 		_p = Progress.new()
 		_p.set_stage(Progress.Stage.ORDINARY)
-		_p.flag(Progress.MANUAL_DISC)
+		_p.flag(Progress.SERVICE_KEY)
 		var read := []
 		for day in range(1, 40):
 			read.append_array(_read_day(day, is_in))

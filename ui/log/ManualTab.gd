@@ -5,6 +5,9 @@ extends PagedTab
 ## the cursor is on beside them as a checklist (item, dotted leader, action), and that page's
 ## drawing (ManualFigure) at the right. What a page
 ## blacks out is drawn as bars and is nowhere in the text.
+##
+## A page under the service lock says so, and CONFIRM on it brings the lock up over the tab
+## (ServiceLock). It holds every key until it is put away; the right key clears the page for good.
 
 ## Room for a page's number.
 const NUMBERS_WIDTH := 80.0
@@ -20,6 +23,7 @@ var gs: GameState = null
 
 var _cursor := 0
 var _figure: ManualFigure
+var _lock: ServiceLock
 
 
 func _init() -> void:
@@ -29,6 +33,17 @@ func _init() -> void:
 	_columns.add_child(TerminalScreen.rule(true))
 	_figure = ManualFigure.new()
 	_columns.add_child(_figure)
+	# The lock lies over the page and its list: a MarginContainer stacks its children
+	var stack := MarginContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	remove_child(_columns)
+	stack.add_child(_columns)
+	_lock = ServiceLock.new()
+	_lock.accepted.connect(_on_key_accepted)
+	_lock.closed.connect(func() -> void: foot_changed.emit())
+	stack.add_child(_lock)
+	add_child(stack)
 
 
 func tab_title() -> String:
@@ -40,8 +55,31 @@ func selected_id() -> String:
 	return Manual.PAGES[_cursor]["id"]
 
 
+## The service lock over the page, for tests and playtests.
+func lock() -> ServiceLock:
+	return _lock
+
+
+func holds_keys() -> bool:
+	return _lock.is_open()
+
+
 func message() -> String:
+	if _lock.is_open():
+		return ""
 	return super() if can_scroll() else "PAGE %d OF %d" % [_cursor + 1, Manual.PAGES.size()]
+
+
+func hint() -> String:
+	if _lock.is_open():
+		return _lock.hint()
+	if _locked():
+		return "%s SERVICE KEY   %s" % [Controls.label(&"menu_accept"), super()]
+	return super()
+
+
+func on_hidden() -> void:
+	_lock.close()
 
 
 func refresh() -> void:
@@ -52,6 +90,12 @@ func refresh() -> void:
 
 
 func handle_action(action: StringName) -> bool:
+	if _lock.is_open():
+		return _lock.handle_action(action)
+	if action == &"menu_accept" and _locked():
+		Sfx.play("ui_select")
+		_lock.open(Manual.key_columns(gs.progress if gs else null))
+		return true
 	if action != &"menu_up" and action != &"menu_down":
 		return false
 	_cursor = posmod(_cursor + (1 if action == &"menu_down" else -1), Manual.PAGES.size())
@@ -96,7 +140,42 @@ func _redraw() -> void:
 		_detail.add_child(note)
 	if page.has("foot"):
 		_detail.add_child(_text(say.call("foot"), Colors.TERM_DIM, TerminalScreen.SMALL))
+	if Manual.is_locked(page, progress):
+		_detail.add_child(_locked_line())
 	_figure.show_page(page["id"], dark)
+
+
+func _locked() -> bool:
+	return Manual.is_locked(Manual.PAGES[_cursor], gs.progress if gs else null)
+
+
+## The key went in: the page is clean for good.
+func _on_key_accepted() -> void:
+	if gs:
+		gs.progress.flag(Progress.SERVICE_KEY)
+	_redraw()
+	foot_changed.emit()
+
+
+## Under a locked page: that it is, and the key that opens its lock.
+func _locked_line() -> Control:
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", int(TerminalScreen.CELL.x / 2.0))
+	line.add_child(TerminalScreen.text("SECTION LOCKED.", Colors.TERM_HIGH, TerminalScreen.SMALL))
+	var key := PanelContainer.new()
+	var box := TerminalScreen.fill(Color.TRANSPARENT)
+	box.border_color = Colors.TERM_DIM
+	box.set_border_width_all(int(TerminalScreen.RULE))
+	box.content_margin_left = CAUTION_PAD
+	box.content_margin_right = CAUTION_PAD
+	key.add_theme_stylebox_override("panel", box)
+	key.add_child(TerminalScreen.text(Controls.label(&"menu_accept"), Colors.TERM, TerminalScreen.SMALL))
+	line.add_child(TerminalScreen.clickable(key, func() -> void:
+		handle_action(&"menu_accept")
+		foot_changed.emit()))
+	line.add_child(TerminalScreen.text("SERVICE KEY", Colors.TERM_DIM, TerminalScreen.SMALL))
+	return line
 
 
 ## One line of a checklist: its number, the item, a dotted leader, and what to do with it.

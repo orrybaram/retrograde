@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 
 ## The ship's manual (#420): the preflight page clean, the regulator and orbit pages under bars that
-## hide every word they cover, the regulator's lifted for good by the disc, and the Log's MANUAL tab
-## showing just that.
+## hide every word they cover, the regulator's lifted for good by the Foreman's service key, and
+## the Log's MANUAL tab showing just that.
 
 var _gs: GameState
 var _log: LogUI
@@ -47,14 +47,16 @@ func test_which_pages_are_dark() -> void:
 	assert_bool(Manual.is_dark(Manual.page(Manual.CONTROLS), p)).is_false()
 	assert_bool(Manual.is_dark(Manual.page(Manual.REGULATOR), p)).is_true()
 	assert_bool(Manual.is_dark(Manual.page(Manual.ORBIT), p)).is_true()
-	p.flag(Progress.MANUAL_DISC)
+	p.flag(Progress.SERVICE_KEY)
 	assert_bool(Manual.is_dark(Manual.page(Manual.REGULATOR), p)).is_false()
-	assert_bool(Manual.is_dark(Manual.page(Manual.ORBIT), p)).override_failure_message("the disc is only the regulator").is_true()
+	assert_bool(Manual.is_dark(Manual.page(Manual.ORBIT), p)).override_failure_message("the key is only the regulator's").is_true()
 
 
-func test_the_disc_is_kept_in_the_save() -> void:
+## A save from when the disc did it ("manual_disc") keeps the page clean.
+func test_the_key_is_kept_in_the_save() -> void:
 	var p := Progress.new(Progress.MemoryStore.new())
-	p.flag(Progress.MANUAL_DISC)
+	assert_str(Progress.SERVICE_KEY).is_equal("manual_disc")
+	p.flag(Progress.SERVICE_KEY)
 	assert_bool(Manual.is_dark(Manual.page(Manual.REGULATOR), p.resumed())).is_false()
 
 
@@ -75,11 +77,11 @@ func test_the_tab_never_writes_what_the_bars_hide() -> void:
 	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
 
 
-## Loaded while the Log is up: the page clears in front of the pilot.
-func test_the_page_clears_with_the_disc() -> void:
+## Flagged while the Log is up: the page clears in front of the pilot.
+func test_the_page_clears_with_the_key() -> void:
 	var tab := _open()
 	tab.handle_action(&"menu_down")
-	_gs.progress.flag(Progress.MANUAL_DISC)
+	_gs.progress.flag(Progress.SERVICE_KEY)
 	assert_str(_written(tab)).contains("TAP 3 TIMES").contains("HOLD 3 SECONDS").contains("REGULATOR, REMOVAL")
 
 
@@ -87,3 +89,20 @@ func test_the_page_clears_with_the_disc() -> void:
 func test_the_page_agrees_with_the_regulator() -> void:
 	assert_int(Regulator.TAPS).is_equal(3)
 	assert_float(Regulator.HOLD_TIME).is_equal(3.0)
+
+
+func test_only_the_regulator_page_is_locked() -> void:
+	var p := _gs.progress
+	assert_bool(Manual.is_locked(Manual.page(Manual.REGULATOR), p)).is_true()
+	assert_bool(Manual.is_locked(Manual.page(Manual.CONTROLS), p)).is_false()
+	assert_bool(Manual.is_locked(Manual.page(Manual.ORBIT), p)).is_false()
+	p.flag(Progress.SERVICE_KEY)
+	assert_bool(Manual.is_locked(Manual.page(Manual.REGULATOR), p)).is_false()
+
+
+func test_the_key_is_the_name_then_the_shift() -> void:
+	assert_bool(Manual.fits(["PICKLE", "214"])).is_true()
+	assert_bool(Manual.fits(["214", "PICKLE"])).is_false()
+	assert_bool(Manual.fits(["PICKLE", "1039"])).is_false()
+	assert_bool(Manual.fits(["PICKLE", "214", "9"])).is_false()
+	assert_bool(Manual.fits([])).is_false()

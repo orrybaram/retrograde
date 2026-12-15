@@ -1,6 +1,8 @@
-# The ship's manual, the whole way (#418): the regulator's page blacked out, the mechanical bay on
-# day four with nobody in it, its three spots, the drawer, the disc, and the page clean, through a
-# reload too. (The move itself is regulator.play.)
+# The ship's manual, the whole way (#418, #469): the regulator's page blacked out and locked, the
+# Foreman's service lock offering only the manual's own pair, the mechanical bay on day four with
+# nobody in it, its five spots and the drawer, every one there to look at again, the lock offering
+# what was found, a wrong key turned away, the right one clearing the page, through a reload too.
+# (The move itself is regulator.play.)
 # Run: tools/play.sh --out "$PWD/.playtest/manual" playtests/manual.play   (frames manual_*.png)
 
 press enter
@@ -8,23 +10,28 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 eval gs.progress.set_stage(pt.stage_id("ORDINARY"))
 
-# --- The page, blacked out ---
+# --- The page, blacked out and locked ---
 eval pt.node("log_ui").open_log(2)
 press down
 frames 2
 assert pt.node("log_ui").active_tab_title() == "MANUAL" "the manual"
 assert not str(pt.screen_text()["LogUI"]).contains("TAP BOOST") "how is blacked out"
 assert str(pt.screen_text()["LogUI"]).contains("REGULATOR, REMOVAL") "what is not"
-screenshot manual_00_dark
-press up
+assert str(pt.screen_text()["LogUI"]).contains("SECTION LOCKED") "and it is locked"
+screenshot manual_00_locked
+press enter
 frames 2
-screenshot manual_00_controls
-press down
+assert pt.node("log_ui")._tabs[2].lock().is_open() "the lock"
+assert pt.node("log_ui")._tabs[2].lock()._columns == [["DEBA"], ["9"]] "only the manual's own pair"
+screenshot manual_01_lock_empty
+press escape
 frames 2
+assert not pt.node("log_ui")._tabs[2].lock().is_open() "BACK puts the lock away"
+assert pt.visible_ui().has("LogUI") "and not the Log"
 press escape
 wait_until not pt.visible_ui().has("LogUI") 2
 
-# --- Day three: not yet ---
+# --- Day three: no bay yet ---
 eval gs.get_node("/root/Calendar").set_day(3)
 wait 0.5
 eval pt.redock()
@@ -45,23 +52,24 @@ wait_until not pt.node("spaceport_dialogue").is_opening() 3
 eval pt.station().talk().skip()
 wait 0.1
 assert pt.station().talk().replies()[0] == "Look in on the mechanical bay" "the bay, first"
-screenshot manual_01_corridor
 press enter
 wait 0.3
 press enter
 wait 0.2
 assert pt.station().place() == "MECHANICAL BAY" "in it"
-assert pt.station().talk().replies().size() == 4 "three spots and the way out"
+assert pt.station().talk().replies().size() == 6 "five spots and the way out"
 screenshot manual_02_bay
+# The tarp, then the drawers
 press enter
 wait 0.3
 press enter
 wait 0.2
+press down
 press enter
 wait 0.3
 press enter
 wait 0.2
-assert pt.station().talk().replies().size() == 2 "one spot left, and the way out"
+assert pt.station().talk().replies()[0] == "Look under the tarp again" "still there to look at"
 press esc
 wait_until pt.visible_ui().is_empty() 2
 
@@ -79,41 +87,102 @@ press enter
 wait 0.3
 press enter
 wait 0.2
-assert pt.station().talk().replies()[0] == "Check the lockers" "goes on from there"
+assert pt.station().talk().replies()[1] == "Go through the drawers again" "goes on from there"
+assert not pt.station().talk().replies().has("Give the bottom drawer a kick") "not before every spot"
+# The lockers, the bench, the coat
+press down 2
 press enter
 wait 0.3
 press enter
 wait 0.2
-assert pt.station().talk().replies()[0] == "Give the bottom drawer a kick" "then the drawer"
+press down 3
 press enter
 wait 0.3
 press enter
 wait 0.2
-screenshot manual_03_disc
-assert pt.station().talk().replies()[0] == "Load up the disc" "then the disc"
+screenshot manual_03_bench
+press down 4
 press enter
 wait 0.3
 press enter
 wait 0.2
-assert gs.progress.flagged("manual_disc") "loaded"
-assert not pt.station().talk().replies().has("Look in on the mechanical bay") "and the bay is done with"
-screenshot manual_04_loaded
+screenshot manual_04_coat
+assert pt.station().talk().replies()[5] == "Give the bottom drawer a kick" "then the drawer"
+press down 5
+press enter
+wait 0.3
+press enter
+wait 0.2
+screenshot manual_05_kick
+assert pt.station().talk().replies()[5] == "Look in the bottom drawer again" "kicked"
+assert not gs.progress.flagged("manual_disc") "finding it all opens nothing"
 press esc
 wait_until pt.visible_ui().is_empty() 2
 
-# --- The page, clean for good; the orbit page still dark ---
+# --- The key: wrong, then right ---
+eval pt.node("log_ui").open_log(2)
+frames 2
+assert pt.node("log_ui")._tabs[2].selected_id() == "8.3" "the manual opens on the page it was left at"
+press enter
+frames 2
+assert pt.node("log_ui")._tabs[2].lock()._columns == [["DEBA", "CUTTER", "FORK", "PICKLE", "FOREMAN", "R.I.P."], ["9", "11", "40", "3", "214", "1039"]] "six and six, as found"
+# PICKLE, then the shift she died
+press down 3
+press enter
+press right
+press down 2
+press enter
+frames 2
+assert pt.node("log_ui")._tabs[2].lock().typed() == "PICKLE1039" "typed"
+screenshot manual_06_wrong_typed
+press down
+press enter
+frames 2
+assert pt.node("log_ui")._tabs[2].lock().message() == "KEY REJECTED." "turned away"
+assert pt.node("log_ui")._tabs[2].lock().typed() == "" "and the line emptied"
+screenshot manual_07_rejected
+# PICKLE, then the shift she came aboard
+press up 2
+press left
+press up
+press enter
+press right
+press down
+press enter
+frames 2
+assert pt.node("log_ui")._tabs[2].lock().typed() == "PICKLE214" "typed"
+screenshot manual_08_right_typed
+press down 2
+press enter
+frames 2
+assert gs.progress.flagged("manual_disc") "the key is in"
+assert not pt.node("log_ui")._tabs[2].lock().is_open() "the lock is put away"
+assert str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "clean"
+screenshot manual_09_clean
+press escape
+wait_until not pt.visible_ui().has("LogUI") 2
+
+# --- The bay is done with; the page clean for good; the orbit page still dark ---
+eval pt.redock()
+wait_until pt.visible_ui().has("SpacePortDialogue") 3
+wait_until not pt.node("spaceport_dialogue").is_opening() 3
+eval pt.station().talk().skip()
+wait 0.1
+assert not pt.station().talk().replies().has("Look in on the mechanical bay") "the bay is done with"
+press esc
+wait_until pt.visible_ui().is_empty() 2
 eval pt.save_now()
 reload
 wait_until main.current_game_state == 1 10
 wait 1
-# (the manual opens on the page it was left at)
 eval pt.node("log_ui").open_log(2)
 frames 2
-assert str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "clean"
-screenshot manual_05_clean
+assert str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "clean after a reload"
+assert not str(pt.screen_text()["LogUI"]).contains("SECTION LOCKED") "and unlocked"
 press down
 frames 2
 assert not str(pt.screen_text()["LogUI"]).contains("ORBIT") "the orbit page is still dark"
+assert not str(pt.screen_text()["LogUI"]).contains("SECTION LOCKED") "with no lock"
 press escape
 wait_until not pt.visible_ui().has("LogUI") 2
 assert not ship.has_boost() "reading it opens nothing"
