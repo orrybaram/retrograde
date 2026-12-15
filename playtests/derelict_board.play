@@ -60,12 +60,12 @@ assert pt.interior().is_exit_armed() "far enough from the start for the breach t
 hold reverse_thrust 1.5
 wait 0.5
 eval pt.remember("cell", gs.cell.left)
-hold action 0.1
+hold action 2.2
 wait 0.25
-assert ship.sonar.ring_count() == 1 "a tap sends a ring"
+assert ship.sonar.ring_count() == 1 "a charged ping sends a ring"
 assert ship.sonar.realm() == pt.interior() "rung inside"
 screenshot derelict_2_ring
-wait 0.6
+wait 2.6
 screenshot derelict_3_ring_walls
 wait 0.3
 assert ship.sonar.ring_count() == 0 "the ring dies out"

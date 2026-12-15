@@ -60,7 +60,7 @@ assert pt.node("hud").cell_gauge.level == 2 "the cell gauge is on its reserve"
 log exhausted thrust
 eval ship.effective_thrust()
 # A ping, to see it flicker
-hold action 0.4
+hold action 2.2
 burst shift_3_empty 6 0.15
 wait 6.0
 assert not ship.is_gone() "exhaustion never kills"

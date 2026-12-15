@@ -72,7 +72,7 @@ assert pt.seed_drawer().global_position.distance_to(pt.seed_drawer().lodged_spot
 eval pt.park_at_drawer(700.0)
 wait 2.0
 assert pt.seed_drawer().get("_lug_line").width <= 3.01 "quiet before the Sweep"
-hold action 0.1
+hold action 2.2
 wait_until pt.seed_drawer().get("_lug_line").width > 3.2 4
 assert pt.seed_drawer().get("_lug_line").width > 3.2 "the drawer answers the Sweep"
 wait 2.5

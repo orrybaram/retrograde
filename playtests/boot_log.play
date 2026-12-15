@@ -78,7 +78,7 @@ eval pt.warp_to(pt.section("fuel_tank").lug_global() + pt.section("fuel_tank").l
 eval ship.set("linear_velocity", pt.section("fuel_tank").linear_velocity)
 wait 0.3
 assert not pt.recall("log").checklist.is_open("sonar") "well out of reach, not yet"
-hold action 0.1
+hold action 2.2
 wait 0.2
 assert ship.sonar.ring_count() == 0 "and the Sweep is locked"
 eval pt.warp_to(pt.section("fuel_tank").lug_global() + pt.section("fuel_tank").lug_facing_global() * 340.0)
@@ -89,7 +89,7 @@ eval pt.warp_to(pt.section("fuel_tank").lug_global() + pt.section("fuel_tank").l
 eval ship.set("linear_velocity", pt.section("fuel_tank").linear_velocity)
 wait 1.0
 # A short hold, not a press: a press can fall between physics ticks on a cold start
-hold action 0.1
+hold action 2.2
 wait 1.5
 assert pt.recall("log").checklist.is_done("sweep") "a Sweep stamps it"
 assert pt.recall("log").text().contains("FREIGHT") "and the tank answering logs the contact"

@@ -6,8 +6,8 @@ class_name GrateLock
 ## (SonarMaterial.GRATE), if it still reaches that far. The lock is solid (SonarMaterial.LOCK)
 ## and listens (`sonar_listeners`, in the interior's realm): the ring is heard at the lock's
 ## face where it still has SonarRing.FIND of its amplitude, which past a grate means where the
-## ring still reaches at all (a grate takes reach, not amplitude). A tap gets through one grate
-## tile; a deeper run needs a charged ping.
+## ring still reaches at all (a grate takes reach, not amplitude). An ordinary ring gets through
+## one grate tile; a deeper run needs a stronger one.
 ##
 ## Heard, it shows the white touch where the ring met it (its own SonarGlow), then the mustard
 ## found trace with the FoundChime (SonarGlow.trace_from), its lever flips up and its beacon

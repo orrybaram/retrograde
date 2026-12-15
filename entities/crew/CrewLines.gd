@@ -219,7 +219,7 @@ const DALLA_KNEW := [
 ## save (OddReturn.nudge_tick): her doors need it. It doesn't say they never have: a save from
 ## before that was kept track of can't tell.
 const PING_NUDGE := [
-	["DALLA", "Dark in a hull like that. Tap {key:action} and ping. It finds what your lamps won't."],
+	["DALLA", "Dark in a hull like that. Hold {key:action} a couple seconds, let go, and it pings. It finds what your lamps won't."],
 ]
 
 ## Dalla holding outside the derelict's breach while the pilot is aboard, one now and then by

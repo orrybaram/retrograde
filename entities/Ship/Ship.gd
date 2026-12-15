@@ -276,12 +276,13 @@ func swallow_action() -> void:
 	if flying:
 		flying.disarm_action()
 
-## `action` held charges a ping, let go sends it. A hold that was ever somewhere a ping
+## `action` held charges a ping, let go sends it - once it has charged for
+## SonarPulse.MIN_CHARGE; let go sooner, it is dropped. A hold that was ever somewhere a ping
 ## isn't allowed (docked, a menu, a load clamped - including the hold that lets the load
 ## go) belongs to that, not the sonar: any charge is dropped, and the rest of the hold is
 ## ignored until the key comes up. After a ping a new charge waits out the recharge
 ## (SonarPulse.RECHARGE_TIME); a key held through it starts charging when it ends. Near a
-## Procedure device there is no recharge, so Marks can be tapped out quickly.
+## Procedure device there is no minimum and no recharge, so Marks can be tapped out quickly.
 func _drive_sonar() -> void:
 	var down := Input.is_action_pressed("action")
 	if not down:
@@ -295,7 +296,7 @@ func _drive_sonar() -> void:
 		if sonar.charging:
 			Sfx.hold(&"ping_charge", sonar_mod(sonar.held()))
 	elif sonar.charging:
-		if down:
+		if down or not (marking or sonar.is_charged()):
 			sonar.cancel()
 			Sfx.play(&"ping_cancel")
 		else:
@@ -311,7 +312,7 @@ func _drive_sonar() -> void:
 			if not marking and _drains_cell():
 				_pay_ping()
 
-## A hold of `held` seconds as the 0..1 the ping sounds take: a tap is 0, a hold of two
+## A hold of `held` seconds as the 0..1 the ping sounds take: no hold is 0, one of two
 ## charges' worth (strength 3) or more is 1.
 static func sonar_mod(held: float) -> float:
 	return clampf(held / (SonarPulse.CHARGE_TIME * 2.0), 0.0, 1.0)

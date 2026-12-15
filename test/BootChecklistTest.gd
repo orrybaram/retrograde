@@ -142,6 +142,15 @@ func test_clamp_stamp_fills_with_the_magnet() -> void:
 	assert_str(_line(c, "ENGAGE")).ends_with("[██··]")
 
 
+func test_sweep_is_a_hold_and_fills_with_the_charge() -> void:
+	var c := _checklist()
+	c.open(BootChecklist.SONAR)
+	_settle(c)
+	c.hold_progress = 0.5
+	assert_str(_line(c, "SWEEP")).contains("HOLD [SPACE]")
+	assert_str(_line(c, "SWEEP")).ends_with("[██··]")
+
+
 func test_contact_lands_under_sweep_even_when_it_came_first() -> void:
 	var c := _checklist()
 	c.contact()
