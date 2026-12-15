@@ -1,16 +1,17 @@
 class_name ManualTab
 extends PagedTab
 
-## The Log's MANUAL tab: the ship's handbook (Manual). Its pages' numbers down the left, the one
-## the cursor is on beside them as a checklist (item, dotted leader, action), and that page's
+## The Log's MANUAL tab: the ship's handbook (Manual). Its pages down the left under their
+## sections, as RecordsTab lists its Records, the one the cursor is on beside them as a checklist (item, dotted leader, action), and that page's
 ## drawing (ManualFigure) at the right. What a page
 ## blacks out is drawn as bars and is nowhere in the text.
 ##
 ## A page under the service lock says so, and CONFIRM on it brings the lock up over the tab
-## (ServiceLock). It holds every key until it is put away; the right key clears the page for good.
+## (ServiceLock). It holds every key until it is put away; the right key clears the page for good,
+## with some ceremony (UnlockShow).
 
-## Room for a page's number.
-const NUMBERS_WIDTH := 80.0
+## The list, just the longest title wide: the drawing needs its room, and the page the rest.
+const PAGES_WIDTH := 260.0
 
 const STEP_GAP := 4
 ## Between wrapped lines, so the bars on one don't run into those on the next.
@@ -24,12 +25,18 @@ var gs: GameState = null
 var _cursor := 0
 var _figure: ManualFigure
 var _lock: ServiceLock
+var _pen: ManualPen
+var _show: UnlockShow
+## The page's name, as drawn now.
+var _title: RichTextLabel
+## The list's row for the page the cursor is on.
+var _row: Control
 
 
 func _init() -> void:
 	super()
 	_detail.add_theme_constant_override("separation", PART_GAP)
-	_scroll.custom_minimum_size.x = NUMBERS_WIDTH
+	_scroll.custom_minimum_size.x = PAGES_WIDTH
 	_columns.add_child(TerminalScreen.rule(true))
 	_figure = ManualFigure.new()
 	_columns.add_child(_figure)
@@ -39,10 +46,15 @@ func _init() -> void:
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	remove_child(_columns)
 	stack.add_child(_columns)
+	_pen = ManualPen.new(_figure)
+	stack.add_child(_pen)
 	_lock = ServiceLock.new()
 	_lock.accepted.connect(_on_key_accepted)
 	_lock.closed.connect(func() -> void: foot_changed.emit())
 	stack.add_child(_lock)
+	_show = UnlockShow.new()
+	_show.cleared.connect(_on_cleared)
+	stack.add_child(_show)
 	add_child(stack)
 
 
@@ -52,7 +64,7 @@ func tab_title() -> String:
 
 ## The page the cursor is on ("4.3"). For tests and playtests.
 func selected_id() -> String:
-	return Manual.PAGES[_cursor]["id"]
+	return _pages()[_cursor]["id"]
 
 
 ## The service lock over the page, for tests and playtests.
@@ -60,14 +72,19 @@ func lock() -> ServiceLock:
 	return _lock
 
 
+## The page clearing, for tests and playtests.
+func unlock_show() -> UnlockShow:
+	return _show
+
+
 func holds_keys() -> bool:
-	return _lock.is_open()
+	return _lock.is_open() or _show.is_playing()
 
 
 func message() -> String:
 	if _lock.is_open():
 		return ""
-	return super() if can_scroll() else "PAGE %d OF %d" % [_cursor + 1, Manual.PAGES.size()]
+	return super() if can_scroll() else "PAGE %d OF %d" % [_cursor + 1, _pages().size()]
 
 
 func hint() -> String:
@@ -79,6 +96,7 @@ func hint() -> String:
 
 
 func on_hidden() -> void:
+	_show.stop()
 	_lock.close()
 
 
@@ -90,6 +108,9 @@ func refresh() -> void:
 
 
 func handle_action(action: StringName) -> bool:
+	if _show.is_playing():
+		_show.skip()
+		return true
 	if _lock.is_open():
 		return _lock.handle_action(action)
 	if action == &"menu_accept" and _locked():
@@ -98,7 +119,8 @@ func handle_action(action: StringName) -> bool:
 		return true
 	if action != &"menu_up" and action != &"menu_down":
 		return false
-	_cursor = posmod(_cursor + (1 if action == &"menu_down" else -1), Manual.PAGES.size())
+	_show.stop()
+	_cursor = posmod(_cursor + (1 if action == &"menu_down" else -1), _pages().size())
 	Sfx.play("ui_move")
 	_redraw()
 	return true
@@ -109,26 +131,44 @@ func _redraw() -> void:
 	_clear(_detail)
 	_page.scroll_vertical = 0
 	var progress := gs.progress if gs else null
-	_list.add_child(TerminalScreen.gap(MARGIN))
-	for i in Manual.PAGES.size():
-		var p := Manual.PAGES[i]
-		_list.add_child(TerminalScreen.row(p["id"], "", i == _cursor, {"size": TerminalScreen.SMALL, "color": Colors.TERM}))
-	var page := Manual.PAGES[_cursor]
-	var dark := Manual.is_dark(page, progress)
+	var section := ""
+	var pages := _pages()
+	_cursor = mini(_cursor, pages.size() - 1)
+	for i in pages.size():
+		var p := pages[i]
+		if p["section"] != section:
+			section = p["section"]
+			_list.add_child(TerminalScreen.gap(MARGIN))
+			_list.add_child(TerminalScreen.row(section.trim_prefix("SECTION "), "", false,
+				{"size": TerminalScreen.SMALL, "color": Colors.TERM_DIM}))
+		var title := Manual.shown(p["title"], Manual.is_dark(p, progress))
+		var row := TerminalScreen.row("%s %s" % [p["id"], title], "", i == _cursor,
+			{"size": TerminalScreen.SMALL, "indent": 2, "color": Colors.TERM})
+		_list.add_child(row)
+		if i == _cursor:
+			_row = row
+	var page := pages[_cursor]
+	var dark := Manual.is_dark(page, progress) or _show.is_dark()
 	var say := func(key: String) -> String: return Manual.shown(page[key], dark)
 	var head := TerminalScreen.column()
 	head.add_child(_text(say.call("section"), Colors.TERM_DIM, TerminalScreen.SMALL))
-	head.add_child(_text(say.call("title"), Colors.TERM_HIGH))
+	_title = _text(say.call("title"), Colors.TERM_HIGH)
+	head.add_child(_title)
 	if page.has("intro"):
 		head.add_child(_text(say.call("intro"), Colors.TERM_DIM, TerminalScreen.SMALL))
 	_detail.add_child(head)
 	var checks := TerminalScreen.column(STEP_GAP)
 	for i in page["checks"].size():
 		var check: Array = page["checks"][i]
-		checks.add_child(_check(i + 1, Manual.shown(check[0], dark), Manual.shown(check[1], dark)))
+		checks.add_child(_check(str(i + 1), Manual.shown(check[0], dark), Manual.shown(check[1], dark) if check.size() > 1 else ""))
 	_detail.add_child(checks)
 	if page.has("caution"):
 		_detail.add_child(_caution(say.call("caution")))
+	var marked: RichTextLabel = null  # what the pen on the page starts from
+	if page.has("rating"):
+		var rating := _check("", page["rating"][0], page["rating"][1])
+		marked = rating.get_child(-1)
+		_detail.add_child(rating)
 	if page.has("note"):
 		var note := HBoxContainer.new()
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -136,23 +176,41 @@ func _redraw() -> void:
 		var word := TerminalScreen.text("NOTE", Colors.TERM_DIM, TerminalScreen.SMALL)
 		word.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		note.add_child(word)
-		note.add_child(_text(say.call("note"), Colors.TERM, TerminalScreen.SMALL))
+		var said := _text(say.call("note"), Colors.TERM, TerminalScreen.SMALL)
+		note.add_child(said)
+		if marked == null:
+			marked = said
 		_detail.add_child(note)
 	if page.has("foot"):
 		_detail.add_child(_text(say.call("foot"), Colors.TERM_DIM, TerminalScreen.SMALL))
 	if Manual.is_locked(page, progress):
 		_detail.add_child(_locked_line())
 	_figure.show_page(page["id"], dark)
+	_pen.mark(page["id"] if Manual.is_marked(page, progress) else "", marked)
+
+
+func _pages() -> Array[Dictionary]:
+	return Manual.pages(gs.progress if gs else null)
+
+
+## The pen on the page, for tests and playtests.
+func pen() -> ManualPen:
+	return _pen
 
 
 func _locked() -> bool:
-	return Manual.is_locked(Manual.PAGES[_cursor], gs.progress if gs else null)
+	return Manual.is_locked(_pages()[_cursor], gs.progress if gs else null)
 
 
-## The key went in: the page is clean for good.
+## The key went in: the page is clean for good, and the show takes the lock and the bars away.
 func _on_key_accepted() -> void:
+	_show.start(_lock, _detail, _figure, func() -> Array: return [_title, _row])
 	if gs:
 		gs.progress.flag(Progress.SERVICE_KEY)
+
+
+func _on_cleared() -> void:
+	_lock.lift(1.0)
 	_redraw()
 	foot_changed.emit()
 
@@ -178,18 +236,22 @@ func _locked_line() -> Control:
 	return line
 
 
-## One line of a checklist: its number, the item, a dotted leader, and what to do with it.
-func _check(number: int, item: String, action: String) -> Control:
+## One line of a checklist: its number, the item, a dotted leader, and what to do with it. With no
+## `action` it is a step and nothing more; with no `number`, a rating.
+func _check(number: String, item: String, action: String) -> Control:
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_theme_constant_override("separation", int(TerminalScreen.CELL.x / 2.0))
-	line.add_child(TerminalScreen.text(str(number), Colors.TERM_DIM, TerminalScreen.READ))
-	line.add_child(_text(item, Colors.TERM_HIGH, TerminalScreen.READ, false))
-	var leader := TerminalScreen.text(".".repeat(200), Colors.TERM_DIM, TerminalScreen.READ)
+	if number != "":
+		line.add_child(TerminalScreen.text(number, Colors.TERM_DIM, TerminalScreen.SMALL))
+	line.add_child(_text(item, Colors.TERM_HIGH if number != "" else Colors.TERM_DIM, TerminalScreen.SMALL, false))
+	if action == "":
+		return line
+	var leader := TerminalScreen.text(".".repeat(200), Colors.TERM_DIM, TerminalScreen.SMALL)
 	leader.clip_text = true
 	leader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(leader)
-	line.add_child(_text(action, Colors.TERM_HIGH, TerminalScreen.READ, false))
+	line.add_child(_text(action, Colors.TERM_HIGH, TerminalScreen.SMALL, false))
 	return line
 
 

@@ -399,7 +399,7 @@ func advance(delta: float) -> void:
 	if _start_line_owed and _morning_said():
 		_start_line_owed = false
 		if escorting:
-			RobotRadio.crew(route.callsign, route.escort_start_line)
+			_say_start()
 	if lesson and lesson.is_running():
 		lesson.tick(delta)
 	match phase:
@@ -929,6 +929,7 @@ func _finish_lesson(done: String) -> void:
 	_last_reply_msec = Time.get_ticks_msec()
 	RobotRadio.crew_cut(route.callsign)
 	RobotRadio.crew(route.callsign, CrewLines.LESSON[done])
+	RobotRadio.crew(route.callsign, CrewLines.LESSON["CUT_MANUAL"])
 	escort_done.emit()
 	if phase == Phase.TEACHING:
 		if _tow:
@@ -952,6 +953,9 @@ func _on_delivered(_value: int) -> void:
 		_untrack()
 	_sights_left = 0.0
 	_finish_lesson("CUT_DONE")
+	var gs := get_tree().get_first_node_in_group(&"game_state") as GameState
+	if gs and gs.progress:
+		gs.progress.flag(Progress.SALVAGE_TAUGHT)
 
 
 ## Bringing blocks home on this run (CrewRoute.haul): cut for real and stacked. Never while
@@ -1646,10 +1650,20 @@ func _morning_said() -> bool:
 func _start_escort() -> void:
 	if route.escort_start_line != "":
 		if _morning_said():
-			RobotRadio.crew(route.callsign, route.escort_start_line)
+			_say_start()
 		else:
 			_start_line_owed = true
 	NavSystem.track(NodeTrackingTarget.new(self, route.callsign, ESCORT_TRACK_RADIUS))
+
+
+## Her start line, then where the manual is, the first time out.
+func _say_start() -> void:
+	RobotRadio.crew(route.callsign, route.escort_start_line)
+	if route.manual_lines.is_empty() or RobotRadio.has_seen(route.manual_key):
+		return
+	RobotRadio.mark_seen(route.manual_key)
+	for text in route.manual_lines:
+		RobotRadio.crew(route.callsign, text)
 
 
 func _untrack() -> void:
@@ -1806,7 +1820,7 @@ func ping() -> void:
 	_ping_in = _fx.randf_range(PING_GAP.x, PING_GAP.y)
 	if _sonar and _sonar.is_inside_tree():
 		_sonar.send(PING_STRENGTH)
-		Sfx.play_at(&"ping", global_position, 0.0)  # the pilot's own ping, as a tap sounds
+		Sfx.play_at(&"ping", global_position, 0.0)  # the pilot's own ping, at its shortest
 
 
 ## How many rings it has in the air (tests).

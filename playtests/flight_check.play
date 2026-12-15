@@ -63,5 +63,22 @@ screenshot fc_03_pass
 wait_until pt.crew("DALLA").escorting 40
 wait 2
 screenshot fc_04_escort
+# On the way out she says where the controls are written down, and her keys get there
+wait_until pt.recall("ch").crew_channel.history.back()["line"].text.contains("ship's manual") 20
+wait 3
+screenshot fc_05_manual
+wait_until pt.recall("ch").crew_channel.history.back()["line"].text.contains("MANUAL") 20
+wait 3
+screenshot fc_06_manual_keys
+press tab
+frames 3
+press tab 2
+frames 3
+assert pt.node("log_ui").active_tab_title() == "MANUAL" "TAB for the log, then TAB to the manual"
+wait_until str(pt.screen_text()["LogUI"]).contains("PREFLIGHT") 3
+screenshot fc_07_manual_page
+press escape
+frames 3
+assert not pt.node("log_ui").visible "and back to the flight"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

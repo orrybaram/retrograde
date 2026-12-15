@@ -85,6 +85,7 @@ wait 9
 assert gs.progress.blocks_today() == 1 "the pilot's block is in"
 assert not pt.crew("DALLA").lesson.is_running() "and the lesson is over"
 assert get_tree().root.get_node("RobotRadio").has_seen("crew_escort_dalla") "learned for good"
+assert gs.progress.flagged("salvage_taught") "and the manual has its salvage pages"
 wait 4
 assert pt.crew("DALLA").on_own() and pt.crew("DALLA").phase == 2 "Dalla heads back out instead of docking"
 assert gs.progress.stage() == 0 and gs.progress.outcome_met() "the job is done; the story waits for a rest"

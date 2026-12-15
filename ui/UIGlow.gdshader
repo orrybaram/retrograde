@@ -9,6 +9,7 @@ shader_type canvas_item;
 
 #include "res://scenes/bloom.gdshaderinc"
 #include "res://ui/tube.gdshaderinc"
+#include "res://ui/holo.gdshaderinc"
 
 uniform sampler2D screen_tex: hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
@@ -60,6 +61,37 @@ uniform float tube_line = 4.0;          // viewport px a line: two rows of the f
 const float RASTER = 0.028;
 const float TUBE_GLOW = 0.3;            // of `strength`: so much solid light needs less
 
+// A holographic film over what is lit: pink, cyan and lemon turning slowly, a fine grid
+// printed in it. UnlockShow says where (UIGlow.film); 0 and it costs nothing.
+uniform float film = 0.0;               // how much of the light takes its colour
+uniform float film_time = 0.0;
+uniform vec4 film_spots[32];            // left, top, right, bottom, viewport px
+uniform float film_heat[32];            // of `film`, in each
+uniform vec4 film_sweeps[2];            // x, y, how far its edge has got, how much behind it
+uniform vec4 film_name;                 // the page's name, which takes it at full strength...
+uniform float film_title = 0.0;         // ...this much of it...
+uniform float film_dim = 0.0;           // ...and the rest of the screen steps back
+
+// How far `px` is outside `box`, 0 within it.
+float outside(vec2 px, vec4 box) {
+	return length(max(max(box.xy - px, px - box.zw), vec2(0.0)));
+}
+
+float film_at(vec2 px) {
+	float amount = 0.0;
+	for (int i = 0; i < 32; i++) {
+		if (film_heat[i] > 0.0) {
+			amount = max(amount, film_heat[i] * (1.0 - smoothstep(0.0, 6.0, outside(px, film_spots[i]))));
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		if (film_sweeps[i].z > 0.0) {
+			amount = max(amount, film_sweeps[i].w * (1.0 - smoothstep(-30.0, 30.0, distance(px, film_sweeps[i].xy) - film_sweeps[i].z)));
+		}
+	}
+	return amount * film;
+}
+
 float hash(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
 }
@@ -108,6 +140,18 @@ void fragment() {
 	vec3 halo = g / max(light, 0.0001) * HUD_HALO * mix(hud_strength, scope_strength, on_scope) * (1.0 - exp(-pow(light * HUD_GAIN, 1.5)));
 	halo *= 1.0 - 0.85 * max(c.r, max(c.g, c.b));  // round the light, not on it: the dial stays dim
 	g = mix(halo, g * strength * TUBE_GLOW, tube);
+
+	if (film > 0.0) {
+		vec2 px = at * vec2(1.0 / px_x, view_height);
+		float off_name = smoothstep(0.0, 14.0, outside(px, film_name));
+		float on = max(film_at(px), film_title * (1.0 - off_name));
+		float lit = max(c.r, max(c.g, c.b));
+		c.rgb = mix(c.rgb, holo(px, lit, film_time), on);
+		g = mix(g, holo(px, max(g.r, max(g.g, g.b)), film_time), on) * (1.0 + 1.6 * on);
+		float back = 1.0 - film_dim * off_name;
+		c.rgb *= back;
+		g *= back;
+	}
 
 	if (tube > 0.0) {
 		// The glow dies off quickly past the edge of the picture.

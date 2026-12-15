@@ -409,6 +409,19 @@ func _ship_rows() -> Array[Dictionary]:
 		))
 
 	rows.append(_toggle_row(
+		"MARKED PAGES",
+		"MOSS's copy of the manual's section 9, with a pilot's marks on it. Owning it puts the section in on day 1 too.",
+		func() -> bool: return gs != null and gs.progress.flagged(Progress.MANUAL_MARKED),
+		func(on: bool) -> void:
+			if gs == null:
+				return
+			if on:
+				gs.progress.flag(Progress.MANUAL_MARKED)
+			else:
+				gs.progress.clear(Progress.MANUAL_MARKED)
+	))
+
+	rows.append(_toggle_row(
 		"SERVICE KEY",
 		"The Foreman's key in the manual's lock: the regulator page reads clean. Off, and the bay is as it was before anyone looked in.",
 		func() -> bool: return gs != null and gs.progress.flagged(Progress.SERVICE_KEY),

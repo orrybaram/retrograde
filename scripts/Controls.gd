@@ -186,6 +186,16 @@ func label(id: StringName) -> String:
 	return "--"
 
 
+## `id`'s label, but by the key that `other` is on too when they share one: the chart by TAB,
+## which then turns the Log's tabs, where label() would say M.
+func shared_label(id: StringName, other: StringName) -> String:
+	var want := label(other)
+	for ev in _bindings[id][Kind.PAD if using_pad else Kind.KEY]:
+		if ev != null and event_label(ev) == want:
+			return want
+	return label(id)
+
+
 ## "UP/DN" on a keyboard, "D-PAD" on a pad: the fixed pair that moves a menu cursor.
 func nav_label() -> String:
 	return "D-PAD" if using_pad else "UP/DN"

@@ -51,7 +51,8 @@ static func turn(takes: Array, day: int) -> Variant:
 
 
 ## What Dalla says at each step of day 1's lesson (CrewLesson.Step), and when the pilot loses
-## their block (LOST) or is through (CUT_DONE).
+## their block (LOST) or is through (CUT_DONE, then
+## where to read it again: CUT_MANUAL, Manual.HARVESTING).
 const LESSON := {
 	"BREAK": "Dead plate. Two slabs of it, easy to start on. Watch me first. Hit it, hit it again, till it folds.",
 	"BREAK_WAIT": "Your turn. Get close, hold {key:action}, let go in the band. Three hits, it folds.",
@@ -62,6 +63,7 @@ const LESSON := {
 	"DROP_WAIT": "Mine's in. Now yours. Over the hatch, hold {key:action} to let go.",
 	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
 	"CUT_DONE": "And that's the whole job. Break it, clamp it, bring it home. I'm going back out for more.",
+	"CUT_MANUAL": "It's all in your manual now. Section nine, if it slips your mind.",
 }
 
 ## Dalla talking the pilot through the flight controls once they are off the berth
@@ -219,7 +221,7 @@ const DALLA_KNEW := [
 ## save (OddReturn.nudge_tick): her doors need it. It doesn't say they never have: a save from
 ## before that was kept track of can't tell.
 const PING_NUDGE := [
-	["DALLA", "Dark in a hull like that. Tap {key:action} and ping. It finds what your lamps won't."],
+	["DALLA", "Dark in a hull like that. Hold {key:action} a couple seconds, let go, and it pings. It finds what your lamps won't."],
 ]
 
 ## Dalla holding outside the derelict's breach while the pilot is aboard, one now and then by

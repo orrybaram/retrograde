@@ -38,7 +38,7 @@ const LEFT_MARGIN := 16.0
 ## A beat of flight before the first line types, so it reads as the ship waking up.
 const START_DELAY := 1.2
 const FADE_TIME := 1.2
-## A loose piece's Lug this close to the ship opens SONAR: just past a tapped Sweep's reach,
+## A loose piece's Lug this close to the ship opens SONAR: just past an ordinary ring's reach,
 ## so the row has typed by the time a ring would get there.
 const SWEEP_NEAR := SonarPulse.END_RADIUS + 80.0
 ## Seconds carrying before LATERAL opens: a beat after the pickup, once MAGNET has cleared.
@@ -404,6 +404,8 @@ func _read_ship(ship: Ship) -> void:
 	var state := ship.state_machine.current_state if ship.state_machine else null
 	if state is CarryingState:
 		checklist.hold_progress = state.release_progress()
+	elif checklist.is_open(BootChecklist.SONAR) and not checklist.is_done("sweep"):
+		checklist.hold_progress = ship.sonar.charge_progress() if ship.sonar else 0.0
 	elif state is FlyingState:
 		checklist.hold_progress = state.magnet_progress()
 	else:

@@ -4,8 +4,8 @@ class_name Manual
 ## here; the tab only lists and draws them.
 ##
 ## It came with the ship, and most of it is blacked out. What the black hides already works
-## (Regulator, PlanetDescent.fins_out): the manual only says how, and nobody tells the pilot to
-## look. That the boost is regulated is in the open; how to take the regulator off is not. Words
+## (Regulator, PlanetDescent.fins_out): the manual only says how. Dalla says on day 1 that the
+## controls are in here and how to open it (CrewDays.DALLA_MANUAL); nobody mentions the rest. That the boost is regulated is in the open; how to take the regulator off is not. Words
 ## in `{braces}` are under a bar while the page is dark (is_dark), and the bars are the length of
 ## what they hide, letter for letter.
 ##
@@ -22,9 +22,17 @@ class_name Manual
 ## manual itself, then each find's word and number in the order they were found, so its two
 ## columns stay even.
 
+##
+## The salvage pages are not there from the start: Dalla's lesson puts them in (has_salvage). They
+## can be had a second time, off MOSS (TraderStock.MARKED_PAGES): the same pages with another
+## pilot's marks over them (is_marked, drawn by ManualPen). The printed page is wrong about one
+## thing, CAPACITY, and the marks say so: blocks stack (Ship.stack).
+
 const CONTROLS := "4.1"
 const REGULATOR := "8.3"
 const ORBIT := "4.6"
+const HARVESTING := "9.1"
+const TOWING := "9.2"
 ## What stands for each letter under a bar (ManualTab draws them solid).
 const BAR := "█"
 
@@ -38,8 +46,9 @@ const KEY_START: Array[String] = ["DEBA", "9"]
 const KEY_ROOM := 4
 
 ## A page: its handbook `section` and `title`, an optional `intro` line, the checklist (`checks`,
-## each [item, action], drawn with a dotted leader between), then an optional `caution` (boxed),
-## `note` and `foot`. The controls page's items are numbered on its drawing (ManualFigure).
+## each [item, action], drawn with a dotted leader between, or just [step]), then an optional `caution` (boxed),
+## `rating` ([what, how much], under the steps and no part of them), `note` and `foot`. In the order of their numbers, so a section's pages are together: the tab
+## heads each section once. The controls page's items are numbered on its drawing (ManualFigure).
 const PAGES: Array[Dictionary] = [
 	{"id": CONTROLS, "section": "SECTION 4  NORMAL PROCEDURES", "title": "PREFLIGHT",
 		"intro": "CHECK EACH STATION IN ORDER. NUMBERS MATCH FIG 4.1.",
@@ -47,15 +56,23 @@ const PAGES: Array[Dictionary] = [
 			["SIDE JETS", "STRAFE, SIDEWAYS"], ["BOOST CELL", "REGULATED"]],
 		"note": "APPLY THRUST TO UNDOCK. REGULATOR REMOVAL, SEE 8.3.",
 		"foot": "DEBA MK 5 OPERATING MANUAL, REVISION 9"},
+	{"id": ORBIT, "section": "SECTION 4  NORMAL PROCEDURES", "title": "{ORBIT}, ENTRY",
+		"checks": [["{DUST RING}", "{ENTER}"], ["{SPEED}", "{MATCH DUST}"], ["{THRUST}", "{OFF}"], ["{STRAFE JETS}", "{BOTH}, HOLD"],
+			["{FINS}", "{OUT}"]],
+		"note": "{THE SHIP WILL DROP INTO ORBIT}. {TO LEAVE}, {FLY OUT PAST THE RING}."},
 	{"id": REGULATOR, "section": "SECTION 8  SERVICING", "title": "REGULATOR, REMOVAL", "clears": Progress.SERVICE_KEY,
 		"locked": true,
 		"checks": [["{BERTH}", "{CLEAR}"], ["{BOOST}", "{TAP} 3 {TIMES}"], ["{BOOST}", "{HOLD} 3 {SECONDS}"], ["{PIN}", "{BROKEN}"]],
 		"caution": "{THE HULL WILL SHAKE}. DO NOT {RELEASE BOOST UNTIL THE PIN BREAKS}.",
 		"note": "REMOVAL VOIDS THE WARRANTY."},
-	{"id": ORBIT, "section": "SECTION 4  NORMAL PROCEDURES", "title": "{ORBIT}, ENTRY",
-		"checks": [["{DUST RING}", "{ENTER}"], ["{SPEED}", "{MATCH DUST}"], ["{THRUST}", "{OFF}"], ["{STRAFE JETS}", "{BOTH}, HOLD"],
-			["{FINS}", "{OUT}"]],
-		"note": "{THE SHIP WILL DROP INTO ORBIT}. {TO LEAVE}, {FLY OUT PAST THE RING}."},
+	{"id": HARVESTING, "section": "SECTION 9  SALVAGE", "title": "HARVESTING", "salvage": true,
+		"checks": [["CLOSE IN"], ["START THE CUT"], ["STOP IN THE BAND"]],
+		"caution": "A LATE CUT SPOILS THE YIELD.",
+		"note": "SCRAP PAYS MORE THAN PLATING."},
+	{"id": TOWING, "section": "SECTION 9  SALVAGE", "title": "TOWING", "salvage": true,
+		"checks": [["LINE UP WITH LUG"], ["CLAMP"], ["TOW TO CARGO BAY"], ["RELEASE"]],
+		"caution": "TURN SLOWLY UNDER LOAD.",
+		"rating": ["CAPACITY", "1 BLOCK"]},
 ]
 
 
@@ -64,6 +81,23 @@ static func page(id: String) -> Dictionary:
 		if p["id"] == id:
 			return p
 	return {}
+
+
+## The pages in the manual now, in order.
+static func pages(progress: Progress) -> Array[Dictionary]:
+	return PAGES.filter(func(p: Dictionary) -> bool: return not p.get("salvage", false) or has_salvage(progress))
+
+
+## Whether the salvage pages are in: Dalla's lesson is over, or the first day is (a save from
+## before they were, or a lesson cut short), or MOSS's copy was bought.
+static func has_salvage(progress: Progress) -> bool:
+	return progress != null and (progress.flagged(Progress.SALVAGE_TAUGHT) \
+		or progress.flagged(Progress.MANUAL_MARKED) or progress.stage() != Progress.Stage.DAY_1)
+
+
+## Whether `p` is the copy with a pilot's marks on it.
+static func is_marked(p: Dictionary, progress: Progress) -> bool:
+	return p.get("salvage", false) and progress != null and progress.flagged(Progress.MANUAL_MARKED)
 
 
 ## Whether `p` still has its bars, by what `progress` holds.
@@ -114,6 +148,7 @@ static func texts(p: Dictionary) -> PackedStringArray:
 	for key in ["section", "intro", "caution", "note", "foot"]:
 		if p.has(key):
 			out.append(p[key])
+	out.append_array(p.get("rating", []))
 	for check: Array in p["checks"]:
 		out.append_array(check)
 	return out

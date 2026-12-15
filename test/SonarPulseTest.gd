@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
-## Sonar resonance is the ship's always-on ping: tap `action` and one ring goes out; hold it
-## and the one ring reaches further, in any state that isn't tied up or dead. The states
+## Sonar resonance is the ship's always-on ping: hold `action` for MIN_CHARGE and one ring
+## goes out when it comes up; hold it longer and the ring reaches further, in any state that isn't tied up or dead. The states
 ## decide via ShipState.allows_sonar().
 
 var _ship: Ship
@@ -38,6 +38,32 @@ func _hold_action(held: bool) -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 
+## The charge under way, as if it had been held for `seconds`.
+func _charged(seconds := SonarPulse.MIN_CHARGE) -> void:
+	_ship.sonar._held = seconds
+
+## A whole ping: held just long enough, let go.
+func _ping() -> void:
+	await _hold_action(true)
+	_charged()
+	await _hold_action(false)
+
+func test_a_tap_sends_nothing() -> void:
+	await _tap()
+	assert_bool(_ship.sonar.charging).is_false()
+	assert_int(_ship.sonar.ring_count()).is_equal(0)
+	assert_bool(_ship.sonar.is_recharging()).is_false()
+
+func test_a_hold_let_go_short_of_the_minimum_sends_nothing() -> void:
+	await _hold_action(true)
+	_charged(SonarPulse.MIN_CHARGE * 0.8)
+	assert_bool(_ship.sonar.is_charged()).is_false()
+	await _hold_action(false)
+	assert_int(_ship.sonar.ring_count()).is_equal(0)
+	# And the next hold starts from nothing
+	await _hold_action(true)
+	assert_float(_ship.sonar.charge_progress()).is_less(0.5)
+
 func test_ship_owns_a_sonar_pulse_from_the_start() -> void:
 	assert_object(_ship.sonar).is_not_null()
 	assert_object(_ship.get_node_or_null("SonarPulse")).is_same(_ship.sonar)
@@ -48,6 +74,7 @@ func test_holding_charges_and_letting_go_sends_one_ring() -> void:
 	await _hold_action(true)
 	assert_bool(_ship.sonar.charging).is_true()
 	assert_int(_ship.sonar.ring_count()).is_equal(0)
+	_charged()
 	await _hold_action(false)
 	assert_bool(_ship.sonar.charging).is_false()
 	assert_int(_ship.sonar.ring_count()).is_equal(1)
@@ -57,13 +84,12 @@ func test_a_ring_leaves_the_ship_on_the_bus_when_let_go() -> void:
 	var on_ping := func(origin: Vector2) -> void: pings.append(origin)
 	EventBus.sonar_pulsed.connect(on_ping)
 	_ship.global_position = Vector2(300, -120)
-	await _hold_action(true)
-	await _hold_action(false)
+	await _ping()
 	EventBus.sonar_pulsed.disconnect(on_ping)
 	assert_int(pings.size()).is_equal(1)
 	assert_that(pings[0]).is_equal(_ship.global_position)
 
-func test_a_tap_is_an_ordinary_ring() -> void:
+func test_no_charge_is_worth_an_ordinary_ring() -> void:
 	assert_float(SonarPulse.strength_for(0.0)).is_equal(1.0)
 
 func test_a_longer_hold_reaches_further_without_a_ceiling() -> void:
@@ -141,7 +167,7 @@ func _tap() -> void:
 	await _hold_action(false)
 
 func test_a_press_straight_after_a_ping_does_not_charge() -> void:
-	await _tap()
+	await _ping()
 	assert_int(_ship.sonar.ring_count()).is_equal(1)
 	assert_bool(_ship.sonar.is_recharging()).is_true()
 	await _hold_action(true)
@@ -150,12 +176,13 @@ func test_a_press_straight_after_a_ping_does_not_charge() -> void:
 	assert_int(_ship.sonar.ring_count()).is_equal(1)
 
 func test_a_key_held_through_the_recharge_starts_charging_when_it_ends() -> void:
-	await _tap()
+	await _ping()
 	await _hold_action(true)
 	assert_bool(_ship.sonar.charging).is_false()
 	await await_millis(int(SonarPulse.RECHARGE_TIME * 1000.0) + 100)
 	assert_bool(_ship.sonar.is_recharging()).is_false()
 	assert_bool(_ship.sonar.charging).is_true()
+	_charged()
 	await _hold_action(false)
 	assert_int(_ship.sonar.ring_count()).is_equal(2)
 
