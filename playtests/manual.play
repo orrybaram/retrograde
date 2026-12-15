@@ -1,5 +1,5 @@
 # The ship's manual, the whole way (#418, #469): the regulator's page blacked out and locked, the
-# Foreman's service lock offering only the manual's own pair, the mechanical bay on day four with
+# Foreman's service lock offering only the first guesses, the mechanical bay on day four with
 # nobody in it, its five spots and the drawer, every one there to look at again, the lock offering
 # what was found, a wrong key turned away, the right one clearing the page, through a reload too.
 # (The move itself is regulator.play.)
@@ -22,7 +22,7 @@ screenshot manual_00_locked
 press enter
 frames 2
 assert pt.node("log_ui")._tabs[2].lock().is_open() "the lock"
-assert pt.node("log_ui")._tabs[2].lock()._columns == [["DEBA"], ["9"]] "only the manual's own pair"
+assert pt.node("log_ui")._tabs[2].lock().offered() == [["ADMIN", "PASSWORD", "BOSS"], ["1234", "0000", "1", "DEL", "ENTER"]] "only the first guesses"
 screenshot manual_01_lock_empty
 press escape
 frames 2
@@ -125,34 +125,54 @@ frames 2
 assert pt.node("log_ui")._tabs[2].selected_id() == "8.3" "the manual opens on the page it was left at"
 press enter
 frames 2
-assert pt.node("log_ui")._tabs[2].lock()._columns == [["DEBA", "CUTTER", "FORK", "PICKLE", "FOREMAN", "R.I.P."], ["9", "11", "40", "3", "214", "1039"]] "six and six, as found"
+assert pt.node("log_ui")._tabs[2].lock().offered() == [["ADMIN", "PASSWORD", "BOSS", "CUTTER", "FORK", "PICKLE", "FOREMAN", "R.I.P."], ["1234", "0000", "1", "11", "40", "3", "214", "1039", "DEL", "ENTER"]] "eight and eight, as found"
 # PICKLE, then the shift she died
-press down 3
+press right 5
+assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "PICKLE" "on PICKLE"
 press enter
-press right
-press down 2
+press down
+press left 9
+press right 7
+assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "1039" "on 1039"
 press enter
-frames 2
+wait 0.5
 assert pt.node("log_ui")._tabs[2].lock().typed() == "PICKLE1039" "typed"
 screenshot manual_06_wrong_typed
-press down
+press right 2
+assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "ENTER" "on ENTER"
 press enter
 frames 2
 assert pt.node("log_ui")._tabs[2].lock().message() == "KEY REJECTED." "turned away"
 assert pt.node("log_ui")._tabs[2].lock().typed() == "" "and the line emptied"
+assert not pt.node("log_ui")._tabs[2].lock().is_hinting() "no hint for one wrong key"
 screenshot manual_07_rejected
-# PICKLE, then the shift she came aboard
-press up 2
-press left
+# BOSS: the second wrong one brings the hint
 press up
+press left 7
+press right 2
+assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "BOSS" "on BOSS"
 press enter
-press right
 press down
+press right 9
+assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "ENTER" "on ENTER"
 press enter
 frames 2
+assert pt.node("log_ui")._tabs[2].lock().is_hinting() "the hint, after two"
+screenshot manual_07b_hint
+# PICKLE, then the shift she came aboard
+press up
+press left 7
+press right 5
+press enter
+press down
+press left 9
+press right 6
+assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "214" "on 214"
+press enter
+wait 0.5
 assert pt.node("log_ui")._tabs[2].lock().typed() == "PICKLE214" "typed"
 screenshot manual_08_right_typed
-press down 2
+press right 3
 press enter
 frames 2
 assert gs.progress.flagged("manual_disc") "the key is in"

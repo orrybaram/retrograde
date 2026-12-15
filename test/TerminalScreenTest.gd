@@ -222,7 +222,8 @@ func test_a_log_read_before_comes_up_fast() -> void:
 
 
 ## Four sizes of one font and no others, on every menu. The robot's
-## own script is the exception, as it is nobody's terminal.
+## own script is the exception, as it is nobody's terminal, and so is
+## the service lock's hint, which is meant to be read last.
 func test_every_menu_keeps_to_the_four_sizes() -> void:
 	var gs := auto_free(GameState.new()) as GameState
 	add_child(gs)
@@ -251,7 +252,8 @@ func _sizes_off(node: Node) -> Array[String]:
 	if node is Label or node is RichTextLabel:
 		var l := node as Control
 		var size := l.get_theme_font_size(kind + "font_size")
-		if not size in [TerminalScreen.SMALL, TerminalScreen.READ, TerminalScreen.LARGE, TerminalScreen.DOUBLE] \
+		var hint: bool = size == ServiceLock.HINT_SIZE and l.get("text") == "HINT: " + Manual.KEY_HINT
+		if not hint and not size in [TerminalScreen.SMALL, TerminalScreen.READ, TerminalScreen.LARGE, TerminalScreen.DOUBLE] \
 				or l.get_theme_font(kind + "font") != TerminalScreen.FONT:
 			out.append("%s at %d" % [l.get("text"), size])
 	for child in node.get_children():

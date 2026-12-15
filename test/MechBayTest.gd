@@ -84,14 +84,14 @@ func test_no_line_marks_a_word() -> void:
 ## The lock offers the manual's pair, then a word and a number from each find in the order found:
 ## the lockers give none, and the columns end six and six.
 func test_what_the_lock_offers() -> void:
-	assert_array(Manual.key_columns(_p)).is_equal([["DEBA"], ["9"]])
+	assert_array(Manual.key_columns(_p)).is_equal(Manual.KEY_START)
 	for spot in ["bench", "lockers", "coat"]:
 		MechBay.do(_p, spot)
-	assert_array(Manual.key_columns(_p)).is_equal([["DEBA", "PICKLE", "FOREMAN"], ["9", "3", "214"]])
+	assert_array(Manual.key_columns(_p)).is_equal([["ADMIN", "PASSWORD", "BOSS", "PICKLE", "FOREMAN"], ["1234", "0000", "1", "3", "214"]])
 	for spot in ["tarp", "drawers", "kick", "bench"]:
 		MechBay.do(_p, spot)
 	var cols := Manual.key_columns(_p.resumed())
-	assert_array(cols).is_equal([["DEBA", "PICKLE", "FOREMAN", "CUTTER", "FORK", "R.I.P."], ["9", "3", "214", "11", "40", "1039"]])
+	assert_array(cols).is_equal([["ADMIN", "PASSWORD", "BOSS", "PICKLE", "FOREMAN", "CUTTER", "FORK", "R.I.P."], ["1234", "0000", "1", "3", "214", "11", "40", "1039"]])
 
 
 ## The key's halves are in different spots, and the wrong number is in a third.

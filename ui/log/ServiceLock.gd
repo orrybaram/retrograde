@@ -2,35 +2,53 @@ class_name ServiceLock
 extends Control
 
 ## The manual's service lock (Manual.KEY): a terminal window over the MANUAL tab, for the page
-## that is `locked`. The Foreman's hint, a KEY> line, and what the pilot has found to build the
-## key from, in two columns (Manual.key_columns), WORDS and NUMBERS, then DEL / CLEAR / CANCEL /
-## SUBMIT. CONFIRM on a word or number adds it to the line, on an action does it.
+## that is `locked`. The window is only a KEY> line, for someone with a keyboard. Loose under it,
+## and no part of it, are keys for someone without one, drawn as the flight prompts draw theirs
+## (KeyPrompt): the words the pilot has, the numbers (Manual.key_columns), then DEL and ENTER.
+## CONFIRM on a word or number types it into the line, letter by letter.
 ## DEL (menu_clear) also takes the last pick off from anywhere, and BACK closes the window.
 ##
-## A wrong key says so and empties the line, nothing more. The right one is `accepted`, and from
-## then the window only stands there to be taken away: that, and what the key clears, is the
-## owner's to do (ManualTab, UnlockShow). Takes keys only through `handle_action`.
+## A wrong key says so and empties the line. After HINT_AFTER of them the Foreman's hint is under
+## the line, small and dim, and stays. The right key is `accepted`, and from then the window only
+## stands there to be taken away: that, and what the key clears, is the owner's to do (ManualTab,
+## UnlockShow). Takes keys only through `handle_action`.
 
 signal accepted
-## Put away, by CANCEL or BACK, with nothing let in.
+## Put away, by BACK, with nothing let in.
 signal closed
 
-const ACTIONS: Array[String] = ["DEL", "CLEAR", "CANCEL", "SUBMIT"]
-## The column the actions are, after WORDS (0) and NUMBERS (1).
-const ACTION_ROW := 2
+const ACTIONS: Array[String] = ["DEL", "ENTER"]
 const WIDTH := 680.0
 const PAD := 20.0
 const REJECTED := "KEY REJECTED."
+const HINT_AFTER := 2
+## Under the menus' smallest (TerminalScreen.SMALL): it isn't the first thing to read.
+const HINT_SIZE := 16
+## From one typed letter to the next.
+const TYPE_TIME := 0.038
+## A key: the room around its name, its lip, what is between two, and what more sets ACTIONS apart.
+const CAP_PAD := Vector2(13, 7)
+const CAP_LIP := 5
+const CAP_GAP := 9.0
+const ACTIONS_GAP := 17.0
 
-var _columns: Array = [[], []]
-var _col := 0
+## What each row of keys says: the words, then the numbers with ACTIONS after them.
+var _rows: Array = [[], []]
+## Their blocks, the same way.
+var _caps: Array = [[], []]
 var _row := 0
+var _at := 0
 var _picked: Array[String] = []
+## How many letters of the line have been typed out.
+var _shown := 0.0
 var _message := ""
+## Wrong keys so far. Closing the window doesn't clear it.
+var _wrong := 0
 
-var _body: VBoxContainer
 var _key: Label
 var _said: Label
+var _hint: Label
+var _keys: VBoxContainer
 var _shade: ColorRect
 var _window: PanelContainer
 ## The right key is in, and the window is going (UnlockShow works it).
@@ -39,6 +57,7 @@ var _going := false
 
 func _init() -> void:
 	visible = false
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -52,14 +71,17 @@ func _init() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
+	var stack := TerminalScreen.column(int(PAD * 1.2))
+	center.add_child(stack)
 	var window := PanelContainer.new()
+	window.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	window.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	window.custom_minimum_size.x = WIDTH
 	var frame := TerminalScreen.fill(Color.BLACK)
 	frame.border_color = Colors.TERM
 	frame.set_border_width_all(int(TerminalScreen.RULE))
 	window.add_theme_stylebox_override("panel", frame)
-	center.add_child(window)
+	stack.add_child(window)
 	_window = window
 	var inside := TerminalScreen.column()
 	window.add_child(inside)
@@ -73,18 +95,54 @@ func _init() -> void:
 	inside.add_child(bar)
 	var margin := MarginContainer.new()
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, int(PAD))
+	margin.add_theme_constant_override("margin_left", int(PAD))
+	margin.add_theme_constant_override("margin_right", int(PAD))
+	margin.add_theme_constant_override("margin_top", int(PAD))
+	margin.add_theme_constant_override("margin_bottom", int(PAD / 2.0))
 	inside.add_child(margin)
-	_body = TerminalScreen.column(10)
-	margin.add_child(_body)
+	var page := TerminalScreen.column(8)
+	margin.add_child(page)
+	page.add_child(_line())
+	_hint = TerminalScreen.text("HINT: " + Manual.KEY_HINT, Colors.TERM_DIM, HINT_SIZE)
+	page.add_child(_hint)
+	_keys = TerminalScreen.column(int(CAP_GAP))
+	stack.add_child(_keys)
+
+
+## The box the key is typed in, with what the lock says of it at its right end.
+func _line() -> Control:
+	var line := PanelContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := TerminalScreen.fill(Color.BLACK)
+	box.border_color = Colors.TERM_DIM
+	box.set_border_width_all(int(TerminalScreen.RULE))
+	box.content_margin_left = PAD / 2.0
+	box.content_margin_right = PAD / 2.0
+	box.content_margin_top = 4.0
+	box.content_margin_bottom = 4.0
+	line.add_theme_stylebox_override("panel", box)
+	var typed_row := HBoxContainer.new()
+	typed_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	typed_row.add_theme_constant_override("separation", 0)
+	typed_row.add_child(TerminalScreen.text("KEY> ", Colors.TERM_DIM, TerminalScreen.READ))
+	_key = TerminalScreen.text("", Colors.TERM_HIGH, TerminalScreen.READ)
+	typed_row.add_child(_key)
+	line.add_child(typed_row)
+	TerminalCursor.put(_key)
+	_said = TerminalScreen.text("", Colors.DANGER, TerminalScreen.SMALL)
+	# As wide empty as full: UnlockShow writes over the same spot
+	_said.custom_minimum_size.x = REJECTED.length() * TerminalScreen.SMALL / 2.0
+	_said.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(_said)
+	return line
 
 
 ## Up, on what the pilot has found so far: [words, numbers]. The line starts empty.
 func open(columns: Array) -> void:
-	_columns = columns
-	_col = 0
+	_rows = [columns[0], columns[1] + ACTIONS]
 	_row = 0
+	_at = 0
 	_picked.clear()
 	_message = ""
 	_going = false
@@ -92,7 +150,14 @@ func open(columns: Array) -> void:
 	_window.visible = true
 	_window.scale = Vector2.ONE
 	visible = true
+	_lay_keys()
 	_redraw()
+
+
+func _process(delta: float) -> void:
+	if visible and _shown < typed().length():
+		_shown = minf(_shown + delta / TYPE_TIME, typed().length())
+		_key.text = typed().left(int(_shown))
 
 
 func close() -> void:
@@ -140,9 +205,19 @@ func message() -> String:
 	return _message
 
 
-## Where the cursor is: [column, row], column 2 the actions.
-func cursor() -> Vector2i:
-	return Vector2i(_col, _row)
+## Whether the Foreman's hint is up.
+func is_hinting() -> bool:
+	return _wrong >= HINT_AFTER
+
+
+## What is on offer, as [words, numbers and ACTIONS].
+func offered() -> Array:
+	return _rows
+
+
+## What the cursor is on.
+func under_cursor() -> String:
+	return _rows[_row][_at]
 
 
 func hint() -> String:
@@ -162,8 +237,7 @@ func handle_action(action: StringName) -> bool:
 			_choose()
 			return true
 		&"menu_clear":
-			_picked.pop_back()
-			_message = ""
+			_erase()
 		&"menu_back":
 			_cancel()
 			return true
@@ -171,89 +245,89 @@ func handle_action(action: StringName) -> bool:
 	return true
 
 
-## Picks `what` (a word or a number on offer) as CONFIRM on it would: for tests and the mouse.
+## Picks `what` (a word or a number on offer, or one of ACTIONS) as CONFIRM on it would.
 func pick(what: String) -> void:
-	for c in 2:
-		var at: int = _columns[c].find(what)
+	for r in 2:
+		var at: int = _rows[r].find(what)
 		if at >= 0:
-			_col = c
-			_row = at
+			_row = r
+			_at = at
 			_choose()
 			return
 
 
-## Does action `name` (DEL, CLEAR, CANCEL, SUBMIT) as CONFIRM on it would.
-func act(name: String) -> void:
-	_col = ACTION_ROW
-	_row = ACTIONS.find(name)
-	_choose()
-
-
-func _length(col: int) -> int:
-	return ACTIONS.size() if col == ACTION_ROW else _columns[col].size()
-
-
-## UP and DOWN go through a column and off its foot to the actions under it; LEFT and RIGHT
-## between the columns, and along the actions.
+## LEFT and RIGHT go along a row of keys, UP and DOWN to the nearest key of the other.
 func _move(action: StringName) -> void:
-	if _col == ACTION_ROW:
-		match action:
-			&"menu_left":
-				_row = maxi(0, _row - 1)
-			&"menu_right":
-				_row = mini(ACTIONS.size() - 1, _row + 1)
-			&"menu_up":
-				_col = 0 if _row < ACTIONS.size() / 2 or _length(1) == 0 else 1
-				_row = maxi(0, _length(_col) - 1)
-		return
 	match action:
-		&"menu_up":
-			_row = maxi(0, _row - 1)
-		&"menu_down":
-			if _row >= _length(_col) - 1:
-				_row = 0 if _col == 0 else ACTIONS.size() - 1
-				_col = ACTION_ROW
-			else:
-				_row += 1
-		&"menu_left", &"menu_right":
-			var to := 1 - _col
-			if _length(to) > 0:
-				_col = to
-				_row = mini(_row, _length(to) - 1)
+		&"menu_left":
+			_at = maxi(0, _at - 1)
+		&"menu_right":
+			_at = mini(_rows[_row].size() - 1, _at + 1)
+		&"menu_up", &"menu_down":
+			var to := 0 if action == &"menu_up" else 1
+			if to == _row:
+				return
+			var from := _middle(_row, _at)
+			var nearest := 0
+			for i in _rows[to].size():
+				if absf(_middle(to, i) - from) < absf(_middle(to, nearest) - from):
+					nearest = i
+			_row = to
+			_at = nearest
+
+
+## How far the middle of key `at` is from the middle of its row, worked out rather than measured:
+## the keys may not have been laid out yet.
+func _middle(row: int, at: int) -> float:
+	var x := 0.0
+	var middle := 0.0
+	for i in _rows[row].size():
+		if _starts_actions(row, i):
+			x += ACTIONS_GAP + CAP_GAP
+		var wide: float = _rows[row][i].length() * TerminalScreen.SMALL / 2.0 + CAP_PAD.x * 2.0
+		if i == at:
+			middle = x + wide / 2.0
+		x += wide + CAP_GAP
+	return middle - (x - CAP_GAP) / 2.0
+
+
+func _starts_actions(row: int, at: int) -> bool:
+	return row == 1 and at == _rows[1].size() - ACTIONS.size()
 
 
 func _choose() -> void:
-	if _col != ACTION_ROW:
-		if _picked.size() < Manual.KEY_ROOM:
-			_picked.append(_columns[_col][_row])
-			_message = ""
-			Sfx.play("ui_select")
-		else:
-			Sfx.play("ui_deny")
-		_redraw()
+	if not is_open():
 		return
-	match ACTIONS[_row]:
+	match under_cursor():
 		"DEL":
-			_picked.pop_back()
-			_message = ""
+			_erase()
 			Sfx.play("ui_select")
-		"CLEAR":
-			_picked.clear()
-			_message = ""
-			Sfx.play("ui_select")
-		"CANCEL":
-			_cancel()
-			return
-		"SUBMIT":
+		"ENTER":
 			if Manual.fits(_picked):
+				_message = ""
+				_shown = typed().length()
 				_going = true
+				_redraw()
 				accepted.emit()
 				return
 			if not _picked.is_empty():
 				_message = REJECTED
 				_picked.clear()
+				_wrong += 1
+				Sfx.play("ui_deny")
+		_:
+			if _picked.size() < Manual.KEY_ROOM:
+				_picked.append(under_cursor())
+				_message = ""
+				Sfx.play("ui_select")
+			else:
 				Sfx.play("ui_deny")
 	_redraw()
+
+
+func _erase() -> void:
+	_picked.pop_back()
+	_message = ""
 
 
 func _cancel() -> void:
@@ -262,70 +336,50 @@ func _cancel() -> void:
 	closed.emit()
 
 
+func _lay_keys() -> void:
+	for line: Control in _keys.get_children():
+		line.visible = false
+		line.queue_free()
+	for r in 2:
+		var line := HBoxContainer.new()
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_theme_constant_override("separation", int(CAP_GAP))
+		_keys.add_child(line)
+		_caps[r] = []
+		for i in _rows[r].size():
+			if _starts_actions(r, i):
+				var apart := Control.new()
+				apart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				apart.custom_minimum_size.x = ACTIONS_GAP
+				line.add_child(apart)
+			var what: String = _rows[r][i]
+			var cap := PanelContainer.new()
+			cap.add_child(TerminalScreen.text(what, Colors.HUD_LABEL, TerminalScreen.SMALL))
+			line.add_child(TerminalScreen.clickable(cap, pick.bind(what)))
+			_caps[r].append(cap)
+
+
 func _redraw() -> void:
-	# Hidden and freed in place, not taken out: a click on a row may still be under way, and a
-	# row out of the tree but not yet freed is an orphan
-	for c in _body.get_children():
-		c.visible = false
-		c.queue_free()
-	var hint := HBoxContainer.new()
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.add_theme_constant_override("separation", int(TerminalScreen.CELL.x / 2.0))
-	hint.add_child(TerminalScreen.text("KEY HINT: " + Manual.KEY_HINT, Colors.TERM, TerminalScreen.SMALL))
-	hint.add_child(TerminalScreen.text("— " + Manual.KEY_BY, Colors.TERM_DIM, TerminalScreen.SMALL))
-	_body.add_child(hint)
-	var line := PanelContainer.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := TerminalScreen.fill(Color.BLACK)
-	box.border_color = Colors.TERM_DIM
-	box.set_border_width_all(int(TerminalScreen.RULE))
-	box.content_margin_left = PAD / 2.0
-	box.content_margin_right = PAD / 2.0
-	box.content_margin_top = 4.0
-	box.content_margin_bottom = 4.0
-	line.add_theme_stylebox_override("panel", box)
-	var typed_row := HBoxContainer.new()
-	typed_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	typed_row.add_theme_constant_override("separation", 0)
-	typed_row.add_child(TerminalScreen.text("KEY> ", Colors.TERM_DIM, TerminalScreen.READ))
-	_key = TerminalScreen.text(typed(), Colors.TERM_HIGH, TerminalScreen.READ)
-	typed_row.add_child(_key)
-	line.add_child(typed_row)
-	_body.add_child(line)
-	TerminalCursor.put(_key)
-	_said = TerminalScreen.text(_message, Colors.DANGER, TerminalScreen.SMALL)
-	_body.add_child(_said)
-	var lists := HBoxContainer.new()
-	lists.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lists.add_theme_constant_override("separation", int(PAD))
-	for c in 2:
-		var col := TerminalScreen.column(2)
-		col.add_child(TerminalScreen.text("WORDS" if c == 0 else "NUMBERS", Colors.TERM_DIM, TerminalScreen.SMALL))
-		col.add_child(TerminalScreen.rule())
-		for r in _columns[c].size():
-			var what: String = _columns[c][r]
-			var row := TerminalScreen.row(what, "", c == _col and r == _row, {"size": TerminalScreen.SMALL, "color": Colors.TERM})
-			col.add_child(TerminalScreen.clickable(row, pick.bind(what)))
-		lists.add_child(col)
-	_body.add_child(lists)
-	var acts := HBoxContainer.new()
-	acts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	acts.add_theme_constant_override("separation", int(PAD / 2.0))
-	for i in ACTIONS.size():
-		acts.add_child(TerminalScreen.clickable(_button(ACTIONS[i], _col == ACTION_ROW and _row == i), act.bind(ACTIONS[i])))
-	_body.add_child(acts)
+	_shown = minf(_shown, typed().length())
+	_key.text = typed().left(int(_shown))
+	_said.text = _message
+	# Kept in place while it can't be seen, so its coming up moves nothing
+	_hint.modulate.a = 1.0 if is_hinting() else 0.0
+	_keys.modulate.a = 0.0 if _going else 1.0
+	for r in 2:
+		for i in _caps[r].size():
+			_dress(_caps[r][i], r == _row and i == _at)
 
 
-## An action: boxed, filled while the cursor is on it.
-func _button(what: String, picked: bool) -> Control:
-	var b := PanelContainer.new()
-	var style := TerminalScreen.fill(Colors.TERM if picked else Color.TRANSPARENT)
-	style.border_color = Colors.TERM if picked else Colors.TERM_DIM
-	style.set_border_width_all(int(TerminalScreen.RULE))
-	style.content_margin_left = PAD / 2.0
-	style.content_margin_right = PAD / 2.0
-	style.content_margin_top = 2.0
-	style.content_margin_bottom = 2.0
-	b.add_theme_stylebox_override("panel", style)
-	b.add_child(TerminalScreen.text(what, Colors.TERM_INK if picked else Colors.TERM, TerminalScreen.SMALL))
-	return b
+## A key as the flight prompts draw one, only bigger, and lit while the cursor is on it.
+func _dress(cap: PanelContainer, lit: bool) -> void:
+	var style := TerminalScreen.fill(Colors.TERM_BAR if lit else Colors.HUD_KEY)
+	style.border_color = Colors.TERM_DIM if lit else Colors.HUD_KEY_LIP
+	style.border_width_bottom = CAP_LIP
+	style.content_margin_left = CAP_PAD.x
+	style.content_margin_right = CAP_PAD.x
+	style.content_margin_top = CAP_PAD.y
+	style.content_margin_bottom = CAP_PAD.y + CAP_LIP
+	cap.add_theme_stylebox_override("panel", style)
+	(cap.get_child(0) as Label).add_theme_color_override("font_color", Colors.TERM_INK if lit else Colors.HUD_LABEL)

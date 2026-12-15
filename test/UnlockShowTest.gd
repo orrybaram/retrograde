@@ -42,7 +42,7 @@ func _unlock() -> ManualTab:
 	await await_idle_frame()
 	tab.lock().pick("PICKLE")
 	tab.lock().pick("214")
-	tab.lock().act("SUBMIT")
+	tab.lock().pick("ENTER")
 	tab.unlock_show().set_process(false)  # the tests turn its clock
 	return tab
 
