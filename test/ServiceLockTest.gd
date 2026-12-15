@@ -38,6 +38,14 @@ func _to_regulator(tab: ManualTab) -> void:
 		_press(&"menu_down")
 
 
+func _along(lock: ServiceLock, what: String) -> void:
+	var row: Array = lock.offered()[lock._row]
+	var steps: int = row.find(what) - row.find(lock.under_cursor())
+	for i in absi(steps):
+		_press(&"menu_right" if steps > 0 else &"menu_left")
+	assert_str(lock.under_cursor()).is_equal(what)
+
+
 func _written(node: Node) -> String:
 	var out := ""
 	for label in node.find_children("*", "Label", true, false):
@@ -45,7 +53,7 @@ func _written(node: Node) -> String:
 	return out
 
 
-func test_confirm_on_the_locked_page_brings_it_up_on_the_manuals_pair() -> void:
+func test_confirm_on_the_locked_page_brings_it_up_on_the_first_guesses() -> void:
 	var tab := _open()
 	assert_str(_written(tab)).not_contains("SECTION LOCKED")
 	_press(&"menu_accept")
@@ -56,10 +64,9 @@ func test_confirm_on_the_locked_page_brings_it_up_on_the_manuals_pair() -> void:
 	_press(&"menu_accept")
 	var lock := tab.lock()
 	assert_bool(lock.is_open()).is_true()
-	assert_str(_written(lock)).contains(Manual.KEY_HINT).contains("KEY>").contains("WORDS").contains("NUMBERS")
-	assert_array(lock._columns).is_equal([["DEBA"], ["9"]])
-	for action in ServiceLock.ACTIONS:
-		assert_str(_written(lock)).contains(action)
+	assert_str(_written(lock)).contains("KEY>").not_contains("WORDS").not_contains("NUMBERS").not_contains("FOREMAN")
+	assert_bool(lock.is_hinting()).is_false()
+	assert_array(lock.offered()).is_equal([["ADMIN", "PASSWORD", "BOSS"], ["1234", "0000", "1", "DEL", "ENTER"]])
 	assert_str(lock.typed()).is_equal("")
 
 
@@ -91,7 +98,7 @@ func test_it_offers_only_what_was_found() -> void:
 	var tab := _open()
 	_to_regulator(tab)
 	_press(&"menu_accept")
-	assert_array(tab.lock()._columns).is_equal([["DEBA", "FOREMAN", "PICKLE"], ["9", "214", "3"]])
+	assert_array(tab.lock().offered()).is_equal([["ADMIN", "PASSWORD", "BOSS", "FOREMAN", "PICKLE"], ["1234", "0000", "1", "214", "3", "DEL", "ENTER"]])
 
 
 func test_a_wrong_key_is_turned_away() -> void:
@@ -104,11 +111,45 @@ func test_a_wrong_key_is_turned_away() -> void:
 	lock.pick("214")
 	lock.pick("PICKLE")
 	assert_str(lock.typed()).is_equal("214PICKLE")
-	lock.act("SUBMIT")
+	lock.pick("ENTER")
 	assert_str(lock.message()).is_equal(ServiceLock.REJECTED)
 	assert_str(lock.typed()).is_equal("")
 	assert_bool(lock.is_open()).is_true()
 	assert_bool(_gs.progress.flagged(Progress.SERVICE_KEY)).is_false()
+
+
+func test_the_hint_comes_with_the_second_wrong_key_and_stays() -> void:
+	var tab := _open()
+	_to_regulator(tab)
+	_press(&"menu_accept")
+	var lock := tab.lock()
+	lock.pick("ENTER")
+	lock.pick("ENTER")
+	assert_bool(lock.is_hinting()).override_failure_message("ENTER on nothing is no try").is_false()
+	lock.pick("ADMIN")
+	lock.pick("ENTER")
+	assert_bool(lock.is_hinting()).is_false()
+	assert_float(lock._hint.modulate.a).is_equal(0.0)
+	lock.pick("BOSS")
+	lock.pick("ENTER")
+	assert_bool(lock.is_hinting()).is_true()
+	assert_float(lock._hint.modulate.a).is_equal(1.0)
+	_press(&"menu_back")
+	_press(&"menu_accept")
+	assert_bool(lock.is_hinting()).override_failure_message("put away and back").is_true()
+
+
+func test_a_pick_is_typed_out_letter_by_letter() -> void:
+	var tab := _open()
+	_to_regulator(tab)
+	_press(&"menu_accept")
+	var lock := tab.lock()
+	lock.pick("ADMIN")
+	assert_str(lock._key.text).is_equal("")
+	lock._process(ServiceLock.TYPE_TIME * 2.5)
+	assert_str(lock._key.text).is_equal("AD")
+	lock._process(1.0)
+	assert_str(lock._key.text).is_equal("ADMIN")
 
 
 func test_del_takes_the_last_pick_off() -> void:
@@ -118,10 +159,10 @@ func test_del_takes_the_last_pick_off() -> void:
 	_press(&"menu_accept")
 	var lock := tab.lock()
 	lock.pick("PICKLE")
-	lock.pick("9")
+	lock.pick("1234")
 	_press(&"menu_clear")
 	assert_str(lock.typed()).is_equal("PICKLE")
-	lock.act("CLEAR")
+	lock.pick("DEL")
 	assert_str(lock.typed()).is_equal("")
 
 
@@ -130,12 +171,11 @@ func test_the_line_takes_so_many() -> void:
 	_to_regulator(tab)
 	_press(&"menu_accept")
 	for i in Manual.KEY_ROOM + 2:
-		tab.lock().pick("DEBA")
-	assert_str(tab.lock().typed()).is_equal("DEBA".repeat(Manual.KEY_ROOM))
+		tab.lock().pick("ADMIN")
+	assert_str(tab.lock().typed()).is_equal("ADMIN".repeat(Manual.KEY_ROOM))
 
 
-## By the keys alone: down the words to PICKLE, across to the numbers, down to 214, then down off
-## the foot to the actions and along to SUBMIT.
+## By the keys alone: along the words to PICKLE, down to the numbers, along to 214 and on to ENTER.
 func test_the_right_key_by_the_keys_clears_the_page() -> void:
 	for spot in ["bench", "coat"]:
 		MechBay.do(_gs.progress, spot)
@@ -143,16 +183,15 @@ func test_the_right_key_by_the_keys_clears_the_page() -> void:
 	_to_regulator(tab)
 	_press(&"menu_accept")
 	var lock := tab.lock()
-	_press(&"menu_down")
-	assert_that(lock.cursor()).is_equal(Vector2i(0, 1))
+	_along(lock, "PICKLE")
 	_press(&"menu_accept")
-	_press(&"menu_right")
 	_press(&"menu_down")
-	assert_that(lock.cursor()).is_equal(Vector2i(1, 2))  # numbers: 9, 3, 214
+	assert_int(lock._row).is_equal(1)
+	assert_float(absf(lock._middle(0, 3) - lock._middle(1, lock._at))).override_failure_message("the nearest key under PICKLE").is_less(50.0)
+	_along(lock, "214")
 	_press(&"menu_accept")
 	assert_str(lock.typed()).is_equal("PICKLE214")
-	_press(&"menu_down")
-	assert_that(lock.cursor()).is_equal(Vector2i(ServiceLock.ACTION_ROW, ServiceLock.ACTIONS.size() - 1))
+	_along(lock, "ENTER")
 	_press(&"menu_accept")
 	assert_bool(lock.is_open()).is_false()
 	assert_bool(_gs.progress.flagged(Progress.SERVICE_KEY)).is_true()

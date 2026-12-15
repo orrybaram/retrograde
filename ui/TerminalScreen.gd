@@ -9,7 +9,7 @@ extends Control
 ## Everything sits on a grid of CELL, the font's own cell at LARGE. Text comes in four sizes
 ## and no others: LARGE for what is picked from or read at a glance, READ for what is read
 ## through (talk, the logs, a record), which also keeps to a column READ_WIDTH wide, SMALL for
-## the keys at the foot and pages with a lot on them, DOUBLE for the one thing a page is about.
+## the keys at the foot and pages with a lot on them (only ServiceLock's hint is smaller), DOUBLE for the one thing a page is about.
 ## One colour at three strengths (Colors.TERM, TERM_HIGH, TERM_DIM); what is picked is a solid
 ## bar (`row`). Only a person's name has a colour of its own, and in a talk (TalkLog) the scene
 ## and the words that matter.

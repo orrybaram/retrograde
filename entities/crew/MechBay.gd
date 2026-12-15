@@ -8,7 +8,7 @@ class_name MechBay
 ## goldfish's name on her empty tank, the shift she came aboard on a photo in his coat. The drawer
 ## has the shift she died, the one wrong number that fits the hint.
 ##
-## Every find gives the lock one word and one number (`finds`), so its two columns stay even. The
+## Every find gives the lock one word and one number (`finds`), so its two rows stay even. The
 ## lines mark none of them: the pilot reads the bay, not a list. A spot looked at stays on offer,
 ## dimmed, so nothing that matters is said only once. What was looked at is kept in the ledger
 ## (Progress.BAY_LOOKED), in the order it was found.

@@ -18,9 +18,8 @@ class_name Manual
 ## The regulator page is `locked` as well: the Foreman's service key clears it, typed into the
 ## page's lock (ServiceLock) from words and numbers the pilot has found. The key is a dumb one, his
 ## dead goldfish and the shift she came aboard, and the halves are in different corners of SRV-7's
-## mechanical bay (MechBay). The lock offers only what has been found: KEY_START, out of the
-## manual itself, then each find's word and number in the order they were found, so its two
-## columns stay even.
+## mechanical bay (MechBay). The lock offers KEY_START, what anyone would try
+## first, then each find's word and number in the order they were found.
 
 ##
 ## The salvage pages are not there from the start: Dalla's lesson puts them in (has_salvage). They
@@ -39,9 +38,8 @@ const BAR := "█"
 ## The Foreman's service key, in the order it goes in, and his hint for it.
 const KEY: Array[String] = ["PICKLE", "214"]
 const KEY_HINT := "MY BEST GIRL + THE SHIFT SHE CAME ABOARD"
-const KEY_BY := "FOREMAN"
-## What the lock offers before anything is found: off the manual's own cover (DEBA, revision 9).
-const KEY_START: Array[String] = ["DEBA", "9"]
+## What the lock offers before anything is found, [words, numbers]: everyone's first guess.
+const KEY_START: Array[Array] = [["ADMIN", "PASSWORD", "BOSS"], ["1234", "0000", "1"]]
 ## The most picks the key line takes.
 const KEY_ROOM := 4
 
@@ -114,8 +112,10 @@ static func is_locked(p: Dictionary, progress: Progress) -> bool:
 
 ## What the lock offers, as [words, numbers]: KEY_START, then each bay find's in the order found.
 static func key_columns(progress: Progress) -> Array:
-	var words: Array[String] = [KEY_START[0]]
-	var numbers: Array[String] = [KEY_START[1]]
+	var words: Array[String] = []
+	words.assign(KEY_START[0])
+	var numbers: Array[String] = []
+	numbers.assign(KEY_START[1])
 	if progress:
 		for id in progress.list(Progress.BAY_LOOKED):
 			var found := MechBay.finds(id)
