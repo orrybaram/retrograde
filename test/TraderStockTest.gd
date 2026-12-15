@@ -147,13 +147,28 @@ func test_the_stock_and_its_prices() -> void:
 		priced[it["label"]] = int(it["cost"])
 		assert_str(it["text"]).override_failure_message("what %s is" % it["label"]).is_not_empty()
 	assert_dict(priced).is_equal({
-		"BIG CELL": 300, "OBSERVATORY": 10000, "FERN": 120, "CLIMBING VINE": 220,
+		"BIG CELL": 300, "SECTION 9, USED": 200, "OBSERVATORY": 10000, "FERN": 120, "CLIMBING VINE": 220,
 		"MARIGOLD": 300, "CASE OF BEER": 40, "MOUTHWASH": 5,
 	})
 	assert_str(TraderStock.ITEMS[0]["id"]).is_equal(Gear.CELL)
 	for id in [StationGoods.OBSERVATORY] + StationGoods.PLANTS:
 		assert_str(TraderStock.item(id)["sort"]).is_equal(TraderStock.GOODS)
 		assert_str(TraderStock.item(id)["says"]).is_not_empty()
+
+
+## The manual's pages with a pilot's marks on them: bought once, and kept in the save.
+func test_the_marked_pages_are_bought_once() -> void:
+	_gs.stores = 500
+	var p := _gs.progress
+	assert_bool(Manual.is_marked(Manual.page(Manual.TOWING), p)).is_false()
+	assert_str(_buy(TraderStock.MARKED_PAGES)).is_empty()
+	assert_int(_gs.stores).is_equal(300)
+	assert_bool(TraderStock.owns(_gs, TraderStock.MARKED_PAGES)).is_true()
+	assert_bool(Manual.is_marked(Manual.page(Manual.TOWING), p)).is_true()
+	assert_bool(Manual.is_marked(Manual.page(Manual.CONTROLS), p)).is_false()
+	assert_str(_buy(TraderStock.MARKED_PAGES)).is_not_empty()
+	assert_int(_gs.stores).is_equal(300)
+	assert_bool(p.resumed().flagged(Progress.MANUAL_MARKED)).is_true()
 
 
 ## The big CELL is on sale: half again the Aux cell.
@@ -493,7 +508,7 @@ func test_his_stock_screen() -> void:
 	_gs.stores = 200
 	await _open_trader()
 	_open_stock()
-	assert_array(_page().stock().labels()).is_equal(PackedStringArray(["BIG CELL", "OBSERVATORY",
+	assert_array(_page().stock().labels()).is_equal(PackedStringArray(["BIG CELL", "SECTION 9, USED", "OBSERVATORY",
 		"FERN", "CLIMBING VINE", "MARIGOLD", "CASE OF BEER", "MOUTHWASH"]))
 	assert_str(_row("OBSERVATORY")["right"]).is_equal("10,000")
 	assert_int(_row("OBSERVATORY")["price"]).is_equal(StockList.Price.SHORT)

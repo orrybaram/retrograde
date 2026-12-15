@@ -9,6 +9,7 @@ shader_type canvas_item;
 
 #include "res://scenes/bloom.gdshaderinc"
 #include "res://ui/tube.gdshaderinc"
+#include "res://ui/holo.gdshaderinc"
 
 uniform sampler2D screen_tex: hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
@@ -70,18 +71,6 @@ uniform vec4 film_sweeps[2];            // x, y, how far its edge has got, how m
 uniform vec4 film_name;                 // the page's name, which takes it at full strength...
 uniform float film_title = 0.0;         // ...this much of it...
 uniform float film_dim = 0.0;           // ...and the rest of the screen steps back
-
-vec3 holo(vec2 px, float light) {
-	vec2 p = px / 210.0;
-	float t = film_time * 1.6;
-	float a = sin(p.x * 1.7 + t * 0.9 + sin(p.y * 2.1 - t * 0.6) * 1.3);
-	float b = sin(p.y * 2.6 - t * 0.7 + a * 1.5);
-	float s = (a + b + sin((p.x + p.y) * 1.3 + t * 0.5 + b * 1.2)) / 6.0 + 0.5;
-	vec3 k = mix(vec3(1.0, 0.5, 0.86), vec3(0.42, 0.95, 1.0), smoothstep(0.25, 0.75, s));
-	k = mix(k, vec3(1.0, 0.95, 0.55), pow(0.5 + 0.5 * sin(px.x * 0.012 - px.y * 0.02 + film_time * 1.4), 3.0));
-	float grid = max(step(0.86, fract((px.x + px.y * 0.35) / 14.0)), step(0.86, fract((px.y - px.x * 0.2) / 14.0)));
-	return k * light * (1.05 + grid * 0.6);
-}
 
 // How far `px` is outside `box`, 0 within it.
 float outside(vec2 px, vec4 box) {
@@ -157,8 +146,8 @@ void fragment() {
 		float off_name = smoothstep(0.0, 14.0, outside(px, film_name));
 		float on = max(film_at(px), film_title * (1.0 - off_name));
 		float lit = max(c.r, max(c.g, c.b));
-		c.rgb = mix(c.rgb, holo(px, lit), on);
-		g = mix(g, holo(px, max(g.r, max(g.g, g.b))), on) * (1.0 + 1.6 * on);
+		c.rgb = mix(c.rgb, holo(px, lit, film_time), on);
+		g = mix(g, holo(px, max(g.r, max(g.g, g.b)), film_time), on) * (1.0 + 1.6 * on);
 		float back = 1.0 - film_dim * off_name;
 		c.rgb *= back;
 		g *= back;
