@@ -156,6 +156,7 @@ func test_the_right_key_by_the_keys_clears_the_page() -> void:
 	_press(&"menu_accept")
 	assert_bool(lock.is_open()).is_false()
 	assert_bool(_gs.progress.flagged(Progress.SERVICE_KEY)).is_true()
+	tab.unlock_show().skip()
 	assert_str(_written(tab)).not_contains("SECTION LOCKED")
 	var all := ""
 	for label in tab.find_children("*", "RichTextLabel", true, false):
