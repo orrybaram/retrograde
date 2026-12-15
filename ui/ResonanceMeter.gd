@@ -79,7 +79,7 @@ func _draw() -> void:
 			var cell := Rect2(rect.position.x + i * slot_w, y, slot_w, ROW_HEIGHT)
 			draw_rect(cell, _c(Colors.HUD_EMPTY, a * 0.6), false, 1.0)
 			if i == mark - 1:
-				draw_circle(cell.get_center(), DOT_RADIUS, _c(Colors.SCOPE_BEAM, a))
+				draw_circle(cell.get_center(), DOT_RADIUS, _c(Colors.SAGE, a))
 		y += ROW_HEIGHT + ROW_GAP
 
 static func _c(c: Color, a: float) -> Color:

@@ -5,8 +5,9 @@ class_name Minimap
 ## what is known, the sweep is what is found.
 ##
 ## - **The chart** (MinimapTarget.is_charted). Planets, the Sun, stations and Gates are drawn
-##   steady at their live positions every frame, never waiting on the beam: planets as dim blue
-##   discs at true scale, a station traced as its own outline in pale gold so home can be picked out (a diamond
+##   steady at their live positions every frame, never waiting on the beam: planets as yellow
+##   worlds at true scale (dark glass, night side dotted, as the system map draws them), a
+##   station traced as its own outline in pale gold so home can be picked out (a diamond
 ##   once it is too small to read), MOSS's carrier traced the same way in the friendly green
 ##   while it is in, a Gate as a small ring.
 ##   The beam still lights a planet's near face as it passes - a crescent return that
@@ -64,9 +65,12 @@ const PING_RINGS := 1
 const PING_REACH_PX := 10.0
 const PING_ALPHA := 0.8
 const PING_LINE_PX := 1.0
-## The chart: a planet's fill and outline, and home's diamond.
-const CHART_FILL_ALPHA := 0.1
-const CHART_LINE_ALPHA := 0.4
+## The chart: a planet's glass, night side and outline, and home's diamond.
+const CHART_GLASS_ALPHA := 0.85
+const CHART_NIGHT_ALPHA := 0.35
+const CHART_NIGHT_MIN_PX := 4.0
+const CHART_LINE_ALPHA := 0.7
+const CHART_GATE_ALPHA := 0.6
 const CHART_HOME_ALPHA := 0.75
 const STATION_LINE_PX := 1.0
 ## A broken part of the station (SpaceStationMinimapTarget.broken_points): a red square
@@ -128,6 +132,9 @@ var _disc := ShaderMaterial.new()
 func _ready() -> void:
 	add_to_group("minimap")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# A planet's night side is a 2 px checker, tiled and unsmoothed (TerminalDrawing.dotted)
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	custom_minimum_size = Vector2(display_radius * 2 + 20, display_radius * 2 + 20)
 	_rng.seed = 7
 	_last_beam = beam_angle(now())
@@ -491,8 +498,7 @@ func _draw_chart(center: Vector2, ship_rotation: float) -> void:
 		if (pos - center).length() - maxf(r, HOME_MIN_PX) > display_radius:
 			continue
 		if target.is_body():
-			draw_circle(pos, r, Color(target.echo_color(), CHART_FILL_ALPHA))
-			draw_arc(pos, r, 0, TAU, 48, Color(target.echo_color(), CHART_LINE_ALPHA), 1.0, true)
+			_draw_world(pos, r, target.echo_color(), _to_minimap_unclamped(center, VoidZone.sun_position(), ship_rotation))
 		elif r >= HOME_MIN_PX and not target.chart_outline().is_empty():
 			_draw_outline(center, target, ship_rotation)
 		elif target.echo_is_diamond():
@@ -504,7 +510,17 @@ func _draw_chart(center: Vector2, ship_rotation: float) -> void:
 			draw_colored_polygon(halo, Color(target.echo_color(), 0.18 * CHART_HOME_ALPHA))
 			draw_colored_polygon(points, Color(target.echo_color(), CHART_HOME_ALPHA))
 		else:
-			draw_arc(pos, r, 0, TAU, 16, Color(target.echo_color(), CHART_LINE_ALPHA * 1.5), 1.0, true)
+			draw_arc(pos, r, 0, TAU, 16, Color(target.echo_color(), CHART_GATE_ALPHA), 1.0, true)
+
+## A body the way the system map draws a world (TerminalDrawing.world): dark glass, the side
+## away from the sun dotted, the rim in its colour. The Sun itself has no night side.
+func _draw_world(pos: Vector2, r: float, color: Color, sun: Vector2) -> void:
+	var rim := TerminalDrawing.circle(pos, r)
+	rim.resize(rim.size() - 1)
+	draw_colored_polygon(rim, Color(Colors.TERM_GLASS, CHART_GLASS_ALPHA))
+	if r > CHART_NIGHT_MIN_PX and pos.distance_to(sun) > r:
+		TerminalDrawing.dotted(self, TerminalDrawing.night(pos, r, sun), Color(color, CHART_NIGHT_ALPHA))
+	draw_arc(pos, r, 0, TAU, 48, Color(color, CHART_LINE_ALPHA), 1.0, true)
 
 ## Something charted as its own outline (a station, MOSS's carrier): the merged silhouette,
 ## traced in a single line in its colour, with anything broken on it in red.
