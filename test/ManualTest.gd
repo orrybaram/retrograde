@@ -66,21 +66,31 @@ func test_the_tab_never_writes_what_the_bars_hide() -> void:
 	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
 	assert_str(_written(tab)).contains("MAIN DRIVE").contains("REGULATED").not_contains("ORBIT")
 	tab.handle_action(&"menu_down")
+	assert_str(tab.selected_id()).is_equal(Manual.ORBIT)
+	for word in ["ORBIT", "RING", "DUST", "STRAFE", "FINS"]:
+		assert_str(_written(tab)).not_contains(word)
+	tab.handle_action(&"menu_down")
 	assert_str(tab.selected_id()).is_equal(Manual.REGULATOR)
 	for word in ["TAP", "BOOST", "HOLD", "SHAKE", "PIN"]:
 		assert_str(_written(tab)).not_contains(word)
 	assert_str(_written(tab)).contains("REGULATOR, REMOVAL").contains("DO NOT").contains("CAUTION")
 	tab.handle_action(&"menu_down")
-	for word in ["ORBIT", "RING", "DUST", "STRAFE", "FINS"]:
-		assert_str(_written(tab)).not_contains(word)
-	tab.handle_action(&"menu_down")
 	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
+
+
+## Pages run in the order of their numbers, each section headed once, a dark title under its bars.
+func test_the_list_groups_the_pages_by_section() -> void:
+	var tab := _open()
+	var rows: Array = tab._list.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_array(rows).is_equal(["4  NORMAL PROCEDURES", "4.1 PREFLIGHT", "4.6 █████, ENTRY",
+		"8  SERVICING", "8.3 REGULATOR, REMOVAL"])
 
 
 ## Flagged while the Log is up: the page clears in front of the pilot.
 func test_the_page_clears_with_the_key() -> void:
 	var tab := _open()
-	tab.handle_action(&"menu_down")
+	while tab.selected_id() != Manual.REGULATOR:
+		tab.handle_action(&"menu_down")
 	_gs.progress.flag(Progress.SERVICE_KEY)
 	assert_str(_written(tab)).contains("TAP 3 TIMES").contains("HOLD 3 SECONDS").contains("REGULATOR, REMOVAL")
 

@@ -12,7 +12,7 @@ eval gs.progress.set_stage(pt.stage_id("ORDINARY"))
 
 # --- The page, blacked out and locked ---
 eval pt.node("log_ui").open_log(2)
-press down
+press down 2
 frames 2
 assert pt.node("log_ui").active_tab_title() == "MANUAL" "the manual"
 assert not str(pt.screen_text()["LogUI"]).contains("TAP BOOST") "how is blacked out"
@@ -183,7 +183,7 @@ eval pt.node("log_ui").open_log(2)
 frames 2
 assert str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "clean after a reload"
 assert not str(pt.screen_text()["LogUI"]).contains("SECTION LOCKED") "and unlocked"
-press down
+press up
 frames 2
 assert not str(pt.screen_text()["LogUI"]).contains("ORBIT") "the orbit page is still dark"
 assert not str(pt.screen_text()["LogUI"]).contains("SECTION LOCKED") "with no lock"
