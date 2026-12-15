@@ -1,5 +1,5 @@
-# Sonar resonance: a tap of ACTION sends one ring from wherever the ship is free to act;
-# holding charges that one ring to reach further. Docked, the key belongs to the port; a
+# Sonar resonance: ACTION held 2 s and let go sends one ring from wherever the ship is
+# free to act; a tap or a shorter hold sends nothing, a longer one reaches further. Docked, the key belongs to the port; a
 # menu over the game takes it.
 # Run: tools/play.sh playtests/sonar.play   (add --headless to skip screenshots)
 
@@ -30,18 +30,20 @@ hold thrust 1.5
 assert pt.state_name() == "FlyingState" "thrust undocks the ship"
 wait 2
 
-# In flight: a tap sends one ordinary ring
+# In flight: a tap sends nothing, nor does a hold short of the 2 s minimum
 # held past a physics tick: the ship reads the key on those
 hold action 0.1
 frames 3
-assert ship.sonar.ring_count() == 1 "a tap sends one ring"
-assert ship.sonar.widest_ring() < ship.sonar.END_RADIUS * 1.1 "a tap's ring is an ordinary one"
+assert ship.sonar.ring_count() == 0 "a tap sends nothing"
+hold action 1.5
+frames 3
+assert ship.sonar.ring_count() == 0 "a short hold sends nothing"
 assert pt.state_name() == "FlyingState" "pinging alone doesn't change state"
-wait 1.2
-assert ship.sonar.ring_count() == 0 "rings in flight fade out"
 
 # Holding charges one ring and sends nothing until let go
 down action
+wait 1
+screenshot charge_half
 wait 1.5
 assert ship.sonar.charging "holding charges"
 assert ship.sonar.ring_count() == 0 "no ring while charging"
@@ -51,6 +53,7 @@ frames 3
 assert ship.sonar.ring_count() == 1 "let go, one ring"
 assert ship.sonar.widest_ring() > ship.sonar.END_RADIUS * 1.8 "a held ring reaches further"
 wait 3.5
+assert ship.sonar.ring_count() == 0 "rings in flight fade out"
 
 # A menu over the game takes the key
 press m

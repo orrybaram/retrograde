@@ -52,7 +52,7 @@ wait_until pt.in_interior() 6
 eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
 eval pt.ship_to(Vector2i(17, 8), 90.0)
 wait 0.5
-hold action 0.1
+hold action 2.2
 wait_until pt.door_open(1) 4
 eval pt.artifact_in_lane()
 wait 0.3

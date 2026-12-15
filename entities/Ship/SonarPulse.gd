@@ -1,10 +1,11 @@
 extends Node2D
 class_name SonarPulse
 
-## Sonar resonance: a ring that goes out from the ship when `action` is let go. A tap sends
-## an ordinary ring; holding charges it, and the longer the hold the further the one ring
-## reaches - with no ceiling, and with nothing but a faint glow at the hull to say so. That
-## is left for the player to find. Always on offer - in flight, over a scrap, on the
+## Sonar resonance: a ring that goes out from the ship when `action` is let go. It
+## has to charge for MIN_CHARGE first (an arc closes round the hull meanwhile): let go sooner
+## and nothing is sent. Past that, the longer the hold the further the one ring reaches -
+## with no ceiling, and with nothing but a faint glow at the hull to say so. That is left
+## for the player to find. Always on offer - in flight, over a scrap, on the
 ## ground - so it is the one thing the ship can always do; the states that can't (docked,
 ## stranded, gone, carrying) say so through ShipState.allows_sonar(), and Ship drives
 ## `charging` from that every physics tick, firing on release and cancelling a charge the
@@ -52,17 +53,21 @@ class_name SonarPulse
 signal pulsed(origin: Vector2)  ## A ring left the ship, from `origin` (global).
 signal committed(marks: Array[int])  ## A ring left carrying a Procedure's Marks.
 
-## An ordinary (tapped) ring: how long it lives and how far it reaches.
+## An ordinary ring (strength 1): how long it lives and how far it reaches.
 const LIFETIME := 1.0
 const START_RADIUS := 6.0
 const END_RADIUS := 280.0
 ## Every this many seconds held adds another ordinary ring's reach. Uncapped.
 const CHARGE_TIME := 1.5
+## A Sweep let go before this many seconds of charge sends nothing (Ship._drive_sonar).
+const MIN_CHARGE := 2.0
 const MAX_ALPHA := 0.22
 const WIDTH := 1.0
-## The glow at the hull while charging: its radius, and how bright it gets.
+## The glow at the hull while charging: its radius, how bright its arc is while it closes
+## (MIN_CHARGE), and how bright the closed ring gets from there.
 const CHARGE_GLOW_RADIUS := 14.0
 const CHARGE_GLOW_ALPHA := 0.3
+const CHARGE_GLOW_MAX_ALPHA := 0.6
 ## After firing, how long before a new charge can start, and the arc that shows it.
 const RECHARGE_TIME := 0.8
 const RECHARGE_ARC_ALPHA := 0.5
@@ -215,6 +220,14 @@ static func listeners_in(tree: SceneTree, in_realm: Node = null) -> Array[Node]:
 func held() -> float:
 	return _held
 
+## How much of MIN_CHARGE this charge has, 0..1.
+func charge_progress() -> float:
+	return clampf(_held / MIN_CHARGE, 0.0, 1.0)
+
+## Whether this charge has been held long enough to send a ring.
+func is_charged() -> bool:
+	return _held >= MIN_CHARGE
+
 ## Whether a new charge has to wait: the last ring fired less than RECHARGE_TIME ago.
 func is_recharging() -> bool:
 	return _recharge > 0.0
@@ -255,7 +268,7 @@ func cancel() -> void:
 	charging = false
 	queue_redraw()
 
-## How many ordinary rings' worth of reach a hold of `held` seconds buys. A tap is 1.
+## How many ordinary rings' worth of reach a hold of `held` seconds buys.
 static func strength_for(held_seconds: float) -> float:
 	return 1.0 + maxf(held_seconds, 0.0) / CHARGE_TIME
 
@@ -305,17 +318,20 @@ func widest_ring() -> float:
 func _draw() -> void:
 	if charging:
 		var glow := Colors.PRIMARY
-		glow.a = CHARGE_GLOW_ALPHA * (1.0 - 1.0 / strength_for(_held))
-		draw_arc(Vector2.ZERO, CHARGE_GLOW_RADIUS, 0.0, TAU, 24, glow, WIDTH, true)
+		glow.a = lerpf(CHARGE_GLOW_ALPHA, CHARGE_GLOW_MAX_ALPHA, 1.0 - MIN_CHARGE / maxf(_held, MIN_CHARGE))
+		_draw_hull_arc(charge_progress(), glow)
 	elif _recharge > 0.0:
-		# From 12 o'clock on screen, clockwise, whichever way the ship is turned
-		var done := 1.0 - _recharge / RECHARGE_TIME
-		var top := -PI / 2.0 - global_rotation
-		if done > 0.0:
-			draw_arc(Vector2.ZERO, CHARGE_GLOW_RADIUS, top, top + TAU * done, maxi(2, ceili(24 * done)),
-				Color(Colors.HULL_LIGHT, RECHARGE_ARC_ALPHA), WIDTH, true)
+		_draw_hull_arc(1.0 - _recharge / RECHARGE_TIME, Color(Colors.HULL_LIGHT, RECHARGE_ARC_ALPHA))
 	if _ring_layer == null:
 		_draw_rings_on(self)
+
+## `done` (0..1) of a circle round the hull: from 12 o'clock on screen, clockwise, whichever
+## way the ship is turned.
+func _draw_hull_arc(done: float, tint: Color) -> void:
+	if done <= 0.0:
+		return
+	var top := -PI / 2.0 - global_rotation
+	draw_arc(Vector2.ZERO, CHARGE_GLOW_RADIUS, top, top + TAU * done, maxi(2, ceili(24 * done)), tint, WIDTH, true)
 
 func _draw_rings() -> void:
 	_draw_rings_on(_ring_layer)

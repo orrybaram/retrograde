@@ -33,9 +33,9 @@ static var BULKHEAD := make(INF, 1.0, false)
 
 ## A grate in a derelict's wall (Interior): a ring goes through, but every px of it costs
 ## GRATE_DENSITY more of the ring's reach (3 px of reach per px crossed in all). Tuned on the
-## Spine at Interior.TILE 40 against the real rings (DerelictDoorsTest): a tap gets through
-## door 1's one grate tile from anywhere in the corridor in front of it, no tap reaches door
-## 2's lock behind three, and a ring of strength 1.6 (a hold of about 0.9 s) from in front of
+## Spine at Interior.TILE 40 against the real rings (DerelictDoorsTest): an ordinary ring gets through
+## door 1's one grate tile from anywhere in the corridor in front of it, none reaches door
+## 2's lock behind three, and a ring of strength 1.6 (every Sweep: SonarPulse.MIN_CHARGE buys 2.3) from in front of
 ## that grate column does, while 1.2 still dies in it. Nothing spreads sideways inside it
 ## (SonarRing._diffuse). Solid to the ship (its body meets the interior layer); no reflected
 ## arcs; it glows where a ring crosses it (Interior: in mustard). A grate takes reach, not

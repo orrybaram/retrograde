@@ -48,7 +48,7 @@ const SECTIONS := {
 		{"id": "turn", "label": "YAW", "keys": [&"turn_left", &"turn_right"], "all": [TURN_LEFT, TURN_RIGHT]},
 	]},
 	SONAR: {"head": "SONAR", "checks": [
-		{"id": "sweep", "label": "SWEEP", "keys": [&"action"], "all": [SWEEP]},
+		{"id": "sweep", "label": "SWEEP", "keys": [&"action"], "all": [SWEEP], "hold": true},
 	]},
 	MAGNET: {"head": "CLAMP", "range": "LUG", "checks": [
 		{"id": "clamp", "label": "ENGAGE", "keys": [&"action"], "all": [CLAMP], "hold": true},
@@ -103,7 +103,8 @@ const COMPLETE_HOLD := 3.5
 enum Kind { BLANK, HEAD, CHECK, FIELD, TITLE }
 
 var time := 0.0
-## How far the hold in progress has got (0-1): the magnet's pull, or the release. A hold
+## How far the hold in progress has got (0-1): the Sweep's charge, the
+## magnet's pull, or the release. A hold
 ## row's stamp fills with it.
 var hold_progress := 0.0
 var _rows: Array[Dictionary] = []
