@@ -10,7 +10,7 @@ const SAVE_FILE := "user://roll_call_test_save.cfg"
 var _gs: GameState
 var _was_active: bool
 var _was_file: String
-## [stage, topped] for each EventBus.tally_read.
+## [stage, beat_dalla] for each EventBus.tally_read.
 var _read: Array = []
 ## How many lines had played when each tally_read came.
 var _read_at: Array[int] = []
@@ -51,8 +51,8 @@ func after_test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 
 
-func _on_tally_read(stage: int, topped: bool) -> void:
-	_read.append([stage, topped])
+func _on_tally_read(stage: int, beat_dalla: bool) -> void:
+	_read.append([stage, beat_dalla])
 	_read_at.append(_heard.size())
 	if _hold_on_read:
 		RollCall.hold(&"test")
@@ -110,33 +110,33 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 		assert_str(line[0]).override_failure_message("the pilot never speaks").is_not_equal(CrewLines.PILOT)
 	# The tally: the pilot's 14, last
 	assert_str(_heard[5][1]).ends_with("New hand 14.")
-	assert_str(_heard[5][1]).starts_with("Dalla")
+	assert_str(_heard[5][1]).starts_with("Ollo 3")
 	# The forecast: a shower coming, no word of when, nothing to fret
 	assert_str(_heard[-1][1]).contains("heading our way").contains("Nothing to fret")
 	# The carrier's word before it: who MOSS is, on the night before his first visit
 	assert_array(_heard.slice(-3, -1)).is_equal(CrewLines.CARRIER_DUE_FIRST)
-	# Read once, after the verdict and before the carrier and the forecast; not topped
+	# Read once, after the verdict and before the carrier and the forecast; Dalla not beaten
 	assert_array(_read).is_equal([[Progress.Stage.DAY_1, false]])
 	assert_array(_read_at).is_equal([_heard.size() - 3])
-	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
+	assert_bool(_gs.progress.flagged(Progress.BEAT_DALLA)).is_false()
 
 
-## After day 1 it is a race: more than Dalla brought in tops it. An ordinary night has no forecast.
-func test_an_ordinary_night_with_a_good_haul_tops_the_tally() -> void:
+## After day 1 it is a race: more than Dalla brought in beats her, behind Ollo. An ordinary night has no forecast.
+func test_an_ordinary_night_with_a_good_haul_beats_dalla() -> void:
 	_on_day(Progress.Stage.ORDINARY)
 	_gs.progress.record_delivery(40)
 	_gs.progress.record_delivery(11)
 	await _roll_call()
 	var calls := _callsigns()
 	assert_array(calls.slice(0, 5)).is_equal(["FOREMAN", "DALLA", "BEX", "OLLO", "FOREMAN"])
-	assert_str(_heard[5][1]).starts_with("New hand 51.")
-	assert_str(_heard[6][1]).contains("tops the board")
-	assert_str(_heard[-1][1]).is_equal(CrewLines.VERDICT["top"][0][-1][1])
+	assert_str(_heard[5][1]).is_equal("Ollo 318. New hand 51. Dalla 48.")
+	assert_str(_heard[6][1]).contains("takes second")
+	assert_str(_heard[-1][1]).is_equal(CrewLines.VERDICT["second"][0][-1][1])
 	assert_array(_read).is_equal([[Progress.Stage.ORDINARY, true]])
-	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_true()
+	assert_bool(_gs.progress.flagged(Progress.BEAT_DALLA)).is_true()
 
 
-func test_an_ordinary_night_with_nothing_in_does_not_top_it() -> void:
+func test_an_ordinary_night_with_nothing_in_does_not_beat_her() -> void:
 	_on_day(Progress.Stage.DAY_1)
 	_gs.progress.record_delivery(25)  # a good day 1...
 	_gs.progress.start_day(Progress.Stage.ORDINARY)  # ...and nothing since
@@ -145,7 +145,7 @@ func test_an_ordinary_night_with_nothing_in_does_not_top_it() -> void:
 	assert_str(_heard[5][1]).ends_with("New hand 0.")
 	assert_str(_heard[6][1]).contains("Nothing from you today")
 	assert_array(_read).is_equal([[Progress.Stage.ORDINARY, false]])
-	assert_bool(_gs.progress.flagged(Progress.TOPPED_TALLY)).is_false()
+	assert_bool(_gs.progress.flagged(Progress.BEAT_DALLA)).is_false()
 
 
 ## A hold after the tally keeps roll call back until it is let go.
@@ -220,22 +220,35 @@ func test_on_day_one_the_pilot_comes_in_last_however_much_they_bring() -> void:
 		var rows := RollCall.standings(Progress.Stage.DAY_1, pilot, 1)
 		assert_int(rows.size()).is_equal(3)
 		assert_str(rows[-1][0]).override_failure_message("pilot %d" % pilot).is_equal(CrewLines.PILOT)
-		assert_bool(RollCall.topped(rows)).is_false()
+		assert_bool(RollCall.beat_dalla(rows)).is_false()
 
 
-func test_after_day_one_beating_dalla_tops_it_narrowly_and_less_does_not() -> void:
+## Ollo knows all the tricks: first every night, with 300 or more, whatever the pilot brings.
+func test_ollo_always_tops_the_board_with_300_or_more() -> void:
+	for stage in [Progress.Stage.DAY_1, Progress.Stage.ORDINARY]:
+		for day in range(1, 12):
+			for pilot in [0, 60, 299, 320, 400, 2000]:
+				var rows := RollCall.standings(stage, pilot, day)
+				var why := "stage %d, day %d, pilot %d" % [stage, day, pilot]
+				assert_str(rows[0][0]).override_failure_message(why).is_equal("OLLO")
+				assert_int(rows[0][1]).override_failure_message(why).is_greater_equal(300)
+				assert_int(rows[0][1]).override_failure_message(why).is_greater(rows[1][1])
+				assert_int(rows[1][1]).override_failure_message(why).is_greater_equal(rows[2][1])
+
+
+func test_after_day_one_more_than_dalla_beats_her_narrowly_and_less_does_not() -> void:
 	for day in range(2, 12):
 		var none := RollCall.standings(Progress.Stage.ORDINARY, 0, day)
-		assert_str(none[0][0]).is_equal("DALLA")
+		assert_str(none[1][0]).is_equal("DALLA")
 		assert_str(none[-1][0]).is_equal(CrewLines.PILOT)
-		var dalla: int = none[0][1]
-		assert_bool(RollCall.topped(RollCall.standings(Progress.Stage.ORDINARY, dalla, day))).override_failure_message("a tie is hers").is_false()
+		var dalla: int = none[1][1]
+		assert_bool(RollCall.beat_dalla(RollCall.standings(Progress.Stage.ORDINARY, dalla, day))).override_failure_message("a tie is hers").is_false()
 		for pilot in [dalla + 1, dalla + 30, 400]:
 			var rows := RollCall.standings(Progress.Stage.ORDINARY, pilot, day)
-			assert_str(rows[0][0]).override_failure_message("day %d, pilot %d" % [day, pilot]).is_equal(CrewLines.PILOT)
-			var lead: int = pilot - rows[1][1]
+			assert_str(rows[1][0]).override_failure_message("day %d, pilot %d" % [day, pilot]).is_equal(CrewLines.PILOT)
+			var lead: int = pilot - rows[2][1]
 			assert_int(lead).is_between(1, maxi(1, ceili(pilot * 0.05)))
-			assert_str(rows[1][0]).is_equal("DALLA")
+			assert_str(rows[2][0]).is_equal("DALLA")
 
 
 func test_deliveries_count_toward_the_day_they_were_made_on() -> void:
@@ -264,7 +277,7 @@ func test_the_tally_survives_a_save_and_a_load() -> void:
 	_gs.progress.record_delivery(17)
 	_gs.progress.start_day(Progress.Stage.ORDINARY)
 	_gs.progress.record_delivery(9)
-	_gs.progress.flag(Progress.TOPPED_TALLY)
+	_gs.progress.flag(Progress.BEAT_DALLA)
 	Save.save(_gs, null, SAVE_FILE)
 	# Written through as it is counted, too, once there is a save
 	_gs.progress.record_delivery(5)
@@ -273,7 +286,7 @@ func test_the_tally_survives_a_save_and_a_load() -> void:
 	assert_int(loaded.delivered_total()).is_equal(31)
 	assert_int(loaded.delivered_today()).is_equal(14)
 	assert_int(loaded.blocks_today()).is_equal(2)
-	assert_bool(loaded.flagged(Progress.TOPPED_TALLY)).is_true()
+	assert_bool(loaded.flagged(Progress.BEAT_DALLA)).is_true()
 	# A new game's ledger starts the tally over
 	assert_int(loaded.fresh().delivered_total()).is_equal(0)
 
