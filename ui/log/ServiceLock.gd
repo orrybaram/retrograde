@@ -7,8 +7,9 @@ extends Control
 ## SUBMIT. CONFIRM on a word or number adds it to the line, on an action does it.
 ## DEL (menu_clear) also takes the last pick off from anywhere, and BACK closes the window.
 ##
-## A wrong key says so and empties the line, nothing more. The right one is `accepted`; what it
-## clears is the owner's to do (ManualTab). Takes keys only through `handle_action`.
+## A wrong key says so and empties the line, nothing more. The right one is `accepted`, and from
+## then the window only stands there to be taken away: that, and what the key clears, is the
+## owner's to do (ManualTab, UnlockShow). Takes keys only through `handle_action`.
 
 signal accepted
 ## Put away, by CANCEL or BACK, with nothing let in.
@@ -29,6 +30,11 @@ var _message := ""
 
 var _body: VBoxContainer
 var _key: Label
+var _said: Label
+var _shade: ColorRect
+var _window: PanelContainer
+## The right key is in, and the window is going (UnlockShow works it).
+var _going := false
 
 
 func _init() -> void:
@@ -41,6 +47,7 @@ func _init() -> void:
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
+	_shade = shade
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -53,6 +60,7 @@ func _init() -> void:
 	frame.set_border_width_all(int(TerminalScreen.RULE))
 	window.add_theme_stylebox_override("panel", frame)
 	center.add_child(window)
+	_window = window
 	var inside := TerminalScreen.column()
 	window.add_child(inside)
 	var bar := PanelContainer.new()
@@ -79,6 +87,10 @@ func open(columns: Array) -> void:
 	_row = 0
 	_picked.clear()
 	_message = ""
+	_going = false
+	_shade.modulate.a = 1.0
+	_window.visible = true
+	_window.scale = Vector2.ONE
 	visible = true
 	_redraw()
 
@@ -88,7 +100,34 @@ func close() -> void:
 
 
 func is_open() -> bool:
-	return visible
+	return visible and not _going
+
+
+## Where the key is typed, the message goes and the window is, on the screen.
+func key_rect() -> Rect2:
+	return Rect2(_key.global_position, Vector2(typed().length() * TerminalScreen.READ / 2.0, TerminalScreen.READ))
+
+
+func message_at() -> Vector2:
+	return _said.global_position
+
+
+func window_rect() -> Rect2:
+	return _window.get_global_rect()
+
+
+## The window `amount` (0..1) of the way shut to a line.
+func shut(amount: float) -> void:
+	_window.pivot_offset = _window.size / 2.0
+	_window.scale = Vector2(1.0, 1.0).lerp(Vector2(920.0 / WIDTH, 3.0 / maxf(_window.size.y, 3.0)), amount)
+
+
+## The window is gone and the shade behind it going: `left` of it, 0..1. Closes when it's gone.
+func lift(left: float) -> void:
+	_window.visible = false
+	_shade.modulate.a = left
+	if left < 0.02:
+		close()
 
 
 ## What the KEY> line reads.
@@ -113,7 +152,7 @@ func hint() -> String:
 
 ## Takes every action while it is up.
 func handle_action(action: StringName) -> bool:
-	if not visible:
+	if not is_open():
 		return false
 	match action:
 		&"menu_up", &"menu_down", &"menu_left", &"menu_right":
@@ -207,8 +246,7 @@ func _choose() -> void:
 			return
 		"SUBMIT":
 			if Manual.fits(_picked):
-				Sfx.play("grate_unlock")
-				close()
+				_going = true
 				accepted.emit()
 				return
 			if not _picked.is_empty():
@@ -255,7 +293,8 @@ func _redraw() -> void:
 	line.add_child(typed_row)
 	_body.add_child(line)
 	TerminalCursor.put(_key)
-	_body.add_child(TerminalScreen.text(_message, Colors.DANGER, TerminalScreen.SMALL))
+	_said = TerminalScreen.text(_message, Colors.DANGER, TerminalScreen.SMALL)
+	_body.add_child(_said)
 	var lists := HBoxContainer.new()
 	lists.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lists.add_theme_constant_override("separation", int(PAD))

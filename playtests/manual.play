@@ -156,7 +156,11 @@ press down 2
 press enter
 frames 2
 assert gs.progress.flagged("manual_disc") "the key is in"
-assert not pt.node("log_ui")._tabs[2].lock().is_open() "the lock is put away"
+assert not pt.node("log_ui")._tabs[2].lock().is_open() "the lock takes no more"
+assert pt.node("log_ui")._tabs[2].unlock_show().is_playing() "the page clears with a show"
+assert not str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "still under its bars"
+burst manual_show 26 0.25
+wait_until not pt.node("log_ui")._tabs[2].unlock_show().is_playing() 8
 assert str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "clean"
 screenshot manual_09_clean
 press escape

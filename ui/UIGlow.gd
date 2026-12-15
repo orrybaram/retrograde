@@ -141,6 +141,17 @@ func tube() -> float:
 	return _tube
 
 
+## How many places at once the film can lie over (`film`).
+const FILM_SPOTS := 32
+
+
+## The holographic film over the menus' light (the shader's `film_*`), for a moment worth it:
+## the manual coming clean (UnlockShow). `film` 0 takes it off.
+func film(values: Dictionary) -> void:
+	for id in values:
+		_material.set_shader_parameter(id, values[id])
+
+
 func _set_tube(amount: float) -> void:
 	_tube = amount
 	_material.set_shader_parameter("tube", amount)

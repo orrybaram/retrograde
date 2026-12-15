@@ -7,7 +7,8 @@ extends PagedTab
 ## blacks out is drawn as bars and is nowhere in the text.
 ##
 ## A page under the service lock says so, and CONFIRM on it brings the lock up over the tab
-## (ServiceLock). It holds every key until it is put away; the right key clears the page for good.
+## (ServiceLock). It holds every key until it is put away; the right key clears the page for good,
+## with some ceremony (UnlockShow).
 
 ## The list, just the longest title wide: the drawing needs its room, and the page the rest.
 const PAGES_WIDTH := 260.0
@@ -24,6 +25,11 @@ var gs: GameState = null
 var _cursor := 0
 var _figure: ManualFigure
 var _lock: ServiceLock
+var _show: UnlockShow
+## The page's name, as drawn now.
+var _title: RichTextLabel
+## The list's row for the page the cursor is on.
+var _row: Control
 
 
 func _init() -> void:
@@ -43,6 +49,9 @@ func _init() -> void:
 	_lock.accepted.connect(_on_key_accepted)
 	_lock.closed.connect(func() -> void: foot_changed.emit())
 	stack.add_child(_lock)
+	_show = UnlockShow.new()
+	_show.cleared.connect(_on_cleared)
+	stack.add_child(_show)
 	add_child(stack)
 
 
@@ -60,8 +69,13 @@ func lock() -> ServiceLock:
 	return _lock
 
 
+## The page clearing, for tests and playtests.
+func unlock_show() -> UnlockShow:
+	return _show
+
+
 func holds_keys() -> bool:
-	return _lock.is_open()
+	return _lock.is_open() or _show.is_playing()
 
 
 func message() -> String:
@@ -79,6 +93,7 @@ func hint() -> String:
 
 
 func on_hidden() -> void:
+	_show.stop()
 	_lock.close()
 
 
@@ -90,6 +105,9 @@ func refresh() -> void:
 
 
 func handle_action(action: StringName) -> bool:
+	if _show.is_playing():
+		_show.skip()
+		return true
 	if _lock.is_open():
 		return _lock.handle_action(action)
 	if action == &"menu_accept" and _locked():
@@ -98,6 +116,7 @@ func handle_action(action: StringName) -> bool:
 		return true
 	if action != &"menu_up" and action != &"menu_down":
 		return false
+	_show.stop()
 	_cursor = posmod(_cursor + (1 if action == &"menu_down" else -1), Manual.PAGES.size())
 	Sfx.play("ui_move")
 	_redraw()
@@ -118,14 +137,18 @@ func _redraw() -> void:
 			_list.add_child(TerminalScreen.row(section.trim_prefix("SECTION "), "", false,
 				{"size": TerminalScreen.SMALL, "color": Colors.TERM_DIM}))
 		var title := Manual.shown(p["title"], Manual.is_dark(p, progress))
-		_list.add_child(TerminalScreen.row("%s %s" % [p["id"], title], "", i == _cursor,
-			{"size": TerminalScreen.SMALL, "indent": 2, "color": Colors.TERM}))
+		var row := TerminalScreen.row("%s %s" % [p["id"], title], "", i == _cursor,
+			{"size": TerminalScreen.SMALL, "indent": 2, "color": Colors.TERM})
+		_list.add_child(row)
+		if i == _cursor:
+			_row = row
 	var page := Manual.PAGES[_cursor]
-	var dark := Manual.is_dark(page, progress)
+	var dark := Manual.is_dark(page, progress) or _show.is_dark()
 	var say := func(key: String) -> String: return Manual.shown(page[key], dark)
 	var head := TerminalScreen.column()
 	head.add_child(_text(say.call("section"), Colors.TERM_DIM, TerminalScreen.SMALL))
-	head.add_child(_text(say.call("title"), Colors.TERM_HIGH))
+	_title = _text(say.call("title"), Colors.TERM_HIGH)
+	head.add_child(_title)
 	if page.has("intro"):
 		head.add_child(_text(say.call("intro"), Colors.TERM_DIM, TerminalScreen.SMALL))
 	_detail.add_child(head)
@@ -156,10 +179,15 @@ func _locked() -> bool:
 	return Manual.is_locked(Manual.PAGES[_cursor], gs.progress if gs else null)
 
 
-## The key went in: the page is clean for good.
+## The key went in: the page is clean for good, and the show takes the lock and the bars away.
 func _on_key_accepted() -> void:
+	_show.start(_lock, _detail, _figure, func() -> Array: return [_title, _row])
 	if gs:
 		gs.progress.flag(Progress.SERVICE_KEY)
+
+
+func _on_cleared() -> void:
+	_lock.lift(1.0)
 	_redraw()
 	foot_changed.emit()
 

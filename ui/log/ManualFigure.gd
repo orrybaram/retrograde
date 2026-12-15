@@ -22,6 +22,8 @@ const TAPS := [0.5, 1.05, 1.6]
 const TAP := 0.18
 const HOLD_AT := 2.35
 const CLOCK := 5.9
+## Between the ship and the clock.
+const SPLIT := 291.0
 const CLOCK_X := Vector2(24, 576)
 const KEY_Y := 364.0
 const KEY_HEIGHT := 34.0
@@ -50,9 +52,33 @@ func show_page(id: String, dark: bool) -> void:
 	redraw()
 
 
+func page_id() -> String:
+	return _id
+
+
+## Where the drawing parts into an upper and a lower half, px down (UnlockShow opens each).
+func split() -> float:
+	return _plate_at().y + SPLIT
+
+
+## The middles the halves open from: the regulator's pin, and the long hold on the clock.
+func middles() -> Array[Vector2]:
+	return [_plate_at() + Vector2(210, 132), _plate_at() + Vector2(297, 379)]
+
+
+## Both halves on the screen.
+func halves() -> Array[Rect2]:
+	var r := get_global_rect()
+	return [Rect2(r.position, Vector2(r.size.x, split())), Rect2(r.position + Vector2(0, split()), r.size - Vector2(0, split()))]
+
+
+func _plate_at() -> Vector2:
+	return ((size - PLATE) / 2.0).round()
+
+
 func _lines(c: CanvasItem) -> void:
 	grid(c)
-	var o := ((size - PLATE) / 2.0).round()
+	var o := _plate_at()
 	match _id:
 		Manual.CONTROLS:
 			_draw_controls(c, o)
