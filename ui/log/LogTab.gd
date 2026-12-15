@@ -74,6 +74,12 @@ func handle_action(_action: StringName) -> bool:
 	return false
 
 
+## Whether a window of the tab's own is up and takes every key but the Log's own (ServiceLock):
+## BACK and the tab keys go to the tab while it does.
+func holds_keys() -> bool:
+	return false
+
+
 ## The Log has just come up, on whichever tab.
 func on_opened() -> void:
 	pass

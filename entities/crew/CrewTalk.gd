@@ -14,8 +14,8 @@ class_name CrewTalk
 ##   never fly, so nobody misses it by docking at the wrong time.
 ## - The chats (CHATS): as many as the day has (DAYS), taken in turn from whoever is in: never
 ##   offered first, then the ones passed up longest ago.
-## - The mechanical bay (MechBay), with nobody in it: from the first quiet day until the disc in it
-##   is found, after the story and ahead of the chats.
+## - The mechanical bay (MechBay), with nobody in it: from the first quiet day until the manual's
+##   service key goes in (Manual), after the story and ahead of the chats.
 ##
 ## What was read and what was offered are kept in the ledger by day, "<id>@<day>"
 ## (Progress.CREW_HEARD, CREW_OFFERED), so a reload changes neither.

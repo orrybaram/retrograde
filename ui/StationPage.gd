@@ -8,7 +8,7 @@ class_name StationPage
 ## under a rule the one that ends the day. ESC leaves any time.
 ##
 ## The mechanical bay (MechBay) is a moment the pilot walks about in: its own replies, until they
-## go back to the corridor or find what is there.
+## go back to the corridor.
 ##
 ## SpacePortDialogue opens it (`open`, or `resume` back from the ship), passes it the keys
 ## (`handle`) and shows where it is, the day and battery, and its message and keys round it
@@ -132,15 +132,13 @@ func _on_chosen(index: int) -> void:
 	_offer()
 
 
-## `m` done in the bay. Finding the disc ends it, and counts as one of the day's moments.
+## `m` done in the bay. Only the way out leaves it: the key it is all for goes in from the manual.
 func _on_bay_chosen(m: Dictionary) -> void:
-	_in_bay = not m["id"] in [MechBay.LEAVE["id"], MechBay.LOAD["id"]]
+	_in_bay = m["id"] != MechBay.LEAVE["id"]
 	_at = MechBay.PLACE
 	_talk.write(TalkLog.Kind.YOU, m["text"])
 	_talk.write_all(m["lines"])
 	MechBay.do(_progress(), m["id"])
-	if m["id"] == MechBay.LOAD["id"]:
-		CrewTalk.hear(_progress(), Calendar.day, MechBay.ID)
 	heard.emit()
 	_offer()
 
