@@ -13,8 +13,8 @@ class_name CrewShip
 ## once the first one is learned that ship goes on doing so by itself (on_own).
 ##
 ## It looks like the pilot's own ship at work: the same thruster and side-thruster particles
-## (entities/Ship/fx), the same fragments arcing off the piece into the hull while it cuts
-## (SparkleParticles.spawn_arc), and every so often the same Sweep ring (a SonarPulse that
+## (entities/Ship/fx), the same torch on the piece while it cuts
+## (CutTorch; the piece comes apart by ScrapCutFx when it really breaks it), and every so often the same Sweep ring (a SonarPulse that
 ## nothing hears: `heard` off, so it finds no scrap and wakes no puzzle). Its own timing (the
 ## pings, the hover's bob, the running light) rolls on its own RandomNumberGenerator, never
 ## RNG.rng.
@@ -141,8 +141,6 @@ const UNLOAD_HOLD := 1.0
 ## How far past its route's snap_radius a ship looks for scrap when the field has none
 ## workable, as multiples of it, nearest first.
 const SNAP_WIDEN: Array[float] = [1.0, 2.0, 4.0]
-## Seconds between fragments off the cut (the pilot's run 0.12 to 0.35 as the piece wears).
-const ARC_GAP := Vector2(0.14, 0.3)
 ## Seconds between the pings it sends while out (rolled each time), and how strong a ring.
 const PING_GAP := Vector2(14.0, 32.0)
 const PING_STRENGTH := 1.0
@@ -258,8 +256,7 @@ var _fx := RandomNumberGenerator.new()
 var _thruster: GPUParticles2D
 var _side_thruster: GPUParticles2D
 ## Where the cut's fragments start from: top level, kept on the piece.
-var _arc_root: Node2D
-var _arc_in := 0.0
+var _torch: CutTorch
 var _sonar: SonarPulse
 var _ping_in := 0.0
 var _last_rotation := 0.0
@@ -337,10 +334,8 @@ func _build_fx() -> void:
 	seen.rect = Rect2(-100.0, -100.0, 200.0, 200.0)
 	seen.screen_entered.connect(_clear_exhaust)
 	add_child(seen)
-	_arc_root = Node2D.new()
-	_arc_root.name = "CutArcs"
-	_arc_root.top_level = true
-	add_child(_arc_root)
+	_torch = CutTorch.new()
+	add_child(_torch)
 	_sonar = SonarPulse.new()
 	_sonar.name = "SonarPulse"
 	_sonar.sweep = false
@@ -539,7 +534,6 @@ func _arrive() -> void:
 		_start_lesson()
 		return
 	_cut_left = route.cut_time
-	_arc_in = 0.0
 	_timing = null
 	_hit_in = CrewLesson.HIT_GAP
 	if not escorting and route.snap_radius > 0.0 and target_scrap() == null:
@@ -756,7 +750,6 @@ func _start_lesson() -> void:
 	escorting = false
 	lagging = false
 	_hit_in = CrewLesson.HIT_GAP * 2.0  # her line first
-	_arc_in = 0.0
 	lesson = CrewLesson.new(self, route.lesson)
 	_set_phase(Phase.TEACHING)
 	reached_field.emit()
@@ -854,7 +847,7 @@ func _work(piece: ScrapNode, delta: float) -> bool:
 		_timing = HarvestTiming.new(_fx)
 		_strike_at = _timing.perfect_start()
 	_timing.hold(delta)
-	piece.sync_harvest_visual(_timing.progress)
+	piece.sync_harvest_visual(_timing, self)
 	if _timing.progress < _strike_at:
 		return false
 	_timing = null
@@ -1755,13 +1748,9 @@ func is_cutting() -> bool:
 
 func _tick_fx(delta: float) -> void:
 	_tick_engine(delta)
-	if is_cutting() and _arc_root:
-		_arc_root.global_position = target_position()
-		_arc_in -= delta
-		if _arc_in <= 0.0:
-			_arc_in = _fx.randf_range(ARC_GAP.x, ARC_GAP.y) * (0.6 if _timing else 1.0)
-			var me: WeakRef = weakref(self)
-			SparkleParticles.spawn_arc(_arc_root, func(): return me.get_ref(), _cut_color())
+	# On a piece it is really breaking, the piece's own ScrapCutFx burns the seam
+	if is_cutting() and _timing == null and _torch:
+		_torch.aim(self, target_position(), target_position())
 	if phase in [Phase.OUTBOUND, Phase.CUTTING, Phase.INBOUND]:
 		_ping_in -= delta
 		if _ping_in <= 0.0:
@@ -1826,12 +1815,6 @@ func ping() -> void:
 ## How many rings it has in the air (tests).
 func pings_in_air() -> int:
 	return _sonar.ring_count() if _sonar else 0
-
-
-## The fragments' colour: the crew member's own, lifted toward cream. (The pilot's take the
-## piece's colour, but the crew mostly cut pieces no Sweep has lit, which are near black.)
-func _cut_color() -> Color:
-	return _color.lerp(Colors.CREAM, 0.45)
 
 
 # --- Pinged by the pilot ----------------------------------------------------------------

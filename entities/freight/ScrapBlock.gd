@@ -8,8 +8,9 @@ class_name ScrapBlock
 ## economy holds and clean cuts make a richer block. A trophy fells a bigger, heavier one.
 ##
 ## Saved like any Freight; its row carries `scrap_value`, `scrap_trophy` and `scrap_shape`
-## (Freight.from_row turns such a row back into a block), and `scrap_cuts`.
-## Drawn by ScrapArt: the bale shows how clean its cuts were, and they glow while fresh.
+## (Freight.from_row turns such a row back into a block), `scrap_cuts` and `scrap_logs`.
+## Drawn by ScrapArt as the pieces it was cut into (`logs`, their lengths), strapped together:
+## each shows how clean its cut was, and their cut ends glow while fresh.
 ##
 ## The TALLOW's gate stone (`tallow`, make_tallow_stone) is one too, once it is towed out
 ## through the derelict's breach (InteriorHost.leave): chunk STONE_1 of the Veld Gate (below),
@@ -47,17 +48,10 @@ const TROPHY_SCALE := 1.4
 const CUTS := 3
 const TROPHY_CUTS := 5
 
-## Crushed bales, laid along x with a flat end at -x for the Lug (as every Freight is), in
-## ScrapArt.Bale order. Which one a block takes follows the scrap's shape.
-const OUTLINES := [
-	[Vector2(-15, -11), Vector2(-6, -12), Vector2(4, -10.5), Vector2(15, -12), Vector2(17, -5),
-		Vector2(16, 3), Vector2(17, 11), Vector2(6, 12), Vector2(-4, 10.5), Vector2(-15, 11)],
-	[Vector2(-15, -12), Vector2(16, -12), Vector2(17, 0), Vector2(16, 12), Vector2(-15, 12)],
-	[Vector2(-15, -11), Vector2(-11, -13), Vector2(-8, -9.5), Vector2(-4, -13), Vector2(2, -13),
-		Vector2(6, -9.5), Vector2(10, -13), Vector2(16, -11), Vector2(18, -3), Vector2(16, 2),
-		Vector2(18, 9), Vector2(11, 13), Vector2(6, 9.5), Vector2(2, 13), Vector2(-4, 13),
-		Vector2(-8, 9.5), Vector2(-12, 13), Vector2(-15, 10)],
-]
+## The box the logs fill (ScrapArt.log_part), a flat end at -x for the Lug (as every Freight is).
+const OUTLINE: Array[Vector2] = [Vector2(-15, -12), Vector2(16, -12), Vector2(17, 0), Vector2(16, 12), Vector2(-15, 12)]
+## The body under a block of logs: clear, and gold only as it flashes on being clamped.
+const NO_BODY := Color(Colors.SPACE, 0.0)
 const LUG := Vector2(-16, 0)
 ## Which way each of a bale's Lugs faces, one to a side. The first is the one it is made with.
 const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]
@@ -109,10 +103,15 @@ var seeds := false
 ## How many hard knocks the seed drawer has taken on the nose (knocked). Saved (`scrap_bumps`).
 var bumps := 0
 var _knocked_at := -INF
-## Index into OUTLINES.
+## Which of its scrap's shapes it was cut from (ScrapNode.shape_index).
 var shape := 0
 ## The grade of each cut (HarvestTiming.Grade), in order. Empty for a crew ship's block.
 var cuts: Array[int] = []
+## How long each piece was (px) as it was cut off (ScrapCutFx.lengths), and the grade it was cut
+## with: one more than `cuts`, the last cut leaving two. Empty for a block no cut made here.
+var logs: Array[float] = []
+
+var _cooled := ScrapArt.COOL_TIME
 
 var _art_root: Node2D
 var _crust: Node2D
@@ -124,10 +123,10 @@ static func make(v: int, is_trophy: bool, shape_index := 0) -> ScrapBlock:
 	var b := ScrapBlock.new()
 	b.value = v
 	b.trophy = is_trophy
-	b.shape = posmod(shape_index, OUTLINES.size())
+	b.shape = shape_index
 	var k := TROPHY_SCALE if is_trophy else 1.0
 	var points := PackedVector2Array()
-	for p: Vector2 in OUTLINES[b.shape]:
+	for p: Vector2 in OUTLINE:
 		points.append(p * k)
 	b.outline = points
 	b.lug_position = LUG * k
@@ -135,6 +134,7 @@ static func make(v: int, is_trophy: bool, shape_index := 0) -> ScrapBlock:
 	b.mass = TROPHY_MASS if is_trophy else MASS
 	b.label = TROPHY_LABEL if is_trophy else LABEL
 	b.art = "scrap"
+	b.edge_color = NO_BODY
 	return b
 
 ## The artifact (BuriedArtifact): a third of a Gate, towed by its back, heavier than plain scrap. Not yet in the tree.
@@ -268,6 +268,8 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 	b.take_lug(int(row.get("scrap_lug", 0)))
 	for grade in row.get("scrap_cuts", []):
 		b.cuts.append(int(grade))
+	for length in row.get("scrap_logs", []):
+		b.logs.append(float(length))
 	return b
 
 ## The seed drawer rattles: one more bump, the sound of it, and a puff of specks. Only the first
@@ -294,9 +296,13 @@ func is_big() -> bool:
 func _art_scale() -> float:
 	return TROPHY_SCALE if trophy else 1.0
 
-## How many cuts fell scrap like this.
-func _cut_count() -> int:
-	return TROPHY_CUTS if trophy else CUTS
+## How many pieces it is made of: one more than the cuts that fell it.
+func _log_count() -> int:
+	return logs.size() if not logs.is_empty() else (TROPHY_CUTS if trophy else CUTS) + 1
+
+## A block of logs, not an artifact, a chunk, a crate or the seed drawer.
+func _is_logs() -> bool:
+	return not (artifact or is_chunk() or is_crate() or seeds)
 
 ## A chunk of the Veld Gate (the TALLOW's stone too) is the ring's own rock out here.
 func body_tint() -> Color:
@@ -304,6 +310,8 @@ func body_tint() -> Color:
 		return CRATE_TINT
 	if seeds:
 		return SEEDS_STEEL
+	if _is_logs():
+		return NO_BODY  # the logs are all there is to see
 	return ScrapArt.CHUNK_STONE if is_chunk() else super.body_tint()
 
 func _details() -> Array[Node2D]:
@@ -339,12 +347,15 @@ func _details() -> Array[Node2D]:
 			_crust = ScrapArt.crust()
 			out.append(_crust)
 		return out
-	_art_root = ScrapArt.bale(shape, _art_scale(), cuts, _cut_count())
+	_art_root = Node2D.new()
+	_art_root.name = "Logs"
+	_art_root.draw.connect(func() -> void:
+		ScrapArt.draw_logs(_art_root, ScrapArt.log_parts(_log_count(), logs, cuts, _art_scale()), 2, _art_scale(), _cooled))
 	out.append(_art_root)
-	out.append_array(_brackets(3.0, Colors.HULL_LIGHT))
 	return out
 
-## The bracket on every side's Lug, under the one it is held by.
+## The bracket on every side's Lug, under the one it is held by. (A block of logs shows only
+## the one: four would box its cut ends in.)
 func _brackets(width: float, color: Color) -> Array[Node2D]:
 	var out: Array[Node2D] = []
 	for i in LUG_SIDES.size():
@@ -418,15 +429,24 @@ func offer_lug(nose: Vector2) -> void:
 			best = i
 	take_lug(best)
 
-## Just felled: the cut faces glow and cool.
+## Built out of the pieces `fx` cut (ScrapCutFx): they fly in and stack up where the block lies,
+## and it shows itself once they are strapped. It is solid, and can be taken in tow, all along.
+func build_from(fx: ScrapCutFx) -> void:
+	logs = fx.lengths.duplicate()
+	_visual.visible = false
+	fx.built.connect(func() -> void:
+		_visual.visible = true
+		glow_fresh())
+	fx.build_into(self, _art_scale())
+
+## Just felled: the cut ends glow and cool.
 func glow_fresh() -> void:
-	if _art_root == null or artifact:
+	if _art_root == null or not _is_logs():
 		return
-	var hot := ScrapArt.hot_edges(shape, _art_scale(), _cut_count())
-	_art_root.add_sibling(hot)
-	var tween := hot.create_tween()
-	tween.tween_property(hot, "modulate:a", 0.0, ScrapArt.COOL_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(hot.queue_free)
+	var cool := func(t: float) -> void:
+		_cooled = t
+		_art_root.queue_redraw()
+	_art_root.create_tween().tween_method(cool, 0.0, ScrapArt.COOL_TIME, ScrapArt.COOL_TIME)
 
 ## The art lights with the body, and the artifact's crust breaks off.
 func flash_clamped() -> void:
@@ -477,6 +497,7 @@ func to_row() -> Dictionary:
 	row["scrap_junk"] = junk
 	row["scrap_lug"] = LUG_SIDES.find(lug_facing)
 	row["scrap_cuts"] = cuts.duplicate()
+	row["scrap_logs"] = logs.duplicate()
 	if is_crate():
 		row["scrap_crate_w"] = crate_size.x
 		row["scrap_crate_h"] = crate_size.y

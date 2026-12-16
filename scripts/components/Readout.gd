@@ -122,7 +122,7 @@ func world_bounds() -> Rect2:
 static func drawn_bounds(thing: Node2D) -> Rect2:
 	var out := Rect2()
 	var any := false
-	for node in _polygons(thing):
+	for node in drawn_polygons(thing):
 		for point in node.polygon:
 			var at: Vector2 = node.global_transform * (point + node.offset)
 			out = out.expand(at) if any else Rect2(at, Vector2.ZERO)
@@ -130,12 +130,13 @@ static func drawn_bounds(thing: Node2D) -> Rect2:
 	return out if any else Rect2(thing.global_position - Vector2(16, 16), Vector2(32, 32))
 
 
-static func _polygons(root: Node) -> Array[Polygon2D]:
+## The visible polygons `root` is drawn with, itself and everything under it.
+static func drawn_polygons(root: Node) -> Array[Polygon2D]:
 	var out: Array[Polygon2D] = []
 	if root is Polygon2D and (root as Polygon2D).visible:
 		out.append(root)
 	for child in root.get_children():
-		out.append_array(_polygons(child))
+		out.append_array(drawn_polygons(child))
 	return out
 
 

@@ -1,12 +1,9 @@
 extends RefCounted
 class_name ScrapArt
 
-## How a ScrapBlock is drawn over its body: scrap as a strapped bale (one of three, by its
-## shape), the artifact as a third of a Gate's ring under a crust of Rook's rock. Everything
+## How a ScrapBlock is drawn over its body: scrap as the pieces it was cut into, stacked
+## and strapped like split logs, the artifact as a third of a Gate's ring under a crust of Rook's rock. Everything
 ## here is Node2Ds in the block's own space, Lug at -x.
-
-## The bales, by ScrapBlock.shape.
-enum Bale { CRUSHED, LAYERS, BURSTING }
 
 const BRIGHT := Color(0.859, 0.820, 0.729)
 const SHADE := Color(0.710, 0.671, 0.588)
@@ -36,84 +33,86 @@ const THIRD_BLOCKS := [0.0, 0.4, 0.8, 1.0]
 
 # --- Scrap -------------------------------------------------------------------
 
-## The bale `shape`, `scale` times plain size. `cuts` are the grades it was cut with
-## (HarvestTiming.Grade; empty reads as all GOOD), `count` how many cuts fell it.
-static func bale(shape: int, scale: float, cuts: Array[int], count: int) -> Node2D:
-	var root := Node2D.new()
-	root.scale = Vector2.ONE * scale
-	match shape:
-		Bale.LAYERS:
-			_layers(root, cuts, count)
-			_strap(root, -6.0, 12.5)
-			_strap(root, 7.0, 12.5)
-		Bale.BURSTING:
-			_sheets(root, 1.8)
-			_line(root, [Vector2(17, -4), Vector2(22, -6)], Colors.CREAM_SOFT, 1.8)
-			_line(root, [Vector2(16, 8), Vector2(20, 12)], DEEP, 2.2)
-			_line(root, [Vector2(9, -11), Vector2(14, -15)], BRIGHT, 2.2)
-			_strap(root, -8.0, 9.6)
-			_strap(root, 6.0, 9.6)
-		_:
-			_sheets(root, 1.1)
-			_strap(root, -7.0, 13.0)
-			_strap(root, 7.0, 13.0)
-	if shape != Bale.LAYERS:
-		_flecks(root, cuts.count(HarvestTiming.Grade.PERFECT))
-	return root
+## A block's logs lie along x, their cut ends flush at +x, stacked down y in a box LOG_STACK
+## high. They run from LOG_MIN to LOG_MAX long.
+const LOG_STACK := 24.0
+const LOG_END := 16.0
+const LOG_MIN := 29.0
+const LOG_MAX := 32.0
+## How much longer than the piece it was a log is drawn: scrap's pieces are short.
+const LOG_STRETCH := 1.7
+## How far each log's end sits off flush, in turn.
+const LOG_STAGGER := [0.0, 1.3, -0.6, 0.8, -1.0, 0.4]
+## Where the two straps go round.
+const STRAPS := [-5.0, 8.0]
 
-## Where a bale's cut faces are, for the glow (hot_edges).
-static func cut_lines(shape: int, count: int) -> Array:
-	if shape != Bale.LAYERS:
-		return [[Vector2(-15, -9), Vector2(-15, 9)], [Vector2(16, -8), Vector2(16, 8)]]
-	var out := []
-	var h := 24.0 / count
-	for i in count - 1:
-		var y := -12.0 + h * (i + 1)
-		out.append([Vector2(-14, y), Vector2(16, y)])
+## Log `i` of `count`, cut `length` px long at `grade` (HarvestTiming.Grade), `scale` times plain
+## size: {at: its middle, polys: [[points, color], ...], hot: its cut end as two points (empty
+## off a late cut), fleck: where a PERFECT one's gold shows, or null}.
+static func log_part(i: int, count: int, length: float, grade: int, scale := 1.0) -> Dictionary:
+	var h := LOG_STACK / count
+	var y := -LOG_STACK * 0.5 + h * (i + 0.5)
+	var g := h * 0.5 - 0.65
+	var right: float = LOG_END + LOG_STAGGER[i % LOG_STAGGER.size()]
+	var left := right - clampf(length * LOG_STRETCH, LOG_MIN, LOG_MAX)
+	# The torn end, leaning each way in turn
+	var lean := 1.6 if i % 2 else -1.6
+	var late := grade == HarvestTiming.Grade.LATE or grade == HarvestTiming.Grade.OVERLOAD
+	var perfect := grade == HarvestTiming.Grade.PERFECT
+	var polys := []
+	if late:
+		# Crumbs, with gaps between
+		var step := (right - left) / 3.0
+		for k in 3:
+			var from := left + step * k + 0.9
+			var to := left + step * (k + 1) - 0.9
+			var drop := (k - 1) * 0.7
+			polys.append([[Vector2(from + 0.9, y - g + drop), Vector2(to + 0.9, y - g + drop),
+				Vector2(to - 0.9, y + g + drop), Vector2(from - 0.9, y + g + drop)], DEEP])
+	else:
+		var face := Colors.CREAM if perfect else (Colors.CREAM_SOFT if i % 2 else BRIGHT)
+		polys.append([[Vector2(left + 1.0 + lean, y - g), Vector2(right, y - g), Vector2(right, y + g),
+			Vector2(left + 1.0 - lean, y + g)], face])
+		polys.append([[Vector2(left + 2.6, y + g - 1.4), Vector2(right, y + g - 1.4), Vector2(right, y + g),
+			Vector2(left + 2.6, y + g)], Colors.CREAM_SOFT if perfect else Colors.HULL_LIGHT])
+		polys.append([[Vector2(right - 2.6, y - g), Vector2(right, y - g), Vector2(right, y + g),
+			Vector2(right - 2.6, y + g)], DEEP])
+	for p: Array in polys:
+		p[0] = Transform2D.IDENTITY.scaled(Vector2.ONE * scale) * PackedVector2Array(p[0])
+	return {
+		at = Vector2((left + right) * 0.5, y) * scale, polys = polys,
+		hot = [] if late else [Vector2(right - 0.8, y - g) * scale, Vector2(right - 0.8, y + g) * scale],
+		fleck = Vector2(1.5, y) * scale if perfect else null,
+	}
+
+## Every log of a block: `lengths` and `grades` in the order they were cut. Either may be
+## short (an older save, a block no cut made): the rest are plain logs of differing lengths.
+static func log_parts(count: int, lengths: Array[float], grades: Array[int], scale := 1.0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in count:
+		var length: float = lengths[i] if i < lengths.size() else 15.0 + (i * 7 + count) % 5
+		# One more log than cuts: the last cut's two halves share its grade
+		var grade: int = grades[mini(i, grades.size() - 1)] if not grades.is_empty() else HarvestTiming.Grade.GOOD
+		out.append(log_part(i, count, length, grade, scale))
 	return out
 
-## The cut faces still hot: they cool away over COOL_TIME and go.
-static func hot_edges(shape: int, scale: float, count: int) -> Node2D:
-	var root := Node2D.new()
-	root.name = "HotEdges"
-	root.scale = Vector2.ONE * scale
-	for l: Array in cut_lines(shape, count):
-		_line(root, l, Colors.ORANGE, 3.4)
-		_line(root, l, Colors.YELLOW, 1.6)
-	return root
-
-static func _sheets(root: Node2D, bend: float) -> void:
-	var rows := [[-8.6, BRIGHT, 2.6], [-5.0, DEEP, 2.0], [-1.5, Colors.CREAM_SOFT, 2.8],
-		[3.0, Colors.HULL_MID, 1.4], [6.0, BRIGHT, 2.6], [8.8, DEEP, 1.6]]
-	for i in rows.size():
-		var y: float = rows[i][0]
-		var b := bend if i % 2 else -bend
-		_line(root, [Vector2(-14, y), Vector2(-5, y + b), Vector2(5, y - b), Vector2(14.5, y)], rows[i][1], rows[i][2])
-
-## One layer a cut, as bright as the cut was clean.
-static func _layers(root: Node2D, cuts: Array[int], count: int) -> void:
-	var h := 24.0 / count
-	for i in count:
-		var grade: int = cuts[i] if i < cuts.size() else HarvestTiming.Grade.GOOD
-		var y := -12.0 + i * h
-		var sag := 0.0 if grade == HarvestTiming.Grade.PERFECT else (0.8 if grade == HarvestTiming.Grade.GOOD else 1.8)
-		var tone := Colors.CREAM if grade == HarvestTiming.Grade.PERFECT \
-			else (Colors.CREAM_SOFT if grade == HarvestTiming.Grade.GOOD else DEEP)
-		if i % 2:
-			tone = tone.darkened(0.07)
-		_poly(root, [Vector2(-15, y + 0.4), Vector2(-4, y + 0.4 + sag), Vector2(7, y + 0.4),
-			Vector2(16, y + 0.6), Vector2(16, y + h - 1.6), Vector2(5, y + h - 1.2 - sag * 0.5),
-			Vector2(-15, y + h - 1.2)], tone)
-
-static func _strap(root: Node2D, x: float, half: float) -> void:
-	_rect(root, Rect2(x - 1.6, -half, 3.2, half * 2.0), Colors.HULL_DARK)
-	_rect(root, Rect2(x - 2.4, -2.4, 4.8, 4.8), Colors.ORANGE)
-
-static func _flecks(root: Node2D, count: int) -> void:
-	var at := [Vector2(0, -5), Vector2(12, 5), Vector2(0, 6), Vector2(12, -6), Vector2(-12, 4)]
-	for i in mini(count, at.size()):
-		var p: Vector2 = at[i]
-		_poly(root, [p + Vector2(0, -2.2), p + Vector2(2.2, 0), p + Vector2(0, 2.2), p + Vector2(-2.2, 0)], Colors.PRIMARY)
+## `logs` (log_part) on `ci`, with the first `straps` of the two straps round them. Their cut
+## ends are `cooled` seconds hot (COOL_TIME or more: cold).
+static func draw_logs(ci: CanvasItem, logs: Array[Dictionary], straps: int, scale: float, cooled: float) -> void:
+	for part in logs:
+		for p: Array in part.polys:
+			ci.draw_colored_polygon(p[0], p[1])
+		if part.fleck != null:
+			var at: Vector2 = part.fleck
+			var r := 2.0 * scale
+			ci.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), Colors.PRIMARY)
+		var glow := clampf(1.0 - cooled / COOL_TIME, 0.0, 1.0)
+		if not part.hot.is_empty() and glow > 0.0:
+			ci.draw_line(part.hot[0], part.hot[1], Color(Colors.ORANGE.lerp(Colors.YELLOW, glow), minf(glow * 1.4, 1.0)), 2.0 * scale)
+	for i in straps:
+		var x: float = STRAPS[i]
+		ci.draw_rect(Rect2(Vector2(x - 1.4, -13.0) * scale, Vector2(2.8, 26.0) * scale), Colors.HULL_DARK)
+		ci.draw_rect(Rect2(Vector2(x - 2.4, -2.4) * scale, Vector2(4.8, 4.8) * scale), Colors.ORANGE)
 
 
 # --- A hold's containers -----------------------------------------------------
@@ -333,9 +332,6 @@ static func _poly(root: Node2D, points: Array, color: Color) -> void:
 	p.polygon = PackedVector2Array(points)
 	p.color = color
 	root.add_child(p)
-
-static func _rect(root: Node2D, r: Rect2, color: Color) -> void:
-	_poly(root, [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], color)
 
 static func _line(root: Node2D, points: Array, color: Color, width: float) -> void:
 	var l := Line2D.new()

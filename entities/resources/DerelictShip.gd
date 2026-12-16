@@ -165,6 +165,7 @@ func _ready() -> void:
 		EventBus.ship_respawned.connect(_arm)
 
 func _exit_tree() -> void:
+	super._exit_tree()
 	EventBus.unregister_resource_node(self)
 	hold_lock(false)
 	if minimap_target:

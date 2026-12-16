@@ -483,6 +483,9 @@ func _update_camera_shake(dt: float) -> void:
 			cos(damage_shake_phase * 1.9) * current_damage_intensity
 		)
 	
+	# A cut landing (HarvestJuice.cut)
+	shake_offset += ship.tick_camera_kick(dt)
+
 	# The regulator's pin, knocked and strained (nothing once the boost is open)
 	shake_offset += ship.regulator.shake()
 	

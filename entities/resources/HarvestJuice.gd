@@ -1,36 +1,47 @@
 extends RefCounted
 class_name HarvestJuice
 
-## Payoff effects for a harvest hit, scaled by the best gem dropped, timing grade,
-## and whether the hit broke the scrap: hitstop, camera shake, particle burst, and a
-## shockwave ring on PERFECT or on the final break.
+## The weight of a harvest hit, scaled by the best gem dropped, timing grade, and whether the
+## hit was the last: cut() for scrap, play_at() for an ore seam.
 
-## hitstop: seconds of near-frozen time. burst: particle intensity. shake: camera multiplier.
+## hitstop: seconds of near-frozen time. shake: camera multiplier.
 const TIER_JUICE := {
-	"shard":    {"hitstop": 0.0,  "burst": 0.5, "shake": 0.5},
-	"gem":      {"hitstop": 0.03, "burst": 0.8, "shake": 0.9},
-	"crystal":  {"hitstop": 0.07, "burst": 1.4, "shake": 1.6},
-	"artifact": {"hitstop": 0.14, "burst": 2.4, "shake": 3.0},
+	"shard":    {"hitstop": 0.0,  "shake": 0.5},
+	"gem":      {"hitstop": 0.03, "shake": 0.9},
+	"crystal":  {"hitstop": 0.07, "shake": 1.6},
+	"artifact": {"hitstop": 0.14, "shake": 3.0},
 }
 const PERFECT_HITSTOP_BONUS := 0.05
 const FINAL_HITSTOP_BONUS := 0.04
-const FINAL_BURST_MULT := 1.6
 const HITSTOP_TIME_SCALE := 0.05
 
 static var _hitstop_restore := -1.0
 
-static func play(ship: Ship, scrap: ScrapNode, grade: HarvestTiming.Grade, gem_id: String, final: bool) -> void:
-	var juice: Dictionary = TIER_JUICE.get(gem_id, TIER_JUICE["shard"])
-	var sparkles := scrap.get_node_or_null("SparkleParticles") as SparkleParticles
-	if sparkles:
-		var perfect := grade == HarvestTiming.Grade.PERFECT
-		var intensity: float = juice["burst"] * (1.4 if perfect else 1.0) * (FINAL_BURST_MULT if final else 1.0)
-		sparkles.pop(GemData.color_of(gem_id), intensity)
-	# Scrap keeps orbiting, so the ring drifts with it to stay centred.
-	play_at(ship, scrap.get_tree(), scrap.global_position, scrap.get_orbital_velocity(), grade, gem_id, final)
+## A cut on scrap. The piece itself does most of the showing (ScrapCutFx), so this is only the
+## weight: a short freeze on every cut, one nudge of the camera the way the cut went, and a
+## small ring on a PERFECT.
+const CUT_HITSTOP := {
+	HarvestTiming.Grade.GOOD: 0.035, HarvestTiming.Grade.PERFECT: 0.06,
+	HarvestTiming.Grade.LATE: 0.02, HarvestTiming.Grade.OVERLOAD: 0.02,
+}
+const LAST_CUT_HITSTOP := 0.08
+const CUT_KICK := 60.0
+const LAST_CUT_KICK := 85.0
+const CUT_RING := 26.0
 
-## Shake, shockwave ring and hitstop for a hit at `pos` moving at `drift` (no sparkles).
-## Also used by a seam worked from the ground, which has no sparkles of its own.
+static func cut(ship: Ship, scrap: ScrapNode, grade: HarvestTiming.Grade, gem_id: String, final: bool) -> void:
+	if ship and is_instance_valid(ship):
+		var way := (scrap.global_position - ship.global_position).normalized()
+		ship.kick_camera(way * (LAST_CUT_KICK if final else CUT_KICK))
+	if grade == HarvestTiming.Grade.PERFECT and not final:
+		# Scrap keeps orbiting, so the ring drifts with it to stay centred
+		ring(scrap.get_parent(), scrap.global_position, Colors.YELLOW, CUT_RING, scrap.get_orbital_velocity())
+	var stop: float = LAST_CUT_HITSTOP if final else CUT_HITSTOP.get(grade, 0.0)
+	# A crystal or an artifact still stops the clock for longer
+	hitstop(scrap.get_tree(), maxf(stop, TIER_JUICE.get(gem_id, TIER_JUICE["shard"])["hitstop"]))
+
+## Shake, shockwave ring and hitstop for a hit on a seam worked from the ground, at `pos`
+## moving at `drift`.
 static func play_at(ship: Ship, tree: SceneTree, pos: Vector2, drift: Vector2, grade: HarvestTiming.Grade, gem_id: String, final: bool) -> void:
 	var juice: Dictionary = TIER_JUICE.get(gem_id, TIER_JUICE["shard"])
 	var perfect := grade == HarvestTiming.Grade.PERFECT

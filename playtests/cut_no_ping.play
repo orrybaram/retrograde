@@ -19,7 +19,9 @@ hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 
 # --- A: three PERFECT hits break a normal node (with burst frames) ---
-stage_harvest 40 plain
+# The nearest scrap to SR-7 can be ring scrap down in a moon's own layer, out of reach
+seek Scrap
+stage_harvest 40 plain kind:Scrap
 assert pt.staged.hits_left == 3 "normal scrap takes 3 hits"
 down action
 wait 0.4
