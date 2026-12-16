@@ -230,23 +230,28 @@ func test_escort_moves_off_at_once_and_says_her_line_after_the_morning() -> void
 	RobotRadio.crew_channel.clear()
 
 
-## Day 1's escort points the pilot at the manual after her start line, once a save.
-func test_dalla_says_where_the_manual_is_once() -> void:
-	var r := CrewDays.routes(Progress.Stage.DAY_1)[0]
-	var s := _ship(r)
+## Day 1's escort points the pilot at the manual once their first block is in, and not before.
+func test_dalla_says_where_the_manual_is_after_the_first_block() -> void:
+	await _debris_pair()
 	RobotRadio.load_seen([])
 	RobotRadio.crew_channel.clear()
-	s._say_start()
-	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewDays.DALLA_ON_ME)
-	for text in CrewDays.DALLA_MANUAL:
+	_lesson(CrewLesson.CUT)
+	var before := _crew_says()
+	assert_array(before).is_not_empty()
+	for text in before:
+		assert_str(text).not_contains("manual")
+	EventBus.scrap_delivered.emit(9)
+	assert_str(_crew_says()[-1]).is_equal("Easy job. If you missed something, check out your manual, TAB.")
+	RobotRadio.crew_channel.clear()
+
+
+## Everything on the crew channel, read through to the end.
+func _crew_says() -> Array[String]:
+	var out: Array[String] = []
+	while RobotRadio.crew_channel.is_active():
+		out.append(RobotRadio.crew_channel.current_line().display_text())
 		RobotRadio.crew_advance()
-		assert_str(RobotRadio.crew_channel.current_line().text).is_equal(text)
-	assert_str(RobotRadio.crew_channel.current_line().display_text()) \
-		.is_equal("Press TAB for your log, then TAB over to SHIP.")
-	RobotRadio.crew_channel.clear()
-	s._say_start()
-	assert_int(RobotRadio.crew_channel.pending_count()).is_equal(0)
-	RobotRadio.crew_channel.clear()
+	return out
 
 
 class _Flyer:

@@ -1649,14 +1649,8 @@ func _start_escort() -> void:
 	NavSystem.track(NodeTrackingTarget.new(self, route.callsign, ESCORT_TRACK_RADIUS))
 
 
-## Her start line, then where the manual is, the first time out.
 func _say_start() -> void:
 	RobotRadio.crew(route.callsign, route.escort_start_line)
-	if route.manual_lines.is_empty() or RobotRadio.has_seen(route.manual_key):
-		return
-	RobotRadio.mark_seen(route.manual_key)
-	for text in route.manual_lines:
-		RobotRadio.crew(route.callsign, text)
 
 
 func _untrack() -> void:
