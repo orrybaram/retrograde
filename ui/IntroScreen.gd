@@ -11,7 +11,7 @@ class_name IntroScreen
 const LINES: Array[String] = [
 	"SALVAGE AND RECOVERY VESSEL " + Names.STATION_FULL,
 	"OUTER RIM OF THE KSD-78 SYSTEM",
-	"YOUR SHIFT BEGINS",
+	"YOUR FIRST SHIFT BEGINS",
 ]
 
 const SEPARATOR := "\n"
