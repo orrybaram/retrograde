@@ -12,11 +12,11 @@ class_name RollCall
 ## The rest waits for it to finish, so the pilot sees it all in the berth. After the storm, the first rest plays it once more, empty (run_empty):
 ## the crew slots go by with nobody in them. Nothing after that.
 ##
-## The tally reads the Stores the pilot delivered that day (Progress.delivered_today) against
-## the crew's (standings). On DAY_1 the crew's numbers are scripted from the pilot's, who comes
+## The tally counts scrap blocks, not what they paid: what the pilot brought in that day
+## (Progress.blocks_today) against the crew's (standings). On DAY_1 the crew's numbers are scripted from the pilot's, who comes
 ## in last. From then on it is a race with Dalla: she has numbers of her own, by the day, and a
 ## pilot who brings in more comes in ahead of her, narrowly. That marks Progress.BEAT_DALLA.
-## Ollo tops the board every night, with OLLO_DAY or better: he knows all the tricks.
+## Ollo tops the board every night, with OLLO_DAY or better: he hauls them in stacks.
 ##
 ## Only those who fly are on the tally: Dalla, Ollo and the pilot (CrewDays).
 ##
@@ -46,18 +46,19 @@ const TALLY_PACE := 0.4
 ## nothing plays out (no chatter log) must never hold the rest forever.
 const QUIET_SLACK := 6.0
 
-## Dalla's day-1 number: max(floor, ceil(pilot * scale) + add), so she stays ahead of the pilot.
-const DALLA_DAY_1 := {"floor": 64, "scale": 1.5, "add": 6}
-## After day 1, what Dalla brings in on her own, by the day in turn: the one to beat.
-const DALLA_DAY: Array[int] = [47, 58, 52, 64]
+## Dalla's day-1 blocks: max(floor, ceil(pilot * scale) + add), so she stays ahead of the pilot.
+const DALLA_DAY_1 := {"floor": 7, "scale": 1.2, "add": 1}
+## After day 1, the blocks Dalla brings in on her own, by the day in turn: the one to beat.
+const DALLA_DAY: Array[int] = [4, 6, 5, 7]
 ## A pilot who beats Dalla has her right behind them, by no more than
 ## max(min_gap, ceil(pilot * share)).
 const DALLA_CHASE := {"min_gap": 1, "share": 0.04}
-## What Ollo brings in, by the day in turn, day 1 included: never under 300.
-const OLLO_DAY: Array[int] = [318, 342, 326, 365]
+## The blocks Ollo brings in, by the day in turn, day 1 included: whole stacks of three
+## (CrewDays.OLLO_HAUL), never under 12.
+const OLLO_DAY: Array[int] = [12, 15, 12, 18]
 ## On a night someone else nears or passes that, Ollo still leads the next best by at least
 ## max(min_gap, ceil(next best * share)).
-const OLLO_LEAD := {"min_gap": 6, "share": 0.05}
+const OLLO_LEAD := {"min_gap": 3, "share": 0.05}
 
 ## The empty roll call after the storm (run_empty): [callsign, text] in the order the slots
 ## go by. The crew's slots come and go with nothing in them, the pilot checks in as always,
@@ -99,8 +100,8 @@ static func is_held() -> bool:
 	return not _holds.is_empty()
 
 
-## The tally on `stage`, calendar day `day`, when the pilot delivered `pilot` Stores: every
-## name (crew callsigns and CrewLines.PILOT) with its Stores, highest first. Ties keep the
+## The tally on `stage`, calendar day `day`, when the pilot delivered `pilot` blocks: every
+## name (crew callsigns and CrewLines.PILOT) with its blocks, highest first. Ties keep the
 ## crew ahead of the pilot.
 static func standings(stage: int, pilot: int, day: int) -> Array:
 	var dalla: int
@@ -123,7 +124,7 @@ static func beat_dalla(rows: Array) -> bool:
 	return rows.size() > 1 and rows[1][0] == CrewLines.PILOT
 
 
-## The Foreman reading `standings` out: "Ollo 318. Dalla 64. New hand 12."
+## The Foreman reading `standings` out: "Ollo 18. Dalla 7. New hand 2."
 static func tally_text(rows: Array) -> String:
 	var parts := PackedStringArray()
 	for row in rows:
@@ -169,7 +170,7 @@ static func script(progress: Progress, shower_days: int, day: int) -> Dictionary
 	var stage := progress.stage()
 	if not plays_on(stage):
 		return {}
-	var rows := standings(stage, progress.delivered_today(), day)
+	var rows := standings(stage, progress.blocks_today(), day)
 	var ahead := beat_dalla(rows)
 	var check_ins := []
 	var lines: Dictionary = CrewLines.turn(CrewLines.pool(CrewLines.CHECK_IN, stage), day)

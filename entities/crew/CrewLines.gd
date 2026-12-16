@@ -101,6 +101,8 @@ const MORNING := {
 	Progress.Stage.DAY_1: [[
 		["FOREMAN", "Morning, crew. Shift's open."],
 		["FOREMAN", "Rookie, you're flying with Dalla today. Go where she goes, cut what she tells you."],
+		["FOREMAN", "And there's the board. Friendly contest, most scrap in the bay by end of shift."],
+		["OLLO", "It's just for fun. I've been at it a while, that's all."],
 		["DALLA", "I'm on the galley pad, right next to you. I'll talk you off the berth."],
 		["BEX", "Be nice to them, Dalla."],
 	]],
@@ -115,7 +117,7 @@ const MORNING := {
 		],
 		[
 			["FOREMAN", "Morning. Board's wide open."],
-			["BEX", "Bring a good piece in and you might even beat Dalla, fresh paint."],
+			["BEX", "Keep the blocks coming and you might even beat Dalla, fresh paint."],
 		],
 	],
 	# The one morning the Foreman brings up the job (Progress.JOB_TOLD): nobody repeats it
@@ -588,8 +590,8 @@ const CHECK_IN := {
 }
 
 ## The Foreman's own check-in, which leads into the tally.
-const TALLY_INTRO := "Foreman. All home. Tally:"
-## How the Foreman names each one in the tally ("Dalla 48").
+const TALLY_INTRO := "Foreman. All home. Blocks in the bay:"
+## How the Foreman names each one in the tally ("Dalla 6").
 const TALLY_NAMES := {"DALLA": "Dalla", "OLLO": "Ollo", "NEW HAND": "New hand"}
 
 ## After the tally, by how the pilot did (RollCall.verdict): a pool each, one a night in turn.
