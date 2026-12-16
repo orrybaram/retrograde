@@ -208,8 +208,7 @@ func _show_typed() -> void:
 	row.visible_characters = -1 if not _typing else (r["who"] as String).length() + 2 + int(_shown)
 
 ## One note of `who`'s voice as their line types (crew_type for anyone without one).
-func _speak(who: String) -> void:
-	var lilt := _rng.randf()
+static func speak(who: String, lilt: float) -> void:
 	match who:
 		"FOREMAN":
 			Sfx.play(&"voice_foreman", lilt)
@@ -326,7 +325,7 @@ func _process(delta: float) -> void:
 		if _type_sound_left <= 0.0:
 			var who: String = _row_nodes.back()["who"]
 			_type_sound_left = VOICE_EVERY.get(who, TYPE_SOUND_EVERY)
-			_speak(who)
+			speak(who, _rng.randf())
 		if _shown >= _message_length():
 			_typing = false
 			var entry: Dictionary = RobotRadio.crew_channel.current

@@ -5,8 +5,11 @@ class_name Ship
 ## the Aux cell pays for it, or a FATAL_DAMAGE crash ends the clone), its mass (with whatever
 ## Freight is clamped to the nose), and input intent flags. Behavior is delegated to states via StateMachine:
 ## FlyingState → LandedState (docked) / PlanetLandedState (on a landing site) /
-## HarvestingState / DestroyedState.
+## HarvestingState / AdriftState (the reserve gone) / DestroyedState.
 ## Fuel's signals are on `drive`.
+
+## Adrift with no power, the pilot has called for a tow (AdriftState).
+signal tow_called
 
 @export var thrust_power: float = 262.5
 @export var turn_speed: float = 5
@@ -90,6 +93,8 @@ var regulator := Regulator.new()
 ## On SRV-7's line home (tow_reset .. tow_done): nothing can hit it, and it can't be towed again.
 var _towing := false
 var dev_invulnerable := false
+## The ship giving out over the last minute of the reserve.
+var power := PowerFail.new()
 var low_fuel_effect: LowFuelEffect = null  # vapor + the backfire when the tank runs low
 var sonar: SonarPulse = null
 ## The Marks a Sweep lays down near hardware that listens.
@@ -275,6 +280,7 @@ func _physics_process(dt: float) -> void:
 		drive.recharge(dt)  # a spent cell charges nothing: the pilot has to rest
 	if gs and _drains_cell():
 		gs.cell.drain(dt * gs.cell_drain_rate())
+	_fail_power(dt)
 	if sonar:
 		sonar.flicker = is_exhausted()
 		_drive_sonar()
@@ -426,6 +432,18 @@ func _drains_cell() -> bool:
 	var flying := state_machine.states.get("FlyingState") as FlyingState
 	return flying == null or not flying._is_ui_blocking_input()
 
+## The reserve's last minute, as the ship shows it (PowerFail): only while the cell is running
+## down, so a ship in a berth looks whole whatever is left.
+func _fail_power(dt: float) -> void:
+	var seconds := gs.reserve_seconds() if gs and _drains_cell() else INF
+	power.tick(dt, seconds, want_thrust or want_reverse_thrust, is_adrift())
+	_show_power()
+
+func _show_power() -> void:
+	if ship_polygon:
+		var l := power.hull_light()
+		ship_polygon.modulate = Color(l, l, l)
+
 ## The cell is on its reserve: the pilot is exhausted - flickering, never hurt.
 func is_exhausted() -> bool:
 	return gs != null and gs.cell.is_exhausted()
@@ -434,6 +452,8 @@ func is_exhausted() -> bool:
 ## (Cell.aux_ceiling: full above Cell.LOW_RATIO, down to Cell.FLOOR at empty and on reserve).
 ## Every thrust the flight states apply (main engine, boost, side jets) scales by it.
 func effective_thrust() -> float:
+	if power.is_cut():
+		return 0.0
 	return thrust_power * (gs.cell.aux_ceiling() if gs else 1.0)
 
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
@@ -1113,6 +1133,16 @@ func relaunch() -> void:
 	_reset_flight()
 	drive.fill()
 
+## The reserve ran out in flight (Main.go_dark): everything stops working, whatever is on the
+## nose drifts off, and the ship is adrift (AdriftState) until the pilot calls for a tow.
+func lose_power() -> void:
+	let_go_all()
+	_towing = true  # adrift it takes no hits: the reserve is gone already
+	state_machine.change_state("AdriftState")
+
+func is_adrift() -> bool:
+	return state_machine != null and state_machine.current_state is AdriftState
+
 ## SRV-7 is towing this ship home (Session.tow): the same clone, so the tank and the spec
 ## are as they were; only the flight is reset. The load is the tow's to take (let_go first).
 func tow_reset() -> void:
@@ -1145,6 +1175,8 @@ func aboard_prompt() -> String:
 ## no shake, the boost plume as built, flying, and processing again (DestroyedState stops
 ## it). Where the ship then comes up is the spawner's business.
 func _reset_flight() -> void:
+	power.reset()
+	_show_power()
 	_last_hit_time = -INF
 	_towing = false
 

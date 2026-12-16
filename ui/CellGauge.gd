@@ -7,7 +7,8 @@ class_name CellGauge
 ## dim until the cell warns and then blinking red with it.
 ##
 ## On the reserve the blocks go dark red, a thin red line inside the arc counts the reserve
-## down, and the name gives way to a blinking REST.
+## down, and the name gives way to a blinking REST. Over the last minute REST becomes a clock
+## (`countdown`), and once the power goes the blocks drop out from the top (`blocks_left`).
 ##
 ## A spend that takes cell at once (a ping, a repair) flashes the stretch it took in red,
 ## fading over FLASH_TIME. It is told apart from the flight drain by size: a frame's drain is
@@ -56,6 +57,11 @@ var dial_scale := 1.0
 var flash_from := 0.0
 var flash_to := 0.0
 var flash := 0.0
+
+## Seconds of flight left, shown as a clock in place of REST; below 0 there is none.
+var countdown := -1.0
+## How many blocks are still drawn, from the bottom: the power going takes them one by one.
+var blocks_left := SEGMENTS
 
 var _fed := false
 var _jumps := 0
@@ -127,6 +133,19 @@ static func angle_at(share: float) -> float:
 	return PI - ARC + ARC * 2.0 * share
 
 
+## `seconds` as the clock shows it: "0:42", a part-second still counted.
+static func clock(seconds: float) -> String:
+	var s := ceili(maxf(seconds, 0.0))
+	return "%d:%02d" % [s / 60, s % 60]
+
+
+## What sits under the arc's foot: BAT, REST on the reserve, the clock at the end of it.
+func tag() -> String:
+	if level != Cell.Level.RESERVE:
+		return NAME
+	return clock(countdown) if countdown >= 0.0 else TAG
+
+
 ## Whether REST is showing (a playtest reads it).
 func shows_rest() -> bool:
 	return level == Cell.Level.RESERVE
@@ -147,7 +166,7 @@ func _draw() -> void:
 	var on_reserve := level == Cell.Level.RESERVE
 	var color := color_for(level)
 	var empty := Colors.HUD_EMPTY if level == Cell.Level.OK else Color(Colors.DANGER, WARN_EMPTY_ALPHA)
-	for i in SEGMENTS:
+	for i in blocks_left:
 		var bottom := angle_at(float(i) / SEGMENTS) + gap / 2.0
 		var top := bottom + span - gap
 		_arc(r, bottom, top, empty, WIDTH)
@@ -163,8 +182,8 @@ func _draw() -> void:
 		_arc(r, angle_at(flash_from), angle_at(flash_to), bite, WIDTH + 1.0)
 	var ink := Colors.HUD_NAME
 	if level != Cell.Level.OK:
-		ink = color if tag_lit(t) else Color(color, BoostGauge.BLINK_DIM)
-	BoostGauge.draw_name(self, rim_center + NAME_AT, TAG if on_reserve else NAME, ink, true, dial_scale)
+		ink = color if tag_lit(t) or tag() != TAG and on_reserve else Color(color, BoostGauge.BLINK_DIM)
+	BoostGauge.draw_name(self, rim_center + NAME_AT, tag(), ink, true, dial_scale)
 
 
 func _arc(r: float, from: float, to: float, color: Color, width: float) -> void:

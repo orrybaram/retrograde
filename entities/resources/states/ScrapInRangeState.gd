@@ -43,7 +43,7 @@ func process(delta: float) -> void:
 	# too: attaching to it wins over cutting the scrap beside it.
 	var current := ship.state_machine.current_state if ship.state_machine else null
 	var disabled := current is DestroyedState or current is PlanetLandedState \
-		or current is CarryingState or ship.clamp_claims_action()
+		or current is AdriftState or current is CarryingState or ship.clamp_claims_action()
 	# Scrap no Sweep has found yet is still just debris
 	if scrap_node.amount > 0 and not scrap_node._is_depleted and scrap_node.revealed and not disabled \
 			and scrap_node.cut_explained():

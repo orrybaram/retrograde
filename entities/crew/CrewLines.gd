@@ -349,13 +349,13 @@ const STRAY := [
 ## The same, while a lesson is Dalla's: nobody else is on the channel.
 const STRAY_LESSON := "SPROUT! Wrong way! Get back here, NOW!"
 
-## Towed home: the crew let the pilot hear about it, by how far out the ship died
+## Towed home on Dalla's nose: the crew let the pilot hear about it, by how far out the ship died
 ## (TowReach.Reach: NEAR, MID, FAR, in that order). One exchange each tow, in turn.
 const TOWED := [
 	# NEAR: dead in sight of the bay
 	[
 		[["FOREMAN", "You died in the DRIVEWAY, rookie. I could see you from the window."],
-			["OLLO", "I didn't even need the tow line. Gave you a shove with the arm."],
+			["OLLO", "Dalla was out and back before I had my boots on."],
 			["BEX", "Little more juice and you'd have coasted in. So close. So embarrassing."]],
 		[["DALLA", "Sprout. You were RIGHT THERE. You could've waved."],
 			["FOREMAN", "Cut it that fine again and I'm docking it from your credits twice."]],
@@ -365,24 +365,24 @@ const TOWED := [
 	# MID: out in the ring, an ordinary haul
 	[
 		[["FOREMAN", "Look who's up. Ran your battery flat, and we had to drag your ass home."],
-			["DALLA", "Two hours on a tow line. Two hours. My dinner's cold."],
+			["DALLA", "Two hours with you on my nose. Two hours. My dinner's cold."],
 			["BEX", "You snored the whole way. On an open channel."],
 			["FOREMAN", "Tow's coming out of your credits. Next time, watch the battery."]],
 		[["FOREMAN", "Again? We rescued your ass AGAIN?"],
 			["OLLO", "I'm painting TOW ME on your hull, tenderfoot. Big letters."],
 			["DALLA", "You owe me a dinner. Two, now."]],
-		[["BEX", "New shift rule: somebody always keeps a tow line warm for fresh paint."],
+		[["BEX", "New shift rule: Dalla keeps her engine warm for fresh paint."],
 			["FOREMAN", "Not funny. Kid, every time we haul your ass in, nobody's cutting. Come home before you're spent."]],
 	],
 	# FAR: past the ring, out by the TALLOW or further
 	[
 		[["FOREMAN", "Do you know how far out you were? Do you? We had to go past the ring to get you."],
-			["DALLA", "Half a shift's charge on the hauler. Just getting there."],
+			["DALLA", "Half a shift's charge. Just getting to you."],
 			["BEX", "I watched your dot the whole way out. Kept waiting for it to turn around."],
 			["FOREMAN", "Next time we might not come."]],
 		[["OLLO", "Took us so long to find you, I thought we'd be towing back a museum piece."],
 			["FOREMAN", "You go out that far again, you go with a full cell and a reason. Got it?"]],
-		[["DALLA", "I lost the tow line on my scope twice out there. TWICE."],
+		[["DALLA", "I lost you off my scope twice out there. TWICE."],
 			["BEX", "Foreman wouldn't let anyone talk for the whole run back. It was awful."],
 			["FOREMAN", "Because I was writing your incident report in my head. Stay in the ring."]],
 	],

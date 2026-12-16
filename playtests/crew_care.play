@@ -27,6 +27,8 @@ wait 1.5
 assert get_tree().root.get_node("RobotRadio").crew_channel.is_active() "told to come in"
 # --- The tow ---
 eval gs.cell.spend(gs.cell.reserve)
+wait_until ship.state_machine.current_state.name == "AdriftState" and ship.state_machine.current_state.is_waiting() 8
+press action
 wait_until main.current_game_state == 2 5
 wait_until main.current_game_state == 1 and pt.state_name() == "LandedState" 25
 wait_until not pt.node("crew_chatter").towed_owed 25

@@ -1,73 +1,107 @@
-# The tow (#206): out in flight on the cell's reserve (REST blinking on the dial), the
-# reserve runs out and SRV-7 tows the ship home: docked at its port on the next day, the cell
-# at 75%, 60 Stores taken, no wreck and no explosion. Log and UNIT-7 say so.
+# The reserve running out in flight (#206), end to end with the crew about: the last minute (the
+# clock, the dial failing, the count), lights out, the ship adrift until the pilot calls, Dalla's
+# three glimpses, the slip, and docked on the next day for 60 Stores with the cell at 75%.
+# tow_alone.play is the same with the crew gone; tow_adrift.play is the other ways out of it.
 # Run: tools/play.sh playtests/tow.play   (frames land in .playtest/tow_*.png)
 
+eval main.set("force_ride_home", true)
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
-eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
-eval pt.skip_opening()
-eval get_tree().root.get_node("RobotRadio").set("guide_awake", true)
+eval get_tree().root.get_node("RobotRadio").mark_seen("crew_escort_dalla")
+eval pt.crew("DALLA").set("_escort_pending", false)
 wait_until pt.state_name() == "LandedState" 5
 wait 0.5
 
-# --- Out flying, a hold full of something, on the reserve -----------------------------
-press action
-wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press esc
-wait_until pt.visible_ui().is_empty() 2
+# --- Out flying, on the reserve --------------------------------------------------------
 hold thrust 0.6
 wait_until pt.state_name() == "FlyingState" 3
 wait 1.5
 eval gs.set("stores", 100)
-eval ship.drive.set("fuel", ship.drive.max_fuel)
 eval pt.remember("day", get_node("/root/Calendar").day)
 eval pt.remember("deaths", gs.death_count)
 eval gs.cell.empty()
 wait 0.5
 assert gs.cell.on_reserve() "on the reserve"
-assert pt.node("hud").cell_gauge.shows_rest() "REST blinks in place of the bolt"
-wait_until not get_tree().root.get_node("RobotRadio").queue.is_active() 20
-eval gs.cell.spend(150.0)
-wait 0.3
-screenshot tow_1_reserve
-state
+assert pt.node("hud").cell_gauge.tag() == "REST" "REST blinks under the dial"
+screenshot tow_01_reserve
 
-# --- The reserve runs out: the tow ---------------------------------------------------
-eval gs.cell.spend(gs.cell.reserve - 1.0)
-assert not gs.cell.is_depleted() "a second of reserve left"
-wait_until gs.cell.is_depleted() 4
-wait_until main.current_game_state == 2 2
-assert ship.get("_last_hit_time") == -INF "the tow is no hit"
-wait_until main.current_game_state == 1 and pt.state_name() == "LandedState" 20
-assert gs.stores == 40 "the tow took 60 Stores"
+# --- The last minute (the prologue's cell drains at three times the rate) -----------------
+eval gs.cell.spend(gs.cell.reserve - 75.0)
+wait 0.2
+assert pt.node("hud").cell_gauge.tag().begins_with("0:2") "REST is a clock now"
+assert ship.power.share > 0.0 "and the ship is giving out"
+down thrust
+wait 7
+screenshot tow_02_failing
+wait_until gs.reserve_seconds() < 4.5 40
+screenshot tow_03_count
+up thrust
+
+# --- Lights out: nothing forces the call ----------------------------------------------------
+wait_until pt.state_name() == "AdriftState" 10
+wait 0.4
+screenshot tow_04_lights_out
+wait 1.6
+assert main.current_game_state == 1 "still the pilot's game"
+assert main.is_adrift() "adrift"
+assert not ship.state_machine.current_state.is_waiting() "a moment of nothing first"
+wait_until ship.state_machine.current_state.is_waiting() 12
+wait 0.3
+screenshot tow_05_call
+wait 6
+assert pt.state_name() == "AdriftState" "it waits as long as the pilot does"
+assert get_node("/root/Calendar").day == pt.recall("day") "no day has gone by"
+press esc
+wait_until get_tree().paused 2
+press esc
+wait_until not get_tree().paused 2
+
+# --- The call, and Dalla --------------------------------------------------------------------
+press action
+wait 1.6
+assert "I hear you" in pt.node("ride_home").subtitle.text() "Dalla answers"
+screenshot tow_06_answer
+wait_until pt.node("ride_home").glimpse == 0 15
+wait 0.9
+screenshot tow_07_got_you
+wait_until pt.node("ride_home").glimpse == 1 5
+wait 0.9
+screenshot tow_08_carried
+wait_until pt.node("ride_home").glimpse == 2 5
+wait 0.9
+screenshot tow_09_srv7
+wait_until pt.node("day_beat").is_showing() 5
+wait 5.5
+assert "TOWED HOME" in pt.node("day_beat").text() "the slip"
+assert "-60 CR" in pt.node("day_beat").text() "and what it cost"
+screenshot tow_10_slip
+wait_until main.current_game_state == 1 and pt.state_name() == "LandedState" 10
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
+wait 0.3
+assert gs.stores == 40 "the tow took 60 Stores"
 assert get_node("/root/Calendar").day == pt.recall("day") + 1 "towed home on the next day"
 assert gs.cell.left == 900.0 "the cell comes up at 75%"
-assert not gs.cell.is_depleted() "and is no longer run out"
 assert gs.death_count == pt.recall("deaths") "no clone was lost"
 assert pt.derelict_count() == 0 "no wreck"
 assert pt.nearest("space_ports")["distance"] < 200.0 "docked at home"
 assert gs.ship_log.entries.back()["name"] == Names.STATION + " TOW" "the log says so"
-assert get_tree().root.get_node("RobotRadio").queue.current != null "UNIT-7 says so"
-assert get_tree().root.get_node("RobotRadio").queue.current.id == "towed" "with the tow line"
-screenshot tow_2_towed
-state
+assert ship.ship_polygon.modulate.r == 1.0 "the hull is lit again"
+screenshot tow_11_home
 
-# --- Never below nothing -------------------------------------------------------------
-wait_until not get_tree().root.get_node("RobotRadio").queue.is_active() 20
-press action
-wait_until pt.visible_ui().has("SpacePortDialogue") 2
-press esc
-wait_until pt.visible_ui().is_empty() 2
+assert not pt.node("ride_home").visible "the ride is put away: up, it would count as a menu"
+
+# --- Never below nothing ---------------------------------------------------------------------
 hold thrust 0.6
 wait_until pt.state_name() == "FlyingState" 3
 wait 1.0
 eval gs.set("stores", 20)
+eval main.set("force_ride_home", false)
 eval gs.cell.empty()
 eval gs.cell.spend(gs.cell.reserve)
+wait_until ship.state_machine.current_state.name == "AdriftState" and ship.state_machine.current_state.is_waiting() 12
+press action
 wait_until main.current_game_state == 1 and pt.state_name() == "LandedState" and get_node("/root/Calendar").day == pt.recall("day") + 2 20
 assert gs.stores == 0 "a tow takes only the Stores there are"
 assert gs.cell.left == 900.0 "75% again"
@@ -76,6 +110,7 @@ assert gs.cell.left == 900.0 "75% again"
 reload
 wait_until main.current_game_state == 1 10
 assert get_node("/root/Calendar").day == pt.recall("day") + 2 "the save holds the towed day"
-assert gs.cell.left == 900.0 "and the charge"
+assert gs.cell.left > 895.0 "and the charge, less a moment of coming up"
 assert gs.stores == 0 "and the Stores the tow took"
+assert pt.engine_errors().is_empty() "no engine errors"
 quit

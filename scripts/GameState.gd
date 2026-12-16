@@ -218,6 +218,12 @@ func cell_drain_rate() -> float:
 	return PROLOGUE_CELL_DRAIN if progress.in_prologue() else 1.0
 
 
+## Seconds of flight until the reserve runs out, by the clock on the wall: the prologue's
+## faster drain counted. INF while there is cell left.
+func reserve_seconds() -> float:
+	return cell.reserve / cell_drain_rate() if cell.on_reserve() else INF
+
+
 ## SRV-7 as the prologue has it: every piece home and the core running, written straight
 ## into the ledger. Nothing cold-starts it, so nothing wakes UNIT-7 (CoreHousing.cold_start
 ## is what does). The station's nodes show it on the next refresh (planets_restored, or

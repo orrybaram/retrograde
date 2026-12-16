@@ -306,14 +306,7 @@ func _ready() -> void:
 
 ## The pilot's own engine and Sweep, fitted to this hull.
 func _build_fx() -> void:
-	_thruster = GPUParticles2D.new()
-	_thruster.name = "ThrusterParticles"
-	_thruster.position = TAIL * HULL_SCALE + Vector2(-3.0, 0.0)
-	_thruster.amount = EXHAUST_AMOUNT
-	_thruster.lifetime = EXHAUST_LIFE
-	_thruster.emitting = false
-	_thruster.process_material = THRUSTER_MATERIAL.duplicate()
-	_thruster.show_behind_parent = true
+	_thruster = make_exhaust()
 	add_child(_thruster)
 	_side_thruster = GPUParticles2D.new()
 	_side_thruster.name = "SideThrusterParticles"
@@ -1853,15 +1846,32 @@ static func reset_ping_replies() -> void:
 
 
 func _draw() -> void:
-	# Hull in the crew member's colours: the pilot's own cream ship is the bright one
-	draw_colored_polygon(_scaled(HULL), Colors.CREAM_SOFT.lerp(_color, 0.35))
-	draw_colored_polygon(_scaled(FLANK), _color.darkened(0.55))
-	draw_colored_polygon(_scaled(STRIPE), _color)
 	# Running light on the stripe: steady in flight, a slow blink docked, each ship at its own pace
 	var blink := 1.8 + 0.9 * fposmod(route.callsign.hash() * 0.618034, 1.0)
-	var lit := phase != Phase.DOCKED or fmod(_clock, blink) < blink * 0.5
+	draw_hull(self, _color, phase != Phase.DOCKED or fmod(_clock, blink) < blink * 0.5)
+
+
+## A crew hull on `canvas` in the crew member's `color` (the pilot's own cream ship is the bright
+## one), its running light on if `lit`. The ride home draws Dalla's with it (RideHome).
+static func draw_hull(canvas: CanvasItem, color: Color, lit: bool) -> void:
+	canvas.draw_colored_polygon(_scaled(HULL), Colors.CREAM_SOFT.lerp(color, 0.35))
+	canvas.draw_colored_polygon(_scaled(FLANK), color.darkened(0.55))
+	canvas.draw_colored_polygon(_scaled(STRIPE), color)
 	if lit:
-		draw_circle(Vector2(-6.0, 3.6) * HULL_SCALE, 1.2, Colors.CREAM)
+		canvas.draw_circle(Vector2(-6.0, 3.6) * HULL_SCALE, 1.2, Colors.CREAM)
+
+
+## An exhaust for a crew hull, off until it is set emitting.
+static func make_exhaust() -> GPUParticles2D:
+	var p := GPUParticles2D.new()
+	p.name = "ThrusterParticles"
+	p.position = TAIL * HULL_SCALE + Vector2(-3.0, 0.0)
+	p.amount = EXHAUST_AMOUNT
+	p.lifetime = EXHAUST_LIFE
+	p.emitting = false
+	p.process_material = THRUSTER_MATERIAL.duplicate()
+	p.show_behind_parent = true
+	return p
 
 
 static func _scaled(points: Array) -> PackedVector2Array:

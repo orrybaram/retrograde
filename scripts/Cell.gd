@@ -39,6 +39,9 @@ const RESERVE := 300.0
 const FLOOR := 0.5
 ## The share a rest gives back if the cell was run onto its reserve.
 const BAD_SLEEP := 0.75
+## The share a ship brought home on UNIT-7's own charge comes up with (Session.tow): there was
+## nobody at SRV-7 to top it up.
+const LIMP_SLEEP := 0.5
 ## Seconds of cell one sonar ping costs.
 const PING_COST := 2.0
 

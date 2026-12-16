@@ -61,6 +61,8 @@ var _ship: Ship
 var _spawner: ShipSpawner
 var _gs: GameState
 var _screen: Screen
+## What the last tow() took from the Stores.
+var tow_cost := 0
 ## (gs, ship) -> void. Save.save in the game.
 var _save: Callable
 
@@ -247,9 +249,13 @@ func relaunch() -> Launch:
 ## and plain cargo is gone with the night (Freight.is_lost_cargo). The day ends as any does (Calendar.end_day) and the cell comes up at
 ## Cell.BAD_SLEEP, the night on the reserve; the tow costs Economy.TOW_COST Stores (never
 ## below 0), and the log says so. Home is the dock, as for a relaunch.
-func tow() -> Launch:
+##
+## With the crew gone (`crew` false: Progress.crew_about) nobody tows it: UNIT-7 limps it home
+## on its own charge. That costs no Stores, but the cell only comes up at Cell.LIMP_SLEEP.
+##
+## The boot terminal never covers it: the ride home is what the pilot sees instead (Main).
+func tow(crew := true) -> Launch:
 	var launch := Launch.new()
-	launch.boots = StationPower.is_powered(_gs)
 	launch.reset = func() -> void:
 		if _ship:
 			_ship.let_go_all()  # let go where the ship died, stack and all (plain cargo is lost overnight)
@@ -258,14 +264,22 @@ func tow() -> Launch:
 		Calendar.end_day()
 		if _gs:
 			# GameState refills on the day's start already; a bare one (tests) has no ear
-			_gs.cell.refill(Cell.BAD_SLEEP)
-			var cost := mini(Economy.TOW_COST, _gs.stores)
-			_gs.stores -= cost
-			_gs.write_log(ShipLog.SYS, Names.STATION + " TOW", "HOME -%d CR" % cost, ShipLog.WARN)
+			_gs.cell.refill(Cell.BAD_SLEEP if crew else Cell.LIMP_SLEEP)
+			if crew:
+				tow_cost = mini(Economy.TOW_COST, _gs.stores)
+				_gs.stores -= tow_cost
+				_gs.write_log(ShipLog.SYS, Names.STATION + " TOW", "HOME -%d CR" % tow_cost, ShipLog.WARN)
+			else:
+				_gs.write_log(ShipLog.SYS, Names.GUIDE_SHOWN, "BROUGHT HOME", ShipLog.WARN)
 	launch.place_ship = func() -> void:
 		if _spawner:
 			PlanetDescent.set_orbits(_tree, [])  # lost in orbit, home is not: see new_game
-			await _spawner.spawn_home(Save.snapshot())
+			# SRV-7 itself, wherever the ship last docked: that is where it is taken
+			var station := await _spawner.find_home_station()
+			if station:
+				await _spawner.spawn_docked_at(station)
+			else:
+				await _spawner.spawn_home(Save.snapshot())
 	return launch
 
 

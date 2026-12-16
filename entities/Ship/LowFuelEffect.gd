@@ -7,7 +7,7 @@ class_name LowFuelEffect
 ##   of the Drive's warning level (only in flight; it clears as the tank recharges).
 ## - Backfire: when the Drive coughs (a Burn tried on a low or empty tank), the exhaust
 ##   spits sparks and smoke and the hull jolts. The Drive holds the boost off for the
-##   cough; ordinary Aux thrust never coughs.
+##   cough; ordinary Aux thrust coughs only in the last minute of the reserve (PowerFail).
 ## Puffs are drawn in world space.
 
 const EXHAUST := Vector2(-13, 0)  # ship-local
@@ -26,6 +26,7 @@ func _ready() -> void:
 	z_index = -1
 	if _ship:
 		_ship.drive.coughed.connect(_backfire)
+		_ship.power.coughed.connect(_backfire)
 
 func _process(delta: float) -> void:
 	global_transform = Transform2D.IDENTITY
