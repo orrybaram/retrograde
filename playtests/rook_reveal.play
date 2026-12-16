@@ -20,5 +20,8 @@ wait_until pt.node("discovery_reveal").get("_t") > 1.7 10
 screenshot rook_01_close
 assert get_viewport().get_camera_2d().get_screen_center_position().distance_to(pt.planet("Rook").global_position) < 5.0 "centred on Rook"
 assert absf(pt.planet("Rook").radius * 2.0 * get_viewport().get_camera_2d().zoom.x - 720.0 * 0.85) < 10.0 "its disc fills most of the screen"
-wait_until not pt.node("discovery_reveal").is_revealing() 30
+wait_until pt.node("discovery_reveal").is_waiting() 30
+screenshot rook_01b_waiting
+press enter
+wait_until not pt.node("discovery_reveal").is_revealing() 8
 screenshot rook_02_back
