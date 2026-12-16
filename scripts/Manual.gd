@@ -1,6 +1,6 @@
 class_name Manual
 
-## The ship's own handbook, as data: what the Log's MANUAL tab (ManualTab) shows. Author a page
+## The ship's own handbook, as data: what the Log's SHIP tab (ManualTab) shows. Author a page
 ## here; the tab only lists and draws them.
 ##
 ## It came with the ship, and most of it is blacked out. What the black hides already works
@@ -11,6 +11,8 @@ class_name Manual
 ##
 ## Write it as a working handbook: numbered by section, checklists of item and action, CAUTION
 ## and NOTE set apart. Plain words, no jokes and no attitude; those belong to the crew.
+##
+## It opens on the ship itself: her stats as printed, not what she has now, and a drawing of her.
 ##
 ## A page's `clears` is the ledger flag that lifts its bars for good. A page with bars and no
 ## `clears` stays dark. The orbit page's other half is a second copy, for after the storm (#357).
@@ -27,6 +29,7 @@ class_name Manual
 ## pilot's marks over them (is_marked, drawn by ManualPen). The printed page is wrong about one
 ## thing, CAPACITY, and the marks say so: blocks stack (Ship.stack).
 
+const SHIP := "1.1"
 const CONTROLS := "4.1"
 const REGULATOR := "8.3"
 const ORBIT := "4.6"
@@ -43,17 +46,23 @@ const KEY_START: Array[Array] = [["ADMIN", "PASSWORD", "BOSS"], ["1234", "0000",
 ## The most picks the key line takes.
 const KEY_ROOM := 4
 
-## A page: its handbook `section` and `title`, an optional `intro` line, the checklist (`checks`,
-## each [item, action], drawn with a dotted leader between, or just [step]), then an optional `caution` (boxed),
-## `rating` ([what, how much], under the steps and no part of them), `note` and `foot`. In the order of their numbers, so a section's pages are together: the tab
-## heads each section once. The controls page's items are numbered on its drawing (ManualFigure).
+## A page: its handbook `section` and `title` (`row` where the list calls it something shorter),
+## an optional `intro` line, `stats` ([name, value]), the checklist (`checks`, each [item, action],
+## drawn with a dotted leader between, or just [step]), then an optional `caution` (boxed),
+## `rating` ([what, how much], under the steps and no part of them) and `note`. In the order of
+## their numbers, so a section's pages are together: the tab heads each section once. The controls
+## page's items are numbered on its drawing (ManualFigure).
 const PAGES: Array[Dictionary] = [
+	{"id": SHIP, "section": "SECTION 1  INTRODUCTION", "title": "DEBA MARK 5", "row": "DEBA MK 5",
+		"intro": "OPERATING MANUAL, REVISION 9",
+		"stats": [["CREW", "1"], ["THRUST", "262"], ["CRUISE SPEED", "300"], ["BOOST TYPE", "ION PULSE"],
+			["BOOST CELL", "150"], ["BATTERY", "4.5 KW"], ["ANTENNA RANGE", "280"]],
+		"checks": []},
 	{"id": CONTROLS, "section": "SECTION 4  NORMAL PROCEDURES", "title": "PREFLIGHT",
 		"intro": "CHECK EACH STATION IN ORDER. NUMBERS MATCH FIG 4.1.",
 		"checks": [["MAIN DRIVE", "THRUST, FORWARD"], ["NOSE JETS", "REVERSE, BRAKE"], ["TURN JETS", "NOSE LEFT, RIGHT"],
 			["SIDE JETS", "STRAFE, SIDEWAYS"], ["BOOST CELL", "REGULATED"]],
-		"note": "APPLY THRUST TO UNDOCK. REGULATOR REMOVAL, SEE 8.3.",
-		"foot": "DEBA MK 5 OPERATING MANUAL, REVISION 9"},
+		"note": "APPLY THRUST TO UNDOCK. REGULATOR REMOVAL, SEE 8.3."},
 	{"id": ORBIT, "section": "SECTION 4  NORMAL PROCEDURES", "title": "{ORBIT}, ENTRY",
 		"checks": [["{DUST RING}", "{ENTER}"], ["{SPEED}", "{MATCH DUST}"], ["{THRUST}", "{OFF}"], ["{STRAFE JETS}", "{BOTH}, HOLD"],
 			["{FINS}", "{OUT}"]],
@@ -145,11 +154,11 @@ static func shown(text: String, dark: bool) -> String:
 ## Every line of `p`'s text, the checklist's items and actions among them.
 static func texts(p: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray([p["title"]])
-	for key in ["section", "intro", "caution", "note", "foot"]:
+	for key in ["section", "intro", "caution", "note"]:
 		if p.has(key):
 			out.append(p[key])
 	out.append_array(p.get("rating", []))
-	for check: Array in p["checks"]:
+	for check: Array in p.get("stats", []) + p["checks"]:
 		out.append_array(check)
 	return out
 

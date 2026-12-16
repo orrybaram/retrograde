@@ -2,7 +2,7 @@ class_name LogUI
 extends Control
 
 ## The Log: the player's own screen, kept by the ship, not by the Titan. A tabbed
-## terminal, the screen over: the Map tab carries the star chart, then the ship and its manual;
+## terminal, the screen over: the Map tab carries the star chart, then the Ship tab its manual;
 ## the Records tab holds the ship's log and what the pilot knows of people, ships and worlds.
 ## "M" or TAB opens it on the chart and "I" on the ship's log (Main); once it is up TAB turns the
 ## tabs, and "I", "M" on the chart or ESC closes it. The game is paused for as long as it is up.
@@ -18,23 +18,21 @@ signal dialogue_closed
 ## The tabs, in the bar's order.
 const TABS := [
 	preload("res://ui/log/MapTab.gd"),
-	preload("res://ui/log/ShipTab.gd"),
 	preload("res://ui/log/ManualTab.gd"),
 	preload("res://ui/log/RecordsTab.gd"),
 ]
 ## Where the star chart sits in TABS, for "M" to open straight onto it.
 const MAP_TAB := 0
+## The ship's manual (ManualTab).
 const SHIP_TAB := 1
-const MANUAL_TAB := 2
 ## The ship's log is at the top of it: what "I" opens on.
-const RECORDS_TAB := 3
+const RECORDS_TAB := 2
 
 var gs: GameState = null
 
 var _frame: TerminalScreen
 var _tabs: Array[LogTab] = []
 var _active := 0
-var _ship: Ship = null
 
 
 func _ready() -> void:
@@ -55,14 +53,12 @@ func _ready() -> void:
 	# Records and log lines that land while the Log is up show without reopening it.
 	EventBus.progress_marked.connect(_refresh)
 	EventBus.ship_log_written.connect(_refresh)
-	_connect_ship()
 	# The Log and its chart are instruments too: out in the Void they glitch with the HUD
 	add_child(VoidGlitch.new())
 
 
 ## Opens on `tab`; the Records open on the ship's log.
 func open_log(tab := RECORDS_TAB) -> void:
-	_connect_ship()
 	get_tree().paused = true
 	visible = true
 	# The cues that point here stand still with the game, so they can't see it's up
@@ -170,16 +166,6 @@ func _refresh(_a: Variant = null, _b: Variant = null) -> void:
 		return
 	_tabs[_active].refresh()
 	_update_foot(_tabs[_active])
-
-
-## The ship respawns on death, so re-resolve it whenever the Log opens.
-func _connect_ship() -> void:
-	var current := get_tree().get_first_node_in_group("ship") as Ship
-	if current == _ship:
-		return
-	_ship = current
-	if _ship and not _ship.drive.changed.is_connected(_refresh):
-		_ship.drive.changed.connect(_refresh)
 
 
 # --- Input -------------------------------------------------------------------
