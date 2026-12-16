@@ -57,6 +57,11 @@ func message() -> String:
 	return ""
 
 
+## The colour it says it in.
+func message_color() -> Color:
+	return Colors.TERM
+
+
 ## The keys at the foot of the screen while this tab is up. Own keys go before shell_keys().
 func hint() -> String:
 	return shell_keys()

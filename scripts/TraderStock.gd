@@ -9,8 +9,9 @@ class_name TraderStock
 ##     Progress.STATION_GOODS with the day bought (StationGoods.record). A plant can be had
 ##     before the globe: it lives loose in the crew cabin until then, and only shows in the
 ##     globe once there is one (Garden).
-##   - the manual's salvage pages with a pilot's marks on them (PAGES): they take the place of the
-##     clean ones (Manual.is_marked). Owned as Progress.MANUAL_MARKED.
+##   - a data disk (PAGES): the manual's salvage pages with a pilot's marks on them, which take
+##     the place of the clean ones (Manual.is_marked). He doesn't say what is on it. Bought, it goes
+##     straight into the ship (TraderPage.disk_sold, DiskInstall). Owned as Progress.MANUAL_MARKED.
 ##   - supplies (SUPPLY): bought any number of times, never owned. A case of BEER (one a visit:
 ##     MOSS has the one case each run) that the crew answer on the channel, and MOUTHWASH, of
 ##     which MOSS has no end, and never says why. Each purchase is a key in Progress.SUPPLIES.
@@ -48,8 +49,8 @@ const ITEMS: Array[Dictionary] = [
 	{"id": Gear.CELL, "label": "BIG CELL", "cost": 300, "sort": GEAR,
 		"text": "Half again the Aux cell. Longer shifts, and further out.",
 		"says": "Half again the juice in her. Your shifts'll run long now."},
-	{"id": MARKED_PAGES, "label": "SECTION 9, USED", "cost": 200, "sort": PAGES,
-		"text": "The manual pages you've got already. Somebody has written on these.",
+	{"id": MARKED_PAGES, "label": "DATA DISK", "cost": 100, "sort": PAGES,
+		"text": "No label. It fits a DEBA's drive. Whoever had it last kept notes.",
 		"says": "Out of a DEBA like yours. Last pilot had opinions."},
 	{"id": StationGoods.FERN, "label": "FERN", "cost": 120, "sort": GOODS,
 		"text": "Hardy. Grows in over three days.",

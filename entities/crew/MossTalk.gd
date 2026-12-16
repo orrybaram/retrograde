@@ -108,6 +108,8 @@ const STOCK_NOTHING: Array = [
 ]
 ## The stock closed with something bought: the scene, then his word on what was bought, then this.
 const STOCK_BOUGHT := "He counts the credits twice, then loads what you bought onto the pad himself."
+## The same with only the data disk bought: it has been in the ship by now.
+const STOCK_BOUGHT_DISK := "He counts the credits twice. He doesn't ask what was on it."
 const ANYTHING_ELSE := "Anything else?"
 
 ## Leaving: his farewell (BYE_LOADED when something was bought this time), then the airlock.
