@@ -50,6 +50,8 @@ const RING_KEY := &"crew_ring_sight"
 const RING_KNEW_KEY := &"crew_ring_knew"
 ## The show-once flag of the Foreman finding the job already done (JOB_SCOOPED).
 const SCOOPED_KEY := &"crew_job_scooped"
+## The show-once flag of Dalla on the CALLOW's pod (POD_RUMOUR).
+const POD_RUMOUR_KEY := &"crew_pod_rumour"
 ## How near a bay a chunk is when Bex sees it (px). Her whole refusal is kept as
 ## ScrapBlock.REFUSED_KEY; each day she has said either line is marked too (refused_key).
 const REFUSE_SIGHT := 600.0
@@ -190,7 +192,8 @@ func stray_tick(out: float) -> void:
 
 
 ## The morning owed, now, if the story is still on that day. JOB's marks the job told, and
-## HEADING's brings the unknown signal up right behind it (OddReturn.find_signal).
+## HEADING's brings the unknown signal up right behind it (OddReturn.find_signal). The first
+## OPEN morning with the seed drawer never found adds Dalla on its pod (POD_RUMOUR), once a save.
 func play_morning() -> void:
 	var stage := morning_owed
 	morning_owed = -1
@@ -209,6 +212,11 @@ func play_morning() -> void:
 		RobotRadio.mark_seen(SCOOPED_KEY)
 		progress.flag(Progress.JOB_TOLD)
 		lines = CrewLines.JOB_SCOOPED
+	elif stage == Progress.Stage.OPEN and not progress.flagged(Progress.SEEDS_FOUND) \
+			and not RobotRadio.has_seen(POD_RUMOUR_KEY):
+		# The first OPEN morning after the stone went in: the pod across Veld, after the usual
+		RobotRadio.mark_seen(POD_RUMOUR_KEY)
+		lines = lines + CrewLines.POD_RUMOUR
 	for line in lines:
 		RobotRadio.crew(line[0], line[1])
 	if stage in [Progress.Stage.JOB, Progress.Stage.HEADING]:
