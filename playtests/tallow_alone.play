@@ -51,7 +51,12 @@ wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 3
 eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
 eval pt.ship_to(Vector2i(17, 8), 90.0)
 wait 0.5
-hold action 0.1
+hold action 1.2
+wait_until pt.derelict_terminal().visible 3
+wait_until pt.derelict_terminal().phase() == 2 15
+press enter
+wait 0.2
+press esc
 wait_until pt.door_open(1) 4
 assert pt.door_open(1) "the left door opens"
 assert get_tree().root.get_node("RobotRadio").has_seen("pilot_pinged") "they have pinged now"

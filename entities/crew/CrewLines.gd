@@ -136,11 +136,11 @@ const MORNING := {
 		[
 			["OLLO", "That thing you pulled off the hauler. Any idea what it is?"],
 			["DALLA", "Old. That's all I've got."],
-			["BEX", "It's got the same lines as that busted ring. That's what I've got."],
+			["BEX", "It's got the same lines as the Horseshoe. That's what I've got."],
 		],
 		[
 			["BEX", "That thing you pulled off the hauler. You didn't just leave it out there?"],
-			["BEX", "It came out of that busted ring. I'd put money on it."],
+			["BEX", "It came out of the Horseshoe. I'd put money on it."],
 		],
 	],
 }
@@ -159,21 +159,29 @@ const JOB_SCOOPED := [
 ## on the beacon blinking across Veld from the ring (CallowPod). A rumour, not a job: no
 ## waypoint, and nothing about who might want what is in it.
 const POD_RUMOUR := [
-	["DALLA", "Since you like the far side so much, sprout. There's a beacon blinking out past Veld, round the back from the ring."],
+	["DALLA", "Since you like the far side so much, sprout. There's a beacon blinking out past Veld, round the back from the Horseshoe."],
 	["OLLO", "Stores pod off some hauler. Been up there forever."],
 	["DALLA", "Forever, and nobody's ever been to look."],
 	["BEX", "Nothing in a stores pod worth the charge, fresh paint."],
+]
+
+## The crew on the Horseshoe, what they call the broken ring out toward Veld, after the pilot's
+## first delivery, once a save (CrewChatter). "The ring" is Rook's debris, never this.
+const HORSESHOE := [
+	["BEX", "Clear out today. I can see the Horseshoe from up here."],
+	["DALLA", "Big broken ring, out toward Veld. Older than anybody."],
+	["FOREMAN", "Surveyed, written up, forgotten. Nothing on it you can cut."],
 ]
 
 ## The first sight of the broken ring out toward Veld, whatever the day, once a save
 ## (CrewChatter._on_gate_identified): RING_ALONE on the pilot's own, RING_WITH_DALLA with her on
 ## their wing. With her there and the ring already found, RING_KNEW instead, once.
 const RING_ALONE := [
-	["BEX", "You're right by that old ring. What's it like up close? Nobody ever goes."],
-	["FOREMAN", "Nobody goes because there's nothing to cut. Eyes on the job, kid."],
+	["BEX", "You're at the Horseshoe. What's it like up close? Nobody ever goes."],
+	["FOREMAN", "Survey went. Forty pages to say they didn't know. Eyes on the job, kid."],
 ]
 const RING_WITH_DALLA := [
-	["DALLA", "That old ring. Been there longer than any of us."],
+	["DALLA", "There's the Horseshoe. Been there longer than any of us."],
 ]
 const RING_KNEW := [
 	["DALLA", "You've already been poking at it, haven't you."],
@@ -197,7 +205,7 @@ const MORNING_AGAIN := [
 ## The heading, straight after its morning's lines: the unknown signal comes up (OddReturn).
 ## The pilot is told to set the waypoint themselves (the tracker is not set for them).
 const SIGNAL := [
-	["FOREMAN", "Sweep's got an unknown signal out toward Veld, past the old ring. Go have a look. Dalla, go with them."],
+	["FOREMAN", "Sweep's got an unknown signal out toward Veld, past the Horseshoe. Go have a look. Dalla, go with them."],
 	["DALLA", "New hand gets the curiosity run. Course they do."],
 	["DALLA", "Your lead this time. Open your map, {key:open_map}, and find that signal."],
 	["DALLA", "Park the mark on it and hit {key:chart_track}. That's a waypoint. Set it and I'm on your wing."],
@@ -258,7 +266,7 @@ const DALLA_STONE := [
 ## PLACEHOLDER: the user is rewriting these
 const GATE_POWERED := [
 	["DALLA", "Your board just went purple. What did you do out there?"],
-	["DALLA", "Whatever that ring is, it's awake. Don't you fly into it. Not today."],
+	["DALLA", "Whatever the Horseshoe is, it's awake. Don't you fly into it. Not today."],
 ]
 ## Coming back out through the breach with the gate stone on the nose.
 const DALLA_QUIET := [
@@ -282,10 +290,10 @@ const ARTIFACT_NEAR := [
 ## of it the first time in a save; CHUNK_REFUSED_AGAIN on a later day, at most once a day.
 const CHUNK_REFUSED := [
 	["BEX", "Whoa, no. I'm not touching that."],
-	["BEX", "Look at the edges. Same lines as that busted ring out toward Veld. Putting it on your board."],
+	["BEX", "Look at the edges. Same lines as the Horseshoe. Putting it on your board."],
 	["FOREMAN", "You heard her, kid. Take it out there."],
 ]
-const CHUNK_REFUSED_AGAIN := [["BEX", "Not in my bay, greenhorn. The ring. It's on your board."]]
+const CHUNK_REFUSED_AGAIN := [["BEX", "Not in my bay, greenhorn. The Horseshoe. It's on your board."]]
 
 ## The TALLOW's gate stone (GateChunks.STONE_1) has gone into its hole in the Veld Gate, and the
 ## Gate didn't power up on it (CrewChatter). If it was the last, only GATE_POWERED plays.
@@ -293,8 +301,42 @@ const STONE_1_FITTED := [
 	["BEX", "It went right in. Like it was never gone."],
 	["OLLO", "So what happens when it's full?"],
 	["DALLA", "Could be nothing."],
-	["FOREMAN", "Could be. Keep an eye out for the rest, kid."],
+	["FOREMAN", "Then we're out nothing. Keep an eye out for the rest, kid."],
 ]
+
+## The same, once the crew know what the Horseshoe did (CrewChatter.knows_tow).
+const STONE_1_FITTED_KNOWN := [
+	["BEX", "It went right in. Like it was never gone."],
+	["OLLO", "So when it's full, it lights up?"],
+	["DALLA", "That's what their log said."],
+	["FOREMAN", "Keep an eye out for the rest, kid."],
+]
+
+## The pilot has read the TALLOW's crew log with Dalla outside (OddReturn.crew_log_read), once a
+## save.
+const LOG_READ := [
+	["DALLA", "Say that again. It lit up?"],
+	["OLLO", "Roads. My gran said."],
+]
+
+## The first morning after the TALLOW's stone comes out (CrewChatter.play_morning), once a save:
+## what the Horseshoe did, and what is on the other side. This is act 1's goal, said out loud, so
+## it never waits on the log being read. TOW_PUT_BACK in place of the Foreman's last word while
+## the stone isn't in yet.
+const TOW := [
+	["FOREMAN", "Dalla went through the hauler's logs. Tell them."],
+	["DALLA", "The Horseshoe worked. They put their whole tow through it. Then somebody cut a piece off, and it quit."],
+	["FOREMAN", "So there's a full tow on the other side, and nobody's claimed it in forty years. %s"],
+	["BEX", "Forget the tow. Who built it?"],
+	["DALLA", "It took one crew's tow and left them stranded. I'd leave it alone."],
+]
+const TOW_FIND_REST := "Find the rest of those pieces, kid."
+const TOW_PUT_BACK := "Put that piece back in and find the rest, kid."
+
+
+static func tow_lines(fitted: bool) -> Array:
+	return TOW.map(func(l: Array) -> Array:
+		return [l[0], l[1].replace("%s", TOW_FIND_REST if fitted else TOW_PUT_BACK)])
 
 ## The floater (GateChunks.FLOATER), the first piece to go back in: nobody knew the ring took
 ## them. Nothing is said for it after another piece has gone in.

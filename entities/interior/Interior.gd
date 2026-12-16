@@ -54,6 +54,8 @@ class_name Interior
 ## nearly still, gets a TERMINAL prompt (`prompt`, shown by IndicatorManager), and the
 ## confirm key opens the DerelictTerminal (%DerelictTerminal, group `derelict_terminal`) on
 ## computer_key(). While it is open the ship takes no input (FlyingState.ui_blocks_input).
+## With no console, a ring on `crew_door`'s lock raises the same computer from wherever the
+## ship is (GrateLock.linked), with a row that opens that door.
 ##
 ## It is dark inside: the deck, walls and doors are drawn through the lamp shader
 ## (InteriorLamp.gdshader) at AMBIENT, with a GLOW_RADIUS glow round the ship, over a black
@@ -174,6 +176,8 @@ var _sweep_dirty := true
 ## The breach's look: a few stars through the tear, on their own RNG (never RNG.rng).
 var _stars := PackedVector2Array()
 var _terminal: DerelictTerminal = null
+## The linked lock whose computer is still to come up (0: none).
+var _answering := 0
 var _console_t := 0.0
 var _console_fx: Node2D = null
 ## The dark the art and the doors are drawn through (InteriorLamp.gdshader).
@@ -235,6 +239,8 @@ func _process(dt: float) -> void:
 		_console_fx.queue_redraw()
 	_light_lamps()
 	_creak(dt)
+	if _answering > 0:
+		_raise_computer()
 	_lamp.set_shader_parameter("lamp_pos", ship.global_position if _has_ship() else Vector2(-1.0e6, -1.0e6))
 
 ## A faint hull sound every CREAK_GAP seconds or so while the ship is aboard, the four
@@ -309,8 +315,9 @@ func computer_key() -> String:
 	var d := BigDerelict.find_by_key(get_tree(), derelict_key) if is_inside_tree() else null
 	return d.computer_key() if d else derelict_key
 
-## Opens the console's terminal, the ship brought to rest. Returns whether it opened.
-func open_terminal() -> bool:
+## Opens the computer's terminal, the ship brought to rest, with `l`'s door on it if it was
+## raised from there. Returns whether it opened.
+func open_terminal(l: GrateLock = null) -> bool:
 	var t := _find_terminal()
 	if t == null or t.visible or not _has_ship():
 		return false
@@ -319,8 +326,21 @@ func open_terminal() -> bool:
 		body.linear_velocity = Vector2.ZERO
 		body.angular_velocity = 0.0
 	prompt = ""
-	t.open(computer_key())
+	t.open(computer_key(), l)
 	return true
+
+## A linked lock has answered: the ship's computer, with its door on it, as soon as nothing else
+## is over the game. With no terminal about, the lock just opens its door.
+func _raise_computer() -> void:
+	var l := lock(_answering)
+	if _left or l == null:
+		_answering = 0
+	elif _find_terminal() == null:
+		_answering = 0
+		l.unlock()
+	elif not FlyingState.ui_blocks_input(get_tree()):
+		_answering = 0
+		open_terminal(l)
 
 func is_terminal_open() -> bool:
 	return _terminal != null and is_instance_valid(_terminal) and _terminal.visible
@@ -597,6 +617,8 @@ func _build_lock(n: int, cell: Vector2i, d: Door) -> void:
 	add_wall_piece(l, l.rect, "Plate", SonarMaterial.LOCK)
 	l.glow = l.find_child("SonarGlow", true, false) as SonarGlow
 	l.heard.connect(_on_lock_heard.bind(n))
+	l.linked = n == crew_door
+	l.answered.connect(func() -> void: _answering = n)
 	locks[n] = l
 	_build_shaft_lights(n, cell, l)
 

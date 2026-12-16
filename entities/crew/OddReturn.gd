@@ -399,6 +399,17 @@ func left_door_opened() -> bool:
 	return true
 
 
+## The pilot has read the TALLOW's crew log (DerelictTerminal, as it closes): with Dalla outside
+## (with_dalla) the crew hear it, once a save (CrewLines.LOG_READ). Returns whether they spoke.
+func crew_log_read() -> bool:
+	if not with_dalla() or not _chatter_on() or RobotRadio.has_seen(CrewChatter.LOG_KEY):
+		return false
+	RobotRadio.mark_seen(CrewChatter.LOG_KEY)
+	for line in CrewLines.LOG_READ:
+		RobotRadio.crew(line[0], line[1])
+	return true
+
+
 ## Aboard, Dalla outside (with_dalla): the pilot's ping has reached the gate stone in its hold (its
 ## `revealed`), so Dalla, who sees the sweep on her board, tells them to bring the whole thing
 ## out (CrewLines.DALLA_STONE), once a day. Returns whether she said it.

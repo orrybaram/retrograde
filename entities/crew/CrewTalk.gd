@@ -61,11 +61,11 @@ const STORY := {
 	"story_signal": {"who": "FOREMAN", "place": "BRIDGE", "text": "Ask the Foreman about the signal", "lines": [
 		["", "The bridge. There's a paper chart taped over the good screen, with a pencil ring drawn on it, out toward Veld."],
 		["FOREMAN", "If I knew what it was, I wouldn't be sending you."],
-		["FOREMAN", "Out toward *Veld*, past the *old ring*. Take Dalla. Don't be a hero."],
+		["FOREMAN", "Out toward *Veld*, past the *Horseshoe*. Take Dalla. Don't be a hero."],
 	]},
 	"story_stone": {"who": "BEX", "place": "TOWER", "text": "Ask Bex what that thing is", "lines": [
 		["", "The tower. Glass on every side, and the cargo arm folded up outside with its claw tucked in."],
-		["", "Bex has a pencil drawing of the old ring taped over the console, and she's already pointing at it."],
+		["", "Bex has a pencil drawing of the Horseshoe taped over the console, and she's already pointing at it."],
 		["BEX", "Same lines. It's a *piece of it*. It has to be."],
 		["BEX", "*Put it back in.* I want to see what happens. Don't tell the Foreman I said that."],
 	]},
