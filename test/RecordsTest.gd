@@ -27,6 +27,8 @@ func _earn_all() -> void:
 	_gs.progress.mark(Progress.READ_COMPUTERS, BigDerelict.FIRST)
 	_gs.progress.mark(Progress.IDENTIFIED_WRECKS, "hauler_Sun/Veld")
 	_gs.progress.flag(Progress.SEEDS_FOUND)
+	for id in GlobeParts.ALL:
+		_gs.progress.mark(Progress.GLOBE_PARTS_UP, id)
 	for r in Records.ALL:
 		if r["section"] == Records.BODIES:
 			_gs.progress.mark(Progress.VISITED_BODIES, r["key"])

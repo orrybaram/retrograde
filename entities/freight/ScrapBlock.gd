@@ -35,6 +35,10 @@ class_name ScrapBlock
 ## hard knock on the nose rattles it (knocked) and is counted on it (`bumps`, its row's
 ## `scrap_bumps`): it never breaks, and the count is only ever the drawer's own, so a save
 ## holds the two as they were together.
+##
+## A part of the MALLOW's observation deck (`part`, make_part: GlobeParts) is one too: found adrift
+## (MallowParts), worth nothing, the arm's work and never the beam's (ScrapIntake), one Lug on an
+## end. Its row carries `scrap_part`.
 
 const LABEL := "SCRAP BLOCK"
 const TROPHY_LABEL := "TROPHY BLOCK"
@@ -80,6 +84,8 @@ const SEEDS_ANSWER_RANGE := 900.0
 ## Knocks on the seed drawer closer together than this (s) are one: a scrape along a hull is a
 ## single bump, however long it grinds on.
 const KNOCK_GAP := 0.5
+## How far off (px) a Sweep still gets an answer from a part of the MALLOW's deck (make_part).
+const PART_ANSWER_RANGE := 1500.0
 const SEEDS_STEEL := Color(0.435, 0.424, 0.376)
 ## Stores this block is worth, delivered.
 var value := 0
@@ -103,6 +109,8 @@ var seeds := false
 ## How many hard knocks the seed drawer has taken on the nose (knocked). Saved (`scrap_bumps`).
 var bumps := 0
 var _knocked_at := -INF
+## Which part of the MALLOW's observation deck this is (GlobeParts id), or "". Saved (`scrap_part`).
+var part := ""
 ## Which of its scrap's shapes it was cut from (ScrapNode.shape_index).
 var shape := 0
 ## The grade of each cut (HarvestTiming.Grade), in order. Empty for a crew ship's block.
@@ -198,6 +206,19 @@ static func make_seeds(lug_side := 0) -> ScrapBlock:
 	b.take_lug(lug_side)
 	return b
 
+## Part `id` of the MALLOW's observation deck (GlobeParts), adrift. Not yet in the tree.
+static func make_part(id: String) -> ScrapBlock:
+	var b := make(0, false)
+	b.part = id
+	b.outline = GlobeParts.outline(id)
+	b.lug_position = GlobeParts.lug(id)
+	b.lug_facing = Vector2.LEFT
+	b.mass = GlobeParts.MASSES[id]
+	b.label = GlobeParts.LABELS[id]
+	b.art = ""
+	b.answer_range = PART_ANSWER_RANGE
+	return b
+
 static func _box_outline(size: Vector2) -> PackedVector2Array:
 	var h := size * 0.5
 	return PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
@@ -226,9 +247,14 @@ static func make_chunk(id: int) -> ScrapBlock:
 func is_chunk() -> bool:
 	return chunk >= 0
 
-## A story piece as well: an artifact, the TALLOW's stone, a Gate chunk or the seed drawer.
+## A part of the MALLOW's observation deck (make_part).
+func is_part() -> bool:
+	return part != ""
+
+## A story piece as well: an artifact, the TALLOW's stone, a Gate chunk, the seed drawer or a
+## part of the MALLOW's deck.
 func is_essential() -> bool:
-	return super() or artifact or tallow or is_chunk() or seeds
+	return super() or artifact or tallow or is_chunk() or seeds or is_part()
 
 func _ready() -> void:
 	super._ready()
@@ -259,6 +285,8 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 		var drawer := make_seeds(int(row.get("scrap_lug", 0)))
 		drawer.bumps = maxi(int(row.get("scrap_bumps", 0)), 0)
 		return drawer
+	if GlobeParts.exists(str(row.get("scrap_part", ""))):
+		return make_part(str(row["scrap_part"]))
 	if bool(row.get("scrap_artifact", false)):
 		return make_artifact()
 	if row.has("scrap_crate_w"):
@@ -304,9 +332,9 @@ func _art_scale() -> float:
 func _log_count() -> int:
 	return logs.size() if not logs.is_empty() else (TROPHY_CUTS if trophy else CUTS) + 1
 
-## A block of logs, not an artifact, a chunk, a crate or the seed drawer.
+## A block of logs, not an artifact, a chunk, a crate, the seed drawer or a part.
 func _is_logs() -> bool:
-	return not (artifact or is_chunk() or is_crate() or seeds)
+	return not (artifact or is_chunk() or is_crate() or seeds or is_part())
 
 ## A chunk of the Veld Gate (the TALLOW's stone too) is the ring's own rock out here.
 func body_tint() -> Color:
@@ -314,8 +342,8 @@ func body_tint() -> Color:
 		return CRATE_TINT
 	if seeds:
 		return SEEDS_STEEL
-	if _is_logs():
-		return NO_BODY  # the logs are all there is to see
+	if _is_logs() or is_part():
+		return NO_BODY  # the logs, or the part's own art, are all there is to see
 	return ScrapArt.CHUNK_STONE if is_chunk() else super.body_tint()
 
 func _details() -> Array[Node2D]:
@@ -335,6 +363,14 @@ func _details() -> Array[Node2D]:
 		cells.draw.connect(func() -> void: ScrapArt.draw_seed_drawer(cells, SEEDS_SIZE))
 		out.append(cells)
 		out.append_array(_brackets(2.0, Colors.HULL_MID))
+		return out
+	if is_part():
+		_art_root = Node2D.new()
+		_art_root.name = "Part"
+		_art_root.rotation = GlobeParts.turn(part)
+		_art_root.position = GlobeParts.middle(part)
+		_art_root.draw.connect(func() -> void: GlobeParts.draw(_art_root, part, true))
+		out.append(_art_root)
 		return out
 	if is_crate():
 		var ribs := Node2D.new()
@@ -374,10 +410,10 @@ func _brackets(width: float, color: Color) -> Array[Node2D]:
 func _lug_shape() -> PackedVector2Array:
 	return super._lug_shape() if _one_lug() else _bracket(maxi(LUG_SIDES.find(lug_facing), 0))
 
-## The buried artifact and a chunk have only their own Lug; the TALLOW's stone has four, as
+## The buried artifact, a chunk and a part have only their own Lug; the TALLOW's stone has four, as
 ## it had aboard.
 func _one_lug() -> bool:
-	return artifact and not tallow
+	return (artifact and not tallow) or is_part()
 
 ## Where the Lug on side `i` (LUG_SIDES) sits.
 func lug_at(i: int) -> Vector2:
@@ -493,6 +529,8 @@ func to_row() -> Dictionary:
 	row["scrap_chunk"] = chunk
 	row["scrap_value"] = value
 	row["scrap_trophy"] = trophy
+	if is_part():
+		row["scrap_part"] = part
 	if artifact:
 		row["scrap_artifact"] = true
 	if tallow:

@@ -72,6 +72,8 @@ var _again := false
 var _up_for := 0.0
 ## The battery tip is owed.
 var battery_owed := false
+## Bex owes a word on the part of the MALLOW's deck that has just gone down (_tick_globe_part).
+var globe_part_owed := false
 ## A tow's ribbing is owed, for a ship that died this far out, and how many the crew have
 ## given at each reach (this session).
 var towed_owed := false
@@ -103,6 +105,7 @@ func _ready() -> void:
 	EventBus.scrap_delivered.connect(func(_value: int) -> void: _on_delivered.call_deferred())
 	EventBus.seeds_stored.connect(_on_seeds_stored)
 	EventBus.artifact_stored.connect(_on_artifact_stored)
+	EventBus.globe_part_stored.connect(func(_id: String) -> void: globe_part_owed = true)
 	EventBus.stone_fitted.connect(_on_stone_fitted)
 	EventBus.gear_fitted.connect(_on_gear_fitted)
 	EventBus.gate_identified.connect(_on_gate_identified)
@@ -112,6 +115,8 @@ func _process(delta: float) -> void:
 	_since_reaction += delta
 	if battery_owed:
 		_tick_battery()
+	if globe_part_owed:
+		_tick_globe_part()
 	_tick_stray()
 	_tick_artifact()
 	_tick_refusal()
@@ -233,6 +238,7 @@ func _on_stage_changed(stage: int) -> void:
 ## A new day. One that brings another stage has its morning owed from that (_on_stage_changed,
 ## whichever of the two comes first); one on the same stage is owed here.
 func _on_day_started(_day: int) -> void:
+	globe_part_owed = false
 	var gs := GameState.of(self)
 	if morning_owed >= 0 or gs == null or gs.progress.flagged(Progress.STORM_HIT):
 		return
@@ -476,6 +482,23 @@ func _on_seeds_stored() -> void:
 		return
 	for line in CrewLines.SEEDS_STORED:
 		RobotRadio.crew(line[0], line[1])
+	_since_reaction = 0.0
+
+
+## Bex on the part of the MALLOW's deck just in the bay, by how many are in: once nobody else is
+## talking and no lesson runs. One she never got to is dropped with the day (_on_day_started): by
+## then it is up, and there to see.
+func _tick_globe_part() -> void:
+	var gs := GameState.of(self)
+	var n := gs.progress.count(Progress.GLOBE_PARTS_IN) if gs else 0
+	if n == 0 or not _crew_talk(gs):
+		globe_part_owed = false
+		return
+	if Rest.is_resting() or RobotRadio.crew_channel.is_active() or CrewShip.lesson_running(get_tree()):
+		return
+	globe_part_owed = false
+	var line: Array = CrewLines.GLOBE_PART_STORED[mini(n, CrewLines.GLOBE_PART_STORED.size()) - 1]
+	RobotRadio.crew(line[0], line[1])
 	_since_reaction = 0.0
 
 

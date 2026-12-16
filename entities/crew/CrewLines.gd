@@ -315,6 +315,14 @@ const SEEDS_STORED := [
 	["BEX", "Seeds? Huh. Not scrap, then. I'll keep them somewhere cold."],
 ]
 
+## A part of the MALLOW's observation deck has gone down into the bay: Bex's line for the first
+## of the three in, whichever it is, then the second, then the last (CrewChatter._tick_globe_part).
+const GLOBE_PART_STORED := [
+	["BEX", "That's off an observation deck. We've got a frame that size."],
+	["BEX", "Same ship as the last one. The bolts match."],
+	["BEX", "That's all of it. Come and look in the morning."],
+]
+
 ## The artifact has gone into its own container.
 const ARTIFACT_STORED := [
 	["BEX", "That's not going in with the scrap. I've put it in a can of its own. Locked it, too."],

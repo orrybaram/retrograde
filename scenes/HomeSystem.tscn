@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://entities/structures/BigDerelict.tscn" id="6_derelict"]
 [ext_resource type="Resource" path="res://assets/planets/rook_surface.tres" id="7_rook_surface"]
 [ext_resource type="Script" path="res://entities/structures/CallowPod.gd" id="8_callow_pod"]
+[ext_resource type="Script" path="res://entities/structures/MallowParts.gd" id="9_mallow"]
 
 [node name="HomeSystem" type="Node2D" unique_id=1363253957]
 
@@ -179,6 +180,9 @@ layer = 2
 position = Vector2(-3100, 0)
 orbital_distance = 3100.0
 initial_angle_degrees = 180.0
+
+[node name="MallowParts" type="Node2D" parent="Sun/Veld/Rook" unique_id=200000023]
+script = ExtResource("9_mallow")
 
 [node name="BigDerelict" parent="Sun/Veld" unique_id=200000021 instance=ExtResource("6_derelict")]
 position = Vector2(6500, 0)

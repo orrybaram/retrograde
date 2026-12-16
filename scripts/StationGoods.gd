@@ -1,9 +1,10 @@
 extends RefCounted
 class_name StationGoods
 
-## Station goods: the things for SRV-7 itself that MOSS sells off his carrier (TraderStock),
-## as opposed to ship gear (Gear). The observatory globe itself (OBSERVATORY: until it is
-## bought an empty frame stands in its place in the spine), three plants for it (FERN, VINE,
+## Station goods: the things for SRV-7 itself, as opposed to ship gear (Gear). The observatory
+## globe (OBSERVATORY: the pilot brings home its three parts and the crew put them up,
+## MallowParts; a save from when MOSS sold it may have bought it), three plants off MOSS's
+## carrier (TraderStock) for it (FERN, VINE,
 ## MARIGOLD), which grow by the days since they were bought and show only once the globe is up
 ## (Garden), and the string lights (LIGHTS, along the crew modules; MOSS no longer sells them,
 ## the dev panel still grants them). Each is owned once.

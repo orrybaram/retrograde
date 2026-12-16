@@ -1140,6 +1140,44 @@ static func descent_readout_text(tree: SceneTree) -> String:
 
 # --- STATION -----------------------------------------------------------------
 
+func _settle_parts() -> void:
+	var parts := MallowParts.find(get_tree())
+	if parts:
+		parts.settle()
+
+
+func _part_state(id: String) -> String:
+	if not gs:
+		return "-"
+	if gs.progress.holds(Progress.GLOBE_PARTS_UP, id) or StationGoods.owns(gs.progress, StationGoods.OBSERVATORY):
+		return "UP"
+	if gs.progress.holds(Progress.GLOBE_PARTS_IN, id):
+		return "IN THE BAY"
+	var piece := MallowParts.find_part(get_tree(), id)
+	if piece == null:
+		return "GONE"
+	return "ADRIFT" if piece.is_loose() else "IN TOW"
+
+
+func _step_part(id: String, direction: int) -> void:
+	if not gs or StationGoods.owns(gs.progress, StationGoods.OBSERVATORY):
+		return
+	if direction < 0:
+		MallowParts.clear_part(get_tree(), id)
+		gs.progress.unmark(Progress.GLOBE_PARTS_IN, id)
+		gs.progress.unmark(Progress.GLOBE_PARTS_UP, id)
+		_settle_parts()
+		return
+	var piece := MallowParts.find_part(get_tree(), id)
+	if piece == null:
+		return
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	if piece.is_loose() and ship and ship.freight == null and ship.carry(piece, true):
+		return
+	gs.progress.mark(Progress.GLOBE_PARTS_IN, id)
+	_settle_parts()
+
+
 ## SRV-7's own things: the observatory globe (Observatory), a row per plant in it (Garden)
 ## and one for the string lights (StationGoodLook), granted as if bought today
 ## (StationGoods.record) or taken back off the ledger, and how each shows.
@@ -1147,7 +1185,7 @@ func _station_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	rows.append(_value_row(
 		"GLOBE",
-		"Arrows or ENTER grant the observatory as bought today or take it back off the ledger. Without it the plants don't show and MOSS won't sell them.",
+		"Arrows or ENTER grant the whole observatory as up from today, or take it back off the ledger, its three parts too: they are adrift round Rook again. Without it the plants don't show.",
 		func() -> String:
 			if not gs or not StationGoods.owns(gs.progress, StationGoods.OBSERVATORY):
 				return "OUT"
@@ -1160,10 +1198,17 @@ func _station_rows() -> Array[Dictionary]:
 				StationGoods.record(gs.progress, StationGoods.OBSERVATORY, Calendar.day)
 				return
 			gs.progress.unmark(Progress.STATION_GOODS, "%s%s%d" % [StationGoods.OBSERVATORY, StationGoods.SEP, bought])
-			var globe := Observatory.find(get_tree())
-			if globe:
-				globe.refresh()
+			gs.progress.clear(Progress.GLOBE_PARTS_IN)
+			gs.progress.clear(Progress.GLOBE_PARTS_UP)
+			_settle_parts()
 	))
+	for id in GlobeParts.ALL:
+		rows.append(_value_row(
+			"PART: " + id.to_upper(),
+			"This part of the MALLOW's deck. RIGHT or ENTER steps it on: adrift, to the ship's nose, in the bay (up in the frame the next day). LEFT puts it back adrift at its spot.",
+			func() -> String: return _part_state(id),
+			func(direction: int) -> void: _step_part(id, direction)
+		))
 	for id in StationGoods.PLANTS:
 		rows.append(_value_row(
 			id.to_upper(),
