@@ -52,7 +52,7 @@ static func turn(takes: Array, day: int) -> Variant:
 
 ## What Dalla says at each step of day 1's lesson (CrewLesson.Step), and when the pilot loses
 ## their block (LOST) or is through (CUT_DONE, then
-## where to read it again: CUT_MANUAL, Manual.HARVESTING).
+## where to read it all again: CUT_MANUAL, the ship's manual and the key for it).
 const LESSON := {
 	"BREAK": "Dead plate. Two slabs of it, easy to start on. Watch me first. A few small cuts and we wrap it up.",
 	"BREAK_WAIT": "Your turn. Get close, hold {key:action}, let go in the band. Few small cuts, same as mine.",
@@ -63,7 +63,7 @@ const LESSON := {
 	"DROP_WAIT": "Mine's in. Now yours. Over the hatch, hold {key:action} to let go.",
 	"LOST": "Lost your block? Happens. I marked you another. Break it, clamp it.",
 	"CUT_DONE": "And that's the whole job. Break it, clamp it, bring it home. I'm going back out for more.",
-	"CUT_MANUAL": "It's all in your manual now. Section nine, if it slips your mind.",
+	"CUT_MANUAL": "Easy job. If you missed something, check out your manual, {key:open_map|menu_tab_next}.",
 }
 
 ## Dalla talking the pilot through the flight controls once they are off the berth
@@ -454,7 +454,7 @@ const IDLE := {
 		[["DALLA", "Watch your drift on the tow. Block wants to keep going when you stop."]],
 		[["BEX", "Ring's thick this week. Somebody's been dumping again."]],
 		[["OLLO", "Found a boot. Just the one. Don't want to think about it."]],
-		[["FOREMAN", "Dead plate pays, but not much. Lit scrap's where the shift is."]],
+		[["FOREMAN", "Dead plate pays, but not much. Real scrap's where the shift is."]],
 		[["DALLA", "Ollo, you're drifting into my patch."],
 			["OLLO", "Your patch? Since when do you own a patch?"]],
 		[["OLLO", "Rook looks bigger today. Or I'm closer. One of those."]],

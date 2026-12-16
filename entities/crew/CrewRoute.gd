@@ -58,10 +58,6 @@ class_name CrewRoute
 @export var escort := false
 ## Said (RobotRadio.crew) as it sets off leading.
 @export var escort_start_line := ""
-## Said one after the other straight after it, on the way out. Once a save: `manual_key` is the
-## show-once flag (RobotRadio.has_seen).
-@export var manual_lines: Array[String] = []
-@export var manual_key: StringName = &""
 ## Said once it is over the scrap.
 @export var escort_arrive_line := ""
 ## Said one after the other as it nears the field, the lesson waiting until they are through.

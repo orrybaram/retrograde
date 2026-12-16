@@ -18,8 +18,8 @@ const HITSTOP_TIME_SCALE := 0.05
 static var _hitstop_restore := -1.0
 
 ## A cut on scrap. The piece itself does most of the showing (ScrapCutFx), so this is only the
-## weight: a short freeze on every cut, one nudge of the camera the way the cut went, and a
-## small ring on a PERFECT.
+## weight: a short freeze on every cut and one nudge of the camera the way the cut went. A
+## PERFECT is marked on the meter (HarvestMeter.draw_sparkle), not here.
 const CUT_HITSTOP := {
 	HarvestTiming.Grade.GOOD: 0.035, HarvestTiming.Grade.PERFECT: 0.06,
 	HarvestTiming.Grade.LATE: 0.02, HarvestTiming.Grade.OVERLOAD: 0.02,
@@ -27,15 +27,11 @@ const CUT_HITSTOP := {
 const LAST_CUT_HITSTOP := 0.08
 const CUT_KICK := 60.0
 const LAST_CUT_KICK := 85.0
-const CUT_RING := 26.0
 
 static func cut(ship: Ship, scrap: ScrapNode, grade: HarvestTiming.Grade, gem_id: String, final: bool) -> void:
 	if ship and is_instance_valid(ship):
 		var way := (scrap.global_position - ship.global_position).normalized()
 		ship.kick_camera(way * (LAST_CUT_KICK if final else CUT_KICK))
-	if grade == HarvestTiming.Grade.PERFECT and not final:
-		# Scrap keeps orbiting, so the ring drifts with it to stay centred
-		ring(scrap.get_parent(), scrap.global_position, Colors.YELLOW, CUT_RING, scrap.get_orbital_velocity())
 	var stop: float = LAST_CUT_HITSTOP if final else CUT_HITSTOP.get(grade, 0.0)
 	# A crystal or an artifact still stops the clock for longer
 	hitstop(scrap.get_tree(), maxf(stop, TIER_JUICE.get(gem_id, TIER_JUICE["shard"])["hitstop"]))

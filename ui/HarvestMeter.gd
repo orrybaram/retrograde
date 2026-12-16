@@ -24,13 +24,15 @@ const CELLS := 30
 const CELL_GAP := 2.0
 ## How much taller the cell under the marker stands, px.
 const HEAD_RISE := 6.0
-## How long a landed cut shows on the bar (the sparkle, the tint), s.
+## How long a landed cut shows on the bar, s: the tint, and a PERFECT's shorter sparkle.
 const FLASH_TIME := 0.7
-## The sparkle a PERFECT cut throws: rays from the marker, and the ring.
-const SPARK_RAYS := 8
-const SPARK_STAR := 26.0
+const SPARK_TIME := 0.45
+## The sparkle a PERFECT cut throws: bits flung from the marker, and a square that starts
+## solid this big and opens into a ring.
+const SPARK_BITS := 8
 const SPARK_REACH := 44.0
 const SPARK_RING := 36.0
+const SPARK_SOLID := 13.0
 
 var _source = null  # the ScrapNode or OreDeposit being worked
 var _ship: Node2D = null
@@ -39,6 +41,8 @@ var _anchor := Vector2.ZERO  # last bar position, kept while the meter fades
 var _flash_grade := HarvestTiming.Grade.NONE
 var _flash_at := 0.0  # where on the bar (0..1) the cut was let go
 var _flash_time := 0.0  # counts down from FLASH_TIME
+var _bits: Array[Dictionary] = []  # the sparkle's bits, thrown anew each PERFECT (throw_bits)
+var _rng := RandomNumberGenerator.new()  # its own: an effect never draws from RNG.rng
 
 func _ready() -> void:
 	add_to_group("ship_meters")
@@ -57,6 +61,8 @@ func _on_harvest_hit(node: Node, grade: HarvestTiming.Grade, _gem_ids: Array[Str
 	_flash_at = timing.progress if timing else 0.0
 	_flash_grade = grade
 	_flash_time = FLASH_TIME
+	if grade == HarvestTiming.Grade.PERFECT:
+		_bits = throw_bits(_rng)
 	if final:
 		_source = null
 
@@ -113,9 +119,10 @@ func _draw() -> void:
 	draw_words(self, get_theme_default_font(), _anchor, LABEL, _c(Colors.HUD_LABEL, a))
 	var timing: HarvestTiming = _source.harvest_timing() if _active() else null
 	draw_cells(self, rect, timing, a, _flash_grade, _flash_time / FLASH_TIME)
-	if _flash_grade == HarvestTiming.Grade.PERFECT and _flash_time > 0.0:
+	var age := FLASH_TIME - _flash_time
+	if _flash_grade == HarvestTiming.Grade.PERFECT and age < SPARK_TIME:
 		var at := Vector2(rect.position.x + rect.size.x * _flash_at, rect.get_center().y)
-		draw_sparkle(self, at, 1.0 - _flash_time / FLASH_TIME)
+		draw_sparkle(self, at, age / SPARK_TIME, _bits)
 
 ## Words over a bar whose top left is `at`, in the terminal's font with a thin dark rim.
 static func draw_words(canvas: CanvasItem, font: Font, at: Vector2, text: String, color: Color) -> void:
@@ -156,40 +163,44 @@ static func draw_cells(canvas: CanvasItem, rect: Rect2, t: HarvestTiming, a: flo
 		var x := rect.position.x + i * (cell_w + CELL_GAP)
 		canvas.draw_rect(Rect2(x, rect.get_center().y - height / 2.0, cell_w, height), _c(color, a))
 
-## A PERFECT cut's sparkle at `at`, `k` running 0 -> 1 over its life: a four-point star
-## with a smaller one turned across it, popping and shrinking, a diamond ring opening round it, and small diamonds flung out
-## along eight rays, the long ones and the short ones taking turns.
-static func draw_sparkle(canvas: CanvasItem, at: Vector2, k: float) -> void:
-	var fade := 1.0 - k
-	# The star: overshoots in, holds, then shrinks away
-	var grow := minf(k / 0.12, 1.0)
-	var pop := (1.0 + 0.3 * sin(grow * PI)) * grow * (1.0 - smoothstep(0.45, 1.0, k))
-	if pop > 0.02:
-		canvas.draw_colored_polygon(_star(at, SPARK_STAR * pop, 6.0 * pop, 0.0), _c(Colors.HUD_TEXT, 1.0))
-		canvas.draw_colored_polygon(_star(at, SPARK_STAR * 0.55 * pop, 4.0 * pop, PI / 4.0), _c(Colors.HUD_ZONE_BEST, 1.0))
-	# The ring: a diamond outline opening out
-	var ease_out := 1.0 - pow(1.0 - k, 3.0)
-	var r := 4.0 + SPARK_RING * ease_out
-	var ring := PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0), at + Vector2(0, -r)])
-	canvas.draw_polyline(ring, _c(Colors.HUD_ZONE_BEST, fade * 0.9), 1.5)
-	# The rays: small diamonds flying out, spinning as they go
-	for i in SPARK_RAYS:
-		var angle := TAU * i / SPARK_RAYS + PI / SPARK_RAYS
-		var reach := SPARK_REACH * (1.0 if i % 2 == 0 else 0.65) * ease_out
-		var p := at + Vector2.from_angle(angle) * (6.0 + reach)
-		var size := (4.0 if i % 2 == 0 else 2.5) * (1.0 - k * 0.6)
-		var spin := Vector2.from_angle(k * PI)
-		var bit := PackedVector2Array([p + spin * size, p + spin.orthogonal() * size, p - spin * size, p - spin.orthogonal() * size])
-		canvas.draw_colored_polygon(bit, _c(Colors.HUD_TEXT if i % 2 == 0 else Colors.HUD_ZONE_BEST, fade))
+## Where a sparkle's bits go, uneven and different every time so they read as sparks and not
+## a snowflake: {way: Vector2 (unit), reach: px, size: px}.
+static func throw_bits(rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in SPARK_BITS:
+		var angle := TAU * (i + 0.5) / SPARK_BITS + rng.randf_range(-0.375, 0.375)
+		out.append({way = Vector2.from_angle(angle), reach = SPARK_REACH * rng.randf_range(0.45, 1.3),
+			size = rng.randf_range(1.8, 4.4)})
+	return out
 
-## A four-point star round `at`: arms `arm` long, `waist` wide at the middle, turned by `turn`.
-static func _star(at: Vector2, arm: float, waist: float, turn: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in 4:
-		var angle := turn + TAU * i / 4.0
-		pts.append(at + Vector2.from_angle(angle) * arm)
-		pts.append(at + Vector2.from_angle(angle + PI / 4.0) * waist)
-	return pts
+## A PERFECT cut's sparkle at `at`, `k` running 0 -> 1 over its life: a square on its corner,
+## solid from the first frame (the hitstop holds on it), hollows out as it opens into a thin
+## ring, and `bits` fly out from under it. All of it flashes cream and cools to green.
+static func draw_sparkle(canvas: CanvasItem, at: Vector2, k: float, bits: Array[Dictionary]) -> void:
+	var fade := 1.0 - k
+	var ease_out := 1.0 - pow(1.0 - k, 3.0)
+	var tone := Colors.CREAM.lerp(Colors.HUD_ZONE_BEST, smoothstep(0.09, 0.45, k))
+	# The square, as a band from its outer edge in to the hole
+	var outer := maxf(4.0 + SPARK_RING * ease_out, SPARK_SOLID)
+	var hole := minf(outer * smoothstep(0.05, 0.5, k), outer - 1.5)
+	var color := _c(tone, fade * 1.25)
+	if hole < 0.5:
+		canvas.draw_colored_polygon(_square(at, outer), color)
+	else:
+		var rim := _square(at, outer)
+		var lip := _square(at, hole)
+		for i in 4:
+			var n := (i + 1) % 4
+			canvas.draw_colored_polygon(PackedVector2Array([rim[i], rim[n], lip[n], lip[i]]), color)
+	# The bits: small squares flying out, spinning as they go
+	for bit in bits:
+		var p: Vector2 = at + bit.way * (3.0 + bit.reach * ease_out)
+		canvas.draw_colored_polygon(_square(p, bit.size * (1.0 - k * 0.6), k * PI), _c(tone, fade))
+
+## A square round `at`, its corners `reach` out, standing on one until turned by `turn`.
+static func _square(at: Vector2, reach: float, turn := 0.0) -> PackedVector2Array:
+	var arm := Vector2.from_angle(turn) * reach
+	return PackedVector2Array([at + arm, at + arm.orthogonal(), at - arm, at - arm.orthogonal()])
 
 static func _c(c: Color, a: float) -> Color:
 	return Color(c.r, c.g, c.b, c.a * clampf(a, 0.0, 1.0))
