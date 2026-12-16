@@ -2,8 +2,9 @@ class_name CrewLog
 extends Control
 
 ## The crew channel's chatter (RobotRadio's crew lines, CrewChannel), shown as subtitles:
-## outlined text low on the screen, left-aligned just right of the dashboard, with nothing behind it. Each row is the callsign, tinted per crew member, then the message. The newest line types out at
-## the bottom; the one before it stays above, dimmed (VISIBLE_ROWS). When the newest line
+## a box centred low on the screen, just wide enough for its text, on a faint dark backing.
+## Each row is the callsign, tinted per crew member, then the message, left-aligned in the
+## box so the callsigns line up. The newest line types out at the bottom; the one before it stays above, dimmed (VISIBLE_ROWS). When the newest line
 ## has been up for its read time the channel moves on; once it is quiet the subtitles fade
 ## out, and the next line brings them back.
 ##
@@ -19,19 +20,19 @@ extends Control
 ## flight is never blocked. While UNIT-7 is on air its RadioPanel wins,
 ## and the log hides and holds its place (the typing and read time wait) until the robot
 ## is done. Steps aside for a menu as RadioPanel does. Pauses with the game. Added to the
-## HUD at runtime. Only as tall as what it shows, sitting SCREEN_MARGIN above the bottom.
+## HUD at runtime. Only as big as what it shows, sitting BOTTOM_MARGIN above the bottom.
 
-## Left edge of the subtitles: clear of the dashboard.
-const BAND_LEFT := 400.0
-## Right and bottom insets from the screen's edges.
-const SCREEN_MARGIN := Vector2(20, 20)
-## The widest a row runs before it wraps, px.
-const ROW_WIDTH := 800.0
+## The box's inset from the bottom of the screen.
+const BOTTOM_MARGIN := 20.0
+## The widest a row runs before it wraps, px. Centred, the box still clears the dashboard.
+const ROW_WIDTH := TerminalScreen.READ_WIDTH
 ## The text's size; the dev panel tunes `text_size`.
-const DEFAULT_SIZE := TerminalScreen.SMALL
+const DEFAULT_SIZE := TerminalScreen.READ
 const SIZE_LIMIT := Vector2i(8, 32)
 ## The text's inset in its box.
-const PAD := Vector2(10, 8)
+const PAD := Vector2(14, 8)
+## The dark behind the text: enough to read it over the station, with the station still showing.
+const BACKING_ALPHA := 0.6
 ## Spare width on a row, so it doesn't wrap on a rounded-off pixel.
 const WRAP_SLACK := 4.0
 const ROW_GAP := 6
@@ -43,7 +44,7 @@ const VISIBLE_ROWS := 2
 const CHARS_PER_SECOND := 40.0
 const FADE_TIME := 0.4
 ## Older rows are drawn at this alpha.
-const OLD_ALPHA := 0.5
+const OLD_ALPHA := 0.6
 ## Seconds between re-rolls of the noise at its worst (CrewChannel.MAX_SCRAMBLE)...
 const GARBLE_PERIOD := 0.12
 ## ...and when it barely touches the text, so a faint interference flickers now and then.
@@ -112,16 +113,14 @@ func row_texts() -> PackedStringArray:
 # --- Layout ------------------------------------------------------------------
 
 func _build() -> void:
-	set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	grow_vertical = Control.GROW_DIRECTION_BEGIN
-	offset_left = BAND_LEFT
-	offset_right = -SCREEN_MARGIN.x
-	offset_bottom = -SCREEN_MARGIN.y
+	set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	offset_bottom = -BOTTOM_MARGIN
 	offset_top = offset_bottom
 
 	_panel = PanelContainer.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var backing := StyleBoxEmpty.new()
+	var backing := StyleBoxFlat.new()
+	backing.bg_color = Color(Colors.SPACE, BACKING_ALPHA)
 	backing.content_margin_left = PAD.x
 	backing.content_margin_right = PAD.x
 	backing.content_margin_top = PAD.y
@@ -231,13 +230,13 @@ func _message_length() -> int:
 static func _escape(text: String) -> String:
 	return text.replace("[", "[lb]")
 
-## Only as tall as the rows: the top edge follows them up.
-func _fit_height() -> void:
+## Only as big as the rows: the top edge follows them up, and the sides stay centred.
+func _fit_box() -> void:
 	var box := _panel.get_combined_minimum_size()
 	_panel.size = box
-	var h := box.y
-	if not is_equal_approx(offset_top, offset_bottom - h):
-		offset_top = offset_bottom - h
+	offset_top = offset_bottom - box.y
+	offset_left = -roundf(box.x / 2.0)
+	offset_right = offset_left + box.x
 
 # --- Playback ----------------------------------------------------------------
 
@@ -298,7 +297,7 @@ func _fade_to(alpha: float) -> void:
 func _process(delta: float) -> void:
 	if Sightings.revealing(get_tree()) and Engine.time_scale > 0.0:
 		delta /= Engine.time_scale  # talk over a reveal keeps real time
-	_fit_height()
+	_fit_box()
 	if not RobotRadio.crew_channel.is_active():
 		return
 	var held := _is_held()
