@@ -62,3 +62,13 @@ func test_perfect_sparkle_starts_where_the_cut_was_let_go() -> void:
 	assert_float(meter._flash_at).is_equal(0.71)
 	assert_float(meter._flash_time).is_equal(HarvestMeter.FLASH_TIME)
 	assert_int(meter._flash_grade).is_equal(G.PERFECT)
+
+
+func test_every_perfect_throws_its_bits_differently() -> void:
+	var scrap: FakeScrap = auto_free(FakeScrap.new())
+	var meter := _meter(scrap)
+	meter._on_harvest_hit(scrap, G.PERFECT, [] as Array[String], false)
+	var first := meter._bits
+	assert_int(first.size()).is_equal(HarvestMeter.SPARK_BITS)
+	meter._on_harvest_hit(scrap, G.PERFECT, [] as Array[String], false)
+	assert_bool(meter._bits == first).is_false()
