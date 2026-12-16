@@ -10,7 +10,8 @@ class_name ScrapNode
 ## Returns to pool via ResourceNodePool after the depletion animation completes.
 ##
 ## Scrap passes for debris until a Sweep finds it: dark, no sparkles, a plain debris echo on
-## the minimap, and it takes no cut. A ring reaching it lights it up for the rest of its spawn and sends one
+## the minimap. It can be cut all the same, for the same pay: the torch lights it up too, only
+## without the fanfare. A ring reaching it lights it up for the rest of its spawn and sends one
 ## cream ring back. It is not an answer - nothing purple - scrap is not part of the Titan,
 ## it only shows itself.
 ##
@@ -74,7 +75,7 @@ var block_value := 0
 var cut_grades: Array[int] = []
 ## Which of _shape_scenes() this piece was built from; its block takes the matching outline.
 var shape_index := 0
-## Found by a Sweep ring this spawn. Until then it looks and acts like debris.
+## Found this spawn, by a Sweep ring or by cutting into it. Until then it looks like debris.
 var revealed := false
 var _reveal_tween: Tween = null
 ## Draws the piece from the first cut on (ScrapCutFx), its own polygons hidden. Null until then.
@@ -238,7 +239,7 @@ func on_swept() -> void:
 
 ## Light up: flash bright and settle to its own colour, sparkles fading in, and one cream ring
 ## goes back out to say it was found (animated reveals only). From here on it
-## is on the minimap and takes a cut. `animate` false snaps straight to lit.
+## is on the minimap as scrap. `animate` false snaps straight to lit.
 func reveal(animate := true) -> void:
 	# No trophies on the first day: one lit then turns out plain
 	if is_trophy and _hides_until_pinged() and _on_first_day():

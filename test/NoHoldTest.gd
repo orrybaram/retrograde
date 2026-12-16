@@ -26,11 +26,12 @@ func test_a_new_ship_has_a_full_boost() -> void:
 	assert_float(ship.drive.fuel).is_equal(ship.drive.max_fuel)
 
 
-## Puts `ship` in range of `node`, revealed, and runs one in-range tick. Returns whether it
-## offered to harvest.
-func _offers_harvest(node: ScrapNode, ship: Ship) -> bool:
+## Puts `ship` in range of `node`, found by a Sweep unless `found` is false, and runs one
+## in-range tick. Returns whether it offered to harvest.
+func _offers_harvest(node: ScrapNode, ship: Ship, found := true) -> bool:
 	node.amount = 1
-	node.reveal(false)
+	if found:
+		node.reveal(false)
 	node._ship_in_range = ship
 	node._state_machine.change_state("ScrapInRangeState")
 	var offered := [false]
@@ -50,6 +51,18 @@ func test_scrap_offers_a_cut_with_nothing_fitted() -> void:
 	var ship := _ship()
 	var scrap := await _scrap_node("Scrap1")
 	assert_bool(_offers_harvest(scrap, ship)).is_true()
+	scrap._state_machine.change_state("ScrapIdleState")
+
+
+func test_scrap_no_sweep_has_found_offers_a_cut_and_the_torch_lights_it_up() -> void:
+	var ship := _ship()
+	var scrap := await _scrap_node("Scrap1")
+	assert_bool(scrap.revealed).is_false()
+	assert_bool(_offers_harvest(scrap, ship, false)).is_true()
+	assert_bool(scrap.revealed).override_failure_message("only in range: still dark").is_false()
+	scrap._state_machine.change_state("ScrapHarvestingState")
+	assert_bool(scrap.revealed).is_true()
+	assert_that(scrap._shape_instance.modulate).is_equal(Color.WHITE)
 	scrap._state_machine.change_state("ScrapIdleState")
 
 

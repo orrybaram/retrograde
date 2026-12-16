@@ -44,8 +44,7 @@ func process(delta: float) -> void:
 	var current := ship.state_machine.current_state if ship.state_machine else null
 	var disabled := current is DestroyedState or current is PlanetLandedState \
 		or current is AdriftState or current is CarryingState or ship.clamp_claims_action()
-	# Scrap no Sweep has found yet is still just debris
-	if scrap_node.amount > 0 and not scrap_node._is_depleted and scrap_node.revealed and not disabled \
+	if scrap_node.amount > 0 and not scrap_node._is_depleted and not disabled \
 			and scrap_node.cut_explained():
 		var relative_velocity := ship.linear_velocity - scrap_node.get_orbital_velocity()
 		if relative_velocity.length() < 100.0:
@@ -73,7 +72,7 @@ func _is_primary_target(ship: Ship, cone: HarvestCone) -> bool:
 	var best: ScrapNode = null
 	var best_d := INF
 	for s in cone.get_scraps_in_cone():
-		if not is_instance_valid(s) or s._is_depleted or s.amount <= 0 or not s.revealed:
+		if not is_instance_valid(s) or s._is_depleted or s.amount <= 0:
 			continue
 		var d := ship.global_position.distance_squared_to(s.global_position)
 		if d < best_d:
