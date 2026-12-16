@@ -7,7 +7,7 @@ extends Node
 ## sound picked there sounds the same here.
 ##
 ## Two calls:
-## - play(id, mod) for a one-shot.
+## - play(id, mod) for a one-shot. A looping recipe played this way sounds one cycle and ends.
 ## - hold(id, mod) for a loop, called every frame it should keep sounding. A loop nobody has
 ##   held for HOLD_GRACE seconds stops on its own, so a caller never has to remember to turn
 ##   one off (pause, a state change, a freed node).
@@ -139,7 +139,7 @@ func play(id: StringName, mod := 0.5) -> void:
 	var p: AudioStreamPlayer = _free_voice(_voices, _next_voice)
 	_next_voice = (_voices.find(p) + 1) % _voices.size()
 	p.bus = bus_for(id)
-	_apply(p, id, mod)
+	_apply(p, id, mod, 1.0, true)
 	p.play()
 
 func hold(id: StringName, mod := 0.5) -> void:
@@ -159,7 +159,7 @@ func play_at(id: StringName, at: Vector2, mod := 0.5) -> void:
 	_next_voice_2d = (_voices_2d.find(p) + 1) % _voices_2d.size()
 	p.global_position = at
 	p.bus = bus_for(id)
-	_apply(p, id, mod)
+	_apply(p, id, mod, 1.0, true)
 	p.play()
 
 ## A loop that follows `source`, one per source (two crew ships cutting are two loops).
@@ -272,12 +272,25 @@ static func modulate(r: Dictionary, mod: Dictionary, v: float) -> Dictionary:
 		c.vol = float(r.get("vol", 0.5)) * (1.0 + float(mod.vol) * shift)
 	return c
 
-## `p` is an AudioStreamPlayer or AudioStreamPlayer2D; `gain` (0..1) is a loop's fade.
-func _apply(p: Node, id: StringName, mod: float, gain := 1.0) -> void:
+## The stream `id` plays at `mod`. `once` is for a one-shot: nothing would ever stop a looping
+## stream there, so it gets a copy that ends after one cycle.
+func _stream(id: StringName, mod: float, once: bool) -> AudioStreamWAV:
 	var sound: Dictionary = _sounds[id]
 	var stream: AudioStreamWAV = sound.stream
 	if sound.has("steps"):
 		stream = sound.steps[roundi(clampf(mod, 0.0, 1.0) * (MOD_STEPS - 1))]
+	if not once or stream == null or stream.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+		return stream
+	if not sound.has("once"):
+		sound.once = stream.duplicate()
+		sound.once.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return sound.once
+
+## `p` is an AudioStreamPlayer or AudioStreamPlayer2D; `gain` (0..1) is a loop's fade;
+## `once` plays a looping recipe through a single time.
+func _apply(p: Node, id: StringName, mod: float, gain := 1.0, once := false) -> void:
+	var sound: Dictionary = _sounds[id]
+	var stream := _stream(id, mod, once)
 	if p.stream != stream:
 		p.stream = stream
 	if sound.has("steps") and not sound.get("pitched", false):
