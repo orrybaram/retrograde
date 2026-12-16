@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
 ## Scrap passes for debris until a Sweep ring reaches it: tinted dark, sparkles hidden, a
-## plain debris echo on the minimap and taking no cut. The ring lights it up for the rest of its spawn.
+## plain debris echo on the minimap. It can be cut all the same. The ring lights it up for the rest of its spawn.
 
 var _scrap: ScrapNode
 

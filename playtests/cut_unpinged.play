@@ -1,0 +1,34 @@
+# Scrap no Sweep has found can be cut all the same: it stays dark until the torch touches it,
+# then lights up, and its block is worth what its cuts earned.
+# Run: tools/play.sh playtests/cut_unpinged.play   (add --headless to skip screenshots)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press esc
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+seek Scrap
+stage_harvest 40 plain kind:Scrap
+# stage_harvest finds the piece for us: put it back in the dark
+eval pt.staged._go_dark()
+wait 0.3
+assert not pt.staged.revealed "in range but unfound: still dark"
+screenshot cut_unpinged_1_dark
+down action
+wait 0.2
+assert pt.staged.revealed "the torch lights it up"
+assert not ship.sonar.charging "the press cuts, it doesn't ping"
+wait_until pt.staged.timing.progress >= pt.staged.timing.perfect_start() 3
+screenshot cut_unpinged_2_cutting
+up action
+wait 0.5
+assert pt.staged.hits_left == 2 "first hit lands"
+assert pt.staged.block_value > 0 "and pays"

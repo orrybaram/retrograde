@@ -3,8 +3,8 @@ class_name DebrisNode
 
 ## Dead plating in an orbital ring: cut it like scrap, for a block worth far less.
 ##
-## It is scrap that never hides and never shines, and comes apart under the torch like any. No Sweep needed to cut it (it was never
-## passing for anything), no light-up, no sparkles, no readout and never a trophy
+## It is scrap that never hides and never shines, and comes apart under the torch like any. It was never
+## passing for anything: no light-up, no sparkles, no readout and never a trophy
 ## (the lock brackets close on it like on any piece the ship can cut); and its
 ## cuts only crack off shards (GemData.junk_drops), so its block is worth a fraction of
 ## found scrap's. It keeps its own heavy-plating shape and mass, its "debris_nodes" group and

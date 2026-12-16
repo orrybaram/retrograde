@@ -10,6 +10,10 @@ class_name ScrapHarvestingState
 
 func enter() -> void:
 	super.enter()
+	# Cut without a Sweep: it shows what it is now, before the timing (a day 1 trophy turns
+	# plain) and before ScrapCutFx copies its colours
+	if not scrap_node.revealed:
+		scrap_node.reveal(false)
 	if not scrap_node.timing:
 		scrap_node.timing = HarvestTiming.new(null, scrap_node.is_trophy)
 	scrap_node.harvest_started.emit()
