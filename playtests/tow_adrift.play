@@ -1,0 +1,67 @@
+# Adrift with the power gone, the ways out of it that aren't the call: saved and continued (it
+# comes back adrift), quit to the menu and a new game (everything works again). And running dry
+# in a moon's orbit: adrift there, then home.
+# Run: tools/play.sh --headless playtests/tow_adrift.play
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval pt.skip_opening()
+hold thrust 1.0
+wait_until pt.state_name() == "FlyingState" 5
+
+# --- Dead out in the open ---
+eval pt.warp_to(ship.global_position + Vector2(0, -30000))
+frames 5
+eval gs.cell.empty()
+eval gs.cell.spend(gs.cell.reserve)
+wait_until pt.state_name() == "AdriftState" 5
+assert get_tree().root.get_node("RobotRadio").dead_air "nothing in or out"
+wait 2
+assert pt.node("hud").power_fail.is_dark() "the dashboard is dark"
+press i
+wait 0.3
+assert not pt.node("log_ui").visible "no Log without power"
+
+# --- Saved adrift, and continued ---
+assert pt.refusal() == "" "it can be saved"
+eval pt.remember("day", get_node("/root/Calendar").day)
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait_until pt.state_name() == "AdriftState" 8
+assert get_node("/root/Calendar").day == pt.recall("day") "the same day, still adrift"
+
+# --- Quit while somebody is answering, and a new game ---
+wait_until ship.state_machine.current_state.is_waiting() 12
+press action
+wait 0.6
+eval main.call("_on_quit_to_menu")
+wait 0.3
+assert not main.is_adrift() "the power is back for whatever comes next"
+assert not get_tree().root.get_node("RobotRadio").dead_air "and the radio"
+wait 8
+assert main.current_game_state == 0 "nobody tows a ship nobody is flying"
+eval main.call_deferred("start_game")
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert pt.state_name() == "LandedState" "a new game, docked"
+assert not pt.node("hud").power_fail.is_dark() "lit"
+assert ship.ship_polygon.modulate.r == 1.0 "hull and all"
+hold thrust 1.0
+wait_until pt.state_name() == "FlyingState" 5
+assert ship.effective_thrust() > 0.0 "and it flies"
+assert not ship.get("_towing") "and can be hurt"
+
+# --- In orbit ---
+eval pt.drop_into_orbit("Sonder")
+wait 1
+assert pt.whereabouts() == "IN ORBIT, SONDER" "in orbit"
+eval gs.cell.empty()
+eval gs.cell.spend(gs.cell.reserve)
+wait_until pt.state_name() == "AdriftState" 5
+wait 5
+assert pt.whereabouts() == "IN ORBIT, SONDER" "adrift in the same orbit"
+press action
+wait_until main.current_game_state == 1 and pt.state_name() == "LandedState" 20
+assert pt.nearest("space_ports")["distance"] < 200.0 "docked at home"
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

@@ -32,7 +32,7 @@ const CONSUMED_SILENCE := 2.4
 ## the world comes up, so a run opens on silence instead of a cut.
 const WAKE_BLACK_HOLD := 0.8
 const WAKE_FADE_TIME := 1.8
-## The world fades out over this long when SRV-7 takes the ship in tow.
+## The world fades out over this long once the ship is on its way home.
 const TOW_FADE := 1.2
 
 var current_game_state: MainGameState = MainGameState.MENU
@@ -55,11 +55,16 @@ var force_crew_chatter := false
 ## A first sighting's reveal (DiscoveryReveal) pulls the camera out, so scenarios run
 ## without it unless they ask: playtests/discovery_reveal.play sets this.
 var force_discovery_reveal := false
+## The ride home (RideHome) and its slip take some fifteen seconds, so a scenario that gets
+## towed goes straight to the berth unless it asks: playtests/tow.play sets this.
+var force_ride_home := false
 ## Black sheet above every layer, used for the wake-up fade. Built in code so it
 ## sits outside CanvasLayer (Playtest.visible_ui() only scans that one).
 var _fade_rect: ColorRect = null
 ## `DAY NNN`, typed on an empty terminal while a rest turns the day (ui/DayBeat.gd).
 var _day_beat: Control = null
+## The glimpses of the ride home after the reserve runs out (ui/RideHome.gd).
+var _ride: RideHome = null
 ## Whether the last spawn ran the boot terminal (only a powered station boots).
 var booted_last_spawn := false
 
@@ -97,6 +102,8 @@ func _ready() -> void:
 		start_menu.start_game.connect(_on_start_game)
 		start_menu.load_game.connect(_on_load_game)
 	RobotRadio.line_started.connect(_on_radio_line_started)
+	if ship:
+		ship.tow_called.connect(_on_tow_called)
 	if pause_menu:
 		pause_menu.quit_to_menu.connect(_on_quit_to_menu)
 	
@@ -115,6 +122,10 @@ func _ready() -> void:
 var game_over_pending: bool = false
 ## A launch's wake is still fading the world in (_wake_from_black): no tow fades over it.
 var _waking := false
+## The power is gone and the ship adrift; and which such run this is, so a sequence waiting on a
+## timer can tell it is over.
+var _adrift := false
+var _dark_run := 0
 
 func _process(_delta: float) -> void:
 	# Check if ship is destroyed
@@ -124,9 +135,9 @@ func _process(_delta: float) -> void:
 			_show_game_over_delayed("Ship Destroyed")
 		elif _cell_depleted() and ship.can_be_towed() and not _waking:
 			# Polled, not on Cell.depleted: a reserve that ran out while docked (a hit on
-			# the way in, a load, the dev panel) tows the moment the ship is out flying
-			# again, never in a berth - and never over a wake still fading in
-			tow_home()
+			# the way in, a load, the dev panel) goes dark the moment the ship is out
+			# flying again, never in a berth - and never over a wake still fading in
+			go_dark()
 
 func _input(event: InputEvent) -> void:
 	if current_game_state != MainGameState.PLAYING:
@@ -230,6 +241,8 @@ func _build_fade_overlay() -> void:
 	_day_beat.add_to_group("day_beat")
 	# Beside the intro, under the UI's glow and glass, which this layer is above
 	intro_screen.add_sibling(_day_beat)
+	_ride = RideHome.new()
+	intro_screen.add_sibling(_ride)
 
 ## Hide the ship being placed. The boot terminal is the ship's computer coming up on a
 ## powered station, so it only runs once the core has been
@@ -301,6 +314,7 @@ func _wake_from_black() -> void:
 
 func _on_quit_to_menu() -> void:
 	current_game_state = MainGameState.MENU
+	_stand_down()
 	Rest.clear()  # quit during roll call: the day doesn't end behind the menu
 	clear_screen_effects()
 	RobotRadio.silence()
@@ -323,6 +337,7 @@ func clear_screen_effects() -> void:
 ## flight controls instead (FlightCheck), starting with the thrust off the berth: SRV-7 is whole, so the full run's
 ## CLAMP and INSTALL could never pass.
 func start_game(stage := Progress.Stage.DAY_1, diagnose := true) -> void:
+	_stand_down()
 	clear_screen_effects()
 	var diagnostic := diagnose and (force_boot_log or not Playtest.active)
 	get_tree().call_group("boot_log", "forget")
@@ -339,6 +354,7 @@ func start_game(stage := Progress.Stage.DAY_1, diagnose := true) -> void:
 ## Continue the save, through the Session pipeline (Session.resume). A game quit before the
 ## manual diagnostic passed runs it again from the top, locked from the first frame.
 func load_game() -> void:
+	_stand_down()
 	clear_screen_effects()
 	# The ledger first: the world runs a frame before the rest is loaded, and a fact marked on an
 	# empty one would write over the save's
@@ -358,31 +374,152 @@ func load_game() -> void:
 	if diagnostic:
 		get_tree().call_group("boot_log", "begin")
 
-## The reserve ran out: the world fades as SRV-7 takes the ship over, and it is towed home
-## (Session.tow) on the next day. Nothing is lost but the Stores the tow costs; once the ship
-## is in, UNIT-7 says so. The tree is held still through the fade, so nothing can hit the
-## ship on the line, and the ship takes no hits until it is home (Ship.tow_reset). The crew
-## and UNIT-7 each say it their own way for how far out the ship died (TowReach).
+# --- The reserve gone, and the way home ------------------------------------------------------
+#
+# go_dark -> (the pilot calls, when they like) -> _answer_call -> tow_home
+#
+# Adrift the game is still being played: the world goes on, and it can be paused, saved and quit.
+# Anything that ends the flight some other way (a quit, a load, a new game) goes through
+# _stand_down, and the sequence, finding its run over after any wait, lets go.
+
+## The reserve ran out in flight: the power goes. Nothing aboard works, nobody can be heard, and
+## the ship drifts until the pilot calls for a tow (AdriftState). The game never calls for them.
+func go_dark() -> void:
+	if game_over_pending or ship == null:
+		return
+	game_over_pending = true
+	_adrift = true
+	_dark_run += 1
+	RobotRadio.silence()
+	RobotRadio.dead_air = true
+	get_tree().call_group("hud", "lights_out")
+	ship.lose_power()
+	Sfx.play(&"cough")
+	var run := _dark_run
+	await _beat(0.25)
+	if run != _dark_run:
+		return
+	Sfx.play(&"burn_dry")
+	await _beat(0.45)
+	if run == _dark_run:
+		Sfx.play(&"tow")
+
+## Adrift with the power gone, until the tow has the ship.
+func is_adrift() -> bool:
+	return _adrift
+
+func _on_tow_called() -> void:
+	if _adrift:
+		_answer_call()
+
+## Somebody hears the call: Dalla, while the crew are there. Once they are gone nobody does, and
+## UNIT-7 has to say so; asleep, it says nothing, and gets the ship home all the same.
+func _answer_call() -> void:
+	var run := _dark_run
+	Sfx.play(&"static")
+	if _crew_about():
+		await _beat(0.5)
+		if run != _dark_run:
+			return
+		_ride.say("DALLA", "I hear you, sprout. Hold still.", 2.7)
+		await _beat(2.6)
+	else:
+		for dots in [". ", ". . ", ". . .", "", ". ", ". . ", ". . ."]:
+			EventBus.action_message_changed.emit(dots.strip_edges())
+			await _beat(0.55)
+			if run != _dark_run:
+				return
+			if dots == "":
+				Sfx.play(&"static")
+		EventBus.action_message_changed.emit("")
+		if RobotRadio.guide_awake:
+			for line in ["There's nobody left to hear that, pilot.", "I have a little charge of my own. Sit tight."]:
+				_ride.say(Names.GUIDE, line, 2.6)
+				await _beat(2.5)
+				if run != _dark_run:
+					return
+	if run == _dark_run:
+		tow_home()
+
+## Waits `seconds` of play: paused, it waits too.
+func _beat(seconds: float) -> void:
+	await get_tree().create_timer(seconds, false).timeout
+
+## The flight is over some other way than the tow: the power is back for whatever comes next.
+func _stand_down() -> void:
+	_dark_run += 1
+	RobotRadio.dead_air = false
+	if not _adrift:
+		return
+	_adrift = false
+	game_over_pending = false
+	_ride.hush()
+	if ship:
+		ship.tow_done()
+
+## The ship is brought home (Session.tow) and it is the next day: by Dalla while the crew are
+## there, for Stores, or on UNIT-7's own charge once they are gone. The screen fades, the pilot
+## comes round for three glimpses of the ride (RideHome), and the day types up with what it
+## cost. The tree is held still through the fade, so nothing can hit the ship, and it takes no
+## hits until it is home (Ship.tow_reset). The crew, or UNIT-7, have their say about it once the
+## pilot is up, by how far out the ship died (TowReach).
 func tow_home() -> void:
-	if game_over_pending:
+	if game_over_pending and not _adrift:
 		return
 	game_over_pending = true
 	var reach := TowReach.from_home(get_tree(), ship.global_position) if ship else TowReach.Reach.MID
+	var crew := _crew_about()
 	current_game_state = MainGameState.GAME_OVER  # no pause menu, no drain, nothing else
 	RobotRadio.silence()
 	get_tree().paused = true
-	Sfx.play(&"tow")
 	await _fade_to_black(TOW_FADE)
+	_dark_run += 1
+	_adrift = false
+	RobotRadio.dead_air = false
+	_ride.hush()
 	clear_screen_effects()
 	get_tree().call_group("boot_log", "arm")
 	get_tree().call_group("crew_chatter", "on_towed", reach)
-	var session := _session()
-	await session.run(session.tow())
+	var screen := TowScreen.new(self)
+	var session := _session(screen)
+	screen.ride = func() -> void: await _ride_home(session, crew)
+	await session.run(session.tow(crew))
 	if ship:
 		ship.tow_done()
 	game_over_pending = false
 	get_tree().call_group("boot_log", "begin")
-	RobotRadio.request(RobotRadio.towed_message(reach))
+	if not crew:
+		RobotRadio.request(RobotRadio.towed_message(reach))
+
+## Behind the dark, the ship already in its berth on the new day: the glimpses, then the slip.
+## The sheet is over both, so it goes clear meanwhile, but stays up: it is still dark (is_dark).
+func _ride_home(session: Session, crew: bool) -> void:
+	if not (_wake_enabled() or force_ride_home):
+		return
+	var station := get_tree().get_first_node_in_group("space_stations") as Node2D
+	_fade_rect.color.a = 0.0
+	await _ride.play(ship, station, crew, RobotRadio.guide_awake)
+	await _day_beat.play_slip(Calendar.day, tow_slip(session, crew))
+	_black_out()
+
+## What the slip says under the day (DayBeat.slip_text).
+func tow_slip(session: Session, crew: bool) -> Array:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	var rows := []
+	if crew:
+		rows.append(["TOWED HOME"])
+		rows.append(["TOW", "-%d CR" % session.tow_cost, Colors.DANGER])
+	else:
+		rows.append(["BROUGHT HOME"])
+		if RobotRadio.guide_awake:
+			rows.append([Names.GUIDE_SHOWN, "CHARGE LOW", Colors.DANGER])
+	if gs:
+		rows.append(["BATTERY", "%d%%" % roundi(gs.cell.ratio() * 100.0), Colors.GAUGE_BATTERY])
+	return rows
+
+func _crew_about() -> bool:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	return gs == null or gs.progress.crew_about()
 
 func _cell_depleted() -> bool:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
@@ -420,9 +557,9 @@ func reset_game() -> void:
 	get_tree().call_group("boot_log", "begin")
 
 ## The pipeline that brings a clone up, around this scene's ship, spawner and screen.
-func _session() -> Session:
+func _session(screen: MainScreen = null) -> Session:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
-	var session := Session.new(get_tree(), ship, ship_spawner, gs, MainScreen.new(self))
+	var session := Session.new(get_tree(), ship, ship_spawner, gs, screen if screen else MainScreen.new(self))
 	session.live.connect(func() -> void: current_game_state = MainGameState.PLAYING)
 	return session
 
@@ -444,3 +581,12 @@ class MainScreen extends Session.Screen:
 
 	func wake_up() -> void:
 		await _main._wake_from_black()
+
+## A tow's: the dark, and the ride home in it before anything comes up.
+class TowScreen extends MainScreen:
+	var ride := Callable()
+
+	func uncover(booting: bool, wake: bool) -> void:
+		if ride.is_valid():
+			await ride.call()
+		await super(booting, wake)

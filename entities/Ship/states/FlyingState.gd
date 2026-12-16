@@ -370,7 +370,7 @@ var _burn_was_dry := false
 ## ceiling), the Burn layered on it (by fuel left), the turning jets, and the strafe jets
 ## (a higher hiss). Thrust and the Burn are a low rumble, as heard from the cockpit.
 func _sound_engines() -> void:
-	var thrusting := ship.want_thrust or ship.want_reverse_thrust
+	var thrusting := (ship.want_thrust or ship.want_reverse_thrust) and not ship.power.is_cut()
 	var lit := thrusting and _boosting()
 	var dry := thrusting and ship.want_boost and ship.drive.fitted and ship.drive.fuel <= 0.0
 	if thrusting:
@@ -398,7 +398,7 @@ func _update_particles() -> void:
 	
 	# Determine if we're thrusting (forward or reverse)
 	# Thrust costs no fuel, so the plume shows whenever the throttle is on, dry tank or not.
-	var is_thrusting = ship.want_thrust or ship.want_reverse_thrust
+	var is_thrusting = (ship.want_thrust or ship.want_reverse_thrust) and not ship.power.is_cut()
 	
 	if is_thrusting:
 		# Update particle direction based on thrust direction

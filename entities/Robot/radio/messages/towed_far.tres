@@ -3,16 +3,16 @@
 [ext_resource type="Script" path="res://entities/Robot/radio/RadioConversation.gd" id="1_conv"]
 [ext_resource type="Script" path="res://entities/Robot/radio/RadioLine.gd" id="2_line"]
 
-; The reserve ran out past the ring (TowReach.FAR): a long haul, and UNIT-7 was worried.
+; The reserve ran out past the ring (TowReach.FAR), the crew gone: UNIT-7 nearly didn't make it.
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "There you are. You were a long way out, pilot. It took the hauler hours to reach you. The tow came out of your credits."
+text = "There you are. That was a long way to bring you on my charge, pilot. I wasn't sure I had it."
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "Out past the ring the cell runs dry before you know it. Stay where we can reach you."
+text = "I need... to be quiet for a while."
 expression = &"worried"
 
 [resource]

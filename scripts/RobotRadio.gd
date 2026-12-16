@@ -64,6 +64,9 @@ var crew_signal := 1.0:
 ## The crew channel is cut for good: the storm hit (Progress.STORM_HIT, cut_crew). Crew
 ## lines are dropped from then on (crew(), and a conversation's crew lines). A load sets it from the ledger; a new game clears it (reset).
 var crew_off := false
+## No power aboard (Main.go_dark): nothing gets in or out, so every call is dropped until it
+## clears.
+var dead_air := false
 ## Test seam: when set, answers whether the story is in its prologue instead of the
 ## GameState's ledger.
 var prologue_probe := Callable()
@@ -105,6 +108,8 @@ static func towed_message(reach: TowReach.Reach) -> RadioConversation:
 ## Tips go on air the moment they're triggered, even mid-flight: RadioPanel keeps a
 ## held or mashed SPACE from dismissing a line that just appeared.
 func request(conv: RadioConversation) -> RadioQueue.Result:
+	if dead_air:
+		return RadioQueue.Result.REJECTED
 	if conv != null and conv.lines.any(func(l: RadioLine) -> bool: return not l.is_robot()):
 		return _request_voices(conv)
 	if conv == null or not guide_awake:
@@ -159,7 +164,7 @@ func _request_voices(conv: RadioConversation) -> RadioQueue.Result:
 ## sleeps. `{key:<action>}` and `{name}` (from `vars`) fill as in any RadioLine; `pace`
 ## scales how long it stays up (RadioLine.read_scale).
 func crew(callsign: String, text: String, vars: Dictionary = {}, pace: float = 1.0) -> void:
-	if crew_off:
+	if crew_off or dead_air:
 		return
 	if crew_channel.push(RadioLine.crew_line(callsign, text, pace), vars) == CrewChannel.Push.STARTED:
 		_play_crew()
@@ -334,6 +339,7 @@ func load_seen(ids: PackedStringArray) -> void:
 func reset() -> void:
 	_seen.clear()
 	crew_off = false
+	dead_air = false
 	crew_signal = 1.0
 	_write_seen()
 	silence()

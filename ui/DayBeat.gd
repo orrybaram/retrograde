@@ -12,6 +12,8 @@ const CHARS_PER_SEC := 14.0
 const LEAD_IN := 0.6
 ## How long the number stays up once it has typed out.
 const HOLD := 0.9
+## ...and how long a tow's slip does: there is more on it to read.
+const SLIP_HOLD := 2.2
 
 var _label: RichTextLabel
 var _typer: Typewriter
@@ -58,13 +60,38 @@ func text() -> String:
 
 ## Type `DAY NNN` in the middle of the screen, hold it, and take it down.
 func play(day: int) -> void:
+	await _type(day_text(day), HOLD)
+
+
+## The day after a tow (Main.tow_home): the day, and under it what the night came to.
+func play_slip(day: int, rows: Array) -> void:
+	await _type(slip_text(day, rows), SLIP_HOLD)
+
+
+## The slip whole: `DAY NNN`, a gap, then each row of [what] or [what, value, colour], the
+## values lined up in a column of their own.
+static func slip_text(day: int, rows: Array) -> String:
+	var lines := [day_text(day), ""]
+	var wide := 0
+	for row: Array in rows:
+		if row.size() > 1:
+			wide = maxi(wide, (row[0] as String).length())
+	for row: Array in rows:
+		if row.size() == 1:
+			lines.append(row[0])
+		else:
+			lines.append("%s   [color=#%s]%s[/color]" % [(row[0] as String).rpad(wide), Colors.hex(row[2]), row[1]])
+	return "\n".join(lines)
+
+
+func _type(what: String, hold: float) -> void:
 	# Laid out whole from the start, so the cursor waits where the first letter goes
-	_label.text = day_text(day)
+	_label.text = what
 	_label.visible_characters = 0
 	visible = true
 	await get_tree().create_timer(LEAD_IN, true, false, true).timeout
-	_typer.type_text(day_text(day))
+	_typer.type_text(what)
 	while _typer.is_typing():
 		await get_tree().process_frame
-	await get_tree().create_timer(HOLD, true, false, true).timeout
+	await get_tree().create_timer(hold, true, false, true).timeout
 	visible = false

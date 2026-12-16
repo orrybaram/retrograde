@@ -279,6 +279,18 @@ func test_a_tow_comes_home_docked_on_the_next_day_at_three_quarters_for_sixty_st
 	assert_int(cfg.get_value("stats", "stores")).is_equal(100 - Economy.TOW_COST)
 	assert_int(SaveSnapshot.read(SAVE_PATH).day()).is_equal(7)
 
+## The crew gone, UNIT-7 brings the ship in on its own charge: nobody to pay, and only half a cell.
+func test_with_the_crew_gone_it_costs_nothing_and_comes_up_on_half_a_cell() -> void:
+	_berth()
+	_gs.stores = 100
+	_run_dry()
+	var session := _session()
+	await session.run(session.tow(false))
+	assert_int(_gs.stores).is_equal(100)
+	assert_float(_gs.cell.left).is_equal_approx(_gs.cell.capacity * Cell.LIMP_SLEEP, 1.0)
+	assert_str(_ship.state_machine.get_current_state_name()).is_equal("LandedState")
+	assert_str(_gs.ship_log.entries.back()["value"]).is_equal("BROUGHT HOME")
+
 ## A tow never takes the Stores below nothing: it takes what there is.
 func test_a_tow_takes_only_the_stores_there_are() -> void:
 	_berth()

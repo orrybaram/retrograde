@@ -303,6 +303,11 @@ func in_prologue() -> bool:
 	return _stage != Stage.POST_STORM
 
 
+## Whether the crew are still at SRV-7 to hear the pilot: the prologue, until the storm hits.
+func crew_about() -> bool:
+	return in_prologue() and not flagged(STORM_HIT)
+
+
 ## Whether today is the TALLOW's: the pilot is being sent to her, or has her stone out and
 ## not yet fitted as the day began.
 func on_tallow_job() -> bool:

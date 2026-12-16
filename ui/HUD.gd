@@ -57,6 +57,9 @@ var _power_roll := 0.0
 var _power_home := {}
 var _power_rng := RandomNumberGenerator.new()
 
+## The dashboard failing with the reserve, and dark once it is gone.
+var power_fail: HudPowerFail = null
+
 var gs: Node = null
 var ship: Ship = null
 ## Credits gained fly into the Stores readout as chips; the readout leaves out what's in the air,
@@ -112,10 +115,19 @@ func _ready() -> void:
 	credit_chips = CreditChips.new()
 	credit_chips.label = stores_label
 	add_child(credit_chips)
+	power_fail = HudPowerFail.new()
+	power_fail.hud = self
+	power_fail.aids = [tracking, cue, chart_cue]
+	add_child(power_fail)
 	_update_labels()
 	if ship:
 		ship.drive.changed.connect(_update_labels)
 	EventBus.credits_gained.connect(credit_chips.launch)
+
+## The power is gone (Main.go_dark): everything on the dashboard drops out, and stays out
+## until the next clean screen (Main.clear_screen_effects).
+func lights_out() -> void:
+	power_fail.lights_out()
 
 func show_saving_indicator() -> void:
 	if save_indicator_label:

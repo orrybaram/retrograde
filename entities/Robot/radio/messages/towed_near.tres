@@ -3,11 +3,12 @@
 [ext_resource type="Script" path="res://entities/Robot/radio/RadioConversation.gd" id="1_conv"]
 [ext_resource type="Script" path="res://entities/Robot/radio/RadioLine.gd" id="2_line"]
 
-; The reserve ran out within sight of SRV-7 (TowReach.NEAR): barely a tow at all.
+; The reserve ran out within sight of SRV-7 (TowReach.NEAR), the crew gone: UNIT-7 had charge
+; enough for that.
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Hm. You stopped short of the bay, pilot. I nudged you the last stretch. The tow still came out of your credits."
+text = "Hm. You stopped short of the bay, pilot. I got you the last stretch on my own charge."
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_2"]

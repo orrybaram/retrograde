@@ -491,7 +491,7 @@ func _on_cell_level(level: int) -> void:
 
 ## Whether the crew are there to say it: the prologue, the storm not hit.
 func _crew_talk(gs: GameState) -> bool:
-	return enabled() and gs.progress.in_prologue() and not gs.progress.flagged(Progress.STORM_HIT)
+	return enabled() and gs.progress.crew_about()
 
 
 ## A block went in at the port (after GameState counted it toward the tally).
@@ -537,6 +537,8 @@ func _pilot_up() -> bool:
 	var main := get_tree().get_first_node_in_group("main")
 	if main == null or main.get("current_game_state") != 1 or (main.has_method("is_waking") and main.is_waking()):
 		return false
+	if main.has_method("is_adrift") and main.is_adrift():
+		return false  # no power: nobody can be heard
 	var boot_log := get_tree().get_first_node_in_group("boot_log")
 	return boot_log == null or not boot_log.is_running()
 
