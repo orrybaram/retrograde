@@ -36,7 +36,7 @@ wait 0.2
 assert not pt.trader().talk().busy() "all typed"
 assert str(pt.trader().talk().transcript()).contains("The airlock cycles") "the scene"
 assert pt.trader().talk().last_said("MOSS").contains("Thought I'd see you") "his greeting"
-assert pt.trader().talk().replies().size() == 5 "five replies"
+assert pt.trader().talk().replies().size() == 4 "four replies: nothing of the stone yet"
 assert pt.trader().talk().replies()[0] == "What've you got?" "his stock first"
 assert str(pt.screen_text().get("SpacePortDialogue", [])).contains("600 CR") "the credits, once, at the top"
 screenshot trader_02_talk
@@ -47,7 +47,7 @@ press enter
 wait 0.3
 eval pt.trader().talk().skip()
 assert pt.trader().talk().last_said("MOSS").contains("alive") "his answer"
-assert pt.trader().talk().replies().size() == 6 "the mint now"
+assert pt.trader().talk().replies().size() == 5 "the mint now"
 wait 0.2
 screenshot trader_03_plants
 

@@ -469,7 +469,7 @@ func test_aboard_the_scene_his_greeting_and_the_replies() -> void:
 	assert_str(said[0]).is_equal(MossTalk.ARRIVE_FIRST[0][1])
 	assert_str(said[said.size() - 1]).is_equal("MOSS: " + " ".join(PackedStringArray(CrewLines.MOSS_TRADER_GREETING[0])))
 	assert_array(_page().talk().replies()).is_equal(PackedStringArray(["What've you got?", "Who are you, exactly?",
-		"What's with all the plants?", "What's the rock by the hatch?", "I should get back."]))
+		"What's with all the plants?", "I should get back."]))
 	assert_str(_dialogue._frame.place()).is_equal(MossTalk.PLACE)
 
 
@@ -489,6 +489,15 @@ func test_back_aboard_the_same_day_and_a_later_visit() -> void:
 	assert_str(said[said.size() - 1]).contains(CrewLines.MOSS_TRADER_GREETING[1][0])
 
 
+## A pilot who skipped his first visit still meets him for the first time.
+func test_a_skipped_visit_is_not_a_meeting() -> void:
+	Calendar.restore(5)
+	await _open_trader()
+	var said := _page().talk().transcript()
+	assert_str(said[0]).is_equal(MossTalk.ARRIVE_FIRST[0][1])
+	assert_str(said[said.size() - 1]).contains(CrewLines.MOSS_TRADER_GREETING[0][0])
+
+
 ## Asking him things: his answer, the reply greyed once asked, a second ask, and the mint only
 ## once the plants have come up.
 func test_asking_him_things() -> void:
@@ -496,9 +505,7 @@ func test_asking_him_things() -> void:
 	_say("What's with all the plants?")
 	assert_str(_page().talk().last_said("MOSS")).is_equal(MossTalk.ANSWERS["plants"][1][1])
 	assert_array(_page().talk().replies()).contains(["Why does it smell like mint in here?"])
-	_say("What's the rock by the hatch?")
-	assert_str(_page().talk().last_said("MOSS")).contains("Not for sale")
-	_say("What's the rock by the hatch?")
+	_say("What's with all the plants?")
 	assert_str(_page().talk().last_said("MOSS")).is_equal(MossTalk.ASKED_AGAIN[0][1])
 	assert_int(_page().mode).is_equal(TraderPage.Mode.TALK)
 

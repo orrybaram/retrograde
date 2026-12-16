@@ -58,6 +58,9 @@ assert pt.chunk_count(2) == 0 "no stone 3 anywhere yet"
 eval gs.get_node("/root/Calendar").set_day(5)
 eval pt.carrier().refresh()
 assert pt.carrier().present "day 5 is a visit"
+# The ring come by and MOSS met once already, so the stone by his hatch is noticed
+eval gs.progress.mark("identified_gates", pt.gate("Veld").save_key())
+eval gs.progress.mark("moss_met", "2")
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
@@ -65,6 +68,8 @@ wait_until not pt.node("spaceport_dialogue").is_opening() 3
 wait 0.5
 press enter
 wait 0.3
+assert str(pt.trader().talk().transcript()).contains("slab of grey stone") "the stone, as you come aboard"
+screenshot seeds_00_aboard
 assert pt.trader().talk().replies().size() == 6 "one more than ever"
 assert pt.trader().talk().replies()[0] == "What've you got?" "the stock still first"
 assert pt.trader().talk().replies()[4] == "I've got something you might want." "the seeds, before leaving"
