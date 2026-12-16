@@ -250,6 +250,17 @@ func test_layered_sounds_bake_off_the_main_thread_and_arrive() -> void:
 	assert_bool(Sfx._sounds.has(&"ping")).is_true()
 
 
+## The call for a tow plays `static`, a looping recipe, as a one-shot: it hissed on for good.
+func test_a_one_shot_always_ends() -> void:
+	Sfx.wait_for_bake()
+	await await_idle_frame()
+	for id in Sfx._sounds:
+		for mod in [0.0, 0.5, 1.0]:
+			assert_int(Sfx._stream(id, mod, true).loop_mode).override_failure_message("play(%s) never ends" % id) \
+				.is_equal(AudioStreamWAV.LOOP_DISABLED)
+	assert_int(Sfx._stream(&"static", 0.5, false).loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)  # held, it still loops
+
+
 func test_headless_plays_nothing() -> void:
 	# The Dummy driver never retires a playback, so nothing may start one
 	Sfx.hold(&"beam", 0.5)
