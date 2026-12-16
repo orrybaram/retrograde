@@ -294,12 +294,12 @@ func test_with_the_crew_gone_it_costs_nothing_and_comes_up_on_half_a_cell() -> v
 ## A tow never takes the Stores below nothing: it takes what there is.
 func test_a_tow_takes_only_the_stores_there_are() -> void:
 	_berth()
-	_gs.stores = 25
+	_gs.stores = 9
 	_run_dry()
 	var session := _session()
 	await session.run(session.tow())
 	assert_int(_gs.stores).is_equal(0)
-	assert_str(_gs.ship_log.entries.back()["value"]).is_equal("HOME -25 CR")
+	assert_str(_gs.ship_log.entries.back()["value"]).is_equal("HOME -9 CR")
 
 ## A load on the nose is let go where the ship died, stack and all: the ship comes home
 ## docked and unladen, a story piece waits out there. No wreck, no explosion.

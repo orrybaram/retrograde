@@ -5,7 +5,7 @@ class_name Economy
 ## off his carrier is in TraderStock.
 
 ## What SRV-7 charges to tow the ship home when the cell's reserve runs out (Session.tow).
-const TOW_COST: int = 60
+const TOW_COST: int = 16
 
 
 func _ready() -> void:

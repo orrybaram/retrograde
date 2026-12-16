@@ -155,7 +155,7 @@ func test_the_crew_are_about_until_the_storm() -> void:
 
 func test_the_slip_lines_its_values_up() -> void:
 	var beat := preload("res://ui/DayBeat.gd")
-	var slip: String = beat.slip_text(2, [["TOWED HOME"], ["TOW", "-60 CR", Colors.DANGER], ["BATTERY", "75%", Colors.SAGE]])
+	var slip: String = beat.slip_text(2, [["TOWED HOME"], ["TOW", "-16 CR", Colors.DANGER], ["BATTERY", "75%", Colors.SAGE]])
 	var lines := slip.split("\n")
 	assert_str(lines[0]).is_equal("DAY 002")
 	assert_str(lines[2]).is_equal("TOWED HOME")

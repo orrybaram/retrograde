@@ -1,6 +1,6 @@
 # The reserve running out in flight (#206), end to end with the crew about: the last minute (the
 # clock, the dial failing, the count), lights out, the ship adrift until the pilot calls, Dalla's
-# three glimpses, the slip, and docked on the next day for 60 Stores with the cell at 75%.
+# three glimpses, the slip, and docked on the next day for 16 Stores with the cell at 75%.
 # tow_alone.play is the same with the crew gone; tow_adrift.play is the other ways out of it.
 # Run: tools/play.sh playtests/tow.play   (frames land in .playtest/tow_*.png)
 
@@ -75,12 +75,12 @@ screenshot tow_09_srv7
 wait_until pt.node("day_beat").is_showing() 5
 wait 5.5
 assert "TOWED HOME" in pt.node("day_beat").text() "the slip"
-assert "-60 CR" in pt.node("day_beat").text() "and what it cost"
+assert "-16 CR" in pt.node("day_beat").text() "and what it cost"
 screenshot tow_10_slip
 wait_until main.current_game_state == 1 and pt.state_name() == "LandedState" 10
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
 wait 0.3
-assert gs.stores == 40 "the tow took 60 Stores"
+assert gs.stores == 84 "the tow took 16 Stores"
 assert get_node("/root/Calendar").day == pt.recall("day") + 1 "towed home on the next day"
 assert gs.cell.left == 900.0 "the cell comes up at 75%"
 assert gs.death_count == pt.recall("deaths") "no clone was lost"
@@ -96,7 +96,7 @@ assert not pt.node("ride_home").visible "the ride is put away: up, it would coun
 hold thrust 0.6
 wait_until pt.state_name() == "FlyingState" 3
 wait 1.0
-eval gs.set("stores", 20)
+eval gs.set("stores", 10)
 eval main.set("force_ride_home", false)
 eval gs.cell.empty()
 eval gs.cell.spend(gs.cell.reserve)
