@@ -143,6 +143,11 @@ const RELEASE_BURST := 1.3
 const RELEASE_DRIFT := 6.0
 
 var camera_shake_time: float = 0.0
+## One nudge of the camera (kick_camera), springing straight back: where it is, and its speed.
+var _camera_kick := Vector2.ZERO
+var _camera_kick_v := Vector2.ZERO
+const CAMERA_KICK_SPRING := 420.0
+const CAMERA_KICK_DAMPING := 26.0
 var damage_shake_time: float = 0.0  # Time remaining for damage shake
 var damage_shake_current_intensity: float = 0.0  # Current intensity (can be overridden for explosions)
 var camera_base_offset: Vector2 = Vector2.ZERO
@@ -242,6 +247,19 @@ func _process(_dt: float) -> void:
 		var catch_up := HarvestJuice.hitstop_catch_up(linear_velocity, real_dt)
 		if catch_up != Vector2.ZERO:
 			global_position += catch_up
+
+## Nudge the camera at `speed` (px/s), once: a cut landing, not a shake.
+func kick_camera(speed: Vector2) -> void:
+	_camera_kick_v += speed
+
+## One step of the nudge settling: how far off the camera is.
+func tick_camera_kick(dt: float) -> Vector2:
+	_camera_kick_v -= (_camera_kick * CAMERA_KICK_SPRING + _camera_kick_v * CAMERA_KICK_DAMPING) * dt
+	_camera_kick += _camera_kick_v * dt
+	if _camera_kick.length() < 0.02 and _camera_kick_v.length() < 0.5:
+		_camera_kick = Vector2.ZERO
+		_camera_kick_v = Vector2.ZERO
+	return _camera_kick
 
 func _physics_process(dt: float) -> void:
 	drive.fitted = has_boost()

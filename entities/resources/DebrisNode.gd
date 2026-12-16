@@ -3,8 +3,7 @@ class_name DebrisNode
 
 ## Dead plating in an orbital ring: cut it like scrap, for a block worth far less.
 ##
-## It is scrap that never hides and never shines, until it is cut: then fragments fly to the
-## ship as off any scrap. No Sweep needed to cut it (it was never
+## It is scrap that never hides and never shines, and comes apart under the torch like any. No Sweep needed to cut it (it was never
 ## passing for anything), no light-up, no sparkles, no readout and never a trophy
 ## (the lock brackets close on it like on any piece the ship can cut); and its
 ## cuts only crack off shards (GemData.junk_drops), so its block is worth a fraction of
@@ -13,11 +12,6 @@ class_name DebrisNode
 
 func _ready() -> void:
 	kind = "Debris"
-	# Nothing but the cut's own effects: with no material it never sparkles
-	var cut_fx := SparkleParticles.new()
-	cut_fx.name = "SparkleParticles"
-	cut_fx.emitting = false
-	add_child(cut_fx)
 	super._ready()
 	add_to_group("debris_nodes")
 

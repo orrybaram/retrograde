@@ -46,6 +46,8 @@ const REVEAL_ECHO_ALPHA := 0.9
 const REVEAL_ECHO_WIDTH := 2.0
 ## The share of its gems' worth a trophy's cuts pay (cut_value): about twice plain scrap.
 const TROPHY_VALUE_SHARE := 0.5
+## How long a piece that was cut up waits before going back to the pool (s).
+const DEPLETE_DELAY := 0.3
 ## Show-once flag (RobotRadio.has_seen): Dalla has told the pilot how to cut (CrewLesson).
 const CUT_EXPLAINED := &"crew_cut_explained"
 
@@ -75,6 +77,9 @@ var shape_index := 0
 ## Found by a Sweep ring this spawn. Until then it looks and acts like debris.
 var revealed := false
 var _reveal_tween: Tween = null
+## Draws the piece from the first cut on (ScrapCutFx), its own polygons hidden. Null until then.
+var cut_fx: ScrapCutFx = null
+var _hidden_art: Array[Polygon2D] = []
 
 const _SHAPE_SCENES := [
 	preload("res://entities/resources/ScrapShapes/ScrapShape0.tscn"),
@@ -360,7 +365,7 @@ func harvest_engaged() -> bool:
 	return in_range != null and in_range.can_harvest()
 
 func _update_visual() -> void:
-	if _is_depleted:
+	if _is_depleted or cut_fx:
 		return
 
 	var visual = _find_visual_node()
@@ -474,6 +479,8 @@ func on_despawn() -> void:
 	if is_in_group("resource_nodes"):
 		remove_from_group("resource_nodes")
 
+	_drop_cut_fx()
+
 	# Reset state variables
 	_is_depleted = false
 	_ship_in_range = null
@@ -511,7 +518,7 @@ func hold_lock(on: bool) -> void:
 
 ## What the lock brackets close around.
 func world_bounds() -> Rect2:
-	return Readout.drawn_bounds(self)
+	return cut_fx.bounds() if cut_fx else Readout.drawn_bounds(self)
 
 func max_hits() -> int:
 	return TROPHY_HITS if is_trophy else NORMAL_HITS
@@ -536,7 +543,11 @@ func fell(world: Node, ship: Ship = null) -> ScrapBlock:
 	var block := ScrapBlock.spawn_block(world, block_value, is_trophy, shape_index,
 		global_position, global_rotation, get_orbital_velocity(), cut_grades)
 	block.junk = is_in_group("debris_nodes")
-	block.glow_fresh()
+	if cut_fx:
+		block.build_from(cut_fx)
+		cut_fx = null  # the block's now
+	else:
+		block.glow_fresh()
 	# A crew ship fells scrap too, so it is heard from where it breaks
 	Sfx.play_at(&"felled", global_position, 1.0 if is_trophy else clampf(block_value / 100.0, 0.0, 1.0))
 	if ship and is_instance_valid(ship):
@@ -545,20 +556,17 @@ func fell(world: Node, ship: Ship = null) -> ScrapBlock:
 		block.part_from(body, 1.0)
 	return block
 
-## One of a crew ship's hits (CrewLesson): the burst, the ring, the flash and the wear of
-## one of the pilot's (no hitstop or shake: it isn't their hit). Returns whether that was the
-## last. Drops and pays nothing.
+## A cut lands: the part it took comes away (ScrapCutFx).
+func land_cut(grade: HarvestTiming.Grade) -> void:
+	cut_grades.append(grade)
+	if _engage_cut_fx():
+		cut_fx.hit(grade)
+
+## One of a crew ship's hits (CrewLesson), as clean as the pilot's best, with no hitstop or
+## kick: it isn't their hit. Returns whether that was the last. Drops and pays nothing.
 func crew_hit() -> bool:
 	hits_left = maxi(hits_left - 1, 0)
-	sync_harvest_visual()
-	var tint := GemData.color_of(GemData.item_id(GemData.Tier.SHARD))
-	var sparkles := get_node_or_null("SparkleParticles") as SparkleParticles
-	if sparkles:
-		sparkles.pop(tint, HarvestJuice.FINAL_BURST_MULT if hits_left <= 0 else 1.0)
-	HarvestJuice.ring(get_parent(), global_position, tint, 90.0 if hits_left <= 0 else 70.0, get_orbital_velocity())
-	if _shape_instance:
-		_shape_instance.modulate = Color(REVEAL_FLASH, REVEAL_FLASH, REVEAL_FLASH)
-		create_tween().tween_property(_shape_instance, "modulate", Color.WHITE, 0.35)
+	land_cut(HarvestTiming.Grade.PERFECT)
 	return hits_left <= 0
 
 ## A crew ship's cut has felled this piece (CrewLesson): its block into `world`,
@@ -570,6 +578,10 @@ func fell_by_crew(world: Node) -> ScrapBlock:
 	return block
 
 func _pop_and_deplete() -> void:
+	if not _hidden_art.is_empty():
+		# Cut up: the pieces are on their way into the block, and nothing is left here to pop
+		create_tween().tween_callback(_finish_depletion).set_delay(DEPLETE_DELAY)
+		return
 	Sfx.play_at(&"deplete", global_position)
 	var visual = _find_visual_node()
 	if visual:
@@ -584,23 +596,58 @@ func _finish_depletion() -> void:
 	if not _is_depleted:
 		_deplete_resource()
 
-## Mirror hits left (minus the current hit's progress) into HP, which drives
-## shrink/fade and sparkles, and shake the shape harder as the bar fills.
-## `crew_progress` is how far a crew ship's beam has got, when it is theirs.
-func sync_harvest_visual(crew_progress := -1.0) -> void:
-	var progress := timing.progress if timing else 0.0
-	if crew_progress >= 0.0:
-		progress = crew_progress
+## Show how far the cut in hand has got, and mirror it into HP. The seam burns while a ship is
+## on it and cools once it lets go. A crew ship's cut is `crew`'s, on its own `crew_timing`.
+func sync_harvest_visual(crew_timing: HarvestTiming = null, crew: Node2D = null) -> void:
+	var now := crew_timing if crew_timing else timing
+	var progress := now.progress if now else 0.0
 	health_component.current_hp = health_component.max_hp * (hits_left - progress) / max_hits()
-	_update_visual()
-	var visual := _find_visual_node()
-	if not visual:
-		return
-	if not visual.has_meta("base_position"):
-		visual.set_meta("base_position", visual.position)
-	var base: Vector2 = visual.get_meta("base_position")
-	var amp := 2.5 * progress * progress
-	visual.position = base + Vector2(randf_range(-amp, amp), randf_range(-amp, amp))
+	var cutter := crew if crew else (_ship_in_range as Node2D if is_harvesting() else null)
+	if cutter and is_instance_valid(cutter) and now:
+		if _engage_cut_fx():
+			cut_fx.hold(cutter, now)
+	elif cut_fx:
+		cut_fx.cool(progress)
+
+## Hand the drawing of this piece to a ScrapCutFx, the first time a torch touches it.
+func _engage_cut_fx() -> bool:
+	if cut_fx:
+		return true
+	var art := Readout.drawn_polygons(self)
+	if art.is_empty() or get_parent() == null:
+		return false
+	# The pulse would go on scaling art nobody sees
+	if _trophy_pulse_tween:
+		_trophy_pulse_tween.kill()
+		_trophy_pulse_tween = null
+	cut_fx = ScrapCutFx.new()
+	get_parent().add_child(cut_fx)
+	# What is left to take, counting a cut that has just landed
+	cut_fx.take(self, art, max_hits() - maxi(cut_grades.size() - 1, 0))
+	_hidden_art = art
+	for poly in art:
+		poly.visible = false
+	var sparkles := get_node_or_null("SparkleParticles") as CanvasItem
+	if sparkles:
+		sparkles.visible = false
+	return true
+
+## Back to drawing itself, for the next spawn.
+func _drop_cut_fx() -> void:
+	if cut_fx and is_instance_valid(cut_fx):
+		cut_fx.queue_free()
+	cut_fx = null
+	for poly in _hidden_art:
+		if is_instance_valid(poly):
+			poly.visible = true
+	_hidden_art.clear()
+	var sparkles := get_node_or_null("SparkleParticles") as CanvasItem
+	if sparkles:
+		sparkles.visible = true
+
+## Freed rather than pooled: the fx is its sibling, not its child.
+func _exit_tree() -> void:
+	_drop_cut_fx()
 
 func _activate_trophy() -> void:
 	timing = null

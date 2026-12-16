@@ -24,7 +24,9 @@ hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
 
 # --- A: three PERFECT hits break a normal node (with burst frames) ---
-stage_harvest 40 plain
+# The nearest scrap to SR-7 can be ring scrap down in a moon's own layer, out of reach
+seek Scrap
+stage_harvest 40 plain kind:Scrap
 assert pt.staged.hits_left == 3 "normal scrap takes 3 hits"
 screenshot harvest_a_before
 wait_until get_tree().get_first_node_in_group("indicator_manager")._prompt.visible 2
@@ -69,7 +71,7 @@ wait 2
 screenshot harvest_a_after
 
 # --- B: early release keeps progress and isn't a hit (trophy) ---
-stage_harvest 40 trophy
+stage_harvest 40 trophy kind:Scrap
 assert pt.staged.hits_left == 5 "trophy takes 5 hits"
 down action
 wait_until pt.staged.timing != null and pt.staged.timing.progress >= 0.25 3
@@ -106,6 +108,7 @@ wait_until pt.state_name() == "FlyingState" 5
 
 # --- E: a block let go at SRV-7's cargo bay goes in for Stores ---
 assert gs.stores == 0 "fresh game: no Stores"
+eval pt.remember("blocks", pt.blocks().size())
 eval pt.stage_at_intake(120)
 frames 3
 assert pt.snapshot().action_message == "RELEASE" "in range the prompt offers the release"
@@ -114,5 +117,5 @@ wait_until gs.stores == 120 2
 assert pt.state_name() == "FlyingState" "let go"
 burst harvest_e_intake 6 0.08
 wait_until pt.popup_stores() == 120 5
-assert pt.blocks().size() == 1 "the block from A is still out there; the delivered one is gone"
+assert pt.blocks().size() == pt.recall("blocks") "the block from A is still out there; the delivered one is gone"
 state

@@ -155,7 +155,8 @@ func test_effects_never_draw_from_the_game_rng() -> void:
 	_run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING, 60.0)
 	var before := RNG.rng.state
 	var fx_before := s.fx_rng().state
-	_run(s, func() -> bool: return false, 1.5)  # the fragments off the cut, the next ping
+	_run(s, func() -> bool: return false, 1.5)  # the cut going on
+	s.ping()  # rolls when the next one is due
 	assert_int(RNG.rng.state).is_equal(before)
 	assert_int(s.fx_rng().state).is_not_equal(fx_before)
 
@@ -351,8 +352,8 @@ func test_her_cut_runs_the_timing_without_a_meter() -> void:
 	assert_object(s.get_node_or_null("CutMeter")).is_null()
 	assert_bool(_run(s, func() -> bool: return s._timing == null, 3.0)).is_true()
 	assert_int(piece.hits_left).is_equal(ScrapNode.NORMAL_HITS - 1)
-	var bursts := piece.get_node("SparkleParticles").get_children().filter(func(c: Node) -> bool: return c is GPUParticles2D)
-	assert_int(bursts.size()).is_equal(1)
+	# And takes a part off it, as the pilot's does
+	assert_int(piece.cut_fx.lengths.size()).is_equal(1)
 
 
 func test_after_the_first_lesson_she_works_on_alone_and_never_docks() -> void:

@@ -13,9 +13,6 @@ func enter() -> void:
 	if not scrap_node.timing:
 		scrap_node.timing = HarvestTiming.new(null, scrap_node.is_trophy)
 	scrap_node.harvest_started.emit()
-	var sparkles := scrap_node.get_node_or_null("SparkleParticles") as SparkleParticles
-	if sparkles and is_instance_valid(sparkles):
-		sparkles.set_harvesting(scrap_node._ship_in_range, scrap_node.color, scrap_node.health_component)
 
 	var ship := scrap_node._ship_in_range
 	if ship and is_instance_valid(ship):
@@ -29,9 +26,6 @@ func enter() -> void:
 	EventBus.harvest_began.emit(scrap_node)
 
 func exit() -> void:
-	var sparkles := scrap_node.get_node_or_null("SparkleParticles") as SparkleParticles
-	if sparkles and is_instance_valid(sparkles):
-		sparkles.set_idle()
 	scrap_node.harvest_stopped.emit()
 	# Ship's HarvestingState polls its own locked_resource_nodes and exits when all done.
 	super.exit()
@@ -59,12 +53,12 @@ func _hit(grade: HarvestTiming.Grade) -> void:
 	var final := scrap_node.hits_left <= 0
 	var drops := scrap_node.drops_for_hit(grade, final)
 
-	scrap_node.cut_grades.append(grade)
 	scrap_node.block_value += scrap_node.cut_value(drops)
 
 	EventBus.harvest_hit.emit(scrap_node, grade, drops, final)
-	_hit_sound(grade, GemData.best_of(drops))
-	HarvestJuice.play(ship, scrap_node, grade, GemData.best_of(drops), final)
+	scrap_node.land_cut(grade)
+	_hit_sound(grade, GemData.best_of(drops), scrap_node.cut_grades.size() - 1)
+	HarvestJuice.cut(ship, scrap_node, grade, GemData.best_of(drops), final)
 
 	if final:
 		var world: Node = ship.get_parent() if ship and is_instance_valid(ship) else scrap_node.get_tree().current_scene
@@ -74,18 +68,20 @@ func _hit(grade: HarvestTiming.Grade) -> void:
 		return
 	# A fresh sweep (new zone) for the next hit; hold the key again to swing.
 	scrap_node.timing = HarvestTiming.new(null, scrap_node.is_trophy)
-	scrap_node.sync_harvest_visual()
 	scrap_node._state_machine.change_state("ScrapInRangeState")
+	scrap_node.sync_harvest_visual()  # out of this state first: the torch is off
 
-## The grade's own sound, and the tier sting over it when a gem, crystal or artifact drops.
-static func _hit_sound(grade: HarvestTiming.Grade, best: String) -> void:
+## The grade's own sound (`cuts_before` this one on the same piece), and the tier sting over it when a gem, crystal or artifact drops.
+static func _hit_sound(grade: HarvestTiming.Grade, best: String, cuts_before := 0) -> void:
+	# Never quite the same twice, and climbing a little cut by cut
+	var pitch := 0.5 + 0.1 * cuts_before + randf_range(-0.12, 0.12)
 	match grade:
 		HarvestTiming.Grade.GOOD:
-			Sfx.play(&"hit_good")
+			Sfx.play(&"hit_good", pitch)
 		HarvestTiming.Grade.PERFECT:
-			Sfx.play(&"hit_perfect")
+			Sfx.play(&"hit_perfect", pitch)
 		HarvestTiming.Grade.LATE:
-			Sfx.play(&"hit_late")
+			Sfx.play(&"hit_late", pitch)
 		HarvestTiming.Grade.OVERLOAD:
 			Sfx.play(&"overload")
 	var tier := GemData.tier_of(best)
