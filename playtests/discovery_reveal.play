@@ -1,6 +1,6 @@
 # A body's first sighting is an event (DiscoveryReveal): the camera pulls out to take in
 # the whole body and the ship, the name decodes big across the top with ADDED TO CHART under
-# it, then the view settles back onto the ship. A body first seen from the berth goes on the
+# it, and once a key is pressed the view settles back onto the ship. A body first seen from the berth goes on the
 # chart with no reveal; a body already on the chart never plays again.
 # Run: tools/play.sh playtests/discovery_reveal.play   (frames land in .playtest/reveal_*.png)
 
@@ -25,8 +25,8 @@ eval pt.park_near_planet("Veld", pt.planet("Veld").radius + 2500, 180)
 wait 0.3
 assert not pt.node("discovery_reveal").is_revealing() "nothing in view, nothing revealed"
 
-# Its edge comes into view: the reveal starts, on its own camera
-eval pt.park_near_planet("Veld", pt.planet("Veld").radius + 350, 180)
+# Inside its outer gravity ring: the reveal starts, on its own camera
+eval pt.park_near_planet("Veld", pt.planet("Veld").field_radius() * 0.9, 180)
 wait_until pt.node("discovery_reveal").is_revealing() 2
 assert pt.node("discovery_reveal").current() == pt.planet("Veld") "Veld is the one revealed"
 assert gs.progress.holds("sighted_bodies", pt.planet("Veld").save_key()) "and it is on the chart"
@@ -43,10 +43,21 @@ wait_until pt.node("discovery_reveal").get("_t") >= 2.4 5
 up thrust
 assert pt.state_name() == "FlyingState" "still flying"
 assert ship.global_position.distance_to(pt.recall("pos")) < 5.0 "the ship barely moves under the reveal"
-assert get_viewport().get_camera_2d().zoom.x < 0.2 "pulled right out"
+assert get_viewport().get_camera_2d().get_screen_center_position().distance_to(pt.planet("Veld").global_position) < 5.0 "centred on Veld"
 assert pt.node("reveal_card").text().contains("V E L D") "the name is up"
 assert pt.node("reveal_card").text().contains("ADDED TO CHART") "and it says it is charted"
 screenshot reveal_2_named
+
+# It stays until a key is pressed
+wait_until pt.node("discovery_reveal").is_waiting() 5
+# (3 s of real time: game time runs at a hundredth)
+wait 0.03
+assert pt.node("discovery_reveal").is_waiting() "still there, waiting"
+assert pt.node("reveal_card").text().contains("ANY KEY") "and it says for what"
+screenshot reveal_2b_waiting
+press esc
+assert not pt.node("discovery_reveal").is_waiting() "a key sends it home"
+assert not get_tree().paused "and ESC does nothing else"
 
 # Then back to normal, time and all
 wait_until not pt.node("discovery_reveal").is_revealing() 8
@@ -58,9 +69,25 @@ assert ship.global_position.distance_to(pt.recall("pos")) > 5.0 "and thrust move
 assert not pt.node("reveal_card").is_showing() "the card is down"
 screenshot reveal_3_back
 
+# The chart's key, named on the card, opens the chart as well; `action` does not ping
+eval pt.node("discovery_reveal").queue_body(pt.planet("Veld"))
+wait_until pt.node("discovery_reveal").is_waiting() 10
+press m
+wait_until pt.visible_ui().has("LogUI") 2
+press esc
+wait_until not pt.node("discovery_reveal").is_revealing() 8
+eval pt.node("discovery_reveal").queue_body(pt.planet("Veld"))
+wait_until pt.node("discovery_reveal").is_waiting() 10
+down space
+wait_until not pt.node("discovery_reveal").is_revealing() 8
+wait 1.5
+up space
+wait 0.1
+assert ship.sonar.ring_count() == 0 "the press that sends it home is not a ping"
+
 # Seen once is seen for good: the same body never plays again
 eval pt.park_near_planet("Veld", pt.planet("Veld").radius + 2500, 180)
 wait 0.3
-eval pt.park_near_planet("Veld", pt.planet("Veld").radius + 350, 180)
+eval pt.park_near_planet("Veld", pt.planet("Veld").field_radius() * 0.9, 180)
 wait 0.5
 assert pt.node("discovery_reveal").current() != pt.planet("Veld") "Veld is already charted"

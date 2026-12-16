@@ -3,7 +3,8 @@ class_name DiscoveryReveal
 
 ## The first time the ship crosses a body's outer gravity ring (Sightings) is an event: the camera pulls back to take in the whole
 ## thing and the ship beside it (or, for a body far below, small and near, frames its disc alone to fill the screen), the body's name decodes big across the top of the screen
-## with ADDED TO CHART over its key under it, and then the view settles back onto the ship.
+## with ADDED TO CHART over its key under it. It stays there until the pilot presses a key (any
+## key, once HOLD_TIME is up), and then the view settles back onto the ship.
 ##
 ## Sightings says what is new (`body_sighted`); Main wires the two together. A sighting
 ## waits in the queue until the ship is out flying with its own camera (not docked, not in
@@ -21,7 +22,8 @@ class_name DiscoveryReveal
 
 ## The camera's pull out to the framing.
 const PULL_TIME := 1.2
-## How long it holds out there.
+## How long it holds out there before a key can send it home: the clock stops at the
+## end of this until one does.
 const HOLD_TIME := 2.6
 ## The settle back onto the ship.
 const RETURN_TIME := 1.1
@@ -55,6 +57,7 @@ const FILL_SHARE := 0.85
 const MAX_ZOOM := 4.0
 
 const CHART_TEXT := "ADDED TO CHART"
+const CONTINUE_TEXT := "CONTINUE"
 
 ## Planets waiting their turn, oldest first.
 var _queue: Array[Planet] = []
@@ -66,6 +69,9 @@ var _camera: Camera2D = null
 ## `_linger_left` seconds longer at most.
 var _linger_while := Callable()
 var _linger_left := 0.0
+## The hold is up and only a key press is wanted now; and that press has come.
+var _waiting := false
+var _dismissed := false
 ## Its own RNG: the scramble's glyphs never move a gameplay roll (RNG.rng).
 var _rng := RandomNumberGenerator.new()
 var _glyph_state := []
@@ -131,6 +137,11 @@ func current() -> Planet:
 func linger(wanted: Callable, limit: float) -> void:
 	_linger_while = wanted
 	_linger_left = limit
+
+
+## Whether the view is held for a key press.
+func is_waiting() -> bool:
+	return _waiting
 
 
 ## Everything dropped at once, the view back on the ship.
@@ -247,6 +258,11 @@ static func chart_line() -> String:
 	return "%s\n[%s]" % [CHART_TEXT, Controls.label(&"open_map")]
 
 
+## What sends the view home, named for the device in hand.
+static func continue_line() -> String:
+	return "%s\n[%s]" % [CONTINUE_TEXT, "ANY BUTTON" if Controls.using_pad else "ANY KEY"]
+
+
 # --- Running ----------------------------------------------------------------
 
 func _process(dt: float) -> void:
@@ -267,14 +283,37 @@ func _process(dt: float) -> void:
 	_apply_time_scale()
 
 
-## `real_dt` seconds on, held at the end of the hold while something is still being said.
+## `real_dt` seconds on, held at the end of the hold while something is still being said, and
+## then until a key is pressed (_input).
 func _advance_clock(real_dt: float) -> void:
 	var held_at := PULL_TIME + HOLD_TIME
 	var holding := _t <= held_at
 	_t += real_dt
 	_linger_left -= real_dt
-	if holding and _t > held_at and _linger_left > 0.0 and _linger_while.is_valid() and _linger_while.call():
-		_t = held_at
+	if not holding or _t <= held_at or _dismissed:
+		return
+	_t = held_at
+	if not (_linger_left > 0.0 and _linger_while.is_valid() and _linger_while.call()):
+		_waiting = true
+
+
+## Any fresh press sends the view home once it is waiting for one; a key held since before
+## then (the thrust) doesn't. The press does nothing else, so ESC doesn't pause and `action`
+## doesn't ping, but the Log's and the chart's keys still open them: the card names the
+## chart's. Main adds this node last, so it hears a key before any menu does.
+func _input(event: InputEvent) -> void:
+	if not _waiting or not (event is InputEventKey or event is InputEventJoypadButton) \
+			or not event.is_pressed() or event.is_echo():
+		return
+	_waiting = false
+	_dismissed = true
+	if event.is_action_pressed(&"open_map") or event.is_action_pressed(&"open_log"):
+		return
+	if event.is_action_pressed(&"action"):
+		var ship := _ship()
+		if ship:
+			ship.swallow_action()
+	get_viewport().set_input_as_handled()
 
 
 func _try_start() -> void:
@@ -284,6 +323,8 @@ func _try_start() -> void:
 		return
 	_body = _queue.pop_front()
 	_t = 0.0
+	_waiting = false
+	_dismissed = false
 	_glyph_state.clear()
 	Sfx.play("discovery")
 	var ship := _ship()
@@ -359,7 +400,8 @@ func _draw_card() -> void:
 		name_at(title, _t, glyphs),
 		chart,
 		chart_typed(_t, chart.length()),
-		card_alpha(_t))
+		card_alpha(_t),
+		continue_line() if _waiting or _dismissed else "")
 
 
 ## Game time at the reveal's pace, scaled off whatever it ran at before.
@@ -378,6 +420,8 @@ func _release_time_scale() -> void:
 func _finish() -> void:
 	_body = null
 	_t = 0.0
+	_waiting = false
+	_dismissed = false
 	_linger_while = Callable()
 	_release_time_scale()
 	if _camera and _camera.is_current():

@@ -348,7 +348,58 @@ func test_sightings_look_away_during_a_reveal() -> void:
 	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()
 
 
-## Dalla's welcome holds the view (linger) until it is said, and never past its limit.
+func _press(key: Key, echo := false) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.physical_keycode = key
+	event.pressed = true
+	event.echo = echo
+	return event
+
+
+## The view holds its time, then stays until a fresh key press, however long that takes.
+func test_the_view_waits_for_a_key() -> void:
+	var reveal := _reveal()
+	reveal._body = _planet("Roke", Vector2.ZERO, 50.0)
+	var held_at := DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME
+	reveal._t = held_at - 0.05
+	reveal._input(_press(KEY_X))
+	assert_bool(reveal.is_waiting()).is_false()
+	for i in 600:
+		reveal._advance_clock(0.1)
+	assert_bool(reveal.is_waiting()).override_failure_message("a press during the hold counted").is_true()
+	assert_float(reveal._t).is_equal(held_at)
+	# Still holding a key from before is not a press, and neither is letting it go
+	reveal._input(_press(KEY_W, true))
+	var let_go := _press(KEY_W)
+	let_go.pressed = false
+	reveal._input(let_go)
+	reveal._advance_clock(0.1)
+	assert_float(reveal._t).is_equal(held_at)
+	reveal._input(_press(KEY_X))
+	assert_bool(reveal.is_waiting()).is_false()
+	reveal._advance_clock(0.1)
+	assert_float(reveal._t).is_equal_approx(held_at + 0.1, 0.0001)
+	reveal._finish()
+
+
+## The card says what it is waiting for, only once it is.
+func test_the_card_names_the_key_while_it_waits() -> void:
+	var reveal := _reveal()
+	var card := auto_free(RevealCard.new()) as RevealCard
+	add_child(card)
+	reveal._body = _planet("Roke", Vector2.ZERO, 50.0)
+	reveal._t = DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME - 0.05
+	reveal._draw_card()
+	assert_str(card.text()).not_contains(DiscoveryReveal.CONTINUE_TEXT)
+	reveal._advance_clock(0.1)
+	reveal._draw_card()
+	assert_str(card.text()).contains(DiscoveryReveal.CONTINUE_TEXT)
+	reveal._finish()
+
+
+## Dalla's welcome holds the view (linger) until it is said, and never past its limit; only
+## then does it wait for a key.
 func test_the_view_lingers_while_it_is_wanted() -> void:
 	var held := PackedFloat64Array()
 	for limit in [0.0, 5.0]:
@@ -357,7 +408,7 @@ func test_the_view_lingers_while_it_is_wanted() -> void:
 		var t := DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME - 0.05
 		var steps := 0
 		reveal._t = t
-		while reveal._t <= DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME and steps < 1000:
+		while not reveal.is_waiting() and steps < 1000:
 			reveal._advance_clock(0.1)
 			steps += 1
 		held.append(steps * 0.1)
