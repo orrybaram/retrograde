@@ -55,6 +55,13 @@ const POD_RUMOUR_KEY := &"crew_pod_rumour"
 ## How near a bay a chunk is when Bex sees it (px). Her whole refusal is kept as
 ## ScrapBlock.REFUSED_KEY; each day she has said either line is marked too (refused_key).
 const REFUSE_SIGHT := 600.0
+## The show-once flags of the crew on the Horseshoe (HORSESHOE), on the TALLOW's log (LOG_READ),
+## and on the tow behind it (TOW).
+const HORSESHOE_KEY := &"crew_horseshoe"
+const LOG_KEY := &"crew_log_read"
+const TOW_KEY := &"crew_tow"
+## Seconds of quiet channel before HORSESHOE, so it doesn't run on from the battery tip.
+const HORSESHOE_QUIET := 12.0
 const BATTERY_KEY := &"crew_battery_tip"
 ## Seconds the pilot has been up before the morning starts.
 const MORNING_BEAT := 2.0
@@ -72,6 +79,9 @@ var _again := false
 var _up_for := 0.0
 ## The battery tip is owed.
 var battery_owed := false
+## The crew on the Horseshoe is owed, and how long the channel has been quiet for it.
+var horseshoe_owed := false
+var _quiet_for := 0.0
 ## A tow's ribbing is owed, for a ship that died this far out, and how many the crew have
 ## given at each reach (this session).
 var towed_owed := false
@@ -112,6 +122,8 @@ func _process(delta: float) -> void:
 	_since_reaction += delta
 	if battery_owed:
 		_tick_battery()
+	elif horseshoe_owed:
+		_tick_horseshoe(delta)
 	_tick_stray()
 	_tick_artifact()
 	_tick_refusal()
@@ -211,7 +223,9 @@ func play_morning() -> void:
 		# Her stone came out before he ever gave the heading: there is no job left to give
 		RobotRadio.mark_seen(SCOOPED_KEY)
 		progress.flag(Progress.JOB_TOLD)
-		lines = CrewLines.JOB_SCOOPED
+		lines = CrewLines.JOB_SCOOPED + (_take_tow(progress) if _owes_tow(progress) else [])
+	elif stage in [Progress.Stage.STONE_OUT, Progress.Stage.OPEN] and _owes_tow(progress):
+		lines = _take_tow(progress)
 	elif stage == Progress.Stage.OPEN and not progress.flagged(Progress.SEEDS_FOUND) \
 			and not RobotRadio.has_seen(POD_RUMOUR_KEY):
 		# The first OPEN morning after the stone went in: the pod across Veld, after the usual
@@ -223,6 +237,23 @@ func play_morning() -> void:
 		progress.flag(Progress.JOB_TOLD)
 	if stage == Progress.Stage.HEADING:
 		get_tree().call_group(&"odd_return", "find_signal")
+
+
+## Whether the crew still have to say what the Horseshoe did (CrewLines.TOW): not once it is
+## powered.
+func _owes_tow(progress: Progress) -> bool:
+	return not RobotRadio.has_seen(TOW_KEY) \
+		and progress.list(Progress.FITTED_STONES).size() < GateChunks.COUNT
+
+
+func _take_tow(progress: Progress) -> Array:
+	RobotRadio.mark_seen(TOW_KEY)
+	return CrewLines.tow_lines(Mornings.is_stone_fitted(progress))
+
+
+## Whether the crew know the Horseshoe worked once.
+static func knows_tow() -> bool:
+	return RobotRadio.has_seen(TOW_KEY) or RobotRadio.has_seen(LOG_KEY)
 
 
 ## The story moved on: a prologue day's morning is owed; after the prologue, nothing is.
@@ -311,6 +342,25 @@ func _tick_battery() -> void:
 	battery_owed = false
 	RobotRadio.mark_seen(BATTERY_KEY)
 	for line in CrewLines.BATTERY_TIP:
+		RobotRadio.crew(line[0], line[1])
+
+
+## The crew on the Horseshoe, once the channel has been quiet a while and no lesson runs. Not for
+## a pilot who has been there.
+func _tick_horseshoe(delta: float) -> void:
+	var gs := GameState.of(self)
+	if gs == null or not _crew_talk(gs) or RobotRadio.has_seen(HORSESHOE_KEY) or RobotRadio.has_seen(RING_KEY):
+		horseshoe_owed = false
+		return
+	if not _pilot_up() or RobotRadio.crew_channel.is_active() or CrewShip.lesson_running(get_tree()):
+		_quiet_for = 0.0
+		return
+	_quiet_for += delta
+	if _quiet_for < HORSESHOE_QUIET:
+		return
+	horseshoe_owed = false
+	RobotRadio.mark_seen(HORSESHOE_KEY)
+	for line in CrewLines.HORSESHOE:
 		RobotRadio.crew(line[0], line[1])
 
 
@@ -432,7 +482,7 @@ func _dalla_along() -> bool:
 static func fitted_lines(id: int, fitted: int) -> Array:
 	match id:
 		GateChunks.STONE_1:
-			return CrewLines.STONE_1_FITTED
+			return CrewLines.STONE_1_FITTED_KNOWN if knows_tow() else CrewLines.STONE_1_FITTED
 		GateChunks.STONE_2:
 			return CrewLines.STONE_2_FITTED
 		GateChunks.FLOATER:
@@ -512,6 +562,8 @@ func _on_delivered() -> void:
 		return
 	if not RobotRadio.has_seen(BATTERY_KEY):
 		battery_owed = true
+	if not RobotRadio.has_seen(HORSESHOE_KEY):
+		horseshoe_owed = true
 	if CrewShip.lesson_running(get_tree()):
 		return
 	var gs := GameState.of(self)

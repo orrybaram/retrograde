@@ -21,6 +21,8 @@ wait 0.4
 hold action 1.0
 wait_until gs.progress.outcome_met() 8
 assert gs.progress.outcome_met() "the first block"
+wait_until str(gs.ship_log.entries).contains("Surveyed, written up") 120
+assert str(gs.ship_log.entries).contains("I can see the Horseshoe from up here") "the crew point the Horseshoe out"
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 5
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
@@ -104,7 +106,13 @@ assert pt.crew("DALLA").is_holding() "Dalla holds outside"
 eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
 eval pt.ship_to(Vector2i(17, 8), 90.0)
 wait 0.5
-hold action 0.1
+hold action 1.2
+wait_until pt.derelict_terminal().visible 3
+wait_until pt.derelict_terminal().phase() == 2 15
+wait 0.2
+press enter
+wait 0.2
+press esc
 wait_until pt.door_open(1) 4
 eval pt.artifact_in_lane()
 wait 0.3
@@ -149,6 +157,8 @@ assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("OPEN") 120
 assert not str(gs.ship_log.entries).contains("That job I was saving") "he did send them"
+wait_until str(gs.ship_log.entries).contains("full tow on the other side") 60
+assert str(gs.ship_log.entries).contains("Find the rest of those pieces") "the goal, out loud"
 wait 8
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 hold thrust 0.5

@@ -35,8 +35,28 @@ wait 0.5
 hold action 2.2
 wait 0.15
 screenshot tallow_2_ring_through_grate
-wait_until pt.lock_heard(1) 2
-assert pt.lock_heard(1) "a ping over the grate reaches the cabin's switch"
+wait_until pt.derelict_terminal().visible 3
+assert pt.derelict_terminal().visible "a ping over the grate raises the ship's computer"
+assert not pt.door_open(1) "the door waits for it"
+wait_until pt.derelict_terminal().phase() == 2 15
+wait 0.3
+screenshot tallow_2b_computer
+press down
+press enter
+wait_until pt.derelict_terminal().phase() == 3 2
+wait_until not pt.derelict_terminal().is_running() 40
+screenshot tallow_2c_crew_log
+press enter
+wait 0.3
+press up
+press enter
+wait 0.3
+screenshot tallow_2d_unlocked
+assert not pt.door_open(1) "it opens on the way out"
+press esc
+wait 0.3
+screenshot tallow_2e_door_goes
+assert pt.lock_heard(1) "let go"
 assert gs.progress.holds("opened_doors", "derelict_01/door_1") "and marks the left door open"
 wait_until pt.door_open(1) 3
 assert pt.door_open(1) "the left door opens"

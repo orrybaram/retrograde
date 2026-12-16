@@ -14,8 +14,13 @@ class_name GrateLock
 ## goes from a red strobe to steady green; OPEN_DELAY
 ## later its door opens (Door.open). `heard` goes out at once, so the interior can mark the
 ## door open in Progress before the leaf has moved.
+##
+## A `linked` lock (Interior.crew_door's) is the ship's computer's: a ring gets it to answer
+## instead, every time, OPEN_DELAY after it is heard (`answered`), and the Interior puts the
+## computer up. Its door waits for `unlock`, which the computer's door row calls.
 
 signal heard
+signal answered
 
 const OPEN_DELAY := 0.9
 ## The breaker panel on the wall (drawn through the interior's lamp, `lamp`): its size, and
@@ -44,6 +49,10 @@ var _t := 0.0
 var _heard := false
 ## Seconds until the door opens (-1: not counting).
 var _open_in := -1.0
+## A ring raises the ship's computer, not the door.
+var linked := false
+## Seconds until a linked lock answers (-1: no ring heard).
+var _answer_in := -1.0
 
 func _ready() -> void:
 	add_to_group("sonar_listeners")
@@ -66,23 +75,45 @@ func set_heard_quietly() -> void:
 func sonar_point() -> Vector2:
 	return to_global(rect.get_center())
 
-func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
+## A linked lock has heard a ring and is about to answer.
+func is_answering() -> bool:
+	return _answer_in >= 0.0
+
+## The computer lets the door go: what hearing a ring does for any other lock, at once.
+func unlock() -> void:
 	if _heard:
+		return
+	_heard = true
+	_redraw()
+	heard.emit()
+	if door:
+		door.open()
+
+func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
+	if is_answering() or (_heard and not linked):
 		return
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	if ship and boxed_in(ship):
 		return
-	_heard = true
 	if glow:
 		glow.trace_from(ship.global_position if ship else sonar_point())
-	_open_in = OPEN_DELAY
 	Sfx.play(&"grate_unlock")
+	if linked:
+		_answer_in = OPEN_DELAY
+		return
+	_heard = true
+	_open_in = OPEN_DELAY
 	_redraw()
 	heard.emit()
 
 func _process(delta: float) -> void:
 	_t += delta
 	queue_redraw()
+	if _answer_in >= 0.0:
+		_answer_in -= delta
+		if _answer_in <= 0.0:
+			_answer_in = -1.0
+			answered.emit()
 	if _open_in < 0.0:
 		return
 	_open_in -= delta

@@ -22,7 +22,7 @@ eval pt.set_out_for(pt.derelict().global_position, 400.0)
 wait_until pt.fly_on(pt.derelict().global_position) and pt.gate("Veld").is_identified() 40
 eval ship.set("dev_invulnerable", false)
 eval pt.park_at_gate("Veld", 250.0)
-wait_until str(gs.ship_log.entries).contains("nothing to cut") 60
+wait_until str(gs.ship_log.entries).contains("Forty pages") 60
 assert str(gs.ship_log.entries).contains("like up close") "the crew on the ring"
 assert not str(gs.ship_log.entries).contains("longer than any of us") "Dalla isn't there"
 assert not pt.gate("Veld").is_powered() "dark"
@@ -52,7 +52,13 @@ wait_until pt.in_interior() 6
 eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
 eval pt.ship_to(Vector2i(17, 8), 90.0)
 wait 0.5
-hold action 2.2
+hold action 1.2
+wait_until pt.derelict_terminal().visible 3
+wait_until pt.derelict_terminal().phase() == 2 15
+wait 0.2
+press enter
+wait 0.2
+press esc
 wait_until pt.door_open(1) 4
 eval pt.artifact_in_lane()
 wait 0.3
@@ -67,7 +73,7 @@ eval pt.stage_load_at_intake()
 wait 0.3
 assert pt.snapshot().action_message != "RELEASE" "the bay won't take it"
 wait_until str(gs.ship_log.entries).contains("Take it out there") 30
-assert str(gs.ship_log.entries).contains("out toward Veld. Putting it on your board") "Bex says where"
+assert str(gs.ship_log.entries).contains("Same lines as the Horseshoe. Putting it on your board") "Bex says where"
 assert pt.snapshot().get("tracking", {}).get("label", "") == "???" "the ring on the board, unnamed"
 wait 1.5
 screenshot ring_early_03_refused

@@ -5,12 +5,12 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Hold up. That thing you're coming up on — that's an old transit gate."
+text = "Hold up. That thing you're coming up on — that's one of those old rings."
 expression = &"surprise"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "Nobody's used those in ages. Dead as the rest of it, by the look of her."
+text = "They went somewhere, once. Dead as the rest of it now, by the look of her."
 expression = &"neutral"
 
 [sub_resource type="Resource" id="line_3"]

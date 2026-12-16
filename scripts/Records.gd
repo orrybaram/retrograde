@@ -44,7 +44,7 @@ const ALL: Array[Dictionary] = [
 	{"section": SHIPS, "key": OWN_SHIP, "title": "DEBA MK 5", "sub": "My ship, bunks pad",
 		"text": "One seat, one cutter, one clamp on the nose. Named for a kitchen knife, the heavy kind, for taking things apart at the joint. Older than me. The crew call it fresh paint too, though it has had none in years. It pulls a little to the left when it is tired, and so do I."},
 	{"section": SHIPS, "key": CARRIER, "title": "MV TALLOW", "sub": "Bulk carrier, adrift short of Veld",
-		"text": "The gate went dark behind her and took her tow with it. The crew handed their containers to a hauler, shut off the lights to save the logs, and waited. Nobody has added a line in over two thousand days."},
+		"text": "The Horseshoe lit up and they sent their tow through it. Then somebody cut a piece off to take home, and it went dark with the tow on the other side. They handed their containers to a hauler, shut off the lights to save the logs, and waited. That was forty years ago."},
 	{"section": SHIPS, "key": HAULER, "title": "CALLOW", "sub": "Hauler, down on Veld",
 		"text": "She stopped for the Tallow when she could have kept going. Took on the cargo, turned for Veld, and was never heard from again. She lies in two halves on the ice. The running lights never got switched off. They just ran out."},
 	{"section": SHIPS, "key": HAULER_STORES, "title": Names.HAULER_STORES, "sub": "Seed drawer, adrift over Veld",

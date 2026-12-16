@@ -32,13 +32,14 @@ func _fire(cell: Vector2i, strength: float) -> bool:
 	var lock := _in.lock(1)
 	lock._heard = false
 	lock._open_in = -1.0
+	lock._answer_in = -1.0
 	_pulse.global_position = _in.to_global(_in.cell_center(cell))
 	_pulse.send(strength)
 	var guard := 600
 	while _pulse.ring_count() > 0 and guard > 0:
 		guard -= 1
 		_pulse._process(DT)
-	return lock.is_heard()
+	return lock.is_answering()
 
 
 func test_one_locked_door_and_its_switch_in_the_cabin_under_the_grate() -> void:
@@ -72,9 +73,26 @@ func test_the_switch_opens_the_left_door_marks_it_and_tells_the_crew() -> void:
 	crew.add_to_group(&"odd_return")
 	add_child(auto_free(crew))
 	assert_bool(_fire(OVER_GRATE[0], 1.0)).is_true()
-	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "derelict_01/door_1")).is_true()
-	assert_bool(_in.is_door_open(1)).is_false()  # not until the delay
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)  # before the storm: no NAV LOG
+	var t: DerelictTerminal = auto_free(DerelictTerminal.new())
+	add_child(t)
+	_in.ship = auto_free(RigidBody2D.new())
+	add_child(_in.ship)
 	_in.lock(1)._process(GrateLock.OPEN_DELAY + 0.01)
+	_in._process(DT)
+	assert_bool(t.is_open()).override_failure_message("the ping raises the computer").is_true()
+	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "derelict_01/door_1")).is_false()
+	t.finish()
+	for i in 600:
+		if t.phase() == DerelictTerminal.Phase.MENU:
+			break
+		await get_tree().process_frame
+	assert_array(t._menu_items.map(func(m: Dictionary) -> String: return m["label"])) \
+		.contains_exactly([DerelictTerminal.OPEN_DOOR, "CREW LOG", "DISCONNECT"])
+	t.choose(DerelictTerminal.OPEN_DOOR)
+	assert_bool(t.is_open()).override_failure_message("still up, for the logs").is_true()
+	t.close()
+	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "derelict_01/door_1")).is_true()
 	await await_millis(int(Door.SLIDE_TIME * 1000) + 200)
 	assert_bool(_in.is_door_open(1)).is_true()
 	assert_bool(_in.door(1).collision.disabled).is_true()
@@ -86,6 +104,13 @@ func test_the_switch_opens_the_left_door_marks_it_and_tells_the_crew() -> void:
 	assert_bool(again.lock(1).is_heard()).is_true()
 	await await_idle_frame()
 	assert_int(crew.heard).is_equal(1)
+	# The switch answers again, so the logs can be reread
+	_in.lock(1).on_sonar_touched()
+	_in.lock(1)._process(GrateLock.OPEN_DELAY + 0.01)
+	_in._process(DT)
+	assert_int(t.phase()).is_equal(DerelictTerminal.Phase.MENU)
+	t.close()
+	await await_idle_frame()
 
 
 func test_a_shut_door_stops_the_ship() -> void:

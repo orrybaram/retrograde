@@ -460,11 +460,11 @@ func test_can_a_must_come_off_the_pit_before_the_switch_hears_a_ring() -> void:
 	await _board(Vector2i(17, 3))
 	assert_bool(lock.boxed_in(_ship)).override_failure_message("can A is in the way").is_true()
 	lock.on_sonar_touched(3.0)
-	assert_bool(lock.is_heard()).is_false()
+	assert_bool(lock.is_answering()).is_false()
 	await _board(Vector2i(17, 8))
 	assert_bool(lock.boxed_in(_ship)).override_failure_message("nothing between the pit and the switch").is_false()
 	lock.on_sonar_touched(1.0)
-	assert_bool(lock.is_heard()).is_true()
+	assert_bool(lock.is_answering()).is_true()
 
 
 ## Red marks what matters: one light in the crew cabin by the switch, one over the shut door.
@@ -485,7 +485,7 @@ func test_the_door_light_and_the_switch_beacon_go_green_when_the_switch_is_heard
 
 
 ## The conduit from the switch to the left door shows only inside the walls, reaches from the
-## switch to the door, and sends a pulse down when the switch hears a ring.
+## switch to the door, and sends a pulse down when the computer lets the door go.
 func test_the_conduit_runs_in_the_walls_from_the_switch_to_the_door() -> void:
 	var conduit := _in.get_node("Conduit1") as Conduit
 	assert_object(conduit.lock).is_same(_in.lock(1))
@@ -499,5 +499,5 @@ func test_the_conduit_runs_in_the_walls_from_the_switch_to_the_door() -> void:
 	assert_object(end).is_equal(_in.cells_of("1").back() + Vector2i.DOWN)
 	assert_bool(conduit.is_pulsing()).is_false()
 	await _board(Vector2i(17, 8))
-	_in.lock(1).on_sonar_touched(1.0)
+	_in.lock(1).unlock()
 	assert_bool(conduit.is_pulsing()).is_true()

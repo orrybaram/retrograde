@@ -19,6 +19,11 @@ class_name DerelictTerminal
 ## stay unread until the pilot opens the computer again: after the wake its menu is the
 ## usual one, and reading the NAV LOG then marks it as any read does.
 ##
+## Raised by a ring on a linked lock (GrateLock), it has that lock's door as its first row: let
+## go there, the door opens as the terminal closes. Until the storm there is no NAV LOG: UNIT-7 is asleep, and the
+## hauler down on Veld stays unheard of. The CREW LOG read to its end goes to the crew as the
+## terminal closes (OddReturn.crew_log_read).
+##
 ## UP/DOWN select, ENTER confirms, ESC leaves (or goes back from a log to the menu). A log
 ## typing itself out (TerminalLog) is hurried by ENTER or the action key, held, and finished by
 ## a tap of either, or ESC. While it is open the ship
@@ -34,11 +39,13 @@ const SHIP_NAME := Names.DERELICT
 const SHIP_CLASS := "BULK CARRIER"
 const HAULER_NAME := "CALLOW"
 const HAULER_PLANET := "VELD"
-const DAYS_SINCE_LOG := "2,113"
+const DAYS_SINCE_LOG := "14,903"
 
 ## The boot log's extra line while the robot is dormant here (before the storm).
 const WAKE_BOOT_LINE := "UNIT IN CRADLE ... DORMANT"
 const WAKE_LABEL := "WAKE UNIT"
+const OPEN_DOOR := "UNLOCK HOLD DOOR"
+const DOOR_OPENED := "HOLD DOOR"
 ## Seconds the WAKE UNIT page holds on its last line before the terminal closes.
 const WAKE_HOLD := 0.8
 
@@ -47,6 +54,12 @@ const MSG_NAV_LOG := preload("res://entities/Robot/radio/messages/derelict_nav_l
 enum Phase { CLOSED, BOOT, MENU, PAGE }
 
 var computer_key := ""
+## The lock whose door this is up for, or null.
+var _lock: GrateLock = null
+## Its door has been let go, and opens as this closes.
+var _releasing := false
+## The crew log has been read to its end since this opened.
+var _crew_log_read := false
 var _phase := Phase.CLOSED
 ## The rows up now.
 var _menu_items: Array[Dictionary]:
@@ -80,10 +93,11 @@ static func boot_lines() -> Array[String]:
 
 static func crew_log_lines() -> Array[String]:
 	return [
-		"01  THE GATE WENT DARK BEHIND US AND OUR TOW WENT WITH IT. NO WAY ON.",
-		"02  HAULER %s CAME ALONGSIDE. TOOK THE CONTAINERS. SAYS SHE'LL MAKE %s." % [HAULER_NAME, HAULER_PLANET],
-		"03  %s CALLED ONCE MORE COMING INTO %s. SHE BLEW A STORES POD ON THE WAY IN. IT'S STILL UP THERE, BEACON ON." % [HAULER_NAME, HAULER_PLANET],
-		"04  NO WORD FROM %s SINCE. POWERING DOWN TO KEEP THE LOGS." % HAULER_NAME,
+		"01  THE OLD RING LIT UP. WE SENT THE TOW THROUGH AHEAD OF US. IT CAME OUT SOMEWHERE. WE STILL HAD ITS BEACON.",
+		"02  MATE CUT A PIECE OFF THE RING TO TAKE HOME. IT WENT DARK. NO BEACON. NO TOW.",
+		"03  HAULER %s CAME ALONGSIDE. TOOK THE CONTAINERS. SAYS SHE'LL MAKE %s." % [HAULER_NAME, HAULER_PLANET],
+		"04  %s CALLED ONCE MORE COMING INTO %s. SHE BLEW A STORES POD ON THE WAY IN. IT'S STILL UP THERE, BEACON ON." % [HAULER_NAME, HAULER_PLANET],
+		"05  NO WORD FROM %s SINCE. POWERING DOWN TO KEEP THE LOGS." % HAULER_NAME,
 	]
 
 ## The WAKE UNIT page, typed before the robot wakes.
@@ -133,8 +147,11 @@ func _build_ui() -> void:
 
 ## Open on the computer read under `key` (BigDerelict.computer_key()). The boot log types
 ## out the first time; a computer already read comes straight up on its menu.
-func open(key: String) -> void:
+func open(key: String, lock: GrateLock = null) -> void:
 	computer_key = key
+	_lock = lock
+	_releasing = false
+	_crew_log_read = false
 	_gen += 1
 	_page.clear()
 	_menu.clear()
@@ -147,7 +164,7 @@ func open(key: String) -> void:
 	var out: Array[Dictionary] = []
 	for i in lines.size():
 		out.append({"text": lines[i], "color": Colors.TERM_HIGH if i == 2 or lines[i] == WAKE_BOOT_LINE else Colors.TERM})
-	if is_read() and not wake_pending():
+	if (is_read() or (lock and lock.is_heard())) and not wake_pending():
 		_boot.show_all(out)
 		_show_menu()
 		return
@@ -166,7 +183,13 @@ func close() -> void:
 	_phase = Phase.CLOSED
 	_boot.clear()
 	_page.clear()
+	if _releasing and is_instance_valid(_lock):
+		_lock.unlock()
+	_lock = null
+	_releasing = false
 	terminal_closed.emit()
+	if _crew_log_read:
+		get_tree().call_group(OddReturn.GROUP, "crew_log_read")
 
 func is_open() -> bool:
 	return visible
@@ -219,24 +242,38 @@ func _show_menu() -> void:
 	_page.clear()
 	_boot.get_parent().visible = true
 	_menu.visible = true
+	var rows: Array[Dictionary] = []
+	if _lock:
+		var opened := _lock.is_heard() or _releasing
+		rows.append({"action": _open_door, "label": DOOR_OPENED if opened else OPEN_DOOR,
+			"right": "UNLOCKED" if opened else "LOCKED", "enabled": not opened})
 	if wake_pending():
-		_menu.show_items([
-			{"action": _wake_unit, "label": WAKE_LABEL, "right": "AUX 4%"},
-			{"action": close, "label": "DISCONNECT", "right": ""},
-		])
+		rows.append({"action": _wake_unit, "label": WAKE_LABEL, "right": "AUX 4%"})
 	else:
-		_menu.show_items([
-			{"action": _show_crew_log, "label": "CREW LOG", "right": "%d ENTRIES" % crew_log_lines().size()},
-			{"action": _show_nav_log, "label": "NAV LOG", "right": "SENT" if is_read() else "1 ENTRY"},
-			{"action": close, "label": "DISCONNECT", "right": ""},
-		])
+		rows.append({"action": _show_crew_log, "label": "CREW LOG", "right": "%d ENTRIES" % crew_log_lines().size()})
+		if _has_nav_log():
+			rows.append({"action": _show_nav_log, "label": "NAV LOG", "right": "SENT" if is_read() else "1 ENTRY"})
+	rows.append({"action": close, "label": "DISCONNECT", "right": ""})
+	_menu.show_items(rows)
 	_frame.set_message("READY")
-	_frame.set_hint(Controls.menu_hint("READ", "DISCONNECT"))
+	_frame.set_hint(Controls.menu_hint("CONFIRM" if _lock else "READ", "DISCONNECT"))
+
+## Not in the prologue (see the top).
+func _has_nav_log() -> bool:
+	var gs := _game_state()
+	return gs == null or not gs.progress.in_prologue() or gs.progress.flagged(Progress.STORM_HIT)
+
+## The door opens as the terminal closes, where it can be seen; the terminal stays up for the logs.
+func _open_door() -> void:
+	_releasing = true
+	_show_menu()
+	_frame.set_message("HOLD DOOR UNLOCKED")
 
 # --- Pages ---------------------------------------------------------------------
 
 func _show_crew_log() -> void:
-	await _show_page("CREW LOG", crew_log_lines(), -1)
+	if await _show_page("CREW LOG", crew_log_lines(), -1):
+		_crew_log_read = true
 
 ## WAKE UNIT: the page types out, the terminal closes, and the robot wakes as the storm
 ## hits (OddReturn.storm_hits).

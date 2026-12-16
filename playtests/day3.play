@@ -48,11 +48,27 @@ wait 0.5
 assert pt.crew("DALLA").is_holding() "Dalla holds outside the breach"
 
 # --- The right hold: a ring through the grate opens the left door ---
+eval get_tree().root.get_node("RobotRadio").silence()
 eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
 eval pt.ship_to(Vector2i(17, 8), 90.0)
 wait 0.5
-hold action 2.2
+hold action 1.2
+wait_until pt.derelict_terminal().visible 3
+wait_until pt.derelict_terminal().phase() == 2 15
+wait 0.2
+press enter
+wait 0.2
+press enter
+wait_until pt.derelict_terminal().phase() == 3 2
+wait_until not pt.derelict_terminal().is_running() 60
+press enter
+wait 0.3
+press esc
 wait_until pt.door_open(1) 4
+wait_until str(gs.ship_log.entries).contains("Say that again") 45
+assert str(gs.ship_log.entries).contains("Say that again") "Dalla hears the log"
+wait 1
+screenshot day3_log_read
 assert pt.door_open(1) "the left door opens"
 
 # --- The left hold: the artifact can, clamped; the channel cuts beside it ---
