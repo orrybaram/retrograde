@@ -43,6 +43,10 @@ signal freight_answered()
 signal seeds_stored()
 ## The CALLOW's seed drawer has gone down into SRV-7's bay (ScrapIntake), put by and unpaid.
 
+signal globe_part_stored(id: String)
+## Part `id` (GlobeParts) of the MALLOW's observation deck has gone down into SRV-7's bay off the
+## arm (ScrapIntake), unpaid. The crew put it up overnight (MallowParts).
+
 signal freight_clamped(freight: Node)
 ## A piece of Freight was taken onto the ship's nose (Ship._clamp_freight), a load put back
 ## there from a save included.

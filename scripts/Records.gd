@@ -19,6 +19,7 @@ const OWN_SHIP := "scrapper"
 const CARRIER := "tallow"
 const HAULER := "callow"
 const HAULER_STORES := "callow_stores"
+const LINER := "mallow"
 
 const ALL: Array[Dictionary] = [
 	{"section": PEOPLE, "key": "FOREMAN", "title": "THE FOREMAN", "sub": "Runs the shift from the bridge",
@@ -49,6 +50,9 @@ const ALL: Array[Dictionary] = [
 		"text": "She stopped for the Tallow when she could have kept going. Took on the cargo, turned for Veld, and was never heard from again. She lies in two halves on the ice. The running lights never got switched off. They just ran out."},
 	{"section": SHIPS, "key": HAULER_STORES, "title": Names.HAULER_STORES, "sub": "Seed drawer, adrift over Veld",
 		"text": "One drawer out of the Callow's number three stores. Seed stock, for the first gardens of a colony that never got it. Every cell has a label, done by hand: barley, beans, thyme, something called sweet william. Whoever wrote them pressed hard, so they would last the trip. They have lasted a good deal longer."},
+
+	{"section": SHIPS, "key": LINER, "title": "MALLOW", "sub": "Passenger ship, lost",
+		"text": "She carried people out to the colonies, and somebody thought they should have a window. No wreck, no log, nobody listed missing. Just the one room, in three pieces."},
 
 	{"section": BODIES, "key": "Sun", "title": "SUN", "sub": "Star",
 		"text": "Cutters call it the boss. It is always there, always watching, and will take the paint off you for getting familiar. The best view of it is a closed shutter."},
@@ -98,6 +102,8 @@ static func is_earned(record: Dictionary, gs: GameState) -> bool:
 				and p.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST)
 		HAULER_STORES:  # had on the nose
 			return p.flagged(Progress.SEEDS_FOUND)
+		LINER:  # her whole observation deck up on SRV-7
+			return p.count(Progress.GLOBE_PARTS_UP) >= GlobeParts.ALL.size()
 		Names.GUIDE:
 			return p.holds(Progress.MET_AUTOMATONS, Names.GUIDE)
 		MossCarrier.CALLSIGN:  # only heard on his visits: the storm doesn't stand in for him

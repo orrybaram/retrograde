@@ -513,11 +513,12 @@ func abandoned_ship() -> DerelictShip:
 func freight() -> Array:
 	return get_tree().get_nodes_in_group("freight").filter(func(n): return not n.is_queued_for_deletion())
 
-## Every piece that is not a Section of SRV-7, a Component, a chunk of the Veld Gate or the
-## CALLOW's seed drawer (a new game already has those out there).
+## Every piece that is not a Section of SRV-7, a Component, a chunk of the Veld Gate, the CALLOW's
+## seed drawer or a part of the MALLOW's deck (a new game already has those out there).
 func test_freight() -> Array:
 	return freight().filter(func(f): return f.section == "" and f.component == "" \
-		and not (f is ScrapBlock and ((f as ScrapBlock).is_chunk() or (f as ScrapBlock).seeds)))
+		and not (f is ScrapBlock and ((f as ScrapBlock).is_chunk() or (f as ScrapBlock).seeds \
+			or (f as ScrapBlock).is_part())))
 
 ## The pieces within `radius` px of `pos` (scenario expressions can't hold a lambda).
 func freight_near(pos: Vector2, radius := 20.0) -> Array:
@@ -734,6 +735,37 @@ func seed_bumps() -> int:
 ## hold of action pulls it out of the pod. The dev panel's CALLOW POD (SEED DRAWER).
 func park_at_drawer(dist := 20.0) -> void:
 	_park_at_lug(seed_drawer(), dist)
+
+## Part `id` (GlobeParts) of the MALLOW's observation deck in the world, or null.
+func globe_part(id: String) -> ScrapBlock:
+	return MallowParts.find_part(get_tree(), id)
+
+## How many copies of part `id` are in the world: never more than one.
+func globe_part_count(id: String) -> int:
+	return blocks().filter(func(b: ScrapBlock) -> bool: return b.part == id).size()
+
+## Where part `id` drifts until it is found (MallowParts), world space.
+func globe_part_spot(id: String) -> Vector2:
+	return MallowParts.find(get_tree()).place_of(id)
+
+## The parts up in the observatory's frame while it isn't whole (Observatory.up).
+func globe_parts_up() -> PackedStringArray:
+	return Observatory.find(get_tree()).up
+
+## Park the ship still, `dist` px straight out from part `id`'s Lug, nose on it.
+func park_at_part(id: String, dist := 20.0) -> void:
+	_park_at_lug(globe_part(id), dist)
+
+## The camera on `pos` at `zoom`, the ship left where it is, until look_back.
+func look_at_point(pos: Vector2, zoom: float) -> void:
+	var camera := get_viewport().get_camera_2d()
+	camera.top_level = true
+	camera.position_smoothing_enabled = false
+	camera.set_process(false)
+	camera.set_physics_process(false)
+	camera.global_position = pos
+	camera.offset = Vector2.ZERO
+	camera.zoom = Vector2.ONE * zoom
 
 ## The buried artifact (BuriedArtifact; not spawned for now), in the ground or out of it, or null.
 func buried_artifact() -> ScrapBlock:

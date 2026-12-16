@@ -147,11 +147,12 @@ func test_the_stock_and_its_prices() -> void:
 		priced[it["label"]] = int(it["cost"])
 		assert_str(it["text"]).override_failure_message("what %s is" % it["label"]).is_not_empty()
 	assert_dict(priced).is_equal({
-		"BIG CELL": 300, "SECTION 9, USED": 200, "OBSERVATORY": 10000, "FERN": 120, "CLIMBING VINE": 220,
+		"BIG CELL": 300, "SECTION 9, USED": 200, "FERN": 120, "CLIMBING VINE": 220,
 		"MARIGOLD": 300, "CASE OF BEER": 40, "MOUTHWASH": 5,
 	})
 	assert_str(TraderStock.ITEMS[0]["id"]).is_equal(Gear.CELL)
-	for id in [StationGoods.OBSERVATORY] + StationGoods.PLANTS:
+	assert_dict(TraderStock.item(StationGoods.OBSERVATORY)).override_failure_message("found, not sold").is_empty()
+	for id in StationGoods.PLANTS:
 		assert_str(TraderStock.item(id)["sort"]).is_equal(TraderStock.GOODS)
 		assert_str(TraderStock.item(id)["says"]).is_not_empty()
 
@@ -277,11 +278,11 @@ func test_station_goods_survive_a_resumed_ledger() -> void:
 ## Every piece of gear and every good, then all of them owned, and nothing is paid for twice.
 func test_each_item_is_owned_once() -> void:
 	_gs.stores = 20000
-	var once := [Gear.CELL, StationGoods.OBSERVATORY] + StationGoods.PLANTS
+	var once := [Gear.CELL] + StationGoods.PLANTS
 	for id in once:
 		assert_str(_buy(id)).override_failure_message(id).is_empty()
 	var left := _gs.stores
-	assert_int(left).is_equal(20000 - 300 - 10000 - 120 - 220 - 300)
+	assert_int(left).is_equal(20000 - 300 - 120 - 220 - 300)
 	for id in once:
 		assert_str(_buy(id)).is_equal(CrewLines.MOSS_OWNED)
 	assert_int(_gs.stores).is_equal(left)
@@ -515,10 +516,9 @@ func test_his_stock_screen() -> void:
 	_gs.stores = 200
 	await _open_trader()
 	_open_stock()
-	assert_array(_page().stock().labels()).is_equal(PackedStringArray(["BIG CELL", "SECTION 9, USED", "OBSERVATORY",
+	assert_array(_page().stock().labels()).is_equal(PackedStringArray(["BIG CELL", "SECTION 9, USED",
 		"FERN", "CLIMBING VINE", "MARIGOLD", "CASE OF BEER", "MOUTHWASH"]))
-	assert_str(_row("OBSERVATORY")["right"]).is_equal("10,000")
-	assert_int(_row("OBSERVATORY")["price"]).is_equal(StockList.Price.SHORT)
+	assert_int(_row("MARIGOLD")["price"]).is_equal(StockList.Price.SHORT)
 	assert_int(_row("FERN")["price"]).is_equal(StockList.Price.OK)
 	assert_str(_page().stock().detail()).contains("Half again the Aux cell").contains("100 SHORT")
 	assert_bool(_page().talk().is_visible_in_tree()).override_failure_message("the talk stays up beside it").is_true()
@@ -571,8 +571,8 @@ func test_a_short_purse_is_refused_on_the_stock() -> void:
 	_gs.stores = 10
 	await _open_trader()
 	_open_stock()
-	_buy_row("OBSERVATORY")
-	assert_str(_page().stock().detail()).contains("MOSS: You're 9990 short.")
+	_buy_row("MARIGOLD")
+	assert_str(_page().stock().detail()).contains("MOSS: You're 290 short.")
 	assert_int(_gs.stores).is_equal(10)
 	_press(&"menu_down")
 	assert_str(_page().stock().detail()).override_failure_message("the refusal goes with the cursor").not_contains("MOSS:")

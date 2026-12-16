@@ -179,6 +179,12 @@ const MOSS_ASKED := "moss_asked"
 ## The days the pilot has been aboard MOSS's carrier (TraderPage.open), one key a day: how many
 ## times they have met, whichever of his visits they skipped.
 const MOSS_MET := "moss_met"
+## The parts of the MALLOW's observation deck (GlobeParts ids) SRV-7's arm has taken in
+## (ScrapIntake): out of the world for good.
+const GLOBE_PARTS_IN := "globe_parts_in"
+## The ones of them up in the observatory's frame, the night after (MallowParts.put_up). All
+## three up earns the MALLOW's Record; a globe bought off MOSS never marks any.
+const GLOBE_PARTS_UP := "globe_parts_up"
 
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
@@ -196,6 +202,7 @@ const KINDS: Array[String] = [
 	TALLOW_EARLY, CREW_HEARD, CREW_OFFERED,
 	SERVICE_KEY, BAY_LOOKED,
 	SALVAGE_TAUGHT, MANUAL_MARKED, MOSS_ASKED, MOSS_MET,
+	GLOBE_PARTS_IN, GLOBE_PARTS_UP,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),
