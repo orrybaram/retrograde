@@ -129,7 +129,9 @@ func start(camera: ShipCamera, derelict: BigDerelict, speed: float, home_offset 
 		# A zoom still easing (just undocked, a harvest just done) has its end as home
 		if _camera.zoom_tween:
 			_camera.zoom_tween.kill()
-		_home_zoom = _camera.original_zoom if _camera.original_zoom != Vector2.ONE else _camera.zoom
+		# Looked out (ShipCamera), home is that far out, and the look carries on from there after
+		_home_zoom = _camera.rest_zoom() * _camera.look_factor()
+		_camera.look_held = true
 		_decel = braking(speed, _camera.global_position.distance_to(nearest_on_hull(derelict, _camera.global_position)))
 	var gs := derelict.get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
@@ -173,6 +175,8 @@ func stop() -> void:
 		EventBus.action_message_changed.emit("")
 	_weight = 0.0
 	_apply()
+	if is_instance_valid(_camera):
+		_camera.look_held = false
 	_hide_card()
 	_done = true
 	finished.emit()
