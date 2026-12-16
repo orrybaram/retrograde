@@ -88,7 +88,8 @@ const CHATS: Array[Dictionary] = [
 	{"id": "arm", "who": "BEX", "place": "TOWER", "text": "Climb up to Bex in the tower", "lines": [
 		["", "The tower. A ladder, a hatch, and a glass box at the top with room for one chair and a heater."],
 		["", "Bex has her feet up on the arm's console and both hands around a mug."],
-		["BEX", "You bring it in, I put it away. You drop it, I laugh, then I put it away. That's the whole job."],
+		["BEX", "Scrap goes down the beam. Doesn't need the arm, doesn't need me. I've had this mug going since breakfast."],
+		["BEX", "It's not all scrap out there, though. Big pieces, off old ships. You find one, *bring it to me*."],
 	]},
 	{"id": "rook", "who": "DALLA", "place": "GALLEY", "text": "Sit down with Dalla in the galley", "lines": [
 		["", "The galley, between meals. The fans are off, and you can hear the hull tick as it cools."],
