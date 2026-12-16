@@ -95,7 +95,8 @@ func _roll_call() -> void:
 
 func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_and_forecast() -> void:
 	_on_day(Progress.Stage.DAY_1)
-	_gs.progress.record_delivery(14)
+	for value in [14, 60]:
+		_gs.progress.record_delivery(value)
 	await _roll_call()
 	assert_array(_callsigns()).is_equal([
 		"FOREMAN",  # roll call
@@ -108,9 +109,9 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 	assert_str(_heard[1][1]).contains("Galley pad").contains("Home")
 	for line in _heard:
 		assert_str(line[0]).override_failure_message("the pilot never speaks").is_not_equal(CrewLines.PILOT)
-	# The tally: the pilot's 14, last
-	assert_str(_heard[5][1]).ends_with("New hand 14.")
-	assert_str(_heard[5][1]).starts_with("Ollo 3")
+	# The tally: the pilot's two blocks, not the 74 credits they paid, last
+	assert_str(_heard[5][1]).ends_with("New hand 2.")
+	assert_str(_heard[5][1]).starts_with("Ollo 18. Dalla 7.")
 	# The forecast: a shower coming, no word of when, nothing to fret
 	assert_str(_heard[-1][1]).contains("heading our way").contains("Nothing to fret")
 	# The carrier's word before it: who MOSS is, on the night before his first visit
@@ -121,15 +122,15 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 	assert_bool(_gs.progress.flagged(Progress.BEAT_DALLA)).is_false()
 
 
-## After day 1 it is a race: more than Dalla brought in beats her, behind Ollo. An ordinary night has no forecast.
+## After day 1 it is a race: more blocks than Dalla brought in beats her, behind Ollo. An ordinary night has no forecast.
 func test_an_ordinary_night_with_a_good_haul_beats_dalla() -> void:
 	_on_day(Progress.Stage.ORDINARY)
-	_gs.progress.record_delivery(40)
-	_gs.progress.record_delivery(11)
+	for i in 5:
+		_gs.progress.record_delivery(1)  # five blocks, whatever they pay
 	await _roll_call()
 	var calls := _callsigns()
 	assert_array(calls.slice(0, 5)).is_equal(["FOREMAN", "DALLA", "BEX", "OLLO", "FOREMAN"])
-	assert_str(_heard[5][1]).is_equal("Ollo 318. New hand 51. Dalla 48.")
+	assert_str(_heard[5][1]).is_equal("Ollo 12. New hand 5. Dalla 4.")
 	assert_str(_heard[6][1]).contains("takes second")
 	assert_str(_heard[-1][1]).is_equal(CrewLines.VERDICT["second"][0][-1][1])
 	assert_array(_read).is_equal([[Progress.Stage.ORDINARY, true]])
@@ -216,22 +217,22 @@ func test_roll_calls_the_night_before_a_day_without_him_say_nothing_of_the_carri
 # --- The tally -----------------------------------------------------------------------
 
 func test_on_day_one_the_pilot_comes_in_last_however_much_they_bring() -> void:
-	for pilot in [0, 4, 14, 45, 120, 600]:
+	for pilot in [0, 1, 2, 5, 8, 14, 45]:
 		var rows := RollCall.standings(Progress.Stage.DAY_1, pilot, 1)
 		assert_int(rows.size()).is_equal(3)
 		assert_str(rows[-1][0]).override_failure_message("pilot %d" % pilot).is_equal(CrewLines.PILOT)
 		assert_bool(RollCall.beat_dalla(rows)).is_false()
 
 
-## Ollo knows all the tricks: first every night, with 300 or more, whatever the pilot brings.
-func test_ollo_always_tops_the_board_with_300_or_more() -> void:
+## Ollo knows all the tricks: first every night, with 12 blocks or more, whatever the pilot brings.
+func test_ollo_always_tops_the_board_with_12_or_more() -> void:
 	for stage in [Progress.Stage.DAY_1, Progress.Stage.ORDINARY]:
 		for day in range(1, 12):
-			for pilot in [0, 60, 299, 320, 400, 2000]:
+			for pilot in [0, 4, 11, 12, 19, 60]:
 				var rows := RollCall.standings(stage, pilot, day)
 				var why := "stage %d, day %d, pilot %d" % [stage, day, pilot]
 				assert_str(rows[0][0]).override_failure_message(why).is_equal("OLLO")
-				assert_int(rows[0][1]).override_failure_message(why).is_greater_equal(300)
+				assert_int(rows[0][1]).override_failure_message(why).is_greater_equal(12)
 				assert_int(rows[0][1]).override_failure_message(why).is_greater(rows[1][1])
 				assert_int(rows[1][1]).override_failure_message(why).is_greater_equal(rows[2][1])
 
@@ -243,7 +244,7 @@ func test_after_day_one_more_than_dalla_beats_her_narrowly_and_less_does_not() -
 		assert_str(none[-1][0]).is_equal(CrewLines.PILOT)
 		var dalla: int = none[1][1]
 		assert_bool(RollCall.beat_dalla(RollCall.standings(Progress.Stage.ORDINARY, dalla, day))).override_failure_message("a tie is hers").is_false()
-		for pilot in [dalla + 1, dalla + 30, 400]:
+		for pilot in [dalla + 1, dalla + 10, 60]:
 			var rows := RollCall.standings(Progress.Stage.ORDINARY, pilot, day)
 			assert_str(rows[1][0]).override_failure_message("day %d, pilot %d" % [day, pilot]).is_equal(CrewLines.PILOT)
 			var lead: int = pilot - rows[2][1]
