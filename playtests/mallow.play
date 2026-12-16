@@ -1,0 +1,139 @@
+# SRV-7's observatory out of the MALLOW's deck (#496): three parts adrift round Rook from day 1,
+# on no chart; each clamped and towed to the arm, which takes it for nothing; Bex has a line for
+# each; what the arm took is up in the frame the next day, and with the third the globe is whole.
+# A reload with a part adrift, on the nose or in the claw leaves one of each, or none. The storm
+# then smashes it.
+# Run: tools/play.sh --headless playtests/mallow.play   (windowed for frames: .playtest/mallow_*.png)
+
+eval main.set("force_crew_chatter", true)
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
+hold thrust 0.8
+wait_until pt.state_name() == "FlyingState" 6
+
+# --- Day 1: one of each, unmarked -------------------------------------------------------------
+assert pt.globe_part_count("fore") == 1 and pt.globe_part_count("aft") == 1 and pt.globe_part_count("gallery") == 1 "one of each on day 1"
+assert pt.chart_marks().is_empty() "on no chart"
+assert pt.globe_parts_up().is_empty() and not pt.station_goods()["globe"] "an empty frame"
+eval pt.look_at_point(pt.node("observatory").to_global(Vector2(55, 0)), 3.0)
+wait 0.4
+screenshot mallow_01_empty
+eval gs.progress.set_stage(pt.stage_id("OPEN"))
+eval get_tree().root.get_node("RobotRadio").silence()
+eval pt.remember("stores", gs.stores)
+
+# --- The gallery: clamped, saved on the nose, towed to the arm ---------------------------------
+eval pt.park_at_part("gallery", 20.0)
+wait 0.4
+down action
+wait_until ship.freight == pt.globe_part("gallery") 4
+up action
+eval pt.save_now()
+reload
+wait_until ship.freight != null 5
+assert ship.freight == pt.globe_part("gallery") and pt.globe_part_count("gallery") == 1 "the one gallery, on the nose"
+assert pt.globe_part_count("fore") == 1 and pt.globe_part_count("aft") == 1 "and one of the others"
+eval main.set("force_crew_chatter", true)
+eval get_tree().root.get_node("RobotRadio").silence()
+eval ship.set("global_rotation", PI * 0.5)
+eval pt.stage_load_at_intake(0)
+wait 0.4
+assert str(pt.screen_text()).contains("RELEASE") "RELEASE at the arm"
+screenshot mallow_02_at_the_arm
+hold action 1.0
+wait_until not ship.is_carrying() 2
+assert gs.progress.holds("globe_parts_in", "gallery") "held the moment it is let go"
+assert pt.intake().is_arm_busy() "the arm has it"
+eval pt.look_at_point(pt.cradle().drop_world() + Vector2(-60, 130), 1.5)
+wait 2.2
+screenshot mallow_03_arm
+wait 2.0
+screenshot mallow_03_arm_b
+reload
+wait_until main.current_game_state == 1 10
+wait 0.5
+assert pt.globe_part_count("gallery") == 0 and gs.progress.holds("globe_parts_in", "gallery") "quit mid-claw: in the bay, none adrift"
+assert gs.stores == pt.recall("stores") and gs.progress.blocks_banked() == 0 "no pay, no tally"
+assert pt.globe_parts_up().is_empty() "not up before the morning"
+
+# --- The next morning -------------------------------------------------------------------------
+eval get_node("/root/Calendar").end_day()
+wait 0.3
+assert pt.globe_parts_up().size() == 1 and pt.globe_parts_up()[0] == "gallery" "the gallery is up"
+assert not pt.station_goods()["globe"] "no globe yet"
+eval pt.look_at_point(pt.node("observatory").to_global(Vector2(55, 0)), 3.0)
+wait 0.4
+screenshot mallow_04_gallery_up
+
+# --- The fore glass: Bex's second line --------------------------------------------------------
+eval main.set("force_crew_chatter", true)
+eval pt.park_at_part("fore", 20.0)
+wait 0.4
+down action
+wait_until ship.freight == pt.globe_part("fore") 4
+up action
+eval get_tree().root.get_node("RobotRadio").silence()
+eval ship.set("global_rotation", PI * 0.5)
+eval pt.stage_load_at_intake(0)
+wait 0.4
+hold action 1.0
+wait_until not ship.is_carrying() 2
+wait_until str(pt.node("crew_log").row_texts()).contains("The bolts match") 60
+screenshot mallow_05_bex
+wait_until not pt.intake().is_arm_busy() 20
+assert pt.globe_part_count("fore") == 0 "below"
+
+# --- Let go of the last by the way, a night out, then home ------------------------------------
+eval pt.park_at_part("aft", 20.0)
+wait 0.4
+down action
+wait_until ship.freight == pt.globe_part("aft") 4
+up action
+wait 0.3
+hold action 1.0
+wait_until not ship.is_carrying() 3
+assert pt.chart_marks().size() == 1 "handled, it is on the chart"
+eval get_node("/root/Calendar").end_day()
+wait 0.3
+assert pt.globe_parts_up().size() == 2 "two up"
+assert pt.globe_part_count("aft") == 1 "the last still out there"
+eval pt.look_at_point(pt.node("observatory").to_global(Vector2(55, 0)), 3.0)
+wait 0.4
+screenshot mallow_06_two_up
+eval main.set("force_crew_chatter", true)
+eval pt.park_at_part("aft", 20.0)
+wait 0.4
+down action
+wait_until ship.freight == pt.globe_part("aft") 4
+up action
+eval get_tree().root.get_node("RobotRadio").silence()
+eval ship.set("global_rotation", PI * 0.5)
+eval pt.stage_load_at_intake(0)
+wait 0.4
+hold action 1.0
+wait_until not ship.is_carrying() 2
+wait_until str(pt.node("crew_log").row_texts()).contains("Come and look in the morning") 60
+wait_until not pt.intake().is_arm_busy() 20
+assert not pt.station_goods()["globe"] "not whole before the morning"
+eval get_node("/root/Calendar").end_day()
+wait 0.3
+assert pt.station_goods()["globe"] "the globe is whole"
+assert pt.garden()["trellis"] "its trellis with it"
+assert gs.stores == pt.recall("stores") and gs.progress.blocks_banked() == 0 "never paid, never on the tally"
+eval pt.look_at_point(pt.node("observatory").to_global(Vector2(55, 0)), 3.0)
+wait 0.4
+screenshot mallow_07_whole
+eval pt.save_now()
+reload
+assert pt.station_goods()["globe"] "still whole after a load"
+assert pt.globe_part_count("fore") + pt.globe_part_count("aft") + pt.globe_part_count("gallery") == 0 "and no parts"
+
+# --- The storm --------------------------------------------------------------------------------
+eval gs.progress.flag("storm_hit")
+eval pt.node("observatory").refresh()
+eval pt.look_at_point(pt.node("observatory").to_global(Vector2(55, 0)), 3.0)
+wait 0.4
+screenshot mallow_08_storm
+assert pt.engine_errors().is_empty() "no engine errors"
+quit

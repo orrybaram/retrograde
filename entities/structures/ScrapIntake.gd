@@ -17,6 +17,8 @@ class_name ScrapIntake
 ## container of its own (DorsalClaw.locker_x). EventBus.artifact_stored fires once it is in.
 ##
 ## The CALLOW's seed drawer (ScrapBlock.seeds) is no scrap either: put by unpaid (_seat_seeds).
+## Nor is a part of the MALLOW's observation deck (ScrapBlock.is_part, _seat_part): that is the
+## arm's alone, let go of anywhere else it stays where it is.
 ##
 ## Any other block's `value` is added to GameState.stores (and the save) and the day's tally at
 ## once, but the pilot sees it paid only as the block disappears: then EventBus.credits_gained
@@ -146,6 +148,8 @@ static func accepting(tree: SceneTree, f: Freight) -> ScrapIntake:
 func fits(f: Freight) -> bool:
 	if not takes_here(f) or not is_open():
 		return false
+	if (f as ScrapBlock).is_part():
+		return _arm_reaches(f)
 	return _arm_reaches(f) or f.global_position.distance_to(catch_point()) <= INTAKE_RANGE
 
 ## Whether `f` is anything the bay takes at all: a ScrapBlock, but never a chunk of the Veld
@@ -153,10 +157,10 @@ func fits(f: Freight) -> bool:
 static func takes(f: Node) -> bool:
 	return f is ScrapBlock and not (f as ScrapBlock).is_chunk()
 
-## Whether this bay takes `f` at all: the underside's never takes the artifact, which is the
-## arm's to put away.
+## Whether this bay takes `f` at all: the underside's never takes the artifact or a part of
+## the MALLOW's deck, which are the arm's to put away.
 func takes_here(f: Node) -> bool:
-	return takes(f) and not (underside and (f as ScrapBlock).artifact)
+	return takes(f) and not (underside and ((f as ScrapBlock).artifact or (f as ScrapBlock).is_part()))
 
 ## Whether the arm would take `f` where it is.
 func _arm_reaches(f: Freight) -> bool:
@@ -250,6 +254,9 @@ func seat(f: Freight, wait := 0.0) -> void:
 	if block.seeds:
 		_seat_seeds(block, wait)
 		return
+	if block.is_part():
+		_seat_part(block, wait)
+		return
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
 		if block.artifact:
@@ -274,6 +281,20 @@ func _seat_seeds(drawer: ScrapBlock, wait: float) -> void:
 	if gs:
 		gs.progress.hold_seeds(drawer.bumps)
 	_take(drawer, false, wait)
+	if gs:
+		Save.save_delivery(gs.stores, get_tree())
+	NavSystem.clear()
+
+## A part of the MALLOW's observation deck, let go of at the arm: no pay, no tally, no
+## scrap_delivered. The ledger holds it from this moment (Progress.GLOBE_PARTS_IN) and the save
+## loses its row in the same step, so it is never lost in the claw and never comes back. The crew
+## put it up overnight (MallowParts). EventBus.globe_part_stored fires once it is below.
+func _seat_part(piece: ScrapBlock, wait: float) -> void:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	if gs:
+		gs.progress.mark(Progress.GLOBE_PARTS_IN, piece.part)
+		gs.write_log(ShipLog.SYS, piece.label, "STORED", ShipLog.INFO, false)
+	_take(piece, false, wait)
 	if gs:
 		Save.save_delivery(gs.stores, get_tree())
 	NavSystem.clear()
@@ -352,6 +373,8 @@ func _swallowed(block: Node2D, value: int, paid := true, artifact := false, clun
 		gone_at = block.get_global_transform_with_canvas().origin
 		if block is ScrapBlock and (block as ScrapBlock).seeds:
 			EventBus.seeds_stored.emit()
+		elif block is ScrapBlock and (block as ScrapBlock).is_part():
+			EventBus.globe_part_stored.emit((block as ScrapBlock).part)
 		block.queue_free()
 	if owed > 0:
 		EventBus.credits_gained.emit(owed, gone_at)

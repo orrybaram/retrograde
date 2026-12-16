@@ -5,7 +5,7 @@ class_name TraderStock
 ## thing is bought with credits (GameState.stores). There are four sorts:
 ##   - ship gear (Gear): the big CELL. Owned in Progress.OWNED_GEAR
 ##     (Gear.grant).
-##   - station goods (StationGoods): the observatory globe and three plants. Owned in
+##   - station goods (StationGoods): three plants for the observatory globe. Owned in
 ##     Progress.STATION_GOODS with the day bought (StationGoods.record). A plant can be had
 ##     before the globe: it lives loose in the crew cabin until then, and only shows in the
 ##     globe once there is one (Garden).
@@ -24,9 +24,8 @@ class_name TraderStock
 ## Prices, against what a prologue day earns. A day is Cell.LENGTH / GameState.PROLOGUE_CELL_DRAIN
 ## = 400 s of cell. A new hand brings in 2-3 blocks a day at ~55 CR (GOOD cuts): ~150 CR a day;
 ## a sharp pilot 4-5 blocks at ~110 (PERFECT cuts) and the odd trophy: ~450-500 (GemData). The
-## cell is a new hand's couple of days (the Foreman's job waits on it); the
-## observatory is the long thing to save for, far past the prologue's days. The plants and
-## supplies are small change beside it. Untuned.
+## cell is a new hand's couple of days (the Foreman's job waits on it), and the plants
+## and supplies are small change beside it. Untuned.
 
 ## What sort of thing an item is (its "sort").
 const GEAR := "gear"
@@ -52,9 +51,6 @@ const ITEMS: Array[Dictionary] = [
 	{"id": MARKED_PAGES, "label": "SECTION 9, USED", "cost": 200, "sort": PAGES,
 		"text": "The manual pages you've got already. Somebody has written on these.",
 		"says": "Out of a DEBA like yours. Last pilot had opinions."},
-	{"id": StationGoods.OBSERVATORY, "label": "OBSERVATORY", "cost": 10000, "sort": GOODS,
-		"text": "A glass globe for SRV-7's spine, forward of the med bay. Lift, gallery and a trellis.",
-		"says": "Glass is the easy part. Keep it clean and the light does the rest."},
 	{"id": StationGoods.FERN, "label": "FERN", "cost": 120, "sort": GOODS,
 		"text": "Hardy. Grows in over three days.",
 		"says": "Water it when you remember. It'll manage the rest."},

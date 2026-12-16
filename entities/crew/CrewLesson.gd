@@ -118,9 +118,11 @@ func pilot_carries() -> bool:
 	return pilot != null and is_instance_valid(pilot) and _is_scrap(pilot.get("freight"))
 
 
-## A block the lesson could be about: never the CALLOW's seed drawer, which is no delivery.
+## A block the lesson could be about: never the CALLOW's seed drawer or a part of the MALLOW's
+## deck, which are no delivery.
 static func _is_scrap(piece: Variant) -> bool:
-	return is_instance_valid(piece) and piece is ScrapBlock and not (piece as ScrapBlock).seeds
+	return is_instance_valid(piece) and piece is ScrapBlock and not (piece as ScrapBlock).seeds \
+		and not (piece as ScrapBlock).is_part()
 
 
 ## Watches the pilot's block from CLAMP_WAIT on: true once it has been gone LOST_AFTER.
