@@ -598,16 +598,16 @@ const CARRIER_DUE := [
 	["FOREMAN", "Moss's hauler is due in tomorrow. Have something worth his while in the bay."],
 ]
 ## MOSS hailing the pilot the first time they come near his carrier on a visit
-## (MossCarrier.hello): one per visit in turn, the last from then on.
+## (MossCarrier.hello): one per time they meet, the last from then on.
 const MOSS_HELLO: Array[String] = [
 	"There's the new hand. Come aboard, I've kept the kettle on.",
 	"Back again. Kettle's on. Mind the vines by the hatch.",
 	"Still flying, good. Come in out of the cold a while.",
 ]
-## MOSS greeting the pilot aboard (TraderPage), after the scene: two lines per visit
-## (MossCarrier.visit), the last pair from then on.
+## MOSS greeting the pilot aboard (TraderPage), after the scene: two lines per time
+## they meet (Progress.MOSS_MET), the last pair from then on.
 const MOSS_TRADER_GREETING: Array[Array] = [
-	["Thought I'd see you.", "Dalla says you cut clean."],
+	["Thought I'd see you.", "Grab hold of anything that isn't growing."],
 	["Mind the drip, I've just watered.", "Have a look. No hurry."],
 	["Good to see you in one piece.", "Pods are full. Take your time."],
 ]

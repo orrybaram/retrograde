@@ -99,16 +99,73 @@ func _traded() -> void:
 	_gs.progress.flag(Progress.SEEDS_TRADED)
 
 
+## The ring come by, and MOSS met once before today.
+func _rock_noticed() -> void:
+	_gs.progress.mark(Progress.IDENTIFIED_GATES, "Sun/Veld")
+	_gs.progress.mark(Progress.MOSS_MET, "1")
+
+
+func _rock_described() -> bool:
+	return MossTalk.ARRIVE_ROCK[0][1] in Array(_talk().transcript())
+
+
+# --- The stone by the hatch --------------------------------------------------------------
+
+func test_the_rock_waits_for_the_ring_and_a_second_meeting() -> void:
+	_gs.progress.mark(Progress.IDENTIFIED_GATES, "Sun/Veld")
+	for i in 2:  # back aboard the same day is the same meeting
+		_open()
+		assert_bool(_rock_described()).is_false()
+		assert_array(_replies()).not_contains([ROCK])
+		_dialogue.close_dialogue()
+	Calendar.restore(5)
+	_open()
+	assert_bool(_rock_described()).is_true()
+	assert_array(_replies()).contains([ROCK])
+
+
+func test_the_rock_waits_for_the_ring_however_often_they_meet() -> void:
+	for day in [2, 5, 8]:
+		Calendar.restore(day)
+		_open()
+		assert_bool(_rock_described()).is_false()
+		assert_array(_replies()).not_contains([ROCK])
+		_dialogue.close_dialogue()
+
+
+func test_the_rock_is_described_until_asked_about() -> void:
+	_rock_noticed()
+	_open()
+	assert_bool(_rock_described()).is_true()
+	_pick(ROCK)
+	_talk().skip()
+	assert_str(_talk().last_said("MOSS")).contains("Not for sale")
+	_dialogue.close_dialogue()
+	Calendar.restore(5)
+	_open()
+	assert_bool(_rock_described()).is_false()
+	assert_array(_replies()).contains([ROCK])
+
+
+func test_the_seeds_traded_before_the_rock_was_noticed() -> void:
+	_gs.progress.hold_seeds(0)
+	_open()
+	_pick(REPLY)
+	_talk().skip()
+	assert_array(Array(_talk().transcript())).contains([MossTalk.SEEDS_STONE_UNSEEN])
+	assert_str(_talk().last_said("MOSS")).is_equal(MossTalk.SEEDS_UNASKED)
+
+
 # --- The reply ---------------------------------------------------------------------------
 
 func test_without_the_seeds_his_talk_is_as_ever() -> void:
 	_open()
 	assert_array(_replies()).is_equal(["What've you got?", "Who are you, exactly?",
-		"What's with all the plants?", ROCK, "I should get back."])
+		"What's with all the plants?", "I should get back."])
 	_pick("What's with all the plants?")
 	_talk().skip()
 	assert_array(_replies()).is_equal(["What've you got?", "Who are you, exactly?",
-		"What's with all the plants?", ROCK, "Why does it smell like mint in here?", "I should get back."])
+		"What's with all the plants?", "Why does it smell like mint in here?", "I should get back."])
 
 
 ## What he has been asked stays dim on a later visit, where he answers it again in full, and what
@@ -142,7 +199,7 @@ func test_the_seeds_add_one_reply_before_leaving() -> void:
 	_gs.progress.hold_seeds(0)
 	_open()
 	assert_array(_replies()).is_equal(["What've you got?", "Who are you, exactly?",
-		"What's with all the plants?", ROCK, REPLY, "I should get back."])
+		"What's with all the plants?", REPLY, "I should get back."])
 
 
 # --- His word on them ----------------------------------------------------------------------
@@ -156,7 +213,10 @@ func test_his_word_by_the_knocks_they_took() -> void:
 
 func test_the_trade_says_the_ledgers_count() -> void:
 	_gs.progress.hold_seeds(4)
+	_rock_noticed()
 	_open()
+	_pick(ROCK)
+	_talk().skip()
 	_pick(REPLY)
 	_talk().skip()
 	var said := Array(_talk().transcript())
@@ -167,7 +227,7 @@ func test_the_trade_says_the_ledgers_count() -> void:
 ## He has no history with them, and nobody explains: not the pod's ship nor the Gate is named.
 func test_nothing_is_explained() -> void:
 	for bumps in [0, 2, 5]:
-		var text := str(MossTalk.seeds_lines(bumps)).to_upper()
+		var text := str(MossTalk.seeds_lines(bumps) + MossTalk.seeds_lines(bumps, false, false)).to_upper()
 		for word in ["CALLOW", "GATE", "VELD", "REMEMBER"]:
 			assert_str(text).not_contains(word)
 
@@ -200,6 +260,7 @@ func test_leaving_mid_sentence_neither_loses_the_stone_nor_gives_two() -> void:
 
 func test_his_hatch_after_the_trade_now_and_on_later_visits() -> void:
 	_gs.progress.hold_seeds(0)
+	_rock_noticed()
 	_open()
 	_pick(ROCK)
 	_talk().skip()

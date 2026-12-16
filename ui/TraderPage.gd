@@ -72,12 +72,18 @@ func open(gs: GameState, aboard: Callable) -> void:
 	_talk.clear()
 	_stock.drop()
 	_show_mode(Mode.TALK)
-	var visit := MossCarrier.visit(Calendar.day)
+	var progress := gs.progress if gs else null
+	if progress:
+		progress.mark(Progress.MOSS_MET, str(Calendar.day))
+	var met := MossCarrier.met_before(progress, Calendar.day)
+	var rock := MossTalk.arrive_rock(progress)
 	if _met_day == Calendar.day:
 		_talk.write_all(MossTalk.ARRIVE_AGAIN)
+		_talk.write_all(rock)
 	else:
-		var greeting: Array = CrewLines.MOSS_TRADER_GREETING[clampi(visit, 0, CrewLines.MOSS_TRADER_GREETING.size() - 1)]
-		_talk.write_all(MossTalk.ARRIVE_FIRST if visit == 0 else MossTalk.ARRIVE)
+		var greeting: Array = CrewLines.MOSS_TRADER_GREETING[clampi(met, 0, CrewLines.MOSS_TRADER_GREETING.size() - 1)]
+		_talk.write_all(MossTalk.ARRIVE_FIRST if met == 0 else MossTalk.ARRIVE)
+		_talk.write_all(rock)
 		_talk.write(TalkLog.Kind.SPEECH, " ".join(PackedStringArray(greeting)), MossCarrier.CALLSIGN)
 	_met_day = Calendar.day
 	_offer_topics()
@@ -158,7 +164,8 @@ func _on_chosen(index: int) -> void:
 func _trade_seeds() -> void:
 	if not _gs.progress.flagged(Progress.SEEDS_HELD) or not _gs.progress.flag(Progress.SEEDS_TRADED):
 		return
-	_talk.write_all(MossTalk.seeds_lines(_gs.progress.seed_bumps()))
+	_talk.write_all(MossTalk.seeds_lines(_gs.progress.seed_bumps(),
+		MossTalk.rock_noticed(_gs.progress), MossTalk.was_asked(_gs.progress, _asked, "rock")))
 	var carrier := MossCarrier.find(get_tree())
 	if carrier:
 		carrier.ensure_stone()

@@ -176,6 +176,9 @@ const MANUAL_MARKED := "manual_marked"
 
 ## What the pilot has asked MOSS, on any visit, by topic id (MossTalk.TOPICS): dimmed from then on.
 const MOSS_ASKED := "moss_asked"
+## The days the pilot has been aboard MOSS's carrier (TraderPage.open), one key a day: how many
+## times they have met, whichever of his visits they skipped.
+const MOSS_MET := "moss_met"
 
 ## Every kind the ledger keeps, in the order a Store reads and writes them. New kinds go on
 ## the end.
@@ -192,7 +195,7 @@ const KINDS: Array[String] = [
 	SEEDS_TRADED, JOB_TOLD,
 	TALLOW_EARLY, CREW_HEARD, CREW_OFFERED,
 	SERVICE_KEY, BAY_LOOKED,
-	SALVAGE_TAUGHT, MANUAL_MARKED, MOSS_ASKED,
+	SALVAGE_TAUGHT, MANUAL_MARKED, MOSS_ASKED, MOSS_MET,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),

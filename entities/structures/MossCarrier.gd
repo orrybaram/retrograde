@@ -335,10 +335,17 @@ static func find_stone(tree: SceneTree) -> ScrapBlock:
 	return null
 
 
-## What MOSS says on `day`'s visit when the pilot first comes near (CrewLines.MOSS_HELLO):
-## one per visit in turn, the last one from then on.
-static func hello(day: int) -> String:
-	return CrewLines.MOSS_HELLO[mini(visit(day), CrewLines.MOSS_HELLO.size() - 1)]
+## How many days before `day` the pilot has been aboard: a visit they skipped is not one.
+static func met_before(progress: Progress, day: int) -> int:
+	if progress == null:
+		return 0
+	return progress.count(Progress.MOSS_MET) - int(progress.holds(Progress.MOSS_MET, str(day)))
+
+
+## What MOSS says when the pilot first comes near on a visit (CrewLines.MOSS_HELLO), by how
+## many times they had `met` (met_before): each in turn, the last one from then on.
+static func hello(met: int) -> String:
+	return CrewLines.MOSS_HELLO[mini(met, CrewLines.MOSS_HELLO.size() - 1)]
 
 
 ## Shown, solid and taking ships only while in.
@@ -378,7 +385,8 @@ func _greet() -> void:
 			or not _can_hail(ship):
 		return
 	greeted_day = Calendar.day
-	RobotRadio.crew(CALLSIGN, hello(Calendar.day))
+	var gs := GameState.of(self)
+	RobotRadio.crew(CALLSIGN, hello(met_before(gs.progress if gs else null, Calendar.day)))
 
 
 ## Whether the pilot can be hailed: SRV-7's pad is within GREET_DISTANCE, so not while they are

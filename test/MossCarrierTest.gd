@@ -377,8 +377,14 @@ func test_moss_hails_the_pilot_once_a_visit_when_they_come_near() -> void:
 	RobotRadio.crew_advance()
 	_carrier._process(0.1)
 	assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("once a visit").is_false()
-	# The next visit, the next line
+	# Never aboard on day 2: still the new hand
 	_restored_on(5)
+	_carrier._process(0.1)
+	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.MOSS_HELLO[0])
+	RobotRadio.crew_advance()
+	# Aboard on day 5: the next visit, the next line
+	_gs.progress.mark(Progress.MOSS_MET, "5")
+	_restored_on(8)
 	_carrier._process(0.1)
 	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.MOSS_HELLO[1])
 

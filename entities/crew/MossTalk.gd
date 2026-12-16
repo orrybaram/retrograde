@@ -20,6 +20,13 @@ const ARRIVE_AGAIN: Array = [
 	["", "The airlock cycles. MOSS hasn't moved from the kettle."],
 	[MossCarrier.CALLSIGN, "Forget something?"],
 ]
+## The stone by his hatch, after the scene above on every time aboard from when it can be noticed
+## (rock_noticed) until it is asked about, so the question never comes from nowhere.
+const ARRIVE_ROCK: Array = [
+	["", "The inner hatch is wedged open with a slab of grey stone. One face is cut with marks you can't read."],
+]
+## How many times aboard, this one counted, before the stone is noticed.
+const ROCK_FROM_MEETING := 2
 
 ## The replies' ids that do something rather than ask: his stock, the seeds, and leaving.
 const STOCK := "stock"
@@ -28,12 +35,13 @@ const LEAVE := "leave"
 
 ## What the pilot can say, in order (topics). "after": only once that topic has been asked,
 ## on this visit or an earlier one.
+## "noticed": only once the stone by the hatch has been (rock_noticed).
 ## "with" and "without": only while that single-key kind of the ledger is set, or isn't.
 const TOPICS: Array[Dictionary] = [
 	{"id": STOCK, "text": "What've you got?"},
 	{"id": "who", "text": "Who are you, exactly?"},
 	{"id": "plants", "text": "What's with all the plants?"},
-	{"id": "rock", "text": "What's the rock by the hatch?", "without": Progress.SEEDS_TRADED},
+	{"id": "rock", "text": "What's the rock by the hatch?", "noticed": true, "without": Progress.SEEDS_TRADED},
 	{"id": "hatch", "text": "What's holding the hatch now?", "with": Progress.SEEDS_TRADED},
 	{"id": "mint", "text": "Why does it smell like mint in here?", "after": "plants"},
 	{"id": SEEDS, "text": "I've got something you might want.", "with": Progress.SEEDS_HELD, "without": Progress.SEEDS_TRADED},
@@ -52,7 +60,6 @@ const ANSWERS := {
 		[MossCarrier.CALLSIGN, "Out here you need something that's alive and isn't you. Got a whole greenhouse pod. Can't stop myself."],
 	],
 	"rock": [
-		["", "Wedged by the hatch, holding it open, is a slab of grey stone. One face is cut with marks you can't read."],
 		[MossCarrier.CALLSIGN, "Had that one longer than the tug. Not for sale. Not for credits, anyway."],
 		["", "He doesn't look at it while he says it."],
 	],
@@ -84,6 +91,10 @@ const SEEDS_TRADE: Array = [
 	["", "He works the grey stone loose with his boot and out through the lock. The hatch swings shut for the first time in years."],
 	[MossCarrier.CALLSIGN, "Not for credits, I said."],
 ]
+## The same for a pilot who never noticed the stone (rock_noticed), and his last word to one who
+## never asked about it.
+const SEEDS_STONE_UNSEEN := "The hatch is wedged open with a slab of grey stone, one face cut with marks you can't read. He works it loose with his boot and out through the lock. The hatch swings shut for the first time in years."
+const SEEDS_UNASKED := "Yours. I'd never have sold it for credits."
 
 ## Asking what he has: he brings the stock up.
 const STOCK_OPEN: Array = [
@@ -116,9 +127,26 @@ static func topics(progress: Progress, asked: Array[String]) -> Array[Dictionary
 	return TOPICS.filter(func(t: Dictionary) -> bool:
 		if t.has("after") and not was_asked(progress, asked, t["after"]):
 			return false
+		if t.has("noticed") and not rock_noticed(progress):
+			return false
 		if t.has("with") and not (progress and progress.flagged(t["with"])):
 			return false
 		return not (t.has("without") and progress and progress.flagged(t["without"])))
+
+
+## Whether the pilot would look twice at the stone by the hatch: they have come by the ring, and
+## this is at least their second time meeting MOSS.
+static func rock_noticed(progress: Progress) -> bool:
+	return progress != null and progress.count(Progress.IDENTIFIED_GATES) > 0 \
+		and progress.count(Progress.MOSS_MET) >= ROCK_FROM_MEETING
+
+
+## The stone, as the pilot comes aboard: nothing until it is noticed, or once it has been asked
+## about or traded away.
+static func arrive_rock(progress: Progress) -> Array:
+	if not rock_noticed(progress) or was_asked(progress, [], "rock") or progress.flagged(Progress.SEEDS_TRADED):
+		return []
+	return ARRIVE_ROCK
 
 
 ## Whether topic `id` has been asked, this time aboard (`asked`) or before (Progress.MOSS_ASKED).
@@ -138,6 +166,12 @@ static func seeds_word(bumps: int) -> String:
 	return SEEDS_BATTERED if bumps >= BATTERED_FROM else SEEDS_SHAKEN
 
 
-## The whole of the trade, for seeds that took `bumps` hard knocks.
-static func seeds_lines(bumps: int) -> Array:
-	return SEEDS_OPEN + [[MossCarrier.CALLSIGN, seeds_word(bumps)]] + SEEDS_TRADE
+## The whole of the trade, for seeds that took `bumps` hard knocks, by whether the stone was
+## `noticed` before and `asked` about.
+static func seeds_lines(bumps: int, noticed := true, asked := true) -> Array:
+	var trade := SEEDS_TRADE.duplicate()
+	if not noticed:
+		trade[1] = ["", SEEDS_STONE_UNSEEN]
+	if not asked:
+		trade[2] = [MossCarrier.CALLSIGN, SEEDS_UNASKED]
+	return SEEDS_OPEN + [[MossCarrier.CALLSIGN, seeds_word(bumps)]] + trade
