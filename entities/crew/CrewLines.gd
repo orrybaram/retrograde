@@ -54,8 +54,8 @@ static func turn(takes: Array, day: int) -> Variant:
 ## their block (LOST) or is through (CUT_DONE, then
 ## where to read it all again: CUT_MANUAL, the ship's manual and the key for it).
 const LESSON := {
-	"BREAK": "Dead plate. Two slabs of it, easy to start on. Watch me first. Hit it, hit it again, till it folds.",
-	"BREAK_WAIT": "Your turn. Get close, hold {key:action}, let go in the band. Three hits, it folds.",
+	"BREAK": "Dead plate. Two slabs of it, easy to start on. Watch me first. A few small cuts and we wrap it up.",
+	"BREAK_WAIT": "Your turn. Get close, hold {key:action}, let go in the band. Few small cuts, same as mine.",
 	"CLAMP": "There's your block. Now watch. Nose to the lug, and clamp.",
 	"CLAMP_WAIT": "Now you. Nose to the lug, hold {key:action} till she bites.",
 	"TOW": "That's a tow. Follow me home. Easy on the turns.",

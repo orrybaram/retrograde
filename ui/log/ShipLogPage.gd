@@ -14,6 +14,8 @@ enum Kind { ALL, CONVOS, SYSTEM }
 const MAX_ROWS := 200
 ## Between one block and the next.
 const ROW_GAP := 20
+## Between one message and the next under the same name, so a wrapped line doesn't read as a new one.
+const MESSAGE_GAP := 12
 ## How long a line can trail the same speaker's last and still sit under the same name.
 const SPEECH_GAP := 20.0
 ## A longer silence than this starts a new conversation, set further apart.
@@ -93,6 +95,8 @@ func show_log(log: ShipLog, which: Kind) -> void:
 			if speech == null:
 				speech = _speech(entry)
 				_rows.add_child(TerminalScreen.inset(speech))
+			else:
+				speech.add_child(TerminalScreen.gap(MESSAGE_GAP))
 			speech.add_child(_words(entry["name"]))
 		last = entry
 	_settle()
