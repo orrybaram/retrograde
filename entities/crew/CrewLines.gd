@@ -454,7 +454,7 @@ const IDLE := {
 		[["DALLA", "Watch your drift on the tow. Block wants to keep going when you stop."]],
 		[["BEX", "Ring's thick this week. Somebody's been dumping again."]],
 		[["OLLO", "Found a boot. Just the one. Don't want to think about it."]],
-		[["FOREMAN", "Dead plate pays, but not much. Lit scrap's where the shift is."]],
+		[["FOREMAN", "Dead plate pays, but not much. Real scrap's where the shift is."]],
 		[["DALLA", "Ollo, you're drifting into my patch."],
 			["OLLO", "Your patch? Since when do you own a patch?"]],
 		[["OLLO", "Rook looks bigger today. Or I'm closer. One of those."]],

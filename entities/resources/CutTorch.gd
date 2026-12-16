@@ -35,9 +35,17 @@ func aim(ship: Node2D, anchor: Vector2, tip: Vector2, over := false) -> void:
 	_over = over
 	_aimed_at = Engine.get_process_frames()
 
-## Put the sparks' space at `anchor` without burning, for a spray of their own.
+## Put the sparks' space at `anchor` without burning, for a spray of their own. Sparks already
+## flying stay where they are.
 func aim_at_rest(anchor: Vector2) -> void:
+	var moved := global_position - anchor
+	for s in _sparks:
+		s.p += moved
 	global_transform = Transform2D(0.0, anchor)
+
+## No flame, and no spark left.
+func is_out() -> bool:
+	return not is_lit() and _sparks.is_empty()
 
 ## Out at once, not a frame later.
 func douse() -> void:
