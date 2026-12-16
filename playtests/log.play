@@ -31,7 +31,7 @@ wait_until pt.visible_ui().has("LogUI") 2
 wait 0.6
 screenshot log_stocked
 assert pt.screen_text().has("LogUI") "Log text visible"
-assert pt.node("log_ui")._tabs[3].selected_key() == "log_all" "the Log opens on the ship's log"
+assert pt.node("log_ui")._tabs[2].selected_key() == "log_all" "the Log opens on the ship's log"
 assert get_tree().paused "and the game is paused under it"
 assert str(pt.screen_text()["LogUI"]).contains(Names.STATION + " STATUS") "a new game's first line is up"
 press down 3
@@ -48,14 +48,15 @@ assert pt.node("system_map").visible "the chart is up in its tab"
 press tab
 frames 2
 assert not pt.node("system_map").visible "the chart goes down with its tab"
-assert pt.node("log_ui").active_tab_title() == "SHIP" "TAB moves to the Ship tab"
+assert pt.node("log_ui").active_tab_title() == "SHIP" "TAB moves to the manual"
 assert not str(pt.screen_text()["LogUI"]).contains("U P G R A D E S") "nothing is bought, so there are no upgrade tiers"
 assert not str(pt.screen_text()["LogUI"]).contains(Names.GUIDE) "the Log is read alone"
 
-# The manual: its preflight page clean, the other two blacked out
-press tab
+# The ship's page first, then preflight clean, the other two blacked out
+assert str(pt.screen_text()["LogUI"]).contains("DEBA MARK 5") "it opens on the ship"
+screenshot log_ship
+press down
 frames 2
-assert pt.node("log_ui").active_tab_title() == "MANUAL" "TAB moves to the manual"
 screenshot log_manual
 press down
 frames 2

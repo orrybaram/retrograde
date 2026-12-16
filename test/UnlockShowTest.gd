@@ -33,8 +33,8 @@ func _unlock() -> ManualTab:
 		MechBay.do(_gs.progress, spot)
 	_log = auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
 	add_child(_log)
-	_log.open_log(LogUI.MANUAL_TAB)
-	var tab := _log._tabs[LogUI.MANUAL_TAB] as ManualTab
+	_log.open_log(LogUI.SHIP_TAB)
+	var tab := _log._tabs[LogUI.SHIP_TAB] as ManualTab
 	for i in Manual.PAGES.size():
 		if tab.selected_id() != Manual.REGULATOR:
 			_press(&"menu_down")
@@ -154,6 +154,6 @@ func test_closing_the_log_in_the_middle_leaves_it_clean() -> void:
 	var tab: ManualTab = await _unlock()
 	_log.close_log()
 	assert_bool(tab.unlock_show().is_playing()).is_false()
-	_log.open_log(LogUI.MANUAL_TAB)
+	_log.open_log(LogUI.SHIP_TAB)
 	assert_bool(tab.lock().visible).is_false()
 	assert_str(_written(tab)).contains("TAP 3 TIMES")

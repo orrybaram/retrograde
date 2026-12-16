@@ -232,31 +232,3 @@ func test_a_packed_stack_no_one_clamps_goes_loose() -> void:
 	assert_bool(f.has_meta(Freight.STACK_META)).is_false()
 	for b in blocks:
 		assert_int(b.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)
-
-
-## The Log's SHIP tab guesses at the whole haul, not the nose's block alone, and the guess holds
-## still while the haul does.
-func test_the_ship_tab_estimates_the_whole_haul() -> void:
-	_laden(5)  # 10, then 20 to 24
-	var tab := auto_free(ShipTab.new()) as ShipTab
-	tab.ship = _ship
-	var values := tab._load_values()
-	assert_array(values).is_equal([10, 20, 21, 22, 23, 24])
-	assert_int(ShipTab.estimate(values)).is_between(114, 126)
-	assert_int(ShipTab.estimate(values)).is_equal(ShipTab.estimate(values))
-	assert_array(tab.readings()).contains([["EST. WORTH", "~%d CR" % ShipTab.estimate(values)]])
-
-
-func test_an_estimate_is_never_out_by_more_than_the_drift() -> void:
-	var seen := {}
-	for i in 50:
-		var guess := ShipTab.estimate([10000, i])
-		assert_float(absf(guess - 10000.0 - i)).is_less_equal((10000 + i) * ShipTab.WORTH_DRIFT + 1.0)
-		seen[guess] = true
-	assert_int(seen.size()).is_greater(10)
-
-
-func test_loads_past_the_third_are_counted_on_its_crate() -> void:
-	assert_int(ShipFigure.extra(0)).is_equal(0)
-	assert_int(ShipFigure.extra(3)).is_equal(0)
-	assert_int(ShipFigure.extra(6)).is_equal(3)

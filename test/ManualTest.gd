@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 
 ## The ship's manual (#420): the preflight page clean, the regulator and orbit pages under bars that
 ## hide every word they cover, the regulator's lifted for good by the Foreman's service key, and
-## the Log's MANUAL tab showing just that.
+## the Log's SHIP tab showing just that.
 
 var _gs: GameState
 var _log: LogUI
@@ -23,8 +23,8 @@ func after_test() -> void:
 func _open() -> ManualTab:
 	_log = auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
 	add_child(_log)
-	_log.open_log(LogUI.MANUAL_TAB)
-	return _log._tabs[LogUI.MANUAL_TAB] as ManualTab
+	_log.open_log(LogUI.SHIP_TAB)
+	return _log._tabs[LogUI.SHIP_TAB] as ManualTab
 
 
 ## Everything written on the tab.
@@ -62,7 +62,9 @@ func test_the_key_is_kept_in_the_save() -> void:
 
 func test_the_tab_never_writes_what_the_bars_hide() -> void:
 	var tab := _open()
-	assert_str(_log.active_tab_title()).is_equal("MANUAL")
+	assert_str(_log.active_tab_title()).is_equal("SHIP")
+	assert_str(tab.selected_id()).is_equal(Manual.SHIP)
+	tab.handle_action(&"menu_down")
 	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
 	assert_str(_written(tab)).contains("MAIN DRIVE").contains("REGULATED").not_contains("ORBIT")
 	tab.handle_action(&"menu_down")
@@ -75,14 +77,29 @@ func test_the_tab_never_writes_what_the_bars_hide() -> void:
 		assert_str(_written(tab)).not_contains(word)
 	assert_str(_written(tab)).contains("REGULATOR, REMOVAL").contains("DO NOT").contains("CAUTION")
 	tab.handle_action(&"menu_down")
-	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
+	assert_str(tab.selected_id()).is_equal(Manual.SHIP)
+
+
+## The stats are print, so they have to be kept true by hand.
+func test_the_printed_stats_are_the_ships() -> void:
+	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	assert_array(Manual.page(Manual.SHIP)["stats"]).contains([["THRUST", "%d" % ship.thrust_power],
+		["CRUISE SPEED", "%d" % ship.cruise_speed], ["BOOST CELL", "%d" % Drive.CAPACITY],
+		["ANTENNA RANGE", "%d" % SonarPulse.END_RADIUS]])
+
+
+## "Mark" is spelled out in the title and nowhere else.
+func test_the_ships_page() -> void:
+	var tab := _open()
+	assert_str(_written(tab)).contains("1.1 DEBA MK 5").contains("DEBA MARK 5").contains("OPERATING MANUAL, REVISION 9").contains("ION PULSE")
+	assert_int(_written(tab).count("MARK 5")).is_equal(1)
 
 
 ## Pages run in the order of their numbers, each section headed once, a dark title under its bars.
 func test_the_list_groups_the_pages_by_section() -> void:
 	var tab := _open()
 	var rows: Array = tab._list.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	assert_array(rows).is_equal(["4  NORMAL PROCEDURES", "4.1 PREFLIGHT", "4.6 █████, ENTRY",
+	assert_array(rows).is_equal(["1  INTRODUCTION", "1.1 DEBA MK 5", "4  NORMAL PROCEDURES", "4.1 PREFLIGHT", "4.6 █████, ENTRY",
 		"8  SERVICING", "8.3 REGULATOR, REMOVAL"])
 
 
@@ -125,9 +142,9 @@ func _ids() -> Array:
 
 
 func test_the_salvage_pages_come_with_the_lesson() -> void:
-	assert_array(_ids()).is_equal([Manual.CONTROLS, Manual.ORBIT, Manual.REGULATOR])
+	assert_array(_ids()).is_equal([Manual.SHIP, Manual.CONTROLS, Manual.ORBIT, Manual.REGULATOR])
 	_gs.progress.flag(Progress.SALVAGE_TAUGHT)
-	assert_array(_ids()).is_equal([Manual.CONTROLS, Manual.ORBIT, Manual.REGULATOR, Manual.HARVESTING, Manual.TOWING])
+	assert_array(_ids()).is_equal([Manual.SHIP, Manual.CONTROLS, Manual.ORBIT, Manual.REGULATOR, Manual.HARVESTING, Manual.TOWING])
 
 
 ## A save past day 1 has them, whether or not the lesson was finished in it.
@@ -139,7 +156,7 @@ func test_a_save_past_the_first_day_has_the_salvage_pages() -> void:
 func test_the_pages_are_clean_until_the_marked_copy_is_bought() -> void:
 	_gs.progress.flag(Progress.SALVAGE_TAUGHT)
 	var tab := _open()
-	for i in 3:
+	for i in 4:
 		tab.handle_action(&"menu_down")
 	assert_str(tab.selected_id()).is_equal(Manual.HARVESTING)
 	assert_str(_written(tab)).contains("STOP IN THE BAND").contains("SCRAP PAYS MORE THAN PLATING.")
@@ -150,5 +167,5 @@ func test_the_pages_are_clean_until_the_marked_copy_is_bought() -> void:
 	assert_str(tab.pen().page_id()).is_equal(Manual.TOWING)
 	assert_str(_written(tab)).contains("CAPACITY").contains("1 BLOCK")
 	tab.handle_action(&"menu_down")
-	assert_str(tab.selected_id()).is_equal(Manual.CONTROLS)
+	assert_str(tab.selected_id()).is_equal(Manual.SHIP)
 	assert_str(tab.pen().page_id()).is_empty()

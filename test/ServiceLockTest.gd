@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 
-## The manual's service lock (ServiceLock) in the Log's MANUAL tab: CONFIRM on the regulator page
+## The manual's service lock (ServiceLock) in the Log's SHIP tab: CONFIRM on the regulator page
 ## brings it up on what has been found, it holds BACK and the tab keys while it is up, a wrong key
 ## is turned away and the right one clears the page for good. Nothing on the other pages.
 
@@ -22,8 +22,8 @@ func after_test() -> void:
 func _open() -> ManualTab:
 	_log = auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
 	add_child(_log)
-	_log.open_log(LogUI.MANUAL_TAB)
-	return _log._tabs[LogUI.MANUAL_TAB] as ManualTab
+	_log.open_log(LogUI.SHIP_TAB)
+	return _log._tabs[LogUI.SHIP_TAB] as ManualTab
 
 
 func _press(action: StringName) -> void:
@@ -84,7 +84,7 @@ func test_it_holds_back_and_the_tab_keys() -> void:
 	_to_regulator(tab)
 	_press(&"menu_accept")
 	_press(&"menu_tab_next")
-	assert_str(_log.active_tab_title()).is_equal("MANUAL")
+	assert_str(_log.active_tab_title()).is_equal("SHIP")
 	_press(&"menu_back")
 	assert_bool(tab.lock().is_open()).is_false()
 	assert_bool(_log.visible).override_failure_message("BACK put the lock away, not the Log").is_true()

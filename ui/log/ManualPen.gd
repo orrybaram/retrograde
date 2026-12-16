@@ -4,7 +4,7 @@ extends Control
 ## Another pilot's marks over the manual's salvage pages (Manual.is_marked), on the copy MOSS
 ## sells: next to no words, drawn by hand across both the text and the figure.
 ## - Harvesting: the note that scrap pays more, with an arrow to how it is found, a ping out of the
-##   ship and the one piece it lights; and the middle of the band, which pays double.
+##   ball on the ship's arm (PingArm) and the one piece it lights; and the middle of the band, which pays double.
 ## - Towing: the capacity crossed out; the Lug the print leaves off the far end of a block, with
 ##   an arrow to where the next one goes on; and the bay's beam with two more behind the first.
 ##
@@ -23,11 +23,12 @@ const THIN := TerminalDrawing.THIN
 const STRAY := 2.6
 const OVERRUN := 4.0
 
-## The ping, on the figure's plate.
-const SHIP_AT := Vector2(310, 461)
-const SHIP_SCALE := 2.1
+## The ping, on the figure's plate: where it leaves from, the head of the ship's arm (PingArm). The
+## ship is drawn round that.
+const PING_AT := Vector2(310, 461)
+const SHIP_SCALE := 3.2
 const FOUND_AT := Vector2(218, 461)
-const RINGS: PackedFloat32Array = [38.0, 57.0]
+const RINGS: PackedFloat32Array = [34.0, 63.0]
 const FOUND: PackedVector2Array = [Vector2(-21, 1), Vector2(-9, -15), Vector2(0, -18), Vector2(17, -14),
 	Vector2(16, 9), Vector2(9, 19), Vector2(-6, 21)]
 const RAYS := 8
@@ -126,15 +127,15 @@ func _lines(c: CanvasItem) -> void:
 
 func _mark_harvesting(c: CanvasItem) -> void:
 	var o := _plate()
-	var ship := o + SHIP_AT
+	var ping := o + PING_AT
 	var found := o + FOUND_AT
-	TerminalDrawing.ship(c, ship, SHIP_SCALE, PI, INK, INK)
 	for r in RINGS:
-		TerminalDrawing.path(c, TerminalDrawing.circle(ship, r), INK, true, THIN)
+		TerminalDrawing.path(c, TerminalDrawing.circle(ping, r), INK, true, THIN)
 	# The ring that has got there breaks round what it lit
-	var reach := ship.distance_to(found)
+	var reach := ping.distance_to(found)
 	var clear := 36.0 / reach
-	TerminalDrawing.path(c, TerminalDrawing.circle(ship, reach, PI + clear, PI + TAU - clear), INK, false, THIN)
+	TerminalDrawing.path(c, TerminalDrawing.circle(ping, reach, PI + clear, PI + TAU - clear), INK, false, THIN)
+	_ship_with_arm(c, ping)
 	TerminalDrawing.solid(c, TerminalDrawing.placed(FOUND, found, 1.0), INK)
 	for i in RAYS:
 		var way := Vector2.from_angle((i + 0.5) * TAU / RAYS)
@@ -146,6 +147,17 @@ func _mark_harvesting(c: CanvasItem) -> void:
 	var diamond := PackedVector2Array([at + Vector2(0, -DIAMOND), at + Vector2(DIAMOND, 0), at + Vector2(0, DIAMOND), at + Vector2(-DIAMOND, 0)])
 	TerminalDrawing.solid(c, diamond, Colors.TERM_GLASS)
 	TerminalDrawing.path(c, diamond, INK, true)
+
+
+## The ship, nose to the left, with its arm all the way out and the head at `ping`. It hides the
+## rings behind it.
+func _ship_with_arm(c: CanvasItem, ping: Vector2) -> void:
+	var put := Transform2D(PI, Vector2(SHIP_SCALE, SHIP_SCALE), 0.0, Vector2.ZERO)
+	put.origin = ping - put * PingArm.OUT
+	TerminalDrawing.path(c, put * PackedVector2Array([PingArm.STOWED, PingArm.ELBOW, PingArm.OUT]), INK)
+	TerminalDrawing.solid(c, put * PackedVector2Array(PingArm.HEAD.map(func(p: Vector2) -> Vector2: return p + PingArm.OUT)), INK)
+	TerminalDrawing.solid(c, put * TerminalDrawing.SHIP_HULL, Colors.TERM_GLASS)
+	TerminalDrawing.ship(c, put.origin, SHIP_SCALE, PI, INK, INK)
 
 
 func _mark_towing(c: CanvasItem) -> void:

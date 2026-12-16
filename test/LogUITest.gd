@@ -45,7 +45,7 @@ func test_opens_on_the_ship_log() -> void:
 func test_tab_moves_through_every_tab_and_back() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
-	for title in ["MAP", "SHIP", "MANUAL", "RECORDS"]:
+	for title in ["MAP", "SHIP", "RECORDS"]:
 		_press_tab()
 		assert_str(log_ui.active_tab_title()).is_equal(title)
 
@@ -54,9 +54,9 @@ func test_shift_tab_reverses() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
 	_press_tab(true)
-	assert_str(log_ui.active_tab_title()).is_equal("MANUAL")
-	_press_tab(true)
 	assert_str(log_ui.active_tab_title()).is_equal("SHIP")
+	_press_tab(true)
+	assert_str(log_ui.active_tab_title()).is_equal("MAP")
 
 
 ## Only the tab that is up is lit; the rest of the notches stay dim. Which one the
@@ -89,8 +89,7 @@ func test_a_notch_reads_as_a_label_not_a_heading() -> void:
 	log_ui.open_log()
 	assert_str(log_ui._frame._tabs[0].text).is_equal("MAP")
 	assert_str(log_ui._frame._tabs[1].text).is_equal("SHIP")
-	assert_str(log_ui._frame._tabs[2].text).is_equal("MANUAL")
-	assert_str(log_ui._frame._tabs[3].text).is_equal("RECORDS")
+	assert_str(log_ui._frame._tabs[2].text).is_equal("RECORDS")
 
 
 ## Closing on another tab and reopening puts the player back on the ship's log.
@@ -139,44 +138,6 @@ func test_the_chart_opens_fully_zoomed_in_every_time() -> void:
 	log_ui.close_log()
 	log_ui.open_map()
 	assert_float(map.zoom_level).is_equal(100.0)
-
-
-## The picked part's number is boxed where it stands: no row moves.
-func test_picking_a_part_moves_no_reading() -> void:
-	var tab := auto_free(ShipTab.new()) as ShipTab
-	tab.ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
-	var names := func() -> Array: return tab.readings().map(func(r: Array) -> String: return r[0])
-	var first: Array = names.call()
-	for part in ShipFigure.PARTS.size():
-		tab._picked = part
-		assert_array(names.call()).is_equal(first)
-		assert_int(tab.readings()[part].size()).is_equal(4)
-
-
-## A shut boost is there, only regulated, and the tab says so.
-func test_a_shut_boost_is_regulated() -> void:
-	var tab := auto_free(ShipTab.new()) as ShipTab
-	tab.ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
-	_gs.progress.set_stage(Progress.Stage.DAY_1)
-	tab.ship.gs = _gs
-	tab._picked = ShipFigure.BOOST
-	assert_bool(tab.ship.has_boost()).is_false()
-	assert_str(tab.readings()[ShipFigure.BOOST][1]).is_equal("REGULATED")
-	assert_str(tab.message()).is_equal("REGULATED FOR NOVICE PILOTS")
-
-
-func test_the_ship_tab_reads_the_battery_and_its_condition() -> void:
-	var tab := auto_free(ShipTab.new()) as ShipTab
-	tab.ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
-	tab.gs = auto_free(GameState.new()) as GameState
-	var cell := tab.gs.cell
-	assert_array(tab.readings()).contains([["BATTERY", "100%  OK"]])
-	cell.set_left(cell.capacity * 0.2)
-	assert_str(ShipTab.battery_text(cell)).is_equal("20%  LOW")
-	cell.empty()
-	assert_str(ShipTab.battery_text(cell)).is_equal("ON RESERVE")
-	cell.spend(Cell.RESERVE)
-	assert_str(ShipTab.battery_text(cell)).is_equal("SPENT")
 
 
 ## The foot of the screen is the active tab's hint(), not a constant on the frame.
