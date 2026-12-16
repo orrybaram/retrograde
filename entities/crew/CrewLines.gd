@@ -514,7 +514,6 @@ const IDLE := {
 			["OLLO", "I'm not saying anything. I'm cutting."]],
 		[["OLLO", "When I win, nobody gets to complain about my stew for a week."]],
 		[["FOREMAN", "Less talk, more tow. Board's wide open."]],
-		[["BEX", "Greenhorn, you sweep like you're angry at it. I like it."]],
 		[["OLLO", "Cutter's running hot again. Foreman, I'm putting in a ticket."],
 			["FOREMAN", "Ollo, you've put in that ticket every day since I've known you."]],
 		[["DALLA", "Clean cuts. Don't rush the last hit."]],
