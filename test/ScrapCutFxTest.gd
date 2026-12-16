@@ -125,3 +125,40 @@ func test_cutting_never_draws_from_the_game_rng() -> void:
 	for i in 60:
 		fx._process(0.02)
 	assert_int(RNG.rng.state).is_equal(before)
+
+
+func test_the_dust_stays_behind_when_the_block_moves_off() -> void:
+	var node := _piece()
+	for i in 3:
+		node.hits_left -= 1
+		node.land_cut(PERFECT)
+	var fx := node.cut_fx
+	var dust := fx._dust
+	var block := node.fell(_world)
+	assert_object(dust.get_parent()).is_same(_world)
+	assert_array(dust._chips).is_not_empty()
+	var before := dust.to_global(dust._chips[0].p)
+	block.global_position += Vector2(500, 0)
+	block.global_rotation += 1.0
+	assert_vector(dust.to_global(dust._chips[0].p)).is_equal_approx(before, Vector2.ONE * 0.01)
+	# Built on the move: nothing but the block's own art is left on it, and the dust fades out
+	for i in 60:
+		fx._process(0.02)
+	assert_bool(fx.is_queued_for_deletion()).is_true()
+	for i in 200:
+		dust.torch._process(0.02)
+		dust._process(0.02)
+	assert_bool(dust.is_queued_for_deletion()).is_true()
+
+
+func test_dust_outlives_a_block_lost_while_it_is_built() -> void:
+	var node := _piece()
+	for i in 3:
+		node.hits_left -= 1
+		node.land_cut(PERFECT)
+	var dust := node.cut_fx._dust
+	node.fell(_world).free()
+	for i in 300:
+		dust.torch._process(0.02)
+		dust._process(0.02)
+	assert_bool(dust.is_queued_for_deletion()).is_true()

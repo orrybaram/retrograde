@@ -14,6 +14,9 @@ class_name ScrapCutFx
 ##   one as the logs of the block (ScrapArt.log_part), then two straps lock. `built` fires and
 ##   the block shows its own, identical, art.
 ##
+## The loose bits a cut throws off are ScrapDust's: from the break on they drift in the world on
+## their own, and the block flies off without them.
+##
 ## The pieces are worn looks only: nothing here is hit, saved or worth anything. It names
 ## neither ScrapNode nor ScrapBlock (they name it). Its own generator, never RNG.rng, and all
 ## of it runs on `delta`, so a hitstop freezes it with everything else.
@@ -47,7 +50,7 @@ var lengths: Array[float] = []
 var grades: Array[int] = []
 
 var _host: Node2D
-var _torch := CutTorch.new()
+var _dust := ScrapDust.new()
 var _rng := RandomNumberGenerator.new()
 var _hits := 3
 var _left := 3
@@ -67,7 +70,6 @@ var _white := 0.0
 var _edges: Array[Dictionary] = []  # hot edges on the body: {segs, t}
 ## Parts cut off: {layers, p, r, v, spin, id, segs, t, white, scale}
 var _parts: Array[Dictionary] = []
-var _chips: Array[Dictionary] = []
 var _build := -1.0  # seconds into building the block, or -1
 var _logs: Array[Dictionary] = []
 var _landed := 0
@@ -78,7 +80,7 @@ var _block_scale := 1.0
 
 func _init() -> void:
 	z_index = 1
-	add_child(_torch)
+	add_child(_dust)
 
 ## Take over drawing `host`: `polygons` are its visible ones, the outline first. It takes
 ## `hits` more cuts to break.
@@ -116,11 +118,11 @@ func hold(ship: Node2D, timing: HarvestTiming) -> void:
 		Sfx.play_at(&"creak", global_position, 0.3 + 0.2 * _creaks)
 		_creaks += 1
 		_ang_v += _rng.randf_range(-0.12, 0.12)
-	_torch.aim(ship, global_position, global_transform * (_body_xf() * _on_seam(through)), _progress > _zone.y)
+	_dust.torch.aim(ship, global_position, global_transform * (_body_xf() * _on_seam(through)), _progress > _zone.y)
 
 ## The torch is off and the seam is cooling: `progress` is what is left of it.
 func cool(progress: float) -> void:
-	_torch.douse()
+	_dust.torch.douse()
 	_progress = progress
 
 ## A cut landed. The last one leaves two halves for build_into() to take.
@@ -132,7 +134,7 @@ func hit(grade: HarvestTiming.Grade) -> void:
 	var cut := _cut
 	var last := _left <= 1
 	_left -= 1
-	_torch.douse()
+	_dust.torch.douse()
 	_progress = 0.0
 	_creaks = 0
 	_white = 1.0
@@ -154,27 +156,25 @@ func hit(grade: HarvestTiming.Grade) -> void:
 		_ang_v += _rng.randf_range(-0.5, 0.5)
 		_plan()
 	for side: float in [-1.0, 1.0]:
-		_chip(middle, along * side, 9 if late else 5)
-		_torch.spray(middle, along * side, 12 if perfect else 6, 120.0)
+		_dust.chip(middle, along * side, 9 if late else 5)
+		_dust.torch.spray(middle, along * side, 12 if perfect else 6, 120.0)
 	if perfect:
-		for i in 2:
-			_chips.append({p = middle, v = Vector2.from_angle(_rng.randf() * TAU) * 26.0, r = 0.0, spin = 0.0,
-				size = 2.4, color = Colors.PRIMARY, t = 0.0, life = INF})
+		_dust.gold(middle, 2)
 
-## The last cut is in: fly every piece into `block` (a Node2D lying where the scrap did) and
+## The last cut is in: fly every piece into `block` (lying where the scrap did) and
 ## build it there, `scale_by` times plain size. Emits `built` once the straps are on.
-func build_into(block: Node2D, scale_by: float) -> void:
+func build_into(block: RigidBody2D, scale_by: float) -> void:
+	_dust.let_go(block.get_parent(), block.linear_velocity)
 	var to_block := block.global_transform.affine_inverse() * Transform2D(0.0, global_position)
 	_host = null
 	_block_scale = scale_by
 	reparent(block, false)
 	transform = Transform2D.IDENTITY
 	var turn := to_block.get_rotation()
-	for list: Array[Dictionary] in [_parts, _chips]:
-		for piece in list:
-			piece.p = to_block * piece.p
-			piece.v = piece.v.rotated(turn)
-			piece.r += turn
+	for part in _parts:
+		part.p = to_block * part.p
+		part.v = part.v.rotated(turn)
+		part.r += turn
 	for i in lengths.size():
 		_logs.append(ScrapArt.log_part(i, lengths.size(), lengths[i], grades[i], scale_by))
 	_build = 0.0
@@ -293,13 +293,6 @@ func _break_off(layers: Array[Dictionary], way: Vector2, grade: HarvestTiming.Gr
 			spin = _rng.randf_range(0.5, 1.1) * (1.0 if _rng.randf() < 0.5 else -1.0) * (2.5 if late else 1.0),
 			scale = 1.0, axis = _axis(_outline(own)), span = lengths[id]})
 
-func _chip(at: Vector2, way: Vector2, count: int, speed := 46.0) -> void:
-	var tones := [Colors.CREAM_SOFT, Colors.HULL_LIGHT, Colors.HULL_MID]
-	for i in count:
-		_chips.append({p = at, v = way.rotated(_rng.randf_range(-1.1, 1.1)) * speed * _rng.randf_range(0.35, 1.0),
-			r = _rng.randf() * TAU, spin = _rng.randf_range(-7.0, 7.0), size = _rng.randf_range(1.2, 2.8),
-			color = tones[i % tones.size()], t = 0.0, life = _rng.randf_range(1.4, 3.0)})
-
 
 # --- Running -----------------------------------------------------------------
 
@@ -320,12 +313,6 @@ func _process(delta: float) -> void:
 		part.r += part.spin * delta
 		part.v *= exp(-2.1 * delta)
 		part.spin *= exp(-0.7 * delta)
-	for chip in _chips:
-		chip.t += delta
-		chip.p += chip.v * delta
-		chip.r += chip.spin * delta
-		chip.v *= exp(-1.9 * delta)
-	_chips = _chips.filter(func(c: Dictionary) -> bool: return c.t < c.life)
 	_squash *= exp(-11.0 * delta)
 	if _build >= 0.0:
 		_step_build(delta)
@@ -337,16 +324,13 @@ func _land_time(i: int) -> float:
 func _step_build(delta: float) -> void:
 	_build += delta
 	if _done:
-		if _chips.is_empty():
-			queue_free()
 		return
 	var all_in := _land_time(_logs.size() - 1)
 	if _build >= PULL_AT:
 		for part in _parts:
 			_pull(part, _logs[part.id].at, _land_time(part.id))
-		for chip in _chips:
-			if chip.life == INF:
-				_pull(chip, Vector2.ZERO, all_in)
+		if is_instance_valid(_dust):
+			_dust.draw_in(global_position, _pulled(all_in))
 	while _landed < _logs.size() and _build >= _land_time(_landed):
 		_land()
 	while _straps < 2 and _build >= all_in + STRAP_WAIT + _straps * STRAP_GAP:
@@ -355,11 +339,16 @@ func _step_build(delta: float) -> void:
 		Sfx.play_at(&"strap", global_position, 0.5 if _straps == 1 else 0.58)
 		var x: float = ScrapArt.STRAPS[_straps - 1] * _block_scale
 		for side: float in [-1.0, 1.0]:
-			_torch.aim_at_rest(global_position)
-			_torch.spray(Vector2(x, 12.0 * side * _block_scale).rotated(global_rotation), Vector2(0, side).rotated(global_rotation), 4, 60.0)
+			if is_instance_valid(_dust):
+				_dust.spark(to_global(Vector2(x, 12.0 * side * _block_scale)), Vector2(0, side).rotated(global_rotation), 4, 60.0)
 	if _straps == 2 and _build >= all_in + STRAP_WAIT + STRAP_GAP * 2.0:
 		_done = true
 		built.emit()
+		queue_free()
+
+## How far along (0..1) something hauled in to be there at `when` is.
+func _pulled(when: float) -> float:
+	return pow(clampf((_build - PULL_AT) / (when - PULL_AT), 0.0, 1.0), 3.0)
 
 ## Haul `piece` to `to` (the block's space), there at `when`: slow off the mark, then a rush.
 func _pull(piece: Dictionary, to: Vector2, when: float) -> void:
@@ -367,15 +356,14 @@ func _pull(piece: Dictionary, to: Vector2, when: float) -> void:
 		piece.from = piece.p
 		piece.from_r = piece.r
 		# Round to lie along the block, the short way
-		piece.turn = wrapf(-piece.axis.angle() - piece.r, -PI * 0.5, PI * 0.5) if piece.has("axis") else 0.0
+		piece.turn = wrapf(-piece.axis.angle() - piece.r, -PI * 0.5, PI * 0.5)
 		piece.v = Vector2.ZERO
 		piece.spin = 0.0
-	var k := pow(clampf((_build - PULL_AT) / (when - PULL_AT), 0.0, 1.0), 3.0)
+	var k := _pulled(when)
 	piece.p = piece.from.lerp(to, k)
 	piece.r = piece.from_r + piece.turn * k
-	if piece.has("span"):
-		# Plating off a ring can be several times the block's size
-		piece.scale = lerpf(1.0, minf(1.0, ScrapArt.LOG_MAX * _block_scale / maxf(piece.span, 1.0)), k)
+	# Plating off a ring can be several times the block's size
+	piece.scale = lerpf(1.0, minf(1.0, ScrapArt.LOG_MAX * _block_scale / maxf(piece.span, 1.0)), k)
 
 func _land() -> void:
 	var i := _landed
@@ -385,10 +373,12 @@ func _land() -> void:
 	var last := _landed == _logs.size()
 	Sfx.play_at(&"strap", global_position, 0.07 + 0.055 * i)
 	Sfx.play_at(&"press", global_position, 1.0 if last else 0.4 + 0.1 * i)
+	if not is_instance_valid(_dust):
+		return
 	if last:
-		_chips = _chips.filter(func(c: Dictionary) -> bool: return c.life != INF)
+		_dust.spend_gold()
 	var at: Vector2 = _logs[i].at
-	_chip(at, Vector2(0, -1.0 if at.y < 0.0 else 1.0), 3)
+	_dust.chip(_dust.to_local(to_global(at)), Vector2(0, -1.0 if at.y < 0.0 else 1.0).rotated(global_rotation), 3)
 
 
 # --- Drawing -----------------------------------------------------------------
@@ -410,13 +400,6 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0 + _squash * 0.22, 1.0 - _squash * 0.3))
 		ScrapArt.draw_logs(self, _logs.slice(0, _landed), _straps, _block_scale, 0.0)
 		draw_set_transform(Vector2.ZERO)
-	for chip in _chips:
-		var s: float = chip.size
-		if chip.life == INF:
-			draw_colored_polygon(PackedVector2Array([chip.p + Vector2(0, -s), chip.p + Vector2(s, 0), chip.p + Vector2(0, s), chip.p + Vector2(-s, 0)]), chip.color)
-			continue
-		var fade := clampf((chip.life - chip.t) / (chip.life * 0.4), 0.0, 1.0)
-		draw_colored_polygon(Transform2D(chip.r, chip.p) * PackedVector2Array([Vector2(0, -s), Vector2(s, s * 0.6), Vector2(-s * 0.8, s * 0.7)]), Color(chip.color, fade))
 
 func _draw_body() -> void:
 	var xf := _body_xf()
