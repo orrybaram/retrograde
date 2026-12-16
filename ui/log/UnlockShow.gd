@@ -43,7 +43,6 @@ const RISE := 0.75
 const SETTLED := 4.0
 
 const WHITE := Color(1.0, 0.965, 0.87)
-const STAR_PIXEL := 2.0
 ## The film over everything, and how fast its edge crosses the screen, px a second.
 const FILM := 0.37
 const SWEEP := 1500.0
@@ -98,6 +97,11 @@ func start(lock: ServiceLock, page: Control, figure: ManualFigure, marks: Callab
 ## Whether it still holds the keys: up to the name lighting.
 func is_playing() -> bool:
 	return _playing and _t < _named_at
+
+
+## Whether it has the film: till the page is left.
+func is_up() -> bool:
+	return _playing
 
 
 ## Whether the page is to stay under its bars for now.
@@ -388,7 +392,7 @@ func _draw_word(index: int, word: Dictionary) -> void:
 	if u < 0.7:
 		var a := _chance(index * 13) * TAU
 		var out := (1.0 - exp(-u * 5.0)) * (34.0 + r.size.x * 0.35)
-		_star(r.get_center() + Vector2(cos(a) * 1.3, sin(a) * 0.75) * out, 4.0 - u * 6.0, 1.0 - u * 1.5)
+		TerminalDrawing.sparkle(self, r.get_center() + Vector2(cos(a) * 1.3, sin(a) * 0.75) * out, 4.0 - u * 6.0, Color(WHITE, 1.0 - u * 1.5))
 
 
 ## The page's name: a glint through it, a letter at a time, and a line of sparkles over and under.
@@ -411,8 +415,8 @@ func _draw_name() -> void:
 		if q > 0.0 and q < 1.0:
 			var side := 1.0 if k % 2 else -1.0
 			var off := (room.size.y - cell.y) / 2.0 + 16.0 + 26.0 * (1.0 - exp(-u * 4.0)) * (0.5 + _chance(k * 5))
-			_star(room.position + Vector2(8.0 + k * step + _chance(k) * 10.0, room.size.y / 2.0 + side * off),
-				sin(q * PI) * (2.0 + _chance(k * 3) * 2.5), sin(q * PI))
+			TerminalDrawing.sparkle(self, room.position + Vector2(8.0 + k * step + _chance(k) * 10.0, room.size.y / 2.0 + side * off),
+				sin(q * PI) * (2.0 + _chance(k * 3) * 2.5), Color(WHITE, sin(q * PI)))
 
 
 ## One letter over its own cell, grown about its middle and lifted.
@@ -425,20 +429,6 @@ func _letter(what: String, cell: Rect2, grown: float, lift: float, color: Color)
 
 func _glyph(what: String, at: Vector2, font_size: int, color: Color) -> void:
 	draw_char(TerminalScreen.FONT, at + Vector2(0, TerminalScreen.FONT.get_ascent(font_size)), what, font_size, color)
-
-
-## A four-pointed sparkle in the font's own pixels, `reach` of them a side.
-func _star(at: Vector2, reach: float, alpha: float) -> void:
-	var r := roundi(reach)
-	if r < 1 or alpha <= 0.0:
-		return
-	var color := Color(WHITE, minf(alpha, 1.0))
-	var p := STAR_PIXEL
-	at = (at / p).round() * p
-	draw_rect(Rect2(at.x - r * p, at.y, (2 * r + 1) * p, p), color)
-	draw_rect(Rect2(at.x, at.y - r * p, p, (2 * r + 1) * p), color)
-	if r > 2:
-		draw_rect(Rect2(at - Vector2.ONE * p, Vector2.ONE * 3.0 * p), color)
 
 
 ## 0..1, the same for the same `n`: the show's dice, off the game's own (RNG).

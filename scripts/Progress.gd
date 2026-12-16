@@ -173,6 +173,8 @@ const BAY_LOOKED := "bay_looked"
 const SALVAGE_TAUGHT := "salvage_taught"
 ## MOSS's copy of those pages, with a pilot's marks on them (TraderStock.PAGES). A single-key kind.
 const MANUAL_MARKED := "manual_marked"
+## The pages the pilot has seen those marks on, by the manual's ids (ManualTab).
+const MARKS_SEEN := "marks_seen"
 
 ## What the pilot has asked MOSS, on any visit, by topic id (MossTalk.TOPICS): dimmed from then on.
 const MOSS_ASKED := "moss_asked"
@@ -203,6 +205,7 @@ const KINDS: Array[String] = [
 	SERVICE_KEY, BAY_LOOKED,
 	SALVAGE_TAUGHT, MANUAL_MARKED, MOSS_ASKED, MOSS_MET,
 	GLOBE_PARTS_IN, GLOBE_PARTS_UP,
+	MARKS_SEEN,
 ]
 
 ## Where the story stands. A new game opens on the prologue's DAY_1 (a whole SRV-7 and a crew),

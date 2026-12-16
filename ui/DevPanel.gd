@@ -410,7 +410,7 @@ func _ship_rows() -> Array[Dictionary]:
 
 	rows.append(_toggle_row(
 		"MARKED PAGES",
-		"MOSS's copy of the manual's section 9, with a pilot's marks on it. Owning it puts the section in on day 1 too.",
+		"MOSS's copy of the manual's section 5, with a pilot's marks on it. Owning it puts the section in on day 1 too.",
 		func() -> bool: return gs != null and gs.progress.flagged(Progress.MANUAL_MARKED),
 		func(on: bool) -> void:
 			if gs == null:
@@ -419,6 +419,7 @@ func _ship_rows() -> Array[Dictionary]:
 				gs.progress.flag(Progress.MANUAL_MARKED)
 			else:
 				gs.progress.clear(Progress.MANUAL_MARKED)
+				gs.progress.clear(Progress.MARKS_SEEN)
 	))
 
 	rows.append(_toggle_row(

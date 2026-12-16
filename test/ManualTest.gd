@@ -144,7 +144,7 @@ func _ids() -> Array:
 func test_the_salvage_pages_come_with_the_lesson() -> void:
 	assert_array(_ids()).is_equal([Manual.SHIP, Manual.CONTROLS, Manual.ORBIT, Manual.REGULATOR])
 	_gs.progress.flag(Progress.SALVAGE_TAUGHT)
-	assert_array(_ids()).is_equal([Manual.SHIP, Manual.CONTROLS, Manual.ORBIT, Manual.REGULATOR, Manual.HARVESTING, Manual.TOWING])
+	assert_array(_ids()).is_equal([Manual.SHIP, Manual.CONTROLS, Manual.ORBIT, Manual.HARVESTING, Manual.TOWING, Manual.REGULATOR])
 
 
 ## A save past day 1 has them, whether or not the lesson was finished in it.
@@ -156,7 +156,7 @@ func test_a_save_past_the_first_day_has_the_salvage_pages() -> void:
 func test_the_pages_are_clean_until_the_marked_copy_is_bought() -> void:
 	_gs.progress.flag(Progress.SALVAGE_TAUGHT)
 	var tab := _open()
-	for i in 4:
+	for i in 3:
 		tab.handle_action(&"menu_down")
 	assert_str(tab.selected_id()).is_equal(Manual.HARVESTING)
 	assert_str(_written(tab)).contains("STOP IN THE BAND").contains("SCRAP PAYS MORE THAN PLATING.")
@@ -167,5 +167,5 @@ func test_the_pages_are_clean_until_the_marked_copy_is_bought() -> void:
 	assert_str(tab.pen().page_id()).is_equal(Manual.TOWING)
 	assert_str(_written(tab)).contains("CAPACITY").contains("1 BLOCK")
 	tab.handle_action(&"menu_down")
-	assert_str(tab.selected_id()).is_equal(Manual.SHIP)
+	assert_str(tab.selected_id()).is_equal(Manual.REGULATOR)
 	assert_str(tab.pen().page_id()).is_empty()

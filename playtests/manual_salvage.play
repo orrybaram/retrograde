@@ -1,30 +1,30 @@
-# The manual's section 9: not there on day 1, in once Dalla's lesson is over (the flag here;
+# The manual's section 5: not there on day 1, in once Dalla's lesson is over (the flag here;
 # crew_ships.play flies the lesson), clean, then with a pilot's marks on it once MOSS's copy is
 # owned (trader.play buys it).
 # Run: PLAYTEST_PORT=7797 tools/play.sh --headless playtests/manual_salvage.play
-#      (windowed for frames: .playtest/manual_9*.png)
+#      (windowed for frames: .playtest/manual_5*.png)
 
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 eval pt.node("log_ui").open_log(1)
 wait 0.3
-assert not str(pt.screen_text()).contains("SALVAGE") "no section 9 yet"
+assert not str(pt.screen_text()).contains("SALVAGE") "no section 5 yet"
 eval gs.progress.flag("salvage_taught")
-press down 4
+press down 3
 wait 0.3
-assert str(pt.screen_text()).contains("STOP IN THE BAND") "9.1"
-screenshot manual_91_clean
+assert str(pt.screen_text()).contains("STOP IN THE BAND") "5.1"
+screenshot manual_51_clean
 press down
 wait 0.3
-assert str(pt.screen_text()).contains("CAPACITY") "9.2"
-screenshot manual_92_clean
+assert str(pt.screen_text()).contains("CAPACITY") "5.2"
+screenshot manual_52_clean
 press up
 eval gs.progress.flag("manual_marked")
-wait 0.4
-screenshot manual_91_marked
+wait 2.2
+screenshot manual_51_marked
 press down
-wait 0.4
-screenshot manual_92_marked
+wait 2.2
+screenshot manual_52_marked
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

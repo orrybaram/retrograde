@@ -12,7 +12,7 @@ eval gs.progress.set_stage(pt.stage_id("ORDINARY"))
 
 # --- The page, blacked out and locked ---
 eval pt.node("log_ui").open_log(1)
-press down 3
+press down 5
 frames 2
 assert pt.node("log_ui").active_tab_title() == "SHIP" "the manual"
 assert not str(pt.screen_text()["LogUI"]).contains("TAP BOOST") "how is blacked out"

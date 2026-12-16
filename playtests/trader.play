@@ -69,15 +69,52 @@ assert pt.trader().stock().row(0)["right"] == "OWNED" "shown owned"
 assert gs.stores == 300 "300 CR spent"
 assert gs.cell_capacity() > 1200.0 "half again the cell"
 
-# --- The manual's section 9, with a pilot's marks on it ---
+# --- The data disk: into the ship, the pen on the manual's pages, and back to him ---
 press down
 wait 0.2
-screenshot trader_04b_pages
+screenshot trader_04b_disk
 press enter
-wait 0.2
+wait 0.3
 assert pt.trader().stock().row(1)["right"] == "OWNED" "shown owned"
-assert gs.stores == 100 "200 CR spent"
+assert gs.stores == 200 "100 CR spent"
 assert gs.progress.flagged("manual_marked") "the marked copy is the pilot's"
+wait_until pt.visible_ui().has("LogUI") 3
+wait_until pt.node("log_ui")._tabs[1].disk().is_running() 2
+assert pt.node("log_ui").active_tab_title() == "SHIP" "the ship's screen"
+wait 2
+screenshot trader_04c_reading
+wait_until pt.node("log_ui")._tabs[1].disk().is_stuck() 6
+wait 0.3
+screenshot trader_04d_stuck
+wait_until not pt.node("log_ui")._tabs[1].disk().is_running() 8
+wait 0.35
+screenshot trader_04e_rows
+wait 0.7
+assert pt.node("log_ui")._tabs[1].pen().is_writing() "the pen is at it"
+screenshot trader_04f_pen
+wait_until not pt.node("log_ui")._tabs[1].pen().is_writing() 3
+wait 0.5
+assert pt.node("log_ui")._tabs[1]._new_rows.size() == 2 "both rows glow"
+screenshot trader_04g_glow
+press down
+wait 1.2
+screenshot trader_04h_towing
+wait_until not pt.node("log_ui")._tabs[1].pen().is_writing() 3
+press esc
+wait_until not pt.visible_ui().has("LogUI") 2
+wait 0.5
+assert pt.trader().mode == 0 "back in the talk"
+eval pt.trader().talk().skip()
+wait 0.2
+assert str(pt.trader().talk().transcript()).contains("DATA DISK  400 CR") "he has been paid for it and the cell"
+screenshot trader_04i_moss
+press enter
+wait 0.3
+eval pt.trader().talk().skip()
+wait 0.2
+assert pt.trader().mode == 1 "his stock again"
+eval gs.set("stores", 100)
+press down
 
 # --- A fern: too dear just now ---
 press down

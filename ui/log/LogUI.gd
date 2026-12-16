@@ -33,6 +33,7 @@ var gs: GameState = null
 var _frame: TerminalScreen
 var _tabs: Array[LogTab] = []
 var _active := 0
+var _shutter: Shutter
 
 
 func _ready() -> void:
@@ -81,6 +82,21 @@ func open_map() -> void:
 		open_log(MAP_TAB)
 
 
+## MOSS's data disk: the screen that is up snaps to the ship's manual, and the disk goes in there
+## (ManualTab.install).
+func install_disk() -> void:
+	get_tree().paused = true
+	visible = true
+	_frame.visible = false
+	Sfx.play("panel_in")
+	_shutter.run(func() -> void:
+		_frame.visible = true
+		for t in _tabs:
+			t.on_opened()
+		_show_tab(SHIP_TAB)
+		(_tabs[SHIP_TAB] as ManualTab).install())
+
+
 func is_on_map() -> bool:
 	return visible and _active == MAP_TAB
 
@@ -89,6 +105,8 @@ func close_log() -> void:
 	if not visible:
 		return
 	visible = false
+	_shutter.drop()
+	_frame.visible = true
 	# A pausing radio transmission keeps the game held until it's done.
 	if not RobotRadio.is_pausing():
 		get_tree().paused = false
@@ -119,6 +137,8 @@ func _build() -> void:
 		titles.append(tab.tab_title())
 		tab.foot_changed.connect(_update_foot.bind(tab))
 	_frame.add_tabs(titles)
+	_shutter = Shutter.new()
+	add_child(_shutter)
 
 
 ## Open `index`'s tab: light its word, hide the tab that was up, and hand the foot of
@@ -148,7 +168,7 @@ func _show_tab(index: int) -> void:
 ## What the tab that is up has to say, and its keys.
 func _update_foot(tab: LogTab) -> void:
 	if tab == _tabs[_active]:
-		_frame.set_message(tab.message())
+		_frame.set_message(tab.message(), tab.message_color())
 		_frame.set_hint(tab.hint())
 
 
@@ -180,6 +200,9 @@ func _input(event: InputEvent) -> void:
 	# A menu's own keys come first, so TAB turns the tabs in here though it opened the Log
 	var action := Controls.menu_action(event)
 	if action == &"":
+		return
+	if _shutter.is_running():
+		get_viewport().set_input_as_handled()
 		return
 	# A window up in the tab (the manual's service lock) has every key but the Log's own
 	if not _tabs.is_empty() and _tabs[_active].holds_keys() and action != &"open_log":

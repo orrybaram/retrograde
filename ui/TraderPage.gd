@@ -24,6 +24,12 @@ signal traded
 ## He was asked something new (SpacePortDialogue saves).
 signal heard
 signal changed
+## The data disk was bought, and the pilot has had time to see it: it goes in the ship
+## (SpacePortDialogue). `disk_read` is for when that is over.
+signal disk_sold
+
+## From the disk being bought to the screen going over to the ship.
+const DISK_AFTER := 0.85
 
 enum Mode { TALK, STOCK, LEAVING }
 
@@ -42,6 +48,8 @@ var _offered: Array[String] = []
 var _word := ""
 ## A refusal shown on the stock until the cursor moves.
 var _refused := ""
+## The disk is on its way to the ship: no keys till it is back.
+var _disk: Tween
 ## What he said as each thing was bought, by id (a supply's line moves on each time).
 var _says := {}
 ## The calendar day the pilot was last aboard: back the same day, MOSS knows.
@@ -65,6 +73,8 @@ func _init() -> void:
 ## Comes aboard: `gs` pays, `aboard` says whether the ship is at his berth (TraderStock.is_open).
 ## The scene for the first time aboard, a later visit, or back again the same day.
 func open(gs: GameState, aboard: Callable) -> void:
+	if _disk and _disk.is_valid():
+		_disk.kill()
 	_gs = gs
 	_aboard = aboard
 	_asked.clear()
@@ -96,6 +106,8 @@ static func forget() -> void:
 
 ## The keys, while it is up. Returns whether it took the event.
 func handle(event: InputEvent) -> bool:
+	if _disk and _disk.is_valid():
+		return true
 	var back := Controls.menu_action(event) == &"menu_back"
 	match mode:
 		Mode.STOCK:
@@ -198,7 +210,7 @@ func _close_stock() -> void:
 			if not TraderStock.item(id)["label"] in names:
 				names.append(TraderStock.item(id)["label"])
 		_talk.write(TalkLog.Kind.NOTE, "BOUGHT  %s  %s CR" % [", ".join(names), thousands(spent)])
-		_talk.write(TalkLog.Kind.PROSE, MossTalk.STOCK_BOUGHT)
+		_talk.write(TalkLog.Kind.PROSE, MossTalk.STOCK_BOUGHT_DISK if _bought_now == [TraderStock.MARKED_PAGES] else MossTalk.STOCK_BOUGHT)
 		# His word on the last two things bought, without saying the same thing twice
 		var said := PackedStringArray()
 		for id in _bought_now.slice(-2):
@@ -210,6 +222,12 @@ func _close_stock() -> void:
 	_asked.append(MossTalk.STOCK)
 	_offer_topics()
 
+
+
+## The disk is in, and the pilot is back from the ship's screen: to the talk, where he answers it.
+func disk_read() -> void:
+	if mode == Mode.STOCK:
+		_close_stock()
 
 
 func _on_picked(index: int) -> void:
@@ -225,6 +243,10 @@ func _on_picked(index: int) -> void:
 		_bought_here.append(id)
 		_says[id] = TraderStock.says(_gs, id)
 		bought.emit(id)
+		if id == TraderStock.MARKED_PAGES:
+			_disk = create_tween()
+			_disk.tween_interval(DISK_AFTER)
+			_disk.tween_callback(disk_sold.emit)
 	_refresh_stock()
 
 
