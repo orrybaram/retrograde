@@ -34,7 +34,7 @@ static func markup(text: String, font_size: int) -> String:
 
 func _process_custom_fx(fx: CharFXTransform) -> bool:
 	# The outlines go down before any letter does
-	if _label == null or not fx.outline or not fx.visible or fx.relative_index != 0:
+	if _label == null or not fx.outline or fx.relative_index != 0 or not is_typed(fx.range.x):
 		return true
 	var font := _label.get_theme_font("normal_font")
 	var size := _label.get_theme_font_size("normal_font_size")
@@ -44,3 +44,9 @@ func _process_custom_fx(fx: CharFXTransform) -> bool:
 	_label.draw_rect(block, Colors.HUD_KEY)
 	_label.draw_rect(Rect2(block.position + Vector2(0, block.size.y), Vector2(block.size.x, KeyPrompt.KEY_LIP)), Colors.HUD_KEY_LIP)
 	return true
+
+
+## Whether the label has typed as far as the character at `index`. `fx.visible` doesn't say: it
+## stays true for letters past `visible_characters`.
+func is_typed(index: int) -> bool:
+	return _label.visible_characters < 0 or index < _label.visible_characters

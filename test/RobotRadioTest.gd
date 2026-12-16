@@ -475,6 +475,19 @@ func test_a_key_in_crew_talk_is_marked_for_its_block() -> void:
 	assert_str(label.text).contains("[keycap n=2]UP[/keycap]")
 
 
+## The block waits for its key's first letter: no empty boxes ahead of the typing.
+func test_a_key_block_waits_for_the_typing() -> void:
+	var label := auto_free(RichTextLabel.new()) as RichTextLabel
+	var effect := KeyCapEffect.new(label)
+	label.text = "Hold UP"
+	label.visible_characters = 5
+	assert_bool(effect.is_typed(5)).is_false()
+	label.visible_characters = 6
+	assert_bool(effect.is_typed(5)).is_true()
+	label.visible_characters = -1
+	assert_bool(effect.is_typed(5)).is_true()
+
+
 func test_speaker_defaults_to_the_guide() -> void:
 	var line := RadioLine.make("hi")
 	assert_str(line.speaker_name()).is_equal(RobotRadio.SPEAKER_NAME)
