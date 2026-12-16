@@ -45,10 +45,17 @@ const LOG_STRETCH := 1.7
 const LOG_STAGGER := [0.0, 1.3, -0.6, 0.8, -1.0, 0.4]
 ## Where the two straps go round.
 const STRAPS := [-5.0, 8.0]
+## Where a PERFECT log's gold shows along it, in turn (between the straps and clear of their
+## buckles), so the gold of logs stacked on each other doesn't run together into one smear.
+const FLECK_AT := [1.5, -0.3, 3.3]
+## The gold's half-height at most, and how much of the log's face it leaves showing above and below.
+const FLECK_RADIUS := 2.0
+const FLECK_MARGIN := 0.35
 
 ## Log `i` of `count`, cut `length` px long at `grade` (HarvestTiming.Grade), `scale` times plain
 ## size: {at: its middle, polys: [[points, color], ...], hot: its cut end as two points (empty
-## off a late cut), fleck: where a PERFECT one's gold shows, or null}.
+## off a late cut), fleck: where a PERFECT one's gold shows, or null, fleck_radius: how big}.
+## The more logs, the thinner each: the gold and a late cut's crumbs keep inside their own.
 static func log_part(i: int, count: int, length: float, grade: int, scale := 1.0) -> Dictionary:
 	var h := LOG_STACK / count
 	var y := -LOG_STACK * 0.5 + h * (i + 0.5)
@@ -66,7 +73,7 @@ static func log_part(i: int, count: int, length: float, grade: int, scale := 1.0
 		for k in 3:
 			var from := left + step * k + 0.9
 			var to := left + step * (k + 1) - 0.9
-			var drop := (k - 1) * 0.7
+			var drop := (k - 1) * minf(0.7, g * 0.3)
 			polys.append([[Vector2(from + 0.9, y - g + drop), Vector2(to + 0.9, y - g + drop),
 				Vector2(to - 0.9, y + g + drop), Vector2(from - 0.9, y + g + drop)], DEEP])
 	else:
@@ -82,7 +89,8 @@ static func log_part(i: int, count: int, length: float, grade: int, scale := 1.0
 	return {
 		at = Vector2((left + right) * 0.5, y) * scale, polys = polys,
 		hot = [] if late else [Vector2(right - 0.8, y - g) * scale, Vector2(right - 0.8, y + g) * scale],
-		fleck = Vector2(1.5, y) * scale if perfect else null,
+		fleck = Vector2(FLECK_AT[i % FLECK_AT.size()], y) * scale if perfect else null,
+		fleck_radius = minf(FLECK_RADIUS, g - FLECK_MARGIN) * scale,
 	}
 
 ## Every log of a block: `lengths` and `grades` in the order they were cut. Either may be
@@ -104,7 +112,7 @@ static func draw_logs(ci: CanvasItem, logs: Array[Dictionary], straps: int, scal
 			ci.draw_colored_polygon(p[0], p[1])
 		if part.fleck != null:
 			var at: Vector2 = part.fleck
-			var r := 2.0 * scale
+			var r: float = part.fleck_radius
 			ci.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), Colors.PRIMARY)
 		var glow := clampf(1.0 - cooled / COOL_TIME, 0.0, 1.0)
 		if not part.hot.is_empty() and glow > 0.0:

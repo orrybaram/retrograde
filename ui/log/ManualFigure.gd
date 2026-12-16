@@ -120,6 +120,11 @@ func _lines(c: CanvasItem) -> void:
 		word(o + Vector2(PLATE.x - 48, PLATE.y - 32), "FIG " + _id, Colors.TERM_DIM, Side.RIGHT)
 
 
+## Where the boost cell sits in the hull, in the ship's own units (TerminalDrawing.ship): one
+## place in every figure that shows it.
+const BOOST_CELL := Rect2(-8.4, -4.6, 10.8, 3.6)
+
+
 ## The ship as she is delivered: her boost shut, nothing on the nose, the antenna (PingArm) stowed
 ## in the hull and the cutter's opening at the tip.
 func _draw_ship(c: CanvasItem, o: Vector2) -> void:
@@ -130,7 +135,7 @@ func _draw_ship(c: CanvasItem, o: Vector2) -> void:
 	jet(c, put * Vector2(-12.8, 0), s * 1.2, 0.0)
 	jet(c, put * Vector2(5, -6.5), s * 0.6, PI / 2.0)
 	jet(c, put * Vector2(-7.5, 7.9), s * 0.6, -PI / 2.0)
-	hatched(c, put * Rect2(-8.4, -4.6, 10.8, 3.6), Colors.TERM_DIM)
+	hatched(c, put * BOOST_CELL, Colors.TERM_DIM)
 	path(c, placed(PackedVector2Array(PingArm.HEAD), put * Vector2(-1, 4), s * 0.6), Colors.TERM_DIM, true)
 	path(c, circle(put * Vector2(9.85, 0), s * 0.64), Colors.TERM, true)
 	dashes(c, put * box(Rect2(13.2, -2.5, 5, 5)), Colors.TERM_DIM, DOT, true)
@@ -144,8 +149,9 @@ func _draw_ship(c: CanvasItem, o: Vector2) -> void:
 func _draw_controls(c: CanvasItem, o: Vector2) -> void:
 	var at := o + Vector2(300, 262)
 	var s := 13.0
+	var put := Transform2D(0.0, Vector2(s, s), 0.0, at)
 	ship(c, at, s, 0.0, Colors.TERM)
-	var boost := Rect2(at + Vector2(-8.6, -3.4) * s, Vector2(4.6, 6.8) * s)
+	var boost := put * BOOST_CELL
 	solid(c, box(boost), Colors.TERM_GLASS)
 	hatched(c, boost, Colors.TERM_DIM)
 	for j: Array in [[Vector2(-12.8, 0), 1.15, 0.0], [Vector2(9.4, -3.2), 0.6, PI + 0.3], [Vector2(9.4, 3.2), 0.6, PI - 0.3],
