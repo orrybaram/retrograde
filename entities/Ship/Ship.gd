@@ -272,6 +272,8 @@ func _physics_process(dt: float) -> void:
 	# Delegate to current state
 	if state_machine and state_machine.current_state:
 		state_machine.current_state.physics_process(dt)
+	if camera:
+		camera.looking = _looking_out()
 	# The flight states tick the Drive themselves, straight after sampling the stick
 	if not _in_flight():
 		drive.rest()
@@ -353,6 +355,13 @@ func wants_sonar() -> bool:
 		return false
 	var flying := state_machine.states.get("FlyingState") as FlyingState
 	return flying == null or not flying._is_ui_blocking_input()
+
+## Whether the pilot is holding the look out (ShipCamera): only in the open, where there is
+## something further off to see, with no menu up.
+func _looking_out() -> bool:
+	var flying := (state_machine.current_state if state_machine else null) as FlyingState
+	return flying != null and not is_aboard() and Input.is_action_pressed("look_out") \
+		and not flying._is_ui_blocking_input()
 
 ## Whether the boost is open: its regulator sheared off (Gear.BOOST), or owned by the story's
 ## stage. Until then there is no Burn and no boost gauge. Asked live, every step

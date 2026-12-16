@@ -194,11 +194,13 @@ func _arrive() -> void:
 	if _camera_tween and _camera_tween.is_valid():
 		_camera_tween.kill()
 	else:
-		_camera_base = ship.camera.zoom
+		_camera_base = ship.camera.rest_zoom()
+	ship.camera.drop_look()
 	ship.camera.zoom = _camera_base * CAMERA_PUNCH
 	_camera_tween = create_tween()
 	_camera_tween.tween_property(ship.camera, "zoom", _camera_base, CAMERA_EASE) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	ship.camera.zoom_tween = _camera_tween  # so a look out waits for it
 
 func _stop_fade_in() -> void:
 	if _fade_in and _fade_in.is_valid():

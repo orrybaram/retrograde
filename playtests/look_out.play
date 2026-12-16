@@ -1,0 +1,47 @@
+# Holding look_out (Z) in open flight zooms the camera out, and letting go brings it back
+# (ShipCamera). Docked or with the chart up it does nothing.
+# Run: tools/play.sh playtests/look_out.play   (frames land in .playtest/look_*.png)
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_scrap")
+eval get_tree().root.get_node("RobotRadio").mark_seen("first_low_fuel")
+eval pt.skip_opening()
+wait_until pt.state_name() == "LandedState" 5
+wait 1
+eval pt.remember("docked", ship.camera.zoom.x)
+down look_out
+wait 0.6
+assert is_equal_approx(ship.camera.zoom.x, pt.recall("docked")) "docked, the view stays put"
+up look_out
+press action
+wait_until pt.visible_ui().has("SpacePortDialogue") 2
+press esc
+wait_until pt.visible_ui().is_empty() 2
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+wait 1
+eval pt.remember("rest", ship.camera.zoom.x)
+screenshot look_1_rest
+down look_out
+wait 0.6
+assert is_equal_approx(ship.camera.zoom.x, pt.recall("rest") * 0.5) "held, twice as far"
+screenshot look_2_out
+
+# --- The chart takes the keys: the view comes back under it ---
+press open_map
+wait 0.6
+press esc
+wait 0.6
+up look_out
+wait 0.6
+assert is_equal_approx(ship.camera.zoom.x, pt.recall("rest")) "let go, back where it was"
+
+# --- At Veld, far below ---
+eval pt.park_near_planet("Veld", 900, 180)
+down look_out
+wait 0.6
+screenshot look_3_veld
+up look_out
+wait 0.6
+assert is_equal_approx(ship.camera.zoom.x, pt.recall("rest")) "back again"
