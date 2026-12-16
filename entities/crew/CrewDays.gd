@@ -30,7 +30,7 @@ const DALLA_ON_ME := "On me. Stay close."
 ## 4.1), and how to open it (by TAB, where the chart is on it). She says nothing of its blacked-out pages.
 const DALLA_MANUAL: Array[String] = [
 	"Forget any of those controls, they're all in your ship's manual.",
-	"Press {key:open_map|menu_tab_next} for your log, then {key:menu_tab_next} over to MANUAL.",
+	"Press {key:open_map|menu_tab_next} for your log, then {key:menu_tab_next} over to SHIP.",
 ]
 ## Day 1, coming up on Rook for the first time.
 const DALLA_ROOK: Array[String] = [

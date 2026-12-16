@@ -1,7 +1,7 @@
 class_name ServiceLock
 extends Control
 
-## The manual's service lock (Manual.KEY): a terminal window over the MANUAL tab, for the page
+## The manual's service lock (Manual.KEY): a terminal window over the SHIP tab, for the page
 ## that is `locked`. The window is only a KEY> line, for someone with a keyboard. Loose under it,
 ## and no part of it, are keys for someone without one, drawn as the flight prompts draw theirs
 ## (KeyPrompt): the words the pilot has, the numbers (Manual.key_columns), then DEL and ENTER.

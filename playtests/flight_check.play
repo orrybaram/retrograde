@@ -67,15 +67,17 @@ screenshot fc_04_escort
 wait_until pt.recall("ch").crew_channel.history.back()["line"].text.contains("ship's manual") 20
 wait 3
 screenshot fc_05_manual
-wait_until pt.recall("ch").crew_channel.history.back()["line"].text.contains("MANUAL") 20
+wait_until pt.recall("ch").crew_channel.history.back()["line"].text.contains("SHIP") 20
 wait 3
 screenshot fc_06_manual_keys
 press tab
 frames 3
-press tab 2
+press tab
 frames 3
-assert pt.node("log_ui").active_tab_title() == "MANUAL" "TAB for the log, then TAB to the manual"
-wait_until str(pt.screen_text()["LogUI"]).contains("PREFLIGHT") 3
+assert pt.node("log_ui").active_tab_title() == "SHIP" "TAB for the log, then TAB to the manual"
+wait_until str(pt.screen_text()["LogUI"]).contains("DEBA MARK 5") 3
+press down
+wait_until str(pt.screen_text()["LogUI"]).contains("MAIN DRIVE") 3
 screenshot fc_07_manual_page
 press escape
 frames 3

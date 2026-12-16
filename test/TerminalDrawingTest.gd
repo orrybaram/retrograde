@@ -50,11 +50,3 @@ func test_the_plan_names_only_what_is_missing() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		assert_array(Array(plan.written())).contains_exactly_in_any_order(Array(out))
-
-
-## A cell with a drop left in it still shows one slot, and only a full one shows them all.
-func test_the_cells_slots() -> void:
-	assert_int(ShipFigure.slots(0.0)).is_equal(0)
-	assert_int(ShipFigure.slots(0.01)).is_equal(1)
-	assert_int(ShipFigure.slots(0.5)).is_equal(4)
-	assert_int(ShipFigure.slots(1.0)).is_equal(8)

@@ -74,7 +74,7 @@ assert not pt.node("log_cue").is_pending() "a load has nothing new to say"
 # --- The Log opens on it ---
 press i
 wait_until pt.visible_ui().has("LogUI") 2
-assert pt.node("log_ui")._tabs[3].selected_key() == "log_all" "the Log opens on the ship's log"
+assert pt.node("log_ui")._tabs[2].selected_key() == "log_all" "the Log opens on the ship's log"
 assert str(pt.screen_text()["LogUI"]).contains("LOCATED") "the find is listed"
 assert str(pt.screen_text()["LogUI"]).contains("CRITICAL") "and the first line"
 screenshot ship_log_3_tab

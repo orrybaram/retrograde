@@ -11,22 +11,22 @@ eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 eval gs.progress.set_stage(pt.stage_id("ORDINARY"))
 
 # --- The page, blacked out and locked ---
-eval pt.node("log_ui").open_log(2)
-press down 2
+eval pt.node("log_ui").open_log(1)
+press down 3
 frames 2
-assert pt.node("log_ui").active_tab_title() == "MANUAL" "the manual"
+assert pt.node("log_ui").active_tab_title() == "SHIP" "the manual"
 assert not str(pt.screen_text()["LogUI"]).contains("TAP BOOST") "how is blacked out"
 assert str(pt.screen_text()["LogUI"]).contains("REGULATOR, REMOVAL") "what is not"
 assert str(pt.screen_text()["LogUI"]).contains("SECTION LOCKED") "and it is locked"
 screenshot manual_00_locked
 press enter
 frames 2
-assert pt.node("log_ui")._tabs[2].lock().is_open() "the lock"
-assert pt.node("log_ui")._tabs[2].lock().offered() == [["ADMIN", "PASSWORD", "BOSS"], ["1234", "0000", "1", "DEL", "ENTER"]] "only the first guesses"
+assert pt.node("log_ui")._tabs[1].lock().is_open() "the lock"
+assert pt.node("log_ui")._tabs[1].lock().offered() == [["ADMIN", "PASSWORD", "BOSS"], ["1234", "0000", "1", "DEL", "ENTER"]] "only the first guesses"
 screenshot manual_01_lock_empty
 press escape
 frames 2
-assert not pt.node("log_ui")._tabs[2].lock().is_open() "BACK puts the lock away"
+assert not pt.node("log_ui")._tabs[1].lock().is_open() "BACK puts the lock away"
 assert pt.visible_ui().has("LogUI") "and not the Log"
 press escape
 wait_until not pt.visible_ui().has("LogUI") 2
@@ -120,44 +120,44 @@ press esc
 wait_until pt.visible_ui().is_empty() 2
 
 # --- The key: wrong, then right ---
-eval pt.node("log_ui").open_log(2)
+eval pt.node("log_ui").open_log(1)
 frames 2
-assert pt.node("log_ui")._tabs[2].selected_id() == "8.3" "the manual opens on the page it was left at"
+assert pt.node("log_ui")._tabs[1].selected_id() == "8.3" "the manual opens on the page it was left at"
 press enter
 frames 2
-assert pt.node("log_ui")._tabs[2].lock().offered() == [["ADMIN", "PASSWORD", "BOSS", "CUTTER", "FORK", "PICKLE", "FOREMAN", "R.I.P."], ["1234", "0000", "1", "11", "40", "3", "214", "1039", "DEL", "ENTER"]] "eight and eight, as found"
+assert pt.node("log_ui")._tabs[1].lock().offered() == [["ADMIN", "PASSWORD", "BOSS", "CUTTER", "FORK", "PICKLE", "FOREMAN", "R.I.P."], ["1234", "0000", "1", "11", "40", "3", "214", "1039", "DEL", "ENTER"]] "eight and eight, as found"
 # PICKLE, then the shift she died
 press right 5
-assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "PICKLE" "on PICKLE"
+assert pt.node("log_ui")._tabs[1].lock().under_cursor() == "PICKLE" "on PICKLE"
 press enter
 press down
 press left 9
 press right 7
-assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "1039" "on 1039"
+assert pt.node("log_ui")._tabs[1].lock().under_cursor() == "1039" "on 1039"
 press enter
 wait 0.5
-assert pt.node("log_ui")._tabs[2].lock().typed() == "PICKLE1039" "typed"
+assert pt.node("log_ui")._tabs[1].lock().typed() == "PICKLE1039" "typed"
 screenshot manual_06_wrong_typed
 press right 2
-assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "ENTER" "on ENTER"
+assert pt.node("log_ui")._tabs[1].lock().under_cursor() == "ENTER" "on ENTER"
 press enter
 frames 2
-assert pt.node("log_ui")._tabs[2].lock().message() == "KEY REJECTED." "turned away"
-assert pt.node("log_ui")._tabs[2].lock().typed() == "" "and the line emptied"
-assert not pt.node("log_ui")._tabs[2].lock().is_hinting() "no hint for one wrong key"
+assert pt.node("log_ui")._tabs[1].lock().message() == "KEY REJECTED." "turned away"
+assert pt.node("log_ui")._tabs[1].lock().typed() == "" "and the line emptied"
+assert not pt.node("log_ui")._tabs[1].lock().is_hinting() "no hint for one wrong key"
 screenshot manual_07_rejected
 # BOSS: the second wrong one brings the hint
 press up
 press left 7
 press right 2
-assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "BOSS" "on BOSS"
+assert pt.node("log_ui")._tabs[1].lock().under_cursor() == "BOSS" "on BOSS"
 press enter
 press down
 press right 9
-assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "ENTER" "on ENTER"
+assert pt.node("log_ui")._tabs[1].lock().under_cursor() == "ENTER" "on ENTER"
 press enter
 frames 2
-assert pt.node("log_ui")._tabs[2].lock().is_hinting() "the hint, after two"
+assert pt.node("log_ui")._tabs[1].lock().is_hinting() "the hint, after two"
 screenshot manual_07b_hint
 # PICKLE, then the shift she came aboard
 press up
@@ -167,20 +167,20 @@ press enter
 press down
 press left 9
 press right 6
-assert pt.node("log_ui")._tabs[2].lock().under_cursor() == "214" "on 214"
+assert pt.node("log_ui")._tabs[1].lock().under_cursor() == "214" "on 214"
 press enter
 wait 0.5
-assert pt.node("log_ui")._tabs[2].lock().typed() == "PICKLE214" "typed"
+assert pt.node("log_ui")._tabs[1].lock().typed() == "PICKLE214" "typed"
 screenshot manual_08_right_typed
 press right 3
 press enter
 frames 2
 assert gs.progress.flagged("manual_disc") "the key is in"
-assert not pt.node("log_ui")._tabs[2].lock().is_open() "the lock takes no more"
-assert pt.node("log_ui")._tabs[2].unlock_show().is_playing() "the page clears with a show"
+assert not pt.node("log_ui")._tabs[1].lock().is_open() "the lock takes no more"
+assert pt.node("log_ui")._tabs[1].unlock_show().is_playing() "the page clears with a show"
 assert not str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "still under its bars"
 burst manual_show 26 0.25
-wait_until not pt.node("log_ui")._tabs[2].unlock_show().is_playing() 8
+wait_until not pt.node("log_ui")._tabs[1].unlock_show().is_playing() 8
 assert str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "clean"
 screenshot manual_09_clean
 press escape
@@ -199,7 +199,7 @@ eval pt.save_now()
 reload
 wait_until main.current_game_state == 1 10
 wait 1
-eval pt.node("log_ui").open_log(2)
+eval pt.node("log_ui").open_log(1)
 frames 2
 assert str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "clean after a reload"
 assert not str(pt.screen_text()["LogUI"]).contains("SECTION LOCKED") "and unlocked"

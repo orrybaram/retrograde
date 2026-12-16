@@ -1,7 +1,7 @@
 class_name ManualFigure
 extends TerminalDrawing
 
-## The drawing beside a manual page (Manual, ManualTab), one for all of its steps: every jet
+## The drawing beside a manual page (Manual, ManualTab), one for all of its steps: the ship with her parts named; every jet
 ## numbered as the preflight checklist is; the regulator and its pin over what the hand does and what the hull
 ## does, on one clock; and for orbit the ring, the ship with its fins out and the way down. While
 ## a page is dark, bars cover most of its drawing and nothing is named: the ends of the marks and
@@ -102,6 +102,8 @@ func _lines(c: CanvasItem) -> void:
 	grid(c)
 	var o := _plate_at()
 	match _id:
+		Manual.SHIP:
+			_draw_ship(c, o)
 		Manual.CONTROLS:
 			_draw_controls(c, o)
 		Manual.REGULATOR:
@@ -116,6 +118,27 @@ func _lines(c: CanvasItem) -> void:
 		word(o + Vector2(PLATE.x - 14, 14), "FIG " + _id, Colors.TERM_DIM, Side.RIGHT)
 	elif _id != "":
 		word(o + Vector2(PLATE.x - 48, PLATE.y - 32), "FIG " + _id, Colors.TERM_DIM, Side.RIGHT)
+
+
+## The ship as she is delivered: her boost shut, nothing on the nose, the antenna (PingArm) stowed
+## in the hull and the cutter's opening at the tip.
+func _draw_ship(c: CanvasItem, o: Vector2) -> void:
+	var at := o + Vector2(275, 269)
+	var s := 14.0
+	var put := Transform2D(0.0, Vector2(s, s), 0.0, at)
+	ship(c, at, s, 0.0, Colors.TERM)
+	jet(c, put * Vector2(-12.8, 0), s * 1.2, 0.0)
+	jet(c, put * Vector2(5, -6.5), s * 0.6, PI / 2.0)
+	jet(c, put * Vector2(-7.5, 7.9), s * 0.6, -PI / 2.0)
+	hatched(c, put * Rect2(-8.4, -4.6, 10.8, 3.6), Colors.TERM_DIM)
+	path(c, placed(PackedVector2Array(PingArm.HEAD), put * Vector2(-1, 4), s * 0.6), Colors.TERM_DIM, true)
+	path(c, circle(put * Vector2(9.85, 0), s * 0.64), Colors.TERM, true)
+	dashes(c, put * box(Rect2(13.2, -2.5, 5, 5)), Colors.TERM_DIM, DOT, true)
+	for part: Array in [["DRIVE", Vector2(-13.8, 2), Vector2(-16, 12)], ["SIDE JETS", Vector2(5, -7.6), Vector2(9, -13)],
+			["BOOST CELL", Vector2(-5, -4.8), Vector2(-9, -13)], ["ANTENNA", Vector2(-0.5, 5.9), Vector2(2, 13)],
+			["LASER CUTTER", Vector2(10.3, -0.8), Vector2(16, -8)], ["CARGO", Vector2(15.7, 2.7), Vector2(16.5, 10)]]:
+		path(c, PackedVector2Array([put * part[1], put * part[2]]), Colors.TERM_DIM)
+		word(put * part[2] + Vector2(0, TAG_GAP if part[2].y > 0.0 else -LETTER.y - TAG_GAP), part[0], Colors.TERM, Side.CENTER)
 
 
 func _draw_controls(c: CanvasItem, o: Vector2) -> void:

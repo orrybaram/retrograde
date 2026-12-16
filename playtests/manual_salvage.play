@@ -7,11 +7,11 @@
 press enter
 wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
-eval pt.node("log_ui").open_log(2)
+eval pt.node("log_ui").open_log(1)
 wait 0.3
 assert not str(pt.screen_text()).contains("SALVAGE") "no section 9 yet"
 eval gs.progress.flag("salvage_taught")
-press down 3
+press down 4
 wait 0.3
 assert str(pt.screen_text()).contains("STOP IN THE BAND") "9.1"
 screenshot manual_91_clean

@@ -1,7 +1,7 @@
 class_name ManualTab
 extends PagedTab
 
-## The Log's MANUAL tab: the ship's handbook (Manual). Its pages down the left under their
+## The Log's SHIP tab: the ship's handbook (Manual). Its pages down the left under their
 ## sections, as RecordsTab lists its Records, the one the cursor is on beside them as a checklist (item, dotted leader, action), and that page's
 ## drawing (ManualFigure) at the right. What a page
 ## blacks out is drawn as bars and is nowhere in the text.
@@ -59,7 +59,7 @@ func _init() -> void:
 
 
 func tab_title() -> String:
-	return "MANUAL"
+	return "SHIP"
 
 
 ## The page the cursor is on ("4.3"). For tests and playtests.
@@ -141,7 +141,7 @@ func _redraw() -> void:
 			_list.add_child(TerminalScreen.gap(MARGIN))
 			_list.add_child(TerminalScreen.row(section.trim_prefix("SECTION "), "", false,
 				{"size": TerminalScreen.SMALL, "color": Colors.TERM_DIM}))
-		var title := Manual.shown(p["title"], Manual.is_dark(p, progress))
+		var title := Manual.shown(p.get("row", p["title"]), Manual.is_dark(p, progress))
 		var row := TerminalScreen.row("%s %s" % [p["id"], title], "", i == _cursor,
 			{"size": TerminalScreen.SMALL, "indent": 2, "color": Colors.TERM})
 		_list.add_child(row)
@@ -158,6 +158,8 @@ func _redraw() -> void:
 		head.add_child(_text(say.call("intro"), Colors.TERM_DIM, TerminalScreen.SMALL))
 	_detail.add_child(head)
 	var checks := TerminalScreen.column(STEP_GAP)
+	for stat: Array in page.get("stats", []):
+		checks.add_child(_check("", stat[0], stat[1]))
 	for i in page["checks"].size():
 		var check: Array = page["checks"][i]
 		checks.add_child(_check(str(i + 1), Manual.shown(check[0], dark), Manual.shown(check[1], dark) if check.size() > 1 else ""))
@@ -181,8 +183,6 @@ func _redraw() -> void:
 		if marked == null:
 			marked = said
 		_detail.add_child(note)
-	if page.has("foot"):
-		_detail.add_child(_text(say.call("foot"), Colors.TERM_DIM, TerminalScreen.SMALL))
 	if Manual.is_locked(page, progress):
 		_detail.add_child(_locked_line())
 	_figure.show_page(page["id"], dark)
@@ -237,7 +237,7 @@ func _locked_line() -> Control:
 
 
 ## One line of a checklist: its number, the item, a dotted leader, and what to do with it. With no
-## `action` it is a step and nothing more; with no `number`, a rating.
+## `action` it is a step and nothing more; with no `number`, a rating or a stat.
 func _check(number: String, item: String, action: String) -> Control:
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE

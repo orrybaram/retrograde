@@ -242,7 +242,7 @@ func test_dalla_says_where_the_manual_is_once() -> void:
 		RobotRadio.crew_advance()
 		assert_str(RobotRadio.crew_channel.current_line().text).is_equal(text)
 	assert_str(RobotRadio.crew_channel.current_line().display_text()) \
-		.is_equal("Press TAB for your log, then TAB over to MANUAL.")
+		.is_equal("Press TAB for your log, then TAB over to SHIP.")
 	RobotRadio.crew_channel.clear()
 	s._say_start()
 	assert_int(RobotRadio.crew_channel.pending_count()).is_equal(0)
