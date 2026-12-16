@@ -76,8 +76,11 @@ func test_unit7_names_the_hauler_and_where_she_went() -> void:
 func test_the_logs_carry_the_names() -> void:
 	assert_str("\n".join(DerelictTerminal.boot_lines())).contains("MV " + DerelictTerminal.SHIP_NAME)
 	assert_str("\n".join(DerelictTerminal.crew_log_lines())).contains("HAULER " + DerelictTerminal.HAULER_NAME)
-	assert_int(DerelictTerminal.crew_log_lines().size()).is_equal(3)
+	assert_int(DerelictTerminal.crew_log_lines().size()).is_equal(4)
 	assert_str("\n".join(DerelictTerminal.nav_log_lines())).contains("POSITION SENT TO YOUR SHIP")
+	# The CALLOW's stores pod (CallowPod), told in both: where the seed drawer is
+	assert_str("\n".join(DerelictTerminal.crew_log_lines())).contains("STORES POD")
+	assert_str("\n".join(DerelictTerminal.nav_log_lines())).contains("STORES POD 3")
 
 
 func test_no_key_marks_nothing() -> void:

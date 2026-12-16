@@ -154,6 +154,17 @@ const JOB_SCOOPED := [
 	["FOREMAN", "Course they have. Well. Saves me the charge."],
 ]
 
+## The first morning after the TALLOW's stone is fitted (Progress.Stage.OPEN), once a save, while
+## the CALLOW's seed drawer has never been on the pilot's nose (CrewChatter.play_morning): Dalla
+## on the beacon blinking across Veld from the ring (CallowPod). A rumour, not a job: no
+## waypoint, and nothing about who might want what is in it.
+const POD_RUMOUR := [
+	["DALLA", "Since you like the far side so much, sprout. There's a beacon blinking out past Veld, round the back from the ring."],
+	["OLLO", "Stores pod off some hauler. Been up there forever."],
+	["DALLA", "Forever, and nobody's ever been to look."],
+	["BEX", "Nothing in a stores pod worth the charge, fresh paint."],
+]
+
 ## The first sight of the broken ring out toward Veld, whatever the day, once a save
 ## (CrewChatter._on_gate_identified): RING_ALONE on the pilot's own, RING_WITH_DALLA with her on
 ## their wing. With her there and the ring already found, RING_KNEW instead, once.

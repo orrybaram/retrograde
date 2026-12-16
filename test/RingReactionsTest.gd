@@ -202,3 +202,38 @@ func test_a_pilot_he_did_send_gets_the_usual_morning() -> void:
 func test_every_morning_with_the_stone_loose_says_where_it_goes() -> void:
 	for take in CrewLines.MORNING[Progress.Stage.STONE_OUT]:
 		assert_str(str(take)).contains("busted ring")
+
+
+# --- Dalla on the CALLOW's pod (POD_RUMOUR) ---
+
+func test_the_first_open_morning_adds_the_pod_rumour_once() -> void:
+	_gs.progress.flag(Progress.SIGNAL_FOUND)
+	var first := _morning(Progress.Stage.OPEN)
+	assert_array(first.slice(first.size() - CrewLines.POD_RUMOUR.size())).is_equal(CrewLines.POD_RUMOUR)
+	assert_int(first.size()).is_greater(CrewLines.POD_RUMOUR.size())  # after the usual morning
+	assert_str(str(_morning(Progress.Stage.OPEN))).not_contains("beacon")
+
+
+func test_no_pod_rumour_once_the_drawer_has_been_found() -> void:
+	_gs.progress.flag(Progress.SIGNAL_FOUND)
+	_gs.progress.flag(Progress.SEEDS_FOUND)
+	assert_str(str(_morning(Progress.Stage.OPEN))).not_contains("beacon")
+
+
+func test_no_pod_rumour_before_the_stone_is_in() -> void:
+	_gs.progress.flag(Progress.SIGNAL_FOUND)
+	_gs.progress.flag(Progress.JOB_TOLD)
+	for stage: Progress.Stage in [Progress.Stage.ORDINARY, Progress.Stage.STONE_OUT, Progress.Stage.REMIND]:
+		assert_str(str(_morning(stage))).not_contains("beacon")
+
+
+func test_the_scooped_job_morning_leaves_the_rumour_for_the_next() -> void:
+	assert_array(_morning(Progress.Stage.OPEN)).is_equal(CrewLines.JOB_SCOOPED)
+	var next := _morning(Progress.Stage.OPEN)
+	assert_array(next.slice(next.size() - CrewLines.POD_RUMOUR.size())).is_equal(CrewLines.POD_RUMOUR)
+
+
+func test_the_rumour_never_says_who_wants_the_seeds() -> void:
+	var said := str(CrewLines.POD_RUMOUR).to_lower()
+	for word in ["moss", "seed", "trade", "callow"]:
+		assert_str(said).not_contains(word)
