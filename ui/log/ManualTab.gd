@@ -9,6 +9,10 @@ extends PagedTab
 ## A page under the service lock says so, and CONFIRM on it brings the lock up over the tab
 ## (ServiceLock). It holds every key until it is put away; the right key clears the page for good,
 ## with some ceremony (UnlockShow).
+##
+## MOSS's data disk goes in here too (`install`, DiskInstall): a window over the harvesting page,
+## and then the old pilot's pen on it. The rows of the pages with marks the pilot hasn't seen
+## (Manual.is_new) glow till they have been on them.
 
 ## The list, just the longest title wide: the drawing needs its room, and the page the rest.
 const PAGES_WIDTH := 260.0
@@ -19,6 +23,10 @@ const LINE_GAP := 4
 ## Between the parts of a page: tight enough that the regulator's fits without scrolling.
 const PART_GAP := 12
 const CAUTION_PAD := 8.0
+## The film over the rows with something new on them: how much, and how far in from their edges.
+const GLOW_FILM := 0.37
+const GLOW_INSET := 5.0
+const GLOW_GROUND := 0.42
 
 var gs: GameState = null
 
@@ -27,10 +35,17 @@ var _figure: ManualFigure
 var _lock: ServiceLock
 var _pen: ManualPen
 var _show: UnlockShow
+var _install: DiskInstall
+## The Log was opened by the disk: it goes back to MOSS.
+var _from_moss := false
 ## The page's name, as drawn now.
 var _title: RichTextLabel
 ## The list's row for the page the cursor is on.
 var _row: Control
+## The rows of the pages with marks the pilot hasn't seen, and how long they have glowed.
+var _new_rows: Array[Control] = []
+var _glow_time := 0.0
+var _glowing := false
 
 
 func _init() -> void:
@@ -55,6 +70,11 @@ func _init() -> void:
 	_show = UnlockShow.new()
 	_show.cleared.connect(_on_cleared)
 	stack.add_child(_show)
+	_install = DiskInstall.new()
+	_install.said.connect(func() -> void: foot_changed.emit())
+	_install.finished.connect(_on_installed)
+	stack.add_child(_install)
+	_pen.written.connect(func() -> void: foot_changed.emit())
 	add_child(stack)
 
 
@@ -77,17 +97,50 @@ func unlock_show() -> UnlockShow:
 	return _show
 
 
+## The disk being read, for tests and playtests.
+func disk() -> DiskInstall:
+	return _install
+
+
+## MOSS's disk goes in, over the harvesting page.
+func install() -> void:
+	_from_moss = true
+	for i in _pages().size():
+		if _pages()[i]["id"] == Manual.HARVESTING:
+			_cursor = i
+	_install.start(func() -> Array: return _new_rows.map(func(r: Control) -> Rect2: return r.get_global_rect()))
+	_redraw()
+	foot_changed.emit()
+
+
 func holds_keys() -> bool:
-	return _lock.is_open() or _show.is_playing()
+	return _lock.is_open() or _show.is_playing() or _install.is_running() or _is_first_writing()
+
+
+## Whether the pen is on the page the disk came in over: a key there skips that too.
+func _is_first_writing() -> bool:
+	return _from_moss and _pen.is_writing() and _pen.page_id() == Manual.HARVESTING
 
 
 func message() -> String:
+	if _install.is_running():
+		return _install.message()
+	if _pen.is_writing():
+		return "NEW NOTES, SECTION %s" % Manual.HARVESTING.get_slice(".", 0)
 	if _lock.is_open():
 		return ""
 	return super() if can_scroll() else "PAGE %d OF %d" % [_cursor + 1, _pages().size()]
 
 
+func message_color() -> Color:
+	return Colors.DANGER if _install.is_stuck() else super()
+
+
 func hint() -> String:
+	if _install.is_running():
+		return "ANY KEY SKIP"
+	if _from_moss:
+		return "%s SELECT   %s BACK TO %s" % [Controls.nav_label(), Controls.label(&"menu_back"), MossCarrier.CALLSIGN]
 	if _lock.is_open():
 		return _lock.hint()
 	if _locked():
@@ -98,6 +151,13 @@ func hint() -> String:
 func on_hidden() -> void:
 	_show.stop()
 	_lock.close()
+	if _install.is_running():
+		_pen.mark("", null)  # he never saw them
+	else:
+		_see()
+	_install.stop()
+	_from_moss = false
+	_glow(0.0)
 
 
 func refresh() -> void:
@@ -108,8 +168,14 @@ func refresh() -> void:
 
 
 func handle_action(action: StringName) -> bool:
+	if _install.is_running():
+		_install.skip()
+		return true
 	if _show.is_playing():
 		_show.skip()
+		return true
+	if _is_first_writing():
+		_pen.finish()
 		return true
 	if _lock.is_open():
 		return _lock.handle_action(action)
@@ -120,6 +186,7 @@ func handle_action(action: StringName) -> bool:
 	if action != &"menu_up" and action != &"menu_down":
 		return false
 	_show.stop()
+	_see()
 	_cursor = posmod(_cursor + (1 if action == &"menu_down" else -1), _pages().size())
 	Sfx.play("ui_move")
 	_redraw()
@@ -128,6 +195,7 @@ func handle_action(action: StringName) -> bool:
 
 func _redraw() -> void:
 	_clear(_list)
+	_new_rows.clear()
 	_clear(_detail)
 	_page.scroll_vertical = 0
 	var progress := gs.progress if gs else null
@@ -147,6 +215,10 @@ func _redraw() -> void:
 		_list.add_child(row)
 		if i == _cursor:
 			_row = row
+		if Manual.is_new(p, progress) and not _install.is_running():
+			_new_rows.append(row)
+			if i != _cursor:
+				row.add_theme_stylebox_override("panel", _lit_ground(row.get_theme_stylebox("panel")))
 	var page := pages[_cursor]
 	var dark := Manual.is_dark(page, progress) or _show.is_dark()
 	var say := func(key: String) -> String: return Manual.shown(page[key], dark)
@@ -186,7 +258,64 @@ func _redraw() -> void:
 	if Manual.is_locked(page, progress):
 		_detail.add_child(_locked_line())
 	_figure.show_page(page["id"], dark)
-	_pen.mark(page["id"] if Manual.is_marked(page, progress) else "", marked)
+	_pen.mark(page["id"] if Manual.is_marked(page, progress) and not _install.is_running() else "", marked, Manual.is_new(page, progress))
+
+
+## The pilot is leaving the page: its marks are seen, and its row stops glowing.
+func _see() -> void:
+	if gs and _pen.page_id() != "":
+		gs.progress.mark(Progress.MARKS_SEEN, _pen.page_id())
+
+
+func _on_installed() -> void:
+	_redraw()
+	foot_changed.emit()
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _new_rows.is_empty() or _show.is_up() or not is_visible_in_tree():
+		_glow(0.0)
+		return
+	_glow_time += delta
+	_glow(minf(_glow_time * 5.0, 1.0) * (0.82 + 0.18 * sin(_glow_time * 3.0)))
+
+
+## The holographic film over the new rows, `amount` of it; they are next to each other. The
+## unlock's show has the film to itself while it is up.
+func _glow(amount: float) -> void:
+	if amount <= 0.0:
+		if _glowing:
+			_glowing = false
+			_glow_time = 0.0
+			if not _show.is_up():
+				_film({"film": 0.0, "film_title": 0.0})
+		return
+	_glowing = true
+	var over := _new_rows[0].get_global_rect().merge(_new_rows[-1].get_global_rect())
+	var none := PackedFloat32Array()
+	none.resize(UIGlow.FILM_SPOTS)
+	_film({"film": GLOW_FILM, "film_time": _glow_time, "film_heat": none, "film_sweeps": [Vector4.ZERO, Vector4.ZERO], "film_dim": 0.0,
+		"film_title": amount, "film_name": Vector4(over.position.x - 20.0, over.position.y + GLOW_INSET, over.end.x - 8.0, over.end.y - GLOW_INSET)})
+
+
+func _film(values: Dictionary) -> void:
+	if is_inside_tree():
+		get_tree().call_group("ui_glow", "film", values)
+
+
+## Light behind a row the cursor isn't on, going out to the right: text alone is too thin to glow.
+func _lit_ground(was: StyleBox) -> StyleBox:
+	var fade := Gradient.new()
+	fade.set_color(0, Color(Colors.TERM_BAR, GLOW_GROUND))
+	fade.set_color(1, Color(Colors.TERM_BAR, 0.0))
+	var picture := GradientTexture2D.new()
+	picture.gradient = fade
+	var out := StyleBoxTexture.new()
+	out.texture = picture
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		out.set_content_margin(side, was.get_margin(side))
+	return out
 
 
 func _pages() -> Array[Dictionary]:

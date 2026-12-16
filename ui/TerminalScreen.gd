@@ -140,8 +140,9 @@ func set_aside(what: String) -> void:
 
 
 ## What the machine has to say, over the keys, with its cursor after it.
-func set_message(what: String) -> void:
+func set_message(what: String, color := Colors.TERM) -> void:
 	_message.text = what
+	_message.add_theme_color_override("font_color", color)
 	_fit_type(_message)
 	_message.visible = what != ""  # and its cursor: nothing to say while text types above
 

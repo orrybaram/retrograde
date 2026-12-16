@@ -259,6 +259,20 @@ static func circle(at: Vector2, radius: float, from := 0.0, to := TAU) -> Packed
 	return out
 
 
+## A four-pointed sparkle in the sheet's pixels, `reach` of them a side.
+static func sparkle(c: CanvasItem, at: Vector2, reach: float, color: Color) -> void:
+	var r := roundi(reach)
+	if r < 1 or color.a <= 0.0:
+		return
+	color.a = minf(color.a, 1.0)
+	var p := PIXEL
+	at = (at / p).round() * p
+	c.draw_rect(Rect2(at.x - r * p, at.y, (2 * r + 1) * p, p), color)
+	c.draw_rect(Rect2(at.x, at.y - r * p, p, (2 * r + 1) * p), color)
+	if r > 2:
+		c.draw_rect(Rect2(at - Vector2.ONE * p, Vector2.ONE * 3.0 * p), color)
+
+
 ## A part that is there and shut off: its outline, hatched over.
 static func hatched(c: CanvasItem, r: Rect2, color: Color) -> void:
 	var x := HATCH_GAP - r.size.y

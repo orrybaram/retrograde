@@ -27,14 +27,15 @@ class_name Manual
 ## The salvage pages are not there from the start: Dalla's lesson puts them in (has_salvage). They
 ## can be had a second time, off MOSS (TraderStock.MARKED_PAGES): the same pages with another
 ## pilot's marks over them (is_marked, drawn by ManualPen). The printed page is wrong about one
-## thing, CAPACITY, and the marks say so: blocks stack (Ship.stack).
+## thing, CAPACITY, and the marks say so: blocks stack (Ship.stack). Until the pilot has been on a
+## page since it was marked it is new (is_new): its row in the list glows.
 
 const SHIP := "1.1"
 const CONTROLS := "4.1"
-const REGULATOR := "8.3"
 const ORBIT := "4.6"
-const HARVESTING := "9.1"
-const TOWING := "9.2"
+const HARVESTING := "5.1"
+const TOWING := "5.2"
+const REGULATOR := "8.3"
 ## What stands for each letter under a bar (ManualTab draws them solid).
 const BAR := "█"
 
@@ -67,19 +68,19 @@ const PAGES: Array[Dictionary] = [
 		"checks": [["{DUST RING}", "{ENTER}"], ["{SPEED}", "{MATCH DUST}"], ["{THRUST}", "{OFF}"], ["{STRAFE JETS}", "{BOTH}, HOLD"],
 			["{FINS}", "{OUT}"]],
 		"note": "{THE SHIP WILL DROP INTO ORBIT}. {TO LEAVE}, {FLY OUT PAST THE RING}."},
+	{"id": HARVESTING, "section": "SECTION 5  SALVAGE", "title": "HARVESTING", "salvage": true,
+		"checks": [["CLOSE IN"], ["START THE CUT"], ["STOP IN THE BAND"]],
+		"caution": "A LATE CUT SPOILS THE YIELD.",
+		"note": "SCRAP PAYS MORE THAN PLATING."},
+	{"id": TOWING, "section": "SECTION 5  SALVAGE", "title": "TOWING", "salvage": true,
+		"checks": [["LINE UP WITH LUG"], ["CLAMP"], ["TOW TO CARGO BAY"], ["RELEASE"]],
+		"caution": "TURN SLOWLY UNDER LOAD.",
+		"rating": ["CAPACITY", "1 BLOCK"]},
 	{"id": REGULATOR, "section": "SECTION 8  SERVICING", "title": "REGULATOR, REMOVAL", "clears": Progress.SERVICE_KEY,
 		"locked": true,
 		"checks": [["{BERTH}", "{CLEAR}"], ["{BOOST}", "{TAP} 3 {TIMES}"], ["{BOOST}", "{HOLD} 3 {SECONDS}"], ["{PIN}", "{BROKEN}"]],
 		"caution": "{THE HULL WILL SHAKE}. DO NOT {RELEASE BOOST UNTIL THE PIN BREAKS}.",
 		"note": "REMOVAL VOIDS THE WARRANTY."},
-	{"id": HARVESTING, "section": "SECTION 9  SALVAGE", "title": "HARVESTING", "salvage": true,
-		"checks": [["CLOSE IN"], ["START THE CUT"], ["STOP IN THE BAND"]],
-		"caution": "A LATE CUT SPOILS THE YIELD.",
-		"note": "SCRAP PAYS MORE THAN PLATING."},
-	{"id": TOWING, "section": "SECTION 9  SALVAGE", "title": "TOWING", "salvage": true,
-		"checks": [["LINE UP WITH LUG"], ["CLAMP"], ["TOW TO CARGO BAY"], ["RELEASE"]],
-		"caution": "TURN SLOWLY UNDER LOAD.",
-		"rating": ["CAPACITY", "1 BLOCK"]},
 ]
 
 
@@ -105,6 +106,11 @@ static func has_salvage(progress: Progress) -> bool:
 ## Whether `p` is the copy with a pilot's marks on it.
 static func is_marked(p: Dictionary, progress: Progress) -> bool:
 	return p.get("salvage", false) and progress != null and progress.flagged(Progress.MANUAL_MARKED)
+
+
+## Whether `p` has marks on it the pilot hasn't looked at yet (Progress.MARKS_SEEN).
+static func is_new(p: Dictionary, progress: Progress) -> bool:
+	return is_marked(p, progress) and not progress.holds(Progress.MARKS_SEEN, p["id"])
 
 
 ## Whether `p` still has its bars, by what `progress` holds.
