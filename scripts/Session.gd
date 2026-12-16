@@ -243,7 +243,8 @@ func relaunch() -> Launch:
 
 ## The cell's reserve ran out (Cell.depleted) and SRV-7 tows the ship home: the same clone,
 ## so unlike a relaunch it keeps the fitted spec and its tank. Any Freight on the nose,
-## stack and all, is let go where the ship died: it waits out there to be fetched. The day ends as any does (Calendar.end_day) and the cell comes up at
+## stack and all, is let go where the ship died: a story piece waits out there to be fetched,
+## and plain cargo is gone with the night (Freight.is_lost_cargo). The day ends as any does (Calendar.end_day) and the cell comes up at
 ## Cell.BAD_SLEEP, the night on the reserve; the tow costs Economy.TOW_COST Stores (never
 ## below 0), and the log says so. Home is the dock, as for a relaunch.
 func tow() -> Launch:
@@ -251,7 +252,7 @@ func tow() -> Launch:
 	launch.boots = StationPower.is_powered(_gs)
 	launch.reset = func() -> void:
 		if _ship:
-			_ship.let_go_all()  # the load stays out where the ship died, stack and all
+			_ship.let_go_all()  # let go where the ship died, stack and all (plain cargo is lost overnight)
 			_ship.tow_reset()
 	launch.restore_world = func() -> void:
 		Calendar.end_day()

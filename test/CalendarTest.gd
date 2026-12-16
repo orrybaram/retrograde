@@ -224,13 +224,14 @@ func test_ending_the_day_counts_on_places_every_body_and_announces_it() -> void:
 
 
 ## Gems, Freight and derelicts float free: they are nobody's orbit, so turning the day leaves
-## them exactly where they were while the planets move on.
+## them exactly where they were while the planets move on. (A Section: plain cargo left loose
+## is cleared away when the day turns, LostCargoTest.)
 func test_free_floating_things_do_not_move_when_the_day_ends() -> void:
 	var sun := _sun()
 	var planet := _body(sun, "Veld", 10000.0, 8, 0.5)
 	var world := auto_free(Node2D.new()) as Node2D
 	add_child(world)
-	var freight := Freight.spawn(world, Vector2(-30000, 2000), 0.4)
+	var freight := Freight.spawn_section(world, Sections.FUEL_TANK, Vector2(-30000, 2000), 0.4)
 	var derelict := DerelictShip.spawn(world, null, ["shard"], Vector2(5000, -30000), Vector2.ZERO, 0.0, 0.0, 5)
 	await get_tree().process_frame
 	var at := [freight.global_position, derelict.global_position]
