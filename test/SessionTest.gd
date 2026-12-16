@@ -290,11 +290,10 @@ func test_a_tow_takes_only_the_stores_there_are() -> void:
 	assert_str(_gs.ship_log.entries.back()["value"]).is_equal("HOME -25 CR")
 
 ## A load on the nose is let go where the ship died, stack and all: the ship comes home
-## docked and unladen, the load waits out there. No wreck, no explosion.
+## docked and unladen, a story piece waits out there. No wreck, no explosion.
 func test_a_tow_leaves_the_freight_where_it_died_and_comes_home_docked() -> void:
 	var berth := _berth()
-	var load_ := Freight.spawn(_world, Vector2(-5000, 860))
-	load_.label = "TOW LOAD"
+	var load_ := Freight.spawn_section(_world, Sections.FUEL_TANK, Vector2(-5000, 860))
 	_ship.global_position = Vector2(-5000, 800)
 	assert_bool(_ship.carry(load_, true)).is_true()
 	_run_dry()
@@ -307,6 +306,19 @@ func test_a_tow_leaves_the_freight_where_it_died_and_comes_home_docked() -> void
 	assert_bool(load_.is_loose()).is_true()
 	assert_float(load_.global_position.distance_to(Vector2(-5000, 860))).is_less(150.0)
 	assert_bool(_ship.is_gone()).is_false()
+
+## Plain cargo let go by a tow is lost: the night the tow ends clears it away (Freight.is_lost_cargo).
+func test_a_tow_loses_a_plain_load() -> void:
+	_berth()
+	var load_ := Freight.spawn(_world, Vector2(-5000, 860))
+	_ship.global_position = Vector2(-5000, 800)
+	assert_bool(_ship.carry(load_, true)).is_true()
+	_run_dry()
+	var session := _session()
+	await session.run(session.tow())
+	await get_tree().process_frame
+	assert_bool(is_instance_valid(load_)).is_false()
+	assert_bool(_ship.is_carrying()).is_false()
 
 ## A hit on the reserve can run it out too (Ship.take_damage spends the cell): that is a
 ## tow, not a death.

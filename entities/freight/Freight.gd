@@ -200,8 +200,11 @@ func own_radius() -> float:
 
 ## A new day has carried `lodged_in` somewhere new: a lodged piece goes straight to its
 ## spot there, rather than being dragged across the gap (and through whatever is in it).
-## Loose Freight stays where it is.
+## Loose Freight the story needs stays where it is; lost cargo is gone (is_lost_cargo).
 func _on_day_started(_day: int) -> void:
+	if is_lost_cargo():
+		queue_free()
+		return
 	if not lodged or not is_instance_valid(lodged_in):
 		return
 	var spot := Transform2D(global_rotation, lodged_spot())
@@ -539,6 +542,17 @@ func is_aboard_derelict() -> bool:
 ## A body of its own, out in space: the only kind the magnet can take.
 func is_loose() -> bool:
 	return not is_clamped() and not is_aboard_derelict()
+
+## The story needs this piece: a Section, a Component, or anything lodged or buried where
+## the game put it. Never cleared away when a day ends (ScrapBlock adds its own).
+func is_essential() -> bool:
+	return section != "" or component != "" or lodged or buried
+
+## Cargo left loose in space that nothing needs (plain scrap, a crate, a test piece): when a
+## new day starts it is gone. Not on a nose, not aboard a derelict, and not off in a hold
+## or the bay's intake (out of the `freight` group).
+func is_lost_cargo() -> bool:
+	return is_in_group("freight") and is_loose() and not is_essential()
 
 ## Handled and let go: drawn on the Chart as the ship's own mark.
 func is_marked() -> bool:

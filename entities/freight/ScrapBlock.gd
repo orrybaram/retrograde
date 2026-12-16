@@ -226,6 +226,10 @@ static func make_chunk(id: int) -> ScrapBlock:
 func is_chunk() -> bool:
 	return chunk >= 0
 
+## A story piece as well: an artifact, the TALLOW's stone, a Gate chunk or the seed drawer.
+func is_essential() -> bool:
+	return super() or artifact or tallow or is_chunk() or seeds
+
 func _ready() -> void:
 	super._ready()
 	if tallow:
