@@ -76,6 +76,9 @@ func test_the_tab_never_writes_what_the_bars_hide() -> void:
 	for word in ["TAP", "BOOST", "HOLD", "SHAKE", "PIN"]:
 		assert_str(_written(tab)).not_contains(word)
 	assert_str(_written(tab)).contains("REGULATOR, REMOVAL").contains("DO NOT").contains("CAUTION")
+	for label in tab._detail.find_children("*", "RichTextLabel", true, false):
+		var expected := TerminalScreen.LARGE if label == tab._title else TerminalScreen.SMALL
+		assert_int((label as RichTextLabel).get_theme_font_size("normal_font_size")).is_equal(expected)
 	tab.handle_action(&"menu_down")
 	assert_str(tab.selected_id()).is_equal(Manual.SHIP)
 

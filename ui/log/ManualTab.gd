@@ -404,7 +404,7 @@ func _caution(what: String) -> Control:
 	word.add_theme_stylebox_override("panel", bar)
 	word.add_child(TerminalScreen.text("CAUTION", Colors.TERM_INK, TerminalScreen.SMALL))
 	inside.add_child(word)
-	inside.add_child(_text(what, Colors.TERM_HIGH, TerminalScreen.READ))
+	inside.add_child(_text(what, Colors.TERM_HIGH, TerminalScreen.SMALL))
 	box.add_child(inside)
 	return box
 
