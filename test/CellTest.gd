@@ -48,6 +48,8 @@ func after_test() -> void:
 	Pilots.save_file = _was_file
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 	Freight.clear_all(get_tree())
+	MossCarrier.force = MossCarrier.Force.AUTO
+	NavSystem.clear()
 
 
 func _on_level(level: int) -> void:
@@ -619,3 +621,133 @@ func test_the_hud_shows_the_cell_and_the_day() -> void:
 	assert_str(day.text).is_equal("DAY 008")
 	assert_float(boost.aux_ceiling).is_equal(1.0)
 	assert_object(boost.notch_color).is_equal(Colors.GAUGE_BATTERY)
+
+
+# --- Reserve waypoint --------------------------------------------------------------
+
+func test_entering_reserve_tracks_the_nearest_discovered_rest_dock_and_replaces_a_waypoint() -> void:
+	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
+	station.enable_orbiting = false
+	station.global_position = Vector2(10000, 0)
+	add_child(station)
+	var home_port := station.get_node("PilotPad/SpacePort") as SpacePort
+
+	var gate := auto_free(load("res://entities/structures/Gate.tscn").instantiate()) as Gate
+	gate.power_cost = 0
+	gate.enable_orbiting = false
+	_sun.add_child(gate)
+	gate.global_position = Vector2(3000, 0)
+
+	var ship := _new_ship()
+	ship.global_position = Vector2(1000, 0)
+	await _settle(2)
+	assert_bool(gate.is_identified()).is_false()
+
+	NavSystem.track_point(Vector2(-5000, 3000), "WAYPOINT")
+	_gs.cell.empty()
+
+	# The closer Gate is still unidentified, so SRV-7's dock wins and replaces the waypoint
+	var target := NavSystem.get_target() as NodeTrackingTarget
+	assert_object(target).is_not_null()
+	assert_object(target.node).is_same(home_port)
+	assert_str(target.get_label()).is_equal(NavSystem.DOCK_LABEL)
+
+	# Once the Gate is identified, hitting reserve near it picks the Gate instead
+	assert_bool(gate.identify()).is_true()
+	_gs.cell.refill()
+	assert_object(NavSystem.get_target()).override_failure_message("refilling clears the reserve pointer").is_null()
+	_gs.cell.empty()
+	target = NavSystem.get_target() as NodeTrackingTarget
+	assert_object(target).is_not_null()
+	assert_object(target.node).is_same(gate)
+	assert_str(target.get_label()).is_equal(NavSystem.DOCK_LABEL)
+
+	# Docking at that Gate clears the pointer
+	ship.global_position = gate.get_dock_position()
+	assert_bool(ship.dock_at(gate, true)).is_true()
+	await _settle(2)
+	assert_object(NavSystem.get_target()).is_null()
+
+
+func test_entering_reserve_skips_moss_carrier_and_unsighted_sun_station() -> void:
+	_gs.progress.set_stage(Progress.Stage.JOB)
+	_gs.make_station_intact()
+	Calendar.restore(MossCarrier.FIRST_DAY)
+
+	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
+	station.enable_orbiting = false
+	station.global_position = Vector2(0, 0)
+	add_child(station)
+	var home_port := station.get_node("PilotPad/SpacePort") as SpacePort
+
+	var sun_station := auto_free(load("res://entities/structures/SunStation.tscn").instantiate()) as SunStation
+	sun_station.enable_orbiting = false
+	sun_station.global_position = Vector2(0, -1500)
+	_sun.add_child(sun_station)
+	sun_station.global_position = Vector2(0, -1500)
+
+	await get_tree().process_frame
+	var carrier := MossCarrier.find(get_tree())
+	carrier.refresh()
+	assert_bool(carrier.berth().accepts_docking()).is_true()
+	assert_bool(Dockable.offers_rest(carrier.berth())).is_false()
+
+	# Right beside MOSS's berth (and closer to the unsighted Sun Station than to a far SRV-7):
+	# neither qualifies, so SRV-7's pad is tracked.
+	station.global_position = Vector2(0, 5000)
+	carrier.refresh()
+	var ship := _new_ship()
+	ship.global_position = Vector2(0, -1400)
+	await _settle(2)
+
+	_gs.cell.empty()
+	var target := NavSystem.get_target() as NodeTrackingTarget
+	assert_object(target).is_not_null()
+	assert_object(target.node).is_same(home_port)
+
+	# Even right off MOSS's berth, MOSS has no REST option so SRV-7's port is chosen
+	_gs.cell.refill()
+	ship.global_position = carrier.berth().get_dock_position() + Vector2(0, -10)
+	_gs.cell.empty()
+	target = NavSystem.get_target() as NodeTrackingTarget
+	assert_object(target).is_not_null()
+	assert_object(target.node).is_same(home_port)
+
+	# Once the Sun is sighted, the Sun Station's nearer port becomes eligible
+	_gs.progress.mark(Progress.SIGHTED_BODIES, _sun.save_key())
+	_gs.cell.refill()
+	ship.global_position = sun_station.global_position + Vector2(300, 0)
+	_gs.cell.empty()
+	target = NavSystem.get_target() as NodeTrackingTarget
+	assert_object(target).is_not_null()
+	assert_bool(sun_station.is_ancestor_of(target.node)).is_true()
+
+
+func test_entering_reserve_while_docked_at_a_rest_dock_sets_no_waypoint_unlike_moss_carrier() -> void:
+	_gs.progress.set_stage(Progress.Stage.JOB)
+	_gs.make_station_intact()
+	Calendar.restore(MossCarrier.FIRST_DAY)
+
+	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
+	station.enable_orbiting = false
+	add_child(station)
+	var home_port := station.get_node("PilotPad/SpacePort") as SpacePort
+	await get_tree().process_frame
+	var carrier := MossCarrier.find(get_tree())
+	carrier.refresh()
+
+	var ship := await _docked_at(home_port)
+	NavSystem.clear()
+	_gs.cell.empty()
+	assert_object(NavSystem.get_target()).override_failure_message("already in a rest berth").is_null()
+
+	# Docked at MOSS's carrier, there is no bed aboard: hitting reserve still points to SRV-7
+	_gs.cell.refill()
+	ship.global_position = carrier.berth().get_dock_position()
+	assert_bool(ship.dock_at(carrier.berth(), true)).is_true()
+	await _settle(2)
+	NavSystem.clear()
+	_gs.cell.empty()
+	var target := NavSystem.get_target() as NodeTrackingTarget
+	assert_object(target).is_not_null()
+	assert_object(target.node).is_same(home_port)

@@ -19,6 +19,8 @@ func get_position() -> Vector2:
 func get_velocity() -> Vector2:
 	if not is_valid():
 		return Vector2.ZERO
+	if node.has_method(&"get_dock_velocity"):
+		return node.get_dock_velocity()
 	if node is RigidBody2D:
 		return (node as RigidBody2D).linear_velocity
 	if node is CharacterBody2D:

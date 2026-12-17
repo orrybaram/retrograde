@@ -34,6 +34,7 @@ func enter() -> void:
 
 	locked_dockable = pending
 	_offset_from_dock = Vector2.ZERO
+	NavSystem.docked_at(locked_dockable)
 	_dock_start_time = 0.0 if instant else Time.get_ticks_msec() / 1000.0
 	_start_position = ship.global_position
 	_start_rotation = ship.rotation

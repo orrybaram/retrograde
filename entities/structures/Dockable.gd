@@ -18,6 +18,9 @@ static func is_dockable(node: Object) -> bool:
 static func accepts(node: Object) -> bool:
 	return is_dockable(node) and node.accepts_docking()
 
+static func offers_rest(node: Object) -> bool:
+	return accepts(node) and ((node as Node).is_in_group("space_ports") or (node as Node).is_in_group("gates"))
+
 static func all(tree: SceneTree) -> Array[Node2D]:
 	var found: Array[Node2D] = []
 	for node in tree.get_nodes_in_group(GROUP):
