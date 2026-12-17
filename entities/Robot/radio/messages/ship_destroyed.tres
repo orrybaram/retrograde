@@ -5,13 +5,13 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "PILOT! Hull breach! I'm losing your s-s-signal..."
+text = "RADIO_SHIP_DESTROYED_01"
 expression = &"worried"
 glitch = true
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "Phew. Got you out in time. I always do! Your spare ship is charged up and waiting."
+text = "RADIO_SHIP_DESTROYED_02"
 expression = &"happy"
 
 [resource]

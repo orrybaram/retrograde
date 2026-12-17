@@ -1,9 +1,6 @@
 class_name Shutter
 extends Control
 
-## One screen snapping to another: the one that is up shuts to a line across the middle, and the
-## next opens out from it. `between` puts the next one up while nothing can be seen.
-
 const SHUT_TIME := 0.17
 const OPEN_TIME := 0.16
 const EDGE := 3.0

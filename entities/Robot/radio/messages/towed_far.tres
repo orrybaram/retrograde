@@ -7,12 +7,12 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "There you are. That was a long way to bring you on my charge, pilot. I wasn't sure I had it."
+text = "RADIO_TOWED_FAR_01"
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "I need... to be quiet for a while."
+text = "RADIO_TOWED_FAR_02"
 expression = &"worried"
 
 [resource]

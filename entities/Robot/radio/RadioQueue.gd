@@ -1,9 +1,6 @@
 class_name RadioQueue
 extends RefCounted
 
-## Which transmission is on air and what's waiting. Pending conversations are
-## ordered by priority, first-come first-served within a priority.
-
 enum Result { STARTED, INTERRUPTED, QUEUED, DUPLICATE, REJECTED }
 
 const MAX_PENDING := 8
@@ -21,7 +18,6 @@ func push(conv: RadioConversation) -> Result:
 		_start(conv)
 		return Result.STARTED
 	if conv.priority > current.priority:
-		# The interrupted one goes back to the front of its priority and replays from the top.
 		_insert(current, true)
 		_start(conv)
 		return Result.INTERRUPTED
@@ -30,8 +26,6 @@ func push(conv: RadioConversation) -> Result:
 	_insert(conv, false)
 	return Result.QUEUED
 
-## Moves to the next line, or the next conversation once this one is done.
-## Returns the new current line, or null when the radio goes quiet.
 func advance() -> RadioLine:
 	if current == null:
 		return null

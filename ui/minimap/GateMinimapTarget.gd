@@ -1,13 +1,6 @@
 extends MinimapTarget
 class_name GateMinimapTarget
 
-## MinimapTarget for a Gate: a small charted ring, and nothing to say whether it is powered.
-## Not on the chart at all until it has been found: its planet surveyed (dormant: nothing surveys yet), or the Gate
-## itself reached and named (Gate.identify). A Gate is discovered, never pointed at, and it
-## does not pin to the rim.
-
-## Roughly a Gate's reach, world px: the ring's outer face (Gate.RADIUS + RING_WIDTH / 2)
-## and the keystone standing proud of it.
 const ECHO_RADIUS := 290.0
 
 var gate: Gate

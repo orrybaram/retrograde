@@ -1,51 +1,22 @@
 extends Node2D
 class_name ScrapCutFx
 
-## What a piece of scrap looks like from the first touch of the torch to the finished block.
-## It takes over drawing the piece (ScrapNode hides its own polygons and keeps this as
-## `cut_fx`) and plays the cut:
-##
-## - hold(): a seam glows across the piece behind the torch. It reaches the far side just as
-##   the sweet zone opens, so a cut can be timed off the scrap itself; past the zone it runs
-##   red. The part about to come away hinges open and creaks.
-## - hit(): that part snaps off along the seam and drifts beside the piece, its edge still hot.
-##   A late cut breaks it into dark crumbs.
-## - build_into(): the last cut's halves and everything cut off before fly in and land one by
-##   one as the logs of the block (ScrapArt.log_part), then two straps lock. `built` fires and
-##   the block shows its own, identical, art.
-##
-## The loose bits a cut throws off are ScrapDust's: from the break on they drift in the world on
-## their own, and the block flies off without them.
-##
-## The pieces are worn looks only: nothing here is hit, saved or worth anything. It names
-## neither ScrapNode nor ScrapBlock (they name it). Its own generator, never RNG.rng, and all
-## of it runs on `delta`, so a hitstop freezes it with everything else.
-
-## The straps are on: the block can show itself.
 signal built
 
-## How far over its line a seam leans, so cuts don't look sawn by a machine (rad).
 const TILT := 0.22
-## Splinters of polygon smaller than this (px²) are dropped.
 const MIN_AREA := 1.5
-## How wide the part about to come away hangs open as the seam comes through (rad).
 const HINGE := 0.1
-## Along the seam, when it creaks.
 const CREAKS := [0.45, 0.72, 0.93]
 const PART_SPEED := {HarvestTiming.Grade.GOOD: 24.0, HarvestTiming.Grade.PERFECT: 30.0}
 const CRUMB_SPEED := 38.0
-## The last cut, from the break (s): when the pieces turn back, when the first lands, the gap
-## between landings (and for a block of many), then each strap.
 const PULL_AT := 0.14
 const LAND_AT := 0.3
 const LAND_GAP := 0.09
 const LAND_GAP_MANY := 0.065
 const STRAP_WAIT := 0.14
 const STRAP_GAP := 0.12
-## How long all that takes at most: what the camera waits for (HarvestingState).
 const BUILD_TIME := 1.1
 
-## Each log's length as it was cut (px), the order they came off: the block keeps them.
 var lengths: Array[float] = []
 var grades: Array[int] = []
 
@@ -54,23 +25,20 @@ var _dust := ScrapDust.new()
 var _rng := RandomNumberGenerator.new()
 var _hits := 3
 var _left := 3
-## What is still whole, as layers {poly: PackedVector2Array, color: Color, base: bool} in the
-## host's turn but this node's scale. `base` is the outline, the rest is detail on it.
 var _body: Array[Dictionary] = []
-var _cut := {}  # the next cut (_plan)
+var _cut := {}
 var _progress := 0.0
 var _zone := Vector2(0.6, 0.8)
 var _creaks := 0
-var _to_ship := Vector2.ZERO  # which way the ship cutting it is, or zero
-var _off := Vector2.ZERO  # the body's recoil
+var _to_ship := Vector2.ZERO
+var _off := Vector2.ZERO
 var _off_v := Vector2.ZERO
 var _ang := 0.0
 var _ang_v := 0.0
 var _white := 0.0
-var _edges: Array[Dictionary] = []  # hot edges on the body: {segs, t}
-## Parts cut off: {layers, p, r, v, spin, id, segs, t, white, scale}
+var _edges: Array[Dictionary] = []
 var _parts: Array[Dictionary] = []
-var _build := -1.0  # seconds into building the block, or -1
+var _build := -1.0
 var _logs: Array[Dictionary] = []
 var _landed := 0
 var _straps := 0
@@ -82,8 +50,6 @@ func _init() -> void:
 	z_index = 1
 	add_child(_dust)
 
-## Take over drawing `host`: `polygons` are its visible ones, the outline first. It takes
-## `hits` more cuts to break.
 func take(host: Node2D, polygons: Array[Polygon2D], hits: int) -> void:
 	_host = host
 	_hits = hits
@@ -100,7 +66,6 @@ func take(host: Node2D, polygons: Array[Polygon2D], hits: int) -> void:
 	_plan()
 	_follow()
 
-## The torch is on it: `progress` through the sweep, its sweet zone, and the ship cutting.
 func hold(ship: Node2D, timing: HarvestTiming) -> void:
 	if _build >= 0.0 or _cut.is_empty():
 		return
@@ -108,7 +73,6 @@ func hold(ship: Node2D, timing: HarvestTiming) -> void:
 	_progress = timing.progress
 	_follow()
 	_to_ship = (ship.global_position - global_position).normalized()
-	# From the end of the seam nearer the ship
 	if not _cut.has("flip"):
 		var a: Vector2 = global_transform * (_body_xf() * _cut.a)
 		var b: Vector2 = global_transform * (_body_xf() * _cut.b)
@@ -120,12 +84,10 @@ func hold(ship: Node2D, timing: HarvestTiming) -> void:
 		_ang_v += _rng.randf_range(-0.12, 0.12)
 	_dust.torch.aim(ship, global_position, global_transform * (_body_xf() * _on_seam(through)), _progress > _zone.y)
 
-## The torch is off and the seam is cooling: `progress` is what is left of it.
 func cool(progress: float) -> void:
 	_dust.torch.douse()
 	_progress = progress
 
-## A cut landed. The last one leaves two halves for build_into() to take.
 func hit(grade: HarvestTiming.Grade) -> void:
 	if _cut.is_empty():
 		return
@@ -161,8 +123,6 @@ func hit(grade: HarvestTiming.Grade) -> void:
 	if perfect:
 		_dust.gold(middle, 2)
 
-## The last cut is in: fly every piece into `block` (lying where the scrap did) and
-## build it there, `scale_by` times plain size. Emits `built` once the straps are on.
 func build_into(block: RigidBody2D, scale_by: float) -> void:
 	_dust.let_go(block.get_parent(), block.linear_velocity)
 	var to_block := block.global_transform.affine_inverse() * Transform2D(0.0, global_position)
@@ -179,7 +139,6 @@ func build_into(block: RigidBody2D, scale_by: float) -> void:
 		_logs.append(ScrapArt.log_part(i, lengths.size(), lengths[i], grades[i], scale_by))
 	_build = 0.0
 
-## What the lock brackets close around: the piece still whole, in world space.
 func bounds() -> Rect2:
 	var out := Rect2(global_position, Vector2.ZERO)
 	var any := false
@@ -191,10 +150,6 @@ func bounds() -> Rect2:
 	return out
 
 
-# --- Cutting it up -----------------------------------------------------------
-
-## Work out the next cut: the part it takes off one end (the ends take turns; the last cut
-## halves what is left), and the seam between.
 func _plan() -> void:
 	var outline := _outline(_body)
 	var axis := _axis(outline)
@@ -210,8 +165,6 @@ func _plan() -> void:
 	var on := centre + axis * (at - centre.dot(axis))
 	_cut = _split(_body, on, (axis * side).rotated(side * TILT))
 
-## `layers` parted along the line through `on`: what is on `normal`'s side, the rest, and the
-## seam (its ends, and the stretches of it, as pairs, that are metal).
 func _split(layers: Array[Dictionary], on: Vector2, normal: Vector2) -> Dictionary:
 	const FAR := 400.0
 	var along := normal.orthogonal()
@@ -241,12 +194,11 @@ static func _clip(layers: Array[Dictionary], half: PackedVector2Array) -> Array[
 	var out: Array[Dictionary] = []
 	for layer in layers:
 		for poly in Geometry2D.intersect_polygons(layer.poly, half):
-			# A sliver can't be filled, and drawing one is an error
+			# Drawing a degenerate polygon is an error.
 			if absf(_area(poly)) >= MIN_AREA and not Geometry2D.triangulate_polygon(poly).is_empty():
 				out.append({poly = poly, color = layer.color, base = layer.base})
 	return out
 
-## One part comes away along `way`: whole, or in crumbs off a late cut.
 func _break_off(layers: Array[Dictionary], way: Vector2, grade: HarvestTiming.Grade, cut: Dictionary) -> void:
 	var late := grade == HarvestTiming.Grade.LATE or grade == HarvestTiming.Grade.OVERLOAD
 	var id := lengths.size()
@@ -272,7 +224,6 @@ func _break_off(layers: Array[Dictionary], way: Vector2, grade: HarvestTiming.Gr
 			rest = two.rest
 		if not rest.is_empty():
 			pieces.append(rest)
-	# Not into the ship's nose: off to the side it was leaning to
 	if way.dot(_to_ship) > 0.3:
 		var aside := _to_ship.orthogonal()
 		way = (aside * (1.0 if aside.dot(way) >= 0.0 else -1.0) - _to_ship * 0.15).normalized()
@@ -293,8 +244,6 @@ func _break_off(layers: Array[Dictionary], way: Vector2, grade: HarvestTiming.Gr
 			spin = _rng.randf_range(0.5, 1.1) * (1.0 if _rng.randf() < 0.5 else -1.0) * (2.5 if late else 1.0),
 			scale = 1.0, axis = _axis(_outline(own)), span = lengths[id]})
 
-
-# --- Running -----------------------------------------------------------------
 
 func _process(delta: float) -> void:
 	if _host and is_instance_valid(_host):
@@ -346,23 +295,19 @@ func _step_build(delta: float) -> void:
 		built.emit()
 		queue_free()
 
-## How far along (0..1) something hauled in to be there at `when` is.
 func _pulled(when: float) -> float:
 	return pow(clampf((_build - PULL_AT) / (when - PULL_AT), 0.0, 1.0), 3.0)
 
-## Haul `piece` to `to` (the block's space), there at `when`: slow off the mark, then a rush.
 func _pull(piece: Dictionary, to: Vector2, when: float) -> void:
 	if not piece.has("from"):
 		piece.from = piece.p
 		piece.from_r = piece.r
-		# Round to lie along the block, the short way
 		piece.turn = wrapf(-piece.axis.angle() - piece.r, -PI * 0.5, PI * 0.5)
 		piece.v = Vector2.ZERO
 		piece.spin = 0.0
 	var k := _pulled(when)
 	piece.p = piece.from.lerp(to, k)
 	piece.r = piece.from_r + piece.turn * k
-	# Plating off a ring can be several times the block's size
 	piece.scale = lerpf(1.0, minf(1.0, ScrapArt.LOG_MAX * _block_scale / maxf(piece.span, 1.0)), k)
 
 func _land() -> void:
@@ -381,9 +326,6 @@ func _land() -> void:
 	_dust.chip(_dust.to_local(to_global(at)), Vector2(0, -1.0 if at.y < 0.0 else 1.0).rotated(global_rotation), 3)
 
 
-# --- Drawing -----------------------------------------------------------------
-
-## A cut face `t` seconds old: white hot, through yellow and orange, to nothing.
 static func heat(t: float) -> Color:
 	var left := clampf(1.0 - t / ScrapArt.COOL_TIME, 0.0, 1.0)
 	var tone := Colors.CREAM if t < 0.12 else (Colors.YELLOW if t < 0.6 else (Colors.ORANGE if t < 1.5 else Colors.RUST_RED))
@@ -404,7 +346,6 @@ func _draw() -> void:
 func _draw_body() -> void:
 	var xf := _body_xf()
 	var over := _progress > _zone.y
-	# Frozen on a hit, or held too long, it trembles
 	if over or _white > 0.9:
 		xf.origin += Vector2(_rng.randf_range(-1.2, 1.2), _rng.randf_range(-1.2, 1.2) if over else 0.0)
 	var white := _white > 0.35
@@ -415,7 +356,6 @@ func _draw_body() -> void:
 		var open := pow(clampf((through - 0.35) / 0.65, 0.0, 1.0), 2.0) * HINGE * (1.5 if over else 1.0)
 		var from := _on_seam(0.0)
 		var to := _on_seam(1.0)
-		# It hangs from the end the torch hasn't reached, swinging clear of the rest
 		var swing := signf((from - to).rotated(PI * 0.5).dot(_cut.normal))
 		_draw_layers(_cut.rest, xf, white)
 		_draw_layers(_cut.part, xf * Transform2D(0.0, to) * Transform2D(open * swing, Vector2.ZERO) * Transform2D(0.0, -to), white)
@@ -444,8 +384,6 @@ func _draw_segs(segs: Array, xf: Transform2D, color: Color, t: float) -> void:
 		draw_line(xf * seg[0], xf * seg[seg.size() - 1], color, 2.6 if t < 0.6 else 1.4)
 
 
-# --- Sums --------------------------------------------------------------------
-
 func _follow() -> void:
 	global_transform = Transform2D(0.0, _host.global_position)
 
@@ -455,11 +393,9 @@ func _body_angle() -> float:
 func _body_xf() -> Transform2D:
 	return Transform2D(_body_angle(), _off)
 
-## How far across the seam is (0..1): all the way as the sweet zone opens.
 func _through() -> float:
 	return clampf(_progress / _zone.x, 0.0, 1.0)
 
-## The point `t` (0..1) along the seam from where the torch starts.
 func _on_seam(t: float) -> Vector2:
 	return _cut.a.lerp(_cut.b, 1.0 - t if _cut.get("flip", false) else t)
 
@@ -475,7 +411,6 @@ static func _outline(layers: Array[Dictionary]) -> PackedVector2Array:
 			out.append_array(layer.poly)
 	return out
 
-## The way a shape is longest.
 static func _axis(points: PackedVector2Array) -> Vector2:
 	var best := 0.0
 	var out := Vector2.RIGHT

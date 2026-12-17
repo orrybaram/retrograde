@@ -2,9 +2,6 @@
 extends GPUParticles2D
 class_name SparkleParticles
 
-## The glints round a piece of scrap that make it catch the eye. A trophy's are bigger and
-## yellow. A ScrapCutFx takes over the piece's looks, and hides these, once it is cut into.
-
 const TROPHY_COLOR = Colors.YELLOW
 
 @export var is_trophy: bool = false:

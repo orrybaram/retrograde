@@ -1,31 +1,13 @@
 extends Control
 class_name RideHome
 
-## The way home after the reserve runs out (Main.tow_home), as much of it as the pilot is awake
-## for: three glimpses on a black screen. Each is a small hard-edged window in a place of its own.
-## A sound comes first, in the dark; then the picture is there, and then it isn't.
-##
-## With the crew about, Dalla has the ship clamped on her nose the way she hauls a block, and
-## brings it in over SRV-7. With them gone, UNIT-7 limps it home on its own charge.
-##
-## The first two windows look onto a little world of their own. The last looks at the real
-## SRV-7, as the night left it, where the ship already sits in its berth, hidden (Session).
-##
-## Main builds it under the UI's glow, beside the day's beat, and holds it between two blacks.
-## Its subtitle also speaks for UNIT-7 over the game, before the ride. Built in code; nothing
-## here draws from RNG.rng.
-
-## Where each window sits on the 1280x720 screen: a tight box, a long slot, a wider view.
 const FRAMES: Array[Rect2] = [
 	Rect2(180, 170, 400, 310),
 	Rect2(200, 280, 880, 150),
 	Rect2(560, 150, 560, 320),
 ]
 const SCREEN := Vector2(1280, 720)
-## How close each window looks (screen px per world px).
 const ZOOMS: Array[float] = [3.8, 2.6, 1.6]
-## One glimpse, in seconds from its start: the sound, the picture on, the words, the picture off,
-## and the dark after it.
 const SOUND_AT := 0.3
 const ON_AT := 0.7
 const SAY_AT := 1.0
@@ -33,17 +15,11 @@ const OFF_AT := 2.75
 const LENGTH := 3.3
 const SAY_FOR := 2.1
 const SUBTITLE_Y := 608.0
-## The windows are drawn at the world's own pixel size (PixelPass).
 const PIXEL := 2.0
-## ...and turned down a little: under the UI's glow they come up brighter than the world does.
 const WINDOW_LIGHT := 0.75
-## How far the light of a dead ship is turned down.
 const DEAD := 0.45
-## The ship is held by its flank, its nose out to the side, as a block is held by its Lug.
 const HELD_BY := Vector2(-1.0, -7.5)
 const HELD_FACING := Vector2.UP
-## How far off the berth (out from the pad, then along it) the last window finds the ship, and
-## how fast it is closing (px/s).
 const APPROACH := Vector2(78.0, 96.0)
 const CLOSING := 24.0
 const STARS := preload("res://scenes/StarField.tscn")
@@ -58,10 +34,8 @@ var subtitle: Subtitle
 var _ground: ColorRect
 var _page: Control
 var _window: TextureRect
-## Which glimpse is in the window now, 0..2, or -1 in the dark (a playtest reads it).
 var glimpse := -1
 
-## The glimpse on screen: its viewport, the rig in it, its sky, its flames, and its age.
 var _view: SubViewport
 var _rig: Node2D
 var _sky: ShaderMaterial
@@ -82,12 +56,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ground = ColorRect.new()
-	_ground.color = Color.BLACK  # nothing for the glow to catch
+	_ground.color = Color.BLACK
 	_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ground.visible = false
 	add_child(_ground)
-	# The 1280x720 page, in the middle of whatever the window is
 	_page = Control.new()
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.set_anchors_preset(Control.PRESET_CENTER)
@@ -113,14 +86,11 @@ func _ready() -> void:
 	visible = false
 
 
-## `who` says `what` over whatever is on screen, for `seconds`.
 func say(who: String, what: String, seconds: float) -> void:
 	visible = true
 	subtitle.say(who, what, seconds)
 
 
-## The three glimpses, start to finish, for `ship` docked at `station`. `crew`: they are there
-## to fetch it. `talks`: UNIT-7 is awake to say its lines.
 func play(ship: Ship, station: Node2D, crew: bool, talks: bool) -> void:
 	_crew = crew
 	visible = true
@@ -130,7 +100,6 @@ func play(ship: Ship, station: Node2D, crew: bool, talks: bool) -> void:
 	for k in FRAMES.size():
 		await _beat(SOUND_AT)
 		Sfx.play(sounds[k])
-		# Built in the dark, so it is drawn by the time it shows
 		_build(k, ship, station)
 		await _beat(ON_AT - SOUND_AT)
 		_window.visible = true
@@ -146,7 +115,6 @@ func play(ship: Ship, station: Node2D, crew: bool, talks: bool) -> void:
 	stop()
 
 
-## Everything off at once.
 func stop() -> void:
 	_window.visible = false
 	_ground.visible = false
@@ -155,7 +123,6 @@ func stop() -> void:
 	_clear()
 
 
-## Nobody talking.
 func hush() -> void:
 	subtitle.hush()
 	visible = _ground.visible
@@ -212,7 +179,7 @@ func _build(k: int, ship: Ship, station: Node2D) -> void:
 			var from := pad + out * APPROACH.x + along * APPROACH.y
 			_rig.position = from
 			_rig.rotation = (pad - from).angle()
-			_rig.z_index = 5  # over SRV-7's art
+			_rig.z_index = 5
 			_drift = from.direction_to(pad) * CLOSING
 			camera.position = pad.lerp(from, 0.55)
 			_show_own_dalla(false)
@@ -221,7 +188,6 @@ func _build(k: int, ship: Ship, station: Node2D) -> void:
 	_window.texture = _view.get_texture()
 
 
-## The sky the game flies under, without the node that slides it with the ship.
 func _make_sky() -> CanvasLayer:
 	var sky := STARS.instantiate()
 	sky.set_script(null)
@@ -235,7 +201,6 @@ func _make_sky() -> CanvasLayer:
 	return sky as CanvasLayer
 
 
-## The ships, pointed along +X: Dalla with the pilot's on her nose, or the pilot's alone.
 func _make_rig(ship: Ship, k: int) -> Node2D:
 	var rig := Node2D.new()
 	_hull = _make_hull(ship)
@@ -254,7 +219,6 @@ func _make_rig(ship: Ship, k: int) -> Node2D:
 	return rig
 
 
-## Where the pilot's ship sits on Dalla's nose, in her space: what her own blocks use.
 static func held_pose() -> Transform2D:
 	return Freight.clamped_pose(HELD_BY, HELD_FACING, CrewShip.NOSE * CrewShip.HULL_SCALE)
 
@@ -268,7 +232,6 @@ func _flame(lit: bool) -> GPUParticles2D:
 	return p
 
 
-## The pilot's hull as it is now, whatever is fitted on it, and dark.
 func _make_hull(ship: Ship) -> Node2D:
 	var holder := Node2D.new()
 	holder.modulate = Color(DEAD, DEAD, DEAD)
@@ -280,7 +243,6 @@ func _make_hull(ship: Ship) -> Node2D:
 	return holder
 
 
-## Dalla's own ship is in her berth by morning; she can't be seen there while she is out here.
 func _show_own_dalla(on: bool) -> void:
 	if not is_inside_tree():
 		return
@@ -291,7 +253,7 @@ func _show_own_dalla(on: bool) -> void:
 
 
 func _process(dt: float) -> void:
-	# Up only while there is something on it: a screen left up counts as a menu (RadioPanel)
+	# A screen left visible counts as an open menu.
 	visible = _ground.visible or subtitle.visible
 	if _rig == null:
 		return
@@ -303,10 +265,9 @@ func _process(dt: float) -> void:
 			_sky.set_shader_parameter("speed_x", -_age * 0.04)
 			Sfx.hold(&"thrust", 0.2)
 		0 when _crew:
-			_rig.rotation += 0.03 * dt  # the knock of the clamp, still turning them
+			_rig.rotation += 0.03 * dt
 	if _crew:
 		return
-	# UNIT-7's own charge: the engine catches and drops out, and the hull lights with it
 	var lit := _rng.randf() < 0.7 and (glimpse != 0 or _age > 1.1)
 	if fmod(_age, 0.12) < dt:
 		for f in _flames:
@@ -314,8 +275,6 @@ func _process(dt: float) -> void:
 		var l := DEAD + (0.3 if lit else 0.0)
 		_hull.modulate = Color(l, l, l)
 
-
-## Dalla's ship, as her crew ship draws it.
 class DallaHull extends Node2D:
 	func _draw() -> void:
 		CrewShip.draw_hull(self, CrewChannel.callsign_color("DALLA"), true)

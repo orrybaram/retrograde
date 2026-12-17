@@ -1,11 +1,6 @@
 extends ClawState
 class_name ClawReaching
 
-## The ship is holding a load at the drop point. The arm unfolds to line the claw up with
-## the load's free end, slides on and closes - and then keeps hold of it as the ship drifts,
-## until the player lets go (DorsalClaw.seat) or the load leaves the tolerance, when the arm
-## gives up and folds (ClawStowing).
-
 var _from := Vector2.ZERO
 var _from_angle := 0.0
 
@@ -24,7 +19,6 @@ func process(delta: float) -> void:
 	var grip := claw.grip_wrist(f, xf)
 	var lined_up := grip + xf.x.normalized() * claw.standoff
 	var u := t / claw.reach_time
-	# Up and over to the line-up point for most of the time, then slide on along the load
 	var over := Vector2(_from.x, minf(_from.y, lined_up.y) - 80.0)
 	if u < 0.8:
 		var v := ease_io(u / 0.8)

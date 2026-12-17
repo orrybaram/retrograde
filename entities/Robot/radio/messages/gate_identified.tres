@@ -5,17 +5,17 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Hold up. That thing you're coming up on — that's one of those old rings."
+text = "RADIO_GATE_IDENTIFIED_01"
 expression = &"surprise"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "They went somewhere, once. Dead as the rest of it now, by the look of her."
+text = "RADIO_GATE_IDENTIFIED_02"
 expression = &"neutral"
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
-text = "Still. Dock up and have a read of the terminal. Could be worth your while."
+text = "RADIO_GATE_IDENTIFIED_03"
 expression = &"wink"
 
 [resource]

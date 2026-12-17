@@ -1,18 +1,8 @@
 extends Node2D
 class_name GroundBreakFX
 
-## A buried piece being worked out of a planet's ground (Freight.pull). While a coupled
-## ship strains at it the ground throws puffs of dust and grit where it goes in, bigger the
-## harder it pulls; tearing it free rips it out: a burst of dust rolling out along the ground, chunks of rock tumbling away,
-## a spray of sparks, a shock ring, and a scar left in the ground where it lay.
-##
-## Parented to the planet, so it rides the planet's orbit and doesn't streak off behind it.
-## Drawn, not particles, on its own randomness - never the shared RNG.
-
-## How much of each a full-strain puff throws, and the break-free. `power` scales count and speed.
 const STRAIN := {"dust": 8, "chunks": 2, "sparks": 3, "power": 0.5, "ring": false}
 const BREAK := {"dust": 46, "chunks": 18, "sparks": 36, "power": 1.0, "ring": true}
-## The instant it rips out: a white-hot flash at the break, this long and this wide.
 const FLASH_TIME := 0.18
 const FLASH_RADIUS := 38.0
 const DUST_LIFE := 1.7
@@ -20,7 +10,6 @@ const CHUNK_LIFE := 1.5
 const SPARK_LIFE := 0.55
 const RING_LIFE := 0.7
 const RING_RADIUS := 170.0
-## The scar left in the ground: how long it takes to fade in, and its size.
 const SCAR_SIZE := Vector2(34, 14)
 
 var _rng := RandomNumberGenerator.new()
@@ -30,13 +19,10 @@ var _outward := Vector2.UP
 var _ground := Colors.HULL_MID
 var _ring := false
 var _scar := false
-## Each: [pos, vel, life, age, size, spin, angle, points]
 var _dust: Array = []
 var _chunks: Array = []
 var _sparks: Array = []
 
-## A puff of strain, `amount` 0..1 of the way to tearing free, at `pos` (global) on
-## `planet`'s ground facing `outward`.
 static func strain(planet: Node2D, pos: Vector2, outward: Vector2, amount: float) -> GroundBreakFX:
 	if not is_instance_valid(planet):
 		return null
@@ -46,7 +32,6 @@ static func strain(planet: Node2D, pos: Vector2, outward: Vector2, amount: float
 	kind["power"] = STRAIN["power"] * lerpf(0.5, 1.0, amount)
 	return _spawn(planet, pos, outward, kind, false)
 
-## The piece rips free: the full burst, and a scar left behind.
 static func break_free(planet: Node2D, pos: Vector2, outward: Vector2) -> GroundBreakFX:
 	return _spawn(planet, pos, outward, BREAK, true)
 
@@ -64,7 +49,6 @@ static func _spawn(planet: Node2D, pos: Vector2, outward: Vector2, kind: Diction
 	fx._ring = kind["ring"]
 	fx._rng.randomize()
 	fx._emit(kind)
-	# A new game or a load puts the ground back as it was
 	EventBus.planets_restored.connect(fx.queue_free)
 	return fx
 
@@ -72,7 +56,6 @@ func _emit(kind: Dictionary) -> void:
 	var power: float = kind["power"]
 	var tangent := _outward.orthogonal()
 	for i in kind["dust"]:
-		# Dust rolls out low along the ground, both ways, and a little up
 		var side := tangent * (1.0 if _rng.randf() < 0.5 else -1.0)
 		var dir := side.lerp(_outward, _rng.randf_range(0.35, 0.9)).normalized()
 		_dust.append([_jitter(6.0), dir * _rng.randf_range(20.0, 95.0) * power, DUST_LIFE * _rng.randf_range(0.6, 1.0),
@@ -91,7 +74,6 @@ func _emit(kind: Dictionary) -> void:
 func _jitter(r: float) -> Vector2:
 	return Vector2(_rng.randf_range(-r, r), _rng.randf_range(-r, r))
 
-## An irregular lump of rock `size` px across.
 func _rock(size: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var n := _rng.randi_range(4, 6)
@@ -107,7 +89,7 @@ func _process(delta: float) -> void:
 			p[0] += p[1] * delta
 			p[6] += p[5] * delta
 	for p: Array in _dust:
-		p[1] *= 1.0 - 1.8 * delta  # dust hangs
+		p[1] *= 1.0 - 1.8 * delta
 	for p: Array in _chunks:
 		p[1] *= 1.0 - 0.9 * delta
 	for p: Array in _sparks:
@@ -122,13 +104,11 @@ func _process(delta: float) -> void:
 		set_process(false)
 	queue_redraw()
 
-## How far through its life particle `p` is, 0..1.
 static func _t(p: Array) -> float:
 	return clampf(p[3] / p[2], 0.0, 1.0)
 
 func _draw() -> void:
 	if _scar:
-		# The hole it came out of: dark, raw rock at the lip, fading in as the dust clears
 		var a := clampf(_age / 0.3, 0.0, 1.0)
 		var along := _outward.orthogonal()
 		var hole := PackedVector2Array()
@@ -150,7 +130,6 @@ func _draw() -> void:
 		var t := _t(p)
 		if t >= 1.0:
 			continue
-		# Pale dust, so it reads over the ground it comes off as well as over space
 		var c := Colors.CREAM_SOFT.lerp(_ground, 0.3)
 		c.a = 0.55 * (1.0 - t)
 		draw_circle(p[0], p[4] * (1.0 + t * 1.6), c)

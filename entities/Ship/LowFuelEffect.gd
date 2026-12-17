@@ -1,28 +1,19 @@
 extends Node2D
 class_name LowFuelEffect
 
-## Makes the ship itself signal a low tank. Added by Ship at runtime; draws what its
-## Drive decides and decides nothing itself.
-## - Vapor: faint puffs leak from the hull and hang in space behind the ship, at the rate
-##   of the Drive's warning level (only in flight; it clears as the tank recharges).
-## - Backfire: when the Drive coughs (a Burn tried on a low or empty tank), the exhaust
-##   spits sparks and smoke and the hull jolts. The Drive holds the boost off for the
-##   cough; ordinary Aux thrust coughs only in the last minute of the reserve (PowerFail).
-## Puffs are drawn in world space.
-
-const EXHAUST := Vector2(-13, 0)  # ship-local
-const VAPOR_RATE := {Drive.Level.LOW: 7.0, Drive.Level.CRITICAL: 16.0}  # puffs per second
-const JOLT := 2.5  # px hull kick on a cough
+const EXHAUST := Vector2(-13, 0)
+const VAPOR_RATE := {Drive.Level.LOW: 7.0, Drive.Level.CRITICAL: 16.0}
+const JOLT := 2.5
 
 var _ship: Ship
 var _level := Drive.Level.OK
-var _puffs: Array[Dictionary] = []  # {pos, vel, age, life, r0, r1, color, a0}
+var _puffs: Array[Dictionary] = []
 var _vapor_accum := 0.0
 var _jolt := Vector2.ZERO
 
 func _ready() -> void:
 	_ship = get_parent() as Ship
-	top_level = true  # draw puffs in world space so they trail behind
+	top_level = true
 	z_index = -1
 	if _ship:
 		_ship.drive.coughed.connect(_backfire)
@@ -60,7 +51,6 @@ func _backfire() -> void:
 		_ship.damage_shake_time = 0.18
 		_ship.damage_shake_current_intensity = 1.8
 
-	# Backfire: sparks and a smoke gout out of the exhaust.
 	var reverse := _ship.want_reverse_thrust and not _ship.want_thrust
 	var back := Vector2.LEFT.rotated(_ship.rotation) * (-1.0 if reverse else 1.0)
 	var origin := _ship.to_global(-EXHAUST if reverse else EXHAUST - Vector2(_ship.aft_overhang, 0))

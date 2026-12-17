@@ -9,21 +9,21 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "P-pilot? Pilot. Your carrier just... stopped. Not cut. S-s-stopped."
+text = "RADIO_VOID_CONSUMED_01"
 expression = &"lost"
 glitch = true
 garbled = true
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "There's no wreck. There's no heat. There's no you. I hate it out there."
+text = "RADIO_VOID_CONSUMED_02"
 expression = &"lost"
 glitch = true
 garbled = true
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
-text = "New hull's on the pad. Stay inside the orbits and I'll stay talking."
+text = "RADIO_VOID_CONSUMED_03"
 expression = &"lost"
 glitch = true
 garbled = true

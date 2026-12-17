@@ -1,10 +1,7 @@
 extends Node
 class_name Polygons
 
-## Static utilities for measuring polygons.
 
-## Area (px²), shoelace. Never negative, whichever way `points` is wound: for the winding, ask
-## Geometry2D.is_polygon_clockwise.
 static func unsigned_area(points: PackedVector2Array) -> float:
 	var sum := 0.0
 	for i in points.size():

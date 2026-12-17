@@ -1,28 +1,12 @@
 extends Control
 class_name PlacardPanel
 
-## The placard on a piece of hardware that listens,
-## read off it as the ship comes close: the Procedure in Notation, drawn from the
-## Procedure's own steps so it can never disagree with what the hardware wants. Drawn on
-## the HUD beside the hardware - on the far side of it from the ship, so it never covers the
-## ship or its bar - with a leader back to it, so it stays legible at any zoom.
-##
-##   SRV-7 / CORE, COLD START
-##   ┌───┬───┬───┬───┬───┬───┐
-##   │ ● │   │   │   │   │   │   ‹seat›
-##   ...
-##             ▓▓▓  OVERDRIVE TO COMMIT
-##
-## The dots are the part to copy; the glyph column is the optional channel.
-
 const FONT_SIZE := TerminalScreen.SMALL
 const CELL := Vector2(24, 22)
 const PAD := 12.0
 const GLYPH_WIDTH := 90.0
-## How far the panel sits from the hardware on screen, px, and from the screen's edges.
 const OFFSET := Vector2(110, -40)
 const MARGIN := 16.0
-## Fully shown this far inside Resonance.REACH, px; fades out over the rest.
 const FADE := 120.0
 const COMMIT_TEXT := "OVERDRIVE TO COMMIT"
 

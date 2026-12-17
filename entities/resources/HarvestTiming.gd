@@ -1,20 +1,13 @@
 extends RefCounted
 class_name HarvestTiming
 
-## Hold-and-release timing for one scrap hit. The sweet zone lands somewhere new in
-## the right half of the bar every time (unseeded, so it differs between sessions).
-## Holding `action` sweeps progress 0 -> 1 over `duration`. Releasing inside the
-## sweet zone completes the harvest (its centre slice is PERFECT). Releasing before
-## the zone keeps progress, which decays while idle. Releasing after the zone, or
-## holding all the way to 1.0, botches the harvest into Slag.
-
 enum Grade { NONE, EARLY, GOOD, PERFECT, LATE, OVERLOAD }
 
 const NORMAL_DURATION := 1.6
 const TROPHY_DURATION := 2.0
 const NORMAL_ZONE_WIDTH := 0.2
 const TROPHY_ZONE_WIDTH := 0.13
-const PERFECT_FRACTION := 0.34  # centre slice of the zone that grades PERFECT
+const PERFECT_FRACTION := 0.34
 const ZONE_MIN_START := 0.5
 const ZONE_MAX_END := 0.92
 const DECAY_PER_SEC := 0.35
@@ -38,12 +31,10 @@ func _init(rng: RandomNumberGenerator = null, trophy := false) -> void:
 	zone_start = rng.randf_range(ZONE_MIN_START, max_start)
 	zone_end = zone_start + width
 
-## Advance while held. Returns OVERLOAD once the bar is full, NONE otherwise.
 func hold(delta: float) -> Grade:
 	progress = minf(progress + delta / duration, 1.0)
 	return Grade.OVERLOAD if progress >= 1.0 else Grade.NONE
 
-## Grade for letting go right now.
 func release() -> Grade:
 	if progress >= 1.0:
 		return Grade.OVERLOAD

@@ -1,21 +1,8 @@
 extends Control
 class_name ReadoutLock
 
-## Lock brackets around something the ship is working on: the piece a harvest press would cut
-## right now, scrap or debris, holds its lock (`hold`, ScrapInRangeState). The brackets start
-## wide and close around the thing, and stay while it is held.
-## Something of the Titan's locks in its purple. Reading something up close shows nothing on
-## screen: there is no readout panel any more (the ship's log, ShipLog, says what matters).
-##
-## It draws in the HUD's canvas from the thing's `world_bounds()`, so it
-## follows the thing as the camera moves.
-
-## Seconds the brackets take to close.
 const CLOSE_TIME := 0.18
-## How much larger the brackets start before they close, as a share of the thing's size.
 const SNAP_GROW := 0.6
-## Brackets' gap from the thing and the length of their arms, in screen px; smaller for small
-## things (a piece of scrap) so the lock does not swallow the debris around it.
 const PAD := 7.0
 const ARM := 7.0
 const SMALL_PAD := 4.0
@@ -23,19 +10,16 @@ const SMALL_ARM := 4.0
 const SMALL_SIZE := 40.0
 const WIDTH := 1.5
 
-## By the thing's instance id: {thing, age}.
 var _locks := {}
 
 
 func _ready() -> void:
 	add_to_group("readout_lock")
-	# Main.clear_screen_effects: a new game, a load or a quit to the menu clears it
 	add_to_group("screen_effects")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Keep `thing` (a Readout, or anything else with `world_bounds()`) locked while `on`.
 func hold(thing: Node2D, on: bool) -> void:
 	var id := thing.get_instance_id()
 	if on == _locks.has(id):
@@ -47,7 +31,6 @@ func hold(thing: Node2D, on: bool) -> void:
 	queue_redraw()
 
 
-## Whether `thing` is locked onto right now.
 func is_locked(thing: Node) -> bool:
 	return _locks.has(thing.get_instance_id())
 
@@ -68,12 +51,10 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 
-## How closed the brackets are (0-1), `age` seconds into a lock.
 static func closing(age: float) -> float:
 	return clampf(age / CLOSE_TIME, 0.0, 1.0)
 
 
-## The brackets' box around `rect` (screen space) as they close: 0 wide open, 1 shut.
 static func bracket_box(rect: Rect2, close: float) -> Rect2:
 	var pad := SMALL_PAD if rect.size.length() < SMALL_SIZE else PAD
 	var grow := rect.size * SNAP_GROW * (1.0 - close) * 0.5

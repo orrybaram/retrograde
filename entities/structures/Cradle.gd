@@ -1,67 +1,44 @@
 extends Node2D
 class_name Cradle
 
-## SRV-7's Cradle: where a Component delivered as Freight
-## is let go of, to be fitted from the station's menus once the player docks. This is the
-## contract the rest of the game talks to - the ship's release (CarryingState.home_for),
-## the clamped piece's tracker (Freight.destination), the dock's FIT rows
-## (SpacePortDialogue) - and the part every Cradle shares: what it holds, and fitting it.
-## How a piece is taken is the subclass's: SRV-7's is the drop bay worked by the DORSAL
-## ARM's claw (DorsalClaw).
-##
-## The Cradle is always open: each Component let go of into it joins GameState.cradled, in
-## the order it came, and waits there - below deck, out of sight - until it is fitted.
 
 func _ready() -> void:
 	add_to_group("cradles")
 
-## SRV-7's Cradle in `tree`, or null.
 static func find(tree: SceneTree) -> Cradle:
 	return tree.get_first_node_in_group("cradles") as Cradle
 
-## The Cradle `f` would be taken into if let go of right now, or null.
 static func accepting(tree: SceneTree, f: Freight) -> Cradle:
 	if f == null or f.component == "":
 		return null
 	var c := find(tree)
 	return c if c and c.fits(f) else null
 
-## Whether `f` would be taken if let go of right now.
 func fits(_f: Freight) -> bool:
 	return false
 
-## Take `f`, which has just been let go of within `fits`.
 func seat(_f: Freight) -> void:
 	pass
 
-## Busy with a piece: taking it, not yet ready for the next.
 func is_full() -> bool:
 	return false
 
-## Where a Component is let go of, in world space, Lug outboard: the middle of what `fits`.
 func drop_pose() -> Transform2D:
 	return global_transform
 
-## Where a clamped Component is headed (Freight.destination): the tracker points here.
 func tracking_target() -> NodeTrackingTarget:
 	return null
 
-## Match the saved or new game. Runs on every new game and load (planets_restored).
 func refresh() -> void:
 	pass
 
-## Whether docking at `port` puts the ship alongside this Cradle: `port` is on SRV-7.
 func serves(port: Node) -> bool:
 	return port != null and get_parent() != null and get_parent().is_ancestor_of(port)
 
-## The Components waiting in the Cradle to be fitted, oldest first.
 func waiting() -> PackedStringArray:
 	var gs := GameState.of(self)
 	return gs.cradled if gs else PackedStringArray()
 
-## Fit `id` - or, with none given, the first Component waiting - to the ship:
-## it is the ship's now, not the Cradle's. A Component already in `id`'s place comes off and waits here instead.
-## Returns the Component fitted, or "" with nothing to fit.
 func fit(id := "") -> String:
 	var gs := GameState.of(self)
 	if gs == null or gs.cradled.is_empty():
@@ -81,7 +58,6 @@ func fit(id := "") -> String:
 	_refit(gs)
 	return id
 
-## The Component fitting `id` would take off the ship (the one in its place), or "".
 func displaces(id: String) -> String:
 	var gs := GameState.of(self)
 	if gs == null:
@@ -92,9 +68,6 @@ func displaces(id: String) -> String:
 			return on
 	return ""
 
-## Take `id` off the ship and put it back in the Cradle, to wait like any other. Taking off
-## the only hold is allowed: a ship with none is a state the game already has. Returns
-## whether it came off.
 func stow(id: String) -> bool:
 	var gs := GameState.of(self)
 	if gs == null or not id in gs.fitted():
@@ -111,8 +84,6 @@ func _refit(gs: GameState) -> void:
 	if ship:
 		ship.refit(gs)
 
-## Record `id` as in the Cradle, at once and in the save: from here it is never loose
-## Freight again.
 func _record(id: String) -> void:
 	var gs := GameState.of(self)
 	if gs == null:
@@ -122,7 +93,6 @@ func _record(id: String) -> void:
 	gs.cradled = waiting_now
 	Save.save_cradled(gs.cradled)
 
-## Take `f` out of the world's Freight: no saves, marks or Sweep answers, no physics.
 func _hold(f: Freight) -> void:
 	f.handled = false
 	f.lodged = false

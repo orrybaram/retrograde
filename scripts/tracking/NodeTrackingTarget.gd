@@ -1,9 +1,6 @@
 extends TrackingTarget
 class_name NodeTrackingTarget
 
-## Tracks a live Node2D (station, planet, ship...). Velocity comes from the
-## node's physics body when it has one.
-
 var node: Node2D
 var label: String
 var arrival_radius: float

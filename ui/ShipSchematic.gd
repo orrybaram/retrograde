@@ -1,21 +1,12 @@
 extends TerminalDrawing
 class_name ShipSchematic
 
-## SHIP's drawing of the ship from above: the hull plain, fitted Components bright, and a
-## blinking ghost of a Component about to be fitted. A place with nothing in it is never drawn.
-## Components are drawn from the same outlines the hull wears (Components.fitted_outline), so
-## the drawing cannot disagree with the ship.
-
 const BLINK := 1.1
-## Room round the ship, in its own units.
 const ROOM := 5.0
 
 var ship_shown: Ship = null
-## The Components drawn as fitted.
 var fitted := PackedStringArray()
-## A Component shown as a ghost in its place, about to be fitted; "" for none.
 var ghost := ""
-## A fitted Component drawn dim, about to come off (stowed, or swapped out by `ghost`).
 var leaving := ""
 var _ghost_lit := true
 
@@ -75,7 +66,6 @@ func _part(c: CanvasItem, to_screen: Transform2D, id: String, color: Color) -> v
 		return
 	path(c, to_screen * outline, color, true)
 	for band in Components.fitted_bands(id):
-		# A band is drawn as one line down its long side's middle
 		var r := band as Rect2
 		var mid := r.get_center()
 		var along := Vector2(r.size.x / 2.0, 0) if r.size.x >= r.size.y else Vector2(0, r.size.y / 2.0)

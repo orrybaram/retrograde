@@ -1,63 +1,31 @@
 extends Control
 class_name TalkLog
 
-## A conversation told the way a text adventure tells it, in a terminal: lines of scene
-## (PROSE, in gray), someone talking (SPEECH, their callsign in its crew colour on the first of
-## their lines in a row), what the pilot said (YOU, "> ..."), and small notes (NOTE). A word
-## that matters is written *like this* and shows bold and blue (`marked`, `unmarked`). Lines type out one after another (`write`, queued);
-## a numbered list of replies (`offer`) comes up under the last of them once they are done.
-## The pilot picks one with UP/DOWN or its number and ENTER (`chosen`). While lines are still
-## typing, ENTER held hurries them and a tap finishes them (TextHurry).
-##
-## It keeps to a column (TerminalScreen.READ_WIDTH), the replies and all, and reads from the top
-## of the page down, the replies at the foot. Everything before the
-## pilot's last reply is faded, so the exchange going on now reads bright, and goes once there
-## is no room for it. An exchange too long for one page stops when the page is full (`is_paused`)
-## until ENTER turns it, so nothing scrolls away unread. A call that brings something up beside
-## it holds a beat after the last line (`then_after_reading`).
-## Takes keys only through `handle`, which its owner calls. Whoever owns it answers the
-## replies: a TraderPage, or any other character with something to say.
-
 enum Kind { PROSE, SPEECH, YOU, NOTE }
 
-## How fast a line types out.
 const CHARS_PER_SEC := 120.0
-## The beat after a line has typed out before the next one starts, by Kind.
 const PAUSE := {Kind.PROSE: 0.3, Kind.SPEECH: 0.2, Kind.YOU: 0.0, Kind.NOTE: 0.1}
-## Between one line and the next.
 const LINE_GAP := 10
-## Clear of the bar over the page, and of the rule under it.
 const TOP := 20.0
 const BOTTOM := 10.0
-## The beat after the last line before a call queued with `then_after_reading`.
 const READ_BEAT := 0.35
-## A character of the talk, and of the replies.
 const CELL := Vector2(TerminalScreen.READ / 2.0, TerminalScreen.READ)
-## The space, with a rule across it, above a reply that stands apart.
 const APART_GAP := 20.0
-## How bright the lines before the pilot's last reply are.
 const OLD_ALPHA := 0.5
 
-## The pilot took reply `index` (of the last `offer`).
 signal chosen(index: int)
-## Typing started or finished, the replies came or went, or the cursor moved: the foot of the
-## screen (`message`, the key hint) may have changed.
 signal changed
 
 var _lines: VBoxContainer
 var _choices: VBoxContainer
-## Lines (and calls, {"fn": Callable}) waiting their turn.
 var _queue: Array[Dictionary] = []
 var _typing: RichTextLabel = null
 var _typed := 0.0
 var _wait := 0.0
 var _hurry := TextHurry.new()
 var _cursor: TerminalCursor = null
-## The page is full and what is left of the exchange waits for ENTER.
 var _paused := false
-## Left of the time the last lines are given to be read, before the call waiting on it.
 var _reading := 0.0
-## Nothing types yet: the page is still coming up (its owner sets it).
 var held := false:
 	set(value):
 		if held == value:
@@ -65,12 +33,10 @@ var held := false:
 		held = value
 		set_process(busy())
 		changed.emit()
-## The replies waiting for the lines to finish, and the ones up now.
 var _offer: Array[Dictionary] = []
 var _offer_at := 0
 var _shown: Array[Dictionary] = []
 var _sel := 0
-## Everything written, as [kind, who, text], for asking what was said.
 var _said: Array = []
 
 
@@ -78,7 +44,7 @@ func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip_contents = true  # a line settling into its height never shows past the page
+	clip_contents = true
 	_lines = TerminalScreen.column(LINE_GAP)
 	add_child(_lines)
 	_choices = TerminalScreen.column()
@@ -89,7 +55,6 @@ func _init() -> void:
 	set_process(false)
 
 
-## Queue a line of `kind`; `who` is the speaker's callsign for SPEECH.
 func write(kind: Kind, text: String, who := "") -> void:
 	_queue.append({"kind": kind, "text": text, "who": who})
 	_clear_choices()
@@ -97,27 +62,21 @@ func write(kind: Kind, text: String, who := "") -> void:
 	changed.emit()
 
 
-## Queue `lines`, each [who, text]: "" for scene, a callsign for speech.
 func write_all(lines: Array) -> void:
 	for l in lines:
 		write(Kind.PROSE if l[0] == "" else Kind.SPEECH, l[1], l[0])
 
 
-## Queue a call for when the lines before it have typed out.
 func then(fn: Callable) -> void:
 	_queue.append({"fn": fn})
 	set_process(true)
 
 
-## The same, a beat after the last line. A tap that finishes the typing doesn't cut the beat
-## short; a press after that does.
 func then_after_reading(fn: Callable) -> void:
 	_queue.append({"fn": fn, "read": true})
 	set_process(true)
 
 
-## Put up `replies` once the lines have typed out, the cursor on reply `at`. Each is {"text"},
-## and may be "dim" (nothing new behind it, or not to be had now), have a word at its "right", and stand "apart" under a rule.
 func offer(replies: Array[Dictionary], at := 0) -> void:
 	_offer = replies
 	_offer_at = at
@@ -125,7 +84,6 @@ func offer(replies: Array[Dictionary], at := 0) -> void:
 		_show_choices()
 
 
-## Empty it: no lines, no replies, nothing waiting.
 func clear() -> void:
 	_queue.clear()
 	_stop_typing()
@@ -142,22 +100,18 @@ func clear() -> void:
 	set_process(false)
 
 
-## Whether lines are still typing out or waiting.
 func busy() -> bool:
 	return _typing != null or _wait > 0.0 or not _queue.is_empty()
 
 
-## Whether the page is full, and the rest of the exchange waits for ENTER.
 func is_paused() -> bool:
 	return _paused
 
 
-## Whether the last lines are up to be read before something waiting on them happens.
 func is_reading() -> bool:
 	return _reading > 0.0
 
 
-## Finish every waiting line at once, past any full page.
 func skip() -> void:
 	while busy():
 		_finish_page()
@@ -167,7 +121,6 @@ func skip() -> void:
 			_read()
 
 
-## Finish the lines that fit on the page.
 func _finish_page() -> void:
 	_stop_typing()
 	_wait = 0.0
@@ -179,7 +132,6 @@ func _finish_page() -> void:
 		_done()
 
 
-## The beat is up: on with the call that was waiting.
 func _read() -> void:
 	_reading = 0.0
 	_hurry.drop()
@@ -189,7 +141,6 @@ func _read() -> void:
 		_done()
 
 
-## On with an exchange too long for the page: what was read makes room.
 func _turn() -> void:
 	_paused = false
 	set_old()
@@ -197,7 +148,6 @@ func _turn() -> void:
 	changed.emit()
 
 
-## Everything said so far is over with: faded, and free to go when room is needed.
 func set_old() -> void:
 	for c in _lines.get_children():
 		c.set_meta("old", true)
@@ -213,14 +163,12 @@ func _stop_typing() -> void:
 	_cursor = null
 
 
-## What the foot of the screen says under it: that there is more, or that it is the pilot's turn.
 func message() -> String:
 	if _paused:
 		return "MORE"
 	return "READY" if not _shown.is_empty() else ""
 
 
-## The key hint, with ESC doing `back_verb` and ENTER `accept_verb` once there are replies.
 func hint(accept_verb: String, back_verb: String) -> String:
 	if held and busy():
 		return ""
@@ -233,7 +181,6 @@ func hint(accept_verb: String, back_verb: String) -> String:
 	return Controls.menu_hint(accept_verb, back_verb)
 
 
-## The replies up now, as their text.
 func replies() -> PackedStringArray:
 	var out := PackedStringArray()
 	for r in _shown:
@@ -241,7 +188,6 @@ func replies() -> PackedStringArray:
 	return out
 
 
-## The ones of them that are dim.
 func dimmed() -> PackedStringArray:
 	var out := PackedStringArray()
 	for r in _shown:
@@ -250,12 +196,10 @@ func dimmed() -> PackedStringArray:
 	return out
 
 
-## Which reply the cursor is on (-1 with none up).
 func selected() -> int:
 	return _sel if not _shown.is_empty() else -1
 
 
-## Everything said so far, one line each (speech as "MOSS: ...").
 func transcript() -> PackedStringArray:
 	var out := PackedStringArray()
 	for s in _said:
@@ -263,7 +207,6 @@ func transcript() -> PackedStringArray:
 	return out
 
 
-## The last thing `who` said ("" if nothing yet).
 func last_said(who: String) -> String:
 	for i in range(_said.size() - 1, -1, -1):
 		if _said[i][0] == Kind.SPEECH and _said[i][1] == who:
@@ -271,8 +214,6 @@ func last_said(who: String) -> String:
 	return ""
 
 
-## The keys: ENTER skips while typing; with replies up, UP/DOWN, a number or ENTER picks.
-## Returns whether it took the event.
 func handle(event: InputEvent) -> bool:
 	var act := Controls.menu_action(event)
 	var taken := act == &"menu_accept"
@@ -286,7 +227,7 @@ func handle(event: InputEvent) -> bool:
 				_hurry.press()
 			return true
 		if taken:
-			return true  # the key, still down
+			return true
 		return act == &"menu_up" or act == &"menu_down"
 	if _shown.is_empty():
 		return false
@@ -298,7 +239,7 @@ func handle(event: InputEvent) -> bool:
 			changed.emit()
 			return true
 		&"menu_accept":
-			if not event.is_echo():  # held since the text was typing: only a fresh press picks
+			if not event.is_echo():
 				_choose(_sel)
 			return true
 	if event.is_action_pressed(&"action"):
@@ -355,8 +296,6 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-## The next thing waiting: a call made, or a line put on the page to type, unless the page is
-## full of what hasn't been read yet (`_paused`).
 func _next() -> void:
 	var e: Dictionary = _queue.front()
 	if e.has("fn"):
@@ -371,7 +310,6 @@ func _next() -> void:
 		return
 	var l := _line(e)
 	var room := size.y - TOP - BOTTOM
-	# The last line shares the page with the replies coming up under it
 	if _queue.size() == 1:
 		room -= _offer_height()
 	if is_visible_in_tree() and size.x > 0.0 and not _make_room(_height(l) + LINE_GAP, room, e["kind"] == Kind.YOU):
@@ -391,9 +329,6 @@ func _done() -> void:
 	changed.emit()
 
 
-## Lets lines from before the pilot's last reply go, oldest first, until `height` more fits in
-## `room`. False if only the exchange going on is left and it still doesn't. `fresh`: what is
-## coming starts a new exchange, so everything up is old.
 func _make_room(height: float, room: float, fresh: bool) -> bool:
 	var up := _lines.get_children()
 	if up.is_empty():
@@ -419,12 +354,10 @@ func _drop_lines(which: Array[Node]) -> void:
 		l.queue_free()
 
 
-## How tall a line stands on the page, known before it is laid out: the font is all one width.
 func _height(l: Control) -> float:
 	return rows_of(l.get_meta("plain"), columns()) * CELL.y
 
 
-## How many characters a line of the talk holds.
 func columns() -> int:
 	return int(_width() / CELL.x)
 
@@ -433,7 +366,6 @@ func _width() -> float:
 	return minf(TerminalScreen.READ_WIDTH, size.x - TerminalScreen.CELL.x * 2.0)
 
 
-## How many rows `text` wraps to at `columns` characters.
 static func rows_of(text: String, columns: int) -> int:
 	var rows := 1
 	var at := 0
@@ -449,14 +381,12 @@ static func rows_of(text: String, columns: int) -> int:
 func _offer_height() -> float:
 	var h := float(LINE_GAP)
 	for r in _offer:
-		h += CELL.y * rows_of(r["text"], columns() - 2)  # its number, and the space after
+		h += CELL.y * rows_of(r["text"], columns() - 2)
 		if r.get("apart", false):
 			h += APART_GAP
 	return h
 
 
-## Whether the line over the next one is `who` still talking, so their name needn't come again.
-## Not over a page turn: there the line may be gone.
 func _goes_on(who: String) -> bool:
 	if _lines.get_child_count() == 0:
 		return false
@@ -464,7 +394,6 @@ func _goes_on(who: String) -> bool:
 	return over.get_meta("kind") == Kind.SPEECH and over.get_meta("who") == who and not over.has_meta("old")
 
 
-## `text` as BBCode, its *marked* words bold and in Colors.TERM_KEY.
 static func marked(text: String) -> String:
 	var parts := TerminalScreen.plain(text).split("*")
 	for i in range(1, parts.size(), 2):
@@ -472,17 +401,15 @@ static func marked(text: String) -> String:
 	return "".join(parts)
 
 
-## `text` as it reads, without the marks.
 static func unmarked(text: String) -> String:
 	return text.replace("*", "")
 
 
-## `e` as a line for the page, not on it yet.
 func _line(e: Dictionary) -> Control:
 	var kind: Kind = e["kind"]
 	var text: String = e["text"]
 	var l := TerminalScreen.prose(TerminalScreen.READ)
-	l.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING  # laid out whole as it types
+	l.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	var body := marked(text)
 	var bare := unmarked(text)
 	match kind:
@@ -504,13 +431,11 @@ func _line(e: Dictionary) -> Control:
 	return l
 
 
-## A speaker's crew colour. The Foreman's is the HUD's own mustard, which in here is the gold.
 static func name_color(who: String) -> Color:
 	var color := CrewChannel.callsign_color(who)
 	return Colors.TERM if color == Colors.PRIMARY else color
 
 
-## Puts `l` on the page, the lines before it faded when it is the pilot's, and starts it typing.
 func _add(e: Dictionary, l: RichTextLabel) -> void:
 	_said.append([e["kind"], e["who"], unmarked(e["text"])])
 	if e["kind"] == Kind.YOU:
@@ -548,8 +473,6 @@ func _draw_choices() -> void:
 			{"size": TerminalScreen.READ, "number": i + 1, "dim": r.get("dim", false)}))
 
 
-## The lines from the top, in from the edge; the replies along the foot, their bars a character
-## wider each side so the words line up with the lines.
 func _layout() -> void:
 	_lines.position = Vector2(TerminalScreen.CELL.x, TOP)
 	_lines.size = Vector2(_width(), 0.0)

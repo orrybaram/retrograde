@@ -1,28 +1,16 @@
 extends HBoxContainer
 class_name KeyPrompt
 
-## What a key does, and the key: the action in bright text over the key on a block with
-## a lip along its bottom, so it reads as a key to press. Several sit side by side. Every
-## prompt in flight is one: the ship's (IndicatorManager), the corner cues (LogCue, ChartCue)
-## and the reveal card's line (RevealCard).
-##
-## It takes the text EventBus builds: "DOCK\n[SPACE]", several joined by a blank line
-## (EventBus.prompt_row). A line with no key ("TOO FAST TO LAND") shows the words alone.
-
 const ACTION_SIZE := 20
 const KEY_SIZE := 15
 const OUTLINE := 4
-## Between the action and its key, and between one prompt and the next.
 const KEY_GAP := 3
 const COLUMN_GAP := 22
-## The key's block: the room either side of its name, and the lip's height.
 const KEY_PAD := 5
 const KEY_LIP := 2
 
-## How each action and key line up: centred under the ship, at the end in the right corner.
 var align := Control.SIZE_SHRINK_CENTER
 var _text := ""
-## Each prompt's {action: Label, key: the key's block or null}.
 var _columns: Array[Dictionary] = []
 
 
@@ -34,7 +22,6 @@ func _init(at := Control.SIZE_SHRINK_CENTER) -> void:
 	add_theme_constant_override("separation", COLUMN_GAP)
 
 
-## Each prompt in `message` as [action, key], the key "" when it names none.
 static func parse(message: String) -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
 	if message == "":
@@ -76,8 +63,6 @@ func set_text(message: String) -> void:
 	reset_size()
 
 
-## Shows the first `shown` characters, as a line types in. The keys come up whole once every
-## action is spelled out; the prompt keeps its full size throughout.
 func type(shown: int) -> void:
 	for c in _columns:
 		var action: Label = c["action"]
@@ -88,7 +73,6 @@ func type(shown: int) -> void:
 			(c["key"] as Control).modulate.a = 1.0 if shown > 0 else 0.0
 
 
-## How many characters `type` counts to the end of `message`: its actions, then the keys.
 static func length_of(message: String) -> int:
 	var total := 1
 	for prompt in parse(message):

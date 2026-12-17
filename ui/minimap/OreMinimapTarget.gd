@@ -1,10 +1,6 @@
 extends MinimapTarget
 class_name OreMinimapTarget
 
-## MinimapTarget for a revealed OreDeposit: a small echo on its planet's rim. It leaves the
-## map once the seam is spent and comes back when the seam refills.
-
-## A seam's reach, world px, when full; it shrinks as the seam is worked down.
 const ECHO_RADIUS := 60.0
 
 var ore: OreDeposit

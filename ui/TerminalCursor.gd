@@ -1,10 +1,6 @@
 class_name TerminalCursor
 extends ColorRect
 
-## The terminal's block cursor, a cell big, blinking after the last character shown of the
-## label it is put on (`put`, and it goes when the label does): a Label on one line, or a
-## RichTextLabel as it types. Drawn as a block rather than typed, so it never moves the text.
-
 const BLINK_HZ := 2.0
 
 var _of: Control

@@ -1,11 +1,6 @@
 extends CornerCue
 class_name LogCue
 
-## The only thing on screen that says the ship's log (ShipLog) has a new line: LOG UPDATED
-## over its key in the bottom-right corner (CornerCue), typed in, held, then faded. Silent lines
-## (a new game's first ones, the diagnostic's PASS) never raise it. Lines written while it
-## can't be seen (the Log or a menu up) wait, and it types once it can. Opening the Log cancels it: the player is reading.
-
 const TEXT := "LOG UPDATED"
 const HOLD := 4.5
 const FADE_TIME := 0.8
@@ -22,13 +17,11 @@ func _ready() -> void:
 			_pending = true)
 
 
-## Gone, and nothing waiting: a load starts with its log already read.
 func clear_now() -> void:
 	super()
 	_pending = false
 
 
-## Whether it is on screen now, or waiting to be (for scenarios).
 func is_showing() -> bool:
 	return _age >= 0.0
 
@@ -37,7 +30,6 @@ func is_pending() -> bool:
 	return _pending
 
 
-## The words over the key, `[I]` named for the device in hand.
 static func full_text() -> String:
 	return "%s\n[%s]" % [TEXT, Controls.label(&"open_log")]
 
@@ -45,7 +37,7 @@ static func full_text() -> String:
 func _process(dt: float) -> void:
 	var log_ui := get_tree().get_first_node_in_group("log_ui") as Control
 	if log_ui and log_ui.visible:
-		clear_now()  # reading it now
+		clear_now()
 		return
 	if not _can_show():
 		visible = false

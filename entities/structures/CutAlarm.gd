@@ -1,22 +1,10 @@
 extends Node2D
 class_name CutAlarm
 
-## What an open wound on SRV-7 does while the Section is missing: the
-## severed lines along the cut spit sparks, and a red emergency lamp beside it pulses slowly.
-## Nothing says the station is broken - this does. Drawn, not particles, so it rides the
-## station exactly, and on its own randomness, never the shared RNG.
-##
-## The owner (Mount, ArrayNudge) hands it the cut as `segments` - [from, to, inward] in
-## this node's space, inward pointing into the gap - and where the `lamps` sit, then turns
-## it off for good once the piece is home.
-
-## The lamp: a slow pulse, PERIOD s from dark to bright and back, never fully out.
 const PERIOD := 2.8
 const LAMP_MIN := 0.15
 const LAMP_SIZE := 4.0
 const HALO_RADIUS := 26.0
-## Sparks: a burst every BURST_GAP_MIN..MAX s, of BURST_MIN..MAX sparks, flying out of
-## the cut at SPARK_SPEED px/s and burning out over SPARK_LIFE s.
 const BURST_GAP_MIN := 0.6
 const BURST_GAP_MAX := 2.4
 const BURST_MIN := 4
@@ -25,7 +13,6 @@ const SPARK_SPEED_MIN := 40.0
 const SPARK_SPEED_MAX := 160.0
 const SPARK_LIFE_MIN := 0.25
 const SPARK_LIFE_MAX := 0.7
-## How wide a spray leaves the cut, either side of straight in.
 const SPRAY := deg_to_rad(70.0)
 
 var segments: Array = []
@@ -41,17 +28,14 @@ var active := true:
 var _rng := RandomNumberGenerator.new()
 var _clock := 0.0
 var _next_burst := 0.0
-## Each spark: [position, velocity, life left, life]
 var _sparks: Array = []
 
 func _ready() -> void:
 	_rng.randomize()
-	# Out of step with the other alarms, so the station doesn't flash like one sign
 	_clock = _rng.randf() * PERIOD
 	_next_burst = _rng.randf_range(0.0, BURST_GAP_MAX)
 	set_process(active)
 
-## How bright the lamp is at `t` s into its pulse, LAMP_MIN..1.
 static func lamp_level(t: float) -> float:
 	var wave := 0.5 - 0.5 * cos(t * TAU / PERIOD)
 	return lerpf(LAMP_MIN, 1.0, wave * wave)
@@ -69,7 +53,7 @@ func _process(delta: float) -> void:
 			_sparks.remove_at(i)
 			continue
 		s[0] += s[1] * delta
-		s[1] *= 1.0 - 2.5 * delta  # they slow as they burn out
+		s[1] *= 1.0 - 2.5 * delta
 	queue_redraw()
 
 func _burst() -> void:

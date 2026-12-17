@@ -1,25 +1,17 @@
 extends Node2D
 class_name SeedSpecks
 
-## A puff of green specks off the CALLOW's seed drawer as it rattles (ScrapBlock.knocked):
-## chaff out of the seams, no seed lost. Left in the world where it happened, drifting on with
-## the ship as it was, and gone in LIFETIME. Rolled on its own generator, never RNG.rng.
-
 const COUNT := 16
 const LIFETIME := 1.1
-## How fast a speck flies off the drawer (px/s), and how quickly it slows (per second).
 const SPEED := Vector2(45.0, 130.0)
 const DRAG := 2.0
 const COLORS := [Colors.SAGE, Colors.SIGNAL_GREEN, Colors.SAGE, Colors.SIGNAL_GREEN, Colors.CREAM]
 
 var _drift := Vector2.ZERO
 var _age := 0.0
-## Each speck: {at, v, size, color}, in this node's space.
 var _specks: Array[Dictionary] = []
 
 
-## A puff off a drawer `size` px long and high, lying as `pose` (global) does, into `world`,
-## drifting at `velocity`.
 static func puff(world: Node, pose: Transform2D, size: Vector2, velocity := Vector2.ZERO) -> SeedSpecks:
 	var fx := SeedSpecks.new()
 	fx.add_to_group("seed_specks")
@@ -28,7 +20,6 @@ static func puff(world: Node, pose: Transform2D, size: Vector2, velocity := Vect
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	for i in COUNT:
-		# Out of its long seams, top and bottom by turns
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var from := Vector2(rng.randf_range(-0.5, 0.5) * size.x, side * size.y * 0.5)
 		var out := Vector2(rng.randf_range(-0.8, 0.8), side).normalized()

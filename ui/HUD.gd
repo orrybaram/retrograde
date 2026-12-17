@@ -1,17 +1,5 @@
 extends Control
 
-## In-game HUD, in the menus' terminal font, each readout in its own colour (Colors.HUD_*): boost gauge and the Aux cell
-## (CellGauge) around the minimap, the day and the Stores (gains fly in as
-## CreditChips) in the top-left corner, the robot's radio panel and the cue that the ship's
-## log has a new line (LogCue). Subscribes to ship signals. (Action prompts live in
-## IndicatorManager.)
-## The ship's manual diagnostic (BootLog) takes the dashboard's corner while a new game owes
-## it; the dashboard is dark until then, and glitches back on a piece at a time once the
-## pilot has the controls.
-
-## The dashboard's pieces powering up after the diagnostic: how long each stutters before
-## it holds, the beat before the next starts, how often the stutter changes, how far a
-## cold piece tears sideways (px), and the flare as it catches.
 const POWER_TIME := 0.5
 const POWER_STAGGER := 0.28
 const POWER_ROLL := 0.04
@@ -24,51 +12,36 @@ const POWER_FLARE_GAIN := 1.6
 @onready var cell_gauge: CellGauge = %CellGauge
 @onready var stores_label: Label = $Corner/StoresLabel
 @onready var save_indicator_label: Label = $"SaveIndicatorLabel"
-## Powered up in this order: the minimap's dial (its rim gauges with it), then
-## the credits.
 @onready var dashboard_pieces: Array[Control] = [
 	$"DashboardAnchor/HBox/LeftColumn/MinimapDial",
 	$Corner/StoresLabel,
 ]
-## The day and the credits under it, in the screen's top-left corner.
 @onready var corner: Control = $Corner
 @onready var day_label: Label = $Corner/DayLabel
-## How the day reads (DayBeat.day_text, shared with the rest beat).
 const DAY_BEAT := preload("res://ui/DayBeat.gd")
 var boot_log: BootLog = null
-## Inside a derelict (InteriorHost): the whole dashboard stays (the ship is the same ship in
-## there; the minimap shows the interior's chart, Minimap._draw_interior), but the tracking
-## arrow is put away, as the frozen world it points into means nothing inside.
 var aboard := false
 var _tracking: Control = null
 const DEFAULT_DASHBOARD_SCALE := 1.35
-## How far past the scope's rim the dial's gauges and notches go, dial px.
 const DIAL_REACH := 26.0
-## How big the dashboard draws, scaled from its bottom-left corner so it stays tucked into
-## the screen's. The dev panel adjusts it; not saved.
 var dashboard_scale := DEFAULT_DASHBOARD_SCALE:
 	set(value):
 		dashboard_scale = value
 		_apply_dashboard_scale()
-## Seconds into the power-up, or below 0 when none is running; each piece's laid-out
-## position while it tears; and its own RNG, so the stutter never shifts gameplay rolls.
 var _power_t := -1.0
 var _power_roll := 0.0
 var _power_home := {}
 var _power_rng := RandomNumberGenerator.new()
 
-## The dashboard failing with the reserve, and dark once it is gone.
 var power_fail: HudPowerFail = null
 
 var gs: Node = null
 var ship: Ship = null
-## Credits gained fly into the Stores readout as chips; the readout leaves out what's in the air,
-## and what a block still going down SRV-7's beam was paid (ScrapIntake.owed_in).
 var credit_chips: CreditChips = null
 
 func _ready() -> void:
 	add_to_group("hud")
-	theme = TerminalScreen.terminal_theme()  # the menus' font, for everything in flight
+	theme = TerminalScreen.terminal_theme()
 	gs = get_tree().get_first_node_in_group("game_state")
 	ship = get_tree().get_first_node_in_group("ship") as Ship
 
@@ -78,7 +51,6 @@ func _ready() -> void:
 	add_child(ResonanceMeter.new())
 	add_child(PlacardPanel.new())
 	var radio := RadioPanel.new()
-	# The crew's chatter log shares UNIT-7's corner (it hides while the robot is on air)
 	var crew_log := CrewLog.new()
 	var tracking := TrackingIndicator.new()
 	_tracking = tracking
@@ -102,15 +74,12 @@ func _ready() -> void:
 	chart_cue.dashboard = dashboard
 	tracking.blockers.append(chart_cue)
 	add_child(chart_cue)
-	# The words over a first sighting's reveal (DiscoveryReveal)
 	add_child(RevealCard.new())
-	# Only the scrap a harvest press will cut is locked now: reads show nothing on screen
 	add_child(ReadoutLock.new())
-	# Added last so it processes after _update_labels and rots the finished readouts
+	# Added last: it must process after _update_labels.
 	var glitch := HudGlitch.new()
 	glitch.name = "HudGlitch"
 	add_child(glitch)
-	# Auto-fit dashboard to its content
 	_fit_dashboard.call_deferred()
 	credit_chips = CreditChips.new()
 	credit_chips.label = stores_label
@@ -124,8 +93,6 @@ func _ready() -> void:
 		ship.drive.changed.connect(_update_labels)
 	EventBus.credits_gained.connect(credit_chips.launch)
 
-## The power is gone (Main.go_dark): everything on the dashboard drops out, and stays out
-## until the next clean screen (Main.clear_screen_effects).
 func lights_out() -> void:
 	power_fail.lights_out()
 
@@ -151,7 +118,6 @@ func _apply_dashboard_scale() -> void:
 		return
 	dashboard.pivot_offset = Vector2(0.0, dashboard.size.y)
 	dashboard.scale = Vector2.ONE * dashboard_scale
-	# The dial's lettering keeps the font's own size, so its pixels stay square
 	boost_gauge.dial_scale = dashboard_scale
 	cell_gauge.dial_scale = dashboard_scale
 
@@ -161,15 +127,11 @@ func _process(dt: float) -> void:
 	_update_labels()
 	_place_scope_glow()
 
-## The dial glows less than the text round it: tell the glow where it is.
 func _place_scope_glow() -> void:
 	var at := boost_gauge.get_global_transform()
 	var reach := (boost_gauge.rim_radius + DIAL_REACH) * at.get_scale().x if boost_gauge.is_visible_in_tree() else 0.0
 	get_tree().call_group("ui_glow", "set_scope", at * boost_gauge.rim_center, reach)
 
-## Dark while the diagnostic has the corner. Back when it lets go: powered up a piece at a
-## time if it handed the pilot the controls, at once if anything else ended it (a load, a
-## skipped opening).
 func _cede_corner() -> void:
 	var held := boot_log != null and boot_log.holds_corner()
 	if held:
@@ -184,15 +146,12 @@ func _cede_corner() -> void:
 		else:
 			_settle_pieces()
 
-## The tracking arrow away while inside a derelict, and back on the way out (InteriorHost).
 func set_aboard(on: bool) -> void:
 	aboard = on
 	if _tracking:
 		_tracking.visible = not on
 	_cede_corner()
 
-## Each piece in turn stutters on: it cuts in and out and tears sideways, catching more
-## often as it warms, then flares as it holds.
 func _power_up() -> void:
 	Sfx.play("powerup")
 	_settle_pieces()
@@ -218,7 +177,7 @@ func _power_up_step(dt: float) -> void:
 			piece.modulate.a = 0.0
 			continue
 		if not _power_home.has(piece):
-			_power_home[piece] = piece.position  # laid out by now: where it tears back to
+			_power_home[piece] = piece.position
 		var home: Vector2 = _power_home[piece]
 		if local < POWER_TIME:
 			done = false
@@ -238,7 +197,6 @@ func _power_up_step(dt: float) -> void:
 	if done:
 		_settle_pieces()
 
-## Every piece where it belongs and lit, the power-up over.
 func _settle_pieces() -> void:
 	for piece in dashboard_pieces:
 		piece.modulate = Color.WHITE
@@ -247,7 +205,6 @@ func _settle_pieces() -> void:
 	_power_home.clear()
 	_power_t = -1.0
 
-## Whether the dashboard is up, done powering up and every piece lit, for scenarios.
 func dashboard_settled() -> bool:
 	if not dashboard.visible or _power_t >= 0.0:
 		return false
@@ -262,7 +219,6 @@ func _update_labels() -> void:
 	cell_gauge.set_cell(cell.ratio(), cell.level(), cell.reserve_ratio(), cell.jumps, cell.capacity)
 	boost_gauge.set_cell(cell.aux_ceiling(),
 			CellGauge.color_for(cell.level()))
-	# Every frame, so a rest, a relaunch, a load or the dev panel all show at once
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 	corner.visible = dashboard.visible
 	stores_label.text = "%d CR" % maxi(0, gs.stores - credit_chips.unlanded() - ScrapIntake.owed_in(get_tree()))

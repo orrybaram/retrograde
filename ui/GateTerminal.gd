@@ -1,44 +1,19 @@
 extends Control
 class_name GateTerminal
 
-## The Gate's own terminal, opened by GateDockedState while the ship sits in the berth.
-## No robot, no shopfront: the Titan's hardware talking to itself, and one row asking
-## for the Stores to bring this planet's Module online.
-##
-## REST ends the day with the ship asleep in the berth (Rest); DEPART is always the last
-## row, set apart.
-##
-## UP/DOWN select, ENTER confirms, ESC leaves. Powering types a short boot log
-## (TerminalLog), and then the hub comes back showing the Module online. Once it is,
-## the hub carries what a link is good for: transit to another powered Gate. A Gate
-## gives no fuel; that is SRV-7's.
-##
-## The Core's Gate at the Sun Station reads the same terminal, but its row asks for
-## Modules instead of Stores and does nothing yet: see `_core_row()`.
-##
-## The broken Veld Gate (Gate.broken) takes no Stores either: until its chunks are all back
-## in the ring, its row only counts them (`_stones_row()`).
-##
-## Built in code; the scene tree holds only the root.
-
 signal terminal_closed
 signal gate_powered(gate: Gate)
-## A destination was chosen off the transit list; GateDockedState flies it.
 signal transit_requested(destination: Gate)
-## REST: the pilot sleeps in the berth and the day ends (GateDockedState runs Rest).
 signal rest_requested
 
-## The beat on the boot log's last line.
 const BOOT_HOLD := 0.5
 
-## The hub, or the list of Gates this one is linked to.
 enum View {HUB, TRANSIT}
 
 var gate: Gate = null
 var gs: GameState = null
 
 var _view := View.HUB
-## The rows up now.
 var _menu_items: Array[Dictionary]:
 	get:
 		return _menu.items()
@@ -58,7 +33,6 @@ func _ready() -> void:
 	gs = get_tree().get_first_node_in_group("game_state") as GameState
 	_build_ui()
 
-# --- Layout ------------------------------------------------------------------
 
 func _build_ui() -> void:
 	_frame = TerminalScreen.new(Names.GATE_SHOWN)
@@ -68,12 +42,10 @@ func _build_ui() -> void:
 	_frame.body.add_child(col)
 	_headline = TerminalScreen.headline("")
 	col.add_child(TerminalScreen.inset(_headline, 20.0, 20.0))
-	## Only the transit list heads itself; the hub's rows carry their own right column.
 	_subhead = TerminalScreen.inset(TerminalScreen.text("LINKED GATES", Colors.TERM_DIM))
 	_subhead.visible = false
 	col.add_child(_subhead)
 	_menu = TerminalMenu.new()
-	# So the cost of a Gate they can't afford yet can still be read off the terminal
 	_menu.rests_on_disabled = true
 	_menu.moved.connect(_say_short)
 	_menu.back.connect(_on_back)
@@ -81,7 +53,6 @@ func _build_ui() -> void:
 	_log = TerminalLog.new()
 	col.add_child(TerminalScreen.inset(_log, 20.0))
 
-# --- Open / close ------------------------------------------------------------
 
 func open(target: Gate) -> void:
 	gate = target
@@ -97,8 +68,6 @@ func open(target: Gate) -> void:
 	_refresh_hub()
 	_frame.animate_in()
 
-## True while the boot log is still typing itself out; the terminal takes no other
-## input until it is done.
 func is_booting() -> bool:
 	return _booting
 
@@ -112,13 +81,11 @@ func close() -> void:
 	_log.clear()
 	terminal_closed.emit()
 
-# --- Hub ---------------------------------------------------------------------
 
 func _refresh_hub() -> void:
 	var core := gate != null and gate.is_core
 	var powered := gate != null and gate.is_powered()
 	_headline.text = _status_line(core, powered)
-	# The HUD already carries the Stores balance; the terminal doesn't repeat it.
 	_subhead.visible = false
 	_frame.set_hint(Controls.menu_hint("CONFIRM", "LEAVE"))
 
@@ -144,12 +111,10 @@ func _refresh_hub() -> void:
 			"short": 0 if affordable or gs == null or gate == null else gate.power_cost - gs.stores,
 		})
 	items.append({"enabled": true, "action": _on_rest_pressed, "label": "REST", "right": "END DAY"})
-	# Always last, and set apart: the way out
 	items.append({"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK", "separator_before": true})
 	_menu.show_items(items)
 	_say_short()
 
-## What the Stores lack for the row under the cursor, if anything.
 func _say_short() -> void:
 	var short: int = _menu.selected_item().get("short", 0)
 	_frame.set_message("%d CR SHORT" % short if short > 0 else "STANDING BY")
@@ -160,10 +125,7 @@ func _on_rest_pressed() -> void:
 func _linked_count() -> int:
 	return GateTransit.destinations(gate, get_tree()).size() if gate else 0
 
-# --- Transit -----------------------------------------------------------------
 
-## The Gates this one is linked to, sun outwards. A Gate with its Module online but
-## nothing else online to reach says so rather than showing an empty list.
 func _refresh_transit() -> void:
 	_headline.text = "TRANSIT"
 	_subhead.visible = true
@@ -199,7 +161,6 @@ func _back_to_hub() -> void:
 	_menu.clear()
 	_refresh_hub()
 
-## ESC: the transit list goes back to the hub, the hub leaves.
 func _on_back() -> void:
 	if _view == View.TRANSIT:
 		_back_to_hub()
@@ -211,17 +172,11 @@ func _on_destination_pressed(destination: Gate) -> void:
 		return
 	transit_requested.emit(destination)
 
-## The Core is the Titan's sixth part, not a Module, so it gets its own headline.
 func _status_line(core: bool, powered: bool) -> String:
 	if core:
 		return "CORE OFFLINE"
 	return "MODULE ONLINE" if powered else "MODULE OFFLINE"
 
-## The Core's Gate asks for Modules, not Stores. Until all five are online the row is
-## dim and says only that; the player counts the Modules from the Gates themselves, not
-## from a tally here. At five it offers the Core. Taking it does nothing yet — what
-## happens when the Core comes online is a later endgame issue — so the row logs a
-## placeholder and leaves every bit of state alone.
 func _core_row() -> Dictionary:
 	if gate != null and gate.modules_ready(gs):
 		return {
@@ -237,8 +192,6 @@ func _core_row() -> Dictionary:
 		"right": "MODULES OFFLINE",
 	}
 
-## A broken Gate's row: how many of its chunks are back in the ring. Nothing to choose: the
-## Gate powers itself with the last one.
 func _stones_row() -> Dictionary:
 	return {
 		"enabled": false,
@@ -250,23 +203,18 @@ func _stones_row() -> Dictionary:
 func _on_core_power_pressed() -> void:
 	print("[GateTerminal] POWER CORE: the Core's Gate is inert until the endgame lands.")
 
-## The boot log speaks for itself: the hub's readouts step aside while it runs rather
-## than sit above it saying the Module is still offline.
 func _show_hub(shown: bool) -> void:
 	_headline.visible = shown
 	_menu.visible = shown
 
-# --- Input -------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	# The launch key hurries the boot log too: nothing undocks from in here.
 	var taken := _log.handle(event) if _booting else _menu.handle(Controls.menu_action(event), event.is_echo())
 	if taken:
 		get_viewport().set_input_as_handled()
 
-# --- Powering ----------------------------------------------------------------
 
 func _on_power_pressed() -> void:
 	if not gate or not gs or not gate.power(gs):
@@ -281,7 +229,6 @@ func _on_power_pressed() -> void:
 		_menu.clear()
 		_refresh_hub()
 
-## What the Gate says to itself as the Module wakes: three lines, typed.
 func _run_boot_log() -> void:
 	_booting = true
 	_show_hub(false)

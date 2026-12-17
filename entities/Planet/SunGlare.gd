@@ -1,12 +1,7 @@
 extends Node2D
 class_name SunGlare
 
-## Washes the view with sunlight as the camera nears the sun. Drawn in world space
-## above the ship but under the HUD (which lives on its own CanvasLayer).
-
-## Glare alpha at the sun's surface.
 @export_range(0.0, 1.0) var max_alpha: float = 0.5
-## Glare fades out by this many sun radii from the sun's center.
 @export var reach: float = 3.5
 
 var sun: PlanetVisual = null
@@ -32,7 +27,6 @@ func _process(_delta: float) -> void:
 	if not visible:
 		return
 	global_position = center
-	# Cover the view at any camera rotation
 	var view := get_viewport_rect().size / cam.zoom
 	var half_extent := view.length() * 0.5
 	if absf(alpha - _alpha) > 0.002 or not is_equal_approx(half_extent, _half_extent):

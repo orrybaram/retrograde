@@ -1,25 +1,19 @@
 class_name PauseChart
 extends SystemMap
 
-## The star chart as a picture of where the ship is, for the pause page: centred on the ship,
-## nothing to steer, no mark and no readings beside it. What it draws is the Log's chart
-## (SystemMap), so it only ever shows what the pilot has charted.
-
-## Close enough to read what the ship is near, wide enough to see what that is part of.
 const ZOOM := 22.0
 const OFF_CHART := Vector2(1e9, 1e9)
 
 
 func _ready() -> void:
 	super._ready()
-	# Whoever looks for the system map wants the Log's
 	remove_from_group("system_map")
 
 
 func open_map() -> void:
 	zoom_level = ZOOM
-	ship = null  # it may be another ship since
-	_prime_charted()  # nothing draws itself in here
+	ship = null
+	_prime_charted()
 	super.open_map()
 
 

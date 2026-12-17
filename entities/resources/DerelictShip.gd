@@ -1,23 +1,12 @@
 extends ScrapNode
 class_name DerelictShip
 
-## A ship abandoned after running out of fuel. It keeps the hold it had and drifts
-## where it was left (its momentum bleeds down to a slow tumble). It harvests like
-## scrap: each hit releases an even share of what's left aboard, and the timing grade
-## decides how much of that share survives, so all-PERFECT salvage recovers 100%.
-## The hull itself is always worth something: the final hit adds a normal scrap break
-## on top, and a ship abandoned with an empty hold salvages like ordinary scrap. Not pooled: lives in the world until broken, and is saved with the game.
-## Abandoned with Freight clamped, it keeps the load on its nose, damps
-## to a full stop instead of a slow drift, and is marked on the Chart with what it holds.
-## Breaking it frees the Freight, parked beside the wreck.
-
 const HITS := 5
 const COLLISION_RADIUS := 12.0
-const DRIFT_DAMPING := 0.6      # per second, down toward...
-const RESIDUAL_DRIFT := 6.0     # ...a slow drift (px/s)
+const DRIFT_DAMPING := 0.6
+const RESIDUAL_DRIFT := 6.0
 const MAX_SPIN := 0.35
-const HULL_TINT := Color(0.62, 0.6, 0.55, 1.0)  # powered-down hull
-## Share of each hit's gems that survive, by timing grade.
+const HULL_TINT := Color(0.62, 0.6, 0.55, 1.0)
 const GRADE_KEEP := {
 	HarvestTiming.Grade.PERFECT: 1.0,
 	HarvestTiming.Grade.GOOD: 0.8,
@@ -27,26 +16,18 @@ const GRADE_KEEP := {
 
 const _SPARKLES := preload("res://entities/resources/SparkleParticles.tscn")
 
-var loot: Array[String] = []    # gems still aboard
+var loot: Array[String] = []
 var drift := Vector2.ZERO
 var spin := 0.0
-var hull_source: Node2D = null  # polygons to copy for the visual (the player's hull)
-## Copy the Components fitted to `hull_source` too. A hull the player left
-## wears its parts; a clone wreck is the ship as the cloning bay first printed it, bare.
+var hull_source: Node2D = null
 var wears_fitted := true
-var hull_only := false          # abandoned empty: salvages like plain scrap
-var _armed := false             # harvestable once the player has respawned
-## Belongs to the encounter field, which rebuilds it from the seed. Saving it too would
-## leave a copy behind on every load.
+var hull_only := false
+var _armed := false
+# True for wrecks the field respawns: saving them too duplicates them on load.
 var transient := false
-## Freight left clamped to this hull, or null.
 var freight: Freight = null
 var _tracking: NodeTrackingTarget
 
-## Leave `ship` adrift with its hold aboard (a bare hull if the hold is empty).
-## A load on the nose stays on it, and the hull becomes the tracked target.
-## `armed` false keeps it out of harvest range detection until the player respawns.
-## `bare` leaves off the parts fitted to `hull`: a clone wreck, not the player's own.
 static func spawn(world: Node, hull: Node2D, gems: Array[String], pos: Vector2, velocity: Vector2,
 		rot: float, spin_speed: float, hits: int, armed := true, bare := false) -> DerelictShip:
 	var derelict := DerelictShip.new()
@@ -67,10 +48,9 @@ static func spawn(world: Node, hull: Node2D, gems: Array[String], pos: Vector2, 
 
 static func clear_all(tree: SceneTree) -> void:
 	for node in tree.get_nodes_in_group("derelicts"):
-		node.remove_from_group("derelicts")  # gone for saves this frame, not just at free
+		node.remove_from_group("derelicts")
 		node.queue_free()
 
-## Every derelict in the world as plain data (for saving).
 static func snapshot_all(tree: SceneTree) -> Array:
 	var rows := []
 	for d in tree.get_nodes_in_group("derelicts"):
@@ -95,7 +75,6 @@ static func restore_all(world: Node, hull: Node2D, rows: Array) -> void:
 		var d := spawn(world, hull, gems, Vector2(row.get("x", 0.0), row.get("y", 0.0)),
 			Vector2(row.get("vx", 0.0), row.get("vy", 0.0)), row.get("rot", 0.0),
 			row.get("spin", 0.0), int(row.get("hits", HITS)))
-		# A loaded derelict whose hold ran dry mid-salvage still has hits left, not scrap drops
 		d.hull_only = bool(row.get("hull_only", false))
 		var load_row = row.get("freight", {})
 		if load_row is Dictionary and not load_row.is_empty():
@@ -103,13 +82,9 @@ static func restore_all(world: Node, hull: Node2D, rows: Array) -> void:
 			f.process_mode = Node.PROCESS_MODE_DISABLED
 			d.hold_freight(f, false)
 
-## Gems released by one hit: an even share of what's aboard (everything on the last
-## hit), thinned by the grade. Removes the whole share from `gems`.
 func is_holding_freight() -> bool:
 	return freight != null and is_instance_valid(freight) and freight.get_parent() == self
 
-## Keep `f` clamped where it is, out of physics. `track` makes this hull the tracked
-## target, as abandoning it does.
 func hold_freight(f: Freight, track := true) -> void:
 	if f == null:
 		return
@@ -120,7 +95,6 @@ func hold_freight(f: Freight, track := true) -> void:
 	if track:
 		NavSystem.track(tracking_target())
 
-## What the Chart calls this hull: what it holds.
 func chart_label() -> String:
 	return "HULL / %s" % freight.label if is_holding_freight() else "HULL"
 
@@ -129,8 +103,6 @@ func tracking_target() -> NodeTrackingTarget:
 		_tracking = NodeTrackingTarget.new(self, chart_label(), 80.0)
 	return _tracking
 
-## Broken up: the Freight comes loose, parked beside the wreck, marked and tracked, like
-## any piece the ship lets go of.
 func free_freight() -> Freight:
 	if not is_holding_freight():
 		return null
@@ -184,11 +156,9 @@ func _arm() -> void:
 	_armed = true
 	monitorable = true
 
-## A wreck drifts by hand (`drift`) and keeps the plain bump, not a PieceBody.
 func _wants_body() -> bool:
 	return false
 
-## The player's own lost ship: never hidden among the debris.
 func _hides_until_pinged() -> bool:
 	return false
 
@@ -204,12 +174,9 @@ func drops_for_hit(grade: HarvestTiming.Grade, final: bool) -> Array[String]:
 	var drops := take_share(loot, 0 if final else hits_left, grade, RNG.rng)
 	if final:
 		loot.clear()
-		drops.append_array(super.drops_for_hit(grade, true))  # the hull's own scrap
+		drops.append_array(super.drops_for_hit(grade, true))
 	return drops
 
-## Its own momentum plus whatever it is riding. An abandoned ship has no orbit, so this
-## is just its drift; a wreck the encounter field put on a ring also moves with the ring,
-## and anything matching its velocity to salvage it needs to know that.
 func get_orbital_velocity() -> Vector2:
 	return drift + super.get_orbital_velocity()
 
@@ -219,13 +186,10 @@ func _physics_process(delta: float) -> void:
 		spin *= exp(-DRIFT_DAMPING * delta)
 	global_position += drift * delta
 	rotation += spin * delta
-	# Keep the player's own (pinned) ship from salvaging it before respawning.
 	if not _armed:
 		monitorable = false
 	super._physics_process(delta)
 
-## One step of the drift bleeding off: down to a slow residual drift, or - holding
-## Freight, which must never wander off - to a full stop.
 static func damped_drift(v: Vector2, delta: float, holding: bool) -> Vector2:
 	var slow := v.limit_length(0.0 if holding else RESIDUAL_DRIFT)
 	var out := slow + (v - slow) * exp(-DRIFT_DAMPING * delta)
@@ -255,7 +219,6 @@ func _load_shape() -> void:
 		for poly in hull_source.find_children("*", "Polygon2D", true, false):
 			if fitted_art and not wears_fitted and fitted_art.is_ancestor_of(poly):
 				continue
-			# The bay prints the clone bare: no store gear on it either
 			if gear_art and not wears_fitted and gear_art.is_ancestor_of(poly):
 				continue
 			var copy := Polygon2D.new()
@@ -273,7 +236,6 @@ func _load_shape() -> void:
 	sparkles.name = "SparkleParticles"
 	add_child(sparkles)
 
-## Powered-down hull that shrinks a little as it's stripped (never vanishes before the break).
 func _update_visual() -> void:
 	if _is_depleted or not health_component:
 		return

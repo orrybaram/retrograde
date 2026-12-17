@@ -1,13 +1,6 @@
 extends ShipState
 class_name HarvestingState
 
-## Focused on one scrap from its first hit until it's exhausted or the ship leaves
-## harvest range, so the camera stays zoomed across hits instead of bouncing.
-## While locked, the ship's velocity eases onto the scrap's orbit. Any flight input
-## releases the lock and the ship flies normally (still focused, via FlyingState's
-## controls); pressing action on the scrap again re-engages it. After the final
-## break the zoom lingers while the pieces stack up into the block (ScrapCutFx).
-
 const LINGER_AFTER_BREAK := ScrapCutFx.BUILD_TIME
 
 var focus: ScrapNode = null
@@ -42,7 +35,6 @@ func exit() -> void:
 
 	ship.camera.zoom_camera_out()
 
-## Called by ScrapHarvestingState each time the beam starts on a scrap.
 func focus_on(scrap: ScrapNode) -> void:
 	focus = scrap
 	_linger = -1.0
@@ -53,7 +45,6 @@ func focus_on(scrap: ScrapNode) -> void:
 func is_locked() -> bool:
 	return _locked
 
-## `action` here is the cutting beam's: a hold that cuts never also charges a ping.
 func allows_sonar() -> bool:
 	return false
 
@@ -75,20 +66,18 @@ func physics_process(delta: float) -> void:
 	if not _focus_alive():
 		if _linger < 0.0:
 			_linger = LINGER_AFTER_BREAK
-			focus = null  # back to the pool, it may soon be some other piece
+			focus = null
 		_linger -= delta
 		if _linger <= 0.0:
 			_exit_to_flying()
 		return
 
-	# Left harvest range (only possible once the lock is released): drop focus.
 	if not focus.is_harvesting() and not _focus_in_range():
 		_exit_to_flying()
 
 func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	if not is_ship_valid():
 		return
-	# Collision damage, turning and thrust work exactly as in free flight.
 	_flying().integrate_forces(state)
 
 	if not _locked or not _focus_alive():

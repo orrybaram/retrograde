@@ -1,82 +1,33 @@
 extends Node
 
-## Every sound effect in the game, made in code: each one is a recipe in
-## res://assets/sfx/recipes.json, baked once into an AudioStreamWAV at boot, the way
-## RobotBeeper.tone() makes the robot's blips. The recipes come from the Sound Bench artifact
-## (its "Copy verdicts"), and bake() is a line-for-line port of the bench's render(), so a
-## sound picked there sounds the same here.
-##
-## Two calls:
-## - play(id, mod) for a one-shot. A looping recipe played this way sounds one cycle and ends.
-## - hold(id, mod) for a loop, called every frame it should keep sounding. A loop nobody has
-##   held for HOLD_GRACE seconds stops on its own, so a caller never has to remember to turn
-##   one off (pause, a state change, a freed node).
-## play_at(id, position) and hold_at(id, source) are the same, heard from a place in the world
-## (sparks at a cut, a crew ship pinging): they fade with distance from the camera.
-## `mod` is 0..1 and means whatever the recipe's "mod" says (ping strength, beam progress):
-## it shifts the pitch by up to mod.pitch semitones and the level by mod.vol, both around
-## 0.5, the bench slider's resting point. A recipe whose mod also has "len" (the bench
-## stretches the note) is baked at MOD_STEPS points instead, and play picks the nearest.
-##
-## An entry with "layers" in place of "recipe" is a layered sound from the Layering Lab artifact:
-## several voices mixed into one stream, with an echo and a reverb (mix()). It is baked once
-## like any other, so it costs nothing extra to play. Its pitch and vol mods stay on the player;
-## len and echo mods are baked at MOD_STEPS points. Layered sounds are the slow ones to bake (a
-## long reverb tail is seconds of samples through four combs), so they bake on a worker thread
-## and each one plays as soon as it is ready; until then play() of it is silent.
-##
-## Effects play on the SFX bus (the found chime too) and the crew's voices and the robot's blips
-## on the Voices bus, both made here if the bus layout has none. Their levels, and the Master's,
-## follow Settings.
-
 const RECIPES_PATH := "res://assets/sfx/recipes.json"
 const BUS := &"SFX"
 const VOICES_BUS := &"Voices"
 const MIX_RATE := 22050
-## The bench's master slider rests at 0.6; matching it keeps the levels the user picked.
 const BASE_DB := -4.4
-## One-shot voices shared by every sound.
 const VOICES := 8
-## The same one-shot again this soon is dropped (a ring revealing ten scraps at once).
 const MIN_GAP := 0.05
-## A loop not held for this long fades out.
 const HOLD_GRACE := 0.12
-## Seconds a loop takes to fade in when first held, and out once let go. Starting or stopping
-## a stream mid-wave is a step in the signal, heard as a click: every tap of thrust made two.
-## Held again while fading out, a loop fades back in from where it is, without restarting.
 const LOOP_FADE_IN := 0.03
 const LOOP_FADE_OUT := 0.08
-## A looped recipe is baked this much longer and its overlap crossfaded over the start (as a
-## layered sound's xf), so its end runs into its start without a snap every cycle.
 const LOOP_XF := 0.04
-## Positional one-shot voices, and how far (px) a positional sound carries.
 const VOICES_2D := 8
 const HEAR_DISTANCE := 1600.0
-## A "len" recipe is baked at this many mod points, 0 to 1.
 const MOD_STEPS := 5
-## A layered one-shot is cut where its tail falls below this (-60 dB): its reverb would otherwise
-## hold a shared voice for seconds of silence.
 const SILENCE := 0.001
 
-## id -> {stream: AudioStreamWAV, mod: Dictionary}, once baked
 var _sounds := {}
-## Every id with a recipe, baked or still baking.
 var _known := {}
-## The worker baking the layered sounds, or -1.
 var _bake_task := -1
-## Bumped by each load_recipes, so a bake from an earlier load lands nowhere.
 var _bake_gen := 0
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
 var _voices_2d: Array[AudioStreamPlayer2D] = []
 var _next_voice_2d := 0
 var _last_played := {}
-## id (or id#source for hold_at) -> {player: AudioStreamPlayer or 2D, held_at: float,
-## gain: 0..1 through its fades, mod: the last mod it was held at}
 var _loops := {}
-## Another window is in front.
 var _away := false
-## The Dummy driver (headless) never mixes, so its playbacks never retire and leak at exit.
+# The Dummy driver never retires playbacks, so they leak at exit.
 var _silent := AudioServer.get_driver_name() == "Dummy"
 
 func _ready() -> void:
@@ -110,7 +61,7 @@ func _process(delta: float) -> void:
 			loop.gain = minf(1.0, loop.gain + delta / LOOP_FADE_IN)
 		_apply(loop.player, loop.id, loop.mod, loop.gain)
 
-## A voice still playing at quit leaks its playback.
+# A voice still playing at quit leaks its playback.
 func _exit_tree() -> void:
 	wait_for_bake()
 	for p in _voices + _voices_2d:
@@ -118,11 +69,9 @@ func _exit_tree() -> void:
 	for loop in _loops.values():
 		loop.player.stop()
 
-## Whether `id` has a recipe (it may still be baking).
 func has(id: StringName) -> bool:
 	return _known.has(id)
 
-## Block until the layered sounds are baked and installed.
 func wait_for_bake() -> void:
 	if _bake_task == -1:
 		return
@@ -147,7 +96,6 @@ func hold(id: StringName, mod := 0.5) -> void:
 		return
 	_hold(id, id, null, mod)
 
-## A one-shot heard from `at` in the world.
 func play_at(id: StringName, at: Vector2, mod := 0.5) -> void:
 	if _silent or not _sounds.has(id):
 		return
@@ -162,14 +110,11 @@ func play_at(id: StringName, at: Vector2, mod := 0.5) -> void:
 	_apply(p, id, mod, 1.0, true)
 	p.play()
 
-## A loop that follows `source`, one per source (two crew ships cutting are two loops).
 func hold_at(id: StringName, source: Node2D, mod := 0.5) -> void:
 	if _silent or not _sounds.has(id) or not is_instance_valid(source):
 		return
 	_hold(StringName("%s#%d" % [id, source.get_instance_id()]), id, source, mod)
 
-## The first voice from `start` on that isn't playing, so a one-shot only cuts another off
-## (a click) when all of them are busy; then the one at `start`, the longest-playing.
 func _free_voice(voices: Array, start: int) -> Node:
 	for i in voices.size():
 		var p: Node = voices[(start + i) % voices.size()]
@@ -206,7 +151,6 @@ func _make_2d() -> AudioStreamPlayer2D:
 	p.attenuation = 1.5
 	return p
 
-## Whether `id` is looping right now (held within HOLD_GRACE; not fading out).
 func is_holding(id: StringName) -> bool:
 	return _loops.has(id) and _now() - float(_loops[id].held_at) <= HOLD_GRACE
 
@@ -238,7 +182,6 @@ func load_recipes(path: String) -> void:
 	if not layered.is_empty():
 		_bake_task = WorkerThreadPool.add_task(_bake_layered.bind(layered, _bake_gen), false, "Sfx layered bake")
 
-## On the worker: bake each layered entry and hand it to the main thread as it finishes.
 func _bake_layered(layered: Dictionary, gen: int) -> void:
 	for id in layered:
 		_install.call_deferred(id, _layered(layered[id]), gen)
@@ -247,8 +190,6 @@ func _install(id: StringName, sound: Dictionary, gen: int) -> void:
 	if gen == _bake_gen:
 		_sounds[id] = sound
 
-## A layered entry baked: one stream, or MOD_STEPS of them if its len or echo follows the mod.
-## Unlike a recipe's steps these leave pitch on the player (`pitched`), as the lab plays them.
 static func _layered(entry: Dictionary) -> Dictionary:
 	var mod: Dictionary = entry.get("mod", {})
 	var looped := (entry.layers as Array).any(func(l): return bool(l.get("loop", false)))
@@ -259,7 +200,6 @@ static func _layered(entry: Dictionary) -> Dictionary:
 		steps.append(_wav(mix(entry, float(i) / (MOD_STEPS - 1)), false))
 	return {stream = steps[MOD_STEPS / 2], steps = steps, pitched = true, mod = mod}
 
-## The bench's modulate(): the recipe as the mod slider at `v` (0..1) would play it.
 static func modulate(r: Dictionary, mod: Dictionary, v: float) -> Dictionary:
 	var c := r.duplicate(true)
 	var shift := clampf(v, 0.0, 1.0) - 0.5
@@ -272,8 +212,7 @@ static func modulate(r: Dictionary, mod: Dictionary, v: float) -> Dictionary:
 		c.vol = float(r.get("vol", 0.5)) * (1.0 + float(mod.vol) * shift)
 	return c
 
-## The stream `id` plays at `mod`. `once` is for a one-shot: nothing would ever stop a looping
-## stream there, so it gets a copy that ends after one cycle.
+# A one-shot of a looping recipe needs a non-looping copy, or it never stops.
 func _stream(id: StringName, mod: float, once: bool) -> AudioStreamWAV:
 	var sound: Dictionary = _sounds[id]
 	var stream: AudioStreamWAV = sound.stream
@@ -286,15 +225,12 @@ func _stream(id: StringName, mod: float, once: bool) -> AudioStreamWAV:
 		sound.once.loop_mode = AudioStreamWAV.LOOP_DISABLED
 	return sound.once
 
-## `p` is an AudioStreamPlayer or AudioStreamPlayer2D; `gain` (0..1) is a loop's fade;
-## `once` plays a looping recipe through a single time.
 func _apply(p: Node, id: StringName, mod: float, gain := 1.0, once := false) -> void:
 	var sound: Dictionary = _sounds[id]
 	var stream := _stream(id, mod, once)
 	if p.stream != stream:
 		p.stream = stream
 	if sound.has("steps") and not sound.get("pitched", false):
-		# A recipe's steps have the pitch and level baked in
 		p.pitch_scale = 1.0
 		p.volume_db = BASE_DB + linear_to_db(maxf(gain, 0.0001))
 		return
@@ -307,8 +243,6 @@ func _on_setting(id: StringName) -> void:
 	if id in [&"master", &"effects", &"voices", &"away"]:
 		_fit_levels()
 
-## The buses at the levels the player set, all of it muted while another window is in front and
-## WHEN AWAY says so.
 func _fit_levels() -> void:
 	_level(&"Master", 0.0 if _away and Settings.choice(&"away") == 0 else Settings.share(&"master"))
 	_level(BUS, Settings.share(&"effects"))
@@ -325,15 +259,12 @@ func _notification(what: int) -> void:
 		if is_node_ready():
 			_fit_levels()
 
-## Which bus `id` plays on: the crew's voices have their own.
 static func bus_for(id: StringName) -> StringName:
 	return VOICES_BUS if id == &"crew_type" or String(id).begins_with("voice_") else BUS
 
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
-## The two buses, each with a limiter at its end: thrust, the Burn, the jets and a beam all at once
-## add up past full scale, and a clipped sum crackles.
 func _ensure_bus() -> void:
 	for bus in [BUS, VOICES_BUS]:
 		var i := AudioServer.get_bus_index(bus)
@@ -349,14 +280,6 @@ func _ensure_bus() -> void:
 			limiter.ceiling_db = -0.5
 			AudioServer.add_bus_effect(i, limiter)
 
-## One recipe as 16-bit samples. The fields, as the Sound Bench defines them:
-##   w     wave: "sq" (pulse, `duty`), "tri", "saw", "sin", "noise" (sample-and-hold, NES-style)
-##   f     [start Hz, end Hz], an exponential slide across each note
-##   d     seconds per note;  a  attack seconds;  k  decay curve;  hold  share held at full first
-##   vib   [rate Hz, depth as a share of pitch];  arp  semitone steps, one note each
-##   rep   [count, gap seconds];  bits  crush to this many bits;  lp  one-pole lowpass (1 open),
-##         or a list of points swept across each note (open then shut is the "bwow")
-##   vol   0..1;  loop  flat envelope, and the stream loops
 static func samples(r: Dictionary) -> PackedFloat32Array:
 	var notes: Array = r.get("arp", [0])
 	if notes.is_empty():
@@ -414,7 +337,7 @@ static func samples(r: Dictionary) -> PackedFloat32Array:
 					var ta := minf(1.0, t / maxf(a, 0.0001))
 					var q := maxf(0.0, (p - hold) / (1.0 - hold if hold < 1.0 else 1.0))
 					env = ta * (1.0 if p < hold else pow(1.0 - q, k))
-					env *= minf(1.0, (note_n - i) / 30.0)  # click guard
+					env *= minf(1.0, (note_n - i) / 30.0)
 				s *= env
 				if levels > 0.0:
 					s = round(s * levels) / levels
@@ -424,8 +347,6 @@ static func samples(r: Dictionary) -> PackedFloat32Array:
 		o += gap_n
 	return out
 
-## The lowpass `lp` at `p` (0..1) through a note: a number holds still; a list of points is
-## swept, evenly spaced and eased between in log space.
 static func _lp_at(lp: Variant, p: float) -> float:
 	if not lp is Array:
 		return float(lp)
@@ -436,17 +357,6 @@ static func _lp_at(lp: Variant, p: float) -> float:
 	var i := mini(int(floor(x)), pts.size() - 2)
 	return float(pts[i]) * pow(float(pts[i + 1]) / float(pts[i]), x - i)
 
-## A layered sound (the Layering Lab's mix(), line for line, plus the tail trim). Each voice in
-## `layers` is a samples() recipe started `at` seconds in; then, in order:
-##   echo  [delay s, feedback, damp, wet]: a feedback delay with a one-pole lowpass in the loop, so
-##         each repeat is duller as well as quieter (the SNES echo). mod.echo scales the feedback.
-##   verb  [size, decay, damp, wet]: a Schroeder reverb (four damped combs into two allpasses) fed
-##         only by voices with a `send` (0..1), so the thunk blooms while the ping stays clear.
-##   xf    for a loop: render this much longer and crossfade the overlap over the start.
-##   gain  one level for the whole mix.
-##   sat   soft-clip (tanh) at the end in place of the hard clamp, so a loud mix rounds off.
-##   max   seconds the echo and reverb tails may run to (default 4; the echo alone stops at 3).
-## `v` is the mod point (0..1) for len and echo; pitch and vol are the player's.
 static func mix(sound: Dictionary, v := 0.5) -> PackedFloat32Array:
 	var mod: Dictionary = sound.get("mod", {})
 	var shift := clampf(v, 0.0, 1.0) - 0.5
@@ -541,8 +451,6 @@ static func mix(sound: Dictionary, v := 0.5) -> PackedFloat32Array:
 		out.resize(end)
 	return out
 
-## The last `x` samples crossfaded over the first `x`, `x` shorter: played on a loop, the end
-## runs on into the start.
 static func _fold(out: PackedFloat32Array, x: int) -> PackedFloat32Array:
 	var m := out.size() - x
 	var folded := PackedFloat32Array()

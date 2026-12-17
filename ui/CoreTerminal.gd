@@ -1,58 +1,30 @@
 extends Control
 class_name CoreTerminal
 
-## SRV-7's dock terminal while the core is cold, opened by LandedState
-## when the ship docks at a port nobody is awake to run. Not UNIT-7 and not the hub: the
-## station's own maintenance console, on the core's standby battery, reporting what it can
-## see and offering the one thing it can do.
-##
-## Until every piece of SRV-7 is home the readout lists what is missing and REBOOT CORE is
-## there but grayed out: the cursor passes over it. REST sits below it, and DEPART is
-## always the last row, set apart. Beside it all is a plan of the station (StationPlan), what is
-## missing dotted in its place.
-##
-## The readout types itself out the first time it is seen, and the rows don't wait for it.
-## UP/DOWN select, ENTER confirms, ESC leaves. REBOOT CORE types a short log (TerminalLog), then closes and asks for the reboot (`reboot_requested`); LandedState hands that
-## to the core (CoreHousing.reboot) and the wake plays out on the station itself.
-##
-## Built in code; the scene tree holds only the root.
-
 signal terminal_closed
-## The player chose to reboot the core; the log has finished.
 signal reboot_requested
-## REST: the pilot sleeps on the dock and the day ends (LandedState runs Rest).
 signal rest_requested
 
-## The readout and the rows; the plan has the rest.
 const TEXT_WIDTH := 650.0
-## The beat on the log's last line before the console closes.
 const LOG_HOLD := 0.6
 
-## What the console can see before anything is asked of it, on a station that has just
-## had its last piece put back. One still out puts HULL SECTIONS at OPEN and a MISSING line
-## under it for each piece (`readout`).
 const STATUS_LINES: Array[String] = [
 	"AUX BATTERY ....... STANDBY",
 	"HULL SECTIONS ..... SEATED",
 	"CARGO ARM ......... LOCKED OUT",
 	"CORE .............. COLD",
 ]
-## The width the readout's names are dotted out to.
 const NAME_WIDTH := 19
 
-## What the core says to itself as it comes back: the placard's two operations, done for
-## the player. The last line is the one the whole of Act 1 was for.
 const REBOOT_LINES: Array[String] = [
 	"SEAT .............. OK",
 	"CYCLE ............. OK",
 	"CORE .............. CAUGHT",
 ]
 
-## The rows up now.
 var _menu_items: Array[Dictionary]:
 	get:
 		return _menu.items()
-## The pieces of SRV-7 still out when the console was opened (CoreHousing.missing_pieces).
 var _missing := PackedStringArray()
 var _running := false
 
@@ -69,7 +41,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
 
-# --- Layout ------------------------------------------------------------------
 
 func _build_ui() -> void:
 	_frame = TerminalScreen.new(Names.STATION_FULL)
@@ -100,8 +71,6 @@ func _build_ui() -> void:
 	_log = TerminalLog.new()
 	col.add_child(TerminalScreen.inset(_log))
 
-## The readout for a station with `missing` pieces still out: each line's text and whether
-## it is a fault. Whole, it is STATUS_LINES and nothing is.
 static func readout(missing: PackedStringArray) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for line in STATUS_LINES:
@@ -115,15 +84,11 @@ static func readout(missing: PackedStringArray) -> Array[Dictionary]:
 		at += 1
 	return out
 
-## `NAME ........ VALUE`, the name dotted out to NAME_WIDTH.
 static func status_line(what: String, value: String) -> String:
 	var dots := maxi(3, NAME_WIDTH - what.length() - 1)
 	return "%s %s %s" % [what, ".".repeat(dots), value]
 
-# --- Open / close ------------------------------------------------------------
 
-## Open on a station with `missing` pieces still out (CoreHousing.missing_pieces): the
-## readout lists them and REBOOT CORE can't be taken until there are none.
 func open(missing := PackedStringArray()) -> void:
 	_running = false
 	_missing = missing
@@ -136,7 +101,6 @@ func open(missing := PackedStringArray()) -> void:
 		{"enabled": whole, "action": _on_reboot_pressed, "label": "REBOOT CORE",
 			"right": "" if whole else "HULL OPEN"},
 		{"enabled": true, "action": rest_requested.emit, "label": "REST", "right": "END DAY"},
-		# Always last, and set apart: the way out
 		{"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK", "separator_before": true},
 	])
 	_frame.set_aside("DAY %03d" % Calendar.day)
@@ -145,22 +109,18 @@ func open(missing := PackedStringArray()) -> void:
 	visible = true
 	_frame.animate_in()
 	var lines := _readout_lines()
-	# All its room from the start, so the rows under it hold still as it types
 	_readout.custom_minimum_size.y = lines.size() * TerminalScreen.CELL.y
 	_readout.type(lines, "core %d" % missing.size())
 
-## The readout as it types, a fault brighter than the rest.
 func _readout_lines() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for line in readout(_missing):
 		out.append({"text": line["text"], "color": Colors.TERM_HIGH if line["fault"] else Colors.TERM})
 	return out
 
-## The label of the row under the cursor ("" with none).
 func selected_label() -> String:
 	return _menu.selected_label()
 
-## True while the reboot log is typing itself out; the terminal takes no other input.
 func is_running() -> bool:
 	return _running
 
@@ -177,7 +137,6 @@ func _show_menu(shown: bool) -> void:
 	_readout.get_parent().visible = shown
 	_menu.visible = shown
 
-# --- Input -------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
 	if not visible:
@@ -186,7 +145,6 @@ func _input(event: InputEvent) -> void:
 	if taken:
 		get_viewport().set_input_as_handled()
 
-# --- Reboot ------------------------------------------------------------------
 
 func _on_reboot_pressed() -> void:
 	_running = true

@@ -1,10 +1,6 @@
 extends RefCounted
 class_name HarvestJuice
 
-## The weight of a harvest hit, scaled by the best gem dropped, timing grade, and whether the
-## hit was the last: cut() for scrap, play_at() for an ore seam.
-
-## hitstop: seconds of near-frozen time. shake: camera multiplier.
 const TIER_JUICE := {
 	"shard":    {"hitstop": 0.0,  "shake": 0.5},
 	"gem":      {"hitstop": 0.03, "shake": 0.9},
@@ -17,9 +13,6 @@ const HITSTOP_TIME_SCALE := 0.05
 
 static var _hitstop_restore := -1.0
 
-## A cut on scrap. The piece itself does most of the showing (ScrapCutFx), so this is only the
-## weight: a short freeze on every cut and one nudge of the camera the way the cut went. A
-## PERFECT is marked on the meter (HarvestMeter.draw_sparkle), not here.
 const CUT_HITSTOP := {
 	HarvestTiming.Grade.GOOD: 0.035, HarvestTiming.Grade.PERFECT: 0.06,
 	HarvestTiming.Grade.LATE: 0.02, HarvestTiming.Grade.OVERLOAD: 0.02,
@@ -33,11 +26,8 @@ static func cut(ship: Ship, scrap: ScrapNode, grade: HarvestTiming.Grade, gem_id
 		var way := (scrap.global_position - ship.global_position).normalized()
 		ship.kick_camera(way * (LAST_CUT_KICK if final else CUT_KICK))
 	var stop: float = LAST_CUT_HITSTOP if final else CUT_HITSTOP.get(grade, 0.0)
-	# A crystal or an artifact still stops the clock for longer
 	hitstop(scrap.get_tree(), maxf(stop, TIER_JUICE.get(gem_id, TIER_JUICE["shard"])["hitstop"]))
 
-## Shake, shockwave ring and hitstop for a hit on a seam worked from the ground, at `pos`
-## moving at `drift`.
 static func play_at(ship: Ship, tree: SceneTree, pos: Vector2, drift: Vector2, grade: HarvestTiming.Grade, gem_id: String, final: bool) -> void:
 	var juice: Dictionary = TIER_JUICE.get(gem_id, TIER_JUICE["shard"])
 	var perfect := grade == HarvestTiming.Grade.PERFECT
@@ -68,17 +58,13 @@ static func play_at(ship: Ship, tree: SceneTree, pos: Vector2, drift: Vector2, g
 static func is_hitstopped() -> bool:
 	return _hitstop_restore >= 0.0
 
-## Distance a body at `velocity` misses over `real_dt` wall-clock seconds while time is
-## slowed. Orbits run on wall-clock time, so the ship makes this up to stay with them.
 static func hitstop_catch_up(velocity: Vector2, real_dt: float) -> Vector2:
 	if not is_hitstopped():
 		return Vector2.ZERO
 	return velocity * real_dt * (_hitstop_restore - Engine.time_scale)
 
-## Briefly slow the whole game. Overlapping calls extend rather than stack. Not under a
-## discovery reveal: time is already all but stopped, and the reveal owns the scale.
 static func hitstop(tree: SceneTree, seconds: float) -> void:
-	# Reached untyped through its group: naming DiscoveryReveal here would close a class cycle
+	# Untyped lookup avoids closing a class_name cycle with DiscoveryReveal.
 	var reveal = tree.get_first_node_in_group("discovery_reveal")
 	if reveal != null and reveal.is_revealing():
 		return
@@ -90,7 +76,6 @@ static func hitstop(tree: SceneTree, seconds: float) -> void:
 			Engine.time_scale = _hitstop_restore
 			_hitstop_restore = -1.0)
 
-## Expanding shockwave circle at a world position, moving at `velocity` (px/s).
 static func ring(parent: Node, world_pos: Vector2, color: Color, radius: float, velocity := Vector2.ZERO) -> void:
 	if not parent:
 		return

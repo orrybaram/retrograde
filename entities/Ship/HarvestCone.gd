@@ -1,10 +1,6 @@
 extends Area2D
 class_name HarvestCone
 
-## Harvest detection area mounted on the ship: a circle centred on the hull, so scrap
-## is reachable from any heading (the name is historical). Radius lives on the
-## CircleShape2D in HarvestCone.tscn. The nearest live scrap in range answers the press.
-
 @export var radius: float = 60.0:
 	set(value):
 		radius = value
@@ -52,7 +48,6 @@ func _on_area_exited(area: Area2D) -> void:
 	var scrap := area as ScrapNode
 	_scraps_in_cone.erase(scrap)
 
-	# Lock persists during active harvesting — don't interrupt
 	if scrap._state_machine and scrap._state_machine.current_state is ScrapHarvestingState:
 		return
 

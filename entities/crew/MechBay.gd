@@ -1,23 +1,9 @@
 extends RefCounted
 class_name MechBay
 
-## SRV-7's mechanical bay with nobody in it: what the pilot finds poking round it (StationPage).
-## From FIRST_DAY, the crew's first quiet day, it is one of the day's moments (CrewTalk) until the
-## Foreman's service key has gone into the manual (Manual, ServiceLock). Five spots to look at in
-## any order, then the stuck drawer. The two halves of the key are in different spots: his dead
-## goldfish's name on her empty tank, the shift she came aboard on a photo in his coat. The drawer
-## has the shift she died, the one wrong number that fits the hint.
-##
-## Every find gives the lock one word and one number (`finds`), so its two rows stay even. The
-## lines mark none of them: the pilot reads the bay, not a list. A spot looked at stays on offer,
-## dimmed, so nothing that matters is said only once. What was looked at is kept in the ledger
-## (Progress.BAY_LOOKED), in the order it was found.
-
-## The first day of CrewTalk.DAYS with no chats.
 const FIRST_DAY := 4
 const ID := "bay"
 const PLACE := "MECHANICAL BAY"
-## The moment, as CrewTalk offers it: nobody's, so it is never one person twice.
 const MOMENT := {"id": ID, "who": "", "place": PLACE, "text": "Look in on the mechanical bay"}
 
 const ENTER: Array = [
@@ -25,9 +11,7 @@ const ENTER: Array = [
 	["", "You've never been in here without somebody telling you not to touch things."],
 ]
 const ENTER_AGAIN: Array = [["", "The mechanical bay. Still nobody."]]
-## Back with the drawer kicked open: what the reply about it is about, since the kick may be days old.
 const ENTER_OPEN: Array = [["", "The mechanical bay. Still nobody. The bottom drawer is hanging open, the way you left it."]]
-## A spot is {id, text (the first time), again (after), lines, finds: [word, number] or none}.
 const SPOTS: Array[Dictionary] = [
 	{"id": "tarp", "text": "Look under the tarp", "again": "Look under the tarp again", "finds": ["CUTTER", "11"], "lines": [
 		["", "Ollo's hot cutter, in pieces. There's a repair ticket tied to it."],
@@ -50,7 +34,6 @@ const SPOTS: Array[Dictionary] = [
 		["", "A photo in the pocket: a fish in a bag, held up to the bridge window. On the back: FIRST DAY HOME. SHIFT 214."],
 	]},
 ]
-## Once every spot has been looked at.
 const KICK := {"id": "kick", "text": "Give the bottom drawer a kick", "again": "Look in the bottom drawer again",
 	"finds": ["R.I.P.", "1039"], "lines": [
 	["", "It comes open. Rags, mostly."],
@@ -59,12 +42,10 @@ const KICK := {"id": "kick", "text": "Give the bottom drawer a kick", "again": "
 const LEAVE := {"id": "leave", "text": "Back to the corridor", "lines": [["", "You pull the hatch to behind you."]]}
 
 
-## Whether the bay still has something in it on calendar `day`.
 static func is_open(progress: Progress, day: int) -> bool:
 	return day >= FIRST_DAY and not progress.flagged(Progress.SERVICE_KEY)
 
 
-## The moment as offered now: dimmed once the drawer is open, with nothing new left in here.
 static func moment(progress: Progress) -> Dictionary:
 	return MOMENT.merged({"dim": progress.holds(Progress.BAY_LOOKED, KICK["id"])})
 
@@ -75,8 +56,6 @@ static func enter_lines(progress: Progress) -> Array:
 	return ENTER_OPEN if progress.holds(Progress.BAY_LOOKED, KICK["id"]) else ENTER_AGAIN
 
 
-## What there is to do in it now, the way out last: every spot, the drawer once they have all been
-## looked at, each by its `again` and dimmed once done.
 static func offers(progress: Progress) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var all_seen := true
@@ -89,13 +68,11 @@ static func offers(progress: Progress) -> Array[Dictionary]:
 	return out
 
 
-## `id` done: kept, in the order found.
 static func do(progress: Progress, id: String) -> void:
 	if id != LEAVE["id"]:
 		progress.mark(Progress.BAY_LOOKED, id)
 
 
-## The word and number spot `id` gives the lock, or [] (the lockers, the way out).
 static func finds(id: String) -> Array:
 	for spot in SPOTS + [KICK]:
 		if spot["id"] == id:

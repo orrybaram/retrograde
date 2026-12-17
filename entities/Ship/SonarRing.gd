@@ -1,47 +1,19 @@
 extends RefCounted
 class_name SonarRing
 
-## One Sweep ring in the air (SonarPulse): RAYS rays from where it was sent, stepped every
-## frame against the world as it is now (SonarSurface). The ring's front is an "effective
-## distance" E that eases out to the ring's reach over its lifetime, the same easing the
-## plain ring always had. Each ray steps STEP px at a time until its own effective distance
-## reaches E: every px costs 1 in the open or inside a solid, and 1/speed + density inside a
-## finite material (rock), so a rock drains a ray's reach and only a strong ring gets through.
-## A ray ends when its effective distance runs out.
-##
-## Each ray carries an amplitude, 1 at the start and 0 inside a solid (the ray keeps going).
-## Every frame amplitude spreads sideways between neighbouring open rays (a cheap stand-in
-## for diffraction: D = WAVELENGTH / 2pi per px the front moves), so the ring fades into a
-## shadow instead of snapping, shadow edges blur, and shadows fill back in with distance:
-## short behind small things, long behind big ones. What the ray had is written down every
-## CELL px (`_hist`), so a listener is heard where the ring's amplitude at its point clears
-## FIND, at the moment the ring passes it. Echoing solids throw a faint reflected arc back.
-##
-## Hot loop data is in packed arrays on this object, and the loops run in its own methods,
-## so the arrays are written in place.
-
 const RAYS := 360
 const STEP := 4.0
 const CELL := 8.0
-## How close (px) a ray must come to a point to count as reaching it.
 const TOL := 6.0
-## The amplitude a ring must still have at a listener for it to hear.
 const FIND := 0.3
-## The amplitude a reactive outline still reports a touch at (SonarSurface.touched).
 const SEE := 0.12
-## Neighbouring rays further apart than this (px along the ray) are not one front.
 const NEIGHBOUR_GAP := 30.0
-## Listeners this far (px) ahead of the furthest ray are not looked at yet.
 const LOOK_AHEAD := 64.0
-## The note's wavelength, px: how far round an edge the ring bends.
 const WAVELENGTH := 45.0
-## Rays closer in than this don't spread (the front is too tight to resolve it).
 const DIFFUSE_FROM := 40.0
 const MAX_SUBSTEPS := 30
 const SUBSTEP_RATE := 0.4
 const MAX_RATE := 0.45
-## A reflected arc: what share of the hit it carries, how far it goes, the least hit that
-## throws one.
 const BOUNCE_KEEP := 0.6
 const BOUNCE_REACH := 160.0
 const BOUNCE_MIN := 0.05
@@ -50,7 +22,6 @@ const BOUNCE_COLOR := Colors.CREAM
 
 var age := 0.0
 var lifetime := 1.0
-## Reach in open space (the old ring's radius; SonarPulse.widest_ring).
 var radius := 280.0
 var start_radius := 6.0
 var alpha := 0.22
@@ -60,48 +31,32 @@ var origin := Vector2.ZERO
 var strength := 1.0
 var marks: Array[int] = []
 var sweep := true
-## How many lines the ring is drawn as, one behind the other: a ping's, one per ordinary ring
-## of charge (SonarPulse.lines_for). Only the first is the ring; nothing hears the rest.
 var lines := 1
 const LINE_GAP := 8.0
-## How much dimmer each line is than the one ahead of it.
 const LINE_FADE := 0.14
 
-## Ray directions, and the directions a third, a half and two thirds of the way to the next
-## ray (drawing): the same for every ring, so worked out once.
 static var _DIR := PackedVector2Array()
 static var _DIR_SUB: Array[PackedVector2Array] = []
-## Each ray's neighbours round the ring.
 static var _LEFT := PackedInt32Array()
 static var _RIGHT := PackedInt32Array()
 
 var _dir := PackedVector2Array()
 var _dist := PackedFloat32Array()
-## How far (px) each ray stepped past the front this frame: rays move STEP at a time, but
-## the ring is drawn where the front really is (_dist - _over), so it glides rather than
-## jumping 4 px at a go.
 var _over := PackedFloat32Array()
-## What the ray's last step cost per px (1 in the open; more in rock).
 var _cost := PackedFloat32Array()
 var _e := PackedFloat32Array()
 var _amp := PackedFloat32Array()
 var _alive := PackedByteArray()
-## Instance id of the solid a ray is inside (0: none).
 var _solid := PackedInt64Array()
-## Whether a ray is inside a finite material (drawn dimmer).
 var _inside := PackedByteArray()
-## Amplitude per ray per CELL of distance; -1 where the ray has not been.
 var _hist := PackedFloat32Array()
 var _cells := 0
 var _prev_e := 0.0
 var _max_dist := 0.0
 var _min_dist := 0.0
 var _alive_count := 0
-## Nothing has met the ring yet: every ray is where every other is, so it is stepped as one.
 var _coherent := true
-## Surfaces (instance ids) the ring started inside: open to it.
 var _ignore := {}
-## Per-frame candidates: surfaces near the stepped annulus.
 var _cand: Array[SonarSurface] = []
 var _cand_id := PackedInt64Array()
 var _cand_c := PackedVector2Array()
@@ -109,17 +64,12 @@ var _cand_r2 := PackedFloat32Array()
 var _cand_cost := PackedFloat32Array()
 var _cand_solid := PackedByteArray()
 var _cand_echo := PackedByteArray()
-## Per ray, which candidates' angular span covers it; and candidates covering every ray.
 var _bucket: Array = []
 var _bucket_used := PackedInt32Array()
 var _all := PackedInt32Array()
-## Listeners still waiting to hear the ring pass (sorted by distance at fire), and those
-## answering from past its reach (heard when it dies).
 var _pending: Array[Dictionary] = []
 var _far: Array[Dictionary] = []
-## Reactive surfaces' samples already decided this ring: surface id -> PackedByteArray.
 var _lit := {}
-## Reflected points: where, which way, how strong, how far they have gone, which ray threw them.
 var _bounce_at := PackedVector2Array()
 var _bounce_dir := PackedVector2Array()
 var _bounce_amp := PackedFloat32Array()
@@ -171,11 +121,9 @@ static func _build_dirs() -> void:
 			dirs[i] = Vector2.from_angle(TAU * (i + f) / RAYS)
 		_DIR_SUB.append(dirs)
 
-## Where ray `i`'s front is drawn: where the front really is along it, not the last step.
 func front_dist(i: int) -> float:
 	return maxf(_dist[i] - _over[i], 0.0)
 
-## The front's effective distance `at` s after leaving.
 func front(at: float) -> float:
 	var t := clampf(at / lifetime, 0.0, 1.0)
 	return start_radius + (radius - start_radius) * (1.0 - (1.0 - t) * (1.0 - t))
@@ -183,17 +131,12 @@ func front(at: float) -> float:
 func is_done() -> bool:
 	return age >= lifetime
 
-## The emitter's own body is open to its ring: any surface the ring starts inside, and any
-## on the body `emitter` is mounted on (the dish rides on its station, just off the hull).
 func ignore_own_body(surfaces: Array[SonarSurface], emitter: Node) -> void:
 	for s in surfaces:
 		var body := s.get_parent()
 		if s.contains(origin) or (emitter and body and body.is_ancestor_of(emitter)):
 			_ignore[s.get_instance_id()] = true
 
-## Note who is listening, as the ring leaves. A listener with `answer_clarity` decides for
-## itself; one answering from past the reach is heard when the ring dies, if the ray toward it
-## still carries the ring there.
 func listen(nodes: Array) -> void:
 	for node in nodes:
 		if not node.has_method("sonar_point") or not node.has_method("on_sonar_touched"):
@@ -216,7 +159,6 @@ func listen(nodes: Array) -> void:
 			_pending.append(entry)
 	_pending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.d0 < b.d0)
 
-## Step every ray up to the front at `age`, against `surfaces` (refreshed this frame).
 func advance(surfaces: Array[SonarSurface]) -> void:
 	var big_e := front(age)
 	if big_e <= _prev_e or _alive_count == 0:
@@ -251,8 +193,6 @@ func advance(surfaces: Array[SonarSurface]) -> void:
 	_diffuse(d_e)
 	_move_bounces(d_e)
 
-## Surfaces that could be met between the closest live ray and the front, and which rays
-## each could be met by (its angular span from the origin).
 func _gather(surfaces: Array[SonarSurface], big_e: float) -> void:
 	_cand.clear()
 	_cand_id.clear()
@@ -298,7 +238,6 @@ func _gather(surfaces: Array[SonarSurface], big_e: float) -> void:
 			bucket.append(k)
 			_bucket[i] = bucket
 
-## Every ray in the open, all alike: step them as one (the open-space common case).
 func _glide_all(big_e: float) -> void:
 	var e0 := _e[0]
 	var d0 := _dist[0]
@@ -325,7 +264,6 @@ func _glide_all(big_e: float) -> void:
 		_over.fill(clampf(e1 - big_e, 0.0, STEP))
 	_prev_e = big_e
 
-## A ray with nothing in its way this frame: straight on to the front.
 func _glide(i: int, big_e: float) -> void:
 	var n := ceili((big_e - _e[i]) / STEP)
 	var d0 := _dist[i]
@@ -344,7 +282,6 @@ func _glide(i: int, big_e: float) -> void:
 		_alive[i] = 0
 		_alive_count -= 1
 
-## A ray that may meet something: STEP by STEP, looking at what is at each step's middle.
 func _march(i: int, big_e: float, bucket: PackedInt32Array) -> void:
 	var dir := _dir[i]
 	var d := _dist[i]
@@ -374,7 +311,6 @@ func _march(i: int, big_e: float, bucket: PackedInt32Array) -> void:
 		if hit >= 0 and _cand_solid[hit] == 1:
 			var sid := _cand_id[hit]
 			if in_solid != sid:
-				# Meeting a solid's face: note what reached it, before it goes dark inside
 				var cell := mini(int(d / CELL), last_cell)
 				if _hist[base + cell] < a:
 					_hist[base + cell] = a
@@ -403,8 +339,6 @@ func _march(i: int, big_e: float, bucket: PackedInt32Array) -> void:
 	_solid[i] = in_solid
 	_inside[i] = inside
 
-## Ray `i`, with amplitude `amp_there`, met candidate `k`'s solid face at `at`: an echoing
-## face throws a reflected point back, mirrored about the face.
 func _on_hit(i: int, k: int, at: Vector2, amp_there: float) -> void:
 	if _cand_echo[k] == 0 or amp_there <= BOUNCE_MIN:
 		return
@@ -416,7 +350,6 @@ func _on_hit(i: int, k: int, at: Vector2, amp_there: float) -> void:
 	_bounce_went.append(0.0)
 	_bounce_ray.append(i)
 
-## Reflected points ride out at the front's pace and fade over BOUNCE_REACH.
 func _move_bounces(d_e: float) -> void:
 	if _bounce_at.is_empty():
 		return
@@ -440,14 +373,6 @@ func _move_bounces(d_e: float) -> void:
 func bounce_count() -> int:
 	return _bounce_at.size()
 
-## Spread amplitude sideways between neighbouring open rays, for a front that moved `d_e`.
-## A ray's rate is D * d_e / (its spacing)^2, taken in substeps that stay stable. A neighbour
-## inside a solid, or too far off along its ray, counts as the ray's own value (no flow).
-## Nor does anything spread inside a finite material (a grate's bars, rock): a ray in there
-## carries what it came in with, so a ray that came in through a wall beside it (dark, and
-## with reach to spare: a solid costs no more than the open) is not filled back in there by
-## the rays that paid to come in through the face.
-## Only rays within reach of an amplitude step can change, so only those are worked.
 func _diffuse(d_e: float) -> void:
 	if d_e <= 0.0:
 		return
@@ -459,7 +384,6 @@ func _diffuse(d_e: float) -> void:
 	var dist := _dist
 	var solid := _solid
 	var inside := _inside
-	# Scratch: each ray's rate, whether each neighbour counts, the amplitude being worked
 	var ks := PackedFloat32Array()
 	ks.resize(RAYS)
 	var lopen := PackedByteArray()
@@ -468,7 +392,6 @@ func _diffuse(d_e: float) -> void:
 	ropen.resize(RAYS)
 	var av := PackedFloat32Array()
 	av.resize(RAYS)
-	# One pass: each ray's rate, whether its neighbours count, and the rays at a step
 	var k_max := 0.0
 	var steps := PackedInt32Array()
 	for i in RAYS:
@@ -499,7 +422,6 @@ func _diffuse(d_e: float) -> void:
 	if k_max <= 0.0 or steps.is_empty():
 		return
 	var n := mini(MAX_SUBSTEPS, maxi(1, ceili(k_max / SUBSTEP_RATE)))
-	# Only rays within n of a step can change in n substeps
 	var active := PackedByteArray()
 	active.resize(RAYS)
 	active.fill(0)
@@ -525,8 +447,6 @@ func _diffuse(d_e: float) -> void:
 	for i in work:
 		_amp[i] = clampf(av[i], 0.0, 1.0)
 
-## The amplitude the ring had at `d` px out along `angle` as it went past; -1 if it has not
-## got there yet (and may still).
 func amp_at(angle: float, d: float, tol := TOL) -> float:
 	var f := fposmod(angle, TAU) / TAU * RAYS
 	var i0 := int(f) % RAYS
@@ -550,9 +470,6 @@ func _ray_amp_at(i: int, d: float, tol: float) -> float:
 		best = maxf(best, _hist[base + c])
 	return best
 
-## The amplitude the ray(s) toward `p` carry now (at the ring's end: what is left of it).
-## A ray that ran out inside rock never came out the far side, so it carries nothing: a far
-## listener behind thick rock goes quiet as it would behind a solid.
 func amp_toward(p: Vector2) -> float:
 	var f := fposmod((p - origin).angle(), TAU) / TAU * RAYS
 	var i0 := int(f) % RAYS
@@ -562,8 +479,6 @@ func amp_toward(p: Vector2) -> float:
 func _carried(i: int) -> float:
 	return 0.0 if _inside[i] == 1 else _amp[i]
 
-## Listeners the ring has just passed with amplitude to spare: their entries, to deliver.
-## Reactive outlines it reached are told (SonarSurface.touch).
 func hear(surfaces: Array[SonarSurface]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var finishing := is_done() or _alive_count == 0
@@ -596,8 +511,6 @@ func hear(surfaces: Array[SonarSurface]) -> Array[Dictionary]:
 	_touch_reactive(surfaces)
 	return out
 
-## How deep `p` is inside a solid surface (not one the ring started in), along the line from
-## the origin: 0 out in the open. A listener in there hears the ring at the surface.
 func _depth_inside(p: Vector2, surfaces: Array[SonarSurface]) -> float:
 	for s in surfaces:
 		if _ignore.has(s.get_instance_id()) or not s.get_sonar_material().is_solid():
@@ -609,7 +522,6 @@ func _depth_inside(p: Vector2, surfaces: Array[SonarSurface]) -> float:
 	return 0.0
 
 func _touch_reactive(surfaces: Array[SonarSurface]) -> void:
-	# Only the ship's own Sweep finds things: SRV-7's dish pings light nothing up
 	if not sweep:
 		return
 	for s in surfaces:
@@ -621,8 +533,6 @@ func _touch_reactive(surfaces: Array[SonarSurface]) -> void:
 		var lit: PackedByteArray = _lit.get(sid, PackedByteArray())
 		var pts := s.global_samples()
 		if lit.size() != s.sample_count():
-			# New outline (e.g. a Mount re-cut the hull mid-ring): what the ring has already
-			# passed counts as decided, so nothing it touched is touched twice.
 			var fresh := lit.is_empty()
 			lit.resize(s.sample_count())
 			for i in pts.size():
@@ -638,8 +548,6 @@ func _touch_reactive(surfaces: Array[SonarSurface]) -> void:
 				s.touch(i, minf(a, 1.0), origin, get_instance_id())
 		_lit[sid] = lit
 
-## Draw the ring as a polyline through the ray fronts, in global space, on `ci`. A ring
-## nothing has touched yet (every ray the same) is one plain arc.
 func draw(ci: CanvasItem) -> void:
 	var t := clampf(age / lifetime, 0.0, 1.0)
 	var base := alpha * (1.0 - t)
@@ -649,9 +557,7 @@ func draw(ci: CanvasItem) -> void:
 		_draw_line(ci, base * (1.0 - n * LINE_FADE), n * LINE_GAP)
 	_draw_bounces(ci, base)
 
-## The ring as one line, `lag` px behind its front: as bright there as the front was going by.
 func _draw_line(ci: CanvasItem, base: float, lag: float) -> void:
-	# Each ray's drawn front and brightness, and which segments are drawn
 	var fd := PackedFloat32Array()
 	fd.resize(RAYS)
 	var amp := PackedFloat32Array()
@@ -683,7 +589,6 @@ func _draw_line(ci: CanvasItem, base: float, lag: float) -> void:
 			and (amp[i] + amp[j]) * 0.5 >= 0.02
 		ok[i] = 1 if good else 0
 		if not good and not broken:
-			# Start the walk at a break, if there is one, so each run is drawn whole
 			broken = true
 			start = j
 	var sub1 := _DIR_SUB[0]
@@ -708,7 +613,6 @@ func _draw_line(ci: CanvasItem, base: float, lag: float) -> void:
 			pts.append(origin + _DIR[i] * di)
 			c.a = ai
 			cols.append(c)
-		# Today's ring was at most 512 points round: a couple per ray on a big one
 		var chord := maxf(di, dj) * dtheta
 		if chord > 32.0:
 			pts.append(origin + sub1[i] * lerpf(di, dj, 1.0 / 3.0))
@@ -726,14 +630,11 @@ func _draw_line(ci: CanvasItem, base: float, lag: float) -> void:
 		cols.append(c)
 	_flush(ci, pts, cols)
 
-## Ray `i`'s brightness `d` px out: the front's own, or for a line behind it, what the ray
-## had there (`_hist`).
 func _line_amp(i: int, d: float, lag: float) -> float:
 	if lag <= 0.0:
 		return _amp[i] * (0.45 if _inside[i] == 1 else 1.0)
 	return maxf(_hist[i * _cells + clampi(int(d / CELL), 0, _cells - 1)], 0.0)
 
-## Reflected arcs: joined where they came off neighbouring rays, faint, cream.
 func _draw_bounces(ci: CanvasItem, base: float) -> void:
 	var count := _bounce_at.size()
 	for j in count:

@@ -1,12 +1,6 @@
 extends PanelContainer
 class_name Subtitle
 
-## One line under the picture on the ride home (RideHome) and out of the dark before it: who,
-## in their own colour, and what they say, typed out in their voice. It looks like the crew's
-## chatter (CrewLog), but is no channel: it shows what it is told and nothing is logged.
-##
-## UNIT-7 has no name here and speaks its own script, in its own beeps, as on the radio (RadioPanel).
-
 const CHARS_PER_SECOND := 40.0
 const FADE := 0.4
 const PAD := Vector2(14.0, 6.0)
@@ -20,7 +14,6 @@ var _shown := 0.0
 var _voice := 0.0
 var _script: Font
 var _beeper: RobotBeeper
-## Its own dice, for the lilt. Never RNG.rng.
 var _rng := RandomNumberGenerator.new()
 
 
@@ -44,7 +37,6 @@ func _ready() -> void:
 	visible = false
 
 
-## `who` says `what`, up for `seconds`.
 func say(who: String, what: String, seconds: float) -> void:
 	_who = who
 	if _is_robot():
@@ -58,7 +50,6 @@ func say(who: String, what: String, seconds: float) -> void:
 		_label.text = "[color=#%s]%s[/color]  [color=#%s]%s[/color]" \
 				% [Colors.hex(CrewChannel.callsign_color(who)), who, Colors.hex(Colors.CREAM_SOFT), what]
 		_shown = who.length() + 2.0
-	# Narrower or wider than the last line: grow again from the middle
 	offset_left = 0.0
 	offset_right = 0.0
 	_label.visible_characters = int(_shown)

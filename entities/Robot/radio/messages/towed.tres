@@ -9,12 +9,12 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Easy. You're home. I brought you in on my own charge. It only left enough for half a battery."
+text = "RADIO_TOWED_01"
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "I need... to be quiet for a while."
+text = "RADIO_TOWED_02"
 expression = &"happy"
 
 [resource]

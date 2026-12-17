@@ -1,19 +1,6 @@
 class_name UnlockShow
 extends Control
 
-## The moment the service key goes in (ServiceLock, ManualTab): the key lights letter by letter,
-## the lock shuts to a line, and the page comes clean a word at a time, each on the same coin.
-## Then the drawings open out from their middles, one after the other, and it all ends on the
-## page's name, with a glint through its letters and a holographic film (UIGlow.film) that the
-## name keeps for as long as the page stays up.
-##
-## It lies over the lock and the page, which are the real ones: the page is redrawn clean at
-## `cleared`, and what hasn't come out yet is covered here. Everything drawn is worked out from
-## the clock alone. Any key skips to the name (`skip`); after that it holds nothing up.
-##
-## Picked in the Manual unlock lab, v6: https://claude.ai/artifact/8tTeZEdunuWZmPw3VWLif7
-
-## The lock is shut: the owner draws its page clean, under the covers.
 signal cleared
 
 const KEY_AT := 0.04
@@ -23,32 +10,24 @@ const SAID_AT := 0.62
 const HUSH := 0.65
 const SHUT := 0.75
 const SHUT_TIME := 0.17
-## When the lock is gone and the page starts to clear.
 const HIT := 0.95
 const WORDS_AT := HIT + 0.42
-## Between two words: a little less each time, and a breath more at a new line.
 const WORD_GAP := 0.135
 const WORD_HURRY := 0.0035
 const WORD_GAP_LEAST := 0.065
 const LINE_GAP := 0.05
-## A letter's turn after the one before it, and how long it scrambles.
 const LETTER_GAP := 0.022
 const LETTER_FLASH := 0.045
 const SCRAMBLE := 0.17
 const GLYPHS := "ABCDEFGHJKLMNPRSTUVWXYZ0123456789#%*+=/<>"
 const FIGURE_GAP := 0.42
-## The build-up, from the second drawing to the name.
 const RISE := 0.75
-## The film rests on the name alone by this long after it lights.
 const SETTLED := 4.0
 
 const WHITE := Color(1.0, 0.965, 0.87)
-## The film over everything, and how fast its edge crosses the screen, px a second.
 const FILM := 0.37
 const SWEEP := 1500.0
-## How much of the film the name keeps.
 const KEPT := 0.5
-## How far the rest of the page dims behind the name.
 const DIM := 0.45
 
 var _t := 0.0
@@ -57,14 +36,12 @@ var _beats: Array[Dictionary] = []
 var _next := 0
 var _named_at := 0.0
 var _figures_at: Array[float] = []
-## Under the bars: {rect, label (its place among the page's texts), from, text, at}.
 var _words: Array[Dictionary] = []
 
 var _lock: ServiceLock
 var _page: Control
 var _figure: ManualFigure
 var _cover: FigureCover
-## Gives the name's label and the page's row in the list, as they are now.
 var _marks: Callable
 
 
@@ -76,7 +53,6 @@ func _ready() -> void:
 	set_process(_playing)
 
 
-## From the top. `page` holds the texts, still under their bars; `marks` gives [name, row].
 func start(lock: ServiceLock, page: Control, figure: ManualFigure, marks: Callable) -> void:
 	stop()
 	_lock = lock
@@ -94,22 +70,18 @@ func start(lock: ServiceLock, page: Control, figure: ManualFigure, marks: Callab
 	queue_redraw()
 
 
-## Whether it still holds the keys: up to the name lighting.
 func is_playing() -> bool:
 	return _playing and _t < _named_at
 
 
-## Whether it has the film: till the page is left.
 func is_up() -> bool:
 	return _playing
 
 
-## Whether the page is to stay under its bars for now.
 func is_dark() -> bool:
 	return _playing and _t < HIT
 
 
-## On to the name.
 func skip() -> void:
 	if not is_playing():
 		return
@@ -121,7 +93,6 @@ func skip() -> void:
 	_advance(0.0)
 
 
-## Over and done, the film off the glass: the page was left, or the Log closed.
 func stop() -> void:
 	if not _playing:
 		return
@@ -182,8 +153,6 @@ func _drop_cover() -> void:
 		_cover = null
 
 
-# --- The clock ---------------------------------------------------------------
-
 func _plan() -> void:
 	_beats = [{"at": KEY_AT, "what": "keys"}, {"at": HUSH, "what": "hush"}, {"at": HIT, "what": "hit"}]
 	var at := WORDS_AT
@@ -219,8 +188,6 @@ func _sound(beat: Dictionary) -> void:
 			Sfx.play("unlock_name")
 
 
-# --- What is under the bars ----------------------------------------------------
-
 func _texts() -> Array[RichTextLabel]:
 	var out: Array[RichTextLabel] = []
 	for node in _page.find_children("*", "RichTextLabel", true, false):
@@ -228,8 +195,6 @@ func _texts() -> Array[RichTextLabel]:
 	return out
 
 
-## Every run of bars on the page, where it is. The word under it is as long, letter for letter,
-## so it comes out in the same place.
 func _find_words() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var bars := RegEx.create_from_string(Manual.BAR + "+")
@@ -244,14 +209,12 @@ func _find_words() -> Array[Dictionary]:
 	return out
 
 
-## Where a text's letter is on the screen, whichever line it wrapped to.
 func _letter_at(label: RichTextLabel, index: int) -> Vector2:
 	var line := label.get_character_line(index)
 	var across := (index - label.get_line_range(line).x) * label.get_theme_font_size("normal_font_size") / 2.0
 	return label.global_position + Vector2(across, label.get_line_offset(line))
 
 
-## Round the letters of the page's name, over as many lines as it takes.
 func _name_rect(title: RichTextLabel) -> Rect2:
 	var text := title.get_parsed_text()
 	var out := Rect2(_letter_at(title, 0), TerminalScreen.CELL)
@@ -261,14 +224,11 @@ func _name_rect(title: RichTextLabel) -> Rect2:
 	return out
 
 
-# --- The film ------------------------------------------------------------------
-
 func _film(values: Dictionary) -> void:
 	if is_inside_tree():
 		get_tree().call_group("ui_glow", "film", values)
 
 
-## What the glass lays the film over now: the lit words and drawings, the two sweeps, the name.
 func _light() -> void:
 	var u := _t - HIT
 	var d := _t - _named_at
@@ -319,9 +279,6 @@ func _light() -> void:
 	})
 
 
-# --- What is drawn ---------------------------------------------------------------
-
-## How much of the lock's shade is left over the page, 0..1.
 func _shade() -> float:
 	return exp(-(_t - HIT) * 7.0)
 
@@ -363,7 +320,6 @@ func _draw_lock() -> void:
 		draw_rect(_lock.window_rect(), Color(WHITE, clampf((_t - SHUT) / SHUT_TIME, 0.0, 1.0)))
 
 
-## A word as it comes out: its bar, brightening; a flash; then its letters, scrambling into place.
 func _draw_word(index: int, word: Dictionary) -> void:
 	var r: Rect2 = word["rect"]
 	var u: float = _t - word["at"]
@@ -395,7 +351,6 @@ func _draw_word(index: int, word: Dictionary) -> void:
 		TerminalDrawing.sparkle(self, r.get_center() + Vector2(cos(a) * 1.3, sin(a) * 0.75) * out, 4.0 - u * 6.0, Color(WHITE, 1.0 - u * 1.5))
 
 
-## The page's name: a glint through it, a letter at a time, and a line of sparkles over and under.
 func _draw_name() -> void:
 	var title: RichTextLabel = _marks.call()[0]
 	var text := title.get_parsed_text()
@@ -419,7 +374,6 @@ func _draw_name() -> void:
 				sin(q * PI) * (2.0 + _chance(k * 3) * 2.5), Color(WHITE, sin(q * PI)))
 
 
-## One letter over its own cell, grown about its middle and lifted.
 func _letter(what: String, cell: Rect2, grown: float, lift: float, color: Color) -> void:
 	draw_rect(cell, Colors.TERM_GLASS)
 	draw_set_transform(cell.get_center() * (1.0 - grown) + Vector2(0, lift) - global_position, 0.0, Vector2.ONE * grown)
@@ -431,13 +385,9 @@ func _glyph(what: String, at: Vector2, font_size: int, color: Color) -> void:
 	draw_char(TerminalScreen.FONT, at + Vector2(0, TerminalScreen.FONT.get_ascent(font_size)), what, font_size, color)
 
 
-## 0..1, the same for the same `n`: the show's dice, off the game's own (RNG).
 static func _chance(n: int) -> float:
 	return fposmod(sin(n * 127.1 + 11.7) * 43758.5453, 1.0)
 
-
-## The drawing as it was under its bars, over the clean one, coming away in cells from the middle
-## of each half outwards.
 class FigureCover extends ManualFigure:
 	func _init(over: ManualFigure) -> void:
 		super()
@@ -456,6 +406,5 @@ class FigureCover extends ManualFigure:
 		show_page(over.page_id(), true)
 		open(-1.0, -1.0)
 
-	## Seconds since each half started to open; before that, negative.
 	func open(top: float, foot: float) -> void:
 		(_picture.material as ShaderMaterial).set_shader_parameter("since", Vector2(top, foot))

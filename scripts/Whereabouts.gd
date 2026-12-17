@@ -1,8 +1,6 @@
 extends RefCounted
 class_name Whereabouts
 
-## Where the ship is, in the words a screen uses, and whether the game can be saved there.
-
 
 static func of(ship: Ship) -> String:
 	var state := _state(ship)
@@ -28,8 +26,6 @@ static func of(ship: Ship) -> String:
 	return "OPEN FLIGHT"
 
 
-## Why the game can't be saved right now, as a line to show, or "" when it can: anywhere calm,
-## docked or flying.
 static func refusal(ship: Ship) -> String:
 	if ship == null or not ship.is_inside_tree() or ship.is_gone():
 		return "THE SHIP IS LOST."

@@ -1,17 +1,7 @@
 extends Control
 class_name StockList
 
-## A trader's stock as a terminal program shows it, in the right half of the page so the talk
-## stays up beside it: a heading; one row a thing, its name and price joined by a dotted leader
-## (TerminalScreen.row); then a couple of lines on the thing under the cursor (`set_detail`),
-## typed out fast. A price that can't be paid yet is faded; something owned, or gone for the
-## visit, reads OWNED or GONE, the whole row faded. What stands in the way of buying (`warning`)
-## and the credits are for its owner to show. It opens and shuts (`open`, `shut`) with a rule
-## drawn down between it and the talk. Takes keys only through `handle`, which its owner calls:
-## UP/DOWN move, ENTER takes the row (`picked`).
-
 const CHARS_PER_SEC := 960.0
-## Where the rule stands and the rows' words start, and how wide the rows run.
 const RULE_X := 720.0
 const LEFT := 750.0
 const WIDTH := 500.0
@@ -19,15 +9,12 @@ const TOP := 20.0
 const ROW_GAP := 4
 const OPEN_TIME := 0.42
 const SHUT_TIME := 0.22
-## How far the rows slide in from.
 const SLIDE_PX := 14.0
 const CELL := TerminalScreen.READ / 2.0
 
-## How a row's price reads: one that can be paid, one that can't yet, one that is done with.
 enum Price { OK, SHORT, DONE }
 
 signal picked(index: int)
-## The cursor moved to `index`.
 signal moved(index: int)
 
 var _rule: ColorRect
@@ -61,7 +48,6 @@ func _init(heading := "") -> void:
 	visible = false
 
 
-## `what` in line with the rows' words, which stand in from their bars by a character.
 func _inset(what: Control) -> MarginContainer:
 	var m := TerminalScreen.inset(what)
 	m.add_theme_constant_override("margin_left", int(CELL))
@@ -69,13 +55,11 @@ func _inset(what: Control) -> MarginContainer:
 	return m
 
 
-## Comes up beside the talk.
 func open() -> void:
 	visible = true
 	_to(1.0, OPEN_TIME)
 
 
-## Goes, the talk left as it was, and calls `then`.
 func shut(then: Callable) -> void:
 	_to(0.0, SHUT_TIME)
 	_slide.tween_callback(func() -> void:
@@ -83,7 +67,6 @@ func shut(then: Callable) -> void:
 		then.call())
 
 
-## Gone at once.
 func drop() -> void:
 	if _slide and _slide.is_valid():
 		_slide.kill()
@@ -98,7 +81,6 @@ func _to(amount: float, time: float) -> void:
 	_slide.tween_method(_set_open, _open, amount, time)
 
 
-## The rule draws down first, then the rows come in from the right.
 func _set_open(amount: float) -> void:
 	_open = amount
 	_column.modulate.a = clampf(amount * 2.0 - 1.0, 0.0, 1.0)
@@ -112,20 +94,17 @@ func _place() -> void:
 	_column.size = Vector2(WIDTH + CELL * 2.0, 0.0)
 
 
-## The rows, each {"label", "right", "price": Price}. The cursor stays where it was.
 func show_items(items: Array[Dictionary]) -> void:
 	_items = items
 	_sel = clampi(_sel, 0, maxi(0, items.size() - 1))
 	_draw_rows()
 
 
-## Put the cursor on row `index`.
 func select(index: int) -> void:
 	_sel = clampi(index, 0, maxi(0, _items.size() - 1))
 	_draw_rows()
 
 
-## The lines under the rows, and what stands in the way of buying, if anything.
 func set_detail(text: String, warn := "") -> void:
 	_warn = warn
 	if _detail.text == TerminalScreen.plain(text):
@@ -136,7 +115,6 @@ func set_detail(text: String, warn := "") -> void:
 	set_process(true)
 
 
-## A shortfall, a refusal, or "".
 func warning() -> String:
 	return _warn
 
@@ -149,12 +127,10 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-## The row under the cursor.
 func selected() -> int:
 	return _sel
 
 
-## The rows' labels, in order.
 func labels() -> PackedStringArray:
 	var out := PackedStringArray()
 	for it in _items:
@@ -162,17 +138,14 @@ func labels() -> PackedStringArray:
 	return out
 
 
-## Row `index` as given to show_items ({} past the end).
 func row(index: int) -> Dictionary:
 	return _items[index] if index >= 0 and index < _items.size() else {}
 
 
-## The warning and the detail lines, without markup.
 func detail() -> String:
 	return ("%s  " % _warn if _warn != "" else "") + _detail.get_parsed_text()
 
 
-## Whether `event` is a key of the list's.
 func takes(event: InputEvent) -> bool:
 	return Controls.menu_action(event) in [&"menu_up", &"menu_down", &"menu_accept"] or event.is_action_pressed(&"action")
 
@@ -189,7 +162,7 @@ func handle(event: InputEvent) -> bool:
 			moved.emit(_sel)
 			return true
 		&"menu_accept":
-			if not event.is_echo():  # one press, one thing bought
+			if not event.is_echo():
 				picked.emit(_sel)
 			return true
 	if event.is_action_pressed(&"action"):

@@ -1,9 +1,5 @@
 extends Control
 
-## Test bed for the guide robot. Run with:
-##   godot --path . res://scenes/testbeds/RobotTestbed.tscn [-- --talk --preset=N]
-## Arrows pick a face, V cycles the model, ENTER toggles talking, G glitches, B blinks.
-
 const COLUMNS := 4
 const GRID_FONT := 16
 const HERO_FONT := 24

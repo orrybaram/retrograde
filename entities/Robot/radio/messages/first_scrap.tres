@@ -5,17 +5,17 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Ooh, scrap! Get close and hold {key:action} to lock the beam. Let go in the sweet zone."
+text = "RADIO_FIRST_SCRAP_01"
 expression = &"happy"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "A few clean cuts and it falls into a block. Hold {key:action} at its lug to clamp it."
+text = "RADIO_FIRST_SCRAP_02"
 expression = &"neutral"
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
-text = "Then tow it home to SRV-7's cargo bay and let go. C-c-credits! Perfectly safe. Mostly."
+text = "RADIO_FIRST_SCRAP_03"
 expression = &"glitch"
 glitch = true
 

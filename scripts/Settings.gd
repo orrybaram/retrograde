@@ -1,20 +1,11 @@
 extends Node
 
-## Every setting the player can turn, in one place: what there is (SECTIONS, which the settings
-## pages are drawn from), what each is at, and the file they are kept in. They belong to the
-## machine, not to a pilot. Whoever a setting touches asks for it (`share`, `choice`, `typing`)
-## and, to follow it live, listens to `changed`; only the window is turned from here.
-##
-## A LEVEL goes from 0 to STEPS; an OPTION is one of a row's `options`, kept as its place in
-## them. At its defaults the game looks and plays as it was made to.
-
 signal changed(id: StringName)
 
 enum Kind { LEVEL, OPTION }
 
 const STEPS := 10
 const DEFAULT_PATH := "user://settings.cfg"
-## Where the one sound level was kept before there were settings: it comes over as MASTER.
 const OLD_AUDIO_PATH := "user://audio.cfg"
 
 const SECTIONS := [
@@ -46,11 +37,9 @@ const SECTIONS := [
 ]
 
 const FPS := [0, 60, 120, 144]
-## What each TEXT SPEED does to how fast text types, and each CREW LINES to how long a line stays.
 const TYPING := [0.5, 1.0, 4.0, 10000.0]
 const CREW_STAY := [0.6, 1.0, 1.75]
 
-## The file they are kept in; "" keeps them in memory (headless: tests and the smoke run).
 var path := ""
 
 var _rows := {}
@@ -67,7 +56,6 @@ func _ready() -> void:
 		use_path(DEFAULT_PATH)
 
 
-## Keep them in another file, and take what it holds.
 func use_path(where: String) -> void:
 	path = where
 	var cfg := ConfigFile.new()
@@ -84,22 +72,18 @@ func row(id: StringName) -> Dictionary:
 	return _rows[id]
 
 
-## A LEVEL's steps, or which of its options an OPTION is on.
 func choice(id: StringName) -> int:
 	return _at[id]
 
 
-## A LEVEL as a share of the most it can be, 0 to 1.
 func share(id: StringName) -> float:
 	return float(_at[id]) / STEPS
 
 
-## A LEVEL against where it starts: 1 at its default, 0 off.
 func times(id: StringName) -> float:
 	return float(_at[id]) / float(_rows[id]["default"])
 
 
-## How it reads: "80%", "OFF", "CURVED".
 func shown(id: StringName) -> String:
 	var r: Dictionary = _rows[id]
 	if r["kind"] == Kind.OPTION:
@@ -116,7 +100,6 @@ func put(id: StringName, value: int) -> void:
 	_tell(id)
 
 
-## One step along: a level stops at its ends, an option comes round.
 func step(id: StringName, dir: int) -> void:
 	var r: Dictionary = _rows[id]
 	if r["kind"] == Kind.OPTION:
@@ -125,13 +108,11 @@ func step(id: StringName, dir: int) -> void:
 		put(id, _at[id] + dir)
 
 
-## A section (its place in SECTIONS) back as it came.
 func reset(section: int) -> void:
 	for r in SECTIONS[section]["rows"]:
 		put(r["id"], r["default"])
 
 
-## How fast text made to type at `chars_per_sec` goes.
 func typing(chars_per_sec: float) -> float:
 	return chars_per_sec * TYPING[_at[&"text_speed"]]
 
@@ -175,15 +156,12 @@ func _tell(id: StringName) -> void:
 	changed.emit(id)
 
 
-## No window to turn and no file of the player's to touch: headless, or a playtest (which picks
-## its own file).
 static func _quiet() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return true
 	return Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--playtest"))
 
 
-## Only what is different is turned, so a window the player has maximised stays so.
 func _fit_window(id: StringName) -> void:
 	match id:
 		&"screen":

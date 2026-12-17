@@ -1,42 +1,18 @@
 extends RefCounted
 class_name CrewTalk
 
-## What is said aboard SRV-7 (StationPage): the line the pilot comes in to, and the moments on
-## offer. A moment is one short exchange with one person, opening on the part of the ship it
-## happens in. A line is [who, text]: "" for the scene, a callsign for speech, as in MossTalk, and
-## a word the pilot should take away is *marked* (TalkLog).
-## The channel's lines are CrewLines', and so is the crew's voice.
-##
-## Talking must never feel like homework, so a day has at most PER_DAY moments, each with
-## someone different, some days none, and one that has been read never comes back. Nothing the
-## pilot needs is said only here.
-## - The story's (STORY): one for where things stand (story_id), always the Foreman or Bex, who
-##   never fly, so nobody misses it by docking at the wrong time.
-## - The chats (CHATS): as many as the day has (DAYS), taken in turn from whoever is in: never
-##   offered first, then the ones passed up longest ago.
-## - The mechanical bay (MechBay), with nobody in it: from the first quiet day until the manual's
-##   service key goes in (Manual), after the story and ahead of the chats.
-##
-## What was read and what was offered are kept in the ledger by day, "<id>@<day>"
-## (Progress.CREW_HEARD, CREW_OFFERED), so a reload changes neither.
-
 const PER_DAY := 2
 
-## The first time the pilot comes aboard.
 const ARRIVE_FIRST: Array = [
 	["", "The clamps bite. The airlock cycles, and it smells like it always does: machine oil, old coffee, whatever Ollo has on the stove."],
 	["", "The corridor runs the length of the ship. Bridge at one end, galley in the middle, a ladder going up to the tower."],
 ]
-## Aboard again the same day.
 const ARRIVE_AGAIN: Array = [["", "The airlock cycles."]]
-## Aboard once the storm has taken the crew.
 const ARRIVE_EMPTY: Array = [
 	["", "The airlock cycles. The corridor lights come up one section at a time. Nobody is standing in any of them."],
 ]
-## A port that isn't SRV-7, or one nobody runs.
 const ARRIVE_NOBODY: Array = [["", "The airlock cycles. Nobody answers."]]
 
-## The days, in turn: how many chats are going, and the line the pilot first comes in to.
 const DAYS: Array[Dictionary] = [
 	{"chats": 1, "arrive": "The airlock cycles. Somebody has left the corridor lights on again."},
 	{"chats": 2, "arrive": "The airlock cycles. You can hear an argument about soup, and who is losing it."},
@@ -46,7 +22,6 @@ const DAYS: Array[Dictionary] = [
 	{"chats": 2, "arrive": "The airlock cycles. Every hatch on the corridor is open, to let the heat out."},
 ]
 
-## The story's moments, by story_id.
 const STORY := {
 	"story_job": {"who": "FOREMAN", "place": "BRIDGE", "text": "Ask the Foreman about the job", "lines": [
 		["", "The bridge. Rook fills half the long front window, and the tally board takes up most of the back wall."],
@@ -76,7 +51,6 @@ const STORY := {
 	]},
 }
 
-## The chats, in the order they come round. "after_moss": only once his carrier has been in.
 const CHATS: Array[Dictionary] = [
 	{"id": "pot", "who": "OLLO", "place": "GALLEY", "text": "See what Ollo's cooking", "lines": [
 		["", "The galley. One long table bolted to the floor, and steam running down the walls."],
@@ -124,34 +98,27 @@ const CHATS: Array[Dictionary] = [
 	]},
 ]
 
-## The one thing left to look in on after the storm, once.
 const GALLEY := {"id": "galley", "who": "", "place": "GALLEY", "text": "Look in the galley", "lines": [
 	["", "The galley. The fans are still running."],
 	["", "Four bowls in the rack. The pot is still on the stove."],
 	["", "You wash it."],
 ]}
 
-## Turning in on a full battery.
 const NOT_TIRED: Array = [
 	["", "You lie down, then get up again. The battery's full. There's a whole shift left in it."],
 ]
 
-## What the page itself offers, after the moments.
 const SHIP := "See to the ship"
 const OUT := "Head back out"
 const REST := "Turn in for the night"
 
-## The heard key of having come aboard on a day.
 const ABOARD := "aboard"
 
 
-## Whether there is a crew aboard at all.
 static func crewed(progress: Progress) -> bool:
 	return progress != null and progress.in_prologue() and not progress.flagged(Progress.STORM_HIT)
 
 
-## The moments on offer on calendar `day`, the story's first. `is_in` says whether a callsign is
-## aboard now. Asking changes nothing: `note_offered` keeps what was put up.
 static func moments(progress: Progress, day: int, is_in: Callable) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if progress == null:
@@ -186,15 +153,12 @@ static func moments(progress: Progress, day: int, is_in: Callable) -> Array[Dict
 	return out
 
 
-## The story's moment for where things stand, or "": the Foreman's job (until the pilot owns the
-## big cell, then until the heading comes up), the signal, the TALLOW's stone out, and the stone
-## fitted with holes still left in the ring.
 static func story_id(progress: Progress) -> String:
 	var fitted := progress.list(Progress.FITTED_STONES)
 	if str(GateChunks.STONE_1) in fitted:
 		return "story_fitted" if fitted.size() < GateChunks.COUNT else ""
 	if Mornings.is_stone_fitted(progress):
-		return ""  # an older save's, taken in at the bay: it never went in the ring
+		return ""
 	if progress.count(Progress.ARTIFACT_OUT) > 0:
 		return "story_stone"
 	if progress.flagged(Progress.SIGNAL_FOUND):
@@ -203,11 +167,9 @@ static func story_id(progress: Progress) -> String:
 		return ""
 	if not Gear.owns(progress, Gear.CELL):
 		return "story_job"
-	# The heading's own morning, not said yet: he isn't about to give it tomorrow
 	return "story_cell" if progress.stage() != Progress.Stage.HEADING else ""
 
 
-## The scene the pilot comes aboard to on `day`, kept so the next time that day is a short one.
 static func arrive(progress: Progress, day: int) -> Array:
 	if progress == null:
 		return ARRIVE_NOBODY
@@ -219,12 +181,10 @@ static func arrive(progress: Progress, day: int) -> Array:
 	return ARRIVE_FIRST if first else [["", _day(day)["arrive"]]]
 
 
-## Moment `id` read on `day`: it never comes back.
 static func hear(progress: Progress, day: int, id: String) -> void:
 	progress.mark(Progress.CREW_HEARD, _key(id, day))
 
 
-## `shown` put up on `day`: a chat passed up goes to the back of the line from tomorrow.
 static func note_offered(progress: Progress, day: int, shown: Array[Dictionary]) -> void:
 	for m in shown:
 		if not STORY.has(m["id"]) and not m["id"] in [GALLEY["id"], MechBay.ID]:
@@ -238,8 +198,6 @@ static func was_heard(progress: Progress, id: String) -> bool:
 	return false
 
 
-## The chats in the order they come up on `day`: the ones already up today, then never
-## offered, then by how long ago they last were.
 static func _line_up(progress: Progress, day: int) -> Array[Dictionary]:
 	var last := {}
 	for key in progress.list(Progress.CREW_OFFERED):
@@ -253,7 +211,6 @@ static func _line_up(progress: Progress, day: int) -> Array[Dictionary]:
 	return out
 
 
-## The ids `kind` holds for `day`.
 static func _on_day(progress: Progress, kind: String, day: int) -> Array:
 	var out := []
 	for key in progress.list(kind):

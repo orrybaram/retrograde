@@ -1,45 +1,24 @@
 extends Node
 
-## Every input the game reads lives here: flight, the shortcuts, the chart and the fixed
-## menu keys, each with its keyboard and gamepad defaults. They are registered into the
-## InputMap at boot (project.godot carries none), rebound through `rebind()` from the
-## settings' CONTROLS section (`ui/ControlsUI.gd`) and saved to `save_path`.
-##
-## Game code keeps asking the InputMap (`Input.is_action_pressed("thrust")`); menus ask
-## `menu_action(event)` rather than matching keycodes, so arrows or WASD / ENTER / ESC and the
-## D-pad / A / B drive every terminal alike. Prompts ask `label(action)`, which follows
-## whichever device was touched last: a pad player reads [A] where a keyboard reads [SPACE].
-##
-## The left stick is turned into menu presses here, with key-repeat, and a held D-pad
-## repeats too, so a pad scrolls a list the way a held arrow key does.
-
 signal bindings_changed
 signal device_changed(pad: bool)
 
 enum Kind { KEY, PAD }
 
-## Where an action is live. Two actions may share an input only when they never are
-## live together: flight's LB strafes, a menu's LB changes tab.
 const CTX_FLIGHT := 1
 const CTX_MENU := 2
 
-## Bindings per device per action: a main one and an alternate.
 const SLOTS := 2
 const DEADZONE := 0.5
-## A stick past this, or a trigger pulled this far, counts when capturing a rebind.
 const CAPTURE_AXIS := 0.6
 const REPEAT_DELAY := 0.4
 const REPEAT_RATE := 0.08
-## Stick menu nav presses past PRESS and lets go under RELEASE, so it doesn't chatter.
 const STICK_PRESS := 0.6
 const STICK_RELEASE := 0.35
 
 const DEFAULT_SAVE_PATH := "user://controls.cfg"
-## Of the saved file. Before 2, TAB was the radio's and not the chart's.
 const SAVE_VERSION := 2
 
-## Every action in display order, grouped for the CONTROLS screen. A `fixed` one is
-## shown but can't be rebound: the keys that get you out of a menu can never be lost.
 const ACTIONS := [
 	{"id": &"thrust", "label": "THRUST", "group": "FLIGHT", "ctx": CTX_FLIGHT},
 	{"id": &"reverse_thrust", "label": "REVERSE", "group": "FLIGHT", "ctx": CTX_FLIGHT},
@@ -68,8 +47,7 @@ const ACTIONS := [
 	{"id": &"menu_right", "label": "RIGHT", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_accept", "label": "CONFIRM", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_back", "label": "BACK", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
-	# Before NEXT TAB: an action's modifiers only have to be a subset of the event's, so
-	# plain TAB would also claim SHIFT+TAB.
+	# Must come before NEXT TAB: plain TAB also matches SHIFT+TAB.
 	{"id": &"menu_tab_prev", "label": "PREV TAB", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_tab_next", "label": "NEXT TAB", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_clear", "label": "CLEAR", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
@@ -79,9 +57,6 @@ const ACTIONS := [
 
 const GROUPS := ["FLIGHT", "SHORTCUTS", "CHART", "MENUS"]
 
-## The chart reads these off the held keys rather than through `menu_action`, and has no list to
-## move through, so they may sit on the menu inputs it leaves alone (`_free_on_chart`): W moves a
-## menu's cursor up, and on the chart it pans.
 const CHART_POLLED: Array[StringName] = [&"chart_zoom_in", &"chart_zoom_out", &"chart_pan_up",
 	&"chart_pan_down", &"chart_pan_left", &"chart_pan_right", &"chart_center"]
 
@@ -105,13 +80,10 @@ const _DPAD_DIRS := {
 }
 
 var save_path := DEFAULT_SAVE_PATH
-## True once a pad was the last thing touched; labels then name pad inputs.
 var using_pad := false
 
-## id -> {Kind.KEY: [event|null, ...], Kind.PAD: [...]}, SLOTS long each.
 var _bindings: Dictionary = {}
 var _by_id: Dictionary = {}
-## Actions live in menus, the fixed MENUS keys first: ESC is BACK to a menu before it is PAUSE.
 var _menu_order: Array[StringName] = []
 var _held_dir: StringName = &""
 var _held_from_stick := false
@@ -132,8 +104,6 @@ func _ready() -> void:
 	_register_all()
 
 
-# --- Queries -----------------------------------------------------------------
-
 func info(id: StringName) -> Dictionary:
 	return _by_id.get(id, {})
 
@@ -146,8 +116,6 @@ func event_at(id: StringName, kind: int, slot: int) -> InputEvent:
 	return _bindings[id][kind][slot]
 
 
-## The menu action an event means, if any: the fixed menu keys first, then the rest live
-## in menus (the shortcuts and the chart's). Empty when it means nothing to a menu.
 func menu_action(event: InputEvent, allow_echo := true) -> StringName:
 	if not event.is_pressed() or (event.is_echo() and not allow_echo):
 		return &""
@@ -157,8 +125,6 @@ func menu_action(event: InputEvent, allow_echo := true) -> StringName:
 	return &""
 
 
-## The fixed menu directions held right now, keys, D-pad and left stick together, for
-## anything that glides while a direction is held (the chart's mark).
 func nav_vector() -> Vector2:
 	var v := Vector2.ZERO
 	for code in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
@@ -174,8 +140,6 @@ func nav_vector() -> Vector2:
 	return v.limit_length(1.0)
 
 
-## What to print for an action in a prompt, "SPACE" or "A": its main binding on the
-## device in use, else on the other one, else "--".
 func label(id: StringName) -> String:
 	if not _bindings.has(id):
 		return String(id).to_upper()
@@ -187,8 +151,6 @@ func label(id: StringName) -> String:
 	return "--"
 
 
-## `id`'s label, but by the key that `other` is on too when they share one: the chart by TAB,
-## which then turns the Log's tabs, where label() would say M.
 func shared_label(id: StringName, other: StringName) -> String:
 	var want := label(other)
 	for ev in _bindings[id][Kind.PAD if using_pad else Kind.KEY]:
@@ -197,12 +159,10 @@ func shared_label(id: StringName, other: StringName) -> String:
 	return label(id)
 
 
-## "UP/DN" on a keyboard, "D-PAD" on a pad: the fixed pair that moves a menu cursor.
 func nav_label() -> String:
 	return "D-PAD" if using_pad else "UP/DN"
 
 
-## A terminal's footer: "UP/DN SELECT   ENTER BUY   ESC BACK", in the device's names.
 func menu_hint(accept_verb: String, back_verb: String) -> String:
 	return "%s SELECT   %s %s   %s %s" % [nav_label(), label(&"menu_accept"), accept_verb,
 			label(&"menu_back"), back_verb]
@@ -214,7 +174,6 @@ static func event_label(ev: InputEvent) -> String:
 	if ev is InputEventKey:
 		var k := ev as InputEventKey
 		var code := k.keycode
-		# A physical binding reads as whatever that key prints on this layout.
 		if code == KEY_NONE and DisplayServer.get_name() != "headless":
 			code = DisplayServer.keyboard_get_keycode_from_physical(k.physical_keycode)
 		if code == KEY_NONE:
@@ -241,11 +200,6 @@ static func event_label(ev: InputEvent) -> String:
 	return "?"
 
 
-# --- Rebinding ---------------------------------------------------------------
-
-## Turn a raw event the player just pressed into a binding for `kind`, or null when it
-## can't be one (wrong device, a release, a stick barely moved, a reserved input).
-## ESC and START are reserved: they cancel a capture, and they are PAUSE.
 static func capture(event: InputEvent, kind: int) -> InputEvent:
 	if kind == Kind.KEY and event is InputEventKey:
 		var k := event as InputEventKey
@@ -265,7 +219,6 @@ static func capture(event: InputEvent, kind: int) -> InputEvent:
 	return null
 
 
-## Whether `event` cancels a capture in progress.
 static func cancels_capture(event: InputEvent) -> bool:
 	if event is InputEventKey:
 		return event.pressed and not event.echo and event.keycode == KEY_ESCAPE
@@ -274,15 +227,12 @@ static func cancels_capture(event: InputEvent) -> bool:
 	return false
 
 
-## Bind `event` to `id`'s `slot` for `kind`. Another rebindable action live at the same
-## time that already uses it swaps: it takes this slot's old input. A fixed one blocks it.
-## Returns {"ok": bool, "swapped": id or &"", "blocked": id or &""}.
 func rebind(id: StringName, kind: int, slot: int, event: InputEvent) -> Dictionary:
 	var result := {"ok": false, "swapped": &"", "blocked": &""}
 	if is_fixed(id) or event == null:
 		return result
 	var old: InputEvent = _bindings[id][kind][slot]
-	var clashes: Array = []  # [other id, slot]
+	var clashes: Array = []
 	for a in ACTIONS:
 		if not (a["ctx"] & info(id)["ctx"]):
 			continue
@@ -296,7 +246,6 @@ func rebind(id: StringName, kind: int, slot: int, event: InputEvent) -> Dictiona
 				return result
 			clashes.append([a["id"], s])
 	for clash in clashes:
-		# The other one takes this slot's old input; its own alternate just trades places.
 		_bindings[clash[0]][kind][clash[1]] = old
 		if clash[0] != id:
 			result["swapped"] = clash[0]
@@ -309,8 +258,6 @@ func rebind(id: StringName, kind: int, slot: int, event: InputEvent) -> Dictiona
 	return result
 
 
-## Whether the chart leaves a fixed menu input alone: the letters beside the arrows, which move
-## its mark, and the keys that scroll a page.
 static func _free_on_chart(id: StringName, slot: int) -> bool:
 	return id in [&"menu_page_up", &"menu_page_down"] \
 		or slot == 1 and id in [&"menu_up", &"menu_down", &"menu_left", &"menu_right"]
@@ -348,16 +295,12 @@ static func _key_code(k: InputEventKey) -> int:
 	return k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode
 
 
-# --- Defaults ----------------------------------------------------------------
-
-## Physical, so WASD stays where it is on any layout.
 static func key(code: Key) -> InputEventKey:
 	var ev := InputEventKey.new()
 	ev.physical_keycode = code
 	return ev
 
 
-## By keycode: menus' named keys (ENTER, ESC, the arrows) read the same on any layout.
 static func named_key(code: Key, shift := false) -> InputEventKey:
 	var ev := InputEventKey.new()
 	ev.keycode = code
@@ -402,7 +345,6 @@ static func defaults() -> Dictionary:
 		&"chart_pan_left": [[key(KEY_A)], [axis(JOY_AXIS_RIGHT_X, -1)]],
 		&"chart_pan_right": [[key(KEY_D)], [axis(JOY_AXIS_RIGHT_X, 1)]],
 		&"chart_center": [[key(KEY_C)], [button(JOY_BUTTON_Y)]],
-		# A second TRACK key beside ENTER; the pad already tracks on A.
 		&"chart_track": [[key(KEY_SPACE)], []],
 		&"menu_up": [[named_key(KEY_UP), key(KEY_W)], [button(JOY_BUTTON_DPAD_UP)]],
 		&"menu_down": [[named_key(KEY_DOWN), key(KEY_S)], [button(JOY_BUTTON_DPAD_DOWN)]],
@@ -443,9 +385,6 @@ func _register(id: StringName) -> void:
 				InputMap.action_add_event(id, ev)
 
 
-# --- Saving ------------------------------------------------------------------
-
-## Only rebindable actions are written; a missing or unreadable entry keeps its default.
 func save_bindings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("file", "version", SAVE_VERSION)
@@ -475,8 +414,6 @@ func load_bindings() -> void:
 		_give_tab_to_the_chart()
 
 
-## For a file from before TAB opened the chart: the radio moves off it, and the chart takes it
-## unless the player has put something else there or filled both the chart's slots.
 func _give_tab_to_the_chart() -> void:
 	var tab := key(KEY_TAB)
 	var radio: Array = _bindings[&"radio_next"][Kind.KEY]
@@ -514,7 +451,6 @@ static func _decode(s: Variant) -> InputEvent:
 	return null
 
 
-## Test hook: rebuild from defaults and point saving somewhere else.
 func use_save_path(path: String) -> void:
 	save_path = path
 	_bindings = defaults()
@@ -522,15 +458,12 @@ func use_save_path(path: String) -> void:
 	_register_all()
 
 
-# --- Device + pad menu nav ---------------------------------------------------
-
 func _process(delta: float) -> void:
 	_track_device()
 	_drive_pad_nav(delta)
 
 
-## Polled rather than read from `_input`: menus swallow their events before an autoload
-## would see them.
+# Polled: menus swallow events before an autoload sees them.
 func _track_device() -> void:
 	var pad := false
 	for d in Input.get_connected_joypads():
@@ -553,8 +486,6 @@ func _set_pad(pad: bool) -> void:
 	device_changed.emit(pad)
 
 
-## A pushed stick presses a menu direction, a held stick or D-pad repeats it. The first
-## D-pad press is the button's own event; only its repeats come from here.
 func _drive_pad_nav(delta: float) -> void:
 	var dir := &""
 	var from_stick := false

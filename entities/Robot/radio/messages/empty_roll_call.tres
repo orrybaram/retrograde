@@ -5,12 +5,12 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "...Nobody."
+text = "RADIO_EMPTY_ROLL_CALL_01"
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "I'll keep listening on their channel tonight. You sleep. I'm right here."
+text = "RADIO_EMPTY_ROLL_CALL_02"
 expression = &"talking"
 
 [resource]

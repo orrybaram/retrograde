@@ -5,27 +5,27 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "There! Hear that? She's breathing again."
+text = "RADIO_CORE_RESTORED_01"
 expression = &"happy"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "Your boost charges itself. Slow, but it's all we've got."
+text = "RADIO_CORE_RESTORED_02"
 expression = &"happy"
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
-text = "Hold {key:boost} when you really need the extra push. Leave some for an emergency."
+text = "RADIO_CORE_RESTORED_03"
 expression = &"talking"
 
 [sub_resource type="Resource" id="line_4"]
 script = ExtResource("2_line")
-text = "And the dish is up. Only the derelict answers it."
+text = "RADIO_CORE_RESTORED_04"
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_5"]
 script = ExtResource("2_line")
-text = "Its computer was still running. Let's go and read what it remembers."
+text = "RADIO_CORE_RESTORED_05"
 expression = &"neutral"
 
 [resource]

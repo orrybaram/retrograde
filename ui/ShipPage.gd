@@ -1,13 +1,6 @@
 extends VBoxContainer
 class_name ShipPage
 
-## SHIP: the dock's page for the ship itself. A line
-## drawing of the hull with what is fitted, the ship's STATUS, and below them the rows
-## SpacePortDialogue runs (`rows`): FIT for each Component waiting in the Cradle, STOW for
-## each one on the hull, BACK. The row under the cursor previews itself: a FIT blinks its
-## Component in its place, a STOW dims it, and STATUS shows what would change.
-
-## Handling is shown in eighths, never as a number.
 const HANDLING_SEGMENTS := 8
 const STAT_LABEL_WIDTH := 200.0
 
@@ -36,9 +29,6 @@ func _init() -> void:
 	rows = TerminalScreen.column()
 	add_child(rows)
 
-## Show `ship` with the Components `now` on it, previewing `then` (what it would wear after
-## the row under the cursor): `ghost` is the one it would fit, `leaving` the one it would
-## lose. With nothing previewed, `then` is `now`.
 func show_ship(ship: Ship, now: PackedStringArray, then: PackedStringArray, ghost := "", leaving := "") -> void:
 	schematic.show_ship(ship, now, ghost, leaving)
 	if not is_instance_valid(ship):
@@ -48,12 +38,9 @@ func show_ship(ship: Ship, now: PackedStringArray, then: PackedStringArray, ghos
 	_handling_then = _segments(ship.handling(then))
 	_handling.queue_redraw()
 
-## `then`'s segments of handling: never none, and eight for a bare hull.
 static func _segments(handling: float) -> int:
 	return clampi(roundi(handling * HANDLING_SEGMENTS), 1, HANDLING_SEGMENTS)
 
-## Eight segments: ones a preview would gain brightest, kept ones plain, ones it would lose
-## dim, the rest faint.
 func _draw_handling() -> void:
 	var gap := 2.0
 	var w := (_handling.size.x - gap * (HANDLING_SEGMENTS - 1)) / HANDLING_SEGMENTS

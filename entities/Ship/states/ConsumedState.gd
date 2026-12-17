@@ -1,13 +1,6 @@
 extends ShipState
 class_name ConsumedState
 
-## The Void closed over the ship. Unlike DestroyedState there is no blast, no
-## debris and no wreck to come back for — the hull simply stops being anywhere,
-## and the camera holds on the dark where it was. By the time this state is
-## entered the shroud is already total, so there is nothing to see it happen.
-## Entered through Ship.surrender_to_void, which has already put any load back inside
-## the edge.
-
 var _last_seen := Vector2.ZERO
 
 func allows_sonar() -> bool:

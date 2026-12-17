@@ -1,18 +1,8 @@
 extends Control
 
-## The day's number while a rest turns the day (Rest.run): the intro's empty terminal, a
-## cursor blinking in the middle of it, `DAY 008` typed out after it and held a beat. Main
-## builds it beside the intro, under the UI's glow, so it gets the same glass; the black
-## sheet, which is over all of that, lets it through while it is up (Main.play_day_beat).
-##
-## Built in code.
-
 const CHARS_PER_SEC := 14.0
-## The cursor blinks on its own before it types. Shorter than the intro's: this is every night.
 const LEAD_IN := 0.6
-## How long the number stays up once it has typed out.
 const HOLD := 0.9
-## ...and how long a tow's slip does: there is more on it to read.
 const SLIP_HOLD := 2.2
 
 var _label: RichTextLabel
@@ -43,33 +33,26 @@ func _ready() -> void:
 	_typer.setup(_label)
 
 
-## How the day reads on the beat (and on the HUD): zero-padded to three.
 static func day_text(day: int) -> String:
 	return "DAY %03d" % day
 
 
-## Whether the beat is up (a playtest reads it).
 func is_showing() -> bool:
 	return visible
 
 
-## The text on the beat once it has typed out.
 func text() -> String:
 	return _label.get_parsed_text() if _label else ""
 
 
-## Type `DAY NNN` in the middle of the screen, hold it, and take it down.
 func play(day: int) -> void:
 	await _type(day_text(day), HOLD)
 
 
-## The day after a tow (Main.tow_home): the day, and under it what the night came to.
 func play_slip(day: int, rows: Array) -> void:
 	await _type(slip_text(day, rows), SLIP_HOLD)
 
 
-## The slip whole: `DAY NNN`, a gap, then each row of [what] or [what, value, colour], the
-## values lined up in a column of their own.
 static func slip_text(day: int, rows: Array) -> String:
 	var lines := [day_text(day), ""]
 	var wide := 0
@@ -85,7 +68,6 @@ static func slip_text(day: int, rows: Array) -> String:
 
 
 func _type(what: String, hold: float) -> void:
-	# Laid out whole from the start, so the cursor waits where the first letter goes
 	_label.text = what
 	_label.visible_characters = 0
 	visible = true

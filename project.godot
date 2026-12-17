@@ -67,3 +67,7 @@ common/enable_pause_aware_picking=true
 
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.078, 0.075, 0.059, 1)
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://assets/localization/radio.en.translation")

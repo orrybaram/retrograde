@@ -1,9 +1,6 @@
 extends MinimapTarget
 class_name PlanetMinimapTarget
 
-## MinimapTarget for a Planet (or the Sun): a disc at true scale, charted. The beam
-## only lights the face turned toward the ship.
-
 var planet: Planet
 
 func _init(p: Planet) -> void:

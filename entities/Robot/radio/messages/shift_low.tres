@@ -5,7 +5,7 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Pilot, your shift is nearly done. Dock at a port or a Gate and REST before you run on empty."
+text = "RADIO_SHIFT_LOW_01"
 expression = &"worried"
 
 [resource]

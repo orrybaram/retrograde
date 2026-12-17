@@ -1,28 +1,18 @@
 extends Control
 class_name StartMenu
 
-## The start menu, a terminal the screen over: the title, its rows, the version and the keys.
-## UP/DOWN and ENTER, or a click.
-##
-## The only place a game is started or loaded. CONTINUE is whoever saved last; NEW GAME takes the
-## first empty pilot (Pilots), and with all three in use asks which to erase; LOAD GAME lists
-## them. SETTINGS is the pause's page of them, SettingsPage, on a terminal of its own.
-
-## The pilot to fly as.
 signal start_game(pilot: int)
 signal load_game(pilot: int)
 
 enum Screen { MAIN, LOAD, ERASE, SETTINGS }
 
 const VERSION := "V0.1"
-## The rows' width, centred under the title.
 const ROWS_WIDTH := 1000.0
 const ROWS_GAP := 40.0
 
 var _frame: TerminalScreen
 var _menu: TerminalMenu
 var _screen := Screen.MAIN
-## The terminals over the title: the pilots, and the settings.
 var _sub: TerminalScreen
 var _cards: VBoxContainer
 var _options: TerminalScreen
@@ -33,7 +23,7 @@ var _said := ""
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS  # Always process so button works when paused
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("start_menu")
 
 	_build()
@@ -63,7 +53,7 @@ func _build() -> void:
 	add_child(_sub)
 	_cards = TerminalScreen.column(int(PilotCard.GAP))
 	_sub.body.add_child(_cards)
-	_ask = AskBand.new(PilotCard.UNDER, 1, 15.5)  # whose it is stays in view
+	_ask = AskBand.new(PilotCard.UNDER, 1, 15.5)
 	_sub.add_child(_ask)
 
 	_options = TerminalScreen.new("SETTINGS")
@@ -81,8 +71,6 @@ func show_menu() -> void:
 	_show_screen()
 
 
-# --- Input -------------------------------------------------------------------
-
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -93,7 +81,7 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if action == &"menu_back" and event.is_echo():
-		return  # held: one press, one step back, and never on out of the game
+		return
 	if _ask.visible:
 		_ask.handle(action, event.is_echo())
 		_update_foot()
@@ -126,8 +114,6 @@ func _pilots_action(action: StringName, echo: bool) -> void:
 		&"menu_back":
 			_back()
 
-
-# --- The title's rows ----------------------------------------------------------
 
 func _update_display() -> void:
 	var last := Pilots.last_flown()
@@ -167,8 +153,6 @@ func _load(pilot: int) -> void:
 func _on_quit_pressed() -> void:
 	get_tree().quit()
 
-
-# --- The screens over it -------------------------------------------------------
 
 func _open(screen: Screen) -> void:
 	_screen = screen
@@ -254,13 +238,10 @@ func _update_foot() -> void:
 			_sub.set_hint(Controls.menu_hint("FLY" if Pilots.exists(_pilot) else "NEW GAME", "BACK")
 				+ ("   %s ERASE" % Controls.label(&"menu_clear") if Pilots.exists(_pilot) else ""))
 
-
-## One pilot's row, tall enough for what their save says (Pilots.card), or that it is empty.
 class PilotCard extends ColorRect:
 	const HEIGHT := 112.0
 	const GAP := 12.0
 	const DAY_X := 240.0
-	## The screen's y under the three of them.
 	const UNDER := 440.0
 
 	func _init(pilot: int, card: Dictionary, picked: bool) -> void:
