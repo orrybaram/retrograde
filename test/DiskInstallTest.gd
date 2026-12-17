@@ -99,3 +99,13 @@ func test_the_scatter_meets_every_sector_once() -> void:
 	for i in n:
 		turns[i * DiskInstall.SCATTER % n] = true
 	assert_int(turns.size()).is_equal(n)
+
+
+## Sitting in the tree before a disk is installed, it doesn't tick or play sounds on its own.
+func test_idle_disk_does_not_process_on_ready() -> void:
+	var idle := auto_free(DiskInstall.new()) as DiskInstall
+	add_child(idle)
+	assert_bool(idle.is_processing()).is_false()
+	assert_bool(idle.is_running()).is_false()
+	await await_idle_frame()
+	assert_float(idle._t).is_equal(0.0)

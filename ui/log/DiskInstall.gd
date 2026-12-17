@@ -62,8 +62,11 @@ var _rows: Callable
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_process(false)
 	_plan()
+
+
+func _ready() -> void:
+	set_process(_on)
 
 
 func start(rows: Callable) -> void:
@@ -128,6 +131,8 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _on:
+		return
 	_advance(minf(delta, 0.1))
 
 
