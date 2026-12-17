@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## The settings store: what each row may be, that it is kept, and that the ones with a look or a
-## pace change it and nothing else does at the defaults.
 
 const FILE := "user://settings_test.cfg"
 

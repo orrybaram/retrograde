@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## The ship's log (ShipLog, GameState.write_log): one line an entry, stamped with mission
-## time, a status dot, saved; what writes to it on a new game, a find and a seating; the
-## Records' page listing it oldest first; and the HUD's one cue that it changed (LogCue).
 
 var _gs: GameState
 
@@ -43,7 +40,7 @@ func test_radio_lines_are_filed_with_no_cue() -> void:
 	var cues := [0]
 	var on_write := func(_e: Dictionary, _cue: bool) -> void: cues[0] += 1
 	EventBus.ship_log_written.connect(on_write)
-	for i in 2:  # a reminder says it twice: one entry
+	for i in 2:
 		RobotRadio.crew_line_started.emit(RadioLine.crew_line("DALLA", "On me."), {})
 	EventBus.ship_log_written.disconnect(on_write)
 	var said := _gs.ship_log.entries.filter(func(e: Dictionary) -> bool: return e["status"] == ShipLog.COMM)
@@ -165,7 +162,6 @@ func test_the_tab_reads_oldest_first_under_its_days() -> void:
 	assert_str(lines[3]).contains("TWO")
 
 
-## A solid bar is a picked row, and nothing in the log can be picked.
 func test_a_critical_line_is_bright_not_a_bar() -> void:
 	_gs.ship_log.add(1.0, ShipLog.SYS, "PILOT", "EXHAUSTED - REST", ShipLog.ERR, 1)
 	var row := _tab()._rows.get_child(-1) as PanelContainer
@@ -206,7 +202,6 @@ func test_the_cue_waits_until_it_can_show() -> void:
 	assert_str(LogCue.full_text()).starts_with(Loc.t(LogCue.TEXT))
 
 
-## The wheel moves the list with no action of ours; a line landing after it stays put.
 func test_a_new_line_leaves_a_scrolled_reader_where_they_were() -> void:
 	for i in 60:
 		_gs.ship_log.add(float(i), ShipLog.SYS, "N", str(i), ShipLog.INFO, 1)

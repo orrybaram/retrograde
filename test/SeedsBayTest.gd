@@ -2,13 +2,8 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## The CALLOW's seed drawer on the way home and in SRV-7's bay: a hard knock on the nose rattles
-## it and is counted once, whatever it hits; the count is the drawer's own until the bay takes
-## it, then the ledger's (Progress.seed_bumps). The bay puts it by unpaid, for good, and Bex
-## has one line on it.
 
 const SAVE_FILE := "user://seeds_bay_test_save.cfg"
-## What CrewChatter asks of Main.
 const MAIN_SOURCE := """extends Node
 enum MainGameState { MENU, PLAYING, GAME_OVER }
 var current_game_state := MainGameState.PLAYING
@@ -24,7 +19,6 @@ var _intake: ScrapIntake
 var _ship: Ship
 var _was_active: bool
 var _was_file: String
-## Anything that counts or pays a delivery, as it fired.
 var _heard: Array[String] = []
 var _stored := 0
 
@@ -90,7 +84,6 @@ func _on_seeds() -> void:
 	_stored += 1
 
 
-## The drawer on the nose, `bumps` knocks on it, its middle at `intake`'s catch point.
 func _carry_drawer(bumps := 0, intake: ScrapIntake = null) -> ScrapBlock:
 	var drawer := ScrapBlock.make_seeds()
 	drawer.bumps = bumps
@@ -100,7 +93,6 @@ func _carry_drawer(bumps := 0, intake: ScrapIntake = null) -> ScrapBlock:
 	return drawer
 
 
-## Let go as CarryingState does once the hold is done.
 func _release() -> void:
 	var home := CarryingState.home_for_load(_ship)
 	assert_object(home).override_failure_message("the bay takes it").is_not_null()
@@ -157,9 +149,6 @@ func _said() -> Array:
 	return out
 
 
-# --- Knocked about -------------------------------------------------------------------------------
-
-## The ship far from everything, flying at `speed` into a block of hull, the drawer out front.
 func _fly_into_hull(speed: float) -> ScrapBlock:
 	var drawer := _carry_drawer()
 	_ship.global_position = Vector2(20000, 20000)
@@ -202,7 +191,6 @@ func test_it_counts_with_the_hull_past_hurting() -> void:
 	assert_int(drawer.bumps).is_equal(1)
 
 
-## A derelict's hull has no body to meet: its collision area says what hit it (OrbitalNode).
 func test_a_bodiless_derelict_bumps_it_by_the_same_measure() -> void:
 	var drawer := _carry_drawer()
 	var wreck := DerelictShip.spawn(_world, null, [] as Array[String], drawer.global_position + Vector2(200, 0), Vector2.ZERO, 0.0, 0.0, 5)
@@ -225,7 +213,7 @@ func test_a_bodiless_derelict_bumps_it_by_the_same_measure() -> void:
 
 func test_a_long_scrape_is_one_bump_and_the_next_knock_another() -> void:
 	var drawer := _carry_drawer()
-	for i in 12:  # grinding on for longer than KNOCK_GAP, never that long between knocks
+	for i in 12:
 		_ship.knock_load(500.0)
 		await await_millis(60)
 	assert_int(drawer.bumps).is_equal(1)
@@ -267,7 +255,6 @@ func test_the_rattle_is_short_and_dry() -> void:
 		assert_str(layer.w).override_failure_message("grains, no note").is_equal("noise")
 
 
-## The count is in the drawer's own row, so a save never holds one without the other.
 func test_the_bumps_go_with_the_drawer_through_a_save() -> void:
 	var drawer := _carry_drawer(3)
 	var row := drawer.to_row()
@@ -277,8 +264,6 @@ func test_the_bumps_go_with_the_drawer_through_a_save() -> void:
 	var plain := auto_free(ScrapBlock.make(5, false)) as ScrapBlock
 	assert_bool(plain.to_row().has("scrap_bumps")).is_false()
 
-
-# --- Put by in the bay -----------------------------------------------------------------------------
 
 func test_the_bay_takes_it_and_nothing_counts_it() -> void:
 	_gs.progress.set_stage(Progress.Stage.ORDINARY)
@@ -334,7 +319,6 @@ func test_a_dead_station_leaves_it_alone() -> void:
 	assert_array(_drawers()).contains_exactly([drawer])
 
 
-## Quit with it half way down the beam: the save has it held, its count with it, and no row.
 func test_quitting_mid_beam_keeps_it_held() -> void:
 	var drawer := _carry_drawer(4)
 	Save.save(_gs, _ship)
@@ -345,7 +329,6 @@ func test_quitting_mid_beam_keeps_it_held() -> void:
 	var later := Progress.new(Progress.FileStore.new(SAVE_FILE)).resumed()
 	assert_bool(later.flagged(Progress.SEEDS_HELD)).is_true()
 	assert_int(later.seed_bumps()).is_equal(4)
-	# And a load over the top of it: the beam is cut, nothing comes of it
 	EventBus.planets_restored.emit()
 	await _beam_done()
 	assert_bool(is_instance_valid(drawer)).is_false()
@@ -364,8 +347,6 @@ func test_the_count_is_in_a_full_save_and_gone_in_a_new_game() -> void:
 	assert_int(_gs.progress.resumed().seed_bumps()).is_equal(0)
 
 
-## A derelict's row is only rewritten by a full save: the drawer taken off one and brought home
-## is still in it after a quit.
 func test_a_stray_copy_on_a_wreck_is_freed_on_load() -> void:
 	var pod := _pod()
 	_gs.progress.hold_seeds(1)
@@ -402,8 +383,6 @@ func test_a_crew_lesson_never_takes_it_for_the_pilots_block() -> void:
 	assert_bool(CrewLesson._is_scrap(auto_free(ScrapBlock.make(5, false)))).is_true()
 	assert_bool(CrewLesson._is_scrap(null)).is_false()
 
-
-# --- Bex --------------------------------------------------------------------------------------------
 
 func test_bex_has_her_one_line_once_it_is_in() -> void:
 	_crew_listening()

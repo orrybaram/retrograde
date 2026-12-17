@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## The dev panel's state edits (ui/DevPanel.gd). The panel itself is only keys and
-## rows; what matters is that a row lands the game in the state it says it does, so
-## these drive the rows directly rather than through the keyboard.
 
 var _gs: GameState
 var _panel: DevPanel
@@ -19,7 +16,6 @@ func after_test() -> void:
 	RobotRadio.silence()
 
 
-## The panel, built after whatever world the test wants it to read.
 func _panel_in_tree() -> DevPanel:
 	_panel = auto_free(DevPanel.new()) as DevPanel
 	add_child(_panel)
@@ -47,7 +43,6 @@ func _gate(planet: Planet, core := false, broken := false) -> Gate:
 	return gate
 
 
-## Run the row named `label` in `section` with `direction` (-1 / +1, or 0 for ENTER).
 func _run(section: String, label: String, direction: int) -> void:
 	for i in _panel._sections.size():
 		if _panel._sections[i]["name"] != section:
@@ -69,10 +64,6 @@ func _read(section: String, label: String) -> String:
 	return ""
 
 
-# --- Modules -----------------------------------------------------------------
-
-## The count maps onto Gates in save-key order, so the same number always brings the
-## same Modules online, and the Core's Gate is never one of them.
 func test_modules_online_powers_gates_in_order() -> void:
 	_gate(_planet("Veld"))
 	_gate(_planet("Crom"))
@@ -81,21 +72,18 @@ func test_modules_online_powers_gates_in_order() -> void:
 
 	_run("PROGRESS", "MODULES ONLINE", 1)
 	assert_int(_gs.titan_influence()).is_equal(1)
-	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Crom")).is_true()  # sorts before Veld
+	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Crom")).is_true()
 
 	_run("PROGRESS", "MODULES ONLINE", 1)
 	assert_int(_gs.titan_influence()).is_equal(2)
 	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Veld")).is_true()
 	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Sun")).is_false()
 
-	# Nothing goes backwards: LEFT takes no Module offline
 	_run("PROGRESS", "MODULES ONLINE", -1)
 	assert_int(_gs.titan_influence()).is_equal(2)
 	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Veld")).is_true()
 
 
-## A Module the player powered themselves counts, and RIGHT brings the next one after it
-## online rather than powering one that is already up.
 func test_modules_online_skips_a_gate_already_powered() -> void:
 	_gate(_planet("Veld"))
 	_gate(_planet("Crom"))
@@ -106,8 +94,6 @@ func test_modules_online_skips_a_gate_already_powered() -> void:
 	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Veld")).is_true()
 
 
-## ENTER tops the row out, so the last Module's worth of Titan influence can be
-## looked at without five Gates to fly to. The Core's Gate is still not a Module.
 func test_enter_brings_every_module_online() -> void:
 	for planet_name in ["TERRA-0", "Roke", "Sonder", "Crom", "Veld"]:
 		_gate(_planet(planet_name))
@@ -118,8 +104,6 @@ func test_enter_brings_every_module_online() -> void:
 	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Sun")).is_false()
 
 
-## Powering the broken Veld Gate here fits its four chunks too, so the ring never lights
-## round open holes, and the loose floater goes.
 func test_modules_online_fits_the_broken_gates_chunks() -> void:
 	var veld := _gate(_planet("Veld"), false, true)
 	veld.ensure_floater()
@@ -138,9 +122,6 @@ func test_modules_row_never_goes_below_zero() -> void:
 	assert_int(_gs.titan_influence()).is_equal(0)
 
 
-# --- Gates and planets -------------------------------------------------------
-
-## Naming is all-or-nothing, the Core's Gate is named along with the rest, and it is for good.
 func test_naming_gates_covers_the_core_too() -> void:
 	_gate(_planet("Veld"))
 	_gate(_planet("Sun", Planet.PlanetType.SUN), true)
@@ -150,12 +131,10 @@ func test_naming_gates_covers_the_core_too() -> void:
 	assert_int(_gs.progress.list(Progress.IDENTIFIED_GATES).size()).is_equal(2)
 	assert_str(_read("PROGRESS", "GATES NAMED")).is_equal("2 / 2")
 
-	# Nothing goes backwards: a named Gate stays named
 	_run("PROGRESS", "GATES NAMED", -1)
 	assert_str(_read("PROGRESS", "GATES NAMED")).is_equal("2 / 2")
 
 
-## A running core stays running: LEFT on SRV-7 CORE puts nothing back cold.
 func test_sr7_core_is_never_put_back_cold() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_panel_in_tree()
@@ -181,8 +160,6 @@ func test_death_count_steps_and_floors_at_zero() -> void:
 	_run("PROGRESS", "DEATHS", -1)
 	assert_int(_gs.death_count).is_equal(0)
 
-
-# --- Ship --------------------------------------------------------------------
 
 func test_no_damage_flag_stops_hits_landing() -> void:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
@@ -220,8 +197,8 @@ func test_infinite_fuel_flag_leaves_the_tank_alone() -> void:
 
 	_run("SHIP", "INFINITE FUEL", 1)
 	var before := ship.drive.fuel
-	ship.drive.tick(0.0, true)  # boost held with thrust on
-	assert_bool(ship.drive.try_burn(1.0)).is_true()  # the engine still fires
+	ship.drive.tick(0.0, true)
+	assert_bool(ship.drive.try_burn(1.0)).is_true()
 	assert_float(ship.drive.fuel).is_equal(before)
 
 	_run("SHIP", "INFINITE FUEL", -1)
@@ -245,26 +222,18 @@ func test_stores_row_steps_and_floors_at_zero() -> void:
 	assert_int(_gs.stores).is_equal(0)
 
 
-# --- Guards ------------------------------------------------------------------
-
-## No ship in the tree (the start menu, a respawn in flight): the ship and warp
-## sections come back empty instead of reaching through a null.
 func test_sections_are_empty_without_a_ship() -> void:
 	_panel_in_tree()
 	assert_array(_panel._ship_rows()).is_empty()
-	# Only the story warps, which start a new game rather than move the ship
 	assert_array(_panel._warp_rows().map(func(r: Dictionary) -> String: return r["label"])) \
 		.contains_exactly(["STORY: DAY 1", "STORY: DAY 2", "STORY: ORDINARY SHIFT", "STORY: HEADING", "STORY: REMINDER",
 		"STORY: STONE OUT", "STORY: OPEN SHIFT", "STORY: POST-STORM", "STORY: HEADING + STORM", "STORM HITS"])
 
 
-## It only opens during play, so it can't pause over the start menu.
 func test_will_not_open_without_a_running_game() -> void:
 	_panel_in_tree()
 	assert_bool(_panel.can_open()).is_false()
 
-
-# --- Day ---------------------------------------------------------------------
 
 func test_the_day_rows_step_jump_and_reset_the_calendar() -> void:
 	Calendar.restore(4)
@@ -280,8 +249,6 @@ func test_the_day_rows_step_jump_and_reset_the_calendar() -> void:
 	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
 
 
-## MOSS's carrier (#351): the row forces it in or out whatever the day, and ENTER hands it
-## back to its schedule.
 func test_the_moss_row_forces_the_carrier_in_or_out() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
 	Calendar.restore(3)
@@ -302,8 +269,6 @@ func test_the_moss_row_forces_the_carrier_in_or_out() -> void:
 	Calendar.restore(Calendar.FIRST_DAY)
 
 
-## With the home sky loaded: a row per sky event that names its next day and jumps to it.
-## No whole-cycle row: the Kepler sky doesn't repeat within Calendar.MAX_LOOKAHEAD.
 func test_the_day_rows_find_the_grand_alignment_and_jump_to_it() -> void:
 	var system := (load("res://scenes/HomeSystem.tscn") as PackedScene).instantiate() as Node2D
 	add_child(system)
@@ -318,9 +283,6 @@ func test_the_day_rows_find_the_grand_alignment_and_jump_to_it() -> void:
 	Calendar.restore(Calendar.FIRST_DAY)
 
 
-# --- The chart ---------------------------------------------------------------
-
-## CHART ALL draws the whole chart; UNCHART takes the sightings and the Void back.
 func test_chart_all_and_unchart() -> void:
 	var sun := _planet("Sun", Planet.PlanetType.SUN)
 	var veld := _planet("Veld")
@@ -336,10 +298,6 @@ func test_chart_all_and_unchart() -> void:
 	assert_bool(_gs.progress.flagged(Progress.VOID_CHARTED)).is_false()
 
 
-# --- Story warps (#259) ------------------------------------------------------
-
-## Main as far as the warps need it: a new game through the real Session at the stage
-## asked for, with no ship to place.
 const MAIN_SOURCE := """extends Node
 var gs: GameState
 var asked: Array = []
@@ -361,8 +319,6 @@ func _main() -> Node:
 	return main
 
 
-## Each story warp starts a new game at its stage, without the manual diagnostic: the
-## prologue's days on a whole, running SRV-7, post-storm on the wreck.
 func test_the_story_warps_start_a_new_game_at_their_stage() -> void:
 	var main := _main()
 	_panel_in_tree()
@@ -391,8 +347,6 @@ func test_the_story_warps_start_a_new_game_at_their_stage() -> void:
 	Calendar.restore(Calendar.FIRST_DAY)
 
 
-## Day 3 no longer has the storm (#290): its own warp starts day 3 with the storm set to come,
-## so the shower, the storm lines, the wake and the aftermath can still be played.
 func test_the_storm_warp_starts_day_3_with_the_storm_on() -> void:
 	var main := _main()
 	_panel_in_tree()
@@ -407,7 +361,6 @@ func test_the_storm_warp_starts_day_3_with_the_storm_on() -> void:
 	Calendar.restore(Calendar.FIRST_DAY)
 
 
-## The TALLOW has no console now (#294): STORM HITS is the wake, only with the storm armed.
 func test_storm_hits_is_the_wake_with_the_storm_armed() -> void:
 	RobotRadio.reset()
 	var odd := auto_free(OddReturn.new()) as OddReturn
@@ -426,9 +379,6 @@ func test_storm_hits_is_the_wake_with_the_storm_armed() -> void:
 	RobotRadio.guide_awake = false
 
 
-# --- The Veld Gate's chunks (#371) ---------------------------------------------
-
-## Chunks loose in the world, by id.
 func _chunks() -> Array[int]:
 	var out: Array[int] = []
 	for node in get_tree().get_nodes_in_group("freight"):
@@ -453,12 +403,10 @@ func test_chunks_fitted_steps_through_the_order_and_powers_at_four() -> void:
 	_panel_in_tree()
 	assert_str(_read("PROGRESS", "CHUNKS FITTED")).is_equal("0 / 4")
 
-	# The floater first: its loose copy goes
 	_run("PROGRESS", "CHUNKS FITTED", 1)
 	assert_array(_fitted()).is_equal([GateChunks.FLOATER])
 	assert_array(_chunks()).is_empty()
 
-	# Stone 1 next, then a loose stone 2 goes as it is fitted
 	_run("PROGRESS", "CHUNKS FITTED", 1)
 	assert_array(_fitted()).is_equal([GateChunks.STONE_1, GateChunks.FLOATER])
 	veld.spawn_loose_chunk(GateChunks.STONE_2)
@@ -466,15 +414,13 @@ func test_chunks_fitted_steps_through_the_order_and_powers_at_four() -> void:
 	assert_array(_chunks()).is_empty()
 	assert_bool(veld.is_powered()).is_false()
 
-	# The fourth powers it, as a real fit does
 	RobotRadio.silence()
 	_run("PROGRESS", "CHUNKS FITTED", 1)
 	assert_str(_read("PROGRESS", "CHUNKS FITTED")).is_equal("4 / 4")
 	assert_bool(veld.is_powered()).is_true()
-	_run("PROGRESS", "CHUNKS FITTED", 1)  # capped at four
+	_run("PROGRESS", "CHUNKS FITTED", 1)
 	assert_int(_fitted().size()).is_equal(4)
 
-	# Below four the ring goes dark again; at none the floater is back
 	_run("PROGRESS", "CHUNKS FITTED", -1)
 	assert_array(_fitted()).is_equal([GateChunks.STONE_1, GateChunks.STONE_2, GateChunks.FLOATER])
 	assert_bool(veld.is_powered()).is_false()
@@ -483,7 +429,6 @@ func test_chunks_fitted_steps_through_the_order_and_powers_at_four() -> void:
 	assert_str(_read("PROGRESS", "CHUNKS FITTED")).is_equal("0 / 4")
 	assert_array(_chunks()).is_equal([GateChunks.FLOATER])
 
-	# ENTER fits all four
 	_run("PROGRESS", "CHUNKS FITTED", 0)
 	assert_int(_fitted().size()).is_equal(4)
 	assert_bool(veld.is_powered()).is_true()
@@ -492,14 +437,12 @@ func test_chunks_fitted_steps_through_the_order_and_powers_at_four() -> void:
 
 func test_spawn_chunk_spawns_the_lowest_one_not_already_out() -> void:
 	var veld := _gate(_planet("Veld"), false, true)
-	veld.ensure_floater()  # the floater is already out
+	veld.ensure_floater()
 	_gs.progress.mark(Progress.FITTED_STONES, str(GateChunks.STONE_1))
 	_panel_in_tree()
 
 	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
-	# Stone 2 is never spawned: it lives in its boulder (Gate.ensure_stone_2)
 	assert_array(_chunks()).is_equal([GateChunks.STONE_3, GateChunks.FLOATER])
-	# Loose, just outside its own hole
 	var spawned: ScrapBlock = null
 	for node in get_tree().get_nodes_in_group("freight"):
 		if node is ScrapBlock and (node as ScrapBlock).chunk == GateChunks.STONE_3:
@@ -509,7 +452,6 @@ func test_spawn_chunk_spawns_the_lowest_one_not_already_out() -> void:
 	assert_float(spawned.global_position.distance_to(hole.global_position)).is_less(140.0)
 	assert_float(spawned.global_position.distance_to(veld.global_position)).is_greater(Gate.RADIUS)
 
-	# Every chunk it spawns is out: nothing more, and the note says so
 	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
 	assert_int(_chunks().size()).is_equal(2)
 	var note := ""
@@ -521,13 +463,12 @@ func test_spawn_chunk_spawns_the_lowest_one_not_already_out() -> void:
 
 func test_spawn_chunk_skips_stone_1_while_it_is_still_in_the_tallow() -> void:
 	var veld := _gate(_planet("Veld"), false, true)
-	veld.ensure_floater()  # the floater is already out
+	veld.ensure_floater()
 	_panel_in_tree()
 
 	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
-	assert_array(_chunks()).is_equal([GateChunks.STONE_3, GateChunks.FLOATER])  # stone 2 lives in its rock
+	assert_array(_chunks()).is_equal([GateChunks.STONE_3, GateChunks.FLOATER])
 
-	# Out of the TALLOW (towed and let go somewhere, then lost): now it can be spawned
 	_gs.progress.mark(Progress.ARTIFACT_OUT, "tallow")
 	_run("PROGRESS", "SPAWN CHUNK AT VELD GATE", 0)
 	assert_array(_chunks()).is_equal([GateChunks.STONE_1, GateChunks.STONE_3, GateChunks.FLOATER])
@@ -548,8 +489,6 @@ func test_spawn_chunk_says_stone_1_is_still_in_the_tallow() -> void:
 	assert_str(note).contains("stone 1 is still in the TALLOW")
 
 
-# --- The CALLOW's seed drawer --------------------------------------------------------
-
 func _seed_drawers() -> Array[ScrapBlock]:
 	var out: Array[ScrapBlock] = []
 	for node in get_tree().get_nodes_in_group("freight"):
@@ -559,8 +498,6 @@ func _seed_drawers() -> Array[ScrapBlock]:
 	return out
 
 
-## SPAWN SEED DRAWER brings the one there is to the nose, out of its pod, and only makes one
-## when there is none; CALLOW POD parks nose-on to its Lug.
 func test_the_seed_drawer_is_warped_to_and_brought_to_the_nose() -> void:
 	var pod := auto_free(CallowPod.new()) as CallowPod
 	_planet("Veld").add_child(pod)
@@ -587,8 +524,6 @@ func test_the_seed_drawer_is_warped_to_and_brought_to_the_nose() -> void:
 	NavSystem.track_home()
 
 
-## SEEDS IN THE BAY and SEED BUMPS set up the trade's two facts without the tow: the count
-## follows the drawer into the bay, and OFF starts the drawer over in its pod.
 func test_the_seeds_go_in_the_bay_and_back_with_their_bumps() -> void:
 	var pod := auto_free(CallowPod.new()) as CallowPod
 	_planet("Veld").add_child(pod)
@@ -616,8 +551,6 @@ func test_the_seeds_go_in_the_bay_and_back_with_their_bumps() -> void:
 	Freight.clear_all(get_tree())
 
 
-## SEEDS TRADED swaps MOSS's stone for the seeds without the talk, and undoes it. Stone 3 off
-## his berth counts as out: SPAWN CHUNK makes no second one.
 func test_the_seeds_are_traded_and_untraded() -> void:
 	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
 	add_child(station)

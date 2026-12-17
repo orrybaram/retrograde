@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Scrap coming apart under the torch (ScrapCutFx): a cut takes a part off, and the last one
-## stacks every part up as the block.
 
 const PERFECT := HarvestTiming.Grade.PERFECT
 const GOOD := HarvestTiming.Grade.GOOD
@@ -59,7 +57,6 @@ func test_every_cut_takes_a_part_off_every_shape() -> void:
 				assert_float(_area(fx)).override_failure_message("%s cut %d" % [scene, i]).is_less(before)
 			assert_int(fx.lengths.size()).is_equal(hits + 1)
 			assert_float(whole).is_greater(0.0)
-			# Every log has something to become it
 			var ids := {}
 			for part in fx._parts:
 				ids[part.id] = true
@@ -93,7 +90,6 @@ func test_the_pieces_build_the_block_and_then_it_shows_itself() -> void:
 	assert_int(fx._landed).is_equal(4)
 	assert_bool(block._visual.visible).is_true()
 	assert_float(ScrapCutFx.BUILD_TIME).is_greater(fx._land_time(3) + ScrapCutFx.STRAP_WAIT + ScrapCutFx.STRAP_GAP * 2.0)
-	# And looks the same after a save
 	var again: ScrapBlock = auto_free(ScrapBlock.blank_from_row(block.to_row()))
 	assert_array(again.logs).is_equal(block.logs)
 
@@ -141,7 +137,6 @@ func test_the_dust_stays_behind_when_the_block_moves_off() -> void:
 	block.global_position += Vector2(500, 0)
 	block.global_rotation += 1.0
 	assert_vector(dust.to_global(dust._chips[0].p)).is_equal_approx(before, Vector2.ONE * 0.01)
-	# Built on the move: nothing but the block's own art is left on it, and the dust fades out
 	for i in 60:
 		fx._process(0.02)
 	assert_bool(fx.is_queued_for_deletion()).is_true()

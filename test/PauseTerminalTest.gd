@@ -1,6 +1,5 @@
 extends GdUnitTestSuite
 
-## The pause terminal, the settings page and the start menu's pilots, by their keys.
 
 var _was_active := false
 var _was_file := ""
@@ -8,7 +7,6 @@ var _port: Control
 
 
 func before_test() -> void:
-	# Pilot files of the test's own, as a playtest has
 	_was_active = Playtest.active
 	_was_file = Pilots.save_file
 	Playtest.active = true
@@ -27,7 +25,7 @@ func after_test() -> void:
 	Playtest.active = _was_active
 	Pilots.save_file = _was_file
 	get_tree().paused = false
-	await await_idle_frame()  # rows drawn over are freed a frame late
+	await await_idle_frame()
 
 
 func _press(node: Node, action: StringName) -> void:
@@ -37,7 +35,6 @@ func _press(node: Node, action: StringName) -> void:
 	node._input(event)
 
 
-## The key still down, repeating.
 func _held(node: Node, key: Key) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
@@ -72,13 +69,11 @@ func _ship() -> Ship:
 	return ship
 
 
-# --- Settings ---
-
 func test_a_level_is_turned_and_enter_takes_it_round() -> void:
 	var page := SettingsPage.new()
 	_port.add_child(page)
 	page.open()
-	assert_bool(page.handle(&"menu_back")).is_false()  # the terminal's, from the sections
+	assert_bool(page.handle(&"menu_back")).is_false()
 	page.handle(&"menu_accept")
 	page.handle(&"menu_accept")
 	assert_int(Settings.choice(&"master")).is_equal(0)
@@ -109,8 +104,6 @@ func test_every_setting_is_on_a_page_and_every_section_resets() -> void:
 		page.handle(&"menu_back")
 		page.handle(&"menu_down")
 
-
-# --- Pause ---
 
 func test_quitting_where_saving_is_refused_asks_and_starts_on_no() -> void:
 	var gs := auto_free(GameState.new()) as GameState
@@ -161,15 +154,12 @@ func test_the_pause_holds_off_while_a_launch_is_under_way() -> void:
 	assert_bool(pause.visible).is_false()
 
 
-## The Log's chart is the one everything else looks for.
 func test_the_chart_beside_it_is_not_the_system_map() -> void:
 	var pause := (load("res://ui/PauseMenu.tscn") as PackedScene).instantiate() as PauseMenu
 	_port.add_child(pause)
 	for node in get_tree().get_nodes_in_group("system_map"):
 		assert_bool(pause.is_ancestor_of(node)).is_false()
 
-
-# --- Start menu ---
 
 func _start_menu() -> StartMenu:
 	var menu := (load("res://ui/StartMenu.tscn") as PackedScene).instantiate() as StartMenu
@@ -220,7 +210,7 @@ func test_new_game_with_three_pilots_erases_only_after_yes() -> void:
 	_press(menu, &"menu_down")
 	_press(menu, &"menu_accept")
 	_press(menu, &"menu_accept")
-	_press(menu, &"menu_accept")  # NO
+	_press(menu, &"menu_accept")
 	assert_array(started).is_empty()
 	assert_bool(Pilots.exists(1)).is_true()
 	_press(menu, &"menu_accept")
@@ -241,7 +231,7 @@ func test_load_game_flies_the_pilot_picked() -> void:
 	_press(menu, &"menu_down")
 	_press(menu, &"menu_accept")
 	assert_str(_text(menu)).contains("DAY 9").contains("EMPTY. START A NEW GAME HERE.")
-	_press(menu, &"menu_down")  # it starts on whoever flew last
+	_press(menu, &"menu_down")
 	_press(menu, &"menu_accept")
 	assert_array(loaded).is_equal([1])
 

@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Finding the GameState from a node (GameState.of).
-
 
 func test_a_node_in_the_tree_finds_it() -> void:
 	assert_object(GameState.of(self)).is_null()

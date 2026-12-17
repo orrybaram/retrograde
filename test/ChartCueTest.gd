@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## The tutorial's pointer at the star chart (ChartCue): up once something is on the chart,
-## gone for good once the chart has been opened (Progress.CHART_OPENED).
 
 var _gs: GameState
 
@@ -12,7 +10,6 @@ func before_test() -> void:
 	add_child(_gs)
 
 
-## The Log pauses the game while it is up.
 func after_test() -> void:
 	get_tree().paused = false
 

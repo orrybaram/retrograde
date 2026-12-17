@@ -2,9 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## Coming aboard and what MOSS says before his stock: the menu waits for the glide in and the
-## clamps, the view turns into the terminal and a trace of it stays (AmberView), leaving gives it
-## back, and MOSS's last line gets a beat before his stock opens beside the talk.
 
 var _dialogue: SpacePortDialogue
 var _view: AmberView
@@ -79,7 +76,7 @@ func test_leaving_gives_the_view_back() -> void:
 	_dialogue.open_at_trader()
 	await _until(func() -> bool: return not _dialogue.is_opening(), 2.0)
 	_dialogue.close_dialogue()
-	_dialogue.close_dialogue()  # undocking while it goes: closed once
+	_dialogue.close_dialogue()
 	assert_int(closed[0]).is_equal(1)
 	assert_bool(_dialogue.is_open()).override_failure_message("the keys are the ship's again").is_false()
 	assert_bool(_dialogue.visible).override_failure_message("still going").is_true()
@@ -88,7 +85,6 @@ func test_leaving_gives_the_view_back() -> void:
 	assert_float(_glow.tube()).is_equal(0.0)
 
 
-## Opened again before it has gone: it comes back up from where it was, and stays.
 func test_opened_again_while_it_goes() -> void:
 	_dialogue.open_at_trader()
 	await _until(func() -> bool: return not _dialogue.is_opening(), 2.0)
@@ -107,7 +103,6 @@ func test_enter_hurries_it_up() -> void:
 	assert_bool(await _until(func() -> bool: return not _dialogue.is_opening(), 0.5)).is_true()
 
 
-## A tap that finishes his lines holds a beat; the stock comes right after, or on a press.
 func test_his_last_lines_stay_to_be_read() -> void:
 	_dialogue.open_at_trader()
 	var page := _dialogue.trader_page()
@@ -115,7 +110,7 @@ func test_his_last_lines_stay_to_be_read() -> void:
 	talk.held = false
 	talk.skip()
 	page._on_chosen(0)
-	talk._finish_page()  # the tap
+	talk._finish_page()
 	assert_bool(talk.is_reading()).is_true()
 	assert_int(page.mode).is_equal(TraderPage.Mode.TALK)
 	assert_str(talk.last_said("MOSS")).is_equal(Said.t(MossTalk.STOCK_OPEN[1][1]))
@@ -136,7 +131,6 @@ func test_a_press_opens_the_stock_before_the_time_is_up() -> void:
 	assert_int(page.mode).is_equal(TraderPage.Mode.STOCK)
 
 
-## Nothing is said till the stock has gone from beside the talk.
 func test_the_talk_waits_for_the_stock_to_go() -> void:
 	_dialogue.open_at_trader()
 	await _until(func() -> bool: return not _dialogue.is_opening(), 2.0)
@@ -152,8 +146,6 @@ func test_the_talk_waits_for_the_stock_to_go() -> void:
 	assert_bool(await _until(func() -> bool: return not page.talk().busy(), 4.0)).is_true()
 
 
-## The menu comes up only once the ship has slid in, the clamps have seated and a beat has gone,
-## and the thrust held on the way in doesn't lift off again.
 func test_the_menu_waits_for_the_clamps() -> void:
 	_gs.make_station_intact()
 	var station := load("res://entities/structures/SpaceStation.tscn").instantiate() as SpaceStation
@@ -167,7 +159,7 @@ func test_the_menu_waits_for_the_clamps() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var state := ship.state_machine.states["LandedState"] as LandedState
-	state._dialogue = _dialogue  # in the game it is found in the scene
+	state._dialogue = _dialogue
 	assert_bool(state._arriving).is_true()
 	assert_bool(_dialogue.visible).is_false()
 	var early := await _until(func() -> bool: return state._clamp_pending and _dialogue.visible, 0.3)

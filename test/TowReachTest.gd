@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## How far out a towed ship died (TowReach) picks what the crew and UNIT-7 say about it.
-
 
 func test_reach_bands_by_distance_from_home() -> void:
 	assert_int(TowReach.of(0.0)).is_equal(TowReach.Reach.NEAR)

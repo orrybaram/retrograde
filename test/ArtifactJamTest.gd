@@ -2,9 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## Dalla's radio aboard the TALLOW (#291, ArtifactJam): clear, except near the artifact
-## container, where it scrambles and then cuts to NO CARRIER, and stays cut with the container
-## on the nose. With no container about it is clear.
 
 var _rng := RandomNumberGenerator.new()
 
@@ -47,7 +44,6 @@ func test_signal_falls_with_distance_to_no_carrier_beside_the_container() -> voi
 	assert_str(CrewChannel.garble(text, ArtifactJam.signal_at(ArtifactJam.CUT_WITHIN - 1.0), _rng)).is_equal(Said.t(CrewChannel.NO_CARRIER))
 
 
-## On the way in it is barely there: a character or two, never static.
 func test_the_scramble_on_the_way_in_is_faint() -> void:
 	for d in range(int(ArtifactJam.CUT_WITHIN) + 1, int(ArtifactJam.SCRAMBLE_FROM)):
 		var share := CrewChannel.scramble_share(ArtifactJam.signal_at(float(d)))
@@ -69,7 +65,6 @@ func test_signal_for_the_ship_by_its_distance_to_the_container() -> void:
 	assert_float(ArtifactJam.signal_for(_ship(Vector2(500, 500) + Vector2(60, 0)))).is_equal(0.0)
 
 
-## Towed on the nose aboard, it stays cut wherever the ship goes.
 func test_the_container_on_the_nose_keeps_it_cut() -> void:
 	var box := _box(Vector2(3000, 0))
 	var ship := auto_free(Freighter.new()) as Freighter
@@ -84,8 +79,6 @@ class Freighter extends Node2D:
 	var freight: Node2D = null
 
 
-## The subtitles (CrewLog) don't re-roll the noise every frame the ship drifts, and faint noise
-## churns slower than heavy noise, so a faint jam reads as a flicker now and then.
 func test_the_log_churns_faint_noise_slowly() -> void:
 	var near := ArtifactJam.signal_at(ArtifactJam.CUT_WITHIN + 1.0)
 	assert_float(CrewLog.garble_period(near)).is_greater(0.5)

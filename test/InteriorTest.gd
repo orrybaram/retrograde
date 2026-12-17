@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## A derelict's inside (Interior): walls from its layout, merged into rectangles; a realm of
-## its own for the Sweep, so its walls and the world's never meet each other's rings; and a
-## breach that lets the ship out once it has been away from the start.
 
 const LAYOUT := [
 	"#########",
@@ -46,7 +43,6 @@ func test_the_grid_reads_back() -> void:
 func test_no_drone() -> void:
 	var i := _make()
 	assert_object(i.find_child("Drone", true, false)).is_null()
-	# With no ship aboard, it reads as at the start
 	assert_vector(i.ship_position()).is_equal(i.spawn_position())
 
 
@@ -69,7 +65,6 @@ func test_the_world_never_rings_inside() -> void:
 	s.set_polygons([PackedVector2Array([Vector2(0, 0), Vector2(50, 0), Vector2(50, 50)])] as Array[PackedVector2Array])
 	assert_bool(SonarPulse.active_surfaces(get_tree()).has(s)).is_true()
 	assert_bool(SonarPulse.active_surfaces(get_tree(), i).has(s)).is_false()
-	# And a pulse moved into it (the ship's, aboard) rings there, and back out again
 	var pulse: SonarPulse = auto_free(SonarPulse.new())
 	add_child(pulse)
 	pulse.enter_realm(i)
@@ -123,10 +118,6 @@ func test_walls_block_rings_but_give_nothing_back() -> void:
 	assert_int(i.walls.find_children("*", "SonarGlow", true, false).size()).is_equal(0)
 
 
-
-# --- Looks and the minimap ----------------------------------------------------------------
-
-## Dark inside: the deck, walls and doors go through the lamp, over a black backdrop.
 func test_the_art_is_drawn_in_the_dark() -> void:
 	var i := _make()
 	var lamp := i.find_child("Art", false, false).material as ShaderMaterial
@@ -136,8 +127,6 @@ func test_the_art_is_drawn_in_the_dark() -> void:
 	assert_object(i.find_child("Backdrop", false, false)).is_not_null()
 
 
-## What the minimap's beam traces aboard: the faces of the walls onto the deck, a cell edge
-## each, and nothing between two solid cells.
 func test_the_minimap_traces_the_walls_that_face_the_deck() -> void:
 	var i := _make()
 	var edges := i.sweep_edges()

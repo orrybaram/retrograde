@@ -1,9 +1,5 @@
 extends GdUnitTestSuite
 
-## A block the magnet pulls in but that is wedged on debris short of the nose (MagnetSnag):
-## the magnet set the block going at the ship's speed plus the pull every step, so it shoved
-## the debris into the ship, and the ship sped up without end. Now a pull that stops closing
-## lets go: the ship keeps the nudge of the block landing on the debris, and no more.
 
 var _world: Node2D
 var _ship: Ship
@@ -15,7 +11,6 @@ func before_test() -> void:
 	_ship = load("res://entities/Ship/Ship.tscn").instantiate() as Ship
 	_world.add_child(_ship)
 	_ship.get_node("HarvestCone").free()
-	# The game's ship weighs 3 (Main.tscn); the bare scene's is a placeholder
 	_ship.mass = 3.0
 	_ship.base_mass = 3.0
 	_ship.update_mass()
@@ -29,7 +24,6 @@ func after_test() -> void:
 		_ship.free()
 
 
-## A heavy slab of loose debris: a free box `size` px at `at`. Frozen, it is fixed in place.
 func _slab(at: Vector2, size: Vector2, m := 11.0, frozen := false) -> RigidBody2D:
 	var b := RigidBody2D.new()
 	b.gravity_scale = 0.0
@@ -45,8 +39,6 @@ func _slab(at: Vector2, size: Vector2, m := 11.0, frozen := false) -> RigidBody2
 	return b
 
 
-## Hold `action` for `steps` physics steps (armed, as after letting it up), or until the
-## ship carries `stop_on` (when given).
 func _hold(steps: int, stop_on: Freight = null) -> void:
 	Input.action_press("action")
 	(_ship.state_machine.current_state as FlyingState)._action_armed = true
@@ -56,8 +48,6 @@ func _hold(steps: int, stop_on: Freight = null) -> void:
 		await get_tree().physics_frame
 	Input.action_release("action")
 
-
-# --- the tracker ---
 
 func test_a_pull_that_keeps_closing_never_snags() -> void:
 	var s := MagnetSnag.new()
@@ -90,14 +80,12 @@ func test_reset_forgets_the_last_pull() -> void:
 	s.reset()
 	assert_bool(s.stuck(10.0, 0.0, 1.0)).is_false()
 
-# --- in flight ---
 
 func test_a_block_wedged_on_something_fixed_lets_go_and_the_ship_stays_put() -> void:
 	var nose := _ship.to_global(Ship.NOSE)
 	var b := ScrapBlock.make(10, false)
 	_world.add_child(b)
 	b.global_position = nose + Vector2(22.0 - ScrapBlock.LUG.x, 0.0)
-	# A fixed slab between the nose and the block's Lug: the block can't come
 	_slab(nose + Vector2(11.0, 0.0), Vector2(14, 40), 11.0, true)
 	await get_tree().physics_frame
 	var flying := _ship.state_machine.current_state as FlyingState
@@ -108,9 +96,6 @@ func test_a_block_wedged_on_something_fixed_lets_go_and_the_ship_stays_put() -> 
 	assert_bool(_ship.is_carrying()).is_false()
 	assert_float(flying.magnet_progress()).is_equal(0.0)
 
-## Loose debris between the nose and the block was pressed into the ship: each step the
-## magnet set the block going at the ship's speed plus the pull, so the ship sped backwards
-## ever faster. The pulled block passes through loose debris instead.
 func test_a_block_behind_loose_debris_comes_through_it_without_shoving_the_ship() -> void:
 	for m in [0.5, 11.0]:
 		var nose := _ship.to_global(Ship.NOSE)

@@ -1,17 +1,11 @@
 extends "res://dev/gate_styles/GateStyle.gd"
-## F. CAIRN — dry stone, and light in the mortar.
-##
-## Seven stacks of rough blocks set around the ring, laid up without mortar the way a
-## field wall is. What runs between the courses is not mortar either: every joint is a
-## thread of light, so the ring looks stacked by hand and then filled with something
-## that has been seeping through the gaps ever since.
 
 const STACKS := 7
 const COURSES := 4
 const WIDTH := 46.0
 
-var _blocks: Array = []      # per stack: Array[PackedVector2Array]
-var _joints: Array = []      # per stack: Array[PackedVector2Array] (two points each)
+var _blocks: Array = []
+var _joints: Array = []
 var _angles: PackedFloat32Array = PackedFloat32Array()
 
 func _init() -> void:
@@ -32,10 +26,7 @@ func _build(r: RandomNumberGenerator) -> void:
 		var joints: Array = []
 		var edge := RADIUS - WIDTH / 2.0
 		for course in COURSES:
-			# Courses get shallower toward the outside, like a wall corbelled up.
 			var h := (WIDTH / COURSES) * r.randf_range(0.8, 1.2)
-			# Wide enough that the stacks almost touch: it has to read as a wall with
-			# gaps in it, not as seven little towers.
 			var w := r.randf_range(62.0, 74.0) * (1.0 - 0.1 * course)
 			var skew := r.randf_range(-4.0, 4.0)
 			var quad := PackedVector2Array([
@@ -58,13 +49,10 @@ func draw_gate(c: CanvasItem, glow: float, clock: float) -> void:
 		var a: float = _angles[i]
 		for course in (_blocks[i] as Array).size():
 			var quad: PackedVector2Array = _blocks[i][course]
-			# Lower courses sit in the shadow of the ones above.
 			var shade: float = 0.28 - 0.07 * course
 			c.draw_colored_polygon(quad, stone.darkened(shade))
 			c.draw_polyline(quad, stone.darkened(0.55), 2.0, true)
 			c.draw_line(quad[2], quad[3], stone.lightened(0.12), 1.8)
-		# The joints. Each one lights on its own slow beat, so the whole stack breathes
-		# instead of flashing.
 		for j in (_joints[i] as Array).size():
 			var line: PackedVector2Array = _joints[i][j]
 			var beat := 0.6 + 0.4 * sin(clock * 1.1 + i * 0.7 + j * 1.9)
@@ -73,7 +61,6 @@ func draw_gate(c: CanvasItem, glow: float, clock: float) -> void:
 			if glow > 0.0:
 				c.draw_line(line[0], line[1], Color(Colors.TITAN, glow * 0.2 * beat), 6.0)
 
-	# The seam between the stacks themselves: a gap you can see light through.
 	var seg := span() / STACKS
 	for i in STACKS - 1:
 		var a: float = _angles[i] + seg / 2.0
@@ -84,7 +71,6 @@ func draw_gate(c: CanvasItem, glow: float, clock: float) -> void:
 	_draw_stone_berth(c, stone, lit, glow)
 	draw_blinker(c, glow, clock, polar(-PI / 2.0, RADIUS + WIDTH / 2.0))
 
-## Two cairn footings with a single long stone laid across them.
 func _draw_stone_berth(c: CanvasItem, stone: Color, lit: Color, glow: float) -> void:
 	for x in [-BERTH_HALF, BERTH_HALF]:
 		for course in 2:

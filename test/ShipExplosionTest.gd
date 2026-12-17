@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for the ship death explosion.
-
 
 func test_shatter_covers_the_polygon() -> void:
 	var square := PackedVector2Array([Vector2(-5, -5), Vector2(5, -5), Vector2(5, 5), Vector2(-5, 5)])
@@ -34,7 +32,6 @@ func test_hull_polygons_become_debris() -> void:
 	hull.add_child(poly)
 	var explosion := auto_free(ShipExplosion.new()) as ShipExplosion
 	explosion.start(hull, Vector2.ZERO, null, Vector2.ZERO, 7)
-	# 2 hull shards + 10 shrapnel
 	assert_int(explosion.find_children("*", "Polygon2D", true, false).size()).is_equal(12)
 
 
@@ -64,7 +61,6 @@ func test_blast_stays_put_while_debris_carries_ship_momentum() -> void:
 		still.advance(1.0 / 30.0)
 		moving.advance(1.0 / 30.0)
 	assert_vector(moving.position).is_equal(still.position)
-	# Same seed, so each piece is offset by exactly one second of drift
 	for i in moving._debris.size():
 		var offset: Vector2 = moving._debris[i].node.position - still._debris[i].node.position
 		assert_vector(offset).is_equal_approx(Vector2(200, 0), Vector2(0.5, 0.5))

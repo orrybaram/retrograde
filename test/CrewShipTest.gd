@@ -2,11 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## The prologue's crew ships (#261): CrewShip is a scripted ghost flying a CrewRoute (undock,
-## out through its via points to the field, cut, home, back into the berth); it has no
-## collision at all; its effects roll on their own generator, never RNG.rng; an escort holds
-## for a pilot who falls behind. CrewFleet flies the day's roster only in the prologue's
-## days and clears it when the storm comes (POST_STORM).
 
 const STEP := 1.0 / 30.0
 
@@ -17,7 +12,7 @@ var _radio_path: String
 func before_test() -> void:
 	_seen = RobotRadio.seen_ids()
 	_radio_path = RobotRadio.save_path
-	RobotRadio.save_path = ""  # never write the player's save
+	RobotRadio.save_path = ""
 
 
 func after_test() -> void:
@@ -26,7 +21,6 @@ func after_test() -> void:
 	NavSystem.clear()
 
 
-## A route from a berth at the origin (nose down) to a bare point (no scrap to snap to).
 func _route(field := Vector2(600, 0), via := PackedVector2Array([Vector2(300, 120)])) -> CrewRoute:
 	var r := CrewRoute.make("OLLO", Vector2.ZERO, PI / 2.0, field)
 	r.via = via
@@ -41,11 +35,10 @@ func _ship(r: CrewRoute) -> CrewShip:
 	var s := CrewShip.make(r, r.berth, r.berth_facing, Transform2D.IDENTITY)
 	add_child(s)
 	auto_free(s)
-	s.set_process(false)  # stepped by hand
+	s.set_process(false)
 	return s
 
 
-## Step `s` until `done` holds or `seconds` pass; returns whether it held.
 func _run(s: CrewShip, done: Callable, seconds := 120.0, each := Callable()) -> bool:
 	var t := 0.0
 	while t < seconds:
@@ -77,7 +70,6 @@ func test_route_flies_out_through_its_via_points_cuts_and_docks() -> void:
 		closest_to_via[0] = minf(closest_to_via[0], s.global_position.distance_to(r.via[0]))
 	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING, 60.0, track)).is_true()
 	assert_float(closest_to_via[0]).is_less(12.0)
-	# Hovering off the field point, beam on it
 	assert_float(s.global_position.distance_to(r.field)).is_between(r.hover_distance - 4.0, r.hover_distance + 4.0)
 	assert_vector(s.target_position()).is_equal(r.field)
 	assert_bool(s.is_cutting()).is_true()
@@ -88,7 +80,6 @@ func test_route_flies_out_through_its_via_points_cuts_and_docks() -> void:
 	assert_int(s.runs_done).is_equal(1)
 	assert_float(s.global_position.distance_to(r.berth)).is_less(0.6)
 	assert_float(absf(angle_difference(s.rotation, r.berth_facing))).is_less(0.01)
-	# One run asked for: it stays home
 	assert_bool(s.is_home()).is_true()
 	_run(s, func() -> bool: return false, 10.0)
 	assert_int(s.phase).is_equal(CrewShip.Phase.DOCKED)
@@ -107,7 +98,7 @@ func test_flies_nose_first_and_eases_into_the_field() -> void:
 	assert_float(top[0]).is_less_equal(s.route.speed + 1.0)
 	assert_float(top[0]).is_greater(s.route.speed * 0.8)
 	assert_float(facing_err[0]).is_less(0.6)
-	assert_float(s.speed()).is_less(CrewShip.MIN_SPEED + 2.0)  # eased in to a crawl
+	assert_float(s.speed()).is_less(CrewShip.MIN_SPEED + 2.0)
 
 
 func test_loops_again_after_its_dock_time() -> void:
@@ -157,8 +148,8 @@ func test_effects_never_draw_from_the_game_rng() -> void:
 	_run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING, 60.0)
 	var before := RNG.rng.state
 	var fx_before := s.fx_rng().state
-	_run(s, func() -> bool: return false, 1.5)  # the cut going on
-	s.ping()  # rolls when the next one is due
+	_run(s, func() -> bool: return false, 1.5)
+	s.ping()
 	assert_int(RNG.rng.state).is_equal(before)
 	assert_int(s.fx_rng().state).is_not_equal(fx_before)
 
@@ -169,24 +160,20 @@ func test_escort_waits_docked_for_the_pilot_then_holds_when_they_lag() -> void:
 	r.callsign = "TESTER"
 	r.escort = true
 	var s := _ship(r)
-	# A pilot still docked: she waits at her berth
 	var docked_pilot := _DockedPilot.new()
 	add_child(docked_pilot)
 	auto_free(docked_pilot)
 	s.pilot = docked_pilot
 	_run(s, func() -> bool: return false, 10.0)
 	assert_int(s.phase).is_equal(CrewShip.Phase.DOCKED)
-	# Undocked: she leads off, tracked
 	docked_pilot.docked = false
 	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND, 10.0)).is_true()
 	assert_bool(s.escorting).is_true()
 	assert_str(NavSystem.get_target().get_label()).is_equal("TESTER")
-	# Keeping up (just behind her): she flies on
 	var tail := func() -> void:
 		docked_pilot.global_position = s.global_position - Vector2(150, 0)
 	_run(s, func() -> bool: return s.global_position.x > 400.0, 30.0, tail)
 	assert_bool(s.lagging).is_false()
-	# Left far behind: she slows to a hold and waits there
 	docked_pilot.global_position = s.global_position - Vector2(CrewShip.ESCORT_LAG + 200.0, 0)
 	_run(s, func() -> bool: return false, 8.0)
 	assert_bool(s.lagging).is_true()
@@ -195,7 +182,6 @@ func test_escort_waits_docked_for_the_pilot_then_holds_when_they_lag() -> void:
 	_run(s, func() -> bool: return false, 5.0)
 	assert_float(s.global_position.distance_to(held_at)).is_less(0.5)
 	assert_int(s.phase).is_equal(CrewShip.Phase.OUTBOUND)
-	# Caught up: she goes on, and over the scrap the escort is done and the tracker let go
 	var done := [false]
 	s.escort_done.connect(func() -> void: done[0] = true)
 	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.CUTTING, 60.0, tail)).is_true()
@@ -205,8 +191,6 @@ func test_escort_waits_docked_for_the_pilot_then_holds_when_they_lag() -> void:
 	assert_bool(RobotRadio.has_seen(r.escort_key())).is_true()
 
 
-## The morning's talk still on air as the pilot clears the berth: she moves off at once,
-## and her start line waits until the talk is done (day 2: she was sat on the pad for it).
 func test_escort_moves_off_at_once_and_says_her_line_after_the_morning() -> void:
 	var r := _route(Vector2(2000, 0), PackedVector2Array())
 	r.runs = 0
@@ -225,14 +209,13 @@ func test_escort_moves_off_at_once_and_says_her_line_after_the_morning() -> void
 	assert_int(s.phase).override_failure_message("off the pad while the morning is said").is_not_equal(CrewShip.Phase.DOCKED)
 	assert_bool(s.escorting).is_true()
 	assert_int(RobotRadio.crew_channel.pending_count()).override_failure_message("her line waits").is_equal(0)
-	RobotRadio.crew_advance()  # the morning's last line is read
+	RobotRadio.crew_advance()
 	s.advance(STEP)
 	assert_bool(RobotRadio.crew_channel.is_active()).is_true()
 	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal("On me.")
 	RobotRadio.crew_channel.clear()
 
 
-## Day 1's escort points the pilot at the manual once their first block is in, and not before.
 func test_dalla_says_where_the_manual_is_after_the_first_block() -> void:
 	await _debris_pair()
 	RobotRadio.load_seen([])
@@ -247,7 +230,6 @@ func test_dalla_says_where_the_manual_is_after_the_first_block() -> void:
 	RobotRadio.crew_channel.clear()
 
 
-## Everything on the crew channel, read through to the end.
 func _crew_says() -> Array[String]:
 	var out: Array[String] = []
 	while RobotRadio.crew_channel.is_active():
@@ -261,7 +243,6 @@ class _Flyer:
 	var freight: Node = null
 
 
-## An escort giving `kind`, led out to its field with a pilot on its tail: [ship, pilot].
 func _lesson(kind: StringName) -> Array:
 	var r := _route(Vector2(2000, 0), PackedVector2Array())
 	r.callsign = "TESTER"
@@ -314,7 +295,6 @@ func test_the_lesson_shows_each_step_and_waits_for_the_pilot() -> void:
 	assert_bool(CrewShip.lesson_running(get_tree())).is_true()
 	var mine: ScrapNode = s.target_scrap()
 	var next: ScrapNode = pair[1] if mine == pair[0] else pair[0]
-	# Several hits before it folds
 	assert_bool(_run(s, func() -> bool: return mine.hits_left < ScrapNode.NORMAL_HITS, 10.0)).is_true()
 	assert_int(s.lesson.step).is_equal(CrewLesson.Step.BREAK)
 	assert_object(s.towed_block()).is_null()
@@ -322,7 +302,6 @@ func test_the_lesson_shows_each_step_and_waits_for_the_pilot() -> void:
 	assert_object(s.towed_block()).is_not_null()
 	assert_bool(mine.harvest_spent()).is_true()
 	assert_bool(mine is DebrisNode and next is DebrisNode).is_true()
-	# Waits, however long
 	_run(s, func() -> bool: return false, 90.0)
 	assert_int(s.lesson.step).is_equal(CrewLesson.Step.BREAK_WAIT)
 	_hit(next, false)
@@ -336,7 +315,6 @@ func test_the_lesson_shows_each_step_and_waits_for_the_pilot() -> void:
 	_run(s, func() -> bool: return false, 60.0)
 	assert_int(s.lesson.step).is_equal(CrewLesson.Step.CLAMP_WAIT)
 	assert_bool(RobotRadio.has_seen(s.route.escort_key())).is_false()
-	# The pilot's delivery is what ends it, and puts the salvage pages in the manual
 	var gs := auto_free(GameState.new()) as GameState
 	gs.set_process(false)
 	add_child(gs)
@@ -349,7 +327,6 @@ func test_the_lesson_shows_each_step_and_waits_for_the_pilot() -> void:
 	assert_bool(CrewShip.lesson_running(get_tree())).is_false()
 
 
-## Only the player's harvest shows a meter: hers runs the timing with no bar.
 func test_her_cut_runs_the_timing_without_a_meter() -> void:
 	await _debris_pair()
 	var s: CrewShip = _lesson(CrewLesson.CUT)[0]
@@ -359,7 +336,6 @@ func test_her_cut_runs_the_timing_without_a_meter() -> void:
 	assert_object(s.get_node_or_null("CutMeter")).is_null()
 	assert_bool(_run(s, func() -> bool: return s._timing == null, 3.0)).is_true()
 	assert_int(piece.hits_left).is_equal(ScrapNode.NORMAL_HITS - 1)
-	# And takes a part off it, as the pilot's does
 	assert_int(piece.cut_fx.lengths.size()).is_equal(1)
 
 
@@ -375,7 +351,6 @@ func test_after_the_first_lesson_she_works_on_alone_and_never_docks() -> void:
 	assert_bool(_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.BREAK_WAIT, 30.0)).is_true()
 	EventBus.scrap_delivered.emit(9)
 	assert_bool(s.on_own()).is_true()
-	# Her own block goes home, then she is back out for another, and another
 	for i in 2:
 		assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.UNLOADING, 120.0)).is_true()
 		assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND, 60.0)).is_true()
@@ -403,7 +378,6 @@ func test_a_lost_block_gets_the_pilot_another_piece() -> void:
 	_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.BREAK_WAIT, 30.0)
 	_hit(pair[1])
 	_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.CLAMP_WAIT, 10.0)
-	# No block anywhere: lost
 	assert_bool(_run(s, func() -> bool: return s.lesson.retrying, CrewLesson.LOST_AFTER + 2.0)).is_true()
 	assert_object(s.neighbour_scrap()).is_not_null()
 	assert_bool((s.neighbour_scrap() as ScrapNode).revealed).is_true()
@@ -437,7 +411,6 @@ func test_on_day_one_no_cut_until_dalla_explains_it_and_no_trophies() -> void:
 	assert_bool(piece.cut_explained()).is_false()
 	assert_bool(_run(s, func() -> bool: return s.lesson.step == CrewLesson.Step.BREAK_WAIT, 30.0)).is_true()
 	assert_bool((s.neighbour_scrap() as ScrapNode).cut_explained()).is_true()
-	# Day 2 has its trophies
 	gs.progress.set_stage(Progress.Stage.ORDINARY)
 	var spare := _scrap_at(Vector2(2700, 0))
 	spare.is_trophy = true
@@ -521,7 +494,6 @@ func test_an_escort_whose_neighbour_piece_was_felled_still_finishes() -> void:
 	var tail := func() -> void:
 		pilot.global_position = s.global_position - Vector2(100, 0)
 	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND, 10.0, tail)).is_true()
-	# The pilot fells the piece Dalla meant to hand them before she gets there
 	var piece := Node2D.new()
 	add_child(piece)
 	s._neighbour = piece
@@ -535,13 +507,11 @@ func _scrap_at(at: Vector2) -> ScrapNode:
 	add_child(piece)
 	auto_free(piece)
 	piece.global_position = at
-	# Pieces roll a trophy now and then: plain, unless a test says otherwise
 	piece.is_trophy = false
 	piece.hits_left = ScrapNode.NORMAL_HITS
 	return piece
 
 
-## A crew ship working `field` (snapping to scrap there), stepped by hand.
 func _worker(callsign: String, field: Vector2) -> CrewShip:
 	var r := _route(field, PackedVector2Array())
 	r.callsign = callsign
@@ -549,8 +519,6 @@ func _worker(callsign: String, field: Vector2) -> CrewShip:
 	return _ship(r)
 
 
-## An escort to `field` (snapping to scrap there) with an undocked pilot on its tail; returns
-## [ship, pilot]. Not yet stepped, so it is still waiting at its berth.
 func _escort(field: Vector2) -> Array:
 	var r := _route(field, PackedVector2Array())
 	r.callsign = "TESTER"
@@ -564,7 +532,6 @@ func _escort(field: Vector2) -> Array:
 	return [s, pilot]
 
 
-## Steps the escort out to the field with the pilot on its tail; whether it got there.
 func _lead_to_the_field(s: CrewShip, pilot: _DockedPilot) -> bool:
 	pilot.docked = false
 	var tail := func() -> void:
@@ -573,7 +540,6 @@ func _lead_to_the_field(s: CrewShip, pilot: _DockedPilot) -> bool:
 
 
 func test_an_escort_keeps_its_pair_from_crew_flying_out_first() -> void:
-	# A piece already worked before the escort starts, and the pieces round her field
 	var worked := _scrap_at(Vector2(2000, 0))
 	var mine := _scrap_at(Vector2(2250, 0))
 	var next := _scrap_at(Vector2(2500, 0))
@@ -583,13 +549,11 @@ func test_an_escort_keeps_its_pair_from_crew_flying_out_first() -> void:
 	early.assign_target(worked)
 	var e := _escort(Vector2(2000, 0))
 	var s: CrewShip = e[0]
-	# The pilot sits docked a while; another ship sets out for the same field meanwhile
 	_run(s, func() -> bool: return false, 10.0)
 	assert_int(s.phase).is_equal(CrewShip.Phase.DOCKED)
 	var late := _worker("OLLO", Vector2(2000, 0))
 	late._pick_target()
 	assert_object(late.target_scrap()).is_same(spare)
-	# She still has a pair to lead the pilot to, and hands one over lit and tracked
 	assert_bool(_lead_to_the_field(s, e[1])).is_true()
 	assert_object(s.target_scrap()).is_same(mine)
 	assert_object(s.neighbour_scrap()).is_same(next)
@@ -600,7 +564,6 @@ func test_an_escort_keeps_its_pair_from_crew_flying_out_first() -> void:
 
 
 func test_an_escort_with_no_pair_left_still_hands_the_pilot_a_piece() -> void:
-	# Every piece but one is already worked by another ship: no pair to lead to
 	var worked := _scrap_at(Vector2(2000, 0))
 	var other := _scrap_at(Vector2(2300, 0))
 	await get_tree().process_frame
@@ -610,15 +573,12 @@ func test_an_escort_with_no_pair_left_still_hands_the_pilot_a_piece() -> void:
 	var s: CrewShip = e[0]
 	assert_bool(_lead_to_the_field(s, e[1])).is_true()
 	assert_object(s.target_scrap()).is_same(other)
-	# "Take the one next to it" stays true: the nearest other piece, lit and tracked
 	assert_object(s.neighbour_scrap()).is_same(worked)
 	assert_bool(worked.revealed).is_true()
 	var target := NavSystem.get_target() as NodeTrackingTarget
 	assert_object(target).is_not_null()
 	assert_object(target.node).is_same(worked)
 
-
-# --- CrewFleet ---------------------------------------------------------------------------
 
 func _fleet(gs: GameState) -> CrewFleet:
 	var station := auto_free(Node2D.new()) as Node2D
@@ -664,7 +624,7 @@ func test_fleet_is_cleared_when_the_storm_comes() -> void:
 	fleet.sync()
 	assert_int(fleet.ships().size()).is_equal(2)
 	var ships := fleet.ships()
-	gs.progress.set_stage(Progress.Stage.POST_STORM)  # EventBus.prologue_stage_changed
+	gs.progress.set_stage(Progress.Stage.POST_STORM)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_array(fleet.ships()).is_empty()
@@ -680,7 +640,6 @@ func test_dalla_leads_on_day_one_only_and_the_rest_fly_their_own_loops() -> void
 		callsigns.append(r.callsign)
 		assert_bool(r.escort).is_equal(r.callsign == "DALLA")
 	assert_array(callsigns).contains_exactly_in_any_order(["DALLA", "OLLO"])
-	# From then on nobody leads: she goes with them to the TALLOW, and works her own field otherwise
 	for stage in [Progress.Stage.JOB, Progress.Stage.ORDINARY, Progress.Stage.STONE_OUT, Progress.Stage.OPEN]:
 		for r in CrewDays.routes(stage):
 			assert_bool(r.escort or r.flank).is_false()
@@ -699,7 +658,6 @@ func test_fleet_recall_all_reports_everyone_home() -> void:
 	fleet.sync()
 	for s in fleet.ships():
 		s.set_process(false)
-	# Get them all out
 	for i in 600:
 		for s in fleet.ships():
 			s.advance(STEP)
@@ -715,8 +673,6 @@ func test_fleet_recall_all_reports_everyone_home() -> void:
 	assert_bool(fleet.are_all_home()).is_true()
 
 
-## Turning in never waits on a flight home: whoever was out is docked or landing at once, and
-## which of the two is rolled.
 func test_a_recall_puts_the_crew_in_their_berths_or_just_landing() -> void:
 	var fleet := _fleet(_gs(Progress.Stage.ORDINARY))
 	var docked := 0
@@ -744,7 +700,6 @@ func test_a_recall_puts_the_crew_in_their_berths_or_just_landing() -> void:
 	assert_int(landing).is_greater(0)
 
 
-## A pilot that is docked until told otherwise (Ship.docked_port's contract).
 class _DockedPilot extends Node2D:
 	var docked := true
 
@@ -752,15 +707,11 @@ class _DockedPilot extends Node2D:
 		return self if docked else null
 
 
-# --- Looks like the pilot's ship: engine, cut, ping (#crew-look) ---------------------------
-
-## Stands in for CrewChatter: chatter on.
 class _Chatter extends Node:
 	func enabled() -> bool:
 		return true
 
 
-## Hears every ring, like scrap would.
 class _Listener extends Node2D:
 	var touched := 0
 	func sonar_point() -> Vector2:
@@ -777,7 +728,6 @@ func test_it_flies_on_the_pilots_own_thruster_particles() -> void:
 	assert_bool(thruster.emitting).is_false()
 	_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND and s.speed() > 20.0, 30.0)
 	assert_bool(thruster.emitting).is_true()
-	# Its own copy: steering its jet never steers the pilot's
 	assert_object(thruster.process_material).is_not_same(CrewShip.THRUSTER_MATERIAL)
 
 
@@ -785,18 +735,15 @@ func test_the_main_jet_burns_only_while_the_speed_changes() -> void:
 	var s := _ship(_route(Vector2(3000, 0), PackedVector2Array()))
 	var thruster := s.get_node("ThrusterParticles") as GPUParticles2D
 	var jet := thruster.process_material as ParticleProcessMaterial
-	# Speeding up out of the berth: the jet blows out the tail
 	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.OUTBOUND and s.speed() > 60.0, 30.0)).is_true()
 	assert_bool(thruster.emitting).is_true()
 	assert_float(jet.direction.x).is_less(0.0)
-	# At cruise it coasts dark
 	var last := [s.speed()]
 	var steady := func() -> bool:
 		var held: bool = s.speed() > 100.0 and absf(s.speed() - last[0]) < 0.001
 		last[0] = s.speed()
 		return held and not thruster.emitting
 	assert_bool(_run(s, steady, 60.0)).is_true()
-	# Braking for the field: the jet blows out the nose
 	assert_bool(_run(s, func() -> bool: return thruster.emitting, 60.0)).is_true()
 	assert_float(jet.direction.x).is_greater(0.0)
 
@@ -871,7 +818,6 @@ func test_ping_replies_do_not_repeat_across_days_and_go_quiet_once_spent() -> vo
 	var pool: Array = CrewLines.PINGED["OLLO"]
 	var said: Array[String] = []
 	for i in pool.size() + 2:
-		# A newly built ship each shift (and reload halfway) still remembers what Ollo already said
 		if i == 2:
 			var saved_seen := RobotRadio.seen_ids()
 			RobotRadio.reset()
@@ -883,7 +829,6 @@ func test_ping_replies_do_not_repeat_across_days_and_go_quiet_once_spent() -> vo
 			said.append(RobotRadio.crew_channel.current_line().display_text())
 			RobotRadio.crew_advance()
 	assert_array(said).is_equal(Said.t(pool))
-	# Ollo is spent, so a sweep doesn't burn the reply cooldown and Dalla can still answer
 	var r := _route()
 	r.callsign = "DALLA"
 	var dalla := _ship(r)
@@ -905,7 +850,6 @@ func test_crew_echo_green_on_the_scope() -> void:
 
 
 func test_a_ship_whose_field_is_empty_cuts_a_piece_further_out() -> void:
-	# Nothing within its snap radius of the field, one piece within twice it
 	var far := _scrap_at(Vector2(4000, 0))
 	await get_tree().process_frame
 	var s := _worker("OLLO", Vector2(2000, 0))
@@ -942,15 +886,13 @@ func test_the_artifact_stays_put_until_boosted_and_survives_a_save_row() -> void
 	piece.pull_threshold = BuriedArtifact.THRESHOLD
 	add_child(piece)
 	auto_free(piece)
-	assert_bool(piece.pull(1.0, 60.0)).is_false()  # the Aux, for a minute
+	assert_bool(piece.pull(1.0, 60.0)).is_false()
 	var again := ScrapBlock.blank_from_row(piece.to_row())
 	auto_free(again)
 	assert_bool(again.artifact).is_true()
-	assert_bool(piece.pull(2.667, BuriedArtifact.PULL_TIME + 0.1)).is_true()  # the Burn
+	assert_bool(piece.pull(2.667, BuriedArtifact.PULL_TIME + 0.1)).is_true()
 
 
-## Day 3 (#291): a flank route stays docked until sent; flank_to flies it at the pilot's side,
-## the pilot leading, and it holds back for a pilot who falls behind.
 func test_a_flank_route_waits_docked_then_flies_at_the_pilots_side() -> void:
 	var r := CrewDays.routes(Progress.Stage.HEADING)[0]
 	r = r.duplicate()
@@ -968,14 +910,12 @@ func test_a_flank_route_waits_docked_then_flies_at_the_pilots_side() -> void:
 	goal.global_position = Vector2(8000, 0)
 	s.flank_to(goal)
 	assert_bool(_run(s, func() -> bool: return s.phase == CrewShip.Phase.FLANKING, 30.0)).is_true()
-	# The pilot leads out; she keeps to their side
 	for i in 900:
 		pilot.global_position += Vector2(120.0 * STEP, 0.0)
 		s.advance(STEP)
 	var wide := CrewShip.FLANK_WANDER_SIDE + 30.0
 	assert_float(s.global_position.distance_to(pilot.global_position)).is_between(CrewShip.FLANK_SIDE - wide, CrewShip.FLANK_SIDE + wide)
 	assert_float(absf(s.global_position.x - pilot.global_position.x)).override_failure_message("alongside, not ahead").is_less(CrewShip.FLANK_WANDER_AHEAD + 40.0)
-	# The pilot turns back: she holds where she is
 	var held := s.global_position
 	for i in 300:
 		pilot.global_position -= Vector2(200.0 * STEP, 0.0)
@@ -986,8 +926,6 @@ func test_a_flank_route_waits_docked_then_flies_at_the_pilots_side() -> void:
 	assert_int(s.phase).is_equal(CrewShip.Phase.INBOUND)
 
 
-## On a wing, not bolted to it: over a long straight run her place beside the pilot drifts,
-## in and out and fore and aft, never sitting still.
 func test_a_flank_drifts_about_the_pilots_side() -> void:
 	var r := CrewDays.routes(Progress.Stage.HEADING)[0]
 	r = r.duplicate()
@@ -1024,19 +962,13 @@ func test_flank_point_is_beside_the_pilot_and_never_ahead_of_them() -> void:
 	assert_vector(p).is_equal_approx(Vector2(0, CrewShip.FLANK_SIDE), Vector2(0.01, 0.01))
 	p = CrewShip.flank_point(Vector2(0, -50), Vector2(0, 0), goal)
 	assert_vector(p).is_equal_approx(Vector2(0, -CrewShip.FLANK_SIDE), Vector2(0.01, 0.01))
-	# Pilot fallen back past the slack: she holds
 	var from := Vector2(500, 100)
 	assert_vector(CrewShip.flank_point(from, Vector2(100, 0), goal)).is_equal(from)
 
 
-## Day 1's way out with Dalla takes the pilot by Rook's side, far below, inside its outer ring
-## (so Sightings plays its reveal) but clear of its disc. Rook is 3100 px out along +x; at half
-## parallax it sits halfway between the ship and where its orbit puts it, so it reads at half
-## the true distance.
 func test_day_one_passes_rooks_ring_far_below() -> void:
 	var dalla: CrewRoute = CrewDays.routes(Progress.Stage.DAY_1)[0]
 	var rook := Vector2(3100.0, 0.0)
-	# Rook: 1600 authored, far_zoom 2 (HomeSystem.tscn)
 	var far_radius := 1600.0 * PlanetDescent.far_scale(1600.0) * 2.0
 	var points: Array[Vector2] = [Vector2.ZERO]
 	points.append_array(Array(dalla.via))
@@ -1066,7 +998,6 @@ func test_a_hauling_run_stacks_three_blocks_and_brings_them_to_the_bay() -> void
 	s.route.haul = 3
 	assert_bool(_run(s, func() -> bool: return s.hauled_blocks().size() == 3, 240.0)).override_failure_message("three blocks stacked").is_true()
 	var blocks := s.hauled_blocks()
-	# Stacked nose to tail along the nose, not on top of each other
 	var along := Vector2.from_angle(s.rotation)
 	assert_float((blocks[1].global_position - blocks[0].global_position).dot(along)).is_greater(20.0)
 	assert_float((blocks[2].global_position - blocks[1].global_position).dot(along)).is_greater(20.0)

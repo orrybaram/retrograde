@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## The boost's regulator (#419): three taps and a 3 s hold shear its pin, and nothing short of that
-## does. A knock per tap, a shake that builds through the hold, and starting over on letting go.
 
 const STEP := 1.0 / 60.0
 
@@ -79,7 +77,6 @@ func test_the_shake_builds_through_the_hold_and_stops_with_it() -> void:
 	assert_float(_r.shake().length()).is_equal(0.0)
 
 
-## The furthest the camera goes over the next tenth of a second of holding.
 func _peak() -> float:
 	var most := 0.0
 	for i in 6:
@@ -88,7 +85,6 @@ func _peak() -> float:
 	return most
 
 
-## A bare ship with the boost shut, docked or landed: what was tapped is forgotten.
 func test_a_reset_forgets_the_taps() -> void:
 	_tap(3)
 	_r.reset()

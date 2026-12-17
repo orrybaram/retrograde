@@ -1,12 +1,5 @@
 extends GdUnitTestSuite
 
-## The storm's aftermath (#265): flying out of the derelict after the wake leaves SRV-7 the
-## wreck a POST_STORM new game opens on (Sections floating, the wing hanging, the core dead),
-## the stage POST_STORM, a shower's tail passing on its own
-## RNG with nothing to hit, and the robot on the radio. It runs once, also for a save made
-## aboard after the wake, and never for an old save. The derelict stays open after it, the
-## post-storm cold start doesn't wake the robot again, and lessons already taught stay
-## taught.
 
 var _world: Node2D
 var _station: SpaceStation
@@ -30,7 +23,6 @@ func before_test() -> void:
 	add_child(_host)
 	_aftermath = auto_free(StormAftermath.new()) as StormAftermath
 	add_child(_aftermath)
-	# The prologue's day 3, SRV-7 whole and running
 	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_gs.make_station_intact()
 	await get_tree().process_frame
@@ -51,7 +43,6 @@ func after_test() -> void:
 	NavSystem.track_home()
 
 
-## The wake at the console, as OddReturn.storm_hits leaves it (without the derelict).
 func _wake() -> void:
 	_gs.progress.flag(Progress.STORM_HIT)
 	RobotRadio.cut_crew()
@@ -68,8 +59,6 @@ func _core() -> CoreHousing:
 	return get_tree().get_first_node_in_group("core_housing") as CoreHousing
 
 
-# --- Leaving the derelict --------------------------------------------------------------
-
 func test_the_station_is_whole_until_the_pilot_leaves() -> void:
 	assert_int(_sections_out().size()).is_equal(0)
 	for m in get_tree().get_nodes_in_group("mounts"):
@@ -81,14 +70,11 @@ func test_leaving_after_the_wake_wrecks_sr7_as_the_post_storm_opening_has_it() -
 	var rng_before := RNG.rng.state
 	_host.left.emit()
 	assert_int(_aftermath.runs).is_equal(1)
-	# The ledger: every piece off, nothing found, the core dead; the story past the prologue
 	for id in GameState.station_pieces():
 		assert_bool(_gs.progress.holds(Progress.SEATED_SECTIONS, id)).is_false()
 	assert_int(_gs.progress.count(Progress.FOUND_SECTIONS)).is_equal(0)
 	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_false()
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.POST_STORM)
-	# The station's nodes: each Mount empty with its Section floating outside, the wing off
-	# true, the core dead, the power off
 	for m in get_tree().get_nodes_in_group("mounts"):
 		assert_bool((m as Mount).seated).is_false()
 	var out := _sections_out().map(func(f: Freight) -> String: return f.section)
@@ -99,12 +85,10 @@ func test_leaving_after_the_wake_wrecks_sr7_as_the_post_storm_opening_has_it() -
 	assert_bool(_core().started).is_false()
 	var power := get_tree().get_first_node_in_group("station_power") as StationPower
 	assert_bool(power.powered).is_false()
-	# The log, the tracker home, the goal
 	var last := _gs.ship_log.entries.map(func(e: Dictionary) -> String: return e["value"])
 	assert_array(last).contains(["CRITICAL"])
 	assert_bool(NavSystem.is_tracking_home()).is_true()
 	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Loc.t(Objectives.RETURN_SECTIONS))
-	# The shower passing, and the robot reacting to the wreck
 	assert_object(_aftermath.shower).is_not_null()
 	assert_bool(RobotRadio.is_active()).is_true()
 	assert_object(RobotRadio.queue.current).is_same(StormAftermath.MSG_EXIT)
@@ -130,7 +114,7 @@ func test_leaving_before_the_wake_changes_nothing() -> void:
 
 func test_a_launch_leaving_the_derelict_waits_for_the_respawn() -> void:
 	_wake()
-	Session._launching = true  # Session.run clearing the way: a load, a relaunch, a tow
+	Session._launching = true
 	_host.left.emit()
 	assert_int(_aftermath.runs).is_equal(0)
 	Session._launching = false
@@ -139,8 +123,6 @@ func test_a_launch_leaving_the_derelict_waits_for_the_respawn() -> void:
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.POST_STORM)
 
 
-## A save made aboard after the wake loads with the ship outside the breach (Session.resume
-## puts it at breach_park): the respawn runs the aftermath.
 func test_a_load_after_the_wake_runs_it_on_the_respawn() -> void:
 	var path := "user://storm_aftermath_test_save.cfg"
 	var cfg := ConfigFile.new()
@@ -159,7 +141,6 @@ func test_a_load_after_the_wake_runs_it_on_the_respawn() -> void:
 
 
 func test_an_old_save_loads_into_post_storm_untouched() -> void:
-	# No stage kept, no storm: a save from before the prologue
 	_gs.progress = Progress.new()
 	_gs.mark_station_whole()
 	_gs.progress.flag(Progress.CORE_STARTED)
@@ -169,11 +150,8 @@ func test_an_old_save_loads_into_post_storm_untouched() -> void:
 	assert_int(get_tree().get_nodes_in_group(MeteorShower.GROUP).size()).is_equal(0)
 	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_true()
 	assert_bool(RollCall.plays_empty(_gs.progress)).is_false()
-	# And a POST_STORM new game (the dev warp) has no storm either
 	assert_bool(StormAftermath.due(_gs.progress)).is_false()
 
-
-# --- The derelict stays open ------------------------------------------------------------
 
 func test_the_derelict_stays_heard_and_open_after_the_storm() -> void:
 	var veld := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
@@ -190,13 +168,10 @@ func test_the_derelict_stays_heard_and_open_after_the_storm() -> void:
 	await get_tree().process_frame
 	assert_bool(_gs.progress.flagged(Progress.CORE_STARTED)).is_false()
 	assert_bool(d.heard).is_true()
-	# A load at this point too
 	d.heard = false
 	EventBus.planets_restored.emit()
 	await get_tree().physics_frame
 	assert_bool(d.heard).is_true()
-	# The goal ladder after the storm: restore SRV-7, then back for the computer (boarded, so
-	# FIND_DISH is skipped), then the hauler
 	var p := _gs.progress
 	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Loc.t(Objectives.RETURN_SECTIONS))
 	for id in Sections.DATA:
@@ -210,12 +185,10 @@ func test_the_derelict_stays_heard_and_open_after_the_storm() -> void:
 	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Loc.t(Objectives.FIND_HAULER))
 
 
-# --- The robot ----------------------------------------------------------------------------
-
 func test_the_cold_start_after_the_storm_restores_sr7_without_waking_the_robot_again() -> void:
 	_wake()
 	_host.left.emit()
-	RobotRadio.silence()  # the exit lines heard
+	RobotRadio.silence()
 	_gs.mark_station_whole()
 	SpaceStation.refresh_all(get_tree())
 	var core := _core()
@@ -225,7 +198,7 @@ func test_the_cold_start_after_the_storm_restores_sr7_without_waking_the_robot_a
 	var on_line := func(_l: RadioLine, conv: RadioConversation) -> void: heard.append(conv.id)
 	RobotRadio.line_started.connect(on_line)
 	assert_bool(core.reboot()).is_true()
-	for i in 300:  # 15 s at most: the clunk, the catch, the lights coming up
+	for i in 300:
 		if core.started and not heard.is_empty():
 			break
 		await get_tree().create_timer(0.05).timeout
@@ -238,7 +211,6 @@ func test_the_cold_start_after_the_storm_restores_sr7_without_waking_the_robot_a
 
 
 func test_a_cold_start_with_no_storm_still_wakes_the_robot() -> void:
-	# The POST_STORM new game (old opening): the core's cold start is the robot's wake
 	_gs.progress = Progress.new()
 	RobotRadio.guide_awake = false
 	assert_bool(CoreHousing.wakes_guide(_gs)).is_true()
@@ -257,19 +229,16 @@ func test_an_untaught_scrap_lesson_is_left_for_the_robot() -> void:
 	assert_bool(RobotRadio.has_seen(&"first_scrap")).is_false()
 
 
-# --- The shower ---------------------------------------------------------------------------
-
 func test_the_shower_rolls_its_own_rng_and_has_nothing_to_hit() -> void:
 	var before := RNG.rng.state
 	var shower := MeteorShower.start(_world, 1234)
-	for i in int(MeteorShower.DURATION * 10) + 40:  # its whole run and the last ones out
+	for i in int(MeteorShower.DURATION * 10) + 40:
 		shower.step(0.1)
 	assert_int(RNG.rng.state).is_equal(before)
 	assert_int(shower.spawned).is_greater(20)
 	var bodies := shower.find_children("*", "CollisionObject2D", true, false)
 	assert_int(bodies.size()).is_equal(0)
 	assert_bool((shower as Node) is CollisionObject2D).is_false()
-	# Run its course: thinning to nothing, then gone
 	assert_bool(shower.is_done()).is_true()
 	shower.free()
 

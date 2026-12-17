@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for the sun-facing planet shadow polygon.
-
 
 func test_shadow_lies_on_far_side_from_light() -> void:
 	var to_light := Vector2(1, 1)

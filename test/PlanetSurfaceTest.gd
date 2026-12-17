@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## A body with its own painted face (PlanetSurface: Rook) draws it on a sprite through the
-## surface shader in place of the rolled craters; every other body keeps its craters.
 
 const ROOK_SURFACE := "res://assets/planets/rook_surface.tres"
 
@@ -35,7 +33,6 @@ func test_the_baked_face_has_its_map_and_craters() -> void:
 	assert_vector(surface.map.get_size()).is_equal(Vector2(1024, 512))
 	assert_int(surface.craters.size()).is_between(1, PlanetSurface.MAX_CRATERS)
 	for k in surface.craters:
-		# Centres on the unit sphere, angular radii small
 		assert_float(Vector3(k.x, k.y, k.z).length()).is_equal_approx(1.0, 0.001)
 		assert_float(k.w).is_between(0.0, 0.5)
 
@@ -67,7 +64,6 @@ func test_the_face_fits_the_disc_and_follows_the_light_haze_and_turn() -> void:
 	assert_vector(mat.get_shader_parameter(&"light_dir")).is_equal_approx(Vector2.UP, Vector2(0.001, 0.001))
 	assert_float(mat.get_shader_parameter(&"haze")).is_equal_approx(0.4, 0.001)
 	assert_float(mat.get_shader_parameter(&"turn")).is_equal_approx(1.2, 0.001)
-	# A body grown into orbit takes a bigger disc
 	planet.set_size_scale(2.0)
 	visual._sync_surface_disc(planet.radius)
 	assert_vector(disc.scale * disc.texture.get_size()).is_equal_approx(Vector2(1600, 1600), Vector2(0.01, 0.01))

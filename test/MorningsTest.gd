@@ -2,9 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## The prologue's mornings (#400): each one after day 1 is picked from what the pilot has
-## (Mornings.pick), in order; saves from the fixed days land where they stood; and ordinary
-## shifts go on for as long as the pilot likes.
 
 const S := Progress.Stage
 
@@ -30,7 +27,6 @@ func after_test() -> void:
 	Calendar.restore(Calendar.FIRST_DAY)
 
 
-## A new game's ledger past day 1, with `has` of: told, cell, signal, out, fitted.
 func _with(has: Array) -> Progress:
 	var p := Progress.new()
 	p.set_stage(S.DAY_1)
@@ -50,8 +46,6 @@ func _with(has: Array) -> Progress:
 	return p
 
 
-# --- The pick ----------------------------------------------------------------------------
-
 func test_each_row_of_the_list() -> void:
 	for row in [
 		[[], S.JOB],
@@ -64,12 +58,11 @@ func test_each_row_of_the_list() -> void:
 		assert_int(Mornings.pick(_with(row[0]))).override_failure_message(str(row[0])).is_equal(row[1])
 
 
-## Things done out of order: the first row that fits still wins.
 func test_the_order_when_several_fit() -> void:
 	for row in [
-		[["cell"], S.HEADING],  # the cell before he ever spoke of the job
-		[["signal"], S.REMIND],  # an old save: the heading came on the stock cell
-		[["out"], S.STONE_OUT],  # her stone out before anybody sent them
+		[["cell"], S.HEADING],
+		[["signal"], S.REMIND],
+		[["out"], S.STONE_OUT],
 		[["cell", "out"], S.STONE_OUT],
 		[["signal", "out"], S.STONE_OUT],
 		[["fitted"], S.OPEN],
@@ -98,7 +91,6 @@ func test_day_one_holds_until_a_block_is_in_and_the_storm_holds_everything() -> 
 	assert_int(Mornings.pick(Progress.new())).is_equal(S.POST_STORM)
 
 
-## Bought at noon, it changes tomorrow.
 func test_what_the_pilot_gets_mid_day_changes_the_next_morning_only() -> void:
 	_gs.progress = _with(["told"])
 	Gear.grant(_gs.progress, Gear.CELL)
@@ -107,7 +99,6 @@ func test_what_the_pilot_gets_mid_day_changes_the_next_morning_only() -> void:
 	assert_int(_gs.progress.stage()).is_equal(S.HEADING)
 
 
-## Each story warp's ledger picks on from where it starts: nothing it skipped comes back.
 func test_a_warp_picks_on_from_where_it_starts() -> void:
 	for pair in [[S.JOB, S.JOB], [S.ORDINARY, S.ORDINARY], [S.HEADING, S.HEADING], [S.REMIND, S.REMIND], [S.OPEN, S.OPEN]]:
 		var p := Progress.new()
@@ -117,9 +108,6 @@ func test_a_warp_picks_on_from_where_it_starts() -> void:
 		assert_int(Mornings.pick(p)).override_failure_message(Progress.Stage.keys()[pair[0]]).is_equal(pair[1])
 
 
-# --- Old saves ---------------------------------------------------------------------------
-
-## A save as the game wrote it on old day `day`, with `facts` flagged, and a stone out if `out`.
 func _old_save(day: String, facts: Array = [], tally: Array = [], out := false) -> Progress:
 	var store := Progress.MemoryStore.new()
 	store.write(Progress.STAGE, PackedStringArray([day]))
@@ -136,7 +124,7 @@ func test_old_saves_load_where_they_stood_and_wake_on_the_right_morning() -> voi
 	for row in [
 		[_old_save("DAY_1"), S.DAY_1, S.DAY_1],
 		[_old_save("DAY_2"), S.ORDINARY, S.JOB],
-		[_old_save("DAY_3"), S.HEADING, S.JOB],  # the signal still comes up today; no cell, so not tomorrow
+		[_old_save("DAY_3"), S.HEADING, S.JOB],
 		[_old_save("DAY_3", [up]), S.REMIND, S.REMIND],
 		[_old_save("DAY_3", [up], [], true), S.STONE_OUT, S.STONE_OUT],
 		[_old_save("DAY_3", [up, Progress.TALLOW_DONE], [], true), S.STONE_OUT, S.OPEN],
@@ -160,8 +148,6 @@ func test_an_old_saves_tally_is_kept() -> void:
 	assert_int(p.delivered_total()).is_equal(70)
 
 
-## What an old day took for granted outlasts it: the next morning's stage is written over the
-## old day's name, and a load after that still has it all.
 func test_what_an_old_day_gave_survives_the_next_morning_and_a_reload() -> void:
 	for row in [["DAY_3", [Gear.BOOST], S.JOB], ["DAY_4", Gear.ALL, S.OPEN]]:
 		var store := Progress.MemoryStore.new()
@@ -175,14 +161,11 @@ func test_what_an_old_day_gave_survives_the_next_morning_and_a_reload() -> void:
 		assert_bool(again.flagged(Progress.TALLOW_DONE)).is_equal(row[0] == "DAY_4")
 
 
-## The gear ids Progress keeps for old saves are Gear's.
 func test_the_gear_of_old_days_is_real_gear() -> void:
 	for day in Progress.OLD_DAY_GEAR:
 		for id in Progress.OLD_DAY_GEAR[day]:
 			assert_bool(id in Gear.ALL).override_failure_message(id).is_true()
 
-
-# --- The Foreman's job (#402) ------------------------------------------------------------
 
 func _chatter() -> CrewChatter:
 	var chatter := auto_free(CrewChatter.new()) as CrewChatter
@@ -199,13 +182,11 @@ func _new_game_on_day_two() -> void:
 	Calendar.end_day()
 
 
-## What the channel says from here on is only what the test brings on.
 func _clear_channel() -> void:
 	_drain()
 	_heard.clear()
 
 
-## Told once, the cell bought whenever, the heading the next morning with the signal behind it.
 func test_the_job_waits_on_the_cell_and_the_heading_comes_the_next_morning() -> void:
 	for bought_on in [2, 5]:
 		_clear_channel()
@@ -233,7 +214,6 @@ func test_the_job_waits_on_the_cell_and_the_heading_comes_the_next_morning() -> 
 		assert_int(_gs.progress.stage()).is_equal(S.HEADING)
 		chatter.play_morning()
 		_drain()
-		# the greeting, then where it is; Dalla's lines after it have key names filled in
 		assert_int(_heard.size()).is_equal(CrewLines.MORNING[S.HEADING][0].size() + CrewLines.SIGNAL.size())
 		assert_array(_heard.slice(0, 2)).is_equal([Said.t(CrewLines.MORNING[S.HEADING][0][0]), Said.t(CrewLines.SIGNAL[0])])
 		assert_bool(_gs.progress.flagged(Progress.SIGNAL_FOUND)).is_true()
@@ -245,7 +225,7 @@ func test_a_cell_bought_before_the_job_gets_the_short_version() -> void:
 	var chatter := _chatter()
 	_new_game_on_day_two()
 	_clear_channel()
-	Gear.grant(_gs.progress, Gear.CELL)  # he hasn't brought it up yet
+	Gear.grant(_gs.progress, Gear.CELL)
 	_drain()
 	assert_array(_heard).is_empty()
 	Calendar.end_day()
@@ -270,9 +250,6 @@ func test_her_stone_out_first_means_no_job_and_no_heading() -> void:
 		assert_int(_gs.progress.stage()).is_equal(S.STONE_OUT)
 
 
-# --- Ordinary days, on and on ------------------------------------------------------------
-
-## Says everything on the crew channel, noting it.
 func _drain() -> void:
 	while RobotRadio.crew_channel.is_active():
 		var line := RobotRadio.crew_channel.current_line()
@@ -280,8 +257,6 @@ func _drain() -> void:
 		RobotRadio.crew_advance()
 
 
-## Ten in a row from a new game's day 1: every one has its morning and a whole roll call, the
-## same words never two days running, with no lesson and no forecast.
 func test_ten_ordinary_days_in_a_row() -> void:
 	var chatter := auto_free(CrewChatter.new()) as CrewChatter
 	chatter.set_process(false)
@@ -318,7 +293,6 @@ func test_ten_ordinary_days_in_a_row() -> void:
 	assert_int(_gs.progress.delivered_total()).is_equal(112)
 
 
-## A lost clone or a tow ends the day too (Calendar.end_day), and wakes on a picked morning.
 func test_a_day_lost_after_the_first_block_still_wakes_on_day_two() -> void:
 	_gs.progress = Progress.new()
 	_gs.progress.set_stage(S.DAY_1)

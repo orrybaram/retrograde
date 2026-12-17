@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## Cargo nothing needs, left loose in space, is gone when a new day starts. What the story
-## needs (Sections, Components, artifacts, Gate chunks, the seed drawer, anything lodged or
-## buried) and whatever is on a nose stays.
 
 var _world: Node2D
 
@@ -67,5 +64,5 @@ func test_a_load_on_the_nose_stays() -> void:
 func test_only_loose_unneeded_cargo_counts_as_lost() -> void:
 	var block := _block(ScrapBlock.make(40, false))
 	assert_bool(block.is_lost_cargo()).is_true()
-	block.remove_from_group("freight")  # taken by the bay's intake
+	block.remove_from_group("freight")
 	assert_bool(block.is_lost_cargo()).is_false()

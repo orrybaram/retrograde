@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## MOSS's data disk going into the ship (DiskInstall, ManualTab.install): the page stays clean till
-## it has been read, the pen draws what's new once, and the rows with something new on them glow
-## till the pilot has been on their pages.
 
 var _gs: GameState
 var _tab: ManualTab
@@ -19,7 +16,7 @@ func before_test() -> void:
 	add_child(_tab)
 	_tab.refresh()
 	_tab.install()
-	_tab.disk().set_process(false)  # the tests turn its clock
+	_tab.disk().set_process(false)
 
 
 func _run(seconds: float) -> void:
@@ -55,7 +52,6 @@ func test_it_sticks_once_and_gets_past_it() -> void:
 	assert_float(_tab.disk().progress()).is_greater(at)
 
 
-## One key to the end of the disk, the next to the end of the pen, and then the keys are the tab's.
 func test_any_key_skips() -> void:
 	_tab.handle_action(&"menu_back")
 	assert_bool(_tab.disk().is_running()).is_false()
@@ -81,7 +77,6 @@ func test_a_row_glows_till_its_page_has_been_seen() -> void:
 	assert_bool(_gs.progress.resumed().holds(Progress.MARKS_SEEN, Manual.TOWING)).is_true()
 
 
-## Closed half way, what's on it is still new the next time.
 func test_left_before_it_is_read() -> void:
 	_run(2.0)
 	_tab.on_hidden()
@@ -92,7 +87,6 @@ func test_left_before_it_is_read() -> void:
 	assert_bool(_tab.pen().is_writing()).is_true()
 
 
-## Every sector is read by the end, each in its own turn.
 func test_the_scatter_meets_every_sector_once() -> void:
 	var n := DiskInstall.SECTORS.x * DiskInstall.SECTORS.y
 	var turns := {}
@@ -101,7 +95,6 @@ func test_the_scatter_meets_every_sector_once() -> void:
 	assert_int(turns.size()).is_equal(n)
 
 
-## Sitting in the tree before a disk is installed, it doesn't tick or play sounds on its own.
 func test_idle_disk_does_not_process_on_ready() -> void:
 	var idle := auto_free(DiskInstall.new()) as DiskInstall
 	add_child(idle)

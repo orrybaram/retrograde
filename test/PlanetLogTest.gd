@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Visited: a Body whose inner orbit the ship has entered earns its Record in the Log.
-## Covers the marking reach, the moon and sun keys, and the save round trip.
 
 const SAVE_FILE := "user://visit_test_save.cfg"
 
@@ -30,7 +28,6 @@ func _planet(pos: Vector2, radius := 100.0, type := Planet.PlanetType.ROCKY, bod
 	return planet
 
 
-## A moon is a Planet parented to a Planet, which is what makes its key "Parent/Name".
 func _moon(parent: Planet, offset: Vector2, radius := 50.0, body_name := "") -> Planet:
 	var moon := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	moon.radius = radius
@@ -50,9 +47,6 @@ func _planet_log() -> PlanetLog:
 	return planet_log
 
 
-# --- Marking -----------------------------------------------------------------
-
-## Inner orbit is the whole of the reach: the same distance the scanner needs.
 func test_a_body_is_visited_at_inner_orbit_and_no_further_out() -> void:
 	var planet := _planet(Vector2.ZERO, 100.0, Planet.PlanetType.ROCKY, "Crom")
 	var planet_log := _planet_log()
@@ -65,7 +59,6 @@ func test_a_body_is_visited_at_inner_orbit_and_no_further_out() -> void:
 	assert_bool(planet.is_visited()).is_true()
 
 
-## The Record is earned once; flying back through does not earn it again.
 func test_a_record_is_earned_once() -> void:
 	var planet := _planet(Vector2.ZERO, 100.0, Planet.PlanetType.ROCKY, "Crom")
 	var planet_log := _planet_log()
@@ -75,7 +68,6 @@ func test_a_record_is_earned_once() -> void:
 	assert_int(_gs.progress.count(Progress.VISITED_BODIES)).is_equal(1)
 
 
-## Visiting works from the first minute and surveys nothing.
 func test_visiting_does_not_survey() -> void:
 	var planet := _planet(Vector2.ZERO, 100.0, Planet.PlanetType.ROCKY, "Crom")
 	var planet_log := _planet_log()
@@ -84,7 +76,6 @@ func test_visiting_does_not_survey() -> void:
 	assert_bool(_gs.is_planet_scanned("Crom")).is_false()
 
 
-## The sun and a moon are Bodies like any planet, and a moon's key is "Parent/Name".
 func test_the_sun_and_a_moon_earn_records_by_the_same_rule() -> void:
 	var sun := _planet(Vector2.ZERO, 5000.0, Planet.PlanetType.SUN, "Sun")
 	var veld := _planet(Vector2(100000, 0), 400.0, Planet.PlanetType.ROCKY, "Veld")
@@ -98,7 +89,6 @@ func test_the_sun_and_a_moon_earn_records_by_the_same_rule() -> void:
 	assert_bool(_gs.progress.holds(Progress.VISITED_BODIES, "Veld")).is_false()
 
 
-## A moon wins inside its parent's field: the deepest Body takes the Record.
 func test_the_deepest_body_earns_the_record() -> void:
 	var veld := _planet(Vector2.ZERO, 400.0, Planet.PlanetType.ROCKY, "Veld")
 	var rook := _moon(veld, Vector2(300, 0), 50.0, "Rook")
@@ -106,9 +96,6 @@ func test_the_deepest_body_earns_the_record() -> void:
 	assert_object(planet_log.mark_at(rook.global_position)).is_same(rook)
 
 
-# --- Save --------------------------------------------------------------------
-
-## A continue brings every Visited Body back, in visit order.
 func test_visited_bodies_come_back_on_a_continue_in_visit_order() -> void:
 	var sun := _planet(Vector2.ZERO, 5000.0, Planet.PlanetType.SUN, "Sun")
 	var crom := _planet(Vector2(100000, 0), 100.0, Planet.PlanetType.ROCKY, "Crom")
@@ -119,8 +106,6 @@ func test_visited_bodies_come_back_on_a_continue_in_visit_order() -> void:
 	assert_array(Array(_gs.progress.list(Progress.VISITED_BODIES))).is_equal(["Crom", "Sun"])
 
 
-## Reaching a Body in open flight writes it into the save straight away, where saves
-## before the ledger kept it - there is no dock to hang a full save off.
 func test_a_visit_is_written_into_the_save_file_on_the_spot() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 12)

@@ -1,10 +1,5 @@
 extends GdUnitTestSuite
 
-## Boarding a big derelict (InteriorHost): the boarding is marked, the world freezes and
-## hides, the inside loads, and the ship itself flies in (BoardedState), its body meeting the
-## interior's walls and its rings ringing there. Coming out thaws the world as it was and
-## hands the ship back to flight outside the breach. A save made inside records the ship
-## outside, and says it was aboard.
 
 const SAVE_PATH := "user://interior_host_test_save.cfg"
 
@@ -44,7 +39,6 @@ func test_boarding_flies_the_ship_in_and_freezes_the_world() -> void:
 	assert_bool(_host.is_inside()).is_true()
 	assert_str(_ship.state_machine.get_current_state_name()).is_equal("BoardedState")
 	assert_bool(_derelict.is_boarded()).is_true()
-	# The ship is inside, at the start, flying and meeting the walls
 	var inside := _host.interior
 	assert_bool(_ship.visible).is_true()
 	assert_bool(_ship.can_process()).is_true()
@@ -53,7 +47,6 @@ func test_boarding_flies_the_ship_in_and_freezes_the_world() -> void:
 	assert_object(_ship.sonar.realm()).is_same(inside)
 	assert_bool(_ship.camera.is_current()).is_true()
 	assert_object(_host.find_child("Drone", true, false)).is_null()
-	# The world: stopped, out of sight; the host itself is not
 	assert_bool(_veld.can_process()).is_false()
 	assert_bool(_veld.is_visible_in_tree()).is_false()
 	assert_bool(_host.can_process()).is_true()
@@ -78,10 +71,8 @@ func test_coming_out_puts_the_world_back_and_the_ship_outside() -> void:
 	assert_object(_ship.sonar.realm()).is_null()
 	var park := _derelict.breach_park()
 	assert_vector(_ship.global_position).is_equal_approx(park.origin, Vector2.ONE * 0.01)
-	# In at rest, out drifting gently away from the breach
 	assert_vector(_ship.linear_velocity).is_equal_approx(_derelict.breach_outward() * InteriorHost.LEAVE_DRIFT, Vector2.ONE * 0.01)
 	assert_bool(_ship.camera.is_current()).is_true()
-	# Still boarded, for good
 	assert_bool(_derelict.is_boarded()).is_true()
 
 
@@ -156,7 +147,6 @@ func test_flying_only_boards_from_free_flight() -> void:
 	assert_bool(_host.board(_derelict)).override_failure_message("already aboard").is_false()
 
 
-## Fly the boarded ship from `cell` straight up (-Y) at `speed` into the hold's ceiling.
 func _ram_ceiling(cell: Vector2i, speed: float) -> void:
 	var inside := _host.interior
 	BoardedState.place_ship(_ship, inside.global_transform * Transform2D(-PI / 2.0, inside.cell_center(cell)), Vector2(0, -speed))
@@ -168,7 +158,6 @@ func test_wall_hits_aboard_cost_nothing() -> void:
 	_host.board(_derelict)
 	_ship.gs = _gs
 	var full := _gs.cell.left
-	# Hold 1's column 2 is clear floor up to the ceiling (row 0, solid wall)
 	await _ram_ceiling(Vector2i(2, 2), 30.0)
 	assert_float(_gs.cell.left).override_failure_message("a scrape is free").is_equal(full)
 	await _ram_ceiling(Vector2i(2, 2), 160.0)
@@ -176,23 +165,15 @@ func test_wall_hits_aboard_cost_nothing() -> void:
 	assert_bool(_ship.is_destroyed()).is_false()
 
 
-
-# --- The way through (#243) ---------------------------------------------------------------
-
 func test_momentum_carries_in_and_out_at_a_share_and_turned_with_the_breach() -> void:
 	var into := -_derelict.breach_outward()
-	# Straight in at 200: inside, straight along +X at CARRY of it
 	var v := InteriorHost.carry_into(into * 200.0, _derelict)
 	assert_vector(v).is_equal_approx(Vector2(200.0 * InteriorHost.CARRY, 0.0), Vector2.ONE * 0.01)
-	# Fast is held to CARRY_MAX; nothing carries back out of the breach
 	assert_float(InteriorHost.carry_into(into * 2000.0, _derelict).length()).is_equal_approx(InteriorHost.CARRY_MAX, 0.01)
 	assert_float(InteriorHost.carry_into(-into * 100.0, _derelict).x).is_greater_equal(0.0)
-	# Out along -X at 200: outside, straight out at CARRY of it
 	var out := InteriorHost.carry_out(Vector2(-200.0, 0.0), _derelict)
 	assert_vector(out).is_equal_approx(_derelict.breach_outward() * 200.0 * InteriorHost.CARRY, Vector2.ONE * 0.01)
-	# Backing out slowly still drifts away at LEAVE_DRIFT
 	assert_float(InteriorHost.carry_out(Vector2(10.0, 0.0), _derelict).dot(_derelict.breach_outward())).is_greater_equal(InteriorHost.LEAVE_DRIFT - 0.01)
-	# Nose in through the breach faces +X inside; nose -X inside faces straight out
 	assert_float(InteriorHost.turn_into(into.angle(), _derelict)).is_equal_approx(0.0, 0.0001)
 	assert_float(Vector2.from_angle(InteriorHost.turn_out(PI, _derelict)).dot(_derelict.breach_outward())).is_greater(0.9999)
 
@@ -211,7 +192,6 @@ func test_boarding_carries_the_ships_speed_in() -> void:
 	var into := -_derelict.breach_outward()
 	BoardedState.place_ship(_ship, Transform2D(into.angle(), _derelict.breach_position()), into * 150.0)
 	_host.board(_derelict)
-	# Up through the cargo doors in the hold's floor
 	assert_vector(_host.interior.inward()).is_equal(Vector2.UP)
 	assert_vector(_ship.linear_velocity).is_equal_approx(Vector2(0.0, -150.0 * InteriorHost.CARRY), Vector2.ONE * 0.01)
 	assert_float(_ship.rotation).is_equal_approx(-PI / 2.0, 0.0001)
@@ -242,15 +222,13 @@ func test_flying_out_fades_and_leaves() -> void:
 
 func test_a_jump_during_the_fade_in_cancels_it() -> void:
 	_host.fly_in(_derelict)
-	_host.leave()  # Session.run, a dev warp
+	_host.leave()
 	assert_bool(_host.is_transiting()).is_false()
 	assert_float(_host._fade.color.a).is_equal(0.0)
 	await await_millis(int(InteriorHost.FADE_OUT * 1000.0) + 120)
 	assert_bool(_host.is_inside()).override_failure_message("the cut never comes").is_false()
 	assert_bool(_ship.get_collision_exceptions().has(_derelict)).override_failure_message("solid again").is_false()
 
-
-# --- The dev panel's DERELICT (RESET) (#244) ---------------------------------------------
 
 func test_the_dev_reset_puts_the_derelict_back_and_parks_off_the_breach() -> void:
 	_host.board(_derelict)
@@ -271,7 +249,6 @@ func test_the_dev_reset_puts_the_derelict_back_and_parks_off_the_breach() -> voi
 	assert_float((_ship.global_position - _derelict.breach_position()).normalized().dot(out)).is_greater(0.999)
 	assert_float(_ship.global_transform.x.dot(-out)).override_failure_message("nose in").is_greater(0.999)
 	assert_vector(_ship.linear_velocity).is_equal(Vector2.ZERO)
-	# Boarded again, the doors are shut
 	_host.board(_derelict)
 	assert_bool(_host.interior.is_door_open(1)).is_false()
 	assert_bool(_host.interior.is_door_open(2)).is_false()
@@ -287,16 +264,13 @@ func test_a_fade_in_still_running_is_cut_short_by_the_next_fade() -> void:
 
 func test_a_boarding_refused_in_the_dark_puts_the_ship_back_outside() -> void:
 	_host.fly_in(_derelict)
-	_derelict.interior_scene = "res://scenes/interiors/Missing.tscn"  # it can't load
+	_derelict.interior_scene = "res://scenes/interiors/Missing.tscn"
 	await await_millis(int(InteriorHost.FADE_OUT * 1000.0) + 120)
 	assert_bool(_host.is_inside()).is_false()
 	assert_vector(_ship.global_position).is_equal_approx(_derelict.breach_park().origin, Vector2.ONE * 6.0)
 	assert_float(_ship.linear_velocity.dot(_derelict.breach_outward())).is_greater_equal(InteriorHost.LEAVE_DRIFT - 0.01)
 
 
-
-## Aboard, the minimap's beam finds the interior's walls as echoes, the way it finds debris,
-## and they go the way any echo goes. Back outside, they are not drawn.
 func test_the_minimap_sweeps_the_walls_aboard() -> void:
 	_host.board(_derelict)
 	var map: Minimap = auto_free(Minimap.new())
@@ -305,14 +279,11 @@ func test_the_minimap_sweeps_the_walls_aboard() -> void:
 	var edges := _host.interior.sweep_edges()
 	var wall: Vector2 = (edges[0] + edges[1]) * 0.5
 	_ship.global_position = wall + Vector2(60, 0)
-	# One frame's beam from just short of the wall's bearing to just past it (scope frame:
-	# the wall lies at -x of the ship)
 	map._last_beam = PI - 0.1
 	map._sweep_interior(map.size / 2.0, PI + 0.1, Minimap.now(), 0.0)
 	var walls := map.echoes().filter(func(e: Dictionary) -> bool: return e.get("interior", false))
 	assert_int(walls.size()).is_greater(0)
 	assert_bool(walls.any(func(e: Dictionary) -> bool: return e["world"] == wall and e["edge"][0] == edges[0])).is_true()
-	# And the scope can draw them
 	map.queue_redraw()
 	await get_tree().process_frame
 	_host.leave()

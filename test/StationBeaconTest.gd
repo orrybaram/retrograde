@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## SRV-7's running lights (StationLights) and the dock's lamps and glow (SpacePort): no light
-## blinks in step with another, and the dock spills red and green only near and undocked.
-
 
 func test_no_two_beacons_share_a_period_and_all_are_in_range() -> void:
 	var count := StationLights.beacon_list().size()

@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Measuring polygons (utils/Polygons.gd).
-
 
 func test_the_area_is_the_same_whichever_way_it_is_wound() -> void:
 	var triangle := PackedVector2Array([Vector2(10, 10), Vector2(40, 10), Vector2(10, 30)])

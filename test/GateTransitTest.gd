@@ -1,10 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for transit between powered Gates.
-##
-## Transit only exists between Modules that are already online, and the Titan carries
-## the ship itself: the point of these tests is that the trip lands the ship in the
-## other berth having spent nothing at all.
 
 var _gs: GameState
 
@@ -15,8 +10,6 @@ func before_test() -> void:
 	add_child(_gs)
 
 
-## A planet at `orbit` from the sun, with a Gate around it. Orbiting is off so the
-## berth stays put for the assertions.
 func _gate(planet_name: String, orbit: float) -> Gate:
 	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	planet.name = planet_name
@@ -57,8 +50,6 @@ func _labels(items: Array[Dictionary]) -> Array[String]:
 	return out
 
 
-# --- The destination list ----------------------------------------------------
-
 func test_the_linked_gates_are_the_other_powered_ones_sun_outwards() -> void:
 	var here := _power(_gate("Veld", 253125.0))
 	_power(_gate("Crom", 168750.0))
@@ -69,7 +60,6 @@ func test_the_linked_gates_are_the_other_powered_ones_sun_outwards() -> void:
 	assert_array(names).contains_exactly(["TERRA-0", "CROM"])
 
 
-## A Gate powers its own Module on its own; the link needs the far end online too.
 func test_a_dormant_gate_is_not_a_destination() -> void:
 	var here := _power(_gate("Veld", 253125.0))
 	_gate("Crom", 168750.0)
@@ -89,16 +79,13 @@ func test_transit_needs_both_ends_online() -> void:
 	assert_bool(GateTransit.can_transit(here, _power(dormant))).is_true()
 
 
-# --- The terminal's transit list ---------------------------------------------
-
 func _terminal() -> GateTerminal:
 	var terminal := auto_free(GateTerminal.new()) as GateTerminal
 	add_child(terminal)
 	return terminal
 
 
-## Swapping the hub rows for the destination list queues the old ones for freeing;
-## letting a frame pass keeps them from being counted as leaks.
+# The old rows are queued for freeing: without a frame they count as leaks.
 func _open_transit(terminal: GateTerminal) -> void:
 	terminal._open_transit()
 	await get_tree().process_frame
@@ -123,8 +110,6 @@ func test_one_powered_gate_on_its_own_has_nowhere_to_go() -> void:
 	assert_bool(terminal._menu_items[0]["enabled"]).is_false()
 
 
-## The hub only offers transit once the Module is online; a dormant Gate has nothing but
-## its price. Neither offers fuel.
 func test_a_dormant_gates_hub_offers_neither_transit_nor_fuel() -> void:
 	var terminal := _terminal()
 	terminal.open(_gate("Veld", 253125.0))
@@ -136,8 +121,6 @@ func test_a_powered_gates_hub_offers_transit_but_no_fuel() -> void:
 	terminal.open(_power(_gate("Veld", 253125.0)))
 	assert_array(_labels(terminal._menu_items)).contains_exactly(["TRANSIT", "REST", "DEPART"])
 
-
-# --- The trip itself ---------------------------------------------------------
 
 func test_transit_lands_the_ship_docked_at_the_destination() -> void:
 	var here := _power(_gate("Veld", 253125.0))
@@ -154,7 +137,6 @@ func test_transit_lands_the_ship_docked_at_the_destination() -> void:
 	assert_vector(ship.global_position).is_equal_approx(there.get_dock_position(), Vector2.ONE * 0.01)
 
 
-## The whole point: the Titan moves the ship, so the ship spends nothing doing it.
 func test_transit_costs_no_fuel_cell_or_stores() -> void:
 	var here := _power(_gate("Veld", 253125.0))
 	var there := _power(_gate("Crom", 168750.0))
@@ -171,7 +153,6 @@ func test_transit_costs_no_fuel_cell_or_stores() -> void:
 	assert_int(_gs.stores).is_equal(1234)
 
 
-## Powering a Gate is what costs Stores; nothing about the link charges again.
 func test_arriving_never_powers_anything_down_or_up() -> void:
 	var here := _power(_gate("Veld", 253125.0))
 	var there := _power(_gate("Crom", 168750.0))
@@ -181,5 +162,3 @@ func test_arriving_never_powers_anything_down_or_up() -> void:
 	assert_int(_gs.titan_influence()).is_equal(2)
 	assert_bool(here.is_powered()).is_true()
 	assert_bool(there.is_powered()).is_true()
-
-

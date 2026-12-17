@@ -2,10 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## The broken Veld Gate (#370): four chunks (GateChunks) out of its ring, each a ScrapBlock
-## in the world and a hole in the ring (GateHole). Only a chunk's own hole takes it, let go
-## of near it; the bay never does. Each fit goes in the ledger (Progress.FITTED_STONES), and
-## the fourth powers the Gate for nothing, with Dalla's lines, once.
 
 const SAVE_FILE := "user://gate_hole_test_save.cfg"
 
@@ -60,7 +56,6 @@ func _gate(is_broken := true, planet_name := "Veld") -> Gate:
 	return gate
 
 
-## Chunk `id` loose in the world, its centre `off` px from its seated spot in `gate`.
 func _chunk_near(gate: Gate, id: int, off := Vector2.ZERO) -> ScrapBlock:
 	var block := ScrapBlock.make_chunk(id)
 	_world.add_child(block)
@@ -70,7 +65,6 @@ func _chunk_near(gate: Gate, id: int, off := Vector2.ZERO) -> ScrapBlock:
 	return block
 
 
-## Let go of as CarryingState does once the hold is done, then let the Gate draw it home.
 func _fit(gate: Gate, id: int) -> void:
 	var block := _chunk_near(gate, id, Vector2(20, -10))
 	var home := CarryingState.home_for(get_tree(), block)
@@ -89,8 +83,6 @@ func _crew_lines() -> Array:
 	return out
 
 
-# --- The chunks ---------------------------------------------------------------
-
 func test_a_chunk_row_comes_back_as_the_same_chunk() -> void:
 	for id in GateChunks.COUNT:
 		var block := ScrapBlock.make_chunk(id)
@@ -107,7 +99,6 @@ func test_a_chunk_row_comes_back_as_the_same_chunk() -> void:
 		assert_int(back.value).is_equal(0)
 		assert_str(back.label).is_equal(ScrapBlock.CHUNK_LABEL)
 		assert_int(back.outline.size()).is_equal(GateChunks.POLYGONS[id].size())
-	# Any other block reads back as no chunk
 	var plain := ScrapBlock.make(20, false)
 	_world.add_child(plain)
 	assert_int(int(plain.to_row()["scrap_chunk"])).is_equal(-1)
@@ -119,7 +110,6 @@ func test_a_chunk_is_towed_by_its_outer_face() -> void:
 		var block := ScrapBlock.make_chunk(id)
 		_world.add_child(block)
 		var pose := GateChunks.seated(id)
-		# Seated, its Lug (-x) is on the outside of the ring and its leading face (+x) inside
 		var lug := pose * block.lug_position
 		var lead := pose * Vector2(Freight.bounds(block.outline).end.x, 0.0)
 		assert_float(lug.length()).is_greater(Gate.RADIUS + Gate.RING_WIDTH / 2.0 - 6.0)
@@ -142,8 +132,6 @@ func test_the_chunks_clear_the_keystone_the_mouth_and_each_other() -> void:
 			assert_int(overlap.size()).override_failure_message("chunks %d and %d overlap" % [id, other]).is_equal(0)
 
 
-# --- Holes -------------------------------------------------------------------
-
 func test_only_a_broken_gate_has_holes() -> void:
 	var whole := _gate(false, "Crom")
 	assert_int(whole.get_children().filter(func(n: Node) -> bool: return n is GateHole).size()).is_equal(0)
@@ -160,14 +148,11 @@ func test_a_hole_takes_only_its_own_chunk_and_only_near() -> void:
 	assert_object(GateHole.accepting(get_tree(), own)).is_same(gate.hole_for(GateChunks.STONE_1))
 	assert_object(CarryingState.home_for(get_tree(), own)).is_same(gate.hole_for(GateChunks.STONE_1))
 	assert_str(CarryingState.action_label(0.0, true)).is_equal("RELEASE")
-	# Too far off
 	own.global_position = gate.chunk_pose(GateChunks.STONE_1).origin + Vector2(GateHole.FIT_RANGE + 10.0, 0)
 	assert_object(CarryingState.home_for(get_tree(), own)).is_null()
-	# Another chunk at this hole: no home, so no RELEASE
 	var other := _chunk_near(gate, GateChunks.FLOATER)
 	other.global_position = gate.chunk_pose(GateChunks.STONE_1).origin
 	assert_object(CarryingState.home_for(get_tree(), other)).is_null()
-	# Plain scrap is no chunk
 	var plain := ScrapBlock.make(10, false)
 	_world.add_child(plain)
 	plain.global_position = gate.chunk_pose(GateChunks.STONE_1).origin
@@ -179,7 +164,6 @@ func test_a_clamped_chunk_points_the_tracker_at_its_hole() -> void:
 	var block := _chunk_near(gate, 2, Vector2(600, 0))
 	var target := block.destination() as NodeTrackingTarget
 	assert_object(target).is_same(gate.hole_for(2).tracking_target())
-	# The TALLOW's stone doesn't: Bex says where it goes (CrewChatter.refuse)
 	var stone := _chunk_near(gate, GateChunks.STONE_1, Vector2(600, 0))
 	assert_object(stone.destination()).is_same(NavSystem.home_target())
 
@@ -189,13 +173,11 @@ func test_fitting_a_chunk_marks_it_and_frees_the_block() -> void:
 	var block := _chunk_near(gate, 0, Vector2(10, 10))
 	var hole := gate.hole_for(0)
 	hole.seat(block)
-	# In the ledger at once, and no longer loose freight to save
 	assert_bool(_gs.progress.holds(Progress.FITTED_STONES, "0")).is_true()
 	assert_bool(block.is_in_group("freight")).is_false()
 	assert_array(gate.unfitted_chunks()).is_equal([1, 2, 3])
 	await await_millis(int(GateHole.SEAT_TIME * 1000.0) + 250)
 	assert_bool(is_instance_valid(block)).is_false()
-	# Nothing lights for one fit, and a filled hole takes nothing more
 	assert_bool(gate.is_powered()).is_false()
 	var again := _chunk_near(gate, 0)
 	assert_object(GateHole.accepting(get_tree(), again)).is_null()
@@ -212,9 +194,7 @@ func test_the_fourth_fit_powers_the_gate_and_dalla_speaks_once() -> void:
 	assert_bool(gate.is_powered()).is_true()
 	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Veld")).is_true()
 	assert_array(_crew_lines()).is_equal(Said.t(CrewLines.GATE_POWERED))
-	# It cost nothing
 	assert_int(_gs.stores).is_equal(0)
-	# Checked again (a reload restores the planets): nothing replays
 	RobotRadio.silence()
 	EventBus.planets_restored.emit()
 	gate.chunk_home(2)
@@ -250,13 +230,10 @@ func test_fitted_stones_survive_a_reload() -> void:
 	assert_bool(back.holds(Progress.FITTED_STONES, "1")).is_false()
 
 
-# --- The bay -----------------------------------------------------------------
-
 func test_the_bay_never_takes_a_chunk() -> void:
 	var block := ScrapBlock.make_chunk(0)
 	_world.add_child(block)
 	assert_bool(ScrapIntake.takes(block)).is_false()
-	# The TALLOW's gate stone is chunk STONE_1: the bay refuses it too
 	var stone := ScrapBlock.make_tallow_stone()
 	_world.add_child(stone)
 	assert_bool(stone.is_chunk()).is_true()
@@ -276,14 +253,11 @@ func test_the_bay_at_sr7_refuses_a_chunk_let_go_over_it() -> void:
 	block.global_position = intake.catch_point()
 	assert_object(ScrapIntake.accepting(get_tree(), block)).is_null()
 	assert_object(CarryingState.home_for(get_tree(), block)).is_null()
-	# Loose in the bay, nothing draws it in either
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	assert_bool(block.is_in_group("freight")).is_true()
 	station.free()
 
-
-# --- The terminal --------------------------------------------------------------
 
 func _terminal(gate: Gate) -> GateTerminal:
 	var terminal := auto_free(GateTerminal.new()) as GateTerminal
@@ -302,16 +276,12 @@ func test_the_broken_gates_terminal_counts_its_stones() -> void:
 	assert_str(row["label"]).is_equal("STONES")
 	assert_str(row["right"]).is_equal("1/4")
 	assert_bool(row["enabled"]).is_false()
-	# Any other Gate still asks for Stores
 	var crom_row: Dictionary = _terminal(_gate(false, "Crom"))._menu_items[0]
 	assert_str(crom_row["label"]).is_equal("POWER GATE")
 	assert_str(crom_row["right"]).is_equal("600 CR")
 	await await_idle_frame()
 
 
-# --- The floater (#371) --------------------------------------------------------
-
-## Every chunk-of-id `id` still in the freight group.
 func _chunks(id: int) -> Array[ScrapBlock]:
 	var out: Array[ScrapBlock] = []
 	for node in get_tree().get_nodes_in_group("freight"):
@@ -331,24 +301,20 @@ func test_a_fresh_broken_gate_has_its_floater_beside_its_hole() -> void:
 	assert_object(floater.lodged_in).is_same(gate)
 	var pose := gate.global_transform * gate.loose_pose(GateChunks.FLOATER)
 	assert_vector(floater.global_position).is_equal_approx(pose.origin, Vector2(0.5, 0.5))
-	# Just outside its hole, out of reach of a fit, and turned off its seated angle
 	var hole := gate.hole_for(GateChunks.FLOATER)
 	var d := floater.global_position.distance_to(hole.global_position)
 	assert_float(d).is_greater(GateHole.FIT_RANGE)
 	assert_float(d).is_less(140.0)
 	assert_float(floater.global_position.distance_to(gate.global_position)).is_greater(Gate.RADIUS + Gate.RING_WIDTH / 2.0)
 	assert_float(absf(wrapf(floater.global_rotation - hole.global_rotation, -PI, PI))).is_equal_approx(Gate.LOOSE_TURN, 0.01)
-	# Again: no second one
 	EventBus.planets_restored.emit()
 	assert_int(_chunks(GateChunks.FLOATER).size()).is_equal(1)
-	# Stone 2 is in its rock (GateRockTest); none of the others are out
 	for id in [GateChunks.STONE_1, GateChunks.STONE_3]:
 		assert_int(_chunks(id).size()).is_equal(0)
 
 
 func test_the_floater_turns_slowly_where_it_hangs() -> void:
 	var gate := _gate()
-	# Clear of the planet (the test parks the Gate at its centre), as a Gate in orbit is
 	var clear := Transform2D(0.0, Vector2(3000, 0))
 	PhysicsServer2D.body_set_state(gate.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, clear)
 	gate.global_transform = clear
@@ -369,13 +335,13 @@ func test_the_floater_sheds_dust_until_the_magnet_takes_it() -> void:
 	var gate := _gate()
 	var before := RNG.rng.state
 	gate.ensure_floater()
-	gate.ensure_floater()  # a second pass keeps the one
+	gate.ensure_floater()
 	var dust: Array = gate.get_children().filter(func(c): return c is ChunkDust)
 	assert_int(dust.size()).is_equal(1)
 	var shed := dust[0] as ChunkDust
 	await await_millis(600)
 	assert_int(shed.mote_count()).is_greater(0)
-	assert_int(RNG.rng.state).is_equal(before)  # its own randomness, never the game's
+	assert_int(RNG.rng.state).is_equal(before)
 	var floater := _chunks(GateChunks.FLOATER)[0]
 	floater.magnet_step(Transform2D(0.0, floater.global_position + Vector2(200, 0)), Vector2.ZERO)
 	assert_bool(shed.is_shedding()).is_false()
@@ -386,7 +352,6 @@ func test_the_gate_and_its_chunks_go_unnamed() -> void:
 	gate.ensure_floater()
 	assert_str(_chunks(GateChunks.FLOATER)[0].label).is_equal("???")
 	assert_str(GateHole.TRACK_LABEL).is_equal("???")
-	# A save from before keeps its old label in the row: it loads unnamed anyway
 	var rows := Freight.snapshot_all(get_tree())
 	for row in rows:
 		row["label"] = "GATE STONE"
@@ -432,7 +397,7 @@ func test_the_floater_keeps_pace_with_the_gate() -> void:
 	var moved := Transform2D(0.0, gate.global_position + Vector2(800, -300))
 	PhysicsServer2D.body_set_state(gate.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, moved)
 	gate.global_transform = moved
-	floater._on_day_started(0)  # a new day carries the Gate off: the floater goes with it
+	floater._on_day_started(0)
 	var spot := gate.global_transform * gate.loose_pose(GateChunks.FLOATER)
 	assert_vector(floater.global_position).is_equal_approx(spot.origin, Vector2(0.5, 0.5))
 	await get_tree().physics_frame
@@ -447,7 +412,6 @@ func test_the_magnet_frees_the_floater_and_it_is_not_put_back() -> void:
 	floater.magnet_step(Transform2D(0.0, floater.global_position + Vector2(200, 0)), Vector2.ZERO)
 	assert_bool(floater.lodged).is_false()
 	assert_object(floater.lodged_in).is_null()
-	# Let go of far off: a load finds it there and leaves it there, no second one
 	var far := gate.global_position + Vector2(3000, 0)
 	floater.global_position = far
 	EventBus.planets_restored.emit()
@@ -458,11 +422,6 @@ func test_the_magnet_frees_the_floater_and_it_is_not_put_back() -> void:
 	assert_vector(floater.global_position).is_equal_approx(far, Vector2(0.5, 0.5))
 
 
-# --- Stone 1, the TALLOW's (#372) ----------------------------------------------
-
-## Fitting the stone towed out of the TALLOW is her job done (Progress.finish_tallow). It is
-## not stored at SRV-7, so the artifact locker's ARTIFACT_DELIVERED stays unmarked. Any other
-## chunk's fit leaves it running.
 func test_fitting_stone_1_ends_the_tallow_job() -> void:
 	_gs.progress.set_stage(Progress.Stage.HEADING)
 	var gate := _gate()
@@ -482,8 +441,6 @@ func test_fitting_stone_1_ends_the_tallow_job() -> void:
 	assert_int(Mornings.pick(_gs.progress)).is_equal(Progress.Stage.OPEN)
 
 
-## The stone's row round-trips as itself; a save from before (a `scrap_tallow` row with no
-## `scrap_chunk`: it was a can then) loads as the stone, so that save can still finish day 3.
 func test_the_tallow_stone_row_and_an_old_cans_row_load_as_stone_1() -> void:
 	var stone := ScrapBlock.make_tallow_stone(1)
 	_world.add_child(stone)
@@ -503,8 +460,6 @@ func test_the_tallow_stone_row_and_an_old_cans_row_load_as_stone_1() -> void:
 		assert_bool(ScrapIntake.takes(back)).is_false()
 
 
-## A save from before the chunks with Veld already powered with Stores: the ring is whole, all
-## four chunks in, silently, and no floater is left loose.
 func test_an_old_save_with_veld_powered_loads_fully_fitted_and_quiet() -> void:
 	_gs.progress.mark(Progress.POWERED_GATES, "Veld")
 	var gate := _gate()
@@ -518,8 +473,6 @@ func test_an_old_save_with_veld_powered_loads_fully_fitted_and_quiet() -> void:
 	assert_str(gate._holes_key).override_failure_message("no open holes").is_equal("")
 
 
-## A save from before the chunks whose day 3 was done at the bay: the stone went into SRV-7's
-## locker, so its hole counts as filled (the Gate can still be finished).
 func test_an_old_save_past_day_3_has_stone_1_home() -> void:
 	_gs.progress.set_stage(Progress.Stage.HEADING)
 	_gs.progress.finish_tallow()
@@ -529,4 +482,3 @@ func test_an_old_save_past_day_3_has_stone_1_home() -> void:
 	assert_int(gate.fitted_count()).is_equal(1)
 	assert_bool(gate.is_powered()).is_false()
 	assert_array(_crew_lines()).is_empty()
-

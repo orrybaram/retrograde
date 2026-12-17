@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Loose cargo comes back on the minimap's sonar in blue (FreightMinimapTarget), and so do
-## SRV-7's Sections' pings; buried pieces and Sections themselves don't echo as plain cargo.
 
 var _world: Node2D
 

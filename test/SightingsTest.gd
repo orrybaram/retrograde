@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Sightings: the chart fills in as the ship reaches each body. A body goes on it the
-## first frame the ship is inside its outer gravity ring (Planet.field_radius).
 
 const VIEW := Rect2(0, 0, 1000, 600)
 
@@ -34,13 +32,10 @@ func _planet(planet_name: String, at: Vector2, radius: float) -> Planet:
 	return planet
 
 
-# --- disc_in_rect ------------------------------------------------------------
-
 func test_a_disc_inside_the_view_is_seen() -> void:
 	assert_bool(Sightings.disc_in_rect(Vector2(500, 300), 10.0, VIEW)).is_true()
 
 
-## Only an edge of it need show: a planet far bigger than the screen, centred off it, is seen.
 func test_a_disc_reaching_into_the_view_is_seen() -> void:
 	assert_bool(Sightings.disc_in_rect(Vector2(-50, 300), 60.0, VIEW)).is_true()
 	assert_bool(Sightings.disc_in_rect(Vector2(500, -5000), 5100.0, VIEW)).is_true()
@@ -51,7 +46,6 @@ func test_a_disc_clear_of_the_view_is_not_seen() -> void:
 	assert_bool(Sightings.disc_in_rect(Vector2(2000, 300), 500.0, VIEW)).is_false()
 
 
-## Off a corner, the corner is the nearest point: inside its bounding box is not enough.
 func test_a_disc_near_a_corner_has_to_reach_the_corner() -> void:
 	assert_bool(Sightings.disc_in_rect(Vector2(-30, -30), 40.0, VIEW)).is_false()
 	assert_bool(Sightings.disc_in_rect(Vector2(-30, -30), 45.0, VIEW)).is_true()
@@ -61,9 +55,6 @@ func test_a_disc_around_the_whole_view_is_seen() -> void:
 	assert_bool(Sightings.disc_in_rect(Vector2(500, 300), 100000.0, VIEW)).is_true()
 
 
-# --- Watching ----------------------------------------------------------------
-
-## Inside a body's outer gravity ring it is sighted, for good; on screen is not enough.
 func test_a_frame_sights_the_bodies_whose_ring_the_ship_is_inside() -> void:
 	var sightings := auto_free(Sightings.new()) as Sightings
 	add_child(sightings)
@@ -76,7 +67,6 @@ func test_a_frame_sights_the_bodies_whose_ring_the_ship_is_inside() -> void:
 	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, near.save_key())).is_true()
 	assert_bool(_gs.progress.holds(Progress.SIGHTED_BODIES, seen.save_key())).override_failure_message("in view but not reached").is_false()
 	assert_bool(SystemMap.is_charted(near, _gs)).is_true()
-	# Inside the system, the Void stays off the chart
 	assert_bool(_gs.progress.flagged(Progress.VOID_CHARTED)).is_false()
 
 
@@ -92,8 +82,6 @@ class _Main extends Node:
 	func is_playing() -> bool:
 		return playing
 
-## While a launch brings the clone up, the ship still sits where the scene left it (on the
-## Sun): nothing is sighted until Main is PLAYING.
 func test_nothing_is_sighted_until_the_clone_is_live() -> void:
 	var main := auto_free(_Main.new()) as _Main
 	main.add_to_group("main")
@@ -116,8 +104,6 @@ class _Host extends Node:
 	func is_inside() -> bool:
 		return inside
 
-## Aboard a derelict the drone is inside, not out flying: nothing is sighted until it is
-## back out.
 func test_nothing_is_sighted_while_aboard_a_derelict() -> void:
 	var host := auto_free(_Host.new()) as _Host
 	host.inside = true

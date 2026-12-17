@@ -1,15 +1,11 @@
 extends GdUnitTestSuite
 
-## The day model (scripts/Calendar.gd, scripts/OrbitalMotion.gd): every orbit is a pure
-## function of the day, nothing moves in flight, the day turns only when it is ended, and
-## the save carries the day instead of where each planet had got to.
 
 const PLANET_SCENE := preload("res://entities/Planet/Planet.tscn")
 const HOME_SYSTEM := "res://scenes/HomeSystem.tscn"
 const SAVE_FILE := "user://calendar_test_save.cfg"
 
-## Where every body of HomeSystem stands (global px) on each of LAYOUT_DAYS. A change to how
-## orbits are set up must leave these alone; one that means to move a body updates them.
+# A change to how orbits are set up must leave these alone.
 const LAYOUT_DAYS: Array[int] = [1, 7, 40]
 const LAYOUT := {
 	"Sun/TERRA-0/Gate": [Vector2(38111.67, 58135.76), Vector2(13833.603, 68267.5), Vector2(-65926.125, -22007.068)],
@@ -79,7 +75,6 @@ func _sun() -> Planet:
 	return sun
 
 
-## An orbit that is not in any tree, for the pure queries.
 func _orbit(period: int, angle := 0.0, retro := false) -> OrbitalMotion:
 	var orbit := auto_free(OrbitalMotion.new()) as OrbitalMotion
 	orbit.period_days = period
@@ -87,8 +82,6 @@ func _orbit(period: int, angle := 0.0, retro := false) -> OrbitalMotion:
 	orbit.retrograde = retro
 	return orbit
 
-
-# --- Angles ------------------------------------------------------------------
 
 func test_a_body_is_back_at_its_day_zero_angle_after_one_period() -> void:
 	for period in [1, 4, 7, 55]:
@@ -122,10 +115,6 @@ func test_angle_of_reads_a_body_through_its_orbit() -> void:
 	assert_float(Calendar.angle_of(sun, 3)).is_equal(0.0)
 
 
-# --- Alignment ---------------------------------------------------------------
-
-## Run DAY_SLOWDOWN (k) times slower, 4- and 6-day orbits meet every 12 * k days, the first
-## time k - 1 days short of that (day 1 already sits one period-step on).
 func test_two_orbits_of_four_and_six_days_next_align_every_twelve_slowed_days() -> void:
 	var k := OrbitalMotion.DAY_SLOWDOWN
 	var first := 12 * k - k + 1
@@ -133,12 +122,10 @@ func test_two_orbits_of_four_and_six_days_next_align_every_twelve_slowed_days() 
 	var b := _orbit(6)
 	assert_int(Calendar.days_until_aligned(a, b, 0.01, 1)).is_equal(first)
 	assert_int(Calendar.days_until_aligned(a, b, 0.01, first + 1)).is_equal(first + 12 * k)
-	# Already lined up on the day asked from
 	assert_int(Calendar.days_until_aligned(a, b, 0.01, first)).is_equal(first)
 
 
 func test_orbits_that_never_line_up_say_so() -> void:
-	# Same period, half a lap apart: they never meet
 	assert_int(Calendar.days_until_aligned(_orbit(5), _orbit(5, PI), 0.1, 1)).is_equal(-1)
 
 
@@ -149,8 +136,6 @@ func test_alignment_defaults_to_counting_from_today() -> void:
 	assert_int(Calendar.days_until_aligned(_orbit(4), _orbit(6), 0.01)).is_equal(first + 12 * k)
 
 
-# --- Placement ---------------------------------------------------------------
-
 func test_position_on_is_a_query_and_moves_nothing() -> void:
 	var sun := _sun()
 	var planet := _body(sun, "Veld", 10000.0, 8, 0.5, 0.04)
@@ -158,7 +143,6 @@ func test_position_on_is_a_query_and_moves_nothing() -> void:
 	var ahead: Vector2 = planet._orbital_motion.position_on(Calendar.day + 3)
 	assert_vector(planet.global_position).is_equal(here)
 	assert_vector(ahead).is_not_equal(here)
-	# And the same day always gives the same answer
 	assert_vector(planet._orbital_motion.position_on(Calendar.day + 3)).is_equal(ahead)
 
 
@@ -173,8 +157,6 @@ func test_nothing_moves_in_flight() -> void:
 	assert_vector(moon.global_position).is_equal(at[1])
 
 
-## SRV-7's hanging wing (ArrayNudge) has a collision of its own against the hull. A station the physics could move was pushed off by it all day once the orbit
-## stopped putting it back every frame: an orbiting body is frozen, so nothing shoves it.
 func test_a_station_with_its_dock_arm_out_holds_still_in_flight() -> void:
 	var sun := _sun()
 	var moon := _body(sun, "Rook", 10000.0, 4, 0.5)
@@ -192,8 +174,6 @@ func test_a_station_with_its_dock_arm_out_holds_still_in_flight() -> void:
 	station.free()
 
 
-## The Sun orbits nothing, but every planet hangs off it: it is held still like the rest,
-## so a body shoved into it can't carry the system off.
 func test_the_sun_is_held_still_against_a_shove() -> void:
 	var sun := _sun()
 	var planet := _body(sun, "Veld", 10000.0, 8, 0.5)
@@ -223,9 +203,6 @@ func test_ending_the_day_counts_on_places_every_body_and_announces_it() -> void:
 		.is_equal_approx(moon._orbital_motion.position_on(start + 1), Vector2(0.01, 0.01))
 
 
-## Gems, Freight and derelicts float free: they are nobody's orbit, so turning the day leaves
-## them exactly where they were while the planets move on. (A Section: plain cargo left loose
-## is cleared away when the day turns, LostCargoTest.)
 func test_free_floating_things_do_not_move_when_the_day_ends() -> void:
 	var sun := _sun()
 	var planet := _body(sun, "Veld", 10000.0, 8, 0.5)
@@ -262,8 +239,6 @@ func test_the_day_never_goes_below_one() -> void:
 	assert_int(Calendar.day).is_equal(Calendar.FIRST_DAY)
 
 
-## A node riding a moon (GLOBAL, like a scrap ring's) lands in the right place whichever of
-## the two is placed first.
 func test_a_body_lands_in_the_same_place_whatever_order_orbits_are_placed_in() -> void:
 	var sun := _sun()
 	var planet := _body(sun, "Veld", 10000.0, 8, 0.5)
@@ -277,8 +252,8 @@ func test_a_body_lands_in_the_same_place_whatever_order_orbits_are_placed_in() -
 	holder.add_child(rider)
 	rider.initialize(planet)
 
-	Calendar.day = 5  # bypass place_bodies to place by hand in each order
-	rider.place_for_day(5)  # the rider first, while its planet is still on day 1
+	Calendar.day = 5
+	rider.place_for_day(5)
 	planet._orbital_motion.place_for_day(5)
 	var rider_first := holder.global_position
 	planet._orbital_motion.place_for_day(5)
@@ -312,7 +287,6 @@ func test_every_body_of_the_home_system_stands_where_it_always_has() -> void:
 				.is_equal_approx(LAYOUT[key][i], Vector2(0.1, 0.1))
 
 
-## A new game opens on day 1 with SRV-7 off Rook's left side (west of the moon, level with it).
 func test_sr7_starts_day_one_to_the_left_of_rook() -> void:
 	var layout := await _layout_on(1)
 	var rook: Vector2 = layout["Sun/Veld/Rook"]
@@ -322,7 +296,6 @@ func test_sr7_starts_day_one_to_the_left_of_rook() -> void:
 	assert_float(absf(off.y)).is_less(1.0)
 
 
-## SRV-7 keeps its place by Rook whatever the day.
 func test_sr7_stays_by_rook_every_day() -> void:
 	var first := await _layout_on(1)
 	var off: Vector2 = first["Sun/Veld/Rook/SpaceStation"] - first["Sun/Veld/Rook"]
@@ -332,12 +305,11 @@ func test_sr7_stays_by_rook_every_day() -> void:
 		assert_vector(now).is_equal_approx(off, Vector2.ONE)
 
 
-## Every orbiting body in a freshly loaded HomeSystem, by path, on `day`.
 func _layout_on(day: int) -> Dictionary:
 	Calendar.restore(day)
 	var system := (load(HOME_SYSTEM) as PackedScene).instantiate() as Node2D
 	add_child(system)
-	await get_tree().process_frame  # the geosync Gate locks a frame late
+	await get_tree().process_frame
 	var out := {}
 	for orbit in get_tree().get_nodes_in_group(Calendar.ORBIT_GROUP):
 		var body := (orbit as Node).get_parent() as Node2D
@@ -346,8 +318,6 @@ func _layout_on(day: int) -> Dictionary:
 	system.free()
 	return out
 
-
-# --- Save --------------------------------------------------------------------
 
 func test_the_save_holds_the_day_and_not_the_planets_angles() -> void:
 	var gs := auto_free(GameState.new()) as GameState
@@ -367,5 +337,4 @@ func test_a_save_from_before_days_loads_on_day_one() -> void:
 	cfg.set_value("encounters", "elapsed", 900.0)
 	cfg.save(SAVE_FILE)
 	assert_int(SaveSnapshot.read(SAVE_FILE).day()).is_equal(Calendar.FIRST_DAY)
-	# And with no save at all
 	assert_int(SaveSnapshot.read("user://no_such_save.cfg").day()).is_equal(Calendar.FIRST_DAY)

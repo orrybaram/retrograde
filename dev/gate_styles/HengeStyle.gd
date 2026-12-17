@@ -1,10 +1,4 @@
 extends "res://dev/gate_styles/GateStyle.gd"
-## D. HENGE — standing stones with the tech buried in the joints.
-##
-## Nine megaliths set on the circle, each one tapered and chipped, with lintels laid
-## across the pairs above. Nothing about the rock is machined: the only worked parts
-## are the seams where lintel meets post, and those are glowing sockets. The whole
-## thing reads as something dragged into place by hand and then wired.
 
 const STONES := 9
 const POST_LEN := 74.0
@@ -26,7 +20,6 @@ func _build(r: RandomNumberGenerator) -> void:
 	for i in STONES:
 		var a := start() + step * i
 		_angles.append(a)
-		# A post stands radially: wide at the outside, narrower where the lintel lands.
 		var out_w := r.randf_range(26.0, 34.0)
 		var in_w := out_w * r.randf_range(0.62, 0.8)
 		var outer := RADIUS + POST_LEN / 2.0 + r.randf_range(-4.0, 4.0)
@@ -38,7 +31,6 @@ func _build(r: RandomNumberGenerator) -> void:
 			n * inner + t * in_w / 2.0, n * inner - t * in_w / 2.0,
 		])
 		_posts.append(rough(quad, r, 3.0))
-		# Runes cut into the face of about half the stones.
 		var marks := PackedVector2Array()
 		if r.randf() < 0.6:
 			for m in r.randi_range(2, 4):
@@ -47,13 +39,9 @@ func _build(r: RandomNumberGenerator) -> void:
 				marks.append(p + t * r.randf_range(-5.0, 5.0) + n * r.randf_range(-4.0, 4.0))
 		_runes.append(marks)
 
-	# Lintels bridge the gap between neighbours, laid over the outer end of the posts.
-	# They follow the circle rather than cutting across it, so the ring holds together.
 	for i in STONES - 1:
 		var a0: float = _angles[i] - 0.05
 		var a1: float = _angles[i + 1] + 0.05
-		# The lintel band sits below the tops of the posts, so every stone still shows
-		# its own head above the ring and the silhouette stays lumpy.
 		var ro := RADIUS + POST_LEN / 2.0 - r.randf_range(9.0, 14.0)
 		var ri := ro - r.randf_range(15.0, 19.0)
 		var slab := PackedVector2Array()
@@ -73,7 +61,6 @@ func draw_gate(c: CanvasItem, glow: float, clock: float) -> void:
 		var post: PackedVector2Array = _posts[i]
 		c.draw_colored_polygon(post, stone)
 		c.draw_polyline(post, stone.darkened(0.55), 2.2, true)
-		# A face light down one side of every stone.
 		c.draw_line(post[0], post[3], stone.lightened(0.18), 2.0)
 		var marks: PackedVector2Array = _runes[i]
 		var j := 0
@@ -82,19 +69,15 @@ func draw_gate(c: CanvasItem, glow: float, clock: float) -> void:
 				Color(Colors.PRIMARY, 0.1).lerp(Color(Colors.TITAN, 0.8 * pulse), glow), 1.6)
 			j += 2
 
-	# Lintels lie across the tops of the posts, the way they were levered up there.
 	for slab in _lintels:
 		c.draw_colored_polygon(slab, stone.lightened(0.06))
 		c.draw_polyline(slab, stone.darkened(0.55), 2.2, true)
 
-	# The sockets: where lintel meets post is the only worked joint on the thing, and
-	# the only place the machine shows through the rock.
 	for i in STONES:
 		var a: float = _angles[i]
 		var at := polar(a, RADIUS + POST_LEN / 2.0 - 9.0)
 		c.draw_circle(at, 6.0, Color(lit, (0.05 + glow * 0.3) * pulse))
 		c.draw_circle(at, 2.2, Color(lit, 0.25 + glow * 0.75))
-		# The current running between sockets, along the underside of the lintels.
 		if glow > 0.0 and i < STONES - 1:
 			var b := polar(_angles[i + 1], RADIUS + POST_LEN / 2.0 - 9.0)
 			c.draw_line(at, b, Color(Colors.TITAN, glow * 0.5 * pulse), 1.4)
@@ -103,7 +86,6 @@ func draw_gate(c: CanvasItem, glow: float, clock: float) -> void:
 	_draw_altar(c, stone, lit, glow)
 	draw_blinker(c, glow, clock, polar(-PI / 2.0, RADIUS + POST_LEN / 2.0 + 8.0))
 
-## The berth is an altar stone laid flat across the mouth, on two stubby footings.
 func _draw_altar(c: CanvasItem, stone: Color, lit: Color, glow: float) -> void:
 	var slab := PackedVector2Array([
 		Vector2(-BERTH_HALF - 8, RADIUS - 9), Vector2(BERTH_HALF + 7, RADIUS - 8),

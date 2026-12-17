@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for the new-game intro: a few lines typed out before the boot terminal.
-
 
 func test_it_names_the_system() -> void:
 	assert_str(" ".join(IntroScreen.lines())).contains("KSD-78")
@@ -12,8 +10,6 @@ func test_it_names_the_ship() -> void:
 
 
 func test_it_stays_short() -> void:
-	# A mood-setter, not a cutscene: a few sentences of where you are and what the work is,
-	# all up in well under twenty seconds (ENTER finishes it at once).
 	assert_float(IntroScreen.typed_by()).is_less(16.0)
 
 
@@ -47,7 +43,6 @@ func test_the_last_line_holds_rather_than_moving_on() -> void:
 
 
 func test_the_lines_never_say_what_happened() -> void:
-	# SRV-7's state is clued, never stated.
 	for line in IntroScreen.lines():
 		for word in ["sabotage", "clone", "destroy", "pilot"]:
 			assert_str(line.to_lower()).not_contains(word)

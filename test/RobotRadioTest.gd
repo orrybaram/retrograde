@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for the robot radio: queue ordering and priority, show-once flags and
-## their save round trip, the event triggers, and the message data.
 
 const RADIO_SCRIPT := preload("res://scripts/RobotRadio.gd")
 const SAVE_FILE := "user://radio_test_save.cfg"
@@ -22,19 +20,16 @@ func _conv(id: StringName, priority: Priority = Priority.HINT, line_count: int =
 
 func _radio() -> Node:
 	var radio: Node = auto_free(RADIO_SCRIPT.new())
-	# Most of these are about the tips, which only an awake guide gives
 	radio.guide_awake = true
 	return radio
 
 
 func test_a_sleeping_guide_gives_no_tips() -> void:
-	# UNIT-7 is off when the game opens: nobody is on the comms.
 	var radio := _radio()
 	radio.guide_awake = false
 	radio.check_fuel(1.0, 100.0)
 	radio.check_scrap(true)
 	assert_bool(radio.is_active()).is_false()
-	# Nor anything asked of it directly: the Void, a Gate, a lost ship
 	assert_int(radio.request(_conv(&"call", Priority.URGENT))).is_equal(Result.REJECTED)
 	assert_int(radio.request(RADIO_SCRIPT.MSG_SHIP_DESTROYED)).is_equal(Result.REJECTED)
 	assert_bool(radio.is_active()).is_false()
@@ -47,8 +42,6 @@ func test_the_wake_up_is_its_first_call() -> void:
 	assert_bool(radio.guide_awake).is_true()
 	assert_object(radio.queue.current).is_same(RADIO_SCRIPT.MSG_WAKE)
 
-
-# --- RadioQueue ------------------------------------------------------------------
 
 func test_first_push_starts_on_first_line() -> void:
 	var q := RadioQueue.new()
@@ -83,12 +76,11 @@ func test_higher_priority_interrupts_and_interrupted_replays_first() -> void:
 	var other_tip := _conv(&"other", Priority.HINT)
 	q.push(tip)
 	q.push(other_tip)
-	q.advance()  # mid-conversation
+	q.advance()
 	var warning := _conv(&"warn", Priority.WARNING)
 	assert_int(q.push(warning)).is_equal(Result.INTERRUPTED)
 	assert_object(q.current).is_same(warning)
 	assert_int(q.line_index).is_equal(0)
-	# The interrupted tip resumes from its first line, ahead of the tip queued after it
 	assert_object(q.advance()).is_same(tip.lines[0])
 	assert_object(q.current).is_same(tip)
 	q.advance()
@@ -130,7 +122,6 @@ func test_queue_is_capped() -> void:
 	for i in RadioQueue.MAX_PENDING:
 		assert_int(q.push(_conv(StringName("q%d" % i)))).is_equal(Result.QUEUED)
 	assert_int(q.push(_conv(&"overflow"))).is_equal(Result.REJECTED)
-	# Higher priority still gets through by interrupting
 	assert_int(q.push(_conv(&"alarm", Priority.URGENT))).is_equal(Result.INTERRUPTED)
 
 
@@ -144,8 +135,6 @@ func test_clear_goes_quiet() -> void:
 	assert_int(q.pending_count()).is_equal(0)
 	assert_int(q.line_index).is_equal(0)
 
-
-# --- RobotRadio -----------------------------------------------------------------
 
 func test_show_once_plays_only_once() -> void:
 	var radio := _radio()
@@ -182,7 +171,7 @@ func test_signals_follow_the_lines() -> void:
 	var a := _conv(&"a", Priority.HINT, 2)
 	var b := _conv(&"b")
 	radio.request(a)
-	radio.request(b)  # queued: no signal yet
+	radio.request(b)
 	assert_int(started.size()).is_equal(1)
 	radio.advance()
 	radio.advance()
@@ -190,12 +179,12 @@ func test_signals_follow_the_lines() -> void:
 	assert_int(ended[0]).is_equal(0)
 	radio.advance()
 	assert_int(ended[0]).is_equal(1)
-	radio.advance()  # already quiet: no extra signal
+	radio.advance()
 	assert_int(ended[0]).is_equal(1)
 
 
 func test_seen_flags_round_trip_through_save() -> void:
-	ConfigFile.new().save(SAVE_FILE)  # an existing game save
+	ConfigFile.new().save(SAVE_FILE)
 	var radio := _radio()
 	radio.save_path = SAVE_FILE
 	radio.request(_conv(&"first_tip", Priority.HINT, 1, true))
@@ -219,7 +208,6 @@ func test_saving_flags_keeps_other_save_data() -> void:
 	assert_array(Array(SaveSnapshot.read(SAVE_FILE).radio_seen())).is_equal(["a"])
 
 
-## A radio nobody pointed at a save (every one but the game's) keeps its flags in memory.
 func test_a_radio_with_no_save_path_writes_nothing() -> void:
 	ConfigFile.new().save(SAVE_FILE)
 	var radio := _radio()
@@ -253,8 +241,6 @@ func test_load_seen_drops_what_was_on_air() -> void:
 	assert_bool(radio.has_seen(&"b")).is_true()
 
 
-# --- Confirm lines and pausing ------------------------------------------------------
-
 func _confirm_conv(id: StringName, pause: bool = false) -> RadioConversation:
 	var lines: Array[RadioLine] = [RadioLine.make("intro"), RadioLine.make("ok?", &"neutral", false, "OK")]
 	var conv := RadioConversation.make(id, lines, Priority.URGENT)
@@ -266,7 +252,7 @@ func test_confirm_line_cannot_be_skipped() -> void:
 	var radio := _radio()
 	radio.request(_confirm_conv(&"ask"))
 	assert_bool(radio.current_line().is_confirm()).is_false()
-	radio.confirm()  # not a confirm line yet: ignored
+	radio.confirm()
 	assert_int(radio.queue.line_index).is_equal(0)
 	radio.advance()
 	assert_bool(radio.current_line().is_confirm()).is_true()
@@ -283,7 +269,7 @@ func test_confirm_emits_id_and_clears_the_queue() -> void:
 		ids.append(id)
 		active_when_emitted[0] = radio.is_active())
 	radio.request(_conv(&"tip"))
-	radio.request(_confirm_conv(&"ask"))  # interrupts the tip
+	radio.request(_confirm_conv(&"ask"))
 	radio.advance()
 	radio.confirm()
 	assert_array(ids).is_equal([&"ask"])
@@ -310,11 +296,11 @@ func test_pause_follows_whatever_is_on_air() -> void:
 	tutorial.pause_game = true
 	radio.request(_conv(&"chatter", Priority.CHATTER))
 	assert_bool(radio.is_pausing()).is_false()
-	radio.request(tutorial)  # interrupts
+	radio.request(tutorial)
 	assert_bool(radio.is_pausing()).is_true()
-	radio.request(_conv(&"warn", Priority.WARNING))  # non-pausing interrupt
+	radio.request(_conv(&"warn", Priority.WARNING))
 	assert_bool(radio.is_pausing()).is_false()
-	radio.advance()  # tutorial replays
+	radio.advance()
 	assert_bool(radio.is_pausing()).is_true()
 	radio.silence()
 	assert_bool(radio.is_pausing()).is_false()
@@ -324,13 +310,13 @@ func test_pausing_tip_goes_on_air_mid_harvest() -> void:
 	var radio := _radio()
 	var tutorial := _conv(&"hold_full", Priority.HINT, 1, true)
 	tutorial.pause_game = true
-	Input.action_press("action")  # mid-harvest
+	Input.action_press("action")
 	assert_int(radio.request(tutorial)).is_equal(Result.STARTED)
 	assert_object(radio.queue.current).is_same(tutorial)
 	assert_bool(radio.is_pausing()).is_true()
 	assert_int(radio.queue.pending_count()).is_equal(0)
 	Input.action_release("action")
-	assert_int(radio.request(tutorial)).is_equal(Result.REJECTED)  # once-only, already seen
+	assert_int(radio.request(tutorial)).is_equal(Result.REJECTED)
 
 
 func test_non_pausing_tip_plays_even_while_busy() -> void:
@@ -362,8 +348,6 @@ func test_confirming_a_paused_call_unpauses() -> void:
 	assert_bool(radio.is_pausing()).is_false()
 
 
-# --- Triggers --------------------------------------------------------------------
-
 func test_low_fuel_fires_below_threshold_and_interrupts_tips() -> void:
 	var radio := _radio()
 	radio.check_fuel(100.0, 100.0)
@@ -374,7 +358,6 @@ func test_low_fuel_fires_below_threshold_and_interrupts_tips() -> void:
 	assert_int(radio.queue.pending_count()).is_equal(1)
 
 
-## There is no hull (#205): SRV-7 has no low-hull or hull-critical calls left to make.
 func test_the_radio_has_no_hull_calls() -> void:
 	var radio := _radio()
 	assert_bool(radio.has_method("check_hull")).is_false()
@@ -389,7 +372,6 @@ func test_scrap_hint_fires_when_harvest_becomes_available() -> void:
 	assert_object(radio.queue.current).is_same(RADIO_SCRIPT.MSG_SCRAP)
 
 
-## The cutting tutorial teaches the whole towing loop, in three lines: beam, block, home.
 func test_the_scrap_tutorial_teaches_the_tow_home() -> void:
 	var lines: Array = RADIO_SCRIPT.MSG_SCRAP.lines
 	assert_int(lines.size()).is_equal(3)
@@ -400,11 +382,8 @@ func test_the_scrap_tutorial_teaches_the_tow_home() -> void:
 		assert_str(said).override_failure_message(word).contains(word)
 
 
-# --- Data ------------------------------------------------------------------------
-
 const TIPS := [RADIO_SCRIPT.MSG_WAKE, RADIO_SCRIPT.MSG_LOW_FUEL,
 	RADIO_SCRIPT.MSG_SCRAP]
-## What the guide says once a lost ship's next clone is up (Main.GAME_OVER_MESSAGES).
 const GAME_OVER_CALLS := [RADIO_SCRIPT.MSG_SHIP_DESTROYED, RADIO_SCRIPT.MSG_VOID_CONSUMED]
 
 
@@ -426,7 +405,6 @@ func test_bundled_messages_are_valid() -> void:
 
 
 func test_game_over_calls_have_nothing_to_confirm() -> void:
-	# The relaunch has already happened by the time they play
 	for conv: RadioConversation in GAME_OVER_CALLS:
 		assert_bool(conv.once).override_failure_message(String(conv.id)).is_false()
 		assert_int(conv.priority).is_equal(Priority.URGENT)
@@ -452,7 +430,6 @@ func test_vars_fill_text_and_confirm_label() -> void:
 	assert_str(conv.lines[0].display_text(conv.vars)).is_equal("Fee is 20 ST.")
 	assert_str(conv.lines[0].confirm_text(conv.vars)).is_equal("PAY 20")
 	assert_str(String(conv.id)).is_equal("fee")
-	# The shared template is untouched
 	assert_str(line.display_text()).is_equal("Fee is {penalty} ST.")
 
 
@@ -462,7 +439,6 @@ func test_key_tokens_use_the_input_map() -> void:
 	assert_str(RadioLine.make("{key:open_map|menu_tab_next}").display_text()).is_equal("TAB")
 
 
-## The crew log draws a key on a block: marked in its text, and the same length typed or not.
 func test_a_key_in_crew_talk_is_marked_for_its_block() -> void:
 	var marked := RadioLine.make("Hold {key:thrust}, now.").display_text({}, true)
 	assert_str(marked.replace(RadioLine.KEY_EDGE, "|")).is_equal("Hold |UP|, now.")
@@ -475,7 +451,6 @@ func test_a_key_in_crew_talk_is_marked_for_its_block() -> void:
 	assert_str(label.text).contains("[keycap n=2]UP[/keycap]")
 
 
-## The block waits for its key's first letter: no empty boxes ahead of the typing.
 func test_a_key_block_waits_for_the_typing() -> void:
 	var label := auto_free(RichTextLabel.new()) as RichTextLabel
 	var effect := KeyCapEffect.new(label)
@@ -516,8 +491,6 @@ func test_a_docked_ship_gets_no_low_fuel_call() -> void:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	add_child(ship)
 	radio._ship = ship
-	# Seated on the dock without a port to dock at (entering would bounce back to flying)
 	ship.state_machine.current_state = ship.state_machine.states["LandedState"]
-	# Filling up at the dock from a low tank, as a relaunch does
 	radio.check_fuel(0.0, 100.0)
 	assert_bool(radio.is_active()).is_false()

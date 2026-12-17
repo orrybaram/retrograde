@@ -2,16 +2,9 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## Resting in a berth ends the day (Rest), and whenever a day turns, a docked or landed
-## ship goes with what it is held to (Ship.ride_day, called from Calendar.place_bodies):
-## at a port, in a Gate's berth, on a planet's ground, through REST, a relaunch or the dev
-## panel's set_day. It is already in its new place when day_started is emitted, which is
-## when the encounter field rebuilds its window round the ship.
 
 const SAVE_FILE := "user://rest_test_save.cfg"
 
-## Stands in for Main: the dark takes a frame to come down, so a second REST pressed
-## while the first is under way finds it running.
 const SLOW_MAIN_SOURCE := """extends Node
 func _fade_to_black(_duration: float) -> void:
 	await get_tree().process_frame
@@ -22,7 +15,6 @@ var _sun: Planet
 var _was_active: bool
 var _was_file: String
 var _days: Array[int] = []
-## [ship - dock] as day_started is emitted.
 var _offsets_at_emit: Array[Vector2] = []
 var _ship: Ship
 var _dock_of: Callable
@@ -60,9 +52,6 @@ func _on_day_started(day: int) -> void:
 		_offsets_at_emit.append(_ship.global_position - _dock_of.call())
 
 
-# --- The world -------------------------------------------------------------------
-
-## A planet with its seams taken off. With `parent` it orbits it, a quarter lap a day.
 func _planet(planet_name: String, parent: Node, distance := 6000.0) -> Planet:
 	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	planet.name = planet_name
@@ -89,7 +78,6 @@ func _gate() -> Gate:
 	return gate
 
 
-## SRV-7, with its core running unless `dead` (a new game: pieces out, nobody on the port).
 func _station(dead := false) -> SpaceStation:
 	if not dead:
 		_gs.progress.flag(Progress.CORE_STARTED)
@@ -110,9 +98,8 @@ func _new_ship() -> Ship:
 	return ship
 
 
-## Docked at `dockable` with the approach skipped, and settled into the lock.
 func _docked_at(dockable: Node2D) -> Ship:
-	await get_tree().process_frame  # the dock's lamps refresh deferred
+	await get_tree().process_frame
 	var ship := _new_ship()
 	ship.global_position = dockable.get_dock_position()
 	assert_bool(ship.dock_at(dockable, true)).is_true()
@@ -130,8 +117,6 @@ func _watch(ship: Ship, dock: Callable) -> void:
 	_dock_of = dock
 
 
-## One day turned by `turn`: the dock moves, the ship stays in its berth at the moment the
-## day is announced and frames after, and it is still docked in `state`.
 func _assert_rides(ship: Ship, dock: Callable, state: String, turn: Callable) -> void:
 	_watch(ship, dock)
 	var offset: Vector2 = ship.global_position - dock.call()
@@ -147,8 +132,6 @@ func _assert_rides(ship: Ship, dock: Callable, state: String, turn: Callable) ->
 	assert_vector(ship.global_position - dock.call()).is_equal_approx(offset, Vector2.ONE * 0.5)
 
 
-# --- Riding the day ---------------------------------------------------------------
-
 func test_a_ship_docked_at_a_port_rides_the_station_through_a_day() -> void:
 	var port := _port(_station())
 	var ship := await _docked_at(port)
@@ -163,7 +146,6 @@ func test_a_ship_in_a_gates_berth_rides_the_gate_through_a_day() -> void:
 	await _assert_rides(ship, gate.get_dock_position, "GateDockedState", func() -> void: Calendar.end_day())
 
 
-## The dev panel's DAY rows jump the count with set_day, any number of days at a time.
 func test_set_day_carries_a_docked_ship_too() -> void:
 	var gate := _gate()
 	var ship := await _docked_at(gate)
@@ -187,7 +169,6 @@ func test_a_ship_landed_on_a_planet_rides_it_through_a_day() -> void:
 	await _assert_rides(ship, centre, "PlanetLandedState", func() -> void: Calendar.end_day())
 
 
-## A ship in flight is a free body: the day moves the planets, not it.
 func test_a_ship_in_flight_stays_where_it_is() -> void:
 	_gate()
 	var ship := _new_ship()
@@ -198,8 +179,6 @@ func test_a_ship_in_flight_stays_where_it_is() -> void:
 	assert_vector(ship.global_position).is_equal_approx(at, Vector2.ONE * 0.5)
 
 
-# --- REST --------------------------------------------------------------------------
-
 func test_rest_at_a_port_ends_the_day_once_and_keeps_the_ship_in_its_berth() -> void:
 	var port := _port(_station())
 	var ship := await _docked_at(port)
@@ -208,8 +187,6 @@ func test_rest_at_a_port_ends_the_day_once_and_keeps_the_ship_in_its_berth() -> 
 	assert_array(_days).contains_exactly([Calendar.FIRST_DAY + 1])
 
 
-## A new game's SRV-7 is dead and in pieces, and its dock still has REST on the core's
-## console: the first days of the game have somewhere to end.
 func test_rest_at_a_dead_sr7_ends_the_day() -> void:
 	var port := _port(_station(true))
 	assert_bool(port.is_open()).is_false()
@@ -228,7 +205,6 @@ func test_rest_at_a_gate_ends_the_day_once_and_keeps_the_ship_in_its_berth() -> 
 	assert_array(_days).contains_exactly([Calendar.FIRST_DAY + 1])
 
 
-## REST pressed again while the dark is coming down is the same rest.
 func test_a_second_rest_during_the_first_ends_no_second_day() -> void:
 	var script := GDScript.new()
 	script.source_code = SLOW_MAIN_SOURCE
@@ -256,8 +232,6 @@ func test_resting_saves_the_new_day() -> void:
 	assert_int(SaveSnapshot.read(SAVE_FILE).day()).is_equal(Calendar.FIRST_DAY + 1)
 
 
-# --- The rows -------------------------------------------------------------------
-
 func _labels(items: Array) -> Array:
 	return items.map(func(item: Dictionary) -> String: return item["label"])
 
@@ -270,7 +244,6 @@ func _take_row(items: Array, label: String) -> void:
 	fail("no %s row" % label)
 
 
-## DEPART is always the last row, set apart, with REST just above it.
 func _assert_rest_then_depart(items: Array) -> void:
 	var labels := _labels(items)
 	assert_str(labels.back()).is_equal("DEPART")
@@ -303,8 +276,6 @@ func test_the_port_dialogue_offers_rest_last() -> void:
 	assert_int(asked[0]).is_equal(1)
 
 
-## Nobody runs a dead port: turning in and heading out and nothing of the port's, and nothing on
-## screen calls it a berth.
 func test_a_dead_port_offers_only_rest_and_depart() -> void:
 	var dialogue := auto_free(load("res://ui/SpacePortDialogue.tscn").instantiate()) as SpacePortDialogue
 	add_child(dialogue)
@@ -325,8 +296,6 @@ func test_the_core_console_offers_rest_then_depart() -> void:
 	assert_int(asked[0]).is_equal(1)
 
 
-## SRV-7 still in pieces: REBOOT CORE is on the console but grayed out, the cursor starts
-## past it and never lands on it, and the readout names what is missing.
 func test_the_core_console_grays_out_reboot_with_pieces_missing() -> void:
 	var terminal := auto_free(CoreTerminal.new()) as CoreTerminal
 	add_child(terminal)
@@ -347,10 +316,9 @@ func test_the_core_console_grays_out_reboot_with_pieces_missing() -> void:
 	assert_str(text).contains("FUEL TANK ......... MISSING")
 	assert_str(text).contains("LOWER WING ........ MISSING")
 	assert_str(text).contains("HULL SECTIONS ..... OPEN")
-	await get_tree().process_frame  # the rows each move replaced go at the frame's end
+	await get_tree().process_frame
 
 
-## Whole, the readout is the standby report and REBOOT CORE is the first row, selected.
 func test_the_core_console_offers_reboot_when_whole() -> void:
 	var terminal := auto_free(CoreTerminal.new()) as CoreTerminal
 	add_child(terminal)
@@ -362,7 +330,6 @@ func test_the_core_console_offers_reboot_when_whole() -> void:
 	assert_array(lines).contains_exactly(CoreTerminal.STATUS_LINES.map(Loc.t))
 
 
-## With every piece out the readout is at its longest, and DEPART still clears the foot.
 func test_the_core_console_fits_with_everything_missing() -> void:
 	var view := auto_free(Control.new()) as Control
 	view.size = Vector2(1280, 720)

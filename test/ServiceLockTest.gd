@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## The manual's service lock (ServiceLock) in the Log's SHIP tab: CONFIRM on the regulator page
-## brings it up on what has been found, it holds BACK and the tab keys while it is up, a wrong key
-## is turned away and the right one clears the page for good. Nothing on the other pages.
 
 var _gs: GameState
 var _log: LogUI
@@ -175,7 +172,6 @@ func test_the_line_takes_so_many() -> void:
 	assert_str(tab.lock().typed()).is_equal("ADMIN".repeat(Manual.KEY_ROOM))
 
 
-## By the keys alone: along the words to PICKLE, down to the numbers, along to 214 and on to ENTER.
 func test_the_right_key_by_the_keys_clears_the_page() -> void:
 	for spot in ["bench", "coat"]:
 		MechBay.do(_gs.progress, spot)

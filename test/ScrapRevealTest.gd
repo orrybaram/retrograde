@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Scrap passes for debris until a Sweep ring reaches it: tinted dark, sparkles hidden, a
-## plain debris echo on the minimap. It can be cut all the same. The ring lights it up for the rest of its spawn.
 
 var _scrap: ScrapNode
 
@@ -53,7 +51,6 @@ func test_a_ring_reaching_it_lights_it_up() -> void:
 	assert_float(_sparkles().modulate.a).is_equal_approx(1.0, 0.001)
 
 func test_found_scrap_sends_one_cream_ring_back() -> void:
-	# The pool can hand back a node whose last echo is still fading; count only new ones
 	var before := _scrap.get_children().filter(func(c): return c is SonarEcho)
 	_scrap.on_sonar_touched()
 	var echoes := _scrap.get_children().filter(func(c): return c is SonarEcho and not before.has(c))

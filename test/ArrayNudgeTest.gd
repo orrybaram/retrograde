@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## SRV-7's right solar wing: left hanging on its hinge, pushed home by
-## the ship's hull - never clamped - and locked with a clunk once it is nearly true.
 
 const SAVE_FILE := "user://array_nudge_test_save.cfg"
 
@@ -31,7 +29,6 @@ func test_it_hangs_below_the_power_module_across_from_the_missing_wing() -> void
 	assert_float(gap.position.y).is_less(0.0)
 
 func test_pushing_the_tip_back_turns_it_toward_true() -> void:
-	# Hanging clockwise, tip down: pushing up under the tip turns it back
 	var off := ArrayNudge.HANG_ANGLE
 	var tip := Vector2(140, 0).rotated(off)
 	var after := ArrayNudge.push_step(off, Vector2.ZERO, tip, Vector2(0, -80), 0.1)
@@ -59,7 +56,7 @@ func test_the_ship_presses_on_it_only_up_close() -> void:
 
 func test_thrusting_into_it_counts_as_a_push() -> void:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
-	ship.global_rotation = -PI / 2.0  # nose up
+	ship.global_rotation = -PI / 2.0
 	ship.want_thrust = true
 	var push := ArrayNudge.ship_push(ship, Vector2.ZERO)
 	assert_vector(push).is_equal_approx(Vector2(0, -ArrayNudge.THRUST_PUSH), Vector2(0.01, 0.01))
@@ -76,7 +73,6 @@ func test_locking_swings_it_true_and_it_stays_seated() -> void:
 	assert_bool(gs.progress.holds(Progress.SEATED_SECTIONS, Sections.SOLAR_ARRAY_2)).is_true()
 	await await_millis(int(ArrayNudge.LOCK_TIME * 1000.0) + 150)
 	assert_float(absf(_wing.off_true())).is_less(0.001)
-	# Seated walls it off from further pushes
 	_wing._physics_process(0.1)
 	assert_float(absf(_wing.off_true())).is_less(0.001)
 
@@ -88,7 +84,7 @@ func test_a_seated_save_puts_it_back_true() -> void:
 	_wing.refresh()
 	assert_bool(_wing.seated).is_true()
 	assert_float(absf(_wing.off_true())).is_less(0.001)
-	gs.progress = gs.progress.fresh()  # a new game: nothing seated
+	gs.progress = gs.progress.fresh()
 	_wing.refresh()
 	assert_float(_wing.off_true()).is_equal_approx(ArrayNudge.HANG_ANGLE, 0.001)
 
@@ -96,9 +92,6 @@ func test_it_is_not_freight() -> void:
 	assert_bool(_wing.is_in_group("freight")).is_false()
 	assert_bool(Sections.exists(Sections.SOLAR_ARRAY_2)).is_false()
 
-## Where it seats (#228): a ring reaching the wing while it hangs shows its seated pose the
-## way an empty Mount shows its gap - a faint amber fill of its seated shape, no outline;
-## seated, nothing shows.
 func test_it_listens_for_rings_at_the_middle_of_the_wing() -> void:
 	assert_bool(_wing.is_in_group("sonar_listeners")).is_true()
 	var mid := _wing.to_global(Vector2(75, 0))
@@ -110,13 +103,11 @@ func test_a_ring_shows_where_it_seats_and_the_ghost_fades() -> void:
 	assert_bool(_wing.is_ghost_showing()).is_true()
 	var ghost := _wing.ghost
 	assert_object(ghost).is_not_null()
-	# Drawn at the wing's seated pose, not where it hangs
 	assert_float(ghost.rotation).is_equal_approx(_wing.home_transform().get_rotation(), 0.0001)
 	assert_vector(ghost.position).is_equal_approx(_wing.home_transform().origin, Vector2(0.01, 0.01))
 	await await_millis(int((SonarGlow.FOUND_DELAY + ArrayNudge.GHOST_FADE) * 1000.0) + 200)
 	assert_bool(_wing.is_ghost_showing()).is_false()
 
-## The placeholder an empty Mount's gap shows: only a fill, nothing a ring lights as an outline.
 func test_the_ghost_is_a_fill_not_an_outline() -> void:
 	assert_object(_wing.ghost).is_not_instanceof(SonarSurface)
 	assert_object(_wing.ghost.get_node_or_null("SonarGlow")).is_null()
@@ -140,8 +131,6 @@ func test_locking_drops_the_ghost_at_once() -> void:
 	_wing.lock()
 	assert_bool(_wing.is_ghost_showing()).is_false()
 
-## The real path (#228): a ring sent beside the hanging wing reaches it through
-## SonarPulse/SonarRing - not shadowed by the station's own hull, not dropped by realm.
 func test_a_real_ring_beside_the_hanging_wing_shows_the_ghost() -> void:
 	var pulse: SonarPulse = auto_free(SonarPulse.new())
 	_world.add_child(pulse)
@@ -152,10 +141,9 @@ func test_a_real_ring_beside_the_hanging_wing_shows_the_ghost() -> void:
 	await await_millis(int(SonarPulse.time_to_reach(40.0) * 1000.0) + 150)
 	assert_bool(_wing.is_ghost_showing()).is_true()
 
-## The dish's own ping, from its hinge, reaches the hanging wing too.
 func test_the_dish_s_ping_shows_the_ghost() -> void:
 	var dish := _station.get_node("Visuals/Bridge/CommDish") as CommDish
-	dish.ping()  # its own ring passes through its own hull
+	dish.ping()
 	var d := dish.global_position.distance_to(_wing.sonar_point())
 	await await_millis(int(SonarPulse.time_to_reach(d, CommDish.PING_STRENGTH) * 1000.0) + 150)
 	assert_bool(_wing.is_ghost_showing()).is_true()

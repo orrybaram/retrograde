@@ -1,10 +1,6 @@
 extends GdUnitTestSuite
 
 
-## Tests for the Progress ledger through its own interface: marking a fact, asking whether
-## it holds, listing a kind, and every fact surviving a round trip through the Store. All of
-## it in memory, until the FileStore section at the end, which uses a scratch save file.
-
 const KIND := Progress.IDENTIFIED_GATES
 
 
@@ -21,7 +17,6 @@ func test_a_marked_fact_holds() -> void:
 	assert_bool(ledger.holds(KIND, "Sun/Crom")).is_false()
 
 
-## Marking is once: the second mark is not what marked it, and nothing is listed twice.
 func test_a_fact_is_marked_once() -> void:
 	var ledger := Progress.new()
 	ledger.mark(KIND, "Sun/Veld")
@@ -29,7 +24,6 @@ func test_a_fact_is_marked_once() -> void:
 	assert_array(Array(ledger.list(KIND))).contains_exactly(["Sun/Veld"])
 
 
-## A thing with no key (a Gate with no planet) is never marked.
 func test_an_empty_key_is_never_marked() -> void:
 	var ledger := Progress.new()
 	assert_bool(ledger.mark(KIND, "")).is_false()
@@ -43,7 +37,6 @@ func test_a_kind_lists_in_the_order_it_was_marked() -> void:
 	assert_array(Array(ledger.list(KIND))).contains_exactly(["Sun/Crom", "Sun/Veld", "Sun/Veld/Rook"])
 
 
-## Nothing goes backwards: the list handed out is a copy, so emptying it takes nothing away.
 func test_a_list_cannot_take_a_fact_away() -> void:
 	var ledger := Progress.new()
 	ledger.mark(KIND, "Sun/Veld")
@@ -52,7 +45,6 @@ func test_a_list_cannot_take_a_fact_away() -> void:
 	assert_bool(ledger.holds(KIND, "Sun/Veld")).is_true()
 
 
-## Marking writes through: a continue from the same Store holds every fact, in order.
 func test_marks_round_trip_through_the_store() -> void:
 	var store := Progress.MemoryStore.new()
 	var ledger := Progress.new(store)
@@ -63,7 +55,6 @@ func test_marks_round_trip_through_the_store() -> void:
 	assert_array(Array(resumed.list(KIND))).contains_exactly(["Sun/Crom", "Sun/Veld"])
 
 
-## A resumed ledger keeps writing to the same Store, adding to what it already held.
 func test_a_resumed_ledger_adds_to_the_store() -> void:
 	var store := Progress.MemoryStore.new()
 	Progress.new(store).mark(KIND, "Sun/Crom")
@@ -71,20 +62,17 @@ func test_a_resumed_ledger_adds_to_the_store() -> void:
 	assert_array(Array(Progress.new(store).resumed().list(KIND))).contains_exactly(["Sun/Crom", "Sun/Veld"])
 
 
-## A new game starts from nothing, whatever the last one earned.
 func test_a_fresh_ledger_holds_nothing_from_the_last_game() -> void:
 	var ledger := Progress.new()
 	ledger.mark(KIND, "Sun/Veld")
 	assert_array(Array(ledger.fresh().list(KIND))).is_empty()
 
 
-## An empty Store (no save yet) resumes as an empty ledger.
 func test_resuming_from_an_empty_store_holds_nothing() -> void:
 	assert_array(Array(Progress.new().resumed().list(KIND))).is_empty()
 
 
-## A GameState keeps its ledger in memory unless told otherwise, so a GameState made
-## outside the game never writes to the player's save.
+# Must stay in memory, or a test GameState writes the player's save.
 func test_a_game_state_keeps_its_progress_in_memory() -> void:
 	var gs := auto_free(GameState.new()) as GameState
 	gs.progress.mark(KIND, "Sun/Veld")
@@ -93,7 +81,6 @@ func test_a_game_state_keeps_its_progress_in_memory() -> void:
 	assert_bool(gs.progress.holds(KIND, "Sun/Veld")).is_false()
 
 
-## Each kind is its own list: a key marked under one kind holds under no other.
 func test_kinds_are_kept_apart() -> void:
 	var ledger := Progress.new()
 	ledger.mark(Progress.POWERED_GATES, "Sun/Veld")
@@ -101,7 +88,6 @@ func test_kinds_are_kept_apart() -> void:
 	assert_bool(ledger.holds(Progress.IDENTIFIED_GATES, "Sun/Veld")).is_false()
 
 
-## How many a kind holds, which is what the Titan Influence reads.
 func test_count_is_how_many_a_kind_holds() -> void:
 	var ledger := Progress.new()
 	assert_int(ledger.count(Progress.POWERED_GATES)).is_equal(0)
@@ -111,7 +97,6 @@ func test_count_is_how_many_a_kind_holds() -> void:
 	assert_int(ledger.count(Progress.POWERED_GATES)).is_equal(2)
 
 
-## A single-key kind (SRV-7's cold start) is flagged once, and holds from then on.
 func test_a_single_key_kind_is_flagged_once() -> void:
 	var ledger := Progress.new()
 	assert_bool(ledger.flagged(Progress.CORE_STARTED)).is_false()
@@ -121,8 +106,6 @@ func test_a_single_key_kind_is_flagged_once() -> void:
 	assert_int(ledger.count(Progress.CORE_STARTED)).is_equal(1)
 
 
-## The dev panel's way back: a cleared kind holds nothing, here or on a continue, and
-## leaves the other kinds alone.
 func test_a_cleared_kind_holds_nothing() -> void:
 	var store := Progress.MemoryStore.new()
 	var ledger := Progress.new(store)
@@ -139,7 +122,6 @@ func test_a_cleared_kind_holds_nothing() -> void:
 	assert_bool(resumed.holds(KIND, "Sun/Veld")).is_true()
 
 
-## Every kind survives a continue from its Store.
 func test_every_kind_round_trips_through_the_store() -> void:
 	var store := Progress.MemoryStore.new()
 	var ledger := Progress.new(store)
@@ -150,13 +132,11 @@ func test_every_kind_round_trips_through_the_store() -> void:
 		assert_array(Array(resumed.list(kind))).contains_exactly(["key_" + kind])
 
 
-## The derelict's kinds are kept like any other.
 func test_the_derelict_kinds_are_listed() -> void:
 	for kind in [Progress.BOARDED_DERELICTS, Progress.OPENED_DOORS, Progress.READ_COMPUTERS]:
 		assert_bool(kind in Progress.KINDS).is_true()
 
 
-## A new fact is announced once, as it is marked; marking it again says nothing.
 func test_a_new_fact_is_announced() -> void:
 	var heard: Array = []
 	var on_marked := func(kind: String, key: String) -> void: heard.append([kind, key])
@@ -168,8 +148,6 @@ func test_a_new_fact_is_announced() -> void:
 	assert_array(heard).contains_exactly([[Progress.READ_COMPUTERS, "derelict_01"]])
 
 
-# --- The save file (FileStore) -----------------------------------------------
-
 const SAVE_FILE := "user://progress_test_save.cfg"
 
 
@@ -177,7 +155,6 @@ func after_test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 
 
-## A save written before the ledger, with every kind where it was kept then.
 func _legacy_save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 42)
@@ -189,13 +166,11 @@ func _legacy_save() -> void:
 	cfg.set_value("sections", "seated", PackedStringArray([Sections.FUEL_TANK, Sections.SOLAR_ARRAY_2]))
 	cfg.set_value("sections", "fitted", PackedStringArray(["cargo_bay"]))
 	cfg.set_value("sections", "core_started", true)
-	# Not the ledger's: the Cradle and ore regrowth keep their own places
 	cfg.set_value("sections", "cradled", PackedStringArray())
 	cfg.set_value("ore", "regrow", {"Veld:0": 30.0})
 	cfg.save(SAVE_FILE)
 
 
-## An existing save loads with every Record intact, each read from where it always was.
 func test_a_save_from_before_the_ledger_loads_with_every_record() -> void:
 	_legacy_save()
 	var ledger := Progress.new(Progress.FileStore.new(SAVE_FILE)).resumed()
@@ -210,8 +185,6 @@ func test_a_save_from_before_the_ledger_loads_with_every_record() -> void:
 	assert_bool(ledger.flagged(Progress.CORE_STARTED)).is_true()
 
 
-## Through a GameState, as a continue does it: every Record read back, and a lit station
-## saved half-seated comes back whole.
 func test_a_save_from_before_the_ledger_continues_with_every_record() -> void:
 	_legacy_save()
 	var gs := auto_free(GameState.new()) as GameState
@@ -222,8 +195,6 @@ func test_a_save_from_before_the_ledger_continues_with_every_record() -> void:
 	assert_array(Automatons.met(gs)).contains_exactly([Automatons.GUIDE])
 
 
-## Marks go back where older saves kept them, in their old shape (the cold start a bool),
-## and leave everything else in the file alone.
 func test_marks_are_written_where_older_saves_kept_them() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 42)
@@ -241,8 +212,6 @@ func test_marks_are_written_where_older_saves_kept_them() -> void:
 	assert_bool(cfg.get_value("sections", "core_started")).is_true()
 
 
-## A full save carries the whole ledger in the same places (Save.save uses `put`), so a
-## save written after the ledger reads back the same way.
 func test_a_full_save_of_the_ledger_resumes_whole() -> void:
 	var ledger := Progress.new()
 	for kind in Progress.KINDS:
@@ -258,7 +227,6 @@ func test_a_full_save_of_the_ledger_resumes_whole() -> void:
 		assert_array(Array(resumed.list(kind))).is_equal(Array(ledger.list(kind)))
 
 
-## A save whose core never started, from before any of the rest, holds none of them.
 func test_a_save_from_before_the_records_holds_none() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 7)
@@ -269,7 +237,6 @@ func test_a_save_from_before_the_records_holds_none() -> void:
 		assert_int(ledger.count(kind)).is_equal(0)
 
 
-## With no save yet, nothing is written: a facts-only file would enable CONTINUE.
 func test_no_save_file_is_made_by_a_mark() -> void:
 	var ledger := Progress.new(Progress.FileStore.new(SAVE_FILE))
 	ledger.flag(Progress.CORE_STARTED)
@@ -277,9 +244,6 @@ func test_no_save_file_is_made_by_a_mark() -> void:
 	assert_bool(FileAccess.file_exists(SAVE_FILE)).is_false()
 
 
-# --- The story's stage (#259) ------------------------------------------------
-
-## A ledger nothing has set a stage on is past the prologue: the game as it was before it.
 func test_a_ledger_with_no_stage_is_post_storm() -> void:
 	var ledger := Progress.new()
 	assert_int(ledger.stage()).is_equal(Progress.Stage.POST_STORM)
@@ -287,7 +251,6 @@ func test_a_ledger_with_no_stage_is_post_storm() -> void:
 	assert_int(Progress.new(Progress.MemoryStore.new()).resumed().stage()).is_equal(Progress.Stage.POST_STORM)
 
 
-## The stage writes through, a continue keeps it, and a change is announced once.
 func test_the_stage_round_trips_through_the_store_and_is_announced() -> void:
 	var heard: Array = []
 	var on_stage := func(stage: int) -> void: heard.append(stage)
@@ -303,8 +266,6 @@ func test_the_stage_round_trips_through_the_store_and_is_announced() -> void:
 	assert_bool(resumed.in_prologue()).is_true()
 
 
-## In the save file under [progress]; a save without it (any from before the prologue) or
-## naming a stage the game no longer has is POST_STORM.
 func test_the_stage_in_the_save_file() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 1)
@@ -317,8 +278,6 @@ func test_the_stage_in_the_save_file() -> void:
 	assert_int(Progress.stage_named(PackedStringArray(["DAY_9"]))).is_equal(Progress.Stage.POST_STORM)
 
 
-## A save from when the prologue ran on fixed days reads as the shift it stands at now, and
-## POST_STORM as itself.
 func test_old_days_read_as_todays_stages() -> void:
 	for pair in [["DAY_1", Progress.Stage.DAY_1], ["DAY_2", Progress.Stage.ORDINARY],
 			["DAY_3", Progress.Stage.HEADING], ["DAY_4", Progress.Stage.OPEN],
@@ -326,7 +285,6 @@ func test_old_days_read_as_todays_stages() -> void:
 		assert_int(Progress.stage_named(PackedStringArray([pair[0]]))).override_failure_message(pair[0]).is_equal(pair[1])
 
 
-## The TALLOW's job is done once, on any day of the prologue, and survives a continue.
 func test_the_tallow_job_is_done_once_and_kept() -> void:
 	var store := Progress.MemoryStore.new()
 	var ledger := Progress.new(store)

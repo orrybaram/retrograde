@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## A moon's orbit line in the world waits for its planet to be on the chart (sighted, or
-## its Gate powered), so the line can't give away a planet the ship hasn't found.
 
 var _gs: GameState
 
@@ -33,11 +31,9 @@ func test_a_moons_orbit_is_hidden_until_its_planet_is_sighted() -> void:
 	var rook := _planet("Rook", veld)
 	assert_bool(rook.orbit_visual.show_orbit).is_false()
 
-	# Sighting the moon alone is not enough
 	_gs.progress.mark(Progress.SIGHTED_BODIES, rook.save_key())
 	assert_bool(rook.orbit_visual.show_orbit).is_false()
 
-	# The sighting landing shows it at once
 	_gs.progress.mark(Progress.SIGHTED_BODIES, veld.save_key())
 	assert_bool(rook.orbit_visual.show_orbit).is_true()
 
@@ -50,14 +46,12 @@ func test_a_powered_gate_shows_its_moons_orbits() -> void:
 	assert_bool(rook.orbit_visual.show_orbit).is_true()
 
 
-## A planet round the Sun keeps its orbit line as before.
 func test_a_planets_orbit_is_not_gated() -> void:
 	var sun := _planet("Sun")
 	var veld := _planet("Veld", sun)
 	assert_bool(veld.orbit_visual.show_orbit).is_true()
 
 
-## A save loaded (or a ledger cleared by the dev panel) is read again on refresh.
 func test_a_restored_world_rereads_the_ledger() -> void:
 	var sun := _planet("Sun")
 	var veld := _planet("Veld", sun)
@@ -70,7 +64,6 @@ func test_a_restored_world_rereads_the_ledger() -> void:
 	assert_bool(rook.orbit_visual.show_orbit).is_false()
 
 
-## The scene's own switch still wins: an orbit turned off stays off.
 func test_show_orbit_path_off_stays_off() -> void:
 	var sun := _planet("Sun")
 	var veld := _planet("Veld", sun)

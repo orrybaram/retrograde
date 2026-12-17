@@ -2,10 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## The moments aboard SRV-7 (CrewTalk): at most two a day, never one person twice, nothing read
-## coming back, one passed up going to the back of the line, only people who are aboard, the
-## story's moment for where things stand, the line the pilot comes in to, and all of it kept
-## through a reload.
 
 var _p: Progress
 var _store: Progress.Store
@@ -15,7 +11,7 @@ func before_test() -> void:
 	_store = Progress.MemoryStore.new()
 	_p = Progress.new(_store)
 	_p.set_stage(Progress.Stage.ORDINARY)
-	_p.flag(Progress.SERVICE_KEY)  # the mechanical bay done with: these are the crew's (MechBayTest)
+	_p.flag(Progress.SERVICE_KEY)
 
 
 func _everyone(_who: String) -> bool:
@@ -30,8 +26,6 @@ func _ids(day: int, is_in := _everyone) -> Array:
 	return CrewTalk.moments(_p, day, is_in).map(func(m: Dictionary) -> String: return m["id"])
 
 
-## Puts the day's moments up and reads every one, the list asked for again after each, as the
-## page does. Returns what was read.
 func _read_day(day: int, is_in := _everyone) -> Array:
 	var read := []
 	while true:
@@ -85,7 +79,7 @@ func test_the_story_takes_one_of_the_days_two() -> void:
 func test_a_chat_passed_up_goes_to_the_back_of_the_line() -> void:
 	var first := CrewTalk.moments(_p, 1, _everyone)
 	CrewTalk.note_offered(_p, 1, first)
-	assert_array(_ids(1)).contains_exactly(["pot"])  # still there later the same day
+	assert_array(_ids(1)).contains_exactly(["pot"])
 	var seen := ["pot"]
 	for day in range(2, 7):
 		var up := CrewTalk.moments(_p, day, _everyone)
@@ -115,7 +109,6 @@ func test_the_storys_moment_follows_the_ledger() -> void:
 	assert_str(CrewTalk.story_id(_p)).is_equal("story_job")
 	_p.mark(Progress.OWNED_GEAR, Gear.CELL)
 	assert_str(CrewTalk.story_id(_p)).is_equal("story_cell")
-	# The morning he gives the heading, before he has said it
 	_p.set_stage(Progress.Stage.HEADING)
 	assert_str(CrewTalk.story_id(_p)).is_equal("")
 	_p.flag(Progress.SIGNAL_FOUND)
@@ -126,10 +119,9 @@ func test_the_storys_moment_follows_the_ledger() -> void:
 	assert_str(CrewTalk.story_id(_p)).is_equal("story_fitted")
 	for id in GateChunks.COUNT:
 		_p.mark(Progress.FITTED_STONES, str(id))
-	assert_str(CrewTalk.story_id(_p)).is_equal("")  # no holes left
+	assert_str(CrewTalk.story_id(_p)).is_equal("")
 
 
-## Older saves had the stone taken in at the bay: it never went in the ring.
 func test_an_old_save_with_the_job_done_has_no_stone_to_talk_about() -> void:
 	_p.mark(Progress.ARTIFACT_OUT, "TALLOW")
 	_p.flag(Progress.TALLOW_DONE)
@@ -141,7 +133,6 @@ func test_the_storys_moments_are_never_with_someone_who_flies() -> void:
 		assert_bool(CrewTalk.STORY[id]["who"] in CrewDays.BERTHS).is_false()
 
 
-## Every exchange opens on the part of the ship it is in, each with its own line and reply.
 func test_every_moment_opens_on_its_place_in_its_own_words() -> void:
 	var openings := {}
 	var replies := {}

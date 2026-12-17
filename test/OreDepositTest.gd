@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for ore seams: where a planet grows them, their shape, riding the planet,
-## surfacing on a scan, and the tracking / minimap targets.
 
 var _gs: GameState
 
@@ -14,13 +12,11 @@ func before_test() -> void:
 func _planet(pos := Vector2.ZERO, radius := 400.0, type := Planet.PlanetType.ROCKY) -> Planet:
 	var planet := _grown_planet(radius, type)
 	planet.global_position = pos
-	# Planets grow their own seams; these tests place their own
 	for grown in planet.get_ore_deposits():
 		grown.free()
 	return planet
 
 
-## A planet with the ore seams it grew itself (Planet.tscn spawns them on _ready).
 func _grown_planet(radius := 400.0, type := Planet.PlanetType.ROCKY) -> Planet:
 	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	planet.radius = radius
@@ -49,21 +45,17 @@ func test_chunks_sit_just_under_the_surface_and_are_stable() -> void:
 	var chunks := OreDeposit.shape_chunks(false, 1234)
 	assert_int(chunks.size()).is_between(OreDeposit.CHUNK_COUNT.x, OreDeposit.CHUNK_COUNT.y)
 	for chunk in chunks:
-		# Local +x points out of the surface, so the chunks are at negative x
 		assert_float(-chunk["pos"].x).is_between(OreDeposit.DEPTH_MIN, OreDeposit.DEPTH_MAX)
 		assert_float(absf(chunk["pos"].y)).is_less_equal(OreDeposit.CLUSTER)
 		assert_float(chunk["size"]).is_between(OreDeposit.CHUNK_MIN, OreDeposit.CHUNK_MAX)
 		assert_float(chunk["turn"]).is_between(0.0, TAU)
-	# Ordered shallowest first, the order the bit reaches them in
 	for i in chunks.size() - 1:
 		assert_float(-chunks[i]["pos"].x).is_less_equal(-chunks[i + 1]["pos"].x)
-	# Same seed, same seam
 	assert_array(OreDeposit.shape_chunks(false, 1234)).is_equal(chunks)
 	assert_array(OreDeposit.shape_chunks(false, 99)).is_not_equal(chunks)
 
 
 func test_chunks_are_scattered_not_strung_out_in_a_line() -> void:
-	# Depths vary as much as the sideways spread does, so a seam reads as a cluster
 	var depths := []
 	var sideways := []
 	for seed_value in 40:
@@ -144,7 +136,6 @@ func test_seam_ids_are_unique_per_planet() -> void:
 
 
 func test_planets_grow_their_own_seams_but_the_sun_and_gas_giants_do_not() -> void:
-	# Planet.tscn spawns them on _ready, so this is what the world actually gets
 	assert_int(_grown_planet(400.0, Planet.PlanetType.SUN).get_ore_deposits().size()).is_equal(0)
 	assert_int(_grown_planet(400.0, Planet.PlanetType.GAS_GIANT).get_ore_deposits().size()).is_equal(0)
 	var rocky := _grown_planet(400.0)
@@ -173,7 +164,6 @@ func test_a_planet_grows_the_same_seams_every_session() -> void:
 		grown.free()
 	first._spawn_ore()
 	var angles := first.get_ore_deposits().map(func(o: OreDeposit): return o.angle_degrees)
-	# A planet with the same save key seeds the same seams
 	for child in first.get_ore_deposits():
 		child.free()
 	first._spawn_ore()
@@ -182,14 +172,11 @@ func test_a_planet_grows_the_same_seams_every_session() -> void:
 
 func test_rock_takes_on_the_color_of_the_crust_it_sits_in() -> void:
 	var warm := OreDeposit.crust_tone(Colors.ORE_ROCK, Color(0.45, 0.30, 0.25), OreDeposit.CRUST_SHADE)
-	# A warm crust pulls the neutral rock warm, without lifting it out of the dark
 	assert_float(warm.r).is_greater(Colors.ORE_ROCK.r)
 	assert_float(warm.r).is_greater(warm.b)
 	assert_float(warm.v).is_less(Color(0.45, 0.30, 0.25).v)
-	# A cold crust pulls it the other way
 	var cold := OreDeposit.crust_tone(Colors.ORE_ROCK, Color(0.25, 0.30, 0.45), OreDeposit.CRUST_SHADE)
 	assert_float(cold.b).is_greater(cold.r)
-	# The rim reads lighter than the body, and the fracture lines lighter again
 	var crust := Color(0.45, 0.30, 0.25)
 	var edge := OreDeposit.crust_tone(Colors.ORE_ROCK_EDGE, crust, OreDeposit.CRUST_RIM_SHADE)
 	var facet := OreDeposit.crust_tone(Colors.ORE_ROCK_FACET, crust, -OreDeposit.CRUST_FACET_TINT)

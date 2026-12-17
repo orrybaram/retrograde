@@ -1,9 +1,5 @@
 extends GdUnitTestSuite
 
-## There is no hull (#205): a hit under Ship.FATAL_DAMAGE costs the Aux cell
-## `amount * REPAIR_SECONDS_PER_POINT` seconds and never kills; a hit of FATAL_DAMAGE or more
-## destroys the ship. Ring pieces, debris and the clamped load never kill. A hit still
-## shakes, glitches and tears the screen (EventBus.ship_damaged).
 
 var _ship: Ship
 var _gs: GameState
@@ -16,7 +12,6 @@ func before_test() -> void:
 	_ship.gs = _gs
 
 
-## The next hit lands as if the cooldown had long run out.
 func _cool() -> void:
 	_ship._last_hit_time = -INF
 
@@ -38,7 +33,6 @@ func test_a_hit_under_the_line_costs_cell_and_does_not_kill() -> void:
 func test_a_hit_of_the_fatal_line_destroys_the_ship() -> void:
 	_ship.take_damage(Ship.FATAL_DAMAGE)
 	assert_bool(_ship.is_destroyed()).is_true()
-	# The cell pays nothing for it: the clone is simply gone
 	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 
 
@@ -56,19 +50,15 @@ func test_a_second_hit_inside_the_cooldown_is_swallowed() -> void:
 	_ship.take_damage(10.0)
 	_ship.take_damage(10.0)
 	assert_float(_spent()).is_equal_approx(10.0 * Ship.REPAIR_SECONDS_PER_POINT, 0.5)
-	# Nor a hit that can't kill, however big
 	_ship.take_damage(Ship.FATAL_DAMAGE * 5.0, false)
 	assert_bool(_ship.is_gone()).is_false()
 	assert_float(_spent()).is_equal_approx(10.0 * Ship.REPAIR_SECONDS_PER_POINT, 0.5)
-	# The cooldown runs out (on the engine clock, Time.get_ticks_msec)
+	# The cooldown runs on the engine clock, not game time.
 	_ship._last_hit_time -= Ship.DAMAGE_COOLDOWN + 0.01
 	_ship.take_damage(10.0)
-	# (the cell drained a moment of free flight meanwhile)
 	assert_float(_spent()).is_equal_approx(20.0 * Ship.REPAIR_SECONDS_PER_POINT, 0.5)
 
 
-## A graze (debris, a ring piece, the load) just before a crash never saves the ship: a
-## fatal hit isn't swallowed by the cooldown the graze started.
 func test_a_fatal_hit_inside_the_cooldown_still_kills() -> void:
 	_ship.take_damage(20.0, false)
 	_ship.take_damage(Ship.FATAL_DAMAGE)
@@ -87,7 +77,6 @@ func test_a_hit_on_reserve_takes_the_reserve_and_never_kills() -> void:
 	_ship.take_damage(20.0)
 	assert_float(_gs.cell.reserve).is_equal_approx(Cell.RESERVE - 20.0 * Ship.REPAIR_SECONDS_PER_POINT, 0.001)
 	assert_bool(_ship.is_gone()).is_false()
-	# More than the reserve holds: it runs out, the ship is still there
 	_cool()
 	_ship.take_damage(Ship.FATAL_DAMAGE - 1.0)
 	assert_float(_gs.cell.reserve).is_equal(0.0)
@@ -116,14 +105,11 @@ func test_a_hit_still_reaches_the_bus_with_its_severity() -> void:
 	assert_float(_ship.damage_shake_time).is_greater(0.0)
 
 
-# --- The clamped load ---------------------------------------------------------------
-
 func test_a_clamped_load_knock_under_400_costs_nothing() -> void:
 	var rock := auto_free(RigidBody2D.new()) as RigidBody2D
 	var damage := FlyingState.knock_damage(rock, FlyingState.FREIGHT_KNOCK_SPEED - 1.0,
 		_ship.damage_threshold, _ship.crash_damage_multiplier, true)
 	assert_float(damage).is_equal(0.0)
-	# The same knock on the hull would have cost
 	assert_float(FlyingState.knock_damage(rock, FlyingState.FREIGHT_KNOCK_SPEED - 1.0,
 		_ship.damage_threshold, _ship.crash_damage_multiplier)).is_greater(0.0)
 
@@ -136,14 +122,11 @@ func test_a_clamped_load_knock_over_400_costs_half_and_never_kills() -> void:
 	assert_float(load_damage).is_equal_approx(hull_damage * 0.5, 0.001)
 	assert_bool(FlyingState.knock_can_kill(rock, true)).is_false()
 	assert_bool(FlyingState.knock_can_kill(rock, false)).is_true()
-	# A knock that would be fatal on the hull isn't through the load
 	assert_float(load_damage).is_greater(Ship.FATAL_DAMAGE)
 	_ship.take_damage(load_damage, FlyingState.knock_can_kill(rock, true))
 	assert_bool(_ship.is_gone()).is_false()
 	assert_float(_spent()).is_equal_approx(Ship.nonfatal_cap() * Ship.REPAIR_SECONDS_PER_POINT, 0.001)
 
-
-# --- Debris -------------------------------------------------------------------------
 
 func test_debris_never_kills_even_at_huge_speed() -> void:
 	OrbitalNode._cached_ship = null
@@ -159,8 +142,6 @@ func test_debris_never_kills_even_at_huge_speed() -> void:
 	ResourceNodePool.return_instance(debris)
 	OrbitalNode._cached_ship = null
 
-
-# --- What a hit still does to the screen ---------------------------------------------
 
 func test_a_hit_glitches_the_readouts() -> void:
 	var glitch: HudGlitch = auto_free(HudGlitch.new())
@@ -194,7 +175,6 @@ func test_a_hit_tears_the_screen_and_nothing_else_lights_it() -> void:
 	alarm._process(0.016)
 	assert_bool(alarm.visible).is_true()
 	assert_float(alarm._hit).is_greater(0.0)
-	# It bleeds off by itself: no rim left burning
 	for i in 120:
 		alarm._process(0.05)
 	assert_bool(alarm.visible).is_false()

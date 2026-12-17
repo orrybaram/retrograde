@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## The boost is held off while the manual diagnostic holds it (BootLog.BOOST_LOCK).
-
 
 func after_test() -> void:
 	Input.action_release(&"boost")

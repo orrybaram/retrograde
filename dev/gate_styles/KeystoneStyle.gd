@@ -1,27 +1,15 @@
 extends "res://dev/gate_styles/GateStyle.gd"
-## G. KEYSTONE — the script, cut into rock the size of BULWARK's plates.
-##
-## SCRIPT's writing and its travelling reading head, but the ring under it is quarried
-## rather than machined: seven blocks with weathered edges, a deep shadow on the outer
-## face and a lip on the inner one, capped where each block ends so the thickness shows.
-##
-## The block at the top is the keystone. It is wider than the rest, stands a little
-## proud of the ring, carries a sigil no other block does, and holds the one blinker
-## that is still running while the Gate is dead. It is what you line up on coming in.
 
 const SEGMENTS := 7
-## The keystone's index, and how much wider it is than an ordinary block.
 const KEY := 3
 const KEY_WIDE := 1.5
-## How far it stands out past the rest of the ring.
 const KEY_PROUD := 9.0
 const WIDTH := 42.0
-## Glyphs are laid out by arc length, so a wider block simply carries more of them.
 const GLYPH_SPACING := 13.0
 
 var _blocks: Array[PackedVector2Array] = []
-var _bounds: Array = []      # per block: {from, to, mid}
-var _glyphs: Array = []      # per block: Array of {t, strokes}
+var _bounds: Array = []
+var _glyphs: Array = []
 var _sigil: Array = []
 
 func _init() -> void:
@@ -57,7 +45,6 @@ func _build(r: RandomNumberGenerator) -> void:
 			pts.append(polar(lerpf(from, to, t), inner + wander_at(in_wander, t)))
 		_blocks.append(pts)
 
-		# The writing runs along the inner face of every block, keystone included.
 		var count := int((to - from) * RADIUS / GLYPH_SPACING)
 		var runes: Array = []
 		for g in count:
@@ -67,7 +54,6 @@ func _build(r: RandomNumberGenerator) -> void:
 			})
 		_glyphs.append(runes)
 
-	# The keystone's sigil: one character, bigger than the script and set above it.
 	_sigil = make_rune(r, 20.0)
 	_sigil.append(PackedVector2Array([Vector2(-7, 11), Vector2(7, 11)]))
 	_sigil.append(PackedVector2Array([Vector2(-5, -12), Vector2(5, -12)]))
@@ -75,8 +61,6 @@ func _build(r: RandomNumberGenerator) -> void:
 func draw_gate(c: CanvasItem, glow: float, clock: float) -> void:
 	var stone := stone_of(glow)
 
-	# The channel behind the blocks: dead rock while dormant, the way the light gets
-	# out once the Module is running.
 	c.draw_arc(Vector2.ZERO, RADIUS, start(), start() + span(), 96,
 		Colors.SPACE_BG.lerp(Colors.TITAN, glow * 0.6), WIDTH - 16.0, true)
 
@@ -88,8 +72,6 @@ func draw_gate(c: CanvasItem, glow: float, clock: float) -> void:
 	_draw_heavy_berth(c, stone, glow)
 	draw_blinker(c, glow, clock, polar(_bounds[KEY]["mid"], RADIUS + WIDTH / 2.0 + KEY_PROUD + 9.0))
 
-## One block: the rock, the shadow it throws outward, the lip that catches light on the
-## inside, and the cut ends that show how thick it is.
 func _draw_block(c: CanvasItem, i: int, stone: Color, glow: float, clock: float) -> void:
 	var b: Dictionary = _bounds[i]
 	var from: float = b["from"]
@@ -100,20 +82,16 @@ func _draw_block(c: CanvasItem, i: int, stone: Color, glow: float, clock: float)
 
 	c.draw_colored_polygon(_blocks[i], face)
 	c.draw_polyline(_blocks[i], stone.darkened(0.55), 2.4, true)
-	# Outer shadow and inner lip, the bulk BULWARK gets from its bezel.
 	c.draw_arc(Vector2.ZERO, RADIUS + WIDTH / 2.0 + proud - 3.0, from, to, 40,
 		stone.darkened(0.42), 6.0, true)
 	c.draw_arc(Vector2.ZERO, RADIUS - WIDTH / 2.0 + 4.0, from, to, 40,
 		stone.lightened(0.14 if key else 0.1), 3.0, true)
-	# Cut ends.
 	for a in [from, to]:
 		c.draw_line(polar(a, RADIUS - WIDTH / 2.0 - proud * 0.35),
 			polar(a, RADIUS + WIDTH / 2.0 + proud), stone.darkened(0.5), 3.5)
 
 	_draw_script(c, i, glow, clock)
 
-## The reading head runs the whole ring; each character lights as it passes and fades
-## behind it. Dormant, none of it runs and the carving is barely there.
 func _draw_script(c: CanvasItem, i: int, glow: float, clock: float) -> void:
 	var head := fmod(clock * 0.16, 1.0)
 	var band := RADIUS - WIDTH / 2.0 + 12.0
@@ -133,8 +111,6 @@ func _draw_script(c: CanvasItem, i: int, glow: float, clock: float) -> void:
 		if glow > 0.0 and read > 0.6:
 			c.draw_circle(at, 4.0 * read, Color(Colors.TITAN, glow * 0.12 * read))
 
-## The sigil on the keystone, and the light behind it. This is the one character that
-## is lit while the Gate is dead — faintly, the way the blinker is.
 func _draw_keystone_mark(c: CanvasItem, stone: Color, glow: float, clock: float) -> void:
 	var a: float = _bounds[KEY]["mid"]
 	var at := polar(a, RADIUS + 3.0)
@@ -147,13 +123,11 @@ func _draw_keystone_mark(c: CanvasItem, stone: Color, glow: float, clock: float)
 	for stroke in _sigil:
 		c.draw_line(at + (stroke[0] as Vector2).rotated(a + PI / 2.0),
 			at + (stroke[1] as Vector2).rotated(a + PI / 2.0), color, 2.2 + glow * 1.0)
-	# A cut frame around it, so the sigil reads as set into the block.
 	var b: Dictionary = _bounds[KEY]
 	for edge in [b["from"] + 0.05, b["to"] - 0.05]:
 		c.draw_line(polar(edge, RADIUS - 14.0), polar(edge, RADIUS + 18.0),
 			stone.darkened(0.45), 2.0)
 
-## Quarried footings with a cut stone laid across them.
 func _draw_heavy_berth(c: CanvasItem, stone: Color, glow: float) -> void:
 	for x in [-BERTH_HALF, BERTH_HALF]:
 		var foot := PackedVector2Array([

@@ -1,10 +1,5 @@
 extends GdUnitTestSuite
 
-## Stack carry (#359): with a plain block on the nose, more plain blocks couple onto the
-## front of the load (Ship.stack_on, hitched in CarryingState), with no cap; past
-## Ship.STACK_EASY each block overloads the ship worse (Ship.overload).
-## The stack is one body with the ship; letting go frees it all, a knock breaks the front
-## off, and saves, the Void and a tow home keep every block.
 
 const SAVE_FILE := "user://stack_carry_test_save.cfg"
 
@@ -18,7 +13,6 @@ func before_test() -> void:
 	_ship = load("res://entities/Ship/Ship.tscn").instantiate() as Ship
 	_world.add_child(_ship)
 	_ship.get_node("HarvestCone").free()
-	# The game's ship weighs 3 (Main.tscn); the bare scene's is a placeholder
 	_ship.mass = 3.0
 	_ship.base_mass = 3.0
 	_ship.update_mass()
@@ -39,7 +33,6 @@ func _block(value := 10) -> ScrapBlock:
 	return b
 
 
-## The ship carrying a block, and `more` blocks stacked on in front of it.
 func _laden(more: int) -> Array[ScrapBlock]:
 	var out: Array[ScrapBlock] = [_block(10)]
 	assert_bool(_ship.carry(out[0], true)).is_true()
@@ -50,7 +43,6 @@ func _laden(more: int) -> Array[ScrapBlock]:
 	return out
 
 
-## A loose block lying just off the front of the load, its Lug `gap` px from it.
 func _block_off_front(gap := 10.0) -> ScrapBlock:
 	var b := _block(30)
 	var front := _ship.to_global(_ship.stack_front())
@@ -68,7 +60,6 @@ func test_a_block_off_the_front_offers_a_hitch_and_a_hold_couples_it_on() -> voi
 	_laden(0)
 	var b := _block_off_front()
 	assert_object(_carrying().hitch_in_reach()).is_same(b)
-	# The pilot holds the key (armed, as after letting it up): each step the magnet draws it on
 	Input.action_press("action")
 	_carrying()._action_armed = true
 	for i in 120:
@@ -80,7 +71,6 @@ func test_a_block_off_the_front_offers_a_hitch_and_a_hold_couples_it_on() -> voi
 	assert_array(_ship.stack).contains_exactly([b])
 	assert_int(_ship.load_count()).is_equal(2)
 	assert_bool(_ship.is_carrying()).override_failure_message("the hold that hitched never lets go").is_true()
-	# It rides in front of the nose's block, along the nose
 	var nose_block := _ship.freight
 	assert_float(_ship.to_local(b.global_position).x).is_greater(_ship.to_local(nose_block.global_position).x + 20.0)
 	assert_float(absf(_ship.to_local(b.global_position).y)).is_less(2.0)
@@ -107,7 +97,6 @@ func test_there_is_no_cap_but_past_five_it_overloads_worse_each_block() -> void:
 		assert_int(_ship.load_count()).is_equal(n)
 		var o := _ship.overload()
 		assert_float(o).is_less(last).is_greater(0.0)
-		# Each block over adds more drag (1 / overload) than the one before it
 		var drop := 1.0 / o - 1.0 / last
 		assert_float(drop).is_greater(last_drop)
 		last_drop = drop
@@ -144,7 +133,6 @@ func test_only_plain_blocks_stack() -> void:
 	var trophy := ScrapBlock.make(50, true)
 	_world.add_child(trophy)
 	assert_bool(trophy.stacks()).is_true()
-	# An artifact on the nose takes nothing in front of it
 	assert_bool(_ship.carry(stone, true)).is_true()
 	assert_bool(_ship.can_stack()).is_false()
 	assert_bool(_ship.stack_on(_block(), true)).is_false()
@@ -172,7 +160,6 @@ func test_a_knock_breaks_off_only_the_front_block() -> void:
 	assert_bool(f.is_loose()).is_true()
 	assert_array(_ship.stack).contains_exactly([blocks[1]])
 	assert_bool(_ship.is_carrying()).is_true()
-	# A lone block on the nose stays on
 	_ship.shed_front()
 	assert_object(_ship.shed_front()).is_null()
 	assert_bool(_ship.is_carrying()).is_true()
@@ -226,7 +213,7 @@ func test_a_packed_stack_no_one_clamps_goes_loose() -> void:
 	var f := _block()
 	var blocks: Array[ScrapBlock] = [_block(20), _block(21)]
 	for b in blocks:
-		b.process_mode = Node.PROCESS_MODE_DISABLED  # waiting on the load, as a save keeps it
+		b.process_mode = Node.PROCESS_MODE_DISABLED
 	f.set_meta(Freight.STACK_META, blocks)
 	Freight.unpack_stack(f)
 	assert_bool(f.has_meta(Freight.STACK_META)).is_false()

@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## Seating a Section: SRV-7's FUEL TANK, SOLAR ARRAY
-## and DORSAL ARM each go back into their own Mount, cut where they were taken off, and
-## only there.
 
 const SAVE_FILE := "user://mount_test_save.cfg"
 const ALL := [Sections.FUEL_TANK, Sections.SOLAR_ARRAY, Sections.DORSAL_ARM]
@@ -48,13 +45,11 @@ func _solid_at(station_point: Vector2) -> bool:
 			return true
 	return false
 
-## Section `id`'s gap, as a box in its Mount's frame.
 func _gap_in_mount(id: String) -> Rect2:
 	var m := _mount(id)
 	var to_mount := m.global_transform.affine_inverse() * _part(id).global_transform
 	return Freight.bounds(to_mount * m._gaps[0])
 
-# --- the cut ---
 
 func test_a_new_station_is_missing_all_three_sections() -> void:
 	for id in ALL:
@@ -110,15 +105,14 @@ func test_the_gaps_are_not_walls_while_the_mounts_are_empty() -> void:
 	await get_tree().process_frame
 	for id in ALL:
 		assert_bool(_solid_at(_mount(id).position)).is_false()
-	assert_bool(_solid_at(Vector2(0, 0))).is_true()    # the core is still there
-	assert_bool(_solid_at(Vector2(250, 0))).is_true()  # and the crew modules
+	assert_bool(_solid_at(Vector2(0, 0))).is_true()
+	assert_bool(_solid_at(Vector2(250, 0))).is_true()
 
 func test_cutting_a_hole_through_a_waist_splits_the_polygon() -> void:
 	var bar := PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(100, 10), Vector2(0, 10)])
 	var hole := PackedVector2Array([Vector2(40, -5), Vector2(60, -5), Vector2(60, 15), Vector2(40, 15)])
 	assert_int(Mount.cut_polygon(bar, [hole]).size()).is_equal(2)
 
-# --- fitting ---
 
 func test_a_section_fits_within_40px_and_30_degrees() -> void:
 	var m := _mount(Sections.FUEL_TANK).global_transform
@@ -153,7 +147,6 @@ func test_clamping_a_section_tracks_its_mount() -> void:
 	var plain := Freight.spawn(_world, Vector2(3000, 200))
 	assert_object(plain.destination()).is_same(NavSystem.home_target())
 
-# --- the pieces ---
 
 func test_the_full_tank_is_the_heaviest_and_halves_acceleration() -> void:
 	assert_float(Sections.DATA[Sections.FUEL_TANK]["mass"]).is_equal(3.0)
@@ -165,11 +158,10 @@ func test_a_section_carries_its_own_detail_and_plain_freight_none() -> void:
 	var plain := Freight.spawn(_world, Vector2(200, 0))
 	var lines := func(f: Freight) -> int:
 		return f.get_node("Visual").get_children().filter(func(n): return n is Line2D).size()
-	assert_int(lines.call(array)).is_greater(3)  # the cell grid, beside its edge and Lug
-	assert_int(lines.call(plain)).is_equal(3)    # just its edge, its Lug and the Lug's in-reach light
+	assert_int(lines.call(array)).is_greater(3)
+	assert_int(lines.call(plain)).is_equal(3)
 	assert_str(array.art).is_equal("array")
 
-# --- seating ---
 
 func test_seating_pulls_it_home_and_the_part_is_back() -> void:
 	var m := _mount(Sections.FUEL_TANK)
@@ -177,7 +169,7 @@ func test_seating_pulls_it_home_and_the_part_is_back() -> void:
 	m.seat(tank)
 	assert_bool(m.seated).is_true()
 	assert_bool(m.is_seating()).is_true()
-	assert_array(_sections(Sections.FUEL_TANK)).is_empty()  # no longer Freight: not saved, not marked
+	assert_array(_sections(Sections.FUEL_TANK)).is_empty()
 	await await_millis(int(Mount.SEAT_TIME * 1000.0) + 150)
 	assert_bool(is_instance_valid(tank)).is_false()
 	assert_bool(_part(Sections.FUEL_TANK).visible).is_true()
@@ -193,7 +185,6 @@ func test_a_seated_mount_takes_nothing_more() -> void:
 func test_the_pull_in_is_eased_and_about_half_a_second() -> void:
 	assert_float(Mount.SEAT_TIME).is_between(0.4, 0.6)
 
-# --- never lost ---
 
 func test_an_empty_mount_leaves_its_section_floating_dead() -> void:
 	var m := _mount(Sections.SOLAR_ARRAY)
@@ -203,23 +194,18 @@ func test_an_empty_mount_leaves_its_section_floating_dead() -> void:
 	var array: Freight = found[0]
 	assert_bool(array.lodged).is_true()
 	assert_bool(array.handled).is_false()
-	# No planet here, so it hangs in the station's frame
 	assert_object(array.lodged_in).is_same(_station)
 	assert_vector(array.global_position).is_equal_approx(_station.to_global(m.section_start_offset), Vector2(0.1, 0.1))
 
 func test_each_section_starts_somewhere_of_its_own() -> void:
-	# The tank hangs just past the dock, keeping pace with SRV-7
 	var tank := _mount(Sections.FUEL_TANK)
 	assert_bool(tank.start_on_planet).is_false()
 	assert_float(tank.section_start_offset.x).is_greater(1000.0)
-	# The arm is adrift in Rook's ring (~2400-3600 out), holding still in it
 	var arm := _mount(Sections.DORSAL_ARM)
 	assert_bool(arm.start_on_planet).is_true()
 	assert_float(arm.section_start_offset.length()).is_between(2400.0, 3600.0)
-	# The array is buried in Rook's sunlit ground
 	var array := _mount(Sections.SOLAR_ARRAY)
 	assert_bool(array.start_on_planet and array.start_buried).is_true()
-	# ...light enough that the Aux alone tears it free
 	assert_float(array.buried_pull_threshold).is_between(0.0, 1.0)
 
 func test_a_section_adrift_in_a_ring_holds_still_in_it() -> void:
@@ -227,14 +213,13 @@ func test_a_section_adrift_in_a_ring_holds_still_in_it() -> void:
 	var arm: Freight = _sections(Sections.DORSAL_ARM)[0]
 	var anchor := Node2D.new()
 	_world.add_child(anchor)
-	anchor.global_position = Vector2(5000, 0)  # well clear of the station's hull
+	anchor.global_position = Vector2(5000, 0)
 	arm.lodge_in(anchor, Vector2(300, 0))
 	for i in 10:
 		await get_tree().physics_frame
 	var settled := arm.global_position
 	for i in 30:
 		await get_tree().physics_frame
-	# Nothing goes round in flight: the ring holds still, and so does the arm
 	assert_vector(arm.lodged_offset).is_equal(Vector2(300, 0))
 	assert_float(arm.global_position.distance_to(settled)).is_less(0.5)
 	assert_float(arm.global_position.distance_to(anchor.to_global(arm.lodged_offset))).is_less(12.0)
@@ -257,7 +242,7 @@ func test_a_lodged_section_keeps_pace_with_what_it_is_lodged_in() -> void:
 	var arm: Freight = _sections(Sections.DORSAL_ARM)[0]
 	var anchor := Node2D.new()
 	_world.add_child(anchor)
-	anchor.global_position = Vector2(5000, 0)  # well clear of the station's hull
+	anchor.global_position = Vector2(5000, 0)
 	arm.lodge_in(anchor, Vector2(100, 0))
 	for i in 10:
 		anchor.global_position += Vector2(4, 0)
@@ -271,7 +256,6 @@ func test_the_magnet_breaks_a_lodged_section_free() -> void:
 	tank.magnet_step(tank.global_transform.translated(Vector2(20, 0)), Vector2.ZERO)
 	assert_bool(tank.lodged).is_false()
 
-# --- saving ---
 
 func test_a_section_row_keeps_its_shape_and_lodging() -> void:
 	var tank := _piece(Sections.FUEL_TANK, Transform2D(0.4, Vector2(10, 20)))
@@ -296,8 +280,6 @@ func test_a_saved_mast_from_before_the_rebuild_does_not_come_back() -> void:
 	var ids := get_tree().get_nodes_in_group("freight").map(func(f): return f.section)
 	assert_array(ids).contains_exactly_in_any_order(["", Sections.FUEL_TANK])
 
-## A Section seated in flight is only marked in the ledger; its Freight row can still be
-## in the save until the next full one, and Freight does not put it back.
 func test_a_seated_section_does_not_come_back_as_freight() -> void:
 	var ledger := Progress.new()
 	ledger.mark(Progress.SEATED_SECTIONS, Sections.FUEL_TANK)
@@ -306,8 +288,6 @@ func test_a_seated_section_does_not_come_back_as_freight() -> void:
 	var ids := get_tree().get_nodes_in_group("freight").map(func(f): return f.section)
 	assert_array(ids).contains_exactly([""])
 
-## Seated in flight, the Section is written into the save where saves before the ledger
-## kept it, and the rest of the save is left alone.
 func test_seating_writes_the_seated_state_into_the_save_file() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("wreck", "freight", [{"section": Sections.FUEL_TANK, "x": 1.0}])
@@ -325,7 +305,6 @@ func test_a_new_game_has_nothing_seated() -> void:
 	gs.reset_all_state()
 	assert_bool(gs.progress.holds(Progress.SEATED_SECTIONS, Sections.FUEL_TANK)).is_false()
 
-# --- the prompt ---
 
 func test_the_prompt_reads_release_only_at_the_mount() -> void:
 	assert_str(CarryingState.action_label(0.0, true)).is_equal("RELEASE")
@@ -333,7 +312,6 @@ func test_the_prompt_reads_release_only_at_the_mount() -> void:
 	assert_str(CarryingState.action_label(0.5, true)).starts_with("RELEASING")
 	assert_str(CarryingState.action_label(0.5, false)).starts_with("RELEASING")
 
-# --- docking ---
 
 func test_the_ship_docks_on_top_of_the_bunks() -> void:
 	var ports := _station.get_node("PilotPad").get_children().filter(func(n): return n is SpacePort)
@@ -344,7 +322,6 @@ func test_the_ship_docks_on_top_of_the_bunks() -> void:
 	assert_float(at.x).is_between(box.position.x, box.end.x)
 	assert_float(at.y).is_less(box.position.y)
 
-# --- SRV-7 only ---
 
 func test_the_sun_station_has_no_mounts_and_keeps_its_tower1() -> void:
 	var sun := auto_free(load("res://entities/structures/SunStation.tscn").instantiate()) as Node2D

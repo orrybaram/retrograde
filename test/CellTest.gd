@@ -1,11 +1,5 @@
 extends GdUnitTestSuite
 
-## The Aux cell (Cell): it drains only in free flight, holds docked, landed, paused and
-## through a Gate transit, and each ping spends a little. Below 30% the Aux derates; past
-## empty the ship flies on a reserve, the pilot exhausted, until a day starts (a rest or a
-## relaunch) and fills it again - only to 75% after a night on the reserve. Never harmful.
-## The HUD shows it on the dial's left arc (CellGauge, tested in CellGaugeTest) and the day
-## (`DAY 007`) in the corner.
 
 const SAVE_FILE := "user://cell_test_save.cfg"
 
@@ -86,7 +80,6 @@ func _docked_at(dockable: Node2D) -> Ship:
 	return ship
 
 
-## Thrust held for ten physics steps from rest, nose along +X: the speed it leaves.
 func _burn(ship: Ship) -> float:
 	ship.linear_velocity = Vector2.ZERO
 	ship.rotation = 0.0
@@ -95,8 +88,6 @@ func _burn(ship: Ship) -> float:
 	Input.action_release("thrust")
 	return ship.linear_velocity.length()
 
-
-# --- The clock --------------------------------------------------------------------
 
 func test_a_new_cell_is_full_and_about_twenty_minutes() -> void:
 	var cell := Cell.new()
@@ -159,13 +150,11 @@ func test_past_empty_it_drains_the_reserve_then_is_depleted() -> void:
 	assert_float(cell.reserve).is_equal(0.0)
 	assert_bool(cell.is_depleted()).is_true()
 	assert_int(depleted[0]).is_equal(1)
-	# Clamped at the end: once, and no further
 	cell.drain(10.0)
 	cell.spend(10.0)
 	assert_int(depleted[0]).is_equal(1)
 	assert_float(cell.reserve).is_equal(0.0)
 	assert_int(cell.level()).is_equal(Cell.Level.RESERVE)
-	# One long step straight past LOW: only the level it lands on is announced
 	assert_array(seen).contains_exactly([Cell.Level.RESERVE])
 
 
@@ -218,7 +207,6 @@ func test_the_aux_ceiling_is_full_above_thirty_percent_then_falls_to_half() -> v
 	assert_float(cell.aux_ceiling()).is_equal(Cell.FLOOR)
 	cell.spend(Cell.RESERVE)
 	assert_float(cell.aux_ceiling()).is_equal(Cell.FLOOR)
-	# Monotonic down the low band
 	var last := 1.0
 	for i in 31:
 		var r := 0.3 - i * 0.01
@@ -243,13 +231,11 @@ func test_a_ping_costs_two_seconds_of_cell() -> void:
 	var before := _gs.cell.left
 	ship._pay_ping()
 	assert_float(before - _gs.cell.left).is_equal_approx(Cell.PING_COST, 0.0001)
-	# On the reserve it comes off the reserve
 	_gs.cell.restore(0.0, 100.0)
 	ship._pay_ping()
 	assert_float(_gs.cell.reserve).is_equal_approx(100.0 - Cell.PING_COST, 0.0001)
 
 
-## The real thing: a held-and-released `action` in flight sends a ring and pays for it.
 func test_a_ping_in_flight_spends_the_cell() -> void:
 	var ship := _new_ship()
 	ship.global_position = Vector2(500, 0)
@@ -264,17 +250,14 @@ func test_a_ping_in_flight_spends_the_cell() -> void:
 	Input.action_release("action")
 	await _settle(1)
 	assert_int(pings[0]).is_equal(1)
-	# The ping, plus at most a physics step or two of flight
 	assert_float(before - _gs.cell.left).is_between(Cell.PING_COST, Cell.PING_COST + 0.1)
 
 
-## Off the flight states the cell holds, pings included: a sweep while landed is free.
 func test_a_ping_off_the_flight_states_is_free() -> void:
 	var ship := _new_ship()
 	ship.global_position = Vector2(500, 0)
 	await _settle(2)
 	_gs.cell.restore(600.0)
-	# Stand in for a landed state: any state that isn't flight, with sonar allowed
 	var held := ShipState.new()
 	held.name = "HeldForTest"
 	ship.state_machine.add_child(held)
@@ -302,7 +285,6 @@ func test_resting_on_reserve_gives_three_quarters_and_before_empty_a_full_cell()
 	assert_float(_gs.cell.ratio()).is_equal_approx(Cell.BAD_SLEEP, 0.0001)
 	assert_float(_gs.cell.reserve).is_equal(Cell.RESERVE)
 	assert_bool(_gs.cell.is_exhausted()).is_false()
-	# Depleted is still a night on the reserve
 	_gs.cell.empty()
 	_gs.cell.spend(Cell.RESERVE)
 	Calendar.end_day()
@@ -330,8 +312,6 @@ func test_a_new_game_is_a_full_cell() -> void:
 	assert_float(_gs.cell.left).is_equal(_gs.cell.capacity)
 
 
-# --- Where it drains --------------------------------------------------------------
-
 func test_it_drains_in_flight() -> void:
 	var ship := _new_ship()
 	ship.global_position = Vector2(500, 0)
@@ -340,7 +320,6 @@ func test_it_drains_in_flight() -> void:
 	var before := _gs.cell.left
 	await _settle(30)
 	assert_float(_gs.cell.left).is_less(before)
-	# Roughly a physics step per frame: no faster than time passes
 	assert_float(before - _gs.cell.left).is_less_equal(30.0 / Engine.physics_ticks_per_second + 0.05)
 
 
@@ -415,7 +394,6 @@ func test_it_holds_while_paused() -> void:
 	assert_float(_gs.cell.left).is_equal(before)
 
 
-## A Gate transit happens in the berth: the trip across the system costs no cell.
 func test_it_holds_through_a_gate_transit() -> void:
 	var from := _gate()
 	var to := _gate(5000.0)
@@ -427,7 +405,6 @@ func test_it_holds_through_a_gate_transit() -> void:
 	assert_float(_gs.cell.left).is_equal(before)
 
 
-## A menu over the game (the Log) holds it.
 func test_it_holds_behind_a_menu() -> void:
 	var ship := _new_ship()
 	ship.global_position = Vector2(500, 0)
@@ -440,8 +417,6 @@ func test_it_holds_behind_a_menu() -> void:
 	await _settle(20)
 	assert_float(_gs.cell.left).is_equal(before)
 
-
-# --- Exhausted --------------------------------------------------------------------
 
 func test_exhausted_thrust_is_sluggish_and_a_rest_restores_it() -> void:
 	var ship := _new_ship()
@@ -456,7 +431,6 @@ func test_exhausted_thrust_is_sluggish_and_a_rest_restores_it() -> void:
 	assert_float(ship.effective_thrust()).is_equal(normal)
 
 
-## In the physics: the same burn from rest leaves an exhausted pilot slower.
 func test_an_exhausted_burn_gets_less_speed() -> void:
 	var ship := _new_ship()
 	ship.global_position = Vector2(500, 0)
@@ -513,8 +487,6 @@ func test_an_exhausted_pilots_dashboard_nods() -> void:
 	assert_bool(hit).override_failure_message("the dashboard took a nod").is_true()
 
 
-# --- Saved --------------------------------------------------------------------------
-
 func test_the_save_holds_the_cell_and_a_save_without_one_is_full() -> void:
 	_gs.cell.restore(632.5)
 	Save.save(_gs, null, SAVE_FILE)
@@ -543,7 +515,6 @@ func test_the_save_holds_the_reserve() -> void:
 	assert_bool(_gs.cell.on_reserve()).is_true()
 	assert_bool(_gs.cell.is_depleted()).is_false()
 	assert_array(_levels).is_empty()
-	# A rest after that load is still a night on the reserve
 	Calendar.end_day()
 	assert_float(_gs.cell.ratio()).is_equal_approx(Cell.BAD_SLEEP, 0.001)
 
@@ -561,7 +532,6 @@ func test_a_depleted_save_loads_depleted_and_quiet() -> void:
 	assert_bool(fired[0]).is_false()
 
 
-## A save from before the cell kept the pilot's shift seconds: they load as the cell.
 func test_an_old_shift_save_loads_as_the_cell() -> void:
 	Save.save(_gs, null, SAVE_FILE)
 	var cfg := ConfigFile.new()
@@ -573,21 +543,17 @@ func test_an_old_shift_save_loads_as_the_cell() -> void:
 	assert_float(_gs.cell.left).is_equal_approx(250.0, 0.001)
 	assert_float(_gs.cell.reserve).is_equal(Cell.RESERVE)
 	assert_int(_gs.cell.level()).is_equal(Cell.Level.LOW)
-	# An old exhausted pilot is on a full reserve
 	cfg.set_value(SaveSnapshot.SHIFT_SECTION, SaveSnapshot.SHIFT_LEFT_KEY, 0.0)
 	cfg.save(SAVE_FILE)
 	Save.load_into(_gs, null, SaveSnapshot.read(SAVE_FILE))
 	assert_bool(_gs.cell.on_reserve()).is_true()
 	assert_float(_gs.cell.reserve).is_equal(Cell.RESERVE)
-	# And the next save writes the cell, not the shift
 	Save.save(_gs, null, SAVE_FILE)
 	cfg = ConfigFile.new()
 	assert_int(cfg.load(SAVE_FILE)).is_equal(OK)
 	assert_bool(cfg.has_section(SaveSnapshot.SHIFT_SECTION)).is_false()
 	assert_bool(cfg.has_section_key(SaveSnapshot.CELL_SECTION, SaveSnapshot.CELL_RESERVE_KEY)).is_true()
 
-
-# --- The HUD ------------------------------------------------------------------------
 
 func test_the_hud_shows_the_cell_and_the_day() -> void:
 	var ship := _new_ship()
@@ -600,7 +566,6 @@ func test_the_hud_shows_the_cell_and_the_day() -> void:
 	var day: Label = hud.day_label
 	assert_object(gauge).is_not_null()
 	assert_str(day.text).is_equal("DAY 001")
-	# On the minimap dial's left rim, where the hull bar was; no SHFT row over it
 	var dial := hud.get_node("DashboardAnchor/HBox/LeftColumn/MinimapDial") as Control
 	assert_object(gauge.get_parent()).is_same(dial)
 	assert_object(hud.find_child("ShiftGauge", true, false)).is_null()
@@ -610,7 +575,6 @@ func test_the_hud_shows_the_cell_and_the_day() -> void:
 	await get_tree().process_frame
 	assert_int(gauge.level).is_equal(Cell.Level.LOW)
 	assert_str(day.text).is_equal("DAY 007")
-	# The Aux notch slides down to the derated ceiling and goes red with the cell
 	var boost: BoostGauge = hud.boost_gauge
 	assert_float(boost.aux_ceiling).is_equal_approx(_gs.cell.aux_ceiling(), 0.0001)
 	assert_float(boost.aux_ceiling).is_less(1.0)
@@ -622,8 +586,6 @@ func test_the_hud_shows_the_cell_and_the_day() -> void:
 	assert_float(boost.aux_ceiling).is_equal(1.0)
 	assert_object(boost.notch_color).is_equal(Colors.GAUGE_BATTERY)
 
-
-# --- Reserve waypoint --------------------------------------------------------------
 
 func test_entering_reserve_tracks_the_nearest_discovered_rest_dock_and_replaces_a_waypoint() -> void:
 	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
@@ -646,13 +608,11 @@ func test_entering_reserve_tracks_the_nearest_discovered_rest_dock_and_replaces_
 	NavSystem.track_point(Vector2(-5000, 3000), "WAYPOINT")
 	_gs.cell.empty()
 
-	# The closer Gate is still unidentified, so SRV-7's dock wins and replaces the waypoint
 	var target := NavSystem.get_target() as NodeTrackingTarget
 	assert_object(target).is_not_null()
 	assert_object(target.node).is_same(home_port)
 	assert_str(target.get_label()).is_equal(Loc.t(NavSystem.DOCK_LABEL))
 
-	# Once the Gate is identified, hitting reserve near it picks the Gate instead
 	assert_bool(gate.identify()).is_true()
 	_gs.cell.refill()
 	assert_object(NavSystem.get_target()).override_failure_message("refilling clears the reserve pointer").is_null()
@@ -662,7 +622,6 @@ func test_entering_reserve_tracks_the_nearest_discovered_rest_dock_and_replaces_
 	assert_object(target.node).is_same(gate)
 	assert_str(target.get_label()).is_equal(Loc.t(NavSystem.DOCK_LABEL))
 
-	# Docking at that Gate clears the pointer
 	ship.global_position = gate.get_dock_position()
 	assert_bool(ship.dock_at(gate, true)).is_true()
 	await _settle(2)
@@ -692,8 +651,6 @@ func test_entering_reserve_skips_moss_carrier_and_unsighted_sun_station() -> voi
 	assert_bool(carrier.berth().accepts_docking()).is_true()
 	assert_bool(Dockable.offers_rest(carrier.berth())).is_false()
 
-	# Right beside MOSS's berth (and closer to the unsighted Sun Station than to a far SRV-7):
-	# neither qualifies, so SRV-7's pad is tracked.
 	station.global_position = Vector2(0, 5000)
 	carrier.refresh()
 	var ship := _new_ship()
@@ -705,7 +662,6 @@ func test_entering_reserve_skips_moss_carrier_and_unsighted_sun_station() -> voi
 	assert_object(target).is_not_null()
 	assert_object(target.node).is_same(home_port)
 
-	# Even right off MOSS's berth, MOSS has no REST option so SRV-7's port is chosen
 	_gs.cell.refill()
 	ship.global_position = carrier.berth().get_dock_position() + Vector2(0, -10)
 	_gs.cell.empty()
@@ -713,7 +669,6 @@ func test_entering_reserve_skips_moss_carrier_and_unsighted_sun_station() -> voi
 	assert_object(target).is_not_null()
 	assert_object(target.node).is_same(home_port)
 
-	# Once the Sun is sighted, the Sun Station's nearer port becomes eligible
 	_gs.progress.mark(Progress.SIGHTED_BODIES, _sun.save_key())
 	_gs.cell.refill()
 	ship.global_position = sun_station.global_position + Vector2(300, 0)
@@ -741,7 +696,6 @@ func test_entering_reserve_while_docked_at_a_rest_dock_sets_no_waypoint_unlike_m
 	_gs.cell.empty()
 	assert_object(NavSystem.get_target()).override_failure_message("already in a rest berth").is_null()
 
-	# Docked at MOSS's carrier, there is no bed aboard: hitting reserve still points to SRV-7
 	_gs.cell.refill()
 	ship.global_position = carrier.berth().get_dock_position()
 	assert_bool(ship.dock_at(carrier.berth(), true)).is_true()

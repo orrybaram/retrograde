@@ -1,6 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for GemData: tier lookups, per-hit drops, and hold value.
 
 const G := HarvestTiming.Grade
 
