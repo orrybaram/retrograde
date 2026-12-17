@@ -1,11 +1,11 @@
 extends NodeTrackingTarget
 class_name OreTrackingTarget
 
-const LABEL := "ORE"
+const LABEL := &"NAV_ORE"
 const ARRIVAL_RADIUS := 60.0
 
 func _init(ore: OreDeposit) -> void:
-	super(ore, LABEL, ARRIVAL_RADIUS)
+	super(ore, Loc.t(LABEL), ARRIVAL_RADIUS)
 
 func get_velocity() -> Vector2:
 	var ore := node as OreDeposit

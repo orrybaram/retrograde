@@ -17,23 +17,23 @@ static func deepest(pos: Vector2, planets: Array) -> Planet:
 	return best
 
 static func identity_lines(designation: String, orbits: String) -> PackedStringArray:
-	var lines := PackedStringArray([_row("DESIGNATION", designation)])
+	var lines := PackedStringArray([_row(Loc.t(&"SCAN_DESIGNATION"), designation)])
 	if orbits != "":
-		lines.append(_row("ORBITS", orbits))
+		lines.append(_row(Loc.t(&"SCAN_ORBITS"), orbits))
 	return lines
 
 static func readout_lines(planet: Planet) -> PackedStringArray:
 	var lines := identity_lines(planet.planet_name.to_upper(),
 			planet.parent_planet.planet_name.to_upper() if planet.is_moon() else "")
-	lines.append(_row("CLASS", type_name(planet.planet_type)))
-	lines.append(_row("HABITABLE", "%d%%" % roundi(planet.habitability * 100.0)))
-	lines.append(_row("GRAVITY", gravity(planet)))
+	lines.append(_row(Loc.t(&"SCAN_CLASS"), type_name(planet.planet_type)))
+	lines.append(_row(Loc.t(&"SCAN_HABITABLE"), "%d%%" % roundi(planet.habitability * 100.0)))
+	lines.append(_row(Loc.t(&"SCAN_GRAVITY"), gravity(planet)))
 	var seams := planet.get_ore_deposits().size()
-	lines.append(_row("ORE", "%d SEAMS" % seams if seams > 0 else "NONE FOUND"))
+	lines.append(_row(Loc.t(&"SCAN_ORE"), Loc.t(&"SCAN_SEAMS") % seams if seams > 0 else Loc.t(&"SCAN_NONE_FOUND")))
 	return lines
 
 static func type_name(type: Planet.PlanetType) -> String:
-	return str(Planet.PlanetType.keys()[type]).replace("_", " ")
+	return Loc.t("PLANET_TYPE_%s" % Planet.PlanetType.keys()[type])
 
 static func gravity(planet: Planet) -> String:
 	return "%.1f G" % planet.surface_gravity()

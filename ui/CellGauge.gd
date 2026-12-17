@@ -6,8 +6,8 @@ const ARC := BoostGauge.ARC
 const OFFSET := BoostGauge.FUEL_OFFSET
 const WIDTH := BoostGauge.FUEL_WIDTH
 const BLOCK_GAP := BoostGauge.BLOCK_GAP
-const NAME := "BAT"
-const TAG := "REST"
+const NAME := &"HUD_BAT"
+const TAG := &"COMMON_REST"
 const NAME_AT := BoostGauge.NAME_AT * Vector2(-1.0, 1.0)
 const BLINK_PERIOD := 0.7
 const BLINK_LIT := 0.45
@@ -97,8 +97,8 @@ static func clock(seconds: float) -> String:
 
 func tag() -> String:
 	if level != Cell.Level.RESERVE:
-		return NAME
-	return clock(countdown) if countdown >= 0.0 else TAG
+		return Loc.t(NAME)
+	return clock(countdown) if countdown >= 0.0 else Loc.t(TAG)
 
 
 func shows_rest() -> bool:
@@ -136,7 +136,7 @@ func _draw() -> void:
 		_arc(r, angle_at(flash_from), angle_at(flash_to), bite, WIDTH + 1.0)
 	var ink := Colors.HUD_NAME
 	if level != Cell.Level.OK:
-		ink = color if tag_lit(t) or tag() != TAG and on_reserve else Color(color, BoostGauge.BLINK_DIM)
+		ink = color if tag_lit(t) or tag() != Loc.t(TAG) and on_reserve else Color(color, BoostGauge.BLINK_DIM)
 	BoostGauge.draw_name(self, rim_center + NAME_AT, tag(), ink, true, dial_scale)
 
 

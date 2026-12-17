@@ -289,7 +289,7 @@ func test_its_row_brings_it_back_by_the_same_lug() -> void:
 		assert_bool(row["scrap_seeds"]).is_true()
 		var back := Freight.from_row(_world, row) as ScrapBlock
 		assert_bool(back.seeds).is_true()
-		assert_str(back.label).is_equal(ScrapBlock.SEEDS_LABEL)
+		assert_str(back.label).is_equal(Loc.t(ScrapBlock.SEEDS_LABEL))
 		assert_float(back.mass).is_equal_approx(ScrapBlock.SEEDS_MASS, 0.001)
 		assert_float(back.answer_range).is_equal(ScrapBlock.SEEDS_ANSWER_RANGE)
 		assert_vector(back.lug_position).is_equal(drawer.lug_position)

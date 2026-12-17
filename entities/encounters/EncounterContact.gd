@@ -1,10 +1,10 @@
 extends RefCounted
 class_name EncounterContact
 
-var label: String = "CONTACT"
+var label: String = Loc.t(&"NAV_CONTACT")
 var nodes: Array[Node] = []
 
-func _init(contact_label: String = "CONTACT") -> void:
+func _init(contact_label: String = Loc.t(&"NAV_CONTACT")) -> void:
 	label = contact_label
 
 func add(node: Node) -> void:

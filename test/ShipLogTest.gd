@@ -203,7 +203,7 @@ func test_the_cue_waits_until_it_can_show() -> void:
 	assert_bool(cue.is_pending()).is_true()
 	cue.clear_now()
 	assert_bool(cue.is_pending()).is_false()
-	assert_str(LogCue.full_text()).starts_with(LogCue.TEXT)
+	assert_str(LogCue.full_text()).starts_with(Loc.t(LogCue.TEXT))
 
 
 ## The wheel moves the list with no action of ours; a line landing after it stays put.

@@ -115,7 +115,7 @@ func _check_harvest_state() -> void:
 	action_message_changed.emit(harvest_prompt() if can_harvest else "")
 
 func harvest_prompt() -> String:
-	return action_prompt("HARVEST")
+	return action_prompt(Loc.t(&"PROMPT_HARVEST"))
 
 func action_prompt(verb: String) -> String:
 	return key_prompt("action", verb)

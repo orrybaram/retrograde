@@ -91,7 +91,7 @@ func test_the_lamps_catching_point_the_tracker_at_the_dock() -> void:
 	var target := NavSystem.get_target() as NodeTrackingTarget
 	assert_object(target).override_failure_message("the dock is tracked").is_not_null()
 	assert_object(target.node).is_same(arm.get_port())
-	assert_str(target.get_label()).is_equal(PilotPad.DOCK_LABEL)
+	assert_str(target.get_label()).is_equal(Loc.t(PilotPad.DOCK_LABEL))
 
 
 func test_docking_there_clears_the_pointer() -> void:

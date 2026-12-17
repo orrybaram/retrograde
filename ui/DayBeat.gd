@@ -34,7 +34,7 @@ func _ready() -> void:
 
 
 static func day_text(day: int) -> String:
-	return "DAY %03d" % day
+	return Loc.t(&"COMMON_DAY_PADDED") % day
 
 
 func is_showing() -> bool:

@@ -107,9 +107,9 @@ func _physics_process(_dt: float) -> void:
 		left_through_breach.emit()
 		return
 	if can_open_terminal():
-		prompt = EventBus.key_prompt("action", "TERMINAL")
+		prompt = EventBus.key_prompt("action", Loc.t(&"PROMPT_TERMINAL"))
 	elif credit_crate_at_hand():
-		prompt = EventBus.key_prompt("action", "OPEN")
+		prompt = EventBus.key_prompt("action", Loc.t(&"PROMPT_OPEN"))
 	else:
 		prompt = _ship_prompt()
 
@@ -800,7 +800,7 @@ func open_credit_crate(c: HoldCrate) -> bool:
 		EventBus.credits_gained.emit(c.paid, c.get_global_transform_with_canvas().origin)
 	var rm := get_tree().get_first_node_in_group("resource_manager") if is_inside_tree() else null
 	if rm and _has_ship():
-		rm.call("show_gain_indicator", c.paid, ship.global_position, "CR", Colors.PRIMARY, "ST")
+		rm.call("show_gain_indicator", c.paid, ship.global_position, Loc.t(&"COMMON_CR"), Colors.PRIMARY, "ST")
 	return true
 
 func containers() -> Array[HoldCrate]:

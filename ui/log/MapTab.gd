@@ -17,12 +17,12 @@ func _init() -> void:
 
 
 func tab_title() -> String:
-	return "MAP"
+	return Loc.t(&"LOG_MAP")
 
 
 func message() -> String:
 	var target := NavSystem.get_target()
-	return "TRACKING %s" % target.get_label().to_upper() if target and target.is_valid() else ""
+	return Loc.t(&"LOG_TRACKING") % target.get_label().to_upper() if target and target.is_valid() else ""
 
 
 func hint() -> String:

@@ -255,7 +255,7 @@ func _generate(cell: Vector2i) -> Array[EncounterContact]:
 		var origin := _point_in_cell(cell, rng)
 		if not def:
 			continue
-		var contact := EncounterContact.new(def.contact_label)
+		var contact := EncounterContact.new(Loc.t(def.contact_label))
 		for entry in def.plan(rng, origin):
 			var slot := "%d:%d:%d" % [cell.x, cell.y, index]
 			index += 1

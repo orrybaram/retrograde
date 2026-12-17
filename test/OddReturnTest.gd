@@ -156,7 +156,7 @@ func test_the_tracker_goes_on_the_derelict() -> void:
 	var t := NavSystem.get_target() as NodeTrackingTarget
 	assert_object(t).is_not_null()
 	assert_object(t.node).is_same(d)
-	assert_str(t.get_label()).is_equal(OddReturn.TRACK_LABEL)
+	assert_str(t.get_label()).is_equal(Loc.t(OddReturn.TRACK_LABEL))
 	NavSystem.clear()
 
 
@@ -402,10 +402,10 @@ func test_the_console_wakes_the_unit_on_day_3() -> void:
 	add_child(t)
 	t.open(BigDerelict.FIRST)
 	await _until(func() -> bool: return t.phase() == DerelictTerminal.Phase.MENU)
-	assert_str(t.shown_text()).contains(DerelictTerminal.WAKE_BOOT_LINE)
+	assert_str(t.shown_text()).contains(Loc.t(DerelictTerminal.WAKE_BOOT_LINE))
 	var labels := t._menu_items.map(func(m: Dictionary) -> String: return m["label"])
-	assert_array(labels).contains_exactly([DerelictTerminal.WAKE_LABEL, "DISCONNECT"])
-	t.choose(DerelictTerminal.WAKE_LABEL)
+	assert_array(labels).contains_exactly([Loc.t(DerelictTerminal.WAKE_LABEL), "DISCONNECT"])
+	t.choose(Loc.t(DerelictTerminal.WAKE_LABEL))
 	await _until(func() -> bool: return _gs.progress.flagged(Progress.STORM_HIT))
 	assert_bool(_gs.progress.flagged(Progress.STORM_HIT)).is_true()
 	assert_bool(t.is_open()).is_false()
@@ -456,15 +456,15 @@ func test_the_post_storm_derelict_flow_is_unchanged_for_old_saves() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	EventBus.planets_restored.emit()
 	assert_bool(d.heard).is_true()
-	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.FIND_DISH)
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Loc.t(Objectives.FIND_DISH))
 	_gs.progress.mark(Progress.BOARDED_DERELICTS, d.key)
-	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.READ_COMPUTER)
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Loc.t(Objectives.READ_COMPUTER))
 	var t: DerelictTerminal = auto_free(DerelictTerminal.new())
 	add_child(t)
 	assert_bool(t.wake_pending()).is_false()
 	t.computer_key = BigDerelict.FIRST
 	t.read_nav_log()
-	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.FIND_HAULER)
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Loc.t(Objectives.FIND_HAULER))
 
 
 ## The day-3 wake boards the derelict but leaves its NAV LOG unread: after the storm, once
@@ -480,10 +480,10 @@ func test_after_the_day_3_wake_the_ladder_goes_back_for_the_computer() -> void:
 	# The pilot has been inside: the dead core after the storm doesn't shut them out (#265)
 	assert_bool(d.heard).override_failure_message("still heard after the storm").is_true()
 	assert_bool(BigDerelict.heard_on(_gs.progress)).is_true()
-	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.RETURN_SECTIONS)
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Loc.t(Objectives.RETURN_SECTIONS))
 	_gs.mark_station_whole()
 	_gs.progress.flag(Progress.CORE_STARTED)
-	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.READ_COMPUTER)
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Loc.t(Objectives.READ_COMPUTER))
 
 
 func test_the_crew_see_a_shower_building_on_the_way_out() -> void:

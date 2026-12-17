@@ -1,7 +1,7 @@
 extends CornerCue
 class_name ChartCue
 
-const TEXT := "ON THE CHART"
+const TEXT := &"HUD_ON_THE_CHART"
 
 var log_cue: Control = null
 
@@ -12,7 +12,7 @@ static func due(progress: Progress) -> bool:
 
 
 static func full_text() -> String:
-	return "%s\n[%s]" % [TEXT, Controls.label(&"open_map")]
+	return "%s\n[%s]" % [Loc.t(TEXT), Controls.label(&"open_map")]
 
 
 func _ready() -> void:

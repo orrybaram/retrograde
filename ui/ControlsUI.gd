@@ -10,9 +10,9 @@ const GROUP_GAP := 30.0
 const HEADING_GAP := 8.0
 const KEY := 0
 const PAD := 1
-const COLUMNS := [[KEY, 0, "KEY"], [KEY, 1, "ALT KEY"], [PAD, 0, "PAD"], [PAD, 1, "ALT PAD"]]
+const COLUMNS := [[KEY, 0, &"CTRL_COLUMN_KEY"], [KEY, 1, &"CTRL_ALT_KEY"], [PAD, 0, &"CTRL_COLUMN_PAD"], [PAD, 1, &"CTRL_ALT_PAD"]]
 const RESET := &"__reset"
-const TITLE := "CONTROLS"
+const TITLE := &"CTRL_CONTROLS"
 
 var _scroll: ScrollContainer
 var _list: VBoxContainer
@@ -62,8 +62,8 @@ func _build() -> void:
 	var page := TerminalScreen.column()
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(page)
-	page.add_child(TerminalScreen.inset(TerminalScreen.headline(TITLE), 6.0, 24.0))
-	page.add_child(_line([""] + COLUMNS.map(func(c: Array) -> String: return c[2]), Colors.TERM_DIM))
+	page.add_child(TerminalScreen.inset(TerminalScreen.headline(Loc.t(TITLE)), 6.0, 24.0))
+	page.add_child(_line([""] + COLUMNS.map(func(c: Array) -> String: return Loc.t(c[2])), Colors.TERM_DIM))
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -88,14 +88,14 @@ func _add_line(entry: Dictionary) -> void:
 
 
 func message() -> String:
-	return _said if _said != "" else "READY"
+	return _said if _said != "" else Loc.t(&"COMMON_READY")
 
 
 func hint() -> String:
 	if _capturing:
-		return "ESC/START CANCEL"
-	return "%s SELECT   %s REBIND   %s CLEAR   %s BACK" % [
-		"D-PAD" if Controls.using_pad else "ARROWS",
+		return Loc.t(&"CTRL_ESC_START_CANCEL")
+	return Loc.t(&"CTRL_SELECT_REBIND_CLEAR_BACK") % [
+		Loc.t(&"COMMON_D_PAD") if Controls.using_pad else Loc.t(&"COMMON_ARROWS"),
 		Controls.label(&"menu_accept"), Controls.label(&"menu_clear"), Controls.label(&"menu_back")]
 
 
@@ -135,19 +135,19 @@ func _make_line(i: int) -> Control:
 		if i > 0:
 			heading.add_child(TerminalScreen.gap(GROUP_GAP))
 		if entry["group"] != "":
-			heading.add_child(_line([entry["group"]], Colors.TERM_DIM))
+			heading.add_child(_line([Loc.t(entry["group"])], Colors.TERM_DIM))
 			heading.add_child(TerminalScreen.gap(HEADING_GAP))
 		return heading
 	if entry["id"] == RESET:
-		return _line(["RESET TO DEFAULTS"], Colors.TERM_HIGH, picked)
+		return _line([Loc.t(&"CTRL_RESET_TO_DEFAULTS")], Colors.TERM_HIGH, picked)
 	var id: StringName = entry["id"]
 	var fixed := Controls.is_fixed(id)
-	var cells: Array = [Controls.info(id)["label"]]
+	var cells: Array = [Controls.action_name(id)]
 	for spec in COLUMNS:
 		var ev := Controls.event_at(id, spec[0], spec[1])
 		cells.append(Controls.event_label(ev) if ev else "--")
 	if picked and _capturing:
-		cells[_col + 1] = "PRESS..."
+		cells[_col + 1] = Loc.t(&"CTRL_PRESS_PROMPT")
 	var slot := _col + 1 if picked and not fixed and not _capturing else -1
 	return _line(cells, Colors.TERM_DIM if fixed else Colors.TERM, picked, slot)
 
@@ -239,14 +239,14 @@ func _capture(event: InputEvent) -> void:
 		return
 	var id := _selected_id()
 	var result := Controls.rebind(id, _kind(), _slot(), binding)
-	var what: String = Controls.info(id)["label"]
+	var what: String = Controls.action_name(id)
 	var input := Controls.event_label(binding)
 	if result["blocked"] != &"":
-		_end_capture("%s IS KEPT FOR %s" % [input, Controls.info(result["blocked"])["label"]])
+		_end_capture(Loc.t(&"CTRL_INPUT_KEPT") % [input, Controls.action_name(result["blocked"])])
 	elif result["swapped"] != &"":
-		_end_capture("%s NOW ON %s   %s TOOK ITS OLD INPUT" % [what, input, Controls.info(result["swapped"])["label"]])
+		_end_capture(Loc.t(&"CTRL_NOW_ON_SWAPPED") % [what, input, Controls.action_name(result["swapped"])])
 	else:
-		_end_capture("%s NOW ON %s" % [what, input])
+		_end_capture(Loc.t(&"CTRL_NOW_ON") % [what, input])
 
 
 func _end_capture(what: String) -> void:
@@ -259,13 +259,13 @@ func _activate() -> void:
 	var id := _selected_id()
 	if id == RESET:
 		Controls.reset_to_defaults()
-		_say("DEFAULTS RESTORED")
+		_say(Loc.t(&"CTRL_DEFAULTS_RESTORED"))
 		_redraw()
 		return
 	if Controls.is_fixed(id):
 		return
 	_capturing = true
-	_say("PRESS THE NEW %s" % ("PAD INPUT" if _kind() == PAD else "KEY"))
+	_say(Loc.t(&"CTRL_PRESS_THE_NEW") % (Loc.t(&"CTRL_PAD_INPUT") if _kind() == PAD else Loc.t(&"CTRL_COLUMN_KEY")))
 	_redraw()
 
 
@@ -274,7 +274,7 @@ func _clear() -> void:
 	if id == RESET or Controls.is_fixed(id):
 		return
 	Controls.clear_binding(id, _kind(), _slot())
-	_say("%s CLEARED" % Controls.info(id)["label"])
+	_say(Loc.t(&"CTRL_CLEARED") % Controls.action_name(id))
 	_redraw()
 
 

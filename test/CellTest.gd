@@ -650,7 +650,7 @@ func test_entering_reserve_tracks_the_nearest_discovered_rest_dock_and_replaces_
 	var target := NavSystem.get_target() as NodeTrackingTarget
 	assert_object(target).is_not_null()
 	assert_object(target.node).is_same(home_port)
-	assert_str(target.get_label()).is_equal(NavSystem.DOCK_LABEL)
+	assert_str(target.get_label()).is_equal(Loc.t(NavSystem.DOCK_LABEL))
 
 	# Once the Gate is identified, hitting reserve near it picks the Gate instead
 	assert_bool(gate.identify()).is_true()
@@ -660,7 +660,7 @@ func test_entering_reserve_tracks_the_nearest_discovered_rest_dock_and_replaces_
 	target = NavSystem.get_target() as NodeTrackingTarget
 	assert_object(target).is_not_null()
 	assert_object(target.node).is_same(gate)
-	assert_str(target.get_label()).is_equal(NavSystem.DOCK_LABEL)
+	assert_str(target.get_label()).is_equal(Loc.t(NavSystem.DOCK_LABEL))
 
 	# Docking at that Gate clears the pointer
 	ship.global_position = gate.get_dock_position()

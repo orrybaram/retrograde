@@ -54,7 +54,7 @@ func search_key() -> String:
 	return ""
 
 func chart_label() -> String:
-	return "CONTACT"
+	return Loc.t(&"NAV_CONTACT")
 
 func in_play() -> bool:
 	return is_minimap_visible()

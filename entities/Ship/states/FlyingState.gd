@@ -268,7 +268,7 @@ func _ground_contact(state: PhysicsDirectBodyState2D, planet: Planet, contact_ve
 			ship.take_damage(Touchdown.hard_damage(rel.length(), ship.crash_damage_multiplier))
 			state.linear_velocity = Touchdown.bounce_velocity(rel, up, planet.linear_velocity)
 			Sfx.play(&"hard_land")
-			EventBus.action_message_changed.emit("TOO FAST TO LAND")
+			EventBus.action_message_changed.emit(Loc.t(&"PROMPT_TOO_FAST_TO_LAND"))
 	return true
 
 var _burn_was_lit := false
@@ -695,7 +695,7 @@ func _check_dockable_proximity() -> void:
 
 	if _nearby_dockable and _lined_up_with(_nearby_dockable) and not in_cooldown:
 		if not EventBus.is_harvest_available():
-			EventBus.action_message_changed.emit(EventBus.action_prompt("DOCK"))
+			EventBus.action_message_changed.emit(EventBus.action_prompt(Loc.t(&"COMMON_DOCK")))
 	else:
 		if not EventBus.is_harvest_available():
 			EventBus.action_message_changed.emit("")

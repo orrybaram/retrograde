@@ -47,7 +47,7 @@ func _draw() -> void:
 	var over := Resonance.is_commit(held)
 
 	draw_rect(rect, _c(Colors.SPACE, a))
-	var header := "OVERDRIVE" if over else "RESONANCE"
+	var header := Loc.t(&"HUD_OVERDRIVE") if over else Loc.t(&"HUD_RESONANCE")
 	HarvestMeter.draw_words(self, font, _anchor, header, _c(Colors.HUD_LABEL, a))
 	var p := clampf(held / Resonance.BAR_TIME, 0.0, 1.0)
 	if p > 0.0:

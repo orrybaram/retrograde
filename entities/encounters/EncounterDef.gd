@@ -3,7 +3,7 @@ class_name EncounterDef
 
 @export var id: StringName = &""
 
-@export var contact_label: String = "CONTACT"
+@export var contact_label: String = "NAV_CONTACT"
 
 @export_range(0.0, 100.0) var weight: float = 1.0
 

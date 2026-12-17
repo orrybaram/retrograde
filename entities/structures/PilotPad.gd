@@ -4,7 +4,7 @@ class_name PilotPad
 signal lit
 
 const LAMP_DELAY := 2.2
-const DOCK_LABEL := "DOCK"
+const DOCK_LABEL := &"COMMON_DOCK"
 const DOCK_ARRIVAL := 60.0
 
 @export var port: NodePath
@@ -82,4 +82,4 @@ func point_to_dock() -> void:
 	NavSystem.track(dock_target())
 
 func dock_target() -> NodeTrackingTarget:
-	return NodeTrackingTarget.new(get_port(), DOCK_LABEL, DOCK_ARRIVAL)
+	return NodeTrackingTarget.new(get_port(), Loc.t(DOCK_LABEL), DOCK_ARRIVAL)

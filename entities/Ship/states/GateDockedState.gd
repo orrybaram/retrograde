@@ -195,8 +195,8 @@ func _on_rest_requested() -> void:
 
 func _show_prompt() -> void:
 	EventBus.action_message_changed.emit(EventBus.prompt_row([
-		EventBus.key_prompt("thrust", "LIFT OFF"),
-		EventBus.action_prompt("TERMINAL"),
+		EventBus.key_prompt("thrust", Loc.t(&"PROMPT_LIFT_OFF")),
+		EventBus.action_prompt(Loc.t(&"PROMPT_TERMINAL")),
 	]))
 
 func _autosave() -> void:

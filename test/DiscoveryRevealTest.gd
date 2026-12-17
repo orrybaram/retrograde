@@ -129,7 +129,7 @@ func test_the_chart_line_types_in_after_the_name() -> void:
 	assert_int(DiscoveryReveal.chart_typed(DiscoveryReveal.CHART_DELAY - 0.01, length)).is_equal(0)
 	assert_int(DiscoveryReveal.chart_typed(DiscoveryReveal.CHART_DELAY + 0.1, length)).is_greater(0)
 	assert_int(DiscoveryReveal.chart_typed(DiscoveryReveal.TOTAL_TIME, length)).is_equal(length)
-	assert_str(DiscoveryReveal.chart_line()).starts_with(DiscoveryReveal.CHART_TEXT)
+	assert_str(DiscoveryReveal.chart_line()).starts_with(Loc.t(DiscoveryReveal.CHART_TEXT))
 
 
 ## Time all but stops for the reveal and comes back after: full speed before and after,

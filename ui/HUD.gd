@@ -98,6 +98,7 @@ func lights_out() -> void:
 
 func show_saving_indicator() -> void:
 	if save_indicator_label:
+		save_indicator_label.text = Loc.t(&"HUD_SAVING")
 		save_indicator_label.visible = true
 
 func hide_saving_indicator() -> void:
@@ -221,7 +222,7 @@ func _update_labels() -> void:
 			CellGauge.color_for(cell.level()))
 	day_label.text = DAY_BEAT.day_text(Calendar.day)
 	corner.visible = dashboard.visible
-	stores_label.text = "%d CR" % maxi(0, gs.stores - credit_chips.unlanded() - ScrapIntake.owed_in(get_tree()))
+	stores_label.text = Loc.t(&"COMMON_CREDITS") % maxi(0, gs.stores - credit_chips.unlanded() - ScrapIntake.owed_in(get_tree()))
 	stores_label.reset_size()
 
 	if boost_gauge:

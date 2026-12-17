@@ -1,10 +1,10 @@
 extends Control
 class_name IntroScreen
 
-const LINES: Array[String] = [
-	"SALVAGE AND RECOVERY VESSEL " + Names.STATION_FULL,
-	"OUTER RIM OF THE KSD-78 SYSTEM",
-	"YOUR FIRST SHIFT BEGINS",
+const LINES: Array[StringName] = [
+	&"INTRO_SALVAGE_AND_RECOVERY_VESSEL",
+	&"INTRO_OUTER_RIM_OF_THE_KSD_78",
+	&"INTRO_YOUR_FIRST_SHIFT_BEGINS",
 ]
 
 const SEPARATOR := "\n"
@@ -14,7 +14,7 @@ const LEAD_IN := 1.6
 const LINE_END_PAUSE := 0.35
 const LINE_BEAT := 0.7
 const CHARS_PER_SEC := 26.0
-const PROMPT := "PRESS ENTER"
+const PROMPT := &"INTRO_PRESS_ENTER"
 const PROMPT_DELAY := 1.0
 const PROMPT_FADE := 0.6
 const COMMA_PAUSE := 0.18
@@ -49,18 +49,25 @@ func play() -> void:
 	_playing = false
 	visible = false
 
+static func lines() -> Array[String]:
+	var out: Array[String] = []
+	for key in LINES:
+		out.append(Loc.t(key))
+	return out
+
+
 static func _schedule() -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var appear := 0.0
 	for i in LINES.size():
 		var start := appear + (LEAD_IN if i == 0 else LINE_BEAT)
 		out.append(Vector2(appear, start))
-		appear = start + _type_time(LINES[i]) + LINE_END_PAUSE
+		appear = start + _type_time(Loc.t(LINES[i])) + LINE_END_PAUSE
 	return out
 
 static func typed_by() -> float:
 	var last := _schedule()[-1]
-	return last.y + _type_time(LINES[-1])
+	return last.y + _type_time(Loc.t(LINES[-1]))
 
 func _process(delta: float) -> void:
 	if not _playing:
@@ -97,7 +104,7 @@ func _build() -> void:
 	page.alignment = BoxContainer.ALIGNMENT_CENTER
 	frame.body.add_child(page)
 
-	_text = TerminalScreen.text(SEPARATOR.join(LINES))
+	_text = TerminalScreen.text(SEPARATOR.join(lines()))
 	_text.add_theme_constant_override("line_spacing", int(TerminalScreen.CELL.y))
 	_text.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
@@ -108,7 +115,7 @@ func _build() -> void:
 	_cursor.size = TerminalScreen.CELL
 	_text.add_child(_cursor)
 
-	_prompt = TerminalScreen.text(PROMPT, Colors.TERM_DIM, TerminalScreen.SMALL)
+	_prompt = TerminalScreen.text(Loc.t(PROMPT), Colors.TERM_DIM, TerminalScreen.SMALL)
 	_prompt.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_prompt.offset_top = TerminalScreen.CELL.y * -2.5 - TerminalScreen.FOOT
 	_prompt.offset_bottom = _prompt.offset_top + TerminalScreen.CELL.y
@@ -145,7 +152,7 @@ static func text_at(elapsed: float) -> String:
 	for i in LINES.size():
 		if elapsed < schedule[i].x:
 			break
-		var line: String = LINES[i]
+		var line := Loc.t(LINES[i])
 		out.append(line.substr(0, _typed(line, elapsed - schedule[i].y)))
 	return SEPARATOR.join(out)
 
@@ -170,6 +177,6 @@ static func _is_typing(elapsed: float) -> bool:
 	var schedule := _schedule()
 	for i in LINES.size():
 		var t := elapsed - schedule[i].y
-		if t >= 0.0 and t < _type_time(LINES[i]):
+		if t >= 0.0 and t < _type_time(Loc.t(LINES[i])):
 			return true
 	return false

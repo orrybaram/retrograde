@@ -1,7 +1,7 @@
 extends CornerCue
 class_name LogCue
 
-const TEXT := "LOG UPDATED"
+const TEXT := &"HUD_LOG_UPDATED"
 const HOLD := 4.5
 const FADE_TIME := 0.8
 
@@ -31,7 +31,7 @@ func is_pending() -> bool:
 
 
 static func full_text() -> String:
-	return "%s\n[%s]" % [TEXT, Controls.label(&"open_log")]
+	return "%s\n[%s]" % [Loc.t(TEXT), Controls.label(&"open_log")]
 
 
 func _process(dt: float) -> void:

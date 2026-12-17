@@ -60,19 +60,19 @@ static func erase(pilot: int) -> void:
 static func span(seconds: float) -> String:
 	var minutes := int(seconds / 60.0)
 	if minutes < 1:
-		return "UNDER A MINUTE"
+		return Loc.t(&"TIME_UNDER_A_MINUTE")
 	if minutes < 60:
-		return "%d MIN" % minutes
-	return "%d H %02d MIN" % [minutes / 60, minutes % 60]
+		return Loc.t(&"TIME_MINUTES") % minutes
+	return Loc.t(&"TIME_HOURS_MINUTES") % [minutes / 60, minutes % 60]
 
 
 static func ago(at: float, now := Time.get_unix_time_from_system()) -> String:
 	var s := maxf(now - at, 0.0)
 	if s < 60.0:
-		return "JUST NOW"
+		return Loc.t(&"TIME_JUST_NOW")
 	if s < 3600.0:
-		return "%d MIN AGO" % int(s / 60.0)
+		return Loc.t(&"TIME_MINUTES_AGO") % int(s / 60.0)
 	if s < 86400.0:
-		return "%d H AGO" % int(s / 3600.0)
+		return Loc.t(&"TIME_HOURS_AGO") % int(s / 3600.0)
 	var days := int(s / 86400.0)
-	return "%d DAY%s AGO" % [days, "" if days == 1 else "S"]
+	return Loc.t(&"TIME_DAY_AGO") if days == 1 else Loc.t(&"TIME_DAYS_AGO") % days

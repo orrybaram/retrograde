@@ -150,13 +150,13 @@ func _make_label(font_size: int, font_color: Color, parent: Node = self) -> Labe
 	return label
 
 static func readout_lines(label: String, s: TrackingSolution) -> PackedStringArray:
-	var speed := "HOLD"
+	var speed := Loc.t(&"HUD_HOLD")
 	if absf(s.closing_speed) >= HOLDING_SPEED:
 		speed = "%+d m/s" % roundi(s.closing_speed)
 	return PackedStringArray([
 		"%s  %s" % [label, TrackingSolution.format_distance(s.distance)],
 		speed,
-		"DRIFT %d m/s" % roundi(absf(s.drift_speed)),
+		Loc.t(&"HUD_DRIFT_M_S") % roundi(absf(s.drift_speed)),
 	])
 
 static func edge_point(rect: Rect2, origin: Vector2, dir: Vector2) -> Vector2:

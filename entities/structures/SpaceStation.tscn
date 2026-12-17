@@ -232,24 +232,24 @@ script = ExtResource("6_readout")
 key = "mount_fuel_tank"
 category = "{station}"
 reach = 160.0
-heading = "MOUNT"
-title = "FUEL TANK"
+heading = "READOUT_MOUNT"
+title = "FREIGHT_FUEL_TANK"
 
 [node name="Readout" type="Node2D" parent="SolarArrayMount"]
 script = ExtResource("6_readout")
 key = "mount_solar_array"
 category = "{station}"
 reach = 120.0
-heading = "MOUNT"
-title = "SOLAR ARRAY"
+heading = "READOUT_MOUNT"
+title = "FREIGHT_SOLAR_ARRAY"
 
 [node name="Readout" type="Node2D" parent="DorsalArmMount"]
 script = ExtResource("6_readout")
 key = "mount_dorsal_arm"
 category = "{station}"
 reach = 160.0
-heading = "MOUNT"
-title = "DORSAL ARM"
+heading = "READOUT_MOUNT"
+title = "FREIGHT_DORSAL_ARM"
 
 [node name="PilotPad" type="Node2D" parent="."]
 z_index = 1

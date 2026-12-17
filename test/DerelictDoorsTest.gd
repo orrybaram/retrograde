@@ -88,8 +88,8 @@ func test_the_switch_opens_the_left_door_marks_it_and_tells_the_crew() -> void:
 			break
 		await get_tree().process_frame
 	assert_array(t._menu_items.map(func(m: Dictionary) -> String: return m["label"])) \
-		.contains_exactly([DerelictTerminal.OPEN_DOOR, "CREW LOG", "DISCONNECT"])
-	t.choose(DerelictTerminal.OPEN_DOOR)
+		.contains_exactly([Loc.t(DerelictTerminal.OPEN_DOOR), "CREW LOG", "DISCONNECT"])
+	t.choose(Loc.t(DerelictTerminal.OPEN_DOOR))
 	assert_bool(t.is_open()).override_failure_message("still up, for the logs").is_true()
 	t.close()
 	assert_bool(_gs.progress.holds(Progress.OPENED_DOORS, "derelict_01/door_1")).is_true()

@@ -20,39 +20,39 @@ const LET_GO := "let_go"
 const ORDER: Array[String] = [FLIGHT, SONAR, MAGNET, LATERAL, LET_GO]
 
 const SECTIONS := {
-	FLIGHT: {"head": "PROPULSION", "checks": [
-		{"id": "thrust", "label": "THRUST", "keys": [&"thrust"], "all": [THRUST]},
-		{"id": "reverse", "label": "REVERSE", "keys": [&"reverse_thrust"], "all": [REVERSE]},
-		{"id": "turn", "label": "YAW", "keys": [&"turn_left", &"turn_right"], "all": [TURN_LEFT, TURN_RIGHT]},
+	FLIGHT: {"head": &"DIAG_PROPULSION", "checks": [
+		{"id": "thrust", "label": &"DIAG_THRUST", "keys": [&"thrust"], "all": [THRUST]},
+		{"id": "reverse", "label": &"DIAG_REVERSE", "keys": [&"reverse_thrust"], "all": [REVERSE]},
+		{"id": "turn", "label": &"DIAG_YAW", "keys": [&"turn_left", &"turn_right"], "all": [TURN_LEFT, TURN_RIGHT]},
 	]},
-	SONAR: {"head": "SONAR", "checks": [
-		{"id": "sweep", "label": "SWEEP", "keys": [&"action"], "all": [SWEEP], "hold": true},
+	SONAR: {"head": &"DIAG_SONAR", "checks": [
+		{"id": "sweep", "label": &"DIAG_SWEEP", "keys": [&"action"], "all": [SWEEP], "hold": true},
 	]},
-	MAGNET: {"head": "CLAMP", "range": "LUG", "checks": [
-		{"id": "clamp", "label": "ENGAGE", "keys": [&"action"], "all": [CLAMP], "hold": true},
+	MAGNET: {"head": &"DIAG_CLAMP", "range": &"DIAG_LUG", "checks": [
+		{"id": "clamp", "label": &"DIAG_ENGAGE", "keys": [&"action"], "all": [CLAMP], "hold": true},
 	]},
-	LATERAL: {"head": "RCS", "checks": [
-		{"id": "strafe", "label": "STRAFE", "keys": [&"strafe_left", &"strafe_right"], "all": [STRAFE_LEFT, STRAFE_RIGHT]},
+	LATERAL: {"head": &"DIAG_RCS", "checks": [
+		{"id": "strafe", "label": &"DIAG_STRAFE", "keys": [&"strafe_left", &"strafe_right"], "all": [STRAFE_LEFT, STRAFE_RIGHT]},
 	]},
-	LET_GO: {"head": "MOUNT", "range": "SEAT", "checks": [
-		{"id": "release", "label": "INSTALL", "keys": [&"action"], "any": [SEATED], "hold": true},
+	LET_GO: {"head": &"DIAG_MOUNT", "range": &"DIAG_SEAT", "checks": [
+		{"id": "release", "label": &"DIAG_INSTALL", "keys": [&"action"], "any": [SEATED], "hold": true},
 	]},
 }
 
 const RANGE_UNKNOWN := "--"
-const IN_RANGE := "IN RANGE"
-const NAV := ["NAV", "ONLINE"]
+const IN_RANGE := &"DIAG_IN_RANGE"
+const NAV := [&"DIAG_NAV", &"DIAG_ONLINE"]
 
-const CONTACT := ["CONTACT", "FREIGHT"]
-const TITLE := "MANUAL DIAGNOSTIC"
-const RESULT := ["DIAGNOSTIC", "PASS"]
+const CONTACT := [&"DIAG_CONTACT", &"FREIGHT_GENERIC"]
+const TITLE := &"DIAG_MANUAL_DIAGNOSTIC"
+const RESULT := [&"DIAG_DIAGNOSTIC", &"DIAG_PASS"]
 const INTRO := "intro"
 const PASSED := "passed"
 
 const LABEL_COL := 14
 const KEY_COL := 14
 const STAMP_WAIT := "[ -- ]"
-const STAMP_OK := "[ OK ]"
+const STAMP_OK := &"COMMON_STAMP_OK"
 const HOLD_CELLS := 4
 const CURSOR := "█"
 const CURSOR_HZ := 2.0
@@ -84,7 +84,7 @@ var _label_of: Callable
 
 func _init(label_of := Callable()) -> void:
 	_label_of = label_of if label_of.is_valid() else Controls.label
-	_add(Kind.TITLE, INTRO, TITLE)
+	_add(Kind.TITLE, INTRO, Loc.t(TITLE))
 
 
 func open(section: String) -> void:
@@ -93,12 +93,12 @@ func open(section: String) -> void:
 	_open[section] = true
 	if not _rows.is_empty():
 		_add(Kind.BLANK, section)
-	_add(Kind.HEAD, section, SECTIONS[section]["head"])
+	_add(Kind.HEAD, section, Loc.t(SECTIONS[section]["head"]))
 	for c in SECTIONS[section]["checks"]:
 		var row := _add(Kind.CHECK, section)
 		row["check"] = c
 	if SECTIONS[section].has("range"):
-		_add_field(section, SECTIONS[section]["range"], RANGE_UNKNOWN, Colors.TERM_DIM)["range"] = true
+		_add_field(section, Loc.t(SECTIONS[section]["range"]), RANGE_UNKNOWN, Colors.TERM_DIM)["range"] = true
 	if section == SONAR and _contact:
 		_add_contact()
 
@@ -111,7 +111,7 @@ func set_range(section: String, value: String, ink: Color) -> void:
 			row["value"] = value
 			row["ink"] = ink
 		elif row["kind"] == Kind.CHECK:
-			if value != IN_RANGE:
+			if value != Loc.t(IN_RANGE):
 				row.erase("armed_at")
 			elif not row.has("armed_at"):
 				row["armed_at"] = time
@@ -132,7 +132,7 @@ func nav_online() -> void:
 	for i in _rows.size():
 		if _rows[i]["section"] == INTRO:
 			at = i + 1
-	var row := _add_field(INTRO, NAV[0], NAV[1], Colors.NAV, true)
+	var row := _add_field(INTRO, Loc.t(NAV[0]), Loc.t(NAV[1]), Colors.NAV, true)
 	_rows.erase(row)
 	_rows.insert(at, row)
 
@@ -149,7 +149,7 @@ func restore(passed: Array[String]) -> void:
 		_cleared[section] = true
 		for c in SECTIONS[section]["checks"]:
 			_done[c["id"]] = time
-		var row := _add_field(PASSED, SECTIONS[section]["head"], STAMP_OK, Colors.SUCCESS)
+		var row := _add_field(PASSED, Loc.t(SECTIONS[section]["head"]), Loc.t(STAMP_OK), Colors.SUCCESS)
 		row["shown"] = _text_of(row).length()
 		row["reached"] = true
 
@@ -226,7 +226,7 @@ func tick(dt: float) -> void:
 		_complete_at = time
 		_rows.assign(_rows.filter(func(r: Dictionary) -> bool: return r["kind"] == Kind.TITLE or r["section"] == PASSED))
 		_add(Kind.BLANK, "")
-		_add_field("", RESULT[0], RESULT[1], Colors.SUCCESS)
+		_add_field("", Loc.t(RESULT[0]), Loc.t(RESULT[1]), Colors.SUCCESS)
 
 
 func is_complete() -> bool:
@@ -258,7 +258,7 @@ func _add_contact() -> void:
 	for i in _rows.size():
 		if _rows[i]["kind"] == Kind.CHECK and _rows[i]["check"]["id"] == "sweep":
 			at = i + 1
-	var row := _add_field(SONAR, CONTACT[0], CONTACT[1], Colors.TEXT)
+	var row := _add_field(SONAR, Loc.t(CONTACT[0]), Loc.t(CONTACT[1]), Colors.TEXT)
 	_rows.erase(row)
 	_rows.insert(at, row)
 
@@ -307,7 +307,7 @@ func _clear_finished() -> void:
 		for i in _rows.size():
 			if _rows[i]["section"] in [INTRO, PASSED]:
 				at = i + 1
-		var row := _add_field(PASSED, SECTIONS[section]["head"], STAMP_OK, Colors.SUCCESS)
+		var row := _add_field(PASSED, Loc.t(SECTIONS[section]["head"]), Loc.t(STAMP_OK), Colors.SUCCESS)
 		_rows.erase(row)
 		_rows.insert(at, row)
 
@@ -333,14 +333,15 @@ func _segments(row: Dictionary) -> Array:
 	var c: Dictionary = row["check"]
 	var done := _done.has(c["id"])
 	var ink := Colors.TERM_DIM if done or not _armed(row) else Colors.TERM
+	var name := Loc.t(c["label"])
 	var out: Array = [
-		[c["label"] + " ", ink],
-		[".".repeat(LABEL_COL - c["label"].length() - 1) + " ", Colors.TERM_DIM],
+		[name + " ", ink],
+		[".".repeat(maxi(LABEL_COL - name.length() - 1, 0)) + " ", Colors.TERM_DIM],
 	]
 	var key_len := 0
 	if c.get("hold", false):
-		out.append(["HOLD ", ink])
-		key_len += 5
+		out.append([Loc.t(&"DIAG_HOLD") + " ", ink])
+		key_len += out[-1][0].length()
 	for action in c["keys"]:
 		var key := "[%s]" % _label_of.call(action)
 		var spent := done or _used.has(action) or not _armed(row)
@@ -348,7 +349,7 @@ func _segments(row: Dictionary) -> Array:
 		key_len += key.length()
 	out.append([" ".repeat(maxi(1, KEY_COL - key_len)), Colors.TERM_DIM])
 	if done:
-		out.append([STAMP_OK, Colors.SUCCESS])
+		out.append([Loc.t(STAMP_OK), Colors.SUCCESS])
 	elif c.get("hold", false) and hold_progress > 0.0:
 		out.append([hold_meter(hold_progress), Colors.TERM])
 	else:
@@ -357,7 +358,7 @@ func _segments(row: Dictionary) -> Array:
 
 
 static func field(name: String, value: String, ink: Color) -> Array:
-	var width := LABEL_COL + KEY_COL + STAMP_OK.length()
+	var width := LABEL_COL + KEY_COL + Loc.t(STAMP_OK).length()
 	var dots := maxi(2, width - name.length() - value.length() - 2)
 	return [[name + " ", Colors.TERM], [".".repeat(dots) + " ", Colors.TERM_DIM], [value, ink]]
 

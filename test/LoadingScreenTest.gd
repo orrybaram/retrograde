@@ -41,13 +41,13 @@ func test_the_checklist_runs_from_ghosted_to_stamped() -> void:
 	var last: String = screen._boot_messages[-1]
 	assert_str(screen.terminal_label.text).contains(LoadingScreen.dotted(last))
 	assert_str(screen.terminal_label.get_parsed_text()).not_contains("[ OK ]")
-	assert_str(screen._frame.message()).is_equal(LoadingScreen.FOOTER)
+	assert_str(screen._frame.message()).is_equal(Loc.t(LoadingScreen.FOOTER))
 	# Run the clock out: every check is stamped and the bar reads full.
 	screen._elapsed = screen.duration
 	screen._render()
 	assert_str(screen.terminal_label.get_parsed_text()).contains("[ OK ]")
 	assert_str(screen._percent.text).is_equal("100%")
-	assert_str(screen._frame.message()).is_equal(LoadingScreen.READY)
+	assert_str(screen._frame.message()).is_equal(Loc.t(LoadingScreen.READY))
 
 
 func test_the_rows_never_move_while_it_animates() -> void:

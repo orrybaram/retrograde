@@ -42,7 +42,7 @@ func _build_ui() -> void:
 	_frame.body.add_child(col)
 	_headline = TerminalScreen.headline("")
 	col.add_child(TerminalScreen.inset(_headline, 20.0, 20.0))
-	_subhead = TerminalScreen.inset(TerminalScreen.text("LINKED GATES", Colors.TERM_DIM))
+	_subhead = TerminalScreen.inset(TerminalScreen.text(Loc.t(&"GATE_LINKED_GATES"), Colors.TERM_DIM))
 	_subhead.visible = false
 	col.add_child(_subhead)
 	_menu = TerminalMenu.new()
@@ -64,7 +64,7 @@ func open(target: Gate) -> void:
 	_show_hub(true)
 	_menu.clear()
 	visible = true
-	_frame.set_aside("DAY %03d" % Calendar.day)
+	_frame.set_aside(Loc.t(&"COMMON_DAY_PADDED") % Calendar.day)
 	_refresh_hub()
 	_frame.animate_in()
 
@@ -87,7 +87,7 @@ func _refresh_hub() -> void:
 	var powered := gate != null and gate.is_powered()
 	_headline.text = _status_line(core, powered)
 	_subhead.visible = false
-	_frame.set_hint(Controls.menu_hint("CONFIRM", "LEAVE"))
+	_frame.set_hint(Controls.menu_hint(Loc.t(&"COMMON_CONFIRM"), Loc.t(&"COMMON_LEAVE")))
 
 	var items: Array[Dictionary] = []
 	if core:
@@ -98,26 +98,26 @@ func _refresh_hub() -> void:
 		items.append({
 			"enabled": true,
 			"action": _open_transit,
-			"label": "TRANSIT",
-			"right": "%d LINKED" % _linked_count(),
+			"label": Loc.t(&"GATE_TRANSIT"),
+			"right": Loc.t(&"GATE_LINKED") % _linked_count(),
 		})
 	else:
 		var affordable := gate != null and gs != null and gate.can_afford(gs)
 		items.append({
 			"enabled": affordable,
 			"action": _on_power_pressed,
-			"label": "POWER GATE",
-			"right": "%d CR" % (gate.power_cost if gate else 0),
+			"label": Loc.t(&"GATE_POWER_GATE"),
+			"right": Loc.t(&"COMMON_CREDITS") % (gate.power_cost if gate else 0),
 			"short": 0 if affordable or gs == null or gate == null else gate.power_cost - gs.stores,
 		})
-	items.append({"enabled": true, "action": _on_rest_pressed, "label": "REST", "right": "END DAY"})
-	items.append({"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK", "separator_before": true})
+	items.append({"enabled": true, "action": _on_rest_pressed, "label": Loc.t(&"COMMON_REST"), "right": Loc.t(&"COMMON_END_DAY")})
+	items.append({"enabled": true, "action": close, "label": Loc.t(&"COMMON_DEPART"), "right": Loc.t(&"COMMON_UNDOCK"), "separator_before": true})
 	_menu.show_items(items)
 	_say_short()
 
 func _say_short() -> void:
 	var short: int = _menu.selected_item().get("short", 0)
-	_frame.set_message("%d CR SHORT" % short if short > 0 else "STANDING BY")
+	_frame.set_message(Loc.t(&"GATE_CREDITS_SHORT") % short if short > 0 else Loc.t(&"COMMON_STANDING_BY"))
 
 func _on_rest_pressed() -> void:
 	rest_requested.emit()
@@ -127,9 +127,9 @@ func _linked_count() -> int:
 
 
 func _refresh_transit() -> void:
-	_headline.text = "TRANSIT"
+	_headline.text = Loc.t(&"GATE_TRANSIT")
 	_subhead.visible = true
-	_frame.set_hint(Controls.menu_hint("TRANSIT", "BACK"))
+	_frame.set_hint(Controls.menu_hint(Loc.t(&"GATE_TRANSIT"), Loc.t(&"COMMON_BACK")))
 
 	var items: Array[Dictionary] = []
 	for destination in GateTransit.destinations(gate, get_tree()):
@@ -143,7 +143,7 @@ func _refresh_transit() -> void:
 		items.append({
 			"enabled": false,
 			"action": Callable(),
-			"label": "NO LINKED GATES",
+			"label": Loc.t(&"GATE_NO_LINKED_GATES"),
 			"right": "",
 		})
 	_menu.clear()
@@ -174,29 +174,29 @@ func _on_destination_pressed(destination: Gate) -> void:
 
 func _status_line(core: bool, powered: bool) -> String:
 	if core:
-		return "CORE OFFLINE"
-	return "MODULE ONLINE" if powered else "MODULE OFFLINE"
+		return Loc.t(&"GATE_CORE_OFFLINE")
+	return Loc.t(&"GATE_MODULE_ONLINE") if powered else Loc.t(&"GATE_MODULE_OFFLINE")
 
 func _core_row() -> Dictionary:
 	if gate != null and gate.modules_ready(gs):
 		return {
 			"enabled": true,
 			"action": _on_core_power_pressed,
-			"label": "POWER CORE",
+			"label": Loc.t(&"GATE_POWER_CORE"),
 			"right": "",
 		}
 	return {
 		"enabled": false,
 		"action": Callable(),
-		"label": "POWER INSUFFICIENT",
-		"right": "MODULES OFFLINE",
+		"label": Loc.t(&"GATE_POWER_INSUFFICIENT"),
+		"right": Loc.t(&"GATE_MODULES_OFFLINE"),
 	}
 
 func _stones_row() -> Dictionary:
 	return {
 		"enabled": false,
 		"action": Callable(),
-		"label": "STONES",
+		"label": Loc.t(&"GATE_STONES"),
 		"right": "%d/%d" % [gate.fitted_count(), GateChunks.COUNT],
 	}
 
@@ -235,9 +235,9 @@ func _run_boot_log() -> void:
 	_frame.set_message("")
 	_frame.set_hint(TextHurry.hint())
 	_log.type([
-		{"text": "POWER ........ OK"},
-		{"text": "LINK ......... OK"},
-		{"text": "MODULE ....... ONLINE", "color": Colors.TERM_HIGH},
+		{"text": Loc.t(&"GATE_POWER_OK")},
+		{"text": Loc.t(&"GATE_LINK_OK")},
+		{"text": Loc.t(&"GATE_BOOT_MODULE_ONLINE"), "color": Colors.TERM_HIGH},
 	])
 	if not await _log.finished:
 		return

@@ -1,13 +1,13 @@
 extends Control
 class_name LoadingScreen
 
-const TITLE := "SYSTEM BOOT"
-const SUBTITLE := "POWER-ON SELF TEST"
-const FOOTER := "DO NOT POWER DOWN"
-const READY := "READY"
+const TITLE := &"BOOT_SYSTEM_BOOT"
+const SUBTITLE := &"BOOT_POWER_ON_SELF_TEST"
+const FOOTER := &"BOOT_DO_NOT_POWER_DOWN"
+const READY := &"COMMON_READY"
 
 const DOT_COLUMN := 55
-const STAMP_OK := "[ OK ]"
+const STAMP_OK := &"COMMON_STAMP_OK"
 const STAMP_WIDTH := 6
 const GUTTER := " "
 const ROW_WIDTH := DOT_COLUMN + 1 + STAMP_WIDTH
@@ -18,14 +18,14 @@ const MIN_VISIBLE := 3.0
 @export var duration: float = 2.4
 
 var _boot_messages: Array[String] = [
-	"Initializing navigation systems",
-	"Loading stellar database",
-	"Calibrating sensors",
-	"Establishing communication protocols",
-	"Scanning for celestial bodies",
-	"Synchronizing clone manifest",
-	"Generating orbital calculations",
-	"Finalizing generation",
+	Loc.t(&"BOOT_INITIALIZING_NAVIGATION_SYSTEMS"),
+	Loc.t(&"BOOT_LOADING_STELLAR_DATABASE"),
+	Loc.t(&"BOOT_CALIBRATING_SENSORS"),
+	Loc.t(&"BOOT_ESTABLISHING_COMMUNICATION_PROTOCOLS"),
+	Loc.t(&"BOOT_SCANNING_FOR_CELESTIAL_BODIES"),
+	Loc.t(&"BOOT_SYNCHRONIZING_CLONE_MANIFEST"),
+	Loc.t(&"BOOT_GENERATING_ORBITAL_CALCULATIONS"),
+	Loc.t(&"BOOT_FINALIZING_GENERATION"),
 ]
 
 var terminal_label: RichTextLabel = null
@@ -74,8 +74,8 @@ func _build() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	_frame = TerminalScreen.new(TITLE)
-	_frame.set_aside(SUBTITLE)
+	_frame = TerminalScreen.new(Loc.t(TITLE))
+	_frame.set_aside(Loc.t(SUBTITLE))
 	add_child(_frame)
 	var page := TerminalScreen.column()
 	_frame.body.add_child(page)
@@ -135,7 +135,7 @@ func _render() -> void:
 	_percent.text = "%3d%%" % int(progress * 100.0)
 	var covered := filled * TerminalScreen.CELL.x > _percent.position.x
 	_percent.add_theme_color_override("font_color", Colors.TERM_INK if covered else Colors.TERM_HIGH)
-	var says := READY if progress >= 1.0 else FOOTER
+	var says := Loc.t(READY) if progress >= 1.0 else Loc.t(FOOTER)
 	if _frame.message() != says:
 		_frame.set_message(says)
 
@@ -161,7 +161,7 @@ static func row_text(message: String, stamp: String) -> String:
 	return dotted(message) + GUTTER + stamp.rpad(STAMP_WIDTH)
 
 func _done_row(message: String) -> String:
-	return TerminalScreen.ink(dotted(message) + GUTTER, Colors.TERM) + TerminalScreen.ink(TerminalScreen.plain(STAMP_OK), Colors.TERM_HIGH)
+	return TerminalScreen.ink(dotted(message) + GUTTER, Colors.TERM) + TerminalScreen.ink(TerminalScreen.plain(Loc.t(STAMP_OK)), Colors.TERM_HIGH)
 
 func _running_row(message: String, sub: float) -> String:
 	var head := message.to_upper()

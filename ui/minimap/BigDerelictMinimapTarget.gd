@@ -25,7 +25,7 @@ func search_key() -> String:
 	return derelict.key if _alive() else ""
 
 func chart_label() -> String:
-	return "UNKNOWN SIGNAL" if _alive() and derelict.is_sought() else "DERELICT"
+	return Loc.t(&"NAV_UNKNOWN_SIGNAL") if _alive() and derelict.is_sought() else Loc.t(&"NAV_DERELICT")
 
 func in_play() -> bool:
 	return _alive() and (derelict.heard or derelict.is_boarded())

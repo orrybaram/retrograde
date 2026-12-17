@@ -1,7 +1,7 @@
 extends Node2D
 class_name HaulerWreck
 
-const NAME := "HAULER, DOWN"
+const NAME := &"NAV_HAULER_DOWN"
 const MSG_IDENTIFIED := preload("res://entities/Robot/radio/messages/hauler_identified.tres")
 
 @export var ground_angle_degrees := 205.0

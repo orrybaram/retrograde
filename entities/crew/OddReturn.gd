@@ -3,7 +3,7 @@ class_name OddReturn
 
 const GROUP := &"odd_return"
 const MSG_WAKE := preload("res://entities/Robot/radio/messages/derelict_wake.tres")
-const TRACK_LABEL := "UNKNOWN SIGNAL"
+const TRACK_LABEL := &"NAV_UNKNOWN_SIGNAL"
 const TRACK_ARRIVAL := 400.0
 const GLIMPSE := Vector2(0.02, 0.07)
 const STORM_GAP := 2.5
@@ -504,7 +504,7 @@ func track_odd_return() -> bool:
 	if d == null:
 		return false
 	_tracked = true
-	NavSystem.track(NodeTrackingTarget.new(d, TRACK_LABEL, TRACK_ARRIVAL))
+	NavSystem.track(NodeTrackingTarget.new(d, Loc.t(TRACK_LABEL), TRACK_ARRIVAL))
 	return true
 
 

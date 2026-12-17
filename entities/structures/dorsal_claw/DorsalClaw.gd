@@ -41,7 +41,7 @@ signal delivered(component: String)
 const JAW_OPEN := 76.0
 const JAW_SHUT := 62.0
 const SERVO_SPEED := 8.0
-const TRACK_LABEL := "CRADLE"
+const TRACK_LABEL := &"NAV_CRADLE"
 
 var wrist := Vector2.ZERO
 var jaw := 0.0
@@ -177,7 +177,7 @@ func _grab(f: Freight) -> void:
 
 func tracking_target() -> NodeTrackingTarget:
 	if _tracking == null:
-		_tracking = NodeTrackingTarget.new(_drop, TRACK_LABEL, 60.0)
+		_tracking = NodeTrackingTarget.new(_drop, Loc.t(TRACK_LABEL), 60.0)
 	return _tracking
 
 func refresh() -> void:

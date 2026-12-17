@@ -9,30 +9,30 @@ const DEFAULT_PATH := "user://settings.cfg"
 const OLD_AUDIO_PATH := "user://audio.cfg"
 
 const SECTIONS := [
-	{"title": "SOUND", "rows": [
-		{"id": &"master", "label": "MASTER", "kind": Kind.LEVEL, "default": 10, "help": "EVERYTHING YOU HEAR."},
-		{"id": &"effects", "label": "EFFECTS", "kind": Kind.LEVEL, "default": 10, "help": "ENGINES, CUTTING, SONAR, MENUS."},
-		{"id": &"voices", "label": "VOICES", "kind": Kind.LEVEL, "default": 10, "help": "THE BLIPS UNDER CREW AND RADIO LINES."},
-		{"id": &"away", "label": "WHEN AWAY", "kind": Kind.OPTION, "default": 1, "options": ["MUTE", "KEEP ON"], "help": "WHEN ANOTHER WINDOW IS IN FRONT."},
+	{"title": &"SET_TITLE_SOUND", "rows": [
+		{"id": &"master", "label": &"SET_MASTER", "kind": Kind.LEVEL, "default": 10, "help": &"SET_HELP_EVERYTHING_YOU_HEAR"},
+		{"id": &"effects", "label": &"SET_EFFECTS", "kind": Kind.LEVEL, "default": 10, "help": &"SET_HELP_ENGINES_CUTTING_SONAR_MENUS"},
+		{"id": &"voices", "label": &"SET_VOICES", "kind": Kind.LEVEL, "default": 10, "help": &"SET_HELP_THE_BLIPS_UNDER_CREW_AND_RADIO"},
+		{"id": &"away", "label": &"SET_WHEN_AWAY", "kind": Kind.OPTION, "default": 1, "options": [&"SET_OPT_MUTE", &"SET_OPT_KEEP_ON"], "help": &"SET_HELP_WHEN_ANOTHER_WINDOW_IS_IN_FRONT"},
 	]},
-	{"title": "DISPLAY", "rows": [
-		{"id": &"screen", "label": "SCREEN", "kind": Kind.OPTION, "default": 0, "options": ["WINDOW", "FULL"], "help": "THE WHOLE SCREEN, OR A WINDOW."},
-		{"id": &"vsync", "label": "VSYNC", "kind": Kind.OPTION, "default": 0, "options": ["ON", "OFF"], "help": "ON STOPS THE PICTURE TEARING."},
-		{"id": &"fps", "label": "FRAME LIMIT", "kind": Kind.OPTION, "default": 0, "options": ["NONE", "60", "120", "144"], "help": "LOWER RUNS COOLER AND QUIETER."},
+	{"title": &"SET_TITLE_DISPLAY", "rows": [
+		{"id": &"screen", "label": &"SET_SCREEN", "kind": Kind.OPTION, "default": 0, "options": [&"SET_OPT_WINDOW", &"SET_OPT_FULL"], "help": &"SET_HELP_THE_WHOLE_SCREEN_OR_A_WINDOW"},
+		{"id": &"vsync", "label": &"SET_VSYNC", "kind": Kind.OPTION, "default": 0, "options": [&"SET_OPT_ON", &"SET_OPT_OFF"], "help": &"SET_HELP_ON_STOPS_THE_PICTURE_TEARING"},
+		{"id": &"fps", "label": &"SET_FRAME_LIMIT", "kind": Kind.OPTION, "default": 0, "options": [&"SET_OPT_NONE", "60", "120", "144"], "help": &"SET_HELP_LOWER_RUNS_COOLER_AND_QUIETER"},
 	]},
-	{"title": "TUBE", "rows": [
-		{"id": &"scanlines", "label": "SCANLINES", "kind": Kind.LEVEL, "default": 5, "help": "THE DARK LINES ACROSS THE PICTURE."},
-		{"id": &"glow", "label": "GLOW", "kind": Kind.LEVEL, "default": 5, "help": "LIGHT SPILLING OFF BRIGHT THINGS."},
-		{"id": &"glass", "label": "GLASS", "kind": Kind.OPTION, "default": 0, "options": ["CURVED", "FLAT"], "help": "THE BEND OF A FULL-SCREEN TERMINAL."},
-		{"id": &"interference", "label": "INTERFERENCE", "kind": Kind.LEVEL, "default": 5, "help": "HOW OFTEN THE PICTURE SLIPS SIDEWAYS."},
+	{"title": &"SET_TITLE_TUBE", "rows": [
+		{"id": &"scanlines", "label": &"SET_SCANLINES", "kind": Kind.LEVEL, "default": 5, "help": &"SET_HELP_THE_DARK_LINES_ACROSS_THE_PICTURE"},
+		{"id": &"glow", "label": &"SET_GLOW", "kind": Kind.LEVEL, "default": 5, "help": &"SET_HELP_LIGHT_SPILLING_OFF_BRIGHT_THINGS"},
+		{"id": &"glass", "label": &"SET_GLASS", "kind": Kind.OPTION, "default": 0, "options": [&"SET_OPT_CURVED", &"SET_OPT_FLAT"], "help": &"SET_HELP_THE_BEND_OF_A_FULL_SCREEN"},
+		{"id": &"interference", "label": &"SET_INTERFERENCE", "kind": Kind.LEVEL, "default": 5, "help": &"SET_HELP_HOW_OFTEN_THE_PICTURE_SLIPS_SIDEWAYS"},
 	]},
-	{"title": "COMFORT", "rows": [
-		{"id": &"shake", "label": "SCREEN SHAKE", "kind": Kind.LEVEL, "default": 10, "help": "HITS, BOOST AND EXPLOSIONS."},
-		{"id": &"flashes", "label": "FLASHES", "kind": Kind.OPTION, "default": 0, "options": ["FULL", "SOFT"], "help": "SOFT TAKES THE EDGE OFF HITS AND BLASTS."},
-		{"id": &"crew_lines", "label": "CREW LINES", "kind": Kind.OPTION, "default": 1, "options": ["SHORT", "NORMAL", "LONG"], "help": "HOW LONG A SUBTITLE STAYS UP."},
+	{"title": &"SET_TITLE_COMFORT", "rows": [
+		{"id": &"shake", "label": &"SET_SCREEN_SHAKE", "kind": Kind.LEVEL, "default": 10, "help": &"SET_HELP_HITS_BOOST_AND_EXPLOSIONS"},
+		{"id": &"flashes", "label": &"SET_FLASHES", "kind": Kind.OPTION, "default": 0, "options": [&"SET_OPT_FULL", &"SET_OPT_SOFT"], "help": &"SET_HELP_SOFT_TAKES_THE_EDGE_OFF_HITS"},
+		{"id": &"crew_lines", "label": &"SET_CREW_LINES", "kind": Kind.OPTION, "default": 1, "options": [&"SET_OPT_SHORT", &"SET_OPT_NORMAL", &"SET_OPT_LONG"], "help": &"SET_HELP_HOW_LONG_A_SUBTITLE_STAYS_UP"},
 	]},
-	{"title": "TEXT", "rows": [
-		{"id": &"text_speed", "label": "TEXT SPEED", "kind": Kind.OPTION, "default": 1, "options": ["SLOW", "NORMAL", "FAST", "INSTANT"], "help": "HOLDING ENTER HURRIES TEXT AT ANY SPEED."},
+	{"title": &"SET_TITLE_TEXT", "sample": true, "rows": [
+		{"id": &"text_speed", "label": &"SET_TEXT_SPEED", "kind": Kind.OPTION, "default": 1, "options": [&"SET_OPT_SLOW", &"SET_OPT_NORMAL", &"SET_OPT_FAST", &"SET_OPT_INSTANT"], "help": &"SET_HELP_HOLDING_ENTER_HURRIES_TEXT_AT_ANY"},
 	]},
 ]
 
@@ -87,8 +87,8 @@ func times(id: StringName) -> float:
 func shown(id: StringName) -> String:
 	var r: Dictionary = _rows[id]
 	if r["kind"] == Kind.OPTION:
-		return r["options"][_at[id]]
-	return "OFF" if _at[id] == 0 else "%d%%" % roundi(share(id) * 100.0)
+		return Loc.t(r["options"][_at[id]])
+	return Loc.t(&"SET_OFF") if _at[id] == 0 else "%d%%" % roundi(share(id) * 100.0)
 
 
 func put(id: StringName, value: int) -> void:

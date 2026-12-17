@@ -6,7 +6,7 @@ const OFFSET_Y := 62.0
 const FONT_SIZE := TerminalScreen.SMALL
 const TEXT_RISE := Vector2(0, -8)
 const OUTLINE := 4
-const LABEL := "HARVEST"
+const LABEL := &"HUD_HARVEST"
 const CELLS := 30
 const CELL_GAP := 2.0
 const HEAD_RISE := 6.0
@@ -90,7 +90,7 @@ func _draw() -> void:
 
 	var rect := Rect2(_anchor, BAR_SIZE)
 	var a := _alpha
-	draw_words(self, get_theme_default_font(), _anchor, LABEL, _c(Colors.HUD_LABEL, a))
+	draw_words(self, get_theme_default_font(), _anchor, Loc.t(LABEL), _c(Colors.HUD_LABEL, a))
 	var timing: HarvestTiming = _source.harvest_timing() if _active() else null
 	draw_cells(self, rect, timing, a, _flash_grade, _flash_time / FLASH_TIME)
 	var age := FLASH_TIME - _flash_time

@@ -25,7 +25,7 @@ func search_key() -> String:
 	return wreck.save_key() if _alive() else ""
 
 func chart_label() -> String:
-	return HaulerWreck.NAME if _alive() and wreck.is_identified() else super()
+	return Loc.t(HaulerWreck.NAME) if _alive() and wreck.is_identified() else super()
 
 func in_play() -> bool:
 	return _alive() and wreck.heard

@@ -87,13 +87,13 @@ func _update_hitch() -> bool:
 		var near := hitch_in_reach()
 		if near == null:
 			return false
-		EventBus.action_message_changed.emit(HITCH_LABEL)
+		EventBus.action_message_changed.emit(Loc.t(HITCH_LABEL))
 		if not holding:
 			return true
 		_hitching = near
 		_snag.reset()
 		near.add_collision_exception_with(ship)
-	EventBus.action_message_changed.emit(HITCH_LABEL)
+	EventBus.action_message_changed.emit(Loc.t(HITCH_LABEL))
 	Sfx.hold(&"magnet", 1.0 - clampf(front.distance_to(_hitching.lug_global()) / Freight.MAGNET_RANGE, 0.0, 1.0))
 	var pose := ship.global_transform * ship.stack_pose(_hitching)
 	if snagged(_hitching, pose):
@@ -106,7 +106,7 @@ func _update_hitch() -> bool:
 		_action_armed = false
 	return true
 
-const HITCH_LABEL := "HITCH"
+const HITCH_LABEL := &"PROMPT_HITCH"
 
 func hitch_in_reach() -> Freight:
 	if not ship.can_stack() or not ControlLock.allows(ControlLock.CLAMP):
@@ -156,10 +156,10 @@ static func home_for(tree: SceneTree, f: Freight) -> Node2D:
 static func action_label(progress: float, at_home: bool) -> String:
 	if progress > 0.0:
 		return release_label(progress)
-	return "RELEASE" if at_home else ""
+	return Loc.t(&"PROMPT_RELEASE") if at_home else ""
 
 static func release_label(progress: float) -> String:
-	return "RELEASING " + release_meter(progress)
+	return Loc.t(&"PROMPT_RELEASING") % release_meter(progress)
 
 static func release_meter(progress: float) -> String:
 	var filled := clampi(int(progress * METER_CELLS), 0, METER_CELLS)

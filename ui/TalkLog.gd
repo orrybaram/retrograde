@@ -165,17 +165,17 @@ func _stop_typing() -> void:
 
 func message() -> String:
 	if _paused:
-		return "MORE"
-	return "READY" if not _shown.is_empty() else ""
+		return Loc.t(&"COMMON_MORE")
+	return Loc.t(&"COMMON_READY") if not _shown.is_empty() else ""
 
 
 func hint(accept_verb: String, back_verb: String) -> String:
 	if held and busy():
 		return ""
 	if _paused:
-		return "%s READ ON" % Controls.label(&"menu_accept")
+		return Loc.t(&"MENU_READ_ON") % Controls.label(&"menu_accept")
 	if is_reading():
-		return "%s NOW" % Controls.label(&"menu_accept")
+		return Loc.t(&"MENU_NOW") % Controls.label(&"menu_accept")
 	if busy():
 		return TextHurry.hint()
 	return Controls.menu_hint(accept_verb, back_verb)

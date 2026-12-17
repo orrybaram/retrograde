@@ -4,11 +4,15 @@ class_name Readout
 const LEAVE_MARGIN := 60.0
 
 @export var key := ""
-@export var heading := ""
-@export var title := ""
+@export var heading := "":
+	set(v):
+		heading = Loc.t(v)
+@export var title := "":
+	set(v):
+		title = Loc.t(v)
 @export var category := "":
 	set(v):
-		category = Names.fill(v)
+		category = Loc.t(v)
 @export var rows: Array[ReadoutRow] = []
 @export var undecipherable := false
 @export var reach := 260.0

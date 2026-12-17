@@ -111,8 +111,8 @@ func _place_the_berth() -> void:
 
 
 func readout_rows() -> Array[ReadoutRow]:
-	return [ReadoutRow.make("STATE", "POWERED" if is_powered() else "DORMANT"),
-		ReadoutRow.make("MODULE", "ONLINE" if is_powered() else "OFFLINE")]
+	return [ReadoutRow.make(Loc.t(&"READOUT_STATE"), Loc.t(&"READOUT_POWERED") if is_powered() else Loc.t(&"READOUT_DORMANT")),
+		ReadoutRow.make(Loc.t(&"READOUT_MODULE"), Loc.t(&"READOUT_ONLINE") if is_powered() else Loc.t(&"READOUT_OFFLINE"))]
 
 func readout_bounds() -> Rect2:
 	var r := RADIUS * global_scale.x

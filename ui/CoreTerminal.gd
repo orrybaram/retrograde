@@ -8,18 +8,18 @@ signal rest_requested
 const TEXT_WIDTH := 650.0
 const LOG_HOLD := 0.6
 
-const STATUS_LINES: Array[String] = [
-	"AUX BATTERY ....... STANDBY",
-	"HULL SECTIONS ..... SEATED",
-	"CARGO ARM ......... LOCKED OUT",
-	"CORE .............. COLD",
+const STATUS_LINES: Array[StringName] = [
+	&"CORE_AUX_BATTERY_STANDBY",
+	&"CORE_HULL_SECTIONS_SEATED",
+	&"CORE_CARGO_ARM_LOCKED_OUT",
+	&"CORE_CORE_COLD",
 ]
 const NAME_WIDTH := 19
 
-const REBOOT_LINES: Array[String] = [
-	"SEAT .............. OK",
-	"CYCLE ............. OK",
-	"CORE .............. CAUGHT",
+const REBOOT_LINES: Array[StringName] = [
+	&"CORE_SEAT_OK",
+	&"CORE_CYCLE_OK",
+	&"CORE_CORE_CAUGHT",
 ]
 
 var _menu_items: Array[Dictionary]:
@@ -59,7 +59,7 @@ func _build_ui() -> void:
 	_plan = StationPlan.new()
 	_plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(_plan)
-	col.add_child(TerminalScreen.inset(TerminalScreen.headline("CORE OFFLINE"), 10.0, 10.0))
+	col.add_child(TerminalScreen.inset(TerminalScreen.headline(Loc.t(&"CORE_CORE_OFFLINE")), 10.0, 10.0))
 
 	_readout = TerminalLog.new()
 	col.add_child(TerminalScreen.inset(_readout, 0.0, 10.0))
@@ -74,13 +74,13 @@ func _build_ui() -> void:
 static func readout(missing: PackedStringArray) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for line in STATUS_LINES:
-		out.append({"text": line, "fault": false})
+		out.append({"text": Loc.t(line), "fault": false})
 	if missing.is_empty():
 		return out
-	out[1] = {"text": status_line("HULL SECTIONS", "OPEN"), "fault": true}
+	out[1] = {"text": status_line(Loc.t(&"CORE_HULL_SECTIONS"), Loc.t(&"CORE_OPEN")), "fault": true}
 	var at := 2
 	for piece in missing:
-		out.insert(at, {"text": status_line(piece, "MISSING"), "fault": true})
+		out.insert(at, {"text": status_line(piece, Loc.t(&"CORE_MISSING")), "fault": true})
 		at += 1
 	return out
 
@@ -98,14 +98,14 @@ func open(missing := PackedStringArray()) -> void:
 	var whole := missing.is_empty()
 	_menu.clear()
 	_menu.show_items([
-		{"enabled": whole, "action": _on_reboot_pressed, "label": "REBOOT CORE",
-			"right": "" if whole else "HULL OPEN"},
-		{"enabled": true, "action": rest_requested.emit, "label": "REST", "right": "END DAY"},
-		{"enabled": true, "action": close, "label": "DEPART", "right": "UNDOCK", "separator_before": true},
+		{"enabled": whole, "action": _on_reboot_pressed, "label": Loc.t(&"CORE_REBOOT_CORE"),
+			"right": "" if whole else Loc.t(&"CORE_HULL_OPEN")},
+		{"enabled": true, "action": rest_requested.emit, "label": Loc.t(&"COMMON_REST"), "right": Loc.t(&"COMMON_END_DAY")},
+		{"enabled": true, "action": close, "label": Loc.t(&"COMMON_DEPART"), "right": Loc.t(&"COMMON_UNDOCK"), "separator_before": true},
 	])
-	_frame.set_aside("DAY %03d" % Calendar.day)
-	_frame.set_message("STANDING BY")
-	_frame.set_hint(Controls.menu_hint("CONFIRM", "LEAVE"))
+	_frame.set_aside(Loc.t(&"COMMON_DAY_PADDED") % Calendar.day)
+	_frame.set_message(Loc.t(&"COMMON_STANDING_BY"))
+	_frame.set_hint(Controls.menu_hint(Loc.t(&"COMMON_CONFIRM"), Loc.t(&"COMMON_LEAVE")))
 	visible = true
 	_frame.animate_in()
 	var lines := _readout_lines()
@@ -153,7 +153,7 @@ func _on_reboot_pressed() -> void:
 	_frame.set_hint(TextHurry.hint())
 	var lines: Array[Dictionary] = []
 	for i in REBOOT_LINES.size():
-		lines.append({"text": REBOOT_LINES[i], "color": Colors.TERM_HIGH if i == REBOOT_LINES.size() - 1 else Colors.TERM})
+		lines.append({"text": Loc.t(REBOOT_LINES[i]), "color": Colors.TERM_HIGH if i == REBOOT_LINES.size() - 1 else Colors.TERM})
 	_log.type(lines)
 	if not await _log.finished:
 		return

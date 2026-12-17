@@ -103,7 +103,7 @@ func test_leaving_after_the_wake_wrecks_sr7_as_the_post_storm_opening_has_it() -
 	var last := _gs.ship_log.entries.map(func(e: Dictionary) -> String: return e["value"])
 	assert_array(last).contains(["CRITICAL"])
 	assert_bool(NavSystem.is_tracking_home()).is_true()
-	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Objectives.RETURN_SECTIONS)
+	assert_str(Objectives.current(_gs.progress, 0, {})["text"]).is_equal(Loc.t(Objectives.RETURN_SECTIONS))
 	# The shower passing, and the robot reacting to the wreck
 	assert_object(_aftermath.shower).is_not_null()
 	assert_bool(RobotRadio.is_active()).is_true()
@@ -198,16 +198,16 @@ func test_the_derelict_stays_heard_and_open_after_the_storm() -> void:
 	# The goal ladder after the storm: restore SRV-7, then back for the computer (boarded, so
 	# FIND_DISH is skipped), then the hauler
 	var p := _gs.progress
-	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Objectives.RETURN_SECTIONS)
+	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Loc.t(Objectives.RETURN_SECTIONS))
 	for id in Sections.DATA:
 		p.mark(Progress.SEATED_SECTIONS, id)
-	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Objectives.PUSH_WING)
+	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Loc.t(Objectives.PUSH_WING))
 	p.mark(Progress.SEATED_SECTIONS, Sections.SOLAR_ARRAY_2)
-	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Objectives.WAKE_CORE)
+	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Loc.t(Objectives.WAKE_CORE))
 	p.flag(Progress.CORE_STARTED)
-	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Objectives.READ_COMPUTER)
+	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Loc.t(Objectives.READ_COMPUTER))
 	p.mark(Progress.READ_COMPUTERS, BigDerelict.FIRST)
-	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Objectives.FIND_HAULER)
+	assert_str(Objectives.current(p, 0, {})["text"]).is_equal(Loc.t(Objectives.FIND_HAULER))
 
 
 # --- The robot ----------------------------------------------------------------------------

@@ -57,16 +57,16 @@ func message() -> String:
 	if not can_scroll():
 		return ""
 	var bar := _page.get_v_scroll_bar()
-	return "MORE" if _page.scroll_vertical < int(bar.max_value - bar.page) else "END OF %s" % page_word()
+	return Loc.t(&"COMMON_MORE") if _page.scroll_vertical < int(bar.max_value - bar.page) else Loc.t(&"LOG_END_OF") % page_word()
 
 
 func hint() -> String:
-	var scroll := "%s SCROLL   " % LogTab.glide_keys() if can_scroll() else ""
-	return "%s SELECT   %s%s" % [Controls.nav_label(), scroll, shell_keys()]
+	var scroll := Loc.t(&"LOG_SCROLL") % LogTab.glide_keys() + "   " if can_scroll() else ""
+	return Loc.t(&"LOG_SELECT") % [Controls.nav_label(), scroll, shell_keys()]
 
 
 func page_word() -> String:
-	return "PAGE"
+	return Loc.t(&"LOG_PAGE")
 
 
 func _clear(box: Container) -> void:

@@ -191,9 +191,9 @@ func tow(crew := true) -> Launch:
 			if crew:
 				tow_cost = mini(Economy.TOW_COST, _gs.stores)
 				_gs.stores -= tow_cost
-				_gs.write_log(ShipLog.SYS, Names.STATION + " TOW", "HOME -%d CR" % tow_cost, ShipLog.WARN)
+				_gs.write_log(ShipLog.SYS, Loc.t(&"SHIPLOG_TOW"), Loc.t(&"SHIPLOG_HOME_CR") % tow_cost, ShipLog.WARN)
 			else:
-				_gs.write_log(ShipLog.SYS, Names.GUIDE_SHOWN, "BROUGHT HOME", ShipLog.WARN)
+				_gs.write_log(ShipLog.SYS, Names.GUIDE_SHOWN, Loc.t(&"SHIPLOG_BROUGHT_HOME"), ShipLog.WARN)
 	launch.place_ship = func() -> void:
 		if _spawner:
 			PlanetDescent.set_orbits(_tree, [])

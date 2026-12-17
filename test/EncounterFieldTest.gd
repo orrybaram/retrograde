@@ -553,7 +553,7 @@ func test_a_clone_wreck_is_labelled_like_any_other_wreck() -> void:
 	var clone: EncounterDef = load("res://entities/encounters/defs/clone_wreck.tres")
 	var plain: EncounterDef = load("res://entities/encounters/defs/small_derelict.tres")
 	assert_str(clone.contact_label).is_equal(plain.contact_label)
-	assert_str(clone.contact_label).is_equal("DERELICT")
+	assert_str(Loc.t(clone.contact_label)).is_equal("DERELICT")
 
 
 # --- Budgeted encounters -----------------------------------------------------

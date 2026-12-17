@@ -70,4 +70,4 @@ environment/defaults/default_clear_color=Color(0.078, 0.075, 0.059, 1)
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://assets/localization/radio.en.translation")
+locale/translations=PackedStringArray("res://assets/localization/radio.en.translation", "res://assets/localization/ui.en.translation")

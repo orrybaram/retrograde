@@ -13,6 +13,7 @@ const GATE_SHOWN := "???"
 
 const VARS := {
 	"station": STATION,
+	"station_full": STATION_FULL,
 	"guide": "THE ROBOT",
 }
 

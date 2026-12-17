@@ -56,7 +56,7 @@ func _build() -> void:
 	_ask = AskBand.new(PilotCard.UNDER, 1, 15.5)
 	_sub.add_child(_ask)
 
-	_options = TerminalScreen.new("SETTINGS")
+	_options = TerminalScreen.new(Loc.t(&"MENU_SETTINGS"))
 	_options.visible = false
 	add_child(_options)
 	_settings = SettingsPage.new()
@@ -119,13 +119,13 @@ func _update_display() -> void:
 	var last := Pilots.last_flown()
 	var items: Array[Dictionary] = []
 	if last > 0:
-		var flown := "PILOT %d  DAY %d" % [last, Pilots.card(last)["day"]]
-		items.append({"label": "CONTINUE", "action": _load.bind(last), "right": flown})
-	items.append({"label": "NEW GAME", "action": _on_new_game})
+		var flown := Loc.t(&"MENU_PILOT_DAY") % [last, Pilots.card(last)["day"]]
+		items.append({"label": Loc.t(&"MENU_CONTINUE"), "action": _load.bind(last), "right": flown})
+	items.append({"label": Loc.t(&"COMMON_NEW_GAME"), "action": _on_new_game})
 	if last > 0:
-		items.append({"label": "LOAD GAME", "action": _open.bind(Screen.LOAD)})
-	items.append({"label": "SETTINGS", "action": _open.bind(Screen.SETTINGS)})
-	items.append({"label": "QUIT", "action": _on_quit_pressed, "gap_before": true})
+		items.append({"label": Loc.t(&"MENU_LOAD_GAME"), "action": _open.bind(Screen.LOAD)})
+	items.append({"label": Loc.t(&"MENU_SETTINGS"), "action": _open.bind(Screen.SETTINGS)})
+	items.append({"label": Loc.t(&"MENU_QUIT"), "action": _on_quit_pressed, "gap_before": true})
 	if _menu.items().size() != items.size():
 		_menu.clear()
 	_menu.show_items(items)
@@ -170,7 +170,7 @@ func _show_screen() -> void:
 	_said = ""
 	_ask.visible = false
 	_sub.visible = _screen == Screen.LOAD or _screen == Screen.ERASE
-	_sub.set_place("LOAD GAME" if _screen == Screen.LOAD else "NEW GAME")
+	_sub.set_place(Loc.t(&"MENU_LOAD_GAME") if _screen == Screen.LOAD else Loc.t(&"COMMON_NEW_GAME"))
 	_options.visible = _screen == Screen.SETTINGS
 	match _screen:
 		Screen.MAIN:
@@ -210,18 +210,18 @@ func _choose(pilot: int) -> void:
 
 
 func _ask_erase(pilot: int, then: Callable) -> void:
-	_ask.ask("ERASE PILOT %d, DAY %d? IT CANNOT BE UNDONE." % [pilot, Pilots.card(pilot)["day"]], "ERASE", then)
+	_ask.ask(Loc.t(&"MENU_ERASE_PILOT_DAY_IT_CANNOT_BE") % [pilot, Pilots.card(pilot)["day"]], Loc.t(&"MENU_ERASE"), then)
 	_update_foot()
 
 
 func _erased(pilot: int) -> void:
 	Pilots.erase(pilot)
-	_said = "PILOT %d ERASED." % pilot
+	_said = Loc.t(&"MENU_PILOT_ERASED") % pilot
 	_draw_cards()
 
 
 func _update_foot() -> void:
-	_frame.set_hint("%s SELECT   %s CONFIRM" % [Controls.nav_label(), Controls.label(&"menu_accept")])
+	_frame.set_hint(Loc.t(&"MENU_SELECT_CONFIRM") % [Controls.nav_label(), Controls.label(&"menu_accept")])
 	if _ask.visible:
 		_sub.set_message("")
 		_sub.set_hint(_ask.hint())
@@ -229,14 +229,14 @@ func _update_foot() -> void:
 	match _screen:
 		Screen.SETTINGS:
 			_options.set_message(_settings.message())
-			_options.set_hint(_settings.hint("BACK"))
+			_options.set_hint(_settings.hint(Loc.t(&"COMMON_BACK")))
 		Screen.ERASE:
-			_sub.set_message("ALL THREE ARE IN USE. CHOOSE ONE TO ERASE.")
-			_sub.set_hint(Controls.menu_hint("ERASE", "BACK"))
+			_sub.set_message(Loc.t(&"MENU_ALL_THREE_ARE_IN_USE_CHOOSE"))
+			_sub.set_hint(Controls.menu_hint(Loc.t(&"MENU_ERASE"), Loc.t(&"COMMON_BACK")))
 		Screen.LOAD:
 			_sub.set_message(_said)
-			_sub.set_hint(Controls.menu_hint("FLY" if Pilots.exists(_pilot) else "NEW GAME", "BACK")
-				+ ("   %s ERASE" % Controls.label(&"menu_clear") if Pilots.exists(_pilot) else ""))
+			_sub.set_hint(Controls.menu_hint(Loc.t(&"MENU_FLY") if Pilots.exists(_pilot) else Loc.t(&"COMMON_NEW_GAME"), Loc.t(&"COMMON_BACK"))
+				+ ("   " + Loc.t(&"MENU_ERASE_HINT") % Controls.label(&"menu_clear") if Pilots.exists(_pilot) else ""))
 
 class PilotCard extends ColorRect:
 	const HEIGHT := 112.0
@@ -251,15 +251,15 @@ class PilotCard extends ColorRect:
 		var high := Colors.TERM_INK if picked else Colors.TERM_HIGH
 		var plain := Colors.TERM_INK if picked else Colors.TERM
 		var dim := Colors.TERM_INK if picked else Colors.TERM_DIM
-		_put("PILOT %d" % pilot, Vector2(TerminalScreen.CELL.x, 4), high)
+		_put(Loc.t(&"MENU_PILOT") % pilot, Vector2(TerminalScreen.CELL.x, 4), high)
 		if card.is_empty():
-			_put("EMPTY. START A NEW GAME HERE.", Vector2(TerminalScreen.CELL.x, 46), dim)
+			_put(Loc.t(&"MENU_EMPTY_START_A_NEW_GAME_HERE"), Vector2(TerminalScreen.CELL.x, 46), dim)
 			return
-		_put("DAY %d" % card["day"], Vector2(DAY_X, 4), high)
+		_put(Loc.t(&"COMMON_DAY") % card["day"], Vector2(DAY_X, 4), high)
 		_put(card["place"], Vector2(TerminalScreen.CELL.x, 44), plain)
-		_put("PLAYED %s   SAVED %s" % [Pilots.span(card["played"]), Pilots.ago(card["at"])],
+		_put(Loc.t(&"MENU_PLAYED_SAVED") % [Pilots.span(card["played"]), Pilots.ago(card["at"])],
 			Vector2(TerminalScreen.CELL.x, 86), dim, TerminalScreen.SMALL)
-		var credits := _put("%d CR" % card["credits"], Vector2.ZERO, high)
+		var credits := _put(Loc.t(&"COMMON_CREDITS") % card["credits"], Vector2.ZERO, high)
 		credits.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		credits.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		credits.offset_left = -TerminalScreen.CELL.x

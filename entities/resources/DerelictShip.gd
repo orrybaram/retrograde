@@ -96,7 +96,7 @@ func hold_freight(f: Freight, track := true) -> void:
 		NavSystem.track(tracking_target())
 
 func chart_label() -> String:
-	return "HULL / %s" % freight.label if is_holding_freight() else "HULL"
+	return Loc.t(&"NAV_HULL_CARRYING") % freight.label if is_holding_freight() else Loc.t(&"NAV_HULL")
 
 func tracking_target() -> NodeTrackingTarget:
 	if _tracking == null:
