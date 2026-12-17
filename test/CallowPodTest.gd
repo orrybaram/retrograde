@@ -327,7 +327,7 @@ func test_the_first_clamp_earns_the_record_and_the_logs_cue_once() -> void:
 ## The player puts it together alone: the Record points at nobody.
 func test_the_record_never_says_who_would_want_it() -> void:
 	var record: Dictionary = Records.ALL.filter(func(r: Dictionary) -> bool: return r["key"] == Records.HAULER_STORES)[0]
-	var words := ("%s %s %s" % [record["title"], record["sub"], record["text"]]).to_lower()
+	var words := ("%s %s %s" % [Loc.t(record["title"]), Loc.t(record["sub"]), Loc.t(record["text"])]).to_lower()
 	for hint in ["moss", "trade", "trader", "greenhouse", "sell", "swap"]:
 		assert_str(words).not_contains(hint)
 	assert_str(record["section"]).is_equal(Records.SHIPS)

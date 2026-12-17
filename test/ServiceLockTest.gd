@@ -112,7 +112,7 @@ func test_a_wrong_key_is_turned_away() -> void:
 	lock.pick("PICKLE")
 	assert_str(lock.typed()).is_equal("214PICKLE")
 	lock.pick("ENTER")
-	assert_str(lock.message()).is_equal(ServiceLock.REJECTED)
+	assert_str(lock.message()).is_equal(Loc.t(ServiceLock.REJECTED))
 	assert_str(lock.typed()).is_equal("")
 	assert_bool(lock.is_open()).is_true()
 	assert_bool(_gs.progress.flagged(Progress.SERVICE_KEY)).is_false()

@@ -2,8 +2,8 @@ class_name ManualPen
 extends Control
 
 const INK := Color(0.725, 0.69, 0.604)
-const DOUBLE := "2xCR"
-const DOUBLE_AT := "DEAD CENTER"
+const DOUBLE := &"PEN_DOUBLE"
+const DOUBLE_AT := &"PEN_DOUBLE_AT"
 const BRIGHT := Color(1.0, 0.98, 0.93)
 const WIDTH := TerminalDrawing.WIDTH
 const THIN := TerminalDrawing.THIN
@@ -146,11 +146,13 @@ func _draw() -> void:
 	if _page == Manual.HARVESTING and not is_writing():
 		var font := TerminalScreen.FONT
 		var big := TerminalScreen.READ
-		var box := TerminalDrawing.word_box(_band() + Vector2(0, -68), DOUBLE, TerminalDrawing.Side.CENTER, big)
+		var double := Loc.t(DOUBLE)
+		var double_at := Loc.t(DOUBLE_AT)
+		var box := TerminalDrawing.word_box(_band() + Vector2(0, -68), double, TerminalDrawing.Side.CENTER, big)
 		var foot := box.position.y + font.get_ascent(big)
-		draw_string(font, Vector2(box.position.x, foot), DOUBLE, HORIZONTAL_ALIGNMENT_LEFT, -1, big, BRIGHT)
-		var where := DOUBLE_AT.length() * TerminalDrawing.LETTER.x
-		draw_string(font, Vector2(box.position.x - where - 12.0, foot), DOUBLE_AT, HORIZONTAL_ALIGNMENT_LEFT, -1, TerminalDrawing.SMALL, BRIGHT)
+		draw_string(font, Vector2(box.position.x, foot), double, HORIZONTAL_ALIGNMENT_LEFT, -1, big, BRIGHT)
+		var where := double_at.length() * TerminalDrawing.LETTER.x
+		draw_string(font, Vector2(box.position.x - where - 12.0, foot), double_at, HORIZONTAL_ALIGNMENT_LEFT, -1, TerminalDrawing.SMALL, BRIGHT)
 
 
 func _lines(c: CanvasItem) -> void:

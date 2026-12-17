@@ -5,7 +5,7 @@ signal cleared
 
 const KEY_AT := 0.04
 const KEY_GAP := 0.058
-const SAID := "KEY ACCEPTED."
+const SAID := &"LOCK_ACCEPTED"
 const SAID_AT := 0.62
 const HUSH := 0.65
 const SHUT := 0.75
@@ -312,7 +312,8 @@ func _draw_lock() -> void:
 				break
 			_letter(_lock.typed()[i], Rect2(key.position + Vector2(i * cell.x, 0), cell), 1.0 + 0.1 * exp(-u * 13.0), -6.0 * exp(-u * 10.0),
 				Colors.TERM_HIGH.lerp(WHITE, exp(-u * 8.0)))
-		var said := SAID.substr(0, clampi(int((_t - SAID_AT) * 130.0), 0, SAID.length()))
+		var said := Loc.t(SAID)
+		said = said.substr(0, clampi(int((_t - SAID_AT) * 130.0), 0, said.length()))
 		var small := TerminalScreen.SMALL
 		draw_string(TerminalScreen.FONT, _lock.message_at() + Vector2(0, TerminalScreen.FONT.get_ascent(small)), said,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, small, Colors.TERM_HIGH)

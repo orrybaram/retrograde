@@ -9,38 +9,38 @@ const REGULATOR := "8.3"
 const BAR := "█"
 
 const KEY: Array[String] = ["PICKLE", "214"]
-const KEY_HINT := "MY BEST GIRL + THE SHIFT SHE CAME ABOARD"
+const KEY_HINT := &"MANUAL_KEY_HINT"
 const KEY_START: Array[Array] = [["ADMIN", "PASSWORD", "BOSS"], ["1234", "0000", "1"]]
 const KEY_ROOM := 4
 
 const PAGES: Array[Dictionary] = [
-	{"id": SHIP, "section": "SECTION 1  INTRODUCTION", "title": "DEBA MARK 5", "row": "DEBA MK 5",
-		"intro": "OPERATING MANUAL, REVISION 9",
-		"stats": [["CREW", "1"], ["THRUST", "262"], ["CRUISE SPEED", "300"], ["BOOST TYPE", "ION PULSE"],
-			["BOOST CELL", "150"], ["BATTERY", "4.5 KW"], ["ANTENNA RANGE", "280"]],
+	{"id": SHIP, "section": "1", "chapter": &"MANUAL_CHAPTER_INTRODUCTION", "title": "DEBA MARK 5", "row": "DEBA MK 5",
+		"intro": &"MANUAL_SHIP_INTRO",
+		"stats": [[&"MANUAL_SHIP_CREW", "1"], [&"MANUAL_SHIP_THRUST", "262"], [&"MANUAL_SHIP_CRUISE_SPEED", "300"], [&"MANUAL_SHIP_BOOST_TYPE", &"MANUAL_SHIP_ION_PULSE"],
+			[&"MANUAL_SHIP_BOOST_CELL", "150"], [&"MANUAL_SHIP_BATTERY", "4.5 KW"], [&"MANUAL_SHIP_ANTENNA_RANGE", "280"]],
 		"checks": []},
-	{"id": CONTROLS, "section": "SECTION 4  NORMAL PROCEDURES", "title": "PREFLIGHT",
-		"intro": "CHECK EACH STATION IN ORDER. NUMBERS MATCH FIG 4.1.",
-		"checks": [["MAIN DRIVE", "THRUST, FORWARD"], ["NOSE JETS", "REVERSE, BRAKE"], ["TURN JETS", "NOSE LEFT, RIGHT"],
-			["SIDE JETS", "STRAFE, SIDEWAYS"], ["BOOST CELL", "REGULATED"]],
-		"note": "APPLY THRUST TO UNDOCK. REGULATOR REMOVAL, SEE 8.3."},
-	{"id": ORBIT, "section": "SECTION 4  NORMAL PROCEDURES", "title": "{ORBIT}, ENTRY",
-		"checks": [["{DUST RING}", "{ENTER}"], ["{SPEED}", "{MATCH DUST}"], ["{THRUST}", "{OFF}"], ["{STRAFE JETS}", "{BOTH}, HOLD"],
-			["{FINS}", "{OUT}"]],
-		"note": "{THE SHIP WILL DROP INTO ORBIT}. {TO LEAVE}, {FLY OUT PAST THE RING}."},
-	{"id": HARVESTING, "section": "SECTION 5  SALVAGE", "title": "HARVESTING", "salvage": true,
-		"checks": [["CLOSE IN"], ["START THE CUT"], ["STOP IN THE BAND"]],
-		"caution": "A LATE CUT SPOILS THE YIELD.",
-		"note": "SCRAP PAYS MORE THAN PLATING."},
-	{"id": TOWING, "section": "SECTION 5  SALVAGE", "title": "TOWING", "salvage": true,
-		"checks": [["LINE UP WITH LUG"], ["CLAMP"], ["TOW TO CARGO BAY"], ["RELEASE"]],
-		"caution": "TURN SLOWLY UNDER LOAD.",
-		"rating": ["CAPACITY", "1 BLOCK"]},
-	{"id": REGULATOR, "section": "SECTION 8  SERVICING", "title": "REGULATOR, REMOVAL", "clears": Progress.SERVICE_KEY,
+	{"id": CONTROLS, "section": "4", "chapter": &"MANUAL_CHAPTER_NORMAL_PROCEDURES", "title": &"MANUAL_CONTROLS_TITLE",
+		"intro": &"MANUAL_CONTROLS_INTRO",
+		"checks": [[&"MANUAL_CONTROLS_MAIN_DRIVE", &"MANUAL_CONTROLS_THRUST_FORWARD"], [&"MANUAL_CONTROLS_NOSE_JETS", &"MANUAL_CONTROLS_REVERSE_BRAKE"], [&"MANUAL_CONTROLS_TURN_JETS", &"MANUAL_CONTROLS_NOSE_LEFT_RIGHT"],
+			[&"MANUAL_CONTROLS_SIDE_JETS", &"MANUAL_CONTROLS_STRAFE_SIDEWAYS"], [&"MANUAL_CONTROLS_BOOST_CELL", &"MANUAL_CONTROLS_REGULATED"]],
+		"note": &"MANUAL_CONTROLS_NOTE"},
+	{"id": ORBIT, "section": "4", "chapter": &"MANUAL_CHAPTER_NORMAL_PROCEDURES", "title": &"MANUAL_ORBIT_TITLE",
+		"checks": [[&"MANUAL_ORBIT_DUST_RING", &"MANUAL_ORBIT_ENTER"], [&"MANUAL_ORBIT_SPEED", &"MANUAL_ORBIT_MATCH_DUST"], [&"MANUAL_ORBIT_THRUST", &"MANUAL_ORBIT_OFF"], [&"MANUAL_ORBIT_STRAFE_JETS", &"MANUAL_ORBIT_BOTH_HOLD"],
+			[&"MANUAL_ORBIT_FINS", &"MANUAL_ORBIT_OUT"]],
+		"note": &"MANUAL_ORBIT_NOTE"},
+	{"id": HARVESTING, "section": "5", "chapter": &"MANUAL_CHAPTER_SALVAGE", "title": &"MANUAL_HARVESTING_TITLE", "salvage": true,
+		"checks": [[&"MANUAL_HARVESTING_CLOSE_IN"], [&"MANUAL_HARVESTING_START_THE_CUT"], [&"MANUAL_HARVESTING_STOP_IN_THE_BAND"]],
+		"caution": &"MANUAL_HARVESTING_CAUTION",
+		"note": &"MANUAL_HARVESTING_NOTE"},
+	{"id": TOWING, "section": "5", "chapter": &"MANUAL_CHAPTER_SALVAGE", "title": &"MANUAL_TOWING_TITLE", "salvage": true,
+		"checks": [[&"MANUAL_TOWING_LINE_UP_WITH_LUG"], [&"MANUAL_TOWING_CLAMP"], [&"MANUAL_TOWING_TOW_TO_CARGO_BAY"], [&"MANUAL_TOWING_RELEASE"]],
+		"caution": &"MANUAL_TOWING_CAUTION",
+		"rating": [&"MANUAL_TOWING_CAPACITY", &"MANUAL_TOWING_1_BLOCK"]},
+	{"id": REGULATOR, "section": "8", "chapter": &"MANUAL_CHAPTER_SERVICING", "title": &"MANUAL_REGULATOR_TITLE", "clears": Progress.SERVICE_KEY,
 		"locked": true,
-		"checks": [["{BERTH}", "{CLEAR}"], ["{BOOST}", "{TAP} 3 {TIMES}"], ["{BOOST}", "{HOLD} 3 {SECONDS}"], ["{PIN}", "{BROKEN}"]],
-		"caution": "{THE HULL WILL SHAKE}. DO NOT {RELEASE BOOST UNTIL THE PIN BREAKS}.",
-		"note": "REMOVAL VOIDS THE WARRANTY."},
+		"checks": [[&"MANUAL_REGULATOR_BERTH", &"MANUAL_REGULATOR_CLEAR"], [&"MANUAL_REGULATOR_BOOST", &"MANUAL_REGULATOR_TAP_3_TIMES"], [&"MANUAL_REGULATOR_BOOST", &"MANUAL_REGULATOR_HOLD_3_SECONDS"], [&"MANUAL_REGULATOR_PIN", &"MANUAL_REGULATOR_BROKEN"]],
+		"caution": &"MANUAL_REGULATOR_CAUTION",
+		"note": &"MANUAL_REGULATOR_NOTE"},
 ]
 
 
@@ -99,7 +99,7 @@ static func fits(picked: Array) -> bool:
 static func shown(text: String, dark: bool) -> String:
 	var out := ""
 	var under := false
-	for c in text:
+	for c in Loc.t(text):
 		if c == "{" or c == "}":
 			under = c == "{"
 		else:
@@ -108,13 +108,13 @@ static func shown(text: String, dark: bool) -> String:
 
 
 static func texts(p: Dictionary) -> PackedStringArray:
-	var out := PackedStringArray([p["title"]])
-	for key in ["section", "intro", "caution", "note"]:
+	var out := PackedStringArray([Loc.t(p["title"])])
+	for key in ["chapter", "intro", "caution", "note"]:
 		if p.has(key):
-			out.append(p[key])
-	out.append_array(p.get("rating", []))
+			out.append(Loc.t(p[key]))
+	out.append_array(p.get("rating", []).map(Loc.t))
 	for check: Array in p.get("stats", []) + p["checks"]:
-		out.append_array(check)
+		out.append_array(check.map(Loc.t))
 	return out
 
 

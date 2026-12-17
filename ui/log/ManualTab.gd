@@ -57,7 +57,7 @@ func _init() -> void:
 
 
 func tab_title() -> String:
-	return "SHIP"
+	return Loc.t(&"MANUAL_TAB")
 
 
 func selected_id() -> String:
@@ -98,10 +98,10 @@ func message() -> String:
 	if _install.is_running():
 		return _install.message()
 	if _pen.is_writing():
-		return "NEW NOTES, SECTION %s" % Manual.HARVESTING.get_slice(".", 0)
+		return Loc.t(&"MANUAL_NEW_NOTES") % Manual.HARVESTING.get_slice(".", 0)
 	if _lock.is_open():
 		return ""
-	return super() if can_scroll() else "PAGE %d OF %d" % [_cursor + 1, _pages().size()]
+	return super() if can_scroll() else Loc.t(&"MANUAL_PAGE_OF") % [_cursor + 1, _pages().size()]
 
 
 func message_color() -> Color:
@@ -110,13 +110,13 @@ func message_color() -> Color:
 
 func hint() -> String:
 	if _install.is_running():
-		return "ANY KEY SKIP"
+		return Loc.t(&"MANUAL_ANY_KEY_SKIP")
 	if _from_moss:
-		return "%s SELECT   %s BACK TO %s" % [Controls.nav_label(), Controls.label(&"menu_back"), MossCarrier.CALLSIGN]
+		return Loc.t(&"MANUAL_HINT_BACK_TO") % [Controls.nav_label(), Controls.label(&"menu_back"), MossCarrier.CALLSIGN]
 	if _lock.is_open():
 		return _lock.hint()
 	if _locked():
-		return "%s SERVICE KEY   %s" % [Controls.label(&"menu_accept"), super()]
+		return Loc.t(&"MANUAL_HINT_SERVICE_KEY") % [Controls.label(&"menu_accept"), super()]
 	return super()
 
 
@@ -179,7 +179,7 @@ func _redraw() -> void:
 		if p["section"] != section:
 			section = p["section"]
 			_list.add_child(TerminalScreen.gap(MARGIN))
-			_list.add_child(TerminalScreen.row(section.trim_prefix("SECTION "), "", false,
+			_list.add_child(TerminalScreen.row("%s  %s" % [section, Loc.t(p["chapter"])], "", false,
 				{"size": TerminalScreen.SMALL, "color": Colors.TERM_DIM}))
 		var title := Manual.shown(p.get("row", p["title"]), Manual.is_dark(p, progress))
 		var row := TerminalScreen.row("%s %s" % [p["id"], title], "", i == _cursor,
@@ -195,7 +195,7 @@ func _redraw() -> void:
 	var dark := Manual.is_dark(page, progress) or _show.is_dark()
 	var say := func(key: String) -> String: return Manual.shown(page[key], dark)
 	var head := TerminalScreen.column()
-	head.add_child(_text(say.call("section"), Colors.TERM_DIM, TerminalScreen.SMALL))
+	head.add_child(_text(Loc.t(&"MANUAL_SECTION") % [page["section"], Loc.t(page["chapter"])], Colors.TERM_DIM, TerminalScreen.SMALL))
 	_title = _text(say.call("title"), Colors.TERM_HIGH)
 	head.add_child(_title)
 	if page.has("intro"):
@@ -203,7 +203,7 @@ func _redraw() -> void:
 	_detail.add_child(head)
 	var checks := TerminalScreen.column(STEP_GAP)
 	for stat: Array in page.get("stats", []):
-		checks.add_child(_check("", stat[0], stat[1]))
+		checks.add_child(_check("", Loc.t(stat[0]), Loc.t(stat[1])))
 	for i in page["checks"].size():
 		var check: Array = page["checks"][i]
 		checks.add_child(_check(str(i + 1), Manual.shown(check[0], dark), Manual.shown(check[1], dark) if check.size() > 1 else ""))
@@ -212,14 +212,14 @@ func _redraw() -> void:
 		_detail.add_child(_caution(say.call("caution")))
 	var marked: RichTextLabel = null
 	if page.has("rating"):
-		var rating := _check("", page["rating"][0], page["rating"][1])
+		var rating := _check("", Loc.t(page["rating"][0]), Loc.t(page["rating"][1]))
 		marked = rating.get_child(-1)
 		_detail.add_child(rating)
 	if page.has("note"):
 		var note := HBoxContainer.new()
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		note.add_theme_constant_override("separation", int(TerminalScreen.CELL.x / 2.0))
-		var word := TerminalScreen.text("NOTE", Colors.TERM_DIM, TerminalScreen.SMALL)
+		var word := TerminalScreen.text(Loc.t(&"MANUAL_NOTE"), Colors.TERM_DIM, TerminalScreen.SMALL)
 		word.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		note.add_child(word)
 		var said := _text(say.call("note"), Colors.TERM, TerminalScreen.SMALL)
@@ -314,7 +314,7 @@ func _locked_line() -> Control:
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_theme_constant_override("separation", int(TerminalScreen.CELL.x / 2.0))
-	line.add_child(TerminalScreen.text("SECTION LOCKED.", Colors.TERM_HIGH, TerminalScreen.SMALL))
+	line.add_child(TerminalScreen.text(Loc.t(&"MANUAL_SECTION_LOCKED"), Colors.TERM_HIGH, TerminalScreen.SMALL))
 	var key := PanelContainer.new()
 	var box := TerminalScreen.fill(Color.TRANSPARENT)
 	box.border_color = Colors.TERM_DIM
@@ -326,7 +326,7 @@ func _locked_line() -> Control:
 	line.add_child(TerminalScreen.clickable(key, func() -> void:
 		handle_action(&"menu_accept")
 		foot_changed.emit()))
-	line.add_child(TerminalScreen.text("SERVICE KEY", Colors.TERM_DIM, TerminalScreen.SMALL))
+	line.add_child(TerminalScreen.text(Loc.t(&"MANUAL_SERVICE_KEY"), Colors.TERM_DIM, TerminalScreen.SMALL))
 	return line
 
 
@@ -364,7 +364,7 @@ func _caution(what: String) -> Control:
 	bar.content_margin_left = CAUTION_PAD
 	bar.content_margin_right = CAUTION_PAD
 	word.add_theme_stylebox_override("panel", bar)
-	word.add_child(TerminalScreen.text("CAUTION", Colors.TERM_INK, TerminalScreen.SMALL))
+	word.add_child(TerminalScreen.text(Loc.t(&"MANUAL_CAUTION"), Colors.TERM_INK, TerminalScreen.SMALL))
 	inside.add_child(word)
 	inside.add_child(_text(what, Colors.TERM_HIGH, TerminalScreen.SMALL))
 	box.add_child(inside)

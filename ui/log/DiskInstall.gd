@@ -25,8 +25,8 @@ const SECTORS := Vector2i(32, 7)
 const SECTOR := Vector2(20, 22)
 const SCATTER := 89
 const WHITE := Color(1.0, 0.965, 0.87)
-const FACTS: Array[Array] = [[0.06, "LABEL: NONE"], [0.22, "FORMAT: DEBA MK 5"], [0.42, "OWNER: UNREADABLE"],
-	[0.7, "FOUND: SECTION 5"], [0.9, "NEW NOTES: 6"]]
+const FACTS: Array[Array] = [[0.06, &"DISK_LABEL_NONE"], [0.22, &"DISK_FORMAT_DEBA_MK_5"], [0.42, &"DISK_OWNER_UNREADABLE"],
+	[0.7, &"DISK_FOUND_SECTION_5"], [0.9, &"DISK_NEW_NOTES_6"]]
 
 var _t := 0.0
 var _on := false
@@ -131,13 +131,13 @@ func _advance(delta: float) -> void:
 
 
 func _say() -> void:
-	var now := "READING DISK"
+	var now := Loc.t(&"DISK_READING")
 	if _t < MOTOR_AT:
-		now = "DISK IN DRIVE"
+		now = Loc.t(&"DISK_IN_DRIVE")
 	elif is_stuck():
-		now = "READ ERROR. RETRYING"
+		now = Loc.t(&"DISK_READ_ERROR")
 	elif _read == STEPS:
-		now = "DISK READ"
+		now = Loc.t(&"DISK_READ")
 	if now != _message:
 		_message = now
 		said.emit()
@@ -237,9 +237,9 @@ func _draw_inside(o: Vector2) -> void:
 	var found := ""
 	for fact in FACTS:
 		if share >= fact[0]:
-			found = fact[1]
+			found = Loc.t(fact[1])
 	_write(found, o + Vector2(181, 255), TerminalScreen.READ, Colors.TERM)
-	_write("SECTORS %03d / %d" % [int(share * sectors), sectors], o + Vector2(21, 311), TerminalScreen.SMALL, Colors.TERM_DIM)
+	_write(Loc.t(&"DISK_SECTORS") % [int(share * sectors), sectors], o + Vector2(21, 311), TerminalScreen.SMALL, Colors.TERM_DIM)
 
 
 func _write(what: String, at: Vector2, font_size: int, color: Color) -> void:

@@ -86,7 +86,7 @@ func test_the_tab_never_writes_what_the_bars_hide() -> void:
 ## The stats are print, so they have to be kept true by hand.
 func test_the_printed_stats_are_the_ships() -> void:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
-	assert_array(Manual.page(Manual.SHIP)["stats"]).contains([["THRUST", "%d" % ship.thrust_power],
+	assert_array(Manual.page(Manual.SHIP)["stats"].map(func(s: Array) -> Array: return s.map(Loc.t))).contains([["THRUST", "%d" % ship.thrust_power],
 		["CRUISE SPEED", "%d" % ship.cruise_speed], ["BOOST CELL", "%d" % Drive.CAPACITY],
 		["ANTENNA RANGE", "%d" % SonarPulse.END_RADIUS]])
 

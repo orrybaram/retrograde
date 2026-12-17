@@ -1,9 +1,9 @@
 class_name Records
 
-const PEOPLE := "PEOPLE"
-const SHIPS := "SHIPS"
-const BODIES := "CELESTIAL BODIES"
-const SECTIONS: Array[String] = [PEOPLE, SHIPS, BODIES]
+const PEOPLE := &"RECORD_SECTION_PEOPLE"
+const SHIPS := &"RECORD_SECTION_SHIPS"
+const BODIES := &"RECORD_SECTION_BODIES"
+const SECTIONS: Array[StringName] = [PEOPLE, SHIPS, BODIES]
 
 const HOME_SHIP := "srv7"
 const OWN_SHIP := "scrapper"
@@ -13,60 +13,60 @@ const HAULER_STORES := "callow_stores"
 const LINER := "mallow"
 
 const ALL: Array[Dictionary] = [
-	{"section": PEOPLE, "key": "FOREMAN", "title": "THE FOREMAN", "sub": "Runs the shift from the bridge",
-		"text": "Never flies, never sleeps, and knows where every one of us is to the metre. Calls me rookie on a good day and kid on a bad one. Says he hates the ribbing on the channel. Has never once switched it off.",
-		"storm": "His was the last voice. All hands, brace."},
-	{"section": PEOPLE, "key": "DALLA", "title": "DALLA", "sub": "Cutter, galley pad",
-		"text": "Eleven years on the haul and still slows down to look at Rook. Cuts clean, tows straight, keeps other people's wrenches. She taught me the work by doing it once and waiting. Second to Ollo on the tally most nights and says nothing about it, loudly.",
-		"storm": "She told me to stay out there. I did."},
-	{"section": PEOPLE, "key": "BEX", "title": "BEX", "sub": "Arm operator, the tower",
-		"text": "Works the dorsal arm like it grew there. Can set a forty-tonne block in its can without waking the galley. Always hungry, always listening, usually first with the joke. Doesn't trust anything that hums.",
-		"storm": "The tower went first."},
-	{"section": PEOPLE, "key": "OLLO", "title": "OLLO", "sub": "Cutter, med bay pad",
-		"text": "Tops the tally every night, knows all the tricks, and still does the cooking. The stew is famous in a small area. Files the same ticket about the same hot cutter every day, and would miss it if they fixed it. Once found a single boot in the ring and still brings it up.",
-		"storm": "There is a pot still clamped to the galley stove."},
-	{"section": PEOPLE, "key": "MOSS", "title": "MOSS", "sub": "Trader, calls in over the pads",
-		"text": "Hauls freight in a little tug with three pods on a cable, and the last pod is all glass and green. Older than the Foreman and calls him son. Trades what he hauls, waters what he grows, and keeps the kettle on for whoever docks."},
-	{"section": PEOPLE, "key": Names.GUIDE, "title": Names.GUIDE_SHOWN, "sub": "Found aboard a dead ship",
-		"text": "No name, no plate, no number I can read. Talks in tones and draws its words in a script nobody taught me. I know when it is glad and when it is scared. That has been enough so far."},
+	{"section": PEOPLE, "key": "FOREMAN", "title": &"RECORD_FOREMAN_TITLE", "sub": &"RECORD_FOREMAN_SUB",
+		"text": &"RECORD_FOREMAN_TEXT",
+		"storm": &"RECORD_FOREMAN_STORM"},
+	{"section": PEOPLE, "key": "DALLA", "title": "DALLA", "sub": &"RECORD_DALLA_SUB",
+		"text": &"RECORD_DALLA_TEXT",
+		"storm": &"RECORD_DALLA_STORM"},
+	{"section": PEOPLE, "key": "BEX", "title": "BEX", "sub": &"RECORD_BEX_SUB",
+		"text": &"RECORD_BEX_TEXT",
+		"storm": &"RECORD_BEX_STORM"},
+	{"section": PEOPLE, "key": "OLLO", "title": "OLLO", "sub": &"RECORD_OLLO_SUB",
+		"text": &"RECORD_OLLO_TEXT",
+		"storm": &"RECORD_OLLO_STORM"},
+	{"section": PEOPLE, "key": "MOSS", "title": "MOSS", "sub": &"RECORD_MOSS_SUB",
+		"text": &"RECORD_MOSS_TEXT"},
+	{"section": PEOPLE, "key": Names.GUIDE, "title": Names.GUIDE_SHOWN, "sub": &"RECORD_GUIDE_SUB",
+		"text": &"RECORD_GUIDE_TEXT"},
 
-	{"section": SHIPS, "key": HOME_SHIP, "title": Names.STATION_FULL, "sub": "Salvage and recovery vessel",
-		"text": "Home. A long, ugly, patched-up ship parked where the junk is. The galley is warm, the bunks are not, and the V in the name is how the painter did it. Everything aboard has been fixed at least twice by somebody who swore at it.",
-		"storm": "Nobody left to swear at it but me. Still home."},
-	{"section": SHIPS, "key": OWN_SHIP, "title": "DEBA MK 5", "sub": "My ship, bunks pad",
-		"text": "One seat, one cutter, one clamp on the nose. Named for a kitchen knife, the heavy kind, for taking things apart at the joint. Older than me. The crew call it fresh paint too, though it has had none in years. It pulls a little to the left when it is tired, and so do I."},
-	{"section": SHIPS, "key": CARRIER, "title": "MV TALLOW", "sub": "Bulk carrier, adrift short of Veld",
-		"text": "The Horseshoe lit up and they sent their tow through it. Then somebody cut a piece off to take home, and it went dark with the tow on the other side. They handed their containers to a hauler, shut off the lights to save the logs, and waited. That was forty years ago."},
-	{"section": SHIPS, "key": HAULER, "title": "CALLOW", "sub": "Hauler, down on Veld",
-		"text": "She stopped for the Tallow when she could have kept going. Took on the cargo, turned for Veld, and was never heard from again. She lies in two halves on the ice. The running lights never got switched off. They just ran out."},
-	{"section": SHIPS, "key": HAULER_STORES, "title": Names.HAULER_STORES, "sub": "Seed drawer, adrift over Veld",
-		"text": "One drawer out of the Callow's number three stores. Seed stock, for the first gardens of a colony that never got it. Every cell has a label, done by hand: barley, beans, thyme, something called sweet william. Whoever wrote them pressed hard, so they would last the trip. They have lasted a good deal longer."},
+	{"section": SHIPS, "key": HOME_SHIP, "title": Names.STATION_FULL, "sub": &"RECORD_HOME_SHIP_SUB",
+		"text": &"RECORD_HOME_SHIP_TEXT",
+		"storm": &"RECORD_HOME_SHIP_STORM"},
+	{"section": SHIPS, "key": OWN_SHIP, "title": "DEBA MK 5", "sub": &"RECORD_OWN_SHIP_SUB",
+		"text": &"RECORD_OWN_SHIP_TEXT"},
+	{"section": SHIPS, "key": CARRIER, "title": "MV TALLOW", "sub": &"RECORD_CARRIER_SUB",
+		"text": &"RECORD_CARRIER_TEXT"},
+	{"section": SHIPS, "key": HAULER, "title": "CALLOW", "sub": &"RECORD_HAULER_SUB",
+		"text": &"RECORD_HAULER_TEXT"},
+	{"section": SHIPS, "key": HAULER_STORES, "title": Names.HAULER_STORES, "sub": &"RECORD_HAULER_STORES_SUB",
+		"text": &"RECORD_HAULER_STORES_TEXT"},
 
-	{"section": SHIPS, "key": LINER, "title": "MALLOW", "sub": "Passenger ship, lost",
-		"text": "She carried people out to the colonies, and somebody thought they should have a window. No wreck, no log, nobody listed missing. Just the one room, in three pieces."},
+	{"section": SHIPS, "key": LINER, "title": "MALLOW", "sub": &"RECORD_LINER_SUB",
+		"text": &"RECORD_LINER_TEXT"},
 
-	{"section": BODIES, "key": "Sun", "title": "SUN", "sub": "Star",
-		"text": "Cutters call it the boss. It is always there, always watching, and will take the paint off you for getting familiar. The best view of it is a closed shutter."},
-	{"section": BODIES, "key": "Sun/TERRA-0", "title": "TERRA-0", "sub": "Temperate world",
-		"text": "Green, soft and a long way off. Everybody on the crew claims to have family there. Ask for the address and the subject changes."},
-	{"section": BODIES, "key": "Sun/Roke", "title": "ROKE", "sub": "Barren world",
-		"text": "Flat and brown as a swept floor. Old charts list three mines here, and none of them agree on where. Crews use it to teach new pilots what nothing looks like."},
-	{"section": BODIES, "key": "Roke/Cairn", "title": "CAIRN", "sub": "Moon of Roke", "moon_of": "Sun/Roke",
-		"text": "Somebody stacked rocks on the high ground, one pile for each of a crew that did not come back. Pilots still add a stone. Nobody remembers which crew it was for."},
-	{"section": BODIES, "key": "Sun/Sonder", "title": "SONDER", "sub": "Gas giant",
-		"text": "Big enough to have its own weather and its own superstitions. Haulers go quiet when they pass it. They say if you listen on a dead channel you can hear traffic from ships that are not there."},
-	{"section": BODIES, "key": "Sonder/Char", "title": "CHAR", "sub": "Moon of Sonder", "moon_of": "Sun/Sonder",
-		"text": "Dark from end to end, like the inside of a kettle. It is not burnt. Nobody can say what it is, and samples keep turning your gloves grey."},
-	{"section": BODIES, "key": "Sun/Crom", "title": "CROM", "sub": "Rocky world",
-		"text": "Old, heavy and bad tempered. It has bent more landing gear than any other world out here. Scrappers swear by it, mostly on the way down."},
-	{"section": BODIES, "key": "Crom/Dross", "title": "DROSS", "sub": "Moon of Crom", "moon_of": "Sun/Crom",
-		"text": "Where Crom throws what it does not want. Good for a spare hull plate, if you do not ask whose it was."},
-	{"section": BODIES, "key": "Crom/Barrow", "title": "BARROW", "sub": "Moon of Crom", "moon_of": "Sun/Crom",
-		"text": "Round, quiet and the shape of a grave. Crews used to bury their logs here rather than carry them home. Some of them are still warm on the sonar."},
-	{"section": BODIES, "key": "Sun/Veld", "title": "VELD", "sub": "Ice world",
-		"text": "Rust-coloured and frozen through, with a wind that never once stops to breathe. It keeps what lands on it. Come down on Veld and you stay exactly how you were, for anyone who cares to look."},
-	{"section": BODIES, "key": "Veld/Rook", "title": "ROOK", "sub": "Moon of Veld", "moon_of": "Sun/Veld",
-		"text": "Desolate, barren, cold enough to crack a hull. It is also the best view on the haul, with all that junk in the ring hanging there catching light. Dalla says mind the ground."},
+	{"section": BODIES, "key": "Sun", "title": &"RECORD_SUN_TITLE", "sub": &"RECORD_SUN_SUB",
+		"text": &"RECORD_SUN_TEXT"},
+	{"section": BODIES, "key": "Sun/TERRA-0", "title": "TERRA-0", "sub": &"RECORD_TERRA_0_SUB",
+		"text": &"RECORD_TERRA_0_TEXT"},
+	{"section": BODIES, "key": "Sun/Roke", "title": "ROKE", "sub": &"RECORD_ROKE_SUB",
+		"text": &"RECORD_ROKE_TEXT"},
+	{"section": BODIES, "key": "Roke/Cairn", "title": "CAIRN", "sub": &"RECORD_CAIRN_SUB", "moon_of": "Sun/Roke",
+		"text": &"RECORD_CAIRN_TEXT"},
+	{"section": BODIES, "key": "Sun/Sonder", "title": "SONDER", "sub": &"RECORD_SONDER_SUB",
+		"text": &"RECORD_SONDER_TEXT"},
+	{"section": BODIES, "key": "Sonder/Char", "title": "CHAR", "sub": &"RECORD_CHAR_SUB", "moon_of": "Sun/Sonder",
+		"text": &"RECORD_CHAR_TEXT"},
+	{"section": BODIES, "key": "Sun/Crom", "title": "CROM", "sub": &"RECORD_CROM_SUB",
+		"text": &"RECORD_CROM_TEXT"},
+	{"section": BODIES, "key": "Crom/Dross", "title": "DROSS", "sub": &"RECORD_DROSS_SUB", "moon_of": "Sun/Crom",
+		"text": &"RECORD_DROSS_TEXT"},
+	{"section": BODIES, "key": "Crom/Barrow", "title": "BARROW", "sub": &"RECORD_BARROW_SUB", "moon_of": "Sun/Crom",
+		"text": &"RECORD_BARROW_TEXT"},
+	{"section": BODIES, "key": "Sun/Veld", "title": "VELD", "sub": &"RECORD_VELD_SUB",
+		"text": &"RECORD_VELD_TEXT"},
+	{"section": BODIES, "key": "Veld/Rook", "title": "ROOK", "sub": &"RECORD_ROOK_SUB", "moon_of": "Sun/Veld",
+		"text": &"RECORD_ROOK_TEXT"},
 ]
 
 
@@ -105,9 +105,9 @@ static func is_earned(record: Dictionary, gs: GameState) -> bool:
 
 
 static func paragraphs(record: Dictionary, gs: GameState) -> Array[String]:
-	var out: Array[String] = [record["text"]]
+	var out: Array[String] = [Loc.t(record["text"])]
 	if has_storm_line(record, gs):
-		out.append(record["storm"])
+		out.append(Loc.t(record["storm"]))
 	if gs and record["key"] == Names.GUIDE:
 		for note in Automatons.GUIDE.notes_at(gs.titan_influence()).slice(1):
 			out.append(note.replace("\n", " "))
