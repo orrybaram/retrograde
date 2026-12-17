@@ -7,7 +7,7 @@ signal closed
 const ACTIONS: Array[String] = ["DEL", "ENTER"]
 const WIDTH := 680.0
 const PAD := 20.0
-const REJECTED := "KEY REJECTED."
+const REJECTED := &"LOCK_REJECTED"
 const HINT_AFTER := 2
 const HINT_SIZE := 16
 const TYPE_TIME := 0.038
@@ -70,7 +70,7 @@ func _init() -> void:
 	ground.content_margin_left = PAD / 2.0
 	ground.content_margin_right = PAD / 2.0
 	bar.add_theme_stylebox_override("panel", ground)
-	bar.add_child(TerminalScreen.text("DEBA SERVICE LOCK  ·  SECTION %s" % Manual.REGULATOR, Colors.TERM_INK, TerminalScreen.SMALL))
+	bar.add_child(TerminalScreen.text(Loc.t(&"LOCK_TITLE") % Manual.REGULATOR, Colors.TERM_INK, TerminalScreen.SMALL))
 	inside.add_child(bar)
 	var margin := MarginContainer.new()
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -82,7 +82,7 @@ func _init() -> void:
 	var page := TerminalScreen.column(8)
 	margin.add_child(page)
 	page.add_child(_line())
-	_hint = TerminalScreen.text("HINT: " + Manual.KEY_HINT, Colors.TERM_DIM, HINT_SIZE)
+	_hint = TerminalScreen.text(Loc.t(&"LOCK_HINT") % Loc.t(Manual.KEY_HINT), Colors.TERM_DIM, HINT_SIZE)
 	page.add_child(_hint)
 	_keys = TerminalScreen.column(int(CAP_GAP))
 	stack.add_child(_keys)
@@ -102,13 +102,13 @@ func _line() -> Control:
 	var typed_row := HBoxContainer.new()
 	typed_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	typed_row.add_theme_constant_override("separation", 0)
-	typed_row.add_child(TerminalScreen.text("KEY> ", Colors.TERM_DIM, TerminalScreen.READ))
+	typed_row.add_child(TerminalScreen.text(Loc.t(&"LOCK_PROMPT"), Colors.TERM_DIM, TerminalScreen.READ))
 	_key = TerminalScreen.text("", Colors.TERM_HIGH, TerminalScreen.READ)
 	typed_row.add_child(_key)
 	line.add_child(typed_row)
 	TerminalCursor.put(_key)
 	_said = TerminalScreen.text("", Colors.DANGER, TerminalScreen.SMALL)
-	_said.custom_minimum_size.x = REJECTED.length() * TerminalScreen.SMALL / 2.0
+	_said.custom_minimum_size.x = Loc.t(REJECTED).length() * TerminalScreen.SMALL / 2.0
 	_said.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(_said)
@@ -189,7 +189,7 @@ func under_cursor() -> String:
 
 
 func hint() -> String:
-	return "%s MOVE   %s PICK   %s ERASE   %s CLOSE" % ["D-PAD" if Controls.using_pad else "ARROWS",
+	return Loc.t(&"LOCK_KEYS") % [Loc.t(&"COMMON_D_PAD") if Controls.using_pad else Loc.t(&"COMMON_ARROWS"),
 		Controls.label(&"menu_accept"), Controls.label(&"menu_clear"), Controls.label(&"menu_back")]
 
 
@@ -274,7 +274,7 @@ func _choose() -> void:
 				accepted.emit()
 				return
 			if not _picked.is_empty():
-				_message = REJECTED
+				_message = Loc.t(REJECTED)
 				_picked.clear()
 				_wrong += 1
 				Sfx.play("ui_deny")

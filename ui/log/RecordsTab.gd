@@ -1,11 +1,11 @@
 class_name RecordsTab
 extends PagedTab
 
-const LOG_SECTION := "LOGS"
+const LOG_SECTION := &"RECORD_SECTION_LOGS"
 const LOGS: Array[Dictionary] = [
-	{"section": LOG_SECTION, "key": "log_all", "title": "ALL", "log": ShipLogPage.Kind.ALL},
-	{"section": LOG_SECTION, "key": "log_convos", "title": "CONVOS", "log": ShipLogPage.Kind.CONVOS},
-	{"section": LOG_SECTION, "key": "log_system", "title": "SYSTEM", "log": ShipLogPage.Kind.SYSTEM},
+	{"section": LOG_SECTION, "key": "log_all", "title": &"RECORD_LOG_ALL", "log": ShipLogPage.Kind.ALL},
+	{"section": LOG_SECTION, "key": "log_convos", "title": &"RECORD_LOG_CONVOS", "log": ShipLogPage.Kind.CONVOS},
+	{"section": LOG_SECTION, "key": "log_system", "title": &"RECORD_LOG_SYSTEM", "log": ShipLogPage.Kind.SYSTEM},
 ]
 
 var gs: GameState = null
@@ -25,11 +25,11 @@ func _init() -> void:
 
 
 func tab_title() -> String:
-	return "RECORDS"
+	return Loc.t(&"RECORD_TAB")
 
 
 func page_word() -> String:
-	return "RECORD"
+	return Loc.t(&"RECORD_PAGE_WORD")
 
 
 func page_scroll() -> ScrollContainer:
@@ -98,8 +98,8 @@ func _redraw() -> void:
 		if record["section"] != section:
 			_list.add_child(TerminalScreen.gap(MARGIN))
 			section = record["section"]
-			_list.add_child(TerminalScreen.row(section, "", false, {"size": TerminalScreen.SMALL, "color": Colors.TERM_DIM}))
-		var row := TerminalScreen.row(record["title"], "", i == _cursor, {"size": TerminalScreen.SMALL,
+			_list.add_child(TerminalScreen.row(Loc.t(section), "", false, {"size": TerminalScreen.SMALL, "color": Colors.TERM_DIM}))
+		var row := TerminalScreen.row(Loc.t(record["title"]), "", i == _cursor, {"size": TerminalScreen.SMALL,
 			"indent": 4 if record.get("moon_of", "") in keys else 2, "color": Colors.TERM})
 		_list.add_child(row)
 		_row_nodes.append(row)
@@ -134,8 +134,8 @@ func _draw_detail() -> void:
 	var record := _records[_cursor]
 	var parts := Records.paragraphs(record, gs)
 	var head := TerminalScreen.column()
-	head.add_child(_title(record["title"]))
-	head.add_child(TerminalScreen.text(record["sub"].to_upper(), Colors.TERM_DIM))
+	head.add_child(_title(Loc.t(record["title"])))
+	head.add_child(TerminalScreen.text(Loc.t(record["sub"]).to_upper(), Colors.TERM_DIM))
 	_detail.add_child(head)
 	for i in parts.size():
 		var line := TerminalScreen.text(parts[i], Colors.TERM if i == 0 else Colors.TERM_HIGH, TerminalScreen.READ)

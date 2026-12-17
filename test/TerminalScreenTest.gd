@@ -252,7 +252,7 @@ func _sizes_off(node: Node) -> Array[String]:
 	if node is Label or node is RichTextLabel:
 		var l := node as Control
 		var size := l.get_theme_font_size(kind + "font_size")
-		var hint: bool = size == ServiceLock.HINT_SIZE and l.get("text") == "HINT: " + Manual.KEY_HINT
+		var hint: bool = size == ServiceLock.HINT_SIZE and l.get("text") == "HINT: " + Loc.t(Manual.KEY_HINT)
 		if not hint and not size in [TerminalScreen.SMALL, TerminalScreen.READ, TerminalScreen.LARGE, TerminalScreen.DOUBLE] \
 				or l.get_theme_font(kind + "font") != TerminalScreen.FONT:
 			out.append("%s at %d" % [l.get("text"), size])

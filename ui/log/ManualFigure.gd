@@ -93,9 +93,9 @@ func _lines(c: CanvasItem) -> void:
 		Manual.TOWING:
 			_draw_towing(c, o)
 	if _id in [Manual.HARVESTING, Manual.TOWING]:
-		word(o + Vector2(PLATE.x - 14, 14), "FIG " + _id, Colors.TERM_DIM, Side.RIGHT)
+		word(o + Vector2(PLATE.x - 14, 14), Loc.t(&"FIG_NUMBER") % _id, Colors.TERM_DIM, Side.RIGHT)
 	elif _id != "":
-		word(o + Vector2(PLATE.x - 48, PLATE.y - 32), "FIG " + _id, Colors.TERM_DIM, Side.RIGHT)
+		word(o + Vector2(PLATE.x - 48, PLATE.y - 32), Loc.t(&"FIG_NUMBER") % _id, Colors.TERM_DIM, Side.RIGHT)
 
 const BOOST_CELL := Rect2(-8.4, -4.6, 10.8, 3.6)
 
@@ -112,9 +112,9 @@ func _draw_ship(c: CanvasItem, o: Vector2) -> void:
 	path(c, placed(PackedVector2Array(PingArm.HEAD), put * Vector2(-1, 4), s * 0.6), Colors.TERM_DIM, true)
 	path(c, circle(put * Vector2(9.85, 0), s * 0.64), Colors.TERM, true)
 	dashes(c, put * box(Rect2(13.2, -2.5, 5, 5)), Colors.TERM_DIM, DOT, true)
-	for part: Array in [["DRIVE", Vector2(-13.8, 2), Vector2(-16, 12)], ["SIDE JETS", Vector2(5, -7.6), Vector2(9, -13)],
-			["BOOST CELL", Vector2(-5, -4.8), Vector2(-9, -13)], ["ANTENNA", Vector2(-0.5, 5.9), Vector2(2, 13)],
-			["LASER CUTTER", Vector2(10.3, -0.8), Vector2(16, -8)], ["CARGO", Vector2(15.7, 2.7), Vector2(16.5, 10)]]:
+	for part: Array in [[Loc.t(&"FIG_DRIVE"), Vector2(-13.8, 2), Vector2(-16, 12)], [Loc.t(&"FIG_SIDE_JETS"), Vector2(5, -7.6), Vector2(9, -13)],
+			[Loc.t(&"FIG_BOOST_CELL"), Vector2(-5, -4.8), Vector2(-9, -13)], [Loc.t(&"FIG_ANTENNA"), Vector2(-0.5, 5.9), Vector2(2, 13)],
+			[Loc.t(&"FIG_LASER_CUTTER"), Vector2(10.3, -0.8), Vector2(16, -8)], [Loc.t(&"FIG_CARGO"), Vector2(15.7, 2.7), Vector2(16.5, 10)]]:
 		path(c, PackedVector2Array([put * part[1], put * part[2]]), Colors.TERM_DIM)
 		word(put * part[2] + Vector2(0, TAG_GAP if part[2].y > 0.0 else -LETTER.y - TAG_GAP), part[0], Colors.TERM, Side.CENTER)
 
@@ -163,9 +163,9 @@ func _draw_regulator(c: CanvasItem, o: Vector2) -> void:
 	if _dark:
 		_bar_over(c, o, REGULATOR_BARS)
 		return
-	word(Vector2((berth + aft) / 2.0, at.y + 120), "CLEAR", Colors.TERM_DIM, Side.CENTER)
-	tag(c, at + Vector2(-10.9, 5.6) * s, at + Vector2(-10.9 * s, 108), "PIN", Colors.TERM_HIGH, Side.CENTER)
-	tag(c, at + Vector2(-12.2, -3) * s, at + Vector2(-236, -84), "REGULATOR", Colors.TERM_DIM, Side.CENTER)
+	word(Vector2((berth + aft) / 2.0, at.y + 120), Loc.t(&"FIG_CLEAR"), Colors.TERM_DIM, Side.CENTER)
+	tag(c, at + Vector2(-10.9, 5.6) * s, at + Vector2(-10.9 * s, 108), Loc.t(&"FIG_PIN"), Colors.TERM_HIGH, Side.CENTER)
+	tag(c, at + Vector2(-12.2, -3) * s, at + Vector2(-236, -84), Loc.t(&"FIG_REGULATOR"), Colors.TERM_DIM, Side.CENTER)
 
 
 func _draw_clock(c: CanvasItem, o: Vector2) -> void:
@@ -199,11 +199,11 @@ func _draw_clock(c: CanvasItem, o: Vector2) -> void:
 	path(c, hull, Colors.TERM_DIM if _dark else Colors.TERM)
 	if _dark:
 		return
-	word(Vector2(x.call(0.0), key - 66), "BOOST KEY", Colors.TERM_DIM)
-	word(Vector2(x.call(0.0), o.y + HULL_Y - 46), "HULL", Colors.TERM_DIM)
+	word(Vector2(x.call(0.0), key - 66), Loc.t(&"FIG_BOOST_KEY"), Colors.TERM_DIM)
+	word(Vector2(x.call(0.0), o.y + HULL_Y - 46), Loc.t(&"FIG_HULL"), Colors.TERM_DIM)
 	for i in TAPS.size():
 		word(Vector2(x.call(TAPS[i] + TAP / 2.0), key + 16), str(i + 1), Colors.TERM_HIGH, Side.CENTER)
-	word(Vector2(x.call(HOLD_AT), key + 16), "HOLD", Colors.TERM_HIGH)
+	word(Vector2(x.call(HOLD_AT), key + 16), Loc.t(&"FIG_HOLD"), Colors.TERM_HIGH)
 	for i in range(1, int(Regulator.HOLD_TIME) + 1):
 		var at: float = x.call(HOLD_AT + i)
 		path(c, PackedVector2Array([Vector2(at, key + 6), Vector2(at, key + 16)]), Colors.TERM_DIM)
@@ -216,8 +216,8 @@ func _draw_harvesting(c: CanvasItem, o: Vector2) -> void:
 	path(c, PackedVector2Array([at + Vector2(11.52 * s, 0), o + PIECE_AT + PIECE[0]]), Colors.TERM_HIGH)
 	ship(c, at, s, 0.0, Colors.TERM)
 	path(c, placed(PIECE, o + PIECE_AT, 1.0), Colors.TERM, true)
-	word(at + Vector2(-8, 58), "SHIP", Colors.TERM_DIM, Side.CENTER)
-	word(o + PIECE_AT + Vector2(0, 58), "PLATING OR SCRAP", Colors.TERM_DIM, Side.CENTER)
+	word(at + Vector2(-8, 58), Loc.t(&"FIG_SHIP"), Colors.TERM_DIM, Side.CENTER)
+	word(o + PIECE_AT + Vector2(0, 58), Loc.t(&"FIG_PLATING_OR_SCRAP"), Colors.TERM_DIM, Side.CENTER)
 	var bar := Rect2(BAR.position + o, BAR.size)
 	var step := BAR.size.x / BAR_CELLS
 	var from := bar.position.x + BAND_AT * BAR.size.x
@@ -236,12 +236,12 @@ func _draw_harvesting(c: CanvasItem, o: Vector2) -> void:
 		solid(c, box(Rect2(x - step / 2.0, bar.get_center().y - tall / 2.0, step - 4.0, tall)), color)
 	var top := bar.position.y
 	path(c, PackedVector2Array([Vector2(from, top - 8), Vector2(from, top - 18), Vector2(to, top - 18), Vector2(to, top - 8)]), Colors.TERM_HIGH)
-	word(Vector2(to + 10, top - 28), "BAND", Colors.TERM_HIGH)
+	word(Vector2(to + 10, top - 28), Loc.t(&"FIG_BAND"), Colors.TERM_HIGH)
 	var under := bar.end.y + 10.0
 	path(c, PackedVector2Array([Vector2(bar.position.x, under + 8), Vector2(bar.position.x, under), Vector2(middle.x, under),
 		Vector2(middle.x, under + 8)]), Colors.TERM_DIM)
-	word(Vector2((bar.position.x + from) / 2.0, under + 10), "HOLD", Colors.TERM, Side.CENTER)
-	word(Vector2(middle.x, under + 10), "RELEASE", Colors.TERM_HIGH, Side.CENTER)
+	word(Vector2((bar.position.x + from) / 2.0, under + 10), Loc.t(&"FIG_HOLD"), Colors.TERM, Side.CENTER)
+	word(Vector2(middle.x, under + 10), Loc.t(&"FIG_RELEASE"), Colors.TERM_HIGH, Side.CENTER)
 
 
 func _draw_towing(c: CanvasItem, o: Vector2) -> void:
@@ -249,7 +249,7 @@ func _draw_towing(c: CanvasItem, o: Vector2) -> void:
 	ship(c, at, 8.0, 0.0, Colors.TERM)
 	_draw_block(c, o + BLOCK_AT, BLOCK_SCALE)
 	var lug := o + BLOCK_AT + Vector2(-15 * BLOCK_SCALE, 20)
-	for part: Array in [[at + Vector2(-20, 64), "SHIP", Colors.TERM_DIM], [lug, "LUG", Colors.TERM_HIGH]]:
+	for part: Array in [[at + Vector2(-20, 64), Loc.t(&"FIG_SHIP"), Colors.TERM_DIM], [lug, Loc.t(&"FIG_LUG"), Colors.TERM_HIGH]]:
 		tag(c, part[0], Vector2(part[0].x, at.y + 90), part[1], part[2], Side.CENTER)
 	var y := o.y + BEAM_Y
 	var bay := o.x + 32.0
@@ -260,8 +260,8 @@ func _draw_towing(c: CanvasItem, o: Vector2) -> void:
 		path(c, PackedVector2Array([Vector2(bay + 8, y + side * 12), Vector2(edge - 6, y + side * 44)]), Colors.TERM)
 	arrow(c, Vector2(edge - 34, y), Vector2(bay + 74, y), Colors.TERM_HIGH)
 	_draw_block(c, o + BEAM_BLOCK, BEAM_SCALE)
-	word(Vector2(bay - 4, y + 62), "BAY", Colors.TERM_DIM)
-	word(o + BEAM_BLOCK + Vector2(0, 62), "BLOCK", Colors.TERM_DIM, Side.CENTER)
+	word(Vector2(bay - 4, y + 62), Loc.t(&"FIG_BAY"), Colors.TERM_DIM)
+	word(o + BEAM_BLOCK + Vector2(0, 62), Loc.t(&"FIG_BLOCK"), Colors.TERM_DIM, Side.CENTER)
 
 
 func _draw_block(c: CanvasItem, at: Vector2, s: float) -> void:
@@ -310,9 +310,9 @@ func _draw_orbit(c: CanvasItem, o: Vector2) -> void:
 		solid(c, put * box(Rect2(-8, 8 if side > 0 else -13, 9, 5)), Colors.TERM_HIGH)
 		jet(c, put * Vector2(3.5, side * 8), s * 1.5, turn - side * PI / 2.0, false, true)
 	arrow(c, put * Vector2(12, 4), at + Vector2.from_angle(-PI / 2.0 + 0.2) * (WORLD_RADIUS + 50.0), Colors.TERM_HIGH)
-	tag(c, put * Vector2(-8, -11), o + Vector2(120, 96), "FINS OUT", Colors.TERM_HIGH, Side.CENTER)
-	tag(c, put * Vector2(3.5, -16), o + Vector2(370, 96), "BOTH JETS", Colors.TERM_HIGH, Side.CENTER)
-	tag(c, at + Vector2.from_angle(-1.22) * RING_RADIUS, o + Vector2(490, 130), "THE RING", Colors.TERM_HIGH, Side.CENTER)
+	tag(c, put * Vector2(-8, -11), o + Vector2(120, 96), Loc.t(&"FIG_FINS_OUT"), Colors.TERM_HIGH, Side.CENTER)
+	tag(c, put * Vector2(3.5, -16), o + Vector2(370, 96), Loc.t(&"FIG_BOTH_JETS"), Colors.TERM_HIGH, Side.CENTER)
+	tag(c, at + Vector2.from_angle(-1.22) * RING_RADIUS, o + Vector2(490, 130), Loc.t(&"FIG_THE_RING"), Colors.TERM_HIGH, Side.CENTER)
 
 
 func _bar_over(c: CanvasItem, o: Vector2, bars: Array) -> void:

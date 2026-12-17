@@ -54,7 +54,7 @@ func _text(node: Node) -> String:
 func test_a_new_game_holds_only_the_two_ships_it_starts_with() -> void:
 	assert_array(_keys()).is_equal([Records.HOME_SHIP, Records.OWN_SHIP])
 	var text := _text(_tab())
-	assert_str(text).not_contains(Records.PEOPLE).not_contains(Records.BODIES)
+	assert_str(text).not_contains(Loc.t(Records.PEOPLE)).not_contains(Loc.t(Records.BODIES))
 	assert_str(text).not_contains("? ? ?")
 
 
@@ -94,7 +94,7 @@ func test_the_storm_line_waits_for_the_pilot_to_be_home() -> void:
 	assert_bool(Records.has_storm_line(dalla, _gs)).override_failure_message("still inside the derelict").is_false()
 	_gs.progress.set_stage(Progress.Stage.POST_STORM)
 	assert_bool(Records.has_storm_line(dalla, _gs)).is_true()
-	assert_array(Records.paragraphs(dalla, _gs)).contains([dalla["storm"]])
+	assert_array(Records.paragraphs(dalla, _gs)).contains([Loc.t(dalla["storm"])])
 
 
 func test_the_robots_later_notes_follow_its_paragraph() -> void:
@@ -124,7 +124,7 @@ func _collect(node: Node, out: Array) -> void:
 
 func test_blurbs_stay_short() -> void:
 	for r in Records.ALL:
-		assert_int(r["text"].split(" ").size()).override_failure_message(r["key"]).is_less(60)
+		assert_int(Loc.t(r["text"]).split(" ").size()).override_failure_message(r["key"]).is_less(60)
 
 
 func test_the_cursor_runs_through_every_section_and_wraps() -> void:
@@ -133,7 +133,7 @@ func test_the_cursor_runs_through_every_section_and_wraps() -> void:
 	_to_records(tab)
 	for r in Records.ALL:
 		assert_str(tab.selected_key()).is_equal(r["key"])
-		assert_str(_text(tab._detail)).contains(r["title"])
+		assert_str(_text(tab._detail)).contains(Loc.t(r["title"]))
 		assert_bool(tab.handle_action(&"menu_down")).is_true()
 	assert_str(tab.selected_key()).is_equal("log_all")
 
