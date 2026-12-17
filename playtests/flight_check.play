@@ -25,7 +25,7 @@ eval pt.remember("heading", ship.rotation)
 hold turn_left 0.4
 assert absf(angle_difference(ship.rotation, pt.recall("heading"))) < 0.02 "turning is locked until she asks for it"
 assert pt.recall("log").flight_check.step == 0 "and does nothing for the step"
-wait_until pt.recall("ch").crew_channel.current_line().text.contains("Just thrust") 3
+wait_until pt.recall("ch").crew_channel.current_line().display_text().contains("Just thrust") 3
 wait 1.5
 screenshot fc_00_eager
 assert pt.node("crew_log").visible "her line shows"
@@ -42,7 +42,7 @@ wait_until pt.recall("log").flight_check.is_heard() 15
 hold turn_left 0.2
 wait 0.1
 assert pt.recall("log").flight_check.step == 2 "one way is not enough"
-wait_until pt.recall("ch").crew_channel.current_line().text.contains("Now the other") 20
+wait_until pt.recall("ch").crew_channel.current_line().display_text().contains("Now the other") 20
 wait 1.5
 screenshot fc_02_nudge
 hold turn_right 0.2
@@ -56,7 +56,7 @@ hold strafe_left 0.2
 wait 0.1
 hold strafe_right 0.2
 wait_until not pt.recall("log").is_owed() 3
-assert pt.recall("ch").crew_channel.current_line().text.contains("She flies") "she passes the ship"
+assert pt.recall("ch").crew_channel.current_line().display_text().contains("She flies") "she passes the ship"
 wait_until pt.node("hud").dashboard.visible 3
 wait 2
 screenshot fc_03_pass
@@ -64,10 +64,10 @@ wait_until pt.crew("DALLA").escorting 40
 wait 2
 screenshot fc_04_escort
 # On the way out she says where the controls are written down, and her keys get there
-wait_until pt.recall("ch").crew_channel.history.back()["line"].text.contains("ship's manual") 20
+wait_until pt.recall("ch").crew_channel.history.back()["line"].display_text().contains("ship's manual") 20
 wait 3
 screenshot fc_05_manual
-wait_until pt.recall("ch").crew_channel.history.back()["line"].text.contains("SHIP") 20
+wait_until pt.recall("ch").crew_channel.history.back()["line"].display_text().contains("SHIP") 20
 wait 3
 screenshot fc_06_manual_keys
 press tab

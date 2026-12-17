@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The radio's two voices (#260): UNIT-7's lines in its panel, the crew's on their own
 ## channel and chatter log (playing while UNIT-7 sleeps, garbling by signal).
 
@@ -132,7 +134,7 @@ func test_a_weak_signal_scrambles_more_as_it_drops() -> void:
 
 func test_no_signal_is_no_carrier() -> void:
 	var rng := RandomNumberGenerator.new()
-	assert_str(CrewChannel.garble("Anyone?", 0.0, rng)).is_equal(CrewChannel.NO_CARRIER)
+	assert_str(CrewChannel.garble("Anyone?", 0.0, rng)).is_equal(Said.t(CrewChannel.NO_CARRIER))
 
 
 func test_the_signal_is_clamped() -> void:
@@ -189,7 +191,7 @@ func test_the_chatter_log_types_the_newest_line_under_dimmed_history() -> void:
 	# Garbles with the signal; nothing through, no carrier
 	RobotRadio.crew_signal = 0.0
 	await get_tree().process_frame
-	assert_str(log.row_texts()[1]).is_equal("DALLA  " + CrewChannel.NO_CARRIER)
+	assert_str(log.row_texts()[1]).is_equal("DALLA  " + Said.t(CrewChannel.NO_CARRIER))
 
 
 func test_the_chatter_log_waits_while_the_robot_is_on_air() -> void:

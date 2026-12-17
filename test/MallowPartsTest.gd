@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The MALLOW's observation deck (GlobeParts, MallowParts): three parts adrift round Rook, taken
 ## in by SRV-7's arm unpaid, put up in the observatory's frame overnight in any order, and the
 ## globe whole with the last. Never lost, and never two of one.
@@ -283,4 +285,4 @@ func test_bex_has_a_line_for_each_by_count() -> void:
 		RobotRadio.reset()
 		chatter._tick_globe_part()
 		assert_bool(chatter.globe_part_owed).is_false()
-		assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.GLOBE_PART_STORED[i][1])
+		assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(CrewLines.GLOBE_PART_STORED[i][1]))

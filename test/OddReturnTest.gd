@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## Day 3 of the prologue (#264): Sweep's unknown signal is the big derelict, heard, pinned and
 ## open on HEADING with no cold start. Day 3 ends into OPEN once its job is done (#290): the
 ## artifact container delivered (#295), not coming back out.
@@ -50,7 +52,7 @@ func _on_storm_hit() -> void:
 
 
 func _on_crew_line(line: RadioLine, _vars: Dictionary) -> void:
-	_crew_heard.append([line.callsign, line.text])
+	_crew_heard.append([line.callsign, line.display_text()])
 
 
 func _derelict() -> BigDerelict:
@@ -162,7 +164,7 @@ func test_the_tracker_goes_on_the_derelict() -> void:
 
 func test_the_foreman_sends_the_pilot_on_day_3() -> void:
 	var said := ""
-	for line in CrewLines.SIGNAL:
+	for line in Said.t(CrewLines.SIGNAL):
 		said += "%s: %s\n" % line
 	assert_str(said).contains("Sweep's got an unknown signal out toward Veld, past the Horseshoe")
 
@@ -283,12 +285,12 @@ func test_storm_lines_play_in_turn_as_the_pilot_goes_deeper() -> void:
 func test_storm_lines_garble_deep_in() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var text: String = CrewLines.STORM[5][2]
+	var text: String = Said.t(CrewLines.STORM[5][2])
 	assert_str(CrewChannel.garble(text, OddReturn.signal_at(0.05), rng)).is_equal(text)
 	var deep := CrewChannel.garble(text, OddReturn.signal_at(0.7), rng)
 	assert_str(deep).is_not_equal(text)
 	assert_int(deep.length()).is_equal(text.length())
-	assert_str(CrewChannel.garble(text, OddReturn.signal_at(1.0), rng)).is_equal(CrewChannel.NO_CARRIER)
+	assert_str(CrewChannel.garble(text, OddReturn.signal_at(1.0), rng)).is_equal(Said.t(CrewChannel.NO_CARRIER))
 
 # --- The wake ---------------------------------------------------------------------------
 
@@ -362,8 +364,8 @@ func test_plain_day_3_has_no_storm() -> void:
 	_gs.progress.set_stage(Progress.Stage.OPEN)
 	assert_bool(OddReturn.storm_on(_gs.progress)).is_false()
 	assert_bool(_odd.storm_hits()).is_false()
-	assert_array(_crew_heard.filter(func(l: Array) -> bool: return CrewLines.STORM.any(func(s: Array) -> bool: return s[2] == l[1]) \
-		or CrewLines.SHOWER_BUILDUP.any(func(s: Array) -> bool: return s[2] == l[1]))).is_empty()
+	assert_array(_crew_heard.filter(func(l: Array) -> bool: return CrewLines.STORM.any(func(s: Array) -> bool: return Said.t(s[2]) == l[1]) \
+		or CrewLines.SHOWER_BUILDUP.any(func(s: Array) -> bool: return Said.t(s[2]) == l[1]))).is_empty()
 
 
 ## With her stone already out, nobody nags the pilot about the signal or sends Dalla with them.
@@ -529,7 +531,7 @@ func test_dalla_hears_only_an_exit_through_the_breach_and_it_does_not_finish_tal
 	_odd._on_left_through_breach()
 	_odd._process(0.016)
 	_drain()
-	assert_array(_crew_heard).contains([[CrewLines.DALLA_BACK_OUT[0][0], CrewLines.DALLA_BACK_OUT[0][1]]])
+	assert_array(_crew_heard).contains([[Said.t(CrewLines.DALLA_BACK_OUT[0][0]), Said.t(CrewLines.DALLA_BACK_OUT[0][1])]])
 	# Coming out empty again on a later try gets a fresh line, and goes quiet once spent
 	for take_idx in range(1, CrewLines.DALLA_BACK_OUT.size() + 1):
 		_crew_heard.clear()
@@ -540,7 +542,7 @@ func test_dalla_hears_only_an_exit_through_the_breach_and_it_does_not_finish_tal
 		_odd._process(0.016)
 		_drain()
 		if take_idx < CrewLines.DALLA_BACK_OUT.size():
-			assert_array(_crew_heard).is_equal([CrewLines.DALLA_BACK_OUT[take_idx]])
+			assert_array(_crew_heard).is_equal([Said.t(CrewLines.DALLA_BACK_OUT[take_idx])])
 		else:
 			assert_array(_crew_heard).is_empty()
 	assert_bool(_gs.progress.flagged(Progress.TALLOW_DONE)).is_false()
@@ -558,7 +560,7 @@ func test_the_tracker_waits_for_the_pilot_to_set_a_waypoint_on_the_signal() -> v
 	_odd.find_signal()
 	assert_object(NavSystem.get_target()).override_failure_message("not set for them").is_null()
 	assert_bool(_gs.progress.flagged(Progress.SIGNAL_PINNED)).is_false()
-	assert_str(str(CrewLines.SIGNAL)).contains("{key:open_map}")
+	assert_str(Loc.t(CrewLines.SIGNAL[2][1])).contains("{key:open_map}")
 	_drain()
 	_crew_heard.clear()
 	# A waypoint somewhere else pins nothing
@@ -567,7 +569,7 @@ func test_the_tracker_waits_for_the_pilot_to_set_a_waypoint_on_the_signal() -> v
 	# A `???` waypoint on its search area does
 	NavSystem.track(SearchAreaTrackingTarget.new(d, Vector2(1800, -400)))
 	assert_bool(_gs.progress.flagged(Progress.SIGNAL_PINNED)).is_true()
-	assert_array(_crew_heard).contains([[CrewLines.SIGNAL_PINNED[0][0], CrewLines.SIGNAL_PINNED[0][1]]])
+	assert_array(_crew_heard).contains([[Said.t(CrewLines.SIGNAL_PINNED[0][0]), Said.t(CrewLines.SIGNAL_PINNED[0][1])]])
 	# Their own waypoint stands: the resumed-day re-track (track_odd_return) doesn't replace it
 	assert_bool(_odd._tracked).override_failure_message("pinning counts as tracked").is_true()
 	NavSystem.clear()
@@ -658,7 +660,7 @@ func test_aboard_dalla_is_clear_but_cut_beside_the_container() -> void:
 	_odd.aboard_tick(OddReturn.ABOARD_FIRST, ship)
 	assert_float(RobotRadio.crew_signal).is_equal(1.0)
 	assert_int(_odd.aboard_said).is_equal(1)
-	assert_array(_crew_heard).contains([[CrewLines.DALLA_ABOARD[0][0], CrewLines.DALLA_ABOARD[0][1]]])
+	assert_array(_crew_heard).contains([[Said.t(CrewLines.DALLA_ABOARD[0][0]), Said.t(CrewLines.DALLA_ABOARD[0][1])]])
 	assert_bool(_odd.left_door_opened()).is_true()
 	assert_bool(_odd.left_door_opened()).override_failure_message("once").is_false()
 	_drain()
@@ -668,7 +670,7 @@ func test_aboard_dalla_is_clear_but_cut_beside_the_container() -> void:
 	_crew_heard.clear()
 	_odd.aboard_tick(OddReturn.ABOARD_FIRST, ship)
 	_drain()
-	assert_array(_crew_heard).is_equal([CrewLines.DALLA_ABOARD[1]])
+	assert_array(_crew_heard).is_equal([Said.t(CrewLines.DALLA_ABOARD[1])])
 
 
 ## The pilot's ping reaching the gate stone in its hold has Dalla tell them to bring the
@@ -682,8 +684,8 @@ func test_dalla_says_bring_the_stone_out_once_it_is_pinged() -> void:
 	stone.on_sonar_touched(1.0, 1.0)
 	assert_bool(_odd.stone_tick()).is_true()
 	_drain()
-	assert_array(_crew_heard).contains([[CrewLines.DALLA_STONE[1][0], CrewLines.DALLA_STONE[1][1]]])
-	assert_str(CrewLines.DALLA_STONE[1][1]).contains("whole thing")
+	assert_array(_crew_heard).contains([[Said.t(CrewLines.DALLA_STONE[1][0]), Said.t(CrewLines.DALLA_STONE[1][1])]])
+	assert_str(Said.t(CrewLines.DALLA_STONE[1][1])).contains("whole thing")
 	assert_bool(_odd.stone_tick()).override_failure_message("once").is_false()
 	_odd.restart()
 	assert_bool(_odd.stone_tick()).override_failure_message("once a save, not repeated next day").is_false()
@@ -701,8 +703,8 @@ func test_dalla_names_the_derelict_on_first_sight() -> void:
 	_gs.progress.mark(Progress.SEEN_DERELICTS, d.key)  # the approach shot starts
 	assert_bool(_odd.arrive_tick(far, d)).is_true()
 	_drain()
-	assert_array(_crew_heard).contains([[CrewLines.DALLA_ARRIVED[0][0], CrewLines.DALLA_ARRIVED[0][1]]])
-	assert_str(CrewLines.DALLA_ARRIVED[0][0]).is_equal("DALLA")
+	assert_array(_crew_heard).contains([[Said.t(CrewLines.DALLA_ARRIVED[0][0]), Said.t(CrewLines.DALLA_ARRIVED[0][1])]])
+	assert_str(Said.t(CrewLines.DALLA_ARRIVED[0][0])).is_equal("DALLA")
 	assert_bool(_odd.arrive_tick(d.breach_position(), d)).override_failure_message("once").is_false()
 	# Once she has named it, a reload or next day never says it again, even at the breach
 	_odd.restart()
@@ -733,7 +735,7 @@ func test_idle_talk_keeps_off_the_channel_at_the_derelict() -> void:
 	assert_bool(_odd.holds_channel()).is_true()
 	_gs.progress.flag(Progress.TALLOW_DONE)
 	assert_bool(_odd.holds_channel()).override_failure_message("headed home").is_false()
-	assert_str(str(CrewLines.IDLE[Progress.Stage.HEADING])).not_contains("Veld")
+	assert_str(str(Said.t(CrewLines.IDLE[Progress.Stage.HEADING]))).not_contains("Veld")
 
 
 # --- Going alone (#401) -------------------------------------------------------------------
@@ -785,7 +787,7 @@ func test_dalla_knows_where_an_early_visitor_has_been() -> void:
 	_gs.progress.flag(Progress.SIGNAL_PINNED)
 	assert_bool(_odd.arrive_tick(d.breach_position(), d)).is_true()
 	_drain()
-	assert_array(_crew_heard).is_equal(CrewLines.DALLA_KNEW)
+	assert_array(_crew_heard).is_equal(Said.t(CrewLines.DALLA_KNEW))
 	_odd.restart()
 	assert_bool(_odd.arrive_tick(d.breach_position(), d)).override_failure_message("once a save").is_false()
 

@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## MOSS's carrier (#351): its schedule (calendar day 2, then every 3rd, in the prologue and
 ## before the storm), being in on its days and gone on the rest, parked high over
 ## SRV-7, its berth (a Dockable that takes ships only while it is parked), the trader's dock
@@ -346,7 +348,7 @@ func test_aboard_the_carrier_it_opens_on_his_page_with_no_rest() -> void:
 	# Back at a port it is the port's page again, turning in and all
 	dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
 	dialogue.station_page().talk().skip()
-	assert_array(Array(dialogue.station_page().talk().replies())).contains([CrewTalk.OUT, CrewTalk.REST])
+	assert_array(Array(dialogue.station_page().talk().replies())).contains([Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
 	assert_bool(dialogue.is_trader()).is_false()
 	assert_str(dialogue._page).is_equal("station")
 	dialogue.free()
@@ -373,20 +375,20 @@ func test_moss_hails_the_pilot_once_a_visit_when_they_come_near() -> void:
 	assert_bool(RobotRadio.crew_channel.is_active()).is_true()
 	var line := RobotRadio.crew_channel.current_line()
 	assert_str(line.callsign).is_equal(MossCarrier.CALLSIGN)
-	assert_str(line.text).is_equal(CrewLines.MOSS_HELLO[0])
+	assert_str(line.display_text()).is_equal(Said.t(CrewLines.MOSS_HELLO[0]))
 	RobotRadio.crew_advance()
 	_carrier._process(0.1)
 	assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("once a visit").is_false()
 	# Never aboard on day 2: still the new hand
 	_restored_on(5)
 	_carrier._process(0.1)
-	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.MOSS_HELLO[0])
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(CrewLines.MOSS_HELLO[0]))
 	RobotRadio.crew_advance()
 	# Aboard on day 5: the next visit, the next line
 	_gs.progress.mark(Progress.MOSS_MET, "5")
 	_restored_on(8)
 	_carrier._process(0.1)
-	assert_str(RobotRadio.crew_channel.current_line().text).is_equal(CrewLines.MOSS_HELLO[1])
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(CrewLines.MOSS_HELLO[1]))
 
 
 ## SRV-7's pad is within hailing distance, and he is there at wake-up: he waits for them to undock.
@@ -419,11 +421,11 @@ func test_his_record_is_earned_by_hearing_him_and_not_by_the_storm() -> void:
 
 func test_the_foreman_announces_him_the_night_before_each_visit() -> void:
 	var p := _progress_at(Progress.Stage.DAY_1)
-	assert_array(RollCall.carrier_due(2, p)).is_equal(CrewLines.CARRIER_DUE_FIRST)
+	assert_array(Said.t(RollCall.carrier_due(2, p))).is_equal(Said.t(CrewLines.CARRIER_DUE_FIRST))
 	assert_str(RollCall.carrier_due(2, p)[0][0]).is_equal("FOREMAN")
 	for day in [3, 4, 6, 7]:
 		assert_array(RollCall.carrier_due(day, p)).is_empty()
-	assert_array(RollCall.carrier_due(5, p)).is_equal(CrewLines.CARRIER_DUE)
-	assert_array(RollCall.carrier_due(8, p)).is_equal(CrewLines.CARRIER_DUE)
+	assert_array(Said.t(RollCall.carrier_due(5, p))).is_equal(Said.t(CrewLines.CARRIER_DUE))
+	assert_array(Said.t(RollCall.carrier_due(8, p))).is_equal(Said.t(CrewLines.CARRIER_DUE))
 	p.flag(Progress.STORM_HIT)
 	assert_array(RollCall.carrier_due(5, p)).is_empty()

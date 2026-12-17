@@ -39,6 +39,7 @@ func _ready() -> void:
 
 func say(who: String, what: String, seconds: float) -> void:
 	_who = who
+	what = Loc.t(what)
 	if _is_robot():
 		_label.add_theme_font_override("normal_font", _script)
 		_label.add_theme_font_size_override("normal_font_size", RadioPanel.ALIEN_SIZE)

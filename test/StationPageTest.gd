@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## Docked at SRV-7 (StationPage, in SpacePortDialogue): coming aboard, reading a moment with the
 ## crew, the replies left after it, Dalla and Ollo only in while their ships are, turning in set
 ## apart and where the cursor starts, the ship's page only with a Component to see to, and
@@ -98,7 +100,7 @@ func test_it_opens_in_the_corridor_on_the_crew_then_out_then_turning_in() -> voi
 	assert_str(_dialogue._frame.place()).is_equal("CORRIDOR")
 	assert_str(_dialogue._frame.message()).is_equal("READY")
 	assert_array(Array(_talk().replies())).contains_exactly([
-		"See what Ollo's cooking", "Climb up to Bex in the tower", CrewTalk.OUT, CrewTalk.REST])
+		"See what Ollo's cooking", "Climb up to Bex in the tower", Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
 	assert_str(_dialogue.selected_label()).is_equal("See what Ollo's cooking")
 
 
@@ -109,7 +111,7 @@ func test_a_moment_opens_on_the_room_then_is_gone() -> void:
 	_talk().skip()
 	assert_str(_dialogue.station_page().place()).is_equal("CORRIDOR")
 	assert_str(_talk().last_said("OLLO")).is_equal("It's mostly stew.")
-	assert_array(Array(_talk().replies())).contains_exactly(["Climb up to Bex in the tower", CrewTalk.OUT, CrewTalk.REST])
+	assert_array(Array(_talk().replies())).contains_exactly(["Climb up to Bex in the tower", Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
 	_dialogue.close_dialogue()
 	_open()
 	assert_array(Array(_talk().replies())).not_contains(["See what Ollo's cooking"])
@@ -128,7 +130,7 @@ func test_ollo_is_not_in_while_his_ship_is_out() -> void:
 	_fleet.ship("OLLO").phase = CrewShip.Phase.CUTTING
 	_open()
 	assert_array(Array(_talk().replies())).contains_exactly([
-		"Climb up to Bex in the tower", "Sit down with Dalla in the galley", CrewTalk.OUT, CrewTalk.REST])
+		"Climb up to Bex in the tower", "Sit down with Dalla in the galley", Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
 
 
 func test_reading_a_moment_saves() -> void:
@@ -144,12 +146,12 @@ func test_turning_in_stands_apart_at_the_end() -> void:
 	_gs.cell.spend(60.0)
 	_open()
 	var last: Dictionary = _talk()._shown.back()
-	assert_str(last["text"]).is_equal(CrewTalk.REST)
+	assert_str(last["text"]).is_equal(Said.t(CrewTalk.REST))
 	assert_bool(last["apart"]).is_true()
 	assert_str(last["right"]).is_equal("END DAY")
 	var asked := [0]
 	_dialogue.rest_requested.connect(func() -> void: asked[0] += 1)
-	_take(CrewTalk.REST)
+	_take(Said.t(CrewTalk.REST))
 	assert_int(asked[0]).is_equal(1)
 
 
@@ -159,37 +161,37 @@ func test_a_full_battery_gets_back_up_again() -> void:
 	_dialogue.rest_requested.connect(func() -> void: asked[0] += 1)
 	_open()
 	assert_str(_talk()._shown.back()["right"]).is_equal("BATTERY FULL")
-	_take(CrewTalk.REST)
+	_take(Said.t(CrewTalk.REST))
 	assert_int(asked[0]).is_equal(0)
 	assert_bool(_dialogue.visible).is_true()
-	assert_str(_talk().transcript()[-1]).is_equal(CrewTalk.NOT_TIRED[0][1])
+	assert_str(_talk().transcript()[-1]).is_equal(Said.t(CrewTalk.NOT_TIRED[0][1]))
 
 
 func test_the_cursor_starts_on_turning_in_only_when_spent() -> void:
 	_gs.cell.spend(60.0)
 	_open()
-	assert_str(_dialogue.selected_label()).is_not_equal(CrewTalk.REST)
+	assert_str(_dialogue.selected_label()).is_not_equal(Said.t(CrewTalk.REST))
 	_dialogue.close_dialogue()
 	_gs.cell.empty()
 	_open()
-	assert_str(_dialogue.selected_label()).is_equal(CrewTalk.REST)
+	assert_str(_dialogue.selected_label()).is_equal(Said.t(CrewTalk.REST))
 
 
 func test_the_ship_is_only_there_with_a_part_to_see_to() -> void:
 	_open()
-	assert_array(Array(_talk().replies())).not_contains([CrewTalk.SHIP])
+	assert_array(Array(_talk().replies())).not_contains([Said.t(CrewTalk.SHIP)])
 	_dialogue.close_dialogue()
 	var id := "test_part"  # no Component is in the game now (CradleTest)
 	_gs.cradled = PackedStringArray([id])
 	_open()
-	_take("%s (1 part waiting)" % CrewTalk.SHIP, false)
+	_take("%s (1 part waiting)" % Said.t(CrewTalk.SHIP), false)
 	assert_str(_dialogue._page).is_equal("ship")
 	assert_str(_dialogue._frame.place()).is_equal("SHIP")
 	assert_str(_dialogue.selected_label()).is_equal("FIT %s" % Components.label(id))
 	_press(&"menu_back")
 	assert_str(_dialogue._page).is_equal("station")
 	assert_bool(_dialogue.visible).is_true()
-	assert_array(Array(_talk().replies())).contains(["%s (1 part waiting)" % CrewTalk.SHIP])
+	assert_array(Array(_talk().replies())).contains(["%s (1 part waiting)" % Said.t(CrewTalk.SHIP)])
 
 
 ## The mechanical bay, from its first day: walked about in, left half way and gone on with, every
@@ -199,7 +201,7 @@ func test_the_mechanical_bay() -> void:
 	var saves := [0]
 	_dialogue.purchased.connect(func() -> void: saves[0] += 1)
 	_open()
-	assert_array(Array(_talk().replies())).contains_exactly(["Look in on the mechanical bay", CrewTalk.OUT, CrewTalk.REST])
+	assert_array(Array(_talk().replies())).contains_exactly(["Look in on the mechanical bay", Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
 	_take("Look in on the mechanical bay")
 	assert_str(_dialogue.station_page().place()).is_equal("MECHANICAL BAY")
 	assert_array(Array(_talk().replies())).contains_exactly([
@@ -214,7 +216,7 @@ func test_the_mechanical_bay() -> void:
 	assert_str(_dialogue.station_page().place()).is_equal("CORRIDOR")
 	assert_array(Array(_talk().dimmed())).override_failure_message("more to find in it").not_contains(["Look in on the mechanical bay"])
 	_take("Look in on the mechanical bay")
-	assert_str(_talk().transcript()[-1]).is_equal(MechBay.ENTER_AGAIN[0][1])
+	assert_str(_talk().transcript()[-1]).is_equal(Said.t(MechBay.ENTER_AGAIN[0][1]))
 	_take("Look under the tarp")
 	_press(&"menu_back")  # ESC leaves from here too
 	assert_bool(_dialogue.visible).is_false()
@@ -234,18 +236,18 @@ func test_the_mechanical_bay() -> void:
 	_open()
 	assert_array(Array(_talk().dimmed())).override_failure_message("all of it found").contains(["Look in on the mechanical bay"])
 	_take("Look in on the mechanical bay")
-	assert_str(_talk().transcript()[-1]).is_equal(MechBay.ENTER_OPEN[0][1])
+	assert_str(_talk().transcript()[-1]).is_equal(Said.t(MechBay.ENTER_OPEN[0][1]))
 	assert_array(Array(_talk().replies())).contains(["Look in the bottom drawer again", "Look under the bench again"])
 	_take("Back to the corridor")
 	_press(&"menu_back")
 	_gs.progress.flag(Progress.SERVICE_KEY)
 	_open()
-	assert_array(Array(_talk().replies())).override_failure_message("the key is in: the bay is done").contains_exactly([CrewTalk.OUT, CrewTalk.REST])
+	assert_array(Array(_talk().replies())).override_failure_message("the key is in: the bay is done").contains_exactly([Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
 
 
 func test_head_back_out_and_esc_close_it() -> void:
 	_open()
-	_take(CrewTalk.OUT, false)
+	_take(Said.t(CrewTalk.OUT), false)
 	assert_bool(_dialogue.visible).is_false()
 	_dialogue.open_dialogue(_port())
 	assert_bool(_talk().busy()).is_true()
@@ -257,6 +259,6 @@ func test_after_the_storm_nobody_is_aboard() -> void:
 	_gs.progress.set_stage(Progress.Stage.POST_STORM)
 	_gs.progress.flag(Progress.CORE_STARTED)
 	_open()
-	assert_array(Array(_talk().replies())).contains_exactly(["Look in the galley", CrewTalk.OUT, CrewTalk.REST])
+	assert_array(Array(_talk().replies())).contains_exactly(["Look in the galley", Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
 	_take("Look in the galley")
-	assert_array(Array(_talk().replies())).contains_exactly([CrewTalk.OUT, CrewTalk.REST])
+	assert_array(Array(_talk().replies())).contains_exactly([Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])

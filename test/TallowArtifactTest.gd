@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The TALLOW's artifact can out of the derelict and home (#295): towed out through the
 ## breach it comes into the world clamped on the ship's nose as Freight (ScrapBlock.tallow),
 ## still in the artifact group, laden like any large load; the interior never puts it back
@@ -48,7 +50,7 @@ func after_test() -> void:
 	NavSystem.track_home()
 
 func _on_line(line: RadioLine, _vars: Dictionary) -> void:
-	_heard.append([line.callsign, line.text])
+	_heard.append([line.callsign, line.display_text()])
 
 ## Aboard, the hold's artifact can clamped on the nose by its Lug `side`.
 func _board_with_artifact(side := 2) -> HoldCrate:
@@ -252,7 +254,7 @@ func test_the_crew_react_to_the_second_artifact() -> void:
 		RobotRadio.crew_advance()
 	var want := []
 	for line in CrewLines.SECOND_ARTIFACT:
-		want.append([line[0], line[1]])
+		want.append(Said.t(line))
 	assert_array(_heard).is_equal(want)
 	assert_bool(_heard.any(func(l: Array) -> bool: return l[0] == "BEX" and "just one" in l[1])).is_true()
 	assert_bool(_heard.any(func(l: Array) -> bool: return l[0] == "NEW HAND")).is_false()

@@ -68,15 +68,15 @@ static func is_open(gs: GameState, aboard: bool) -> bool:
 static func refusal(gs: GameState, id: String, aboard: bool) -> String:
 	var it := item(id)
 	if it.is_empty():
-		return CrewLines.MOSS_NO_SUCH
+		return Loc.t(CrewLines.MOSS_NO_SUCH)
 	if not is_open(gs, aboard):
-		return CrewLines.MOSS_CLOSED
+		return Loc.t(CrewLines.MOSS_CLOSED)
 	if owns(gs, id):
-		return CrewLines.MOSS_OWNED
+		return Loc.t(CrewLines.MOSS_OWNED)
 	if sold_out(gs, id):
-		return CrewLines.MOSS_BEER_GONE
+		return Loc.t(CrewLines.MOSS_BEER_GONE)
 	if gs.stores < int(it["cost"]):
-		return CrewLines.MOSS_SHORT % (int(it["cost"]) - gs.stores)
+		return Loc.t(CrewLines.MOSS_SHORT) % (int(it["cost"]) - gs.stores)
 	return ""
 
 

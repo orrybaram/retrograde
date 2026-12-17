@@ -63,8 +63,8 @@ func test_the_font_has_every_character_the_game_says() -> void:
 
 
 func _strings(v: Variant, into: Array[String]) -> void:
-	if v is String:
-		into.append(v)
+	if v is String or v is StringName:
+		into.append(Loc.t(v))
 	elif v is Array or v is PackedStringArray:
 		for x in v:
 			_strings(x, into)

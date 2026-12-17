@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## SRV-7's mechanical bay (MechBay) among the day's moments (CrewTalk): there from the first quiet
 ## day until the Foreman's service key goes in, after the story, taking one of the day's two, and
 ## kept through a reload. What it gives the manual's lock (Manual.key_columns) is here too.
@@ -56,28 +58,28 @@ func test_it_is_one_of_the_days_two() -> void:
 
 func test_the_drawer_waits_for_every_spot_and_every_spot_stays() -> void:
 	var ids := func() -> Array: return MechBay.offers(_p).map(func(o: Dictionary) -> String: return o["id"])
-	var texts := func() -> Array: return MechBay.offers(_p).map(func(o: Dictionary) -> String: return o["text"])
-	assert_array(MechBay.enter_lines(_p)).is_equal(MechBay.ENTER)
+	var texts := func() -> Array: return MechBay.offers(_p).map(func(o: Dictionary) -> String: return Said.t(o["text"]))
+	assert_array(Said.t(MechBay.enter_lines(_p))).is_equal(Said.t(MechBay.ENTER))
 	assert_array(ids.call()).contains_exactly(["tarp", "drawers", "lockers", "bench", "coat", "leave"])
 	for spot in ["coat", "lockers", "tarp", "bench", "drawers"]:
 		assert_array(ids.call()).not_contains(["kick"])
 		MechBay.do(_p, spot)
 		_p = _p.resumed()
-		assert_array(MechBay.enter_lines(_p)).is_equal(MechBay.ENTER_AGAIN)
+		assert_array(Said.t(MechBay.enter_lines(_p))).is_equal(Said.t(MechBay.ENTER_AGAIN))
 	assert_array(ids.call()).contains_exactly(["tarp", "drawers", "lockers", "bench", "coat", "kick", "leave"])
 	assert_array(texts.call()).contains(["Look under the bench again", "Give the bottom drawer a kick"])
 	MechBay.do(_p, "kick")
 	_p = _p.resumed()
 	assert_array(texts.call()).contains(["Look in the bottom drawer again"])
-	assert_array(MechBay.enter_lines(_p)).is_equal(MechBay.ENTER_OPEN)
+	assert_array(Said.t(MechBay.enter_lines(_p))).is_equal(Said.t(MechBay.ENTER_OPEN))
 
 
 ## Nothing in the bay is marked: the pilot reads it, not a list.
 func test_no_line_marks_a_word() -> void:
 	for spot in MechBay.SPOTS + [MechBay.KICK, MechBay.LEAVE]:
-		for line in spot["lines"]:
+		for line in Said.t(spot["lines"]):
 			assert_str(line[1]).not_contains("*")
-	for line in MechBay.ENTER + MechBay.ENTER_AGAIN + MechBay.ENTER_OPEN:
+	for line in Said.t(MechBay.ENTER + MechBay.ENTER_AGAIN + MechBay.ENTER_OPEN):
 		assert_str(line[1]).not_contains("*")
 
 

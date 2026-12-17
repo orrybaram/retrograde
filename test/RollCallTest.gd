@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The prologue's days and roll call (#262): every rest in it plays roll call on the
 ## crew channel (crew check-ins, the pilot, the Foreman's tally from what the pilot
 ## delivered, the shower forecast), and the morning it wakes on is picked from what the pilot has (Mornings).
@@ -115,7 +117,7 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 	# The forecast: a shower coming, no word of when, nothing to fret
 	assert_str(_heard[-1][1]).contains("heading our way").contains("Nothing to fret")
 	# The carrier's word before it: who MOSS is, on the night before his first visit
-	assert_array(_heard.slice(-3, -1)).is_equal(CrewLines.CARRIER_DUE_FIRST)
+	assert_array(_heard.slice(-3, -1)).is_equal(Said.t(CrewLines.CARRIER_DUE_FIRST))
 	# Read once, after the verdict and before the carrier and the forecast; Dalla not beaten
 	assert_array(_read).is_equal([[Progress.Stage.DAY_1, false]])
 	assert_array(_read_at).is_equal([_heard.size() - 3])
@@ -132,7 +134,7 @@ func test_an_ordinary_night_with_a_good_haul_beats_dalla() -> void:
 	assert_array(calls.slice(0, 5)).is_equal(["FOREMAN", "DALLA", "BEX", "OLLO", "FOREMAN"])
 	assert_str(_heard[5][1]).is_equal("Ollo 12. New hand 5. Dalla 4.")
 	assert_str(_heard[6][1]).contains("takes second")
-	assert_str(_heard[-1][1]).is_equal(CrewLines.VERDICT["second"][0][-1][1])
+	assert_str(_heard[-1][1]).is_equal(Said.t(CrewLines.VERDICT["second"][0][-1][1]))
 	assert_array(_read).is_equal([[Progress.Stage.ORDINARY, true]])
 	assert_bool(_gs.progress.flagged(Progress.BEAT_DALLA)).is_true()
 
@@ -194,7 +196,7 @@ func test_an_open_shift_has_a_roll_call_and_hears_the_carrier_is_due() -> void:
 	_on_day(Progress.Stage.OPEN)  # calendar day 4
 	await _roll_call()
 	assert_array(_callsigns().slice(0, 4)).is_equal(["FOREMAN", "DALLA", "BEX", "OLLO"])
-	assert_array(_heard.slice(-1)).is_equal(CrewLines.CARRIER_DUE)
+	assert_array(_heard.slice(-1)).is_equal(Said.t(CrewLines.CARRIER_DUE))
 	_heard.clear()
 	Calendar.restore(5)
 	await _roll_call()
@@ -342,8 +344,8 @@ func test_a_tallow_night_is_about_her_as_far_as_the_pilot_has_got() -> void:
 	p.finish_tallow()
 	assert_str(RollCall.verdict(p, true)).is_equal("tallow_done")
 	await _roll_call()
-	assert_str(_heard[0][1]).is_equal(CrewLines.ROLL_CALL_OPEN[Progress.Stage.HEADING][0][1])
-	assert_array(_heard.slice(-1)).is_equal([CrewLines.FORECAST])
+	assert_str(_heard[0][1]).is_equal(Said.t(CrewLines.ROLL_CALL_OPEN[Progress.Stage.HEADING][0][1]))
+	assert_array(_heard.slice(-1)).is_equal([Said.t(CrewLines.FORECAST)])
 	Calendar.end_day()
 	assert_int(p.stage()).is_equal(Progress.Stage.OPEN)
 
@@ -370,7 +372,7 @@ func test_the_shower_stays_ahead_only_in_the_prologue() -> void:
 ## The Foreman never says how many days off it is.
 func test_the_forecast_names_no_number_of_days() -> void:
 	for days in [1, 2, 3, 9]:
-		var text: String = RollCall.forecast(days)[0][1]
+		var text: String = Said.t(RollCall.forecast(days)[0][1])
 		for word in ["day", "tomorrow", "tonight", str(days)]:
 			assert_bool(text.to_lower().contains(word)).override_failure_message(text).is_false()
 	assert_array(RollCall.forecast(0)).is_empty()
@@ -395,8 +397,8 @@ func test_each_prologue_day_has_a_morning_and_delivery_lines_from_the_crew() -> 
 			assert_bool(line[0] in crew).override_failure_message(str(line)).is_true()
 	assert_bool(CrewLines.MORNING.has(Progress.Stage.POST_STORM)).is_false()
 	# Day 1 sends the pilot after Dalla; the heading's goes straight on to the signal out toward Veld (SIGNAL)
-	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_1][0].map(func(l): return l[1]))).contains("Dalla")
-	assert_str(" ".join(CrewLines.SIGNAL.map(func(l): return l[1]))).contains("Veld")
+	assert_str(" ".join(CrewLines.MORNING[Progress.Stage.DAY_1][0].map(func(l): return Said.t(l[1])))).contains("Dalla")
+	assert_str(" ".join(CrewLines.SIGNAL.map(func(l): return Said.t(l[1])))).contains("Veld")
 
 
 func test_the_first_delivery_of_a_day_gets_a_reaction_and_the_next_waits_its_turn() -> void:
@@ -408,7 +410,7 @@ func test_the_first_delivery_of_a_day_gets_a_reaction_and_the_next_waits_its_tur
 	_deliver(12)
 	await get_tree().process_frame
 	var first: Array = CrewLines.FIRST_DELIVERY[Progress.Stage.DAY_1][0]
-	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(first[1])
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(first[1]))
 	_deliver(9)
 	await get_tree().process_frame
 	assert_int(RobotRadio.crew_channel.pending_count()).override_failure_message("rate-limited").is_equal(0)
@@ -416,7 +418,7 @@ func test_the_first_delivery_of_a_day_gets_a_reaction_and_the_next_waits_its_tur
 	_deliver(9)
 	await get_tree().process_frame
 	assert_int(RobotRadio.crew_channel.pending_count()).is_equal(1)
-	assert_str(RobotRadio.crew_channel.pending()[0]["line"].display_text()).is_equal(CrewLines.DELIVERY[Progress.Stage.DAY_1][0][1])
+	assert_str(RobotRadio.crew_channel.pending()[0]["line"].display_text()).is_equal(Said.t(CrewLines.DELIVERY[Progress.Stage.DAY_1][0][1]))
 
 
 func test_the_morning_is_owed_on_a_new_prologue_day_and_not_after_the_storm() -> void:
@@ -476,7 +478,7 @@ func test_the_first_rest_after_the_storm_plays_the_empty_roll_call_once() -> voi
 	# Nobody answers: every crew slot is empty, the pilot checks in, the channel ends dead
 	for i in [0, 1, 2, 3]:
 		assert_str(_heard[i][1]).is_empty()
-	assert_str(_heard[4][1]).is_equal(CrewChannel.NO_CARRIER)
+	assert_str(_heard[4][1]).is_equal(Said.t(CrewChannel.NO_CARRIER))
 	# It plays clear (the pilot's own set) through the cut channel, which is dead again after
 	assert_float(_heard[3][2]).is_equal(1.0)
 	assert_float(RobotRadio.crew_signal).is_equal(0.0)

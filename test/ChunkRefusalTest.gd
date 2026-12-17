@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## Bex refuses a gate chunk at SRV-7's bay (#386): a chunk of the Veld Gate (stone 1 or the
 ## floater) on the pilot's nose near either bay, crew talk on, has Bex give her whole refusal
 ## the first time in a save (CrewLines.CHUNK_REFUSED) and puts the tracker on the chunk's hole
@@ -89,7 +91,7 @@ func after_test() -> void:
 
 
 func _on_line(line: RadioLine, _vars: Dictionary) -> void:
-	_heard.append([line.callsign, line.text])
+	_heard.append([line.callsign, line.display_text()])
 
 
 func _drain() -> void:
@@ -133,7 +135,7 @@ func _lines(pool: Array) -> Array:
 
 func test_bex_refuses_stone_1_at_the_bay_and_puts_the_gate_on_the_board() -> void:
 	_carry_chunk()
-	assert_array(_tick()).is_equal(_lines(CrewLines.CHUNK_REFUSED))
+	assert_array(_tick()).is_equal(_lines(Said.t(CrewLines.CHUNK_REFUSED)))
 	_assert_tracking_hole(GateChunks.STONE_1)
 
 
@@ -153,12 +155,12 @@ func test_a_later_day_gets_the_short_line_and_the_tracker_back_once() -> void:
 	_tick()
 	Calendar.day += 1
 	NavSystem.track_home()
-	assert_array(_tick()).is_equal(_lines(CrewLines.CHUNK_REFUSED_AGAIN))
+	assert_array(_tick()).is_equal(_lines(Said.t(CrewLines.CHUNK_REFUSED_AGAIN)))
 	_assert_tracking_hole(GateChunks.STONE_1)
 	NavSystem.track_home()
 	assert_array(_tick()).is_empty()
 	Calendar.day += 3
-	assert_array(_tick()).is_equal(_lines(CrewLines.CHUNK_REFUSED_AGAIN))
+	assert_array(_tick()).is_equal(_lines(Said.t(CrewLines.CHUNK_REFUSED_AGAIN)))
 
 
 ## Until she has said it, the TALLOW's stone heads home like any find; after, for its hole. The
@@ -172,7 +174,7 @@ func test_the_stone_heads_for_the_gate_only_once_bex_has_said_so() -> void:
 
 func test_the_floater_counts_too() -> void:
 	_carry_chunk(GateChunks.FLOATER)
-	assert_array(_tick()).is_equal(_lines(CrewLines.CHUNK_REFUSED))
+	assert_array(_tick()).is_equal(_lines(Said.t(CrewLines.CHUNK_REFUSED)))
 	_assert_tracking_hole(GateChunks.FLOATER)
 
 

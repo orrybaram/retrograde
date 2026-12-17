@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The crew on the broken ring (#403): the first sight of it, once a save, by who is there; the
 ## lines for each piece going in, in any order; and the morning after a pilot brings the TALLOW's
 ## stone out before the Foreman ever gave the heading.
@@ -78,7 +80,7 @@ func after_test() -> void:
 
 
 func _on_line(line: RadioLine, _vars: Dictionary) -> void:
-	_heard.append([line.callsign, line.text])
+	_heard.append([line.callsign, line.display_text()])
 
 
 ## Whatever the crew have said since the last call.
@@ -100,7 +102,7 @@ func _come_by() -> void:
 
 func test_alone_the_first_sight_gets_one_reaction_a_save() -> void:
 	_come_by()
-	assert_array(_said()).is_equal(CrewLines.RING_ALONE)
+	assert_array(_said()).is_equal(Said.t(CrewLines.RING_ALONE))
 	_come_by()
 	assert_array(_said()).is_empty()
 	RobotRadio.load_seen(RobotRadio.seen_ids())
@@ -111,7 +113,7 @@ func test_alone_the_first_sight_gets_one_reaction_a_save() -> void:
 func test_with_dalla_the_first_sight_is_hers_and_only_that() -> void:
 	_odd.set("along", true)
 	_come_by()
-	assert_array(_said()).is_equal(CrewLines.RING_WITH_DALLA)
+	assert_array(_said()).is_equal(Said.t(CrewLines.RING_WITH_DALLA))
 	_come_by()
 	assert_array(_said()).is_empty()
 
@@ -121,7 +123,7 @@ func test_dalla_knows_a_pilot_who_had_already_found_it_once() -> void:
 	_said()
 	_odd.set("along", true)
 	_come_by()
-	assert_array(_said()).is_equal(CrewLines.RING_KNEW)
+	assert_array(_said()).is_equal(Said.t(CrewLines.RING_KNEW))
 	_come_by()
 	assert_array(_said()).is_empty()
 
@@ -133,7 +135,7 @@ func test_an_old_save_with_the_ring_seen_only_hears_that_dalla_knows() -> void:
 	assert_array(_said()).is_empty()
 	_odd.set("along", true)
 	_come_by()
-	assert_array(_said()).is_equal(CrewLines.RING_KNEW)
+	assert_array(_said()).is_equal(Said.t(CrewLines.RING_KNEW))
 
 
 func test_nobody_says_anything_far_off_or_after_the_storm() -> void:
@@ -156,14 +158,14 @@ func _fit(id: int, powered := false) -> Array:
 
 
 func test_the_floater_first_then_the_rest() -> void:
-	assert_array(_fit(GateChunks.FLOATER)).is_equal(CrewLines.FLOATER_FITTED_FIRST)
-	assert_array(_fit(GateChunks.STONE_1)).is_equal(CrewLines.STONE_1_FITTED)
-	assert_array(_fit(GateChunks.STONE_2)).is_equal(CrewLines.STONE_2_FITTED)
+	assert_array(_fit(GateChunks.FLOATER)).is_equal(Said.t(CrewLines.FLOATER_FITTED_FIRST))
+	assert_array(_fit(GateChunks.STONE_1)).is_equal(Said.t(CrewLines.STONE_1_FITTED))
+	assert_array(_fit(GateChunks.STONE_2)).is_equal(Said.t(CrewLines.STONE_2_FITTED))
 	assert_array(_fit(GateChunks.STONE_3, true)).is_empty()
 
 
 func test_the_floater_later_says_nothing() -> void:
-	assert_array(_fit(GateChunks.STONE_1)).is_equal(CrewLines.STONE_1_FITTED)
+	assert_array(_fit(GateChunks.STONE_1)).is_equal(Said.t(CrewLines.STONE_1_FITTED))
 	assert_array(_fit(GateChunks.STONE_3)).is_empty()
 	assert_array(_fit(GateChunks.FLOATER)).is_empty()
 	assert_array(_fit(GateChunks.STONE_2, true)).is_empty()
@@ -192,19 +194,19 @@ func test_the_foreman_finds_the_job_already_done_once() -> void:
 		var fitted := stage == Progress.Stage.OPEN
 		if fitted:
 			_gs.progress.mark(Progress.FITTED_STONES, str(GateChunks.STONE_1))
-		assert_array(_morning(stage)).is_equal(CrewLines.JOB_SCOOPED + CrewLines.tow_lines(fitted))
+		assert_array(_morning(stage)).is_equal(Said.t(CrewLines.JOB_SCOOPED) + Said.t(CrewLines.tow_lines(fitted)))
 		assert_bool(_gs.progress.flagged(Progress.JOB_TOLD)).is_true()
-		assert_array(_morning(stage)).is_not_equal(CrewLines.JOB_SCOOPED)
+		assert_array(_morning(stage)).is_not_equal(Said.t(CrewLines.JOB_SCOOPED))
 
 
 func test_a_pilot_he_did_send_gets_the_usual_morning() -> void:
 	_gs.progress.flag(Progress.SIGNAL_FOUND)
-	assert_array(_morning(Progress.Stage.STONE_OUT)).is_not_equal(CrewLines.JOB_SCOOPED)
+	assert_array(_morning(Progress.Stage.STONE_OUT)).is_not_equal(Said.t(CrewLines.JOB_SCOOPED))
 
 
 func test_every_morning_with_the_stone_loose_says_where_it_goes() -> void:
 	for take in CrewLines.MORNING[Progress.Stage.STONE_OUT]:
-		assert_str(str(take)).contains("Horseshoe")
+		assert_str(str(Said.t(take))).contains("Horseshoe")
 
 
 # --- What the Horseshoe did (TOW) ---
@@ -212,21 +214,21 @@ func test_every_morning_with_the_stone_loose_says_where_it_goes() -> void:
 func test_the_first_morning_with_the_stone_out_says_the_goal_once() -> void:
 	_gs.progress.flag(Progress.SIGNAL_FOUND)
 	var first := _morning(Progress.Stage.STONE_OUT)
-	assert_array(first).is_equal(CrewLines.tow_lines(false))
-	assert_str(str(first)).contains(CrewLines.TOW_PUT_BACK)
+	assert_array(first).is_equal(Said.t(CrewLines.tow_lines(false)))
+	assert_str(first[2][1]).is_equal(Said.t(CrewLines.TOW_PUT_BACK))
 	assert_str(str(first)).not_contains("%s")
 	assert_str(str(_morning(Progress.Stage.OPEN))).not_contains("full tow")
 
 
 func test_fitting_the_stone_once_they_know_is_no_longer_a_guess() -> void:
 	RobotRadio.mark_seen(CrewChatter.LOG_KEY)
-	assert_array(_fit(GateChunks.STONE_1)).is_equal(CrewLines.STONE_1_FITTED_KNOWN)
+	assert_array(_fit(GateChunks.STONE_1)).is_equal(Said.t(CrewLines.STONE_1_FITTED_KNOWN))
 
 
 func test_the_horseshoe_is_pointed_out_once_and_not_to_one_who_has_been() -> void:
 	_chatter.horseshoe_owed = true
 	_chatter._tick_horseshoe(CrewChatter.HORSESHOE_QUIET + 1.0)
-	assert_array(_said()).is_equal(CrewLines.HORSESHOE)
+	assert_array(_said()).is_equal(Said.t(CrewLines.HORSESHOE))
 	RobotRadio.reset()
 	RobotRadio.mark_seen(CrewChatter.RING_KEY)
 	_chatter.horseshoe_owed = true
@@ -240,7 +242,7 @@ func test_the_first_open_morning_adds_the_pod_rumour_once() -> void:
 	RobotRadio.mark_seen(CrewChatter.TOW_KEY)
 	_gs.progress.flag(Progress.SIGNAL_FOUND)
 	var first := _morning(Progress.Stage.OPEN)
-	assert_array(first.slice(first.size() - CrewLines.POD_RUMOUR.size())).is_equal(CrewLines.POD_RUMOUR)
+	assert_array(first.slice(first.size() - CrewLines.POD_RUMOUR.size())).is_equal(Said.t(CrewLines.POD_RUMOUR))
 	assert_int(first.size()).is_greater(CrewLines.POD_RUMOUR.size())  # after the usual morning
 	assert_str(str(_morning(Progress.Stage.OPEN))).not_contains("beacon")
 
@@ -261,9 +263,9 @@ func test_no_pod_rumour_before_the_stone_is_in() -> void:
 
 
 func test_the_scooped_job_morning_leaves_the_rumour_for_the_next() -> void:
-	assert_array(_morning(Progress.Stage.OPEN).slice(0, CrewLines.JOB_SCOOPED.size())).is_equal(CrewLines.JOB_SCOOPED)
+	assert_array(_morning(Progress.Stage.OPEN).slice(0, CrewLines.JOB_SCOOPED.size())).is_equal(Said.t(CrewLines.JOB_SCOOPED))
 	var next := _morning(Progress.Stage.OPEN)
-	assert_array(next.slice(next.size() - CrewLines.POD_RUMOUR.size())).is_equal(CrewLines.POD_RUMOUR)
+	assert_array(next.slice(next.size() - CrewLines.POD_RUMOUR.size())).is_equal(Said.t(CrewLines.POD_RUMOUR))
 
 
 func test_the_rumour_never_says_who_wants_the_seeds() -> void:

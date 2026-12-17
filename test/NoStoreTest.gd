@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## There is no upgrade and no planetary scan, and no store but MOSS's (TraderStock).
 ## A port nobody runs offers nothing to buy, the ship's limits are fixed, and an old save's
 ## bought upgrades and planetary scans are left behind when it loads.
@@ -30,7 +32,7 @@ func test_the_dock_menu_offers_nothing_to_buy() -> void:
 	add_child(dialogue)
 	dialogue.open_dialogue(null)
 	dialogue.station_page().talk().skip()
-	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([CrewTalk.OUT, CrewTalk.REST])
+	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
 
 
 func test_sr7s_port_carries_no_store() -> void:

@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## MOSS's stock and his page (#352): what he sells and at what price, buying (credits spent,
 ## the thing owned, a station good's day kept through a resumed ledger), his refusals in his
 ## own voice, trading only while docked at his carrier, what owning gear means for an old
@@ -126,9 +128,9 @@ func _channel() -> Array:
 	var out := []
 	if RobotRadio.crew_channel.is_active():
 		var l := RobotRadio.crew_channel.current_line()
-		out.append([l.callsign, l.text])
+		out.append([l.callsign, l.display_text()])
 	for p in RobotRadio.crew_channel.pending():
-		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).text])
+		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).display_text()])
 	return out
 
 
@@ -179,13 +181,13 @@ func test_the_big_cell_is_sold() -> void:
 	assert_bool(TraderStock.owns(_gs, Gear.CELL)).is_true()
 	assert_int(_gs.stores).is_equal(2000 - 300)
 	assert_float(_gs.cell_capacity()).is_greater(full)
-	assert_str(_buy(Gear.CELL)).is_equal(CrewLines.MOSS_OWNED)
+	assert_str(_buy(Gear.CELL)).is_equal(Said.t(CrewLines.MOSS_OWNED))
 
 
 ## The boost is every ship's own, behind its regulator (Regulator): no money buys it.
 func test_the_boost_is_not_for_sale() -> void:
 	_gs.stores = 1000000
-	assert_str(_buy(Gear.BOOST)).is_equal(CrewLines.MOSS_NO_SUCH)
+	assert_str(_buy(Gear.BOOST)).is_equal(Said.t(CrewLines.MOSS_NO_SUCH))
 	assert_int(_gs.stores).is_equal(1000000)
 	assert_bool(_ship.has_boost()).is_false()
 
@@ -284,7 +286,7 @@ func test_each_item_is_owned_once() -> void:
 	var left := _gs.stores
 	assert_int(left).is_equal(20000 - 300 - 120 - 220 - 300)
 	for id in once:
-		assert_str(_buy(id)).is_equal(CrewLines.MOSS_OWNED)
+		assert_str(_buy(id)).is_equal(Said.t(CrewLines.MOSS_OWNED))
 	assert_int(_gs.stores).is_equal(left)
 
 
@@ -303,12 +305,12 @@ func test_too_few_credits_is_so_many_short() -> void:
 ## The rock by his hatch is talked about, never sold: it isn't in the stock.
 func test_the_gate_stone_is_not_in_the_stock() -> void:
 	_gs.stores = 1000000
-	assert_str(_buy("gate_stone")).is_equal(CrewLines.MOSS_NO_SUCH)
+	assert_str(_buy("gate_stone")).is_equal(Said.t(CrewLines.MOSS_NO_SUCH))
 	assert_int(_gs.stores).is_equal(1000000)
 
 
 func test_he_trades_only_with_the_ship_at_his_berth() -> void:
-	assert_str(TraderStock.buy(_gs, StationGoods.FERN, false, 2)).is_equal(CrewLines.MOSS_CLOSED)
+	assert_str(TraderStock.buy(_gs, StationGoods.FERN, false, 2)).is_equal(Said.t(CrewLines.MOSS_CLOSED))
 	assert_int(_gs.stores).is_equal(2000)
 	assert_bool(_dialogue.aboard()).override_failure_message("not docked").is_false()
 
@@ -322,8 +324,8 @@ func test_he_stops_trading_with_the_storm() -> void:
 
 ## Nor the string lights any more.
 func test_he_doesnt_carry_anything_else() -> void:
-	assert_str(_buy("lights")).is_equal(CrewLines.MOSS_NO_SUCH)
-	assert_str(_buy(StationGoods.LIGHTS)).is_equal(CrewLines.MOSS_NO_SUCH)
+	assert_str(_buy("lights")).is_equal(Said.t(CrewLines.MOSS_NO_SUCH))
+	assert_str(_buy(StationGoods.LIGHTS)).is_equal(Said.t(CrewLines.MOSS_NO_SUCH))
 	assert_int(_gs.stores).is_equal(2000)
 
 
@@ -419,13 +421,13 @@ func test_plants_before_the_globe() -> void:
 func test_one_case_of_beer_a_visit_and_the_crew_answer() -> void:
 	assert_str(_buy(TraderStock.BEER)).is_empty()
 	assert_int(_gs.stores).is_equal(2000 - 40)
-	assert_array(_channel()).contains([CrewLines.BEER_CREW[0]])
-	assert_str(_buy(TraderStock.BEER)).is_equal(CrewLines.MOSS_BEER_GONE)
+	assert_array(_channel()).contains([Said.t(CrewLines.BEER_CREW[0])])
+	assert_str(_buy(TraderStock.BEER)).is_equal(Said.t(CrewLines.MOSS_BEER_GONE))
 	assert_int(_gs.stores).is_equal(2000 - 40)
 	Calendar.restore(5)
 	RobotRadio.reset()
 	assert_str(_buy(TraderStock.BEER)).override_failure_message("a new case next visit").is_empty()
-	assert_array(_channel()).contains([CrewLines.BEER_CREW[1]])
+	assert_array(_channel()).contains([Said.t(CrewLines.BEER_CREW[1])])
 	assert_int(TraderStock.bought(_gs.progress, TraderStock.BEER)).is_equal(2)
 	assert_bool(TraderStock.owns(_gs, TraderStock.BEER)).is_false()
 	for visit in range(2, CrewLines.BEER_CREW.size() + 2):
@@ -433,7 +435,7 @@ func test_one_case_of_beer_a_visit_and_the_crew_answer() -> void:
 		RobotRadio.reset()
 		assert_str(_buy(TraderStock.BEER)).is_empty()
 		if visit < CrewLines.BEER_CREW.size():
-			assert_array(_channel()).contains([CrewLines.BEER_CREW[visit]])
+			assert_array(_channel()).contains([Said.t(CrewLines.BEER_CREW[visit])])
 		else:
 			assert_array(_channel()).is_empty()
 
@@ -448,7 +450,7 @@ func test_mouthwash_never_runs_out() -> void:
 	assert_int(_gs.stores).is_equal(2000 - 12 * 5)
 	assert_int(TraderStock.bought(_gs.progress, TraderStock.MOUTHWASH)).is_equal(12)
 	var crew := _channel().filter(func(l: Array) -> bool: return l[0] != MossCarrier.CALLSIGN)
-	assert_array(crew).is_equal([CrewLines.MOUTHWASH_CREW])
+	assert_array(crew).is_equal([Said.t(CrewLines.MOUTHWASH_CREW)])
 
 
 func test_supplies_are_kept_through_a_resumed_ledger() -> void:
@@ -475,8 +477,8 @@ func test_aboard_the_scene_his_greeting_and_the_replies() -> void:
 	_press(&"menu_accept")  # a tap finishes the typing
 	await get_tree().process_frame
 	var said := _page().talk().transcript()
-	assert_str(said[0]).is_equal(MossTalk.ARRIVE_FIRST[0][1])
-	assert_str(said[said.size() - 1]).is_equal("MOSS: " + " ".join(PackedStringArray(CrewLines.MOSS_TRADER_GREETING[0])))
+	assert_str(said[0]).is_equal(Said.t(MossTalk.ARRIVE_FIRST[0][1]))
+	assert_str(said[said.size() - 1]).is_equal("MOSS: " + " ".join(PackedStringArray(Said.t(CrewLines.MOSS_TRADER_GREETING[0]))))
 	assert_array(_page().talk().replies()).is_equal(PackedStringArray(["What've you got?", "Who are you, exactly?",
 		"What's with all the plants?", "I should get back."]))
 	assert_str(_dialogue._frame.place()).is_equal(MossTalk.PLACE)
@@ -488,14 +490,14 @@ func test_back_aboard_the_same_day_and_a_later_visit() -> void:
 	_dialogue.close_dialogue()
 	_dialogue.open_at_trader()
 	_page().talk().skip()
-	assert_str(_page().talk().transcript()[0]).is_equal(MossTalk.ARRIVE_AGAIN[0][1])
+	assert_str(_page().talk().transcript()[0]).is_equal(Said.t(MossTalk.ARRIVE_AGAIN[0][1]))
 	Calendar.restore(5)
 	_dialogue.close_dialogue()
 	_dialogue.open_at_trader()
 	_page().talk().skip()
 	var said := _page().talk().transcript()
-	assert_str(said[0]).is_equal(MossTalk.ARRIVE[0][1])
-	assert_str(said[said.size() - 1]).contains(CrewLines.MOSS_TRADER_GREETING[1][0])
+	assert_str(said[0]).is_equal(Said.t(MossTalk.ARRIVE[0][1]))
+	assert_str(said[said.size() - 1]).contains(Said.t(CrewLines.MOSS_TRADER_GREETING[1][0]))
 
 
 ## A pilot who skipped his first visit still meets him for the first time.
@@ -503,8 +505,8 @@ func test_a_skipped_visit_is_not_a_meeting() -> void:
 	Calendar.restore(5)
 	await _open_trader()
 	var said := _page().talk().transcript()
-	assert_str(said[0]).is_equal(MossTalk.ARRIVE_FIRST[0][1])
-	assert_str(said[said.size() - 1]).contains(CrewLines.MOSS_TRADER_GREETING[0][0])
+	assert_str(said[0]).is_equal(Said.t(MossTalk.ARRIVE_FIRST[0][1]))
+	assert_str(said[said.size() - 1]).contains(Said.t(CrewLines.MOSS_TRADER_GREETING[0][0]))
 
 
 ## Asking him things: his answer, the reply greyed once asked, a second ask, and the mint only
@@ -512,10 +514,10 @@ func test_a_skipped_visit_is_not_a_meeting() -> void:
 func test_asking_him_things() -> void:
 	await _open_trader()
 	_say("What's with all the plants?")
-	assert_str(_page().talk().last_said("MOSS")).is_equal(MossTalk.ANSWERS["plants"][1][1])
+	assert_str(_page().talk().last_said("MOSS")).is_equal(Said.t(MossTalk.ANSWERS["plants"][1][1]))
 	assert_array(_page().talk().replies()).contains(["Why does it smell like mint in here?"])
 	_say("What's with all the plants?")
-	assert_str(_page().talk().last_said("MOSS")).is_equal(MossTalk.ASKED_AGAIN[0][1])
+	assert_str(_page().talk().last_said("MOSS")).is_equal(Said.t(MossTalk.ASKED_AGAIN[0][1]))
 	assert_int(_page().mode).is_equal(TraderPage.Mode.TALK)
 
 
@@ -533,7 +535,7 @@ func test_his_stock_screen() -> void:
 	assert_str(_dialogue._frame.place()).is_equal(MossTalk.PLACE)
 	assert_str(_dialogue._frame._aside.text).contains("200 CR")
 	# What he said comes along to the foot, until a key moves on from it
-	assert_str(_dialogue._frame.message()).is_equal("MOSS: " + MossTalk.STOCK_OPEN[1][1])
+	assert_str(_dialogue._frame.message()).is_equal("MOSS: " + Said.t(MossTalk.STOCK_OPEN[1][1]))
 	_press(&"menu_down")
 	_press(&"menu_up")
 	assert_str(_dialogue._frame.message()).contains("100 SHORT")
@@ -564,7 +566,7 @@ func test_the_data_disk_goes_into_the_ship() -> void:
 	_page()._stock._slide.custom_step(1.0)
 	_page().talk().skip()
 	var said := _page().talk().transcript()
-	assert_array(said).contains(["BOUGHT  DATA DISK  100 CR", MossTalk.STOCK_BOUGHT_DISK])
+	assert_array(said).contains(["BOUGHT  DATA DISK  100 CR", Said.t(MossTalk.STOCK_BOUGHT_DISK)])
 	assert_array(said).contains(["MOSS: " + Loc.t(TraderStock.item(TraderStock.MARKED_PAGES)["says"])])
 
 
@@ -582,7 +584,7 @@ func test_buying_from_the_stock_and_his_answer_in_the_talk() -> void:
 	assert_int(_row("FERN")["price"]).is_equal(StockList.Price.DONE)
 	_press(&"menu_accept")  # again: he has it already
 	assert_int(saved[0]).is_equal(1)
-	assert_str(_page().stock().detail()).contains(CrewLines.MOSS_OWNED)
+	assert_str(_page().stock().detail()).contains(Said.t(CrewLines.MOSS_OWNED))
 	_buy_row("CASE OF BEER")
 	assert_str(_row("CASE OF BEER")["right"]).is_equal("GONE")
 	_press(&"menu_back")
@@ -591,7 +593,7 @@ func test_buying_from_the_stock_and_his_answer_in_the_talk() -> void:
 	assert_array(said).contains(["BOUGHT  FERN, CASE OF BEER  160 CR"])
 	assert_array(said).contains(["MOSS: " + Loc.t(TraderStock.item(StationGoods.FERN)["says"])])
 	assert_array(said).contains(["MOSS: " + Loc.t(TraderStock.item(TraderStock.BEER)["says_each"][0])])
-	assert_str(_page().talk().last_said("MOSS")).is_equal(MossTalk.ANYTHING_ELSE)
+	assert_str(_page().talk().last_said("MOSS")).is_equal(Said.t(MossTalk.ANYTHING_ELSE))
 	assert_array(_page().talk().replies()).contains(["What've you got?"])
 
 
@@ -600,7 +602,7 @@ func test_just_looking() -> void:
 	await _open_trader()
 	_open_stock()
 	_press(&"menu_back")
-	assert_str(_page().talk().last_said("MOSS")).is_equal(MossTalk.STOCK_NOTHING[1][1])
+	assert_str(_page().talk().last_said("MOSS")).is_equal(Said.t(MossTalk.STOCK_NOTHING[1][1]))
 
 
 ## A purse too short: refused on the stock screen in his words, nothing spent.
@@ -645,7 +647,7 @@ func test_leaving() -> void:
 	_dialogue.dialogue_closed.connect(func() -> void: closed[0] += 1)
 	_say("I should get back.")
 	assert_int(_page().mode).is_equal(TraderPage.Mode.LEAVING)
-	assert_str(_page().talk().last_said("MOSS")).is_equal(MossTalk.BYE)
+	assert_str(_page().talk().last_said("MOSS")).is_equal(Said.t(MossTalk.BYE))
 	assert_bool(_dialogue.visible).is_true()
 	_press(&"menu_accept")
 	assert_bool(_dialogue.visible).is_false()
@@ -664,7 +666,7 @@ func test_the_dock_menu_has_no_store_row() -> void:
 		_dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
 		_dialogue.station_page().talk().skip()
 		var replies := Array(_dialogue.station_page().talk().replies())
-		assert_array(replies).override_failure_message(Progress.Stage.keys()[stage]).contains([CrewTalk.OUT, CrewTalk.REST])
+		assert_array(replies).override_failure_message(Progress.Stage.keys()[stage]).contains([Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
 		for r: String in replies:
 			assert_bool("store" in r.to_lower() or "trade" in r.to_lower()).is_false()
 		_dialogue.close_dialogue()

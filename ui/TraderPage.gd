@@ -36,7 +36,7 @@ func _init() -> void:
 	_talk.chosen.connect(_on_chosen)
 	_talk.changed.connect(changed.emit)
 	add_child(_talk)
-	_stock = StockList.new(MossTalk.STOCK_HEADING)
+	_stock = StockList.new(Loc.t(MossTalk.STOCK_HEADING))
 	_stock.picked.connect(_on_picked)
 	_stock.moved.connect(func(_i: int) -> void: _refused = ""; _show_detail(); changed.emit())
 	add_child(_stock)
@@ -64,7 +64,7 @@ func open(gs: GameState, aboard: Callable) -> void:
 		var greeting: Array = CrewLines.MOSS_TRADER_GREETING[clampi(met, 0, CrewLines.MOSS_TRADER_GREETING.size() - 1)]
 		_talk.write_all(MossTalk.ARRIVE_FIRST if met == 0 else MossTalk.ARRIVE)
 		_talk.write_all(rock)
-		_talk.write(TalkLog.Kind.SPEECH, " ".join(PackedStringArray(greeting)), MossCarrier.CALLSIGN)
+		_talk.write(TalkLog.Kind.SPEECH, " ".join(PackedStringArray(greeting.map(Loc.t))), MossCarrier.CALLSIGN)
 	_met_day = Calendar.day
 	_offer_topics()
 

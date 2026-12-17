@@ -139,7 +139,7 @@ func _progress() -> Progress:
 func _refresh() -> void:
 	if not _talk.busy():
 		_at = MechBay.PLACE if _in_bay else ""
-	_place = _at if _at != "" else (Loc.t(CORRIDOR) if _home else Loc.t(DOCK))
+	_place = Loc.t(_at) if _at != "" else (Loc.t(CORRIDOR) if _home else Loc.t(DOCK))
 	changed.emit()
 
 

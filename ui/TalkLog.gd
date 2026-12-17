@@ -56,7 +56,7 @@ func _init() -> void:
 
 
 func write(kind: Kind, text: String, who := "") -> void:
-	_queue.append({"kind": kind, "text": text, "who": who})
+	_queue.append({"kind": kind, "text": Loc.t(text), "who": who})
 	_clear_choices()
 	set_process(true)
 	changed.emit()
@@ -78,7 +78,7 @@ func then_after_reading(fn: Callable) -> void:
 
 
 func offer(replies: Array[Dictionary], at := 0) -> void:
-	_offer = replies
+	_offer.assign(replies.map(func(r: Dictionary) -> Dictionary: return r.merged({"text": Loc.t(r["text"])}, true)))
 	_offer_at = at
 	if not busy():
 		_show_choices()

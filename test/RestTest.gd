@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## Resting in a berth ends the day (Rest), and whenever a day turns, a docked or landed
 ## ship goes with what it is held to (Ship.ride_day, called from Calendar.place_bodies):
 ## at a port, in a Gate's berth, on a planet's ground, through REST, a relaunch or the dev
@@ -293,7 +295,7 @@ func test_the_port_dialogue_offers_rest_last() -> void:
 	dialogue.open_dialogue(_port(_station()))
 	var talk := dialogue.station_page().talk()
 	talk.skip()
-	assert_str(talk.replies()[-1]).is_equal(CrewTalk.REST)
+	assert_str(talk.replies()[-1]).is_equal(Said.t(CrewTalk.REST))
 	_gs.cell.spend(60.0)
 	var asked := [0]
 	dialogue.rest_requested.connect(func() -> void: asked[0] += 1)
@@ -308,7 +310,7 @@ func test_a_dead_port_offers_only_rest_and_depart() -> void:
 	add_child(dialogue)
 	dialogue.open_dialogue(_port(_station(true)))
 	dialogue.station_page().talk().skip()
-	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([CrewTalk.OUT, CrewTalk.REST])
+	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
 	assert_str(dialogue._frame.place().to_upper().replace(" ", "")).not_contains("BERTH")
 
 

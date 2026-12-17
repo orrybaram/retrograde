@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The broken Veld Gate (#370): four chunks (GateChunks) out of its ring, each a ScrapBlock
 ## in the world and a hole in the ring (GateHole). Only a chunk's own hole takes it, let go
 ## of near it; the bay never does. Each fit goes in the ledger (Progress.FITTED_STONES), and
@@ -81,9 +83,9 @@ func _crew_lines() -> Array:
 	var out := []
 	if RobotRadio.crew_channel.is_active():
 		var l := RobotRadio.crew_channel.current_line()
-		out.append([l.callsign, l.text])
+		out.append([l.callsign, l.display_text()])
 	for p in RobotRadio.crew_channel.pending():
-		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).text])
+		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).display_text()])
 	return out
 
 
@@ -209,7 +211,7 @@ func test_the_fourth_fit_powers_the_gate_and_dalla_speaks_once() -> void:
 	await _fit(gate, 2)
 	assert_bool(gate.is_powered()).is_true()
 	assert_bool(_gs.progress.holds(Progress.POWERED_GATES, "Veld")).is_true()
-	assert_array(_crew_lines()).is_equal(CrewLines.GATE_POWERED)
+	assert_array(_crew_lines()).is_equal(Said.t(CrewLines.GATE_POWERED))
 	# It cost nothing
 	assert_int(_gs.stores).is_equal(0)
 	# Checked again (a reload restores the planets): nothing replays

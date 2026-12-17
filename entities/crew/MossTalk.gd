@@ -1,19 +1,19 @@
 class_name MossTalk
 
 const ARRIVE_FIRST: Array = [
-	["", "The airlock cycles. The inner door sticks, then gives."],
-	["", "Warm air. Wet soil and something frying. The crew capsule is a jumble of mismatched panels, and there are plants everywhere: in tins, in a boot, drifting loose in nets."],
-	["", "A man in a patched flight jacket is bent over a kettle bolted to the wall. He looks up, and grins like he's won a bet."],
+	["", &"MOSS_ARRIVE_FIRST_1"],
+	["", &"MOSS_ARRIVE_FIRST_2"],
+	["", &"MOSS_ARRIVE_FIRST_3"],
 ]
 const ARRIVE: Array = [
-	["", "The airlock cycles. Soil, steam, the kettle ticking."],
+	["", &"MOSS_ARRIVE"],
 ]
 const ARRIVE_AGAIN: Array = [
-	["", "The airlock cycles. MOSS hasn't moved from the kettle."],
-	[MossCarrier.CALLSIGN, "Forget something?"],
+	["", &"MOSS_ARRIVE_AGAIN_1"],
+	[MossCarrier.CALLSIGN, &"MOSS_ARRIVE_AGAIN_2"],
 ]
 const ARRIVE_ROCK: Array = [
-	["", "The inner hatch is wedged open with a slab of grey stone. One face is cut with marks you can't read."],
+	["", &"MOSS_ARRIVE_ROCK"],
 ]
 const ROCK_FROM_MEETING := 2
 
@@ -22,74 +22,74 @@ const SEEDS := "seeds"
 const LEAVE := "leave"
 
 const TOPICS: Array[Dictionary] = [
-	{"id": STOCK, "text": "What've you got?"},
-	{"id": "who", "text": "Who are you, exactly?"},
-	{"id": "plants", "text": "What's with all the plants?"},
-	{"id": "rock", "text": "What's the rock by the hatch?", "noticed": true, "without": Progress.SEEDS_TRADED},
-	{"id": "hatch", "text": "What's holding the hatch now?", "with": Progress.SEEDS_TRADED},
-	{"id": "mint", "text": "Why does it smell like mint in here?", "after": "plants"},
-	{"id": SEEDS, "text": "I've got something you might want.", "with": Progress.SEEDS_HELD, "without": Progress.SEEDS_TRADED},
-	{"id": LEAVE, "text": "I should get back."},
+	{"id": STOCK, "text": &"MOSS_TOPICS_1_TEXT"},
+	{"id": "who", "text": &"MOSS_TOPICS_WHO_TEXT"},
+	{"id": "plants", "text": &"MOSS_TOPICS_PLANTS_TEXT"},
+	{"id": "rock", "text": &"MOSS_TOPICS_ROCK_TEXT", "noticed": true, "without": Progress.SEEDS_TRADED},
+	{"id": "hatch", "text": &"MOSS_TOPICS_HATCH_TEXT", "with": Progress.SEEDS_TRADED},
+	{"id": "mint", "text": &"MOSS_TOPICS_MINT_TEXT", "after": "plants"},
+	{"id": SEEDS, "text": &"MOSS_TOPICS_7_TEXT", "with": Progress.SEEDS_HELD, "without": Progress.SEEDS_TRADED},
+	{"id": LEAVE, "text": &"MOSS_TOPICS_8_TEXT"},
 ]
 
 const ANSWERS := {
 	"who": [
-		[MossCarrier.CALLSIGN, "MOSS. I run the Kettle. Sell a bit, buy a bit, carry what fits."],
-		["", "He taps the sprout-and-crossbones stitched onto his jacket."],
-		[MossCarrier.CALLSIGN, "Your Foreman doesn't love me. Your Foreman's never turned down my beer, either."],
+		[MossCarrier.CALLSIGN, &"MOSS_ANSWERS_WHO_1"],
+		["", &"MOSS_ANSWERS_WHO_2"],
+		[MossCarrier.CALLSIGN, &"MOSS_ANSWERS_WHO_3"],
 	],
 	"plants": [
-		["", "He looks around as if he hadn't noticed them."],
-		[MossCarrier.CALLSIGN, "Out here you need something that's alive and isn't you. Got a whole greenhouse pod. Can't stop myself."],
+		["", &"MOSS_ANSWERS_PLANTS_1"],
+		[MossCarrier.CALLSIGN, &"MOSS_ANSWERS_PLANTS_2"],
 	],
 	"rock": [
-		[MossCarrier.CALLSIGN, "Had that one longer than the tug. Not for sale. Not for credits, anyway."],
-		["", "He doesn't look at it while he says it."],
+		[MossCarrier.CALLSIGN, &"MOSS_ANSWERS_ROCK_1"],
+		["", &"MOSS_ANSWERS_ROCK_2"],
 	],
 	"hatch": [
-		["", "A crate of mouthwash, wedged in where the stone was. It sloshes when he leans on it."],
-		[MossCarrier.CALLSIGN, "Holds better, if you ask me."],
+		["", &"MOSS_ANSWERS_HATCH_1"],
+		[MossCarrier.CALLSIGN, &"MOSS_ANSWERS_HATCH_2"],
 	],
 	"mint": [
-		[MossCarrier.CALLSIGN, "Don't ask."],
-		["", "Behind him, a pod hatch is held shut with a strap. It's labelled MINT."],
+		[MossCarrier.CALLSIGN, &"MOSS_ANSWERS_MINT_1"],
+		["", &"MOSS_ANSWERS_MINT_2"],
 	],
 }
-const ASKED_AGAIN: Array = [[MossCarrier.CALLSIGN, "Told you already. Go on, ask me something new."]]
+const ASKED_AGAIN: Array = [[MossCarrier.CALLSIGN, &"MOSS_ASKED_AGAIN"]]
 
 const SEEDS_OPEN: Array = [
-	["", "You set the drawer on his bench. He wipes his hands before he touches it."],
-	["", "He reads the labels, all of them, moving his lips."],
+	["", &"MOSS_SEEDS_OPEN_1"],
+	["", &"MOSS_SEEDS_OPEN_2"],
 ]
-const SEEDS_WHOLE := "Not one cell cracked. You flew that like it was asleep."
-const SEEDS_SHAKEN := "Bit shaken up. So am I. They'll take."
-const SEEDS_BATTERED := "What did you do, play a tune on it? ...No. No, they're fine. Seeds are tougher than us."
+const SEEDS_WHOLE := &"MOSS_SEEDS_WHOLE"
+const SEEDS_SHAKEN := &"MOSS_SEEDS_SHAKEN"
+const SEEDS_BATTERED := &"MOSS_SEEDS_BATTERED"
 const BATTERED_FROM := 4
 const SEEDS_TRADE: Array = [
-	[MossCarrier.CALLSIGN, "Beans. Who sends beans to space and then loses them."],
-	["", "He works the grey stone loose with his boot and out through the lock. The hatch swings shut for the first time in years."],
-	[MossCarrier.CALLSIGN, "Not for credits, I said."],
+	[MossCarrier.CALLSIGN, &"MOSS_SEEDS_TRADE_1"],
+	["", &"MOSS_SEEDS_TRADE_2"],
+	[MossCarrier.CALLSIGN, &"MOSS_SEEDS_TRADE_3"],
 ]
-const SEEDS_STONE_UNSEEN := "The hatch is wedged open with a slab of grey stone, one face cut with marks you can't read. He works it loose with his boot and out through the lock. The hatch swings shut for the first time in years."
-const SEEDS_UNASKED := "Yours. I'd never have sold it for credits."
+const SEEDS_STONE_UNSEEN := &"MOSS_SEEDS_STONE_UNSEEN"
+const SEEDS_UNASKED := &"MOSS_SEEDS_UNASKED"
 
 const STOCK_OPEN: Array = [
-	["", "He swings an old monitor round on its arm and slaps the side of it until it wakes."],
-	[MossCarrier.CALLSIGN, "Have a look. Shout if something catches."],
+	["", &"MOSS_STOCK_OPEN_1"],
+	[MossCarrier.CALLSIGN, &"MOSS_STOCK_OPEN_2"],
 ]
 const STOCK_NOTHING: Array = [
-	["", "The monitor goes back on its arm."],
-	[MossCarrier.CALLSIGN, "Just looking. That's allowed."],
+	["", &"MOSS_STOCK_NOTHING_1"],
+	[MossCarrier.CALLSIGN, &"MOSS_STOCK_NOTHING_2"],
 ]
-const STOCK_BOUGHT := "He counts the credits twice, then loads what you bought onto the pad himself."
-const STOCK_BOUGHT_DISK := "He counts the credits twice. He doesn't ask what was on it."
-const ANYTHING_ELSE := "Anything else?"
+const STOCK_BOUGHT := &"MOSS_STOCK_BOUGHT"
+const STOCK_BOUGHT_DISK := &"MOSS_STOCK_BOUGHT_DISK"
+const ANYTHING_ELSE := &"MOSS_ANYTHING_ELSE"
 
-const BYE := "Mind the stays on your way out."
-const BYE_LOADED := "Mind how you carry that lot."
-const LEAVING := "You leave him to his kettle. The airlock cycles behind you."
+const BYE := &"MOSS_BYE"
+const BYE_LOADED := &"MOSS_BYE_LOADED"
+const LEAVING := &"MOSS_LEAVING"
 
-const STOCK_HEADING := "KETTLE STOCK 1.4"
+const STOCK_HEADING := &"MOSS_STOCK_HEADING"
 const PLACE := "LUCKY KETTLE"
 
 
