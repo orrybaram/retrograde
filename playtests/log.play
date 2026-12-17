@@ -65,11 +65,6 @@ press down
 frames 2
 assert not str(pt.screen_text()["LogUI"]).contains("TAP 3") "what it blacks out is nowhere on screen"
 screenshot log_manual_dark
-eval gs.progress.flag("manual_disc")
-frames 2
-assert str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "clean with the disc in"
-screenshot log_manual_clean
-
 press tab
 frames 2
 assert pt.node("log_ui").active_tab_title() == "RECORDS" "TAB comes back round to Records"

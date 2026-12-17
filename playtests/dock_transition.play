@@ -7,7 +7,7 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 eval get_tree().root.get_node("RobotRadio").mark_seen("first_departure")
 eval gs.progress.set_stage(pt.stage_id("ORDINARY"))
 eval gs.get_node("/root/Calendar").set_day(2)
-eval gs.set("stores", 600)
+eval gs.set("stores", 60)
 eval pt.carrier().refresh()
 wait 1
 eval pt.dock_at_carrier()
@@ -41,6 +41,7 @@ wait 0.4
 wait_until not pt.trader().talk().busy() 5
 screenshot turn_8_back
 press esc
+wait 0.1
 wait_until pt.node("amber_view").turned() < 0.7 2
 assert pt.node("spaceport_dialogue").visible "the view still coming back"
 screenshot turn_9_leaving

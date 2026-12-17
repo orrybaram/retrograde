@@ -37,6 +37,7 @@ up reverse_thrust
 hold turn_left 0.3
 wait 1
 
+eval pt.grant_gear("boost_rig")
 log mark BOOST
 eval get_tree().get_frame()
 down thrust
@@ -59,6 +60,7 @@ assert main.get_node("SpaceDust")._stretch == 0.0 "streaks gone when slow"
 assert main.get_node("SpaceDust")._visibility < 0.2 "dust fades out when stopped"
 screenshot dust_4_brake
 
+eval ship.drive.fill()
 log mark TURN
 eval get_tree().get_frame()
 down thrust

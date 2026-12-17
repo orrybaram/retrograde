@@ -22,7 +22,7 @@ func pieces_near(pos: Vector2, radius: float, skip: Node = null) -> int:
 	var total := 0
 	for node in get_tree().get_nodes_in_group("resource_nodes"):
 		var piece := node as ScrapNode
-		if piece == null or piece == skip or piece.harvest_spent():
+		if piece == null or piece == skip or piece.harvest_spent() or SonarPulse.out_of_layer(piece):
 			continue
 		if piece.global_position.distance_to(pos) <= radius:
 			total += 1
@@ -35,13 +35,27 @@ func nearest_kind(kind: String) -> ScrapNode:
 	var best: ScrapNode = null
 	var best_d := INF
 	for node in get_tree().get_nodes_in_group("resource_nodes"):
-		if not (node is ScrapNode) or (node as ScrapNode).kind != kind:
+		if not (node is ScrapNode) or (node as ScrapNode).kind != kind or SonarPulse.out_of_layer(node):
 			continue
 		var d: float = ship.global_position.distance_squared_to((node as Node2D).global_position)
 		if d < best_d:
 			best_d = d
 			best = node
 	return best
+
+func dev_row(label: String) -> bool:
+	var panel := get_tree().get_first_node_in_group("dev_panel") as DevPanel
+	if panel == null:
+		return false
+	for i in panel._sections.size():
+		panel._section_index = i
+		panel._rebuild_rows()
+		for r in panel._rows.size():
+			if panel._rows[r]["label"] == label:
+				panel._selected = r
+				panel._refresh()
+				return true
+	return false
 
 func explosion() -> ShipExplosion:
 	var ship := get_tree().get_first_node_in_group("ship") as Ship
@@ -335,36 +349,38 @@ func clear_around(keep: Node2D, radius := 500.0) -> int:
 				cleared += 1
 	return cleared
 
-func ring_nodes(planet_name: String) -> Array:
+func ring_nodes(planet_name: String, ring := "OrbitalRingSpawner") -> Array:
 	var p := planet(planet_name)
 	if not p:
 		return []
 	for child in p.get_children():
-		if child is OrbitalRingSpawner:
+		if child is OrbitalRingSpawner and child.name == ring:
 			return (child as OrbitalRingSpawner).nodes()
 	return []
 
-func ring_snapshot(planet_name: String) -> Dictionary:
+func ring_snapshot(planet_name: String, ring := "OrbitalRingSpawner") -> Dictionary:
 	var out := {}
-	for n in ring_nodes(planet_name):
+	for n in ring_nodes(planet_name, ring):
 		out[n.get_instance_id()] = (n as Node2D).global_position
 	return out
 
-func ring_moved(planet_name: String, snap: Dictionary, px := 1.0) -> int:
+func ring_moved(planet_name: String, snap: Dictionary, px := 1.0, ring := "OrbitalRingSpawner") -> int:
 	var moved := 0
-	for n in ring_nodes(planet_name):
+	for n in ring_nodes(planet_name, ring):
 		var id: int = n.get_instance_id()
 		if snap.has(id) and (n as Node2D).global_position.distance_to(snap[id]) > px:
 			moved += 1
 	return moved
 
-func ring_node_at(planet_name: String, dist: float, angle_deg: float) -> OrbitalNode:
+func ring_node_at(planet_name: String, dist: float, angle_deg: float, ring := "OrbitalRingSpawner", kind := "") -> OrbitalNode:
 	var p := planet(planet_name)
 	if not p:
 		return null
 	var at := p.global_position + Vector2.from_angle(deg_to_rad(angle_deg)) * dist
 	var best: OrbitalNode = null
-	for n in ring_nodes(planet_name):
+	for n in ring_nodes(planet_name, ring):
+		if kind != "" and (not n is ScrapNode or (n as ScrapNode).kind != kind):
+			continue
 		if best == null or (n as Node2D).global_position.distance_to(at) < best.global_position.distance_to(at):
 			best = n
 	return best

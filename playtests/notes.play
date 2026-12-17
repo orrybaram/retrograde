@@ -48,12 +48,9 @@ hold thrust 0.4
 wait_until pt.state_name() == "FlyingState" 5
 
 # --- One Module online: the second Note arrives -------------------------------
-# TAB resets the row cursor to the top of the section, and MODULES ONLINE is that
-# top row, so two TABs from SHIP land on it. Every reopen after this one starts on
-# PROGRESS already, so it takes a full lap of five sections to land there again.
 press f1
 wait_until pt.node("dev_panel").visible 2
-press tab 2
+eval pt.dev_row("MODULES ONLINE")
 press right
 assert gs.titan_influence() == 1 "RIGHT on MODULES ONLINE powers a Gate"
 press escape
@@ -73,7 +70,7 @@ wait_until not pt.visible_ui().has("LogUI") 2
 # --- Two Modules: this Automaton has nothing keyed here, and nothing is teased --
 press f1
 wait_until pt.node("dev_panel").visible 2
-press tab 5
+eval pt.dev_row("MODULES ONLINE")
 press right
 assert gs.titan_influence() == 2 "a second Module online"
 press escape
@@ -92,7 +89,7 @@ wait_until not pt.visible_ui().has("LogUI") 2
 # --- Three Modules: the beep lands wrong --------------------------------------
 press f1
 wait_until pt.node("dev_panel").visible 2
-press tab 5
+eval pt.dev_row("MODULES ONLINE")
 press right
 assert gs.titan_influence() == 3 "a third Module online"
 press escape
@@ -111,7 +108,7 @@ wait_until not pt.visible_ui().has("LogUI") 2
 # --- Five Modules: the last Note ----------------------------------------------
 press f1
 wait_until pt.node("dev_panel").visible 2
-press tab 5
+eval pt.dev_row("MODULES ONLINE")
 press right 2
 assert gs.titan_influence() == 5 "every Module online"
 press escape

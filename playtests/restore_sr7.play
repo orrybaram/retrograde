@@ -1,8 +1,8 @@
 # Act 1, the repair of SRV-7. A new game wakes the ship adrift beside
 # a station missing its FUEL TANK, SOLAR ARRAY and DORSAL ARM, with the right solar wing
-# hanging off true and its dock's arm run in. The three Sections float dead out in Rook's
-# debris on one line; each is fetched, released at its own Mount and seated, and the wing
-# is pushed home with the hull. It all survives reloads, and leaves the station whole and
+# hanging off true and its dock's arm run in. The tank floats off the station; the array lies on
+# Rook and the arm drifts in its orbital debris, both fetched from down in Rook's orbit. Each is
+# released at its own Mount and seated, and the wing is pushed home with the hull. It all survives reloads, and leaves the station whole and
 # still dark, its core on standby and its dock's arm out.
 # Run: PLAYTEST_PORT=7793 tools/play.sh --headless playtests/restore_sr7.play
 
@@ -39,14 +39,14 @@ assert pt._action_message != "DOCK" and not pt._action_message.contains("DOCK") 
 assert pt.section("fuel_tank").lodged_in == pt.recall("station") "the tank keeps pace with SRV-7, not Rook"
 assert pt.section("fuel_tank").global_position.distance_to(pt.recall("station").to_global(Vector2(700, 950))) > 300.0 and pt.section("fuel_tank").global_position.distance_to(pt.recall("station").to_global(Vector2(700, 950))) < 800.0 "in view ahead of where the ship wakes"
 assert pt.section("fuel_tank").global_position.x > pt.recall("station").to_global(Vector2(700, 950)).x "off to the right"
-assert pt.section("fuel_tank").global_position.distance_to(pt.planet("Rook").global_position) > pt.planet("Rook").radius + 2000.0 + 500.0 "well clear of Rook's debris ring"
-assert ship.global_position.distance_to(pt.planet("Rook").global_position) > pt.planet("Rook").radius + 2000.0 + 1300.0 "and the ring is out of view of the wake"
+assert pt.section("fuel_tank").global_position.distance_to(pt.planet("Rook").orbit_position()) > pt.planet("Rook").field_radius() "well clear of Rook's pull"
+assert ship.global_position.distance_to(pt.planet("Rook").orbit_position()) > pt.planet("Rook").field_radius() "and so is the wake"
 assert pt.section("dorsal_arm").lodged_in == pt.planet("Rook") "the arm is adrift in Rook's debris"
 eval pt.remember("arm_at", pt.section("dorsal_arm").global_position)
 wait 1.0
 assert pt.section("dorsal_arm").global_position.distance_to(pt.recall("arm_at")) < 1.0 "and holds still with it: nothing goes round in flight"
 assert pt.section("solar_array").lodged_in == pt.planet("Rook") "the array lies on Rook"
-assert absf(pt.section("solar_array").global_position.distance_to(pt.planet("Rook").global_position) - 1600.0) < 40.0 "in the ground"
+assert absf(pt.section("solar_array").global_position.distance_to(pt.planet("Rook").global_position) - pt.planet("Rook").radius) < 15.0 "in the ground"
 assert (pt.section("solar_array").global_position - pt.planet("Rook").global_position).dot(get_node("/root/VoidZone").sun_position() - pt.planet("Rook").global_position) > 0.0 "on the sunlit face"
 assert (pt.section("solar_array").global_position - pt.planet("Rook").global_position).dot(pt.recall("station").global_position - pt.planet("Rook").global_position) < 0.0 "the far side from SRV-7"
 assert pt.chart_marks().is_empty() "never touched, so never marked"
@@ -71,8 +71,11 @@ assert pt.recall("station").get_node("Visuals/Drive/FuelTank").visible "the tank
 
 # --- SOLAR ARRAY: buried in Rook. A hold couples on, like any clamp; flying away from the
 # ground pulls at it. Short of its threshold it only strains; past it, held, it tears free.
-# It is light: the Aux alone does it. A heavier piece demands the Burn ---
+# It is light: the Aux alone does it. A heavier piece demands the Burn. It lies down in Rook's
+# orbit, so the ship goes down to it ---
 wait 0.2
+eval pt.descend("Rook")
+wait 0.5
 assert pt.section("solar_array").is_buried() "the array is buried"
 assert pt.section("solar_array").pull_threshold == pt.mount("solar_array").buried_pull_threshold "its Mount sets how hard it holds"
 assert pt.section("solar_array").pull_threshold < 1.0 "light enough for the Aux"
@@ -126,6 +129,8 @@ assert not pt.section("solar_array").is_buried() "a sustained pull on the Aux te
 assert get_tree().get_nodes_in_group("ground_fx").size() > 0 "the ground bursts where it came out"
 wait_until pt.state_name() == "CarryingState" 3
 assert pt.state_name() == "CarryingState" "and the magnet takes it"
+eval pt.planet("Rook").get_node("Descent")._set_layer(0)
+wait 0.5
 eval pt.stage_at_mount("solar_array", Vector2(-20, 5), -10.0)
 frames 3
 assert pt._action_message == "RELEASE" "RELEASE at the module"
@@ -135,8 +140,10 @@ wait 0.7
 assert not pt.mount("solar_array").alarm.active "its alarm stops once it is home"
 assert not pt.recall("station").get_node("StationPower").powered "one wing is not enough power"
 
-# --- DORSAL ARM, folded, lowered shoulder-first onto its turntable ---
+# --- DORSAL ARM, folded, in Rook's orbital debris, lowered shoulder-first onto its turntable ---
 wait 0.2
+eval pt.descend("Rook")
+wait 0.5
 eval ship.set("rotation", (-pt.section("dorsal_arm").lug_facing_global()).angle())
 eval pt.warp_to(pt.section("dorsal_arm").lug_global() + pt.section("dorsal_arm").lug_facing_global() * 26.0)
 eval ship.set("linear_velocity", pt.section("dorsal_arm").linear_velocity)
@@ -144,6 +151,8 @@ wait 0.1
 hold action 0.8
 wait 0.1
 assert pt.state_name() == "CarryingState" "the arm is clamped"
+eval pt.planet("Rook").get_node("Descent")._set_layer(0)
+wait 0.5
 eval pt.stage_at_mount("dorsal_arm", Vector2(-14, 8), 6.0)
 frames 3
 assert pt._action_message == "RELEASE" "RELEASE over the turntable"

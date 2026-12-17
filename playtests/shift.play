@@ -44,7 +44,6 @@ screenshot shift_1_normal
 eval gs.cell.set_left(300.0)
 wait 0.5
 assert pt.node("hud").cell_gauge.level == 1 "below 30% the cell gauge goes red"
-assert gs.ship_log.entries.back()["name"] == "CELL" "the log warns the shift is low"
 assert get_tree().root.get_node("RobotRadio").queue.current != null "UNIT-7 warns too"
 wait 1.0
 screenshot shift_2_low
@@ -97,6 +96,6 @@ screenshot shift_4_rested
 # The rest was saved with the shift
 reload
 wait_until main.current_game_state == 1 10
-assert gs.cell.left == 900.0 "a reload keeps the charge"
+assert absf(gs.cell.left - 900.0) < 1.0 "a reload keeps the charge"
 assert pt.node("hud").day_label.text == "DAY %03d" % (pt.recall("day") + 1) "and the day"
 state

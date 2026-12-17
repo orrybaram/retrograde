@@ -18,10 +18,11 @@ wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.4
 wait_until pt.state_name() == "FlyingState" 3
 
+eval pt.grant_gear("boost_rig")
 # In flight: it comes back by itself, and not while the boost is held
 eval ship.drive.set("fuel", 0.0)
 wait 3
-assert ship.drive.fuel > 3.0 and ship.drive.fuel < 8.0 "a slow recharge in flight"
+assert ship.drive.fuel > 12.0 and ship.drive.fuel < 20.0 "a slow recharge in flight"
 eval ship.drive.set("fuel", 0.0)
 down boost
 down thrust
@@ -43,7 +44,7 @@ eval gs.cell.set_left(300.0)
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 3
 wait 4
-assert ship.drive.fuel > 4.0 and ship.drive.fuel < 12.0 "it recharges on the dock at the same pace"
+assert ship.drive.fuel > 16.0 and ship.drive.fuel < 26.0 "it recharges on the dock at the same pace"
 assert gs.stores == 456 "the dock spends no Stores"
 assert gs.cell.left <= 300.0 "a spent cell isn't bought back at the dock"
 assert pt.node("space_ports")._glow == 0.0 "no glow docked"
