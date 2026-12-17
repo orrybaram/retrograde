@@ -177,6 +177,29 @@ func _start_menu() -> StartMenu:
 	return menu
 
 
+func test_no_continue_or_load_game_with_no_pilots() -> void:
+	var menu := _start_menu()
+	var text := _text(menu)
+	assert_str(text).not_contains("CONTINUE").not_contains("LOAD GAME")
+	assert_str(text).contains("NEW GAME").contains("SETTINGS").contains("QUIT")
+	assert_str(menu._menu.selected_label()).is_equal("NEW GAME")
+
+
+func test_erasing_the_last_pilot_hides_continue_and_load_game() -> void:
+	_save(1)
+	var menu := _start_menu()
+	assert_str(_text(menu)).contains("CONTINUE").contains("LOAD GAME")
+	_press(menu, &"menu_down")
+	_press(menu, &"menu_down")
+	_press(menu, &"menu_accept")
+	_press(menu, &"menu_clear")
+	_press(menu, &"menu_up")
+	_press(menu, &"menu_accept")
+	_press(menu, &"menu_back")
+	assert_str(_text(menu)).not_contains("CONTINUE").not_contains("LOAD GAME")
+	assert_str(menu._menu.selected_label()).is_equal("NEW GAME")
+
+
 func test_new_game_takes_the_first_empty_pilot() -> void:
 	_save(1)
 	var menu := _start_menu()

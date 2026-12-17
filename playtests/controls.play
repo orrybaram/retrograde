@@ -4,7 +4,7 @@
 # Run: tools/play.sh playtests/controls.play
 
 assert main.current_game_state == 0 "boots to menu"
-# NEW GAME is selected on a fresh run (CONTINUE and LOAD GAME are off with no save): SETTINGS
+# NEW GAME is selected on a fresh run (CONTINUE and LOAD GAME are hidden with no save): SETTINGS
 # is next, and UP from its first section comes round to CONTROLS.
 press down
 press enter

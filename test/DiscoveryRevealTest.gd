@@ -383,21 +383,6 @@ func test_the_view_waits_for_a_key() -> void:
 	reveal._finish()
 
 
-## The card says what it is waiting for, only once it is.
-func test_the_card_names_the_key_while_it_waits() -> void:
-	var reveal := _reveal()
-	var card := auto_free(RevealCard.new()) as RevealCard
-	add_child(card)
-	reveal._body = _planet("Roke", Vector2.ZERO, 50.0)
-	reveal._t = DiscoveryReveal.PULL_TIME + DiscoveryReveal.HOLD_TIME - 0.05
-	reveal._draw_card()
-	assert_str(card.text()).not_contains(DiscoveryReveal.CONTINUE_TEXT)
-	reveal._advance_clock(0.1)
-	reveal._draw_card()
-	assert_str(card.text()).contains(DiscoveryReveal.CONTINUE_TEXT)
-	reveal._finish()
-
-
 ## Dalla's welcome holds the view (linger) until it is said, and never past its limit; only
 ## then does it wait for a key.
 func test_the_view_lingers_while_it_is_wanted() -> void:

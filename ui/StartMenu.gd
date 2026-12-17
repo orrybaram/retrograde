@@ -131,14 +131,18 @@ func _pilots_action(action: StringName, echo: bool) -> void:
 
 func _update_display() -> void:
 	var last := Pilots.last_flown()
-	var flown := "PILOT %d  DAY %d" % [last, Pilots.card(last)["day"]] if last > 0 else ""
-	_menu.show_items([
-		{"label": "CONTINUE", "enabled": last > 0, "action": _load.bind(last), "right": flown},
-		{"label": "NEW GAME", "enabled": true, "action": _on_new_game},
-		{"label": "LOAD GAME", "enabled": last > 0, "action": _open.bind(Screen.LOAD)},
-		{"label": "SETTINGS", "enabled": true, "action": _open.bind(Screen.SETTINGS)},
-		{"label": "QUIT", "enabled": true, "action": _on_quit_pressed, "gap_before": true},
-	])
+	var items: Array[Dictionary] = []
+	if last > 0:
+		var flown := "PILOT %d  DAY %d" % [last, Pilots.card(last)["day"]]
+		items.append({"label": "CONTINUE", "action": _load.bind(last), "right": flown})
+	items.append({"label": "NEW GAME", "action": _on_new_game})
+	if last > 0:
+		items.append({"label": "LOAD GAME", "action": _open.bind(Screen.LOAD)})
+	items.append({"label": "SETTINGS", "action": _open.bind(Screen.SETTINGS)})
+	items.append({"label": "QUIT", "action": _on_quit_pressed, "gap_before": true})
+	if _menu.items().size() != items.size():
+		_menu.clear()
+	_menu.show_items(items)
 	_update_foot()
 
 

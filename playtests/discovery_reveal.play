@@ -53,7 +53,6 @@ wait_until pt.node("discovery_reveal").is_waiting() 5
 # (3 s of real time: game time runs at a hundredth)
 wait 0.03
 assert pt.node("discovery_reveal").is_waiting() "still there, waiting"
-assert pt.node("reveal_card").text().contains("ANY KEY") "and it says for what"
 screenshot reveal_2b_waiting
 press esc
 assert not pt.node("discovery_reveal").is_waiting() "a key sends it home"

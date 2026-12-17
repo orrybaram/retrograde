@@ -57,7 +57,6 @@ const FILL_SHARE := 0.85
 const MAX_ZOOM := 4.0
 
 const CHART_TEXT := "ADDED TO CHART"
-const CONTINUE_TEXT := "CONTINUE"
 
 ## Planets waiting their turn, oldest first.
 var _queue: Array[Planet] = []
@@ -258,11 +257,6 @@ static func chart_line() -> String:
 	return "%s\n[%s]" % [CHART_TEXT, Controls.label(&"open_map")]
 
 
-## What sends the view home, named for the device in hand.
-static func continue_line() -> String:
-	return "%s\n[%s]" % [CONTINUE_TEXT, "ANY BUTTON" if Controls.using_pad else "ANY KEY"]
-
-
 # --- Running ----------------------------------------------------------------
 
 func _process(dt: float) -> void:
@@ -400,8 +394,7 @@ func _draw_card() -> void:
 		name_at(title, _t, glyphs),
 		chart,
 		chart_typed(_t, chart.length()),
-		card_alpha(_t),
-		continue_line() if _waiting or _dismissed else "")
+		card_alpha(_t))
 
 
 ## Game time at the reveal's pace, scaled off whatever it ran at before.

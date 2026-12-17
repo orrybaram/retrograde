@@ -3,7 +3,8 @@
 # NEW GAME asks whose to erase.
 # Run: tools/play.sh playtests/load_game.play
 
-assert str(pt.screen_text()).contains("LOAD GAME") "the row is there with nothing to load"
+assert not str(pt.screen_text()).contains("CONTINUE") "no continue with nothing to load"
+assert not str(pt.screen_text()).contains("LOAD GAME") "no load game with nothing to load"
 wait 0.5
 screenshot load_01_first_run
 press enter
