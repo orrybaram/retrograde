@@ -6,12 +6,13 @@ class_name CrewChatter
 ##   on the same one: EventBus.day_started), held until the pilot is up and flying the
 ##   day (no rest under way, the game running, the wake faded in, no diagnostic on screen)
 ##   and then a beat more (MORNING_BEAT); DAY_1 over again gets MORNING_AGAIN;
-## - a crew reaction to the pilot's deliveries (EventBus.scrap_delivered): always to the
-##   day's first block, then one of the day's lines in turn, at most one per REACTION_GAP.
+## - a crew reaction to the pilot's deliveries (EventBus.scrap_delivered): to the day's first
+##   block, then one of the shift's lines in turn, at most one per REACTION_GAP, each once a
+##   save and quiet once spent.
 ## - idle talk while the crew are out on shift: one of the day's CrewLines.IDLE exchanges every
 ##   IDLE_GAP seconds or so (rolled on its own generator, never RNG.rng) while the pilot is
-##   up, the crew channel is quiet and the fleet is flying, in a shuffled order that doesn't
-##   repeat until the shift's pool runs out. A TALLOW day's stops once the shower starts building
+##   up, the crew channel is quiet and the fleet is flying, in a shuffled order that never
+##   repeats across days or reloads and goes quiet once the shift's pool is spent. A TALLOW day's stops once the shower starts building
 ##   (OddReturn's first line), and none plays once the storm has hit.
 ## Idle talk and reactions keep off the channel while a lesson runs (CrewShip.lesson_running).
 ## The battery: a tip once, after the first delivery (said once no lesson runs), and a
@@ -84,19 +85,15 @@ var horseshoe_owed := false
 var _quiet_for := 0.0
 ## Bex owes a word on the part of the MALLOW's deck that has just gone down (_tick_globe_part).
 var globe_part_owed := false
-## A tow's ribbing is owed, for a ship that died this far out, and how many the crew have
-## given at each reach (this session).
+## A tow's ribbing is owed, for a ship that died this far out.
 var towed_owed := false
 var towed_reach := TowReach.Reach.MID
-var _tows := [0, 0, 0]
 var _since_reaction := INF
-## Stage -> how many of its DELIVERY lines have been said.
-var _said := {}
 ## Seconds until the next idle line may play (counted only while one could).
 var idle_in := 0.0
-## The idle lines still to say this day (indices into its CrewLines.IDLE pool), shuffled.
+## The unseen idle lines still to say from `_idle_pool` (indices into it), shuffled.
 var _idle_queue: Array[int] = []
-## The pool they are from: shifts that share one go on through it, day after day.
+## The pool they are from: shifts that share one go on through it, day after day, until spent.
 var _idle_pool := []
 var _idle_rng := RandomNumberGenerator.new()
 
@@ -155,10 +152,11 @@ func enabled() -> bool:
 	return main != null and bool(main.get("force_crew_chatter"))
 
 
-## SRV-7 has the ship in tow from `reach` out: they hear about it once they are up.
+## SRV-7 has the ship in tow from `reach` out: they hear about it once they are up, while its
+## pool still has something unseen.
 func on_towed(reach: TowReach.Reach = TowReach.Reach.MID) -> void:
 	var gs := GameState.of(self)
-	towed_owed = gs != null and _crew_talk(gs)
+	towed_owed = gs != null and _crew_talk(gs) and CrewLines.has_unseen("towed", CrewLines.TOWED[reach])
 	towed_reach = reach
 	_up_for = 0.0
 
@@ -168,10 +166,11 @@ func play_towed() -> void:
 	var gs := GameState.of(self)
 	if gs == null or not _crew_talk(gs):
 		return
-	var pool: Array = CrewLines.TOWED[towed_reach]
-	for line in pool[_tows[towed_reach] % pool.size()]:
+	var exchange: Variant = CrewLines.take_unseen("towed", CrewLines.TOWED[towed_reach])
+	if exchange == null:
+		return
+	for line in exchange:
 		RobotRadio.crew(line[0], line[1])
-	_tows[towed_reach] += 1
 
 
 func _tick_stray() -> void:
@@ -297,7 +296,8 @@ func _tick_idle(delta: float) -> void:
 ## hit, its shower not yet building, nor the pilot out at the TALLOW on her job), the pilot up,
 ## the channel quiet, and crew out.
 func idle_open() -> bool:
-	if CrewLines.pool(CrewLines.IDLE, _stage()).is_empty() or not enabled() or not _pilot_up():
+	var pool := CrewLines.pool(CrewLines.IDLE, _stage())
+	if not CrewLines.has_unseen("idle", pool) or not enabled() or not _pilot_up():
 		return false
 	if CrewShip.lesson_running(get_tree()):
 		return false
@@ -316,25 +316,37 @@ func idle_open() -> bool:
 	return fleet != null and not (fleet.call("ships") as Array).is_empty()
 
 
-## The next idle line of the day, now, and the wait for the one after.
+## The next unseen idle line of the shift, now, and the wait for the one after. Quiet once
+## the pool has all been heard.
 func play_idle() -> void:
 	idle_in = _idle_rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
 	var pool := CrewLines.pool(CrewLines.IDLE, _stage())
 	if pool.is_empty():
 		return
 	if not is_same(_idle_pool, pool) or _idle_queue.is_empty():
-		_idle_pool = pool
-		_idle_queue.clear()
-		for i in pool.size():
-			_idle_queue.append(i)
-		# Shuffled on our own generator (Array.shuffle would use the global one)
-		for i in range(_idle_queue.size() - 1, 0, -1):
-			var j := _idle_rng.randi_range(0, i)
-			var t := _idle_queue[i]
-			_idle_queue[i] = _idle_queue[j]
-			_idle_queue[j] = t
-	for line in pool[_idle_queue.pop_front()]:
-		RobotRadio.crew(line[0], line[1])
+		_refill_idle_queue(pool)
+	while not _idle_queue.is_empty():
+		var idx: int = _idle_queue.pop_front()
+		var key := CrewLines.seen_key("idle", pool[idx])
+		if RobotRadio.has_seen(key):
+			if _idle_queue.is_empty():
+				_refill_idle_queue(pool)
+			continue
+		RobotRadio.mark_seen(key)
+		for line in pool[idx]:
+			RobotRadio.crew(line[0], line[1])
+		return
+
+
+func _refill_idle_queue(pool: Array) -> void:
+	_idle_pool = pool
+	_idle_queue = CrewLines.unseen_indices("idle", pool)
+	# Shuffled on our own generator (Array.shuffle would use the global one)
+	for i in range(_idle_queue.size() - 1, 0, -1):
+		var j := _idle_rng.randi_range(0, i)
+		var t := _idle_queue[i]
+		_idle_queue[i] = _idle_queue[j]
+		_idle_queue[j] = t
 
 
 ## The tip, once nobody else is talking and no lesson runs.
@@ -591,15 +603,16 @@ func _on_delivered() -> void:
 		return
 	var gs := GameState.of(self)
 	if gs and gs.progress.blocks_today() <= 1:
-		var first: Array = CrewLines.turn(CrewLines.pool(CrewLines.FIRST_DELIVERY, stage), Calendar.day)
-		RobotRadio.crew(first[0], first[1])
-		_since_reaction = 0.0
+		var first: Variant = CrewLines.take_unseen("first_delivery", CrewLines.pool(CrewLines.FIRST_DELIVERY, stage))
+		if first != null:
+			RobotRadio.crew(first[0], first[1])
+			_since_reaction = 0.0
 		return
 	if _since_reaction < REACTION_GAP:
 		return
-	var n: int = _said.get(stage, 0)
-	var line: Array = pool[n % pool.size()]
-	_said[stage] = n + 1
+	var line: Variant = CrewLines.take_unseen("delivery", pool)
+	if line == null:
+		return
 	RobotRadio.crew(line[0], line[1])
 	_since_reaction = 0.0
 

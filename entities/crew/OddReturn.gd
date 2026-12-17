@@ -109,10 +109,16 @@ const ABOARD_GAP := 40.0
 const QUIET_RANGE := 4500.0
 
 ## The show-once flags (RobotRadio.has_seen): the pilot has pinged, ever; Dalla has told them how
-## to (CrewLines.PING_NUDGE); and she has said she sees where they have been going (DALLA_KNEW).
+## to (CrewLines.PING_NUDGE); she has named the TALLOW (DALLA_ARRIVED) or said she sees where they
+## have been going (DALLA_KNEW); heard the left hold's door (DALLA_LEFT_DOOR); caught the stone on
+## her board (DALLA_STONE); and greeted them coming out with it (DALLA_QUIET).
 const PINGED_KEY := &"pilot_pinged"
 const NUDGE_KEY := &"crew_ping_nudge"
+const ARRIVED_KEY := &"crew_tallow_arrived"
 const KNEW_KEY := &"crew_tallow_knew"
+const DOOR_KEY := &"crew_tallow_door"
+const STONE_KEY := &"crew_tallow_stone"
+const QUIET_KEY := &"crew_tallow_quiet"
 
 ## What Dalla does on the job (dalla_task).
 enum DallaTask { BERTH, FLANK_OUT, HOLD, FLANK_HOME }
@@ -135,16 +141,11 @@ var _through_breach := false
 ## SIGNAL_REMIND lines said, and the seconds to the next.
 var reminders_said := 0
 var _remind_in := REMIND_AFTER
-## DALLA_ABOARD lines said this day, and seconds aboard.
+## DALLA_ABOARD lines said on this boarding, and seconds aboard.
 var aboard_said := 0
 var _aboard_time := 0.0
-var _door_said := false
-## Dalla has told the pilot to bring the gate stone out (stone_tick), today.
-var stone_said := false
-## Dalla's said what the derelict is (DALLA_ARRIVED) this day, and whether it was already seen
-## (Progress.SEEN_DERELICTS) last frame: -1 not yet looked, so a load that finds it seen isn't
-## the first sight.
-var arrived_said := false
+## Whether the TALLOW was already seen (Progress.SEEN_DERELICTS) last frame: -1 not yet looked,
+## so a load that finds it seen isn't the first sight.
 var _seen_was := -1
 ## Dalla is waiting by the ring (RING_RANGE).
 var _at_ring := false
@@ -199,9 +200,6 @@ func restart() -> void:
 	_remind_in = REMIND_AFTER
 	aboard_said = 0
 	_aboard_time = 0.0
-	_door_said = false
-	stone_said = false
-	arrived_said = false
 	_seen_was = -1
 	_escorted_home = false
 	_at_ring = false
@@ -301,25 +299,27 @@ func _process(delta: float) -> void:
 
 ## One frame aboard with no storm (`delta` s, `ship` the pilot's): the crew's radio by how near
 ## the artifact container is (ArtifactJam), and, with Dalla holding outside (with_dalla), her next
-## line once it is due by time aboard.
+## unseen line once it is due by time aboard.
 func aboard_tick(delta: float, ship: Node2D) -> void:
 	RobotRadio.crew_signal = ArtifactJam.signal_for(ship)
 	if not with_dalla():
 		return
 	_aboard_time += delta
 	stone_tick()
-	if aboard_said >= CrewLines.DALLA_ABOARD.size() or not _chatter_on():
+	if not CrewLines.has_unseen("dalla_aboard", CrewLines.DALLA_ABOARD) or not _chatter_on():
 		return
 	if _aboard_time < ABOARD_FIRST + aboard_said * ABOARD_GAP or RobotRadio.crew_channel.is_active():
 		return
-	var line: Array = CrewLines.DALLA_ABOARD[aboard_said]
+	var line: Variant = CrewLines.take_unseen("dalla_aboard", CrewLines.DALLA_ABOARD)
+	if line == null:
+		return
 	aboard_said += 1
 	RobotRadio.crew(line[0], line[1])
 
 
 ## One frame out flying on a plain TALLOW day, the pilot at `at`: the first sight of derelict `d`
 ## (its approach shot just starting: Progress.SEEN_DERELICTS newly marked, or the pilot near
-## the breach) has Dalla, if she is there (with_dalla), say what it is, once a day, and never once
+## the breach) has Dalla, if she is there (with_dalla), say what it is, once a save, and never once
 ## it has been boarded or the pilot is headed home. A pilot who had found it before the signal
 ## came up gets DALLA_KNEW instead, once a save, boarded or not. Returns whether she spoke.
 func arrive_tick(at: Vector2, d: BigDerelict) -> bool:
@@ -330,15 +330,13 @@ func arrive_tick(at: Vector2, d: BigDerelict) -> bool:
 	var first_sight := _seen_was == 0 and seen
 	_seen_was = int(seen)
 	var knew := gs.progress.flagged(Progress.TALLOW_EARLY)
-	if arrived_said or _homeward(d) or not with_dalla():
+	if _homeward(d) or not with_dalla():
 		return false
-	if RobotRadio.has_seen(KNEW_KEY) if knew else d.is_boarded():
+	if RobotRadio.has_seen(KNEW_KEY) if knew else (RobotRadio.has_seen(ARRIVED_KEY) or d.is_boarded()):
 		return false
 	if not first_sight and at.distance_to(d.breach_position()) > HOLD_RANGE:
 		return false
-	arrived_said = true
-	if knew:
-		RobotRadio.mark_seen(KNEW_KEY)
+	RobotRadio.mark_seen(KNEW_KEY if knew else ARRIVED_KEY)
 	if _chatter_on():
 		for line in CrewLines.DALLA_KNEW if knew else CrewLines.DALLA_ARRIVED:
 			RobotRadio.crew(line[0], line[1])
@@ -388,11 +386,11 @@ func holds_channel() -> bool:
 
 ## The hook for the TALLOW's interior (#294): call it when the left hold's door opens. Dalla,
 ## holding outside (with_dalla), hears it through the hull (CrewLines.DALLA_LEFT_DOOR), once a
-## day. Returns whether she said it.
+## save. Returns whether she said it.
 func left_door_opened() -> bool:
-	if _door_said or not with_dalla():
+	if RobotRadio.has_seen(DOOR_KEY) or not with_dalla():
 		return false
-	_door_said = true
+	RobotRadio.mark_seen(DOOR_KEY)
 	if _chatter_on():
 		for line in CrewLines.DALLA_LEFT_DOOR:
 			RobotRadio.crew(line[0], line[1])
@@ -412,34 +410,45 @@ func crew_log_read() -> bool:
 
 ## Aboard, Dalla outside (with_dalla): the pilot's ping has reached the gate stone in its hold (its
 ## `revealed`), so Dalla, who sees the sweep on her board, tells them to bring the whole thing
-## out (CrewLines.DALLA_STONE), once a day. Returns whether she said it.
+## out (CrewLines.DALLA_STONE), once a save. Returns whether she said it.
 func stone_tick() -> bool:
-	if stone_said or not with_dalla() or not _chatter_on():
+	if RobotRadio.has_seen(STONE_KEY) or not with_dalla() or not _chatter_on():
 		return false
 	var stone := ArtifactJam.find_aboard(get_tree())
 	if stone == null or stone.get("revealed") != true:
 		return false
-	stone_said = true
+	RobotRadio.mark_seen(STONE_KEY)
 	for line in CrewLines.DALLA_STONE:
 		RobotRadio.crew(line[0], line[1])
 	return true
 
 
 ## Out through the breach: Dalla, if she is there (with_dalla), with the artifact container on the pilot's nose
-## (ArtifactJam.carried_by: "you went quiet in there") or without it.
+## (ArtifactJam.carried_by: "you went quiet in there", once a save) or without it (one unseen line
+## of DALLA_BACK_OUT per empty exit).
 func _say_came_out() -> void:
 	if not with_dalla() or not _chatter_on():
 		return
-	var lines: Array = CrewLines.DALLA_QUIET if ArtifactJam.carried_by(_pilot()) else CrewLines.DALLA_BACK_OUT
-	for line in lines:
+	if ArtifactJam.carried_by(_pilot()):
+		if RobotRadio.has_seen(QUIET_KEY):
+			return
+		RobotRadio.mark_seen(QUIET_KEY)
+		for line in CrewLines.DALLA_QUIET:
+			RobotRadio.crew(line[0], line[1])
+		return
+	var line: Variant = CrewLines.take_unseen("dalla_back_out", CrewLines.DALLA_BACK_OUT)
+	if line != null:
 		RobotRadio.crew(line[0], line[1])
 
 
-## One frame inside the derelict at `depth`: the channel fades with it, and the next storm
+## One frame inside the derelict at `depth`: the channel fades with it, and the next unseen storm
 ## line due plays once the last is done.
 func inside_tick(depth: float) -> void:
 	deepest = maxf(deepest, depth)
 	RobotRadio.crew_signal = signal_at(depth)
+	while storm_said < due(CrewLines.STORM, deepest) \
+			and RobotRadio.has_seen(CrewLines.seen_key("storm", CrewLines.STORM[storm_said])):
+		storm_said += 1
 	if storm_said >= due(CrewLines.STORM, deepest) or not _chatter_on():
 		return
 	if RobotRadio.crew_channel.is_active() or _since_storm_line < STORM_GAP:
@@ -447,6 +456,7 @@ func inside_tick(depth: float) -> void:
 	var line: Array = CrewLines.STORM[storm_said]
 	storm_said += 1
 	_since_storm_line = 0.0
+	RobotRadio.mark_seen(CrewLines.seen_key("storm", line))
 	RobotRadio.crew(line[1], line[2])
 
 
@@ -469,10 +479,14 @@ func _outbound(storm: bool) -> void:
 	if not storm:
 		return
 	var reached := way_out(ship.global_position, home.global_position, d.global_position)
+	while buildup_said < due(CrewLines.SHOWER_BUILDUP, reached) \
+			and RobotRadio.has_seen(CrewLines.seen_key("shower_buildup", CrewLines.SHOWER_BUILDUP[buildup_said])):
+		buildup_said += 1
 	if buildup_said < due(CrewLines.SHOWER_BUILDUP, reached) and _chatter_on() \
 			and not RobotRadio.crew_channel.is_active():
 		var line: Array = CrewLines.SHOWER_BUILDUP[buildup_said]
 		buildup_said += 1
+		RobotRadio.mark_seen(CrewLines.seen_key("shower_buildup", line))
 		RobotRadio.crew(line[1], line[2])
 	_build_shower(ship, reached)
 

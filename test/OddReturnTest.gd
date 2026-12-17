@@ -530,6 +530,19 @@ func test_dalla_hears_only_an_exit_through_the_breach_and_it_does_not_finish_tal
 	_odd._process(0.016)
 	_drain()
 	assert_array(_crew_heard).contains([[CrewLines.DALLA_BACK_OUT[0][0], CrewLines.DALLA_BACK_OUT[0][1]]])
+	# Coming out empty again on a later try gets a fresh line, and goes quiet once spent
+	for take_idx in range(1, CrewLines.DALLA_BACK_OUT.size() + 1):
+		_crew_heard.clear()
+		_odd.restart()
+		_odd._was_inside = true
+		_odd._on_boarded(null)
+		_odd._on_left_through_breach()
+		_odd._process(0.016)
+		_drain()
+		if take_idx < CrewLines.DALLA_BACK_OUT.size():
+			assert_array(_crew_heard).is_equal([CrewLines.DALLA_BACK_OUT[take_idx]])
+		else:
+			assert_array(_crew_heard).is_empty()
 	assert_bool(_gs.progress.flagged(Progress.TALLOW_DONE)).is_false()
 	assert_bool(_gs.progress.outcome_met()).is_false()
 
@@ -648,10 +661,18 @@ func test_aboard_dalla_is_clear_but_cut_beside_the_container() -> void:
 	assert_array(_crew_heard).contains([[CrewLines.DALLA_ABOARD[0][0], CrewLines.DALLA_ABOARD[0][1]]])
 	assert_bool(_odd.left_door_opened()).is_true()
 	assert_bool(_odd.left_door_opened()).override_failure_message("once").is_false()
+	_drain()
+	# Re-boarding or reloading never repeats her aboard chat or the door line
+	_odd.restart()
+	assert_bool(_odd.left_door_opened()).override_failure_message("once a save").is_false()
+	_crew_heard.clear()
+	_odd.aboard_tick(OddReturn.ABOARD_FIRST, ship)
+	_drain()
+	assert_array(_crew_heard).is_equal([CrewLines.DALLA_ABOARD[1]])
 
 
 ## The pilot's ping reaching the gate stone in its hold has Dalla tell them to bring the
-## whole thing out, once a day; not before it has been pinged.
+## whole thing out, once a save; not before it has been pinged.
 func test_dalla_says_bring_the_stone_out_once_it_is_pinged() -> void:
 	_with_dalla()
 	var stone := HoldCrate.make(HoldCrate.Kind.ARTIFACT, 45.0)
@@ -665,12 +686,12 @@ func test_dalla_says_bring_the_stone_out_once_it_is_pinged() -> void:
 	assert_str(CrewLines.DALLA_STONE[1][1]).contains("whole thing")
 	assert_bool(_odd.stone_tick()).override_failure_message("once").is_false()
 	_odd.restart()
-	assert_bool(_odd.stone_tick()).override_failure_message("again the next day").is_true()
+	assert_bool(_odd.stone_tick()).override_failure_message("once a save, not repeated next day").is_false()
 
 
 ## Coming up on the TALLOW the first time, Dalla says what it is: on the approach shot
-## (SEEN_DERELICTS newly marked) or near the breach, once, and not after a load that finds it
-## already seen, nor once it has been boarded.
+## (SEEN_DERELICTS newly marked) or near the breach, once a save, and not after a load that
+## finds it already seen, nor once it has been boarded.
 func test_dalla_names_the_derelict_on_first_sight() -> void:
 	var d := _derelict()
 	await await_idle_frame()
@@ -683,11 +704,16 @@ func test_dalla_names_the_derelict_on_first_sight() -> void:
 	assert_array(_crew_heard).contains([[CrewLines.DALLA_ARRIVED[0][0], CrewLines.DALLA_ARRIVED[0][1]]])
 	assert_str(CrewLines.DALLA_ARRIVED[0][0]).is_equal("DALLA")
 	assert_bool(_odd.arrive_tick(d.breach_position(), d)).override_failure_message("once").is_false()
-	# A load that finds it seen: nothing until the pilot is at the breach
+	# Once she has named it, a reload or next day never says it again, even at the breach
+	_odd.restart()
+	assert_bool(_odd.arrive_tick(d.breach_position(), d)).override_failure_message("once a save").is_false()
+	# A save that had SEEN_DERELICTS marked before she ever spoke waits until the breach, then says it once
+	RobotRadio.reset()
 	_odd.restart()
 	assert_bool(_odd.arrive_tick(far, d)).is_false()
 	assert_bool(_odd.arrive_tick(d.breach_position(), d)).is_true()
 	# Boarded already: never
+	RobotRadio.reset()
 	_odd.restart()
 	d.mark_boarded()
 	assert_bool(_odd.arrive_tick(d.breach_position(), d)).is_false()

@@ -428,6 +428,14 @@ func test_one_case_of_beer_a_visit_and_the_crew_answer() -> void:
 	assert_array(_channel()).contains([CrewLines.BEER_CREW[1]])
 	assert_int(TraderStock.bought(_gs.progress, TraderStock.BEER)).is_equal(2)
 	assert_bool(TraderStock.owns(_gs, TraderStock.BEER)).is_false()
+	for visit in range(2, CrewLines.BEER_CREW.size() + 2):
+		Calendar.restore(2 + visit * 3)
+		RobotRadio.reset()
+		assert_str(_buy(TraderStock.BEER)).is_empty()
+		if visit < CrewLines.BEER_CREW.size():
+			assert_array(_channel()).contains([CrewLines.BEER_CREW[visit]])
+		else:
+			assert_array(_channel()).is_empty()
 
 
 ## MOSS has no end of mouthwash: buy it as often as the credits go, his line changing as you
@@ -520,7 +528,7 @@ func test_his_stock_screen() -> void:
 		"FERN", "CLIMBING VINE", "MARIGOLD", "CASE OF BEER", "MOUTHWASH"]))
 	assert_int(_row("MARIGOLD")["price"]).is_equal(StockList.Price.SHORT)
 	assert_int(_row("FERN")["price"]).is_equal(StockList.Price.OK)
-	assert_str(_page().stock().detail()).contains("Half again the Aux cell").contains("100 SHORT")
+	assert_str(_page().stock().detail()).contains("Fifty percent more battery").contains("100 SHORT")
 	assert_bool(_page().talk().is_visible_in_tree()).override_failure_message("the talk stays up beside it").is_true()
 	assert_str(_dialogue._frame.place()).is_equal(MossTalk.PLACE)
 	assert_str(_dialogue._frame._aside.text).contains("200 CR")

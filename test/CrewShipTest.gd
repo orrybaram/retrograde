@@ -860,6 +860,42 @@ func test_a_lesson_giver_answers_a_ping_only_when_the_channel_is_quiet() -> void
 	RobotRadio.reset()
 
 
+func test_ping_replies_do_not_repeat_across_days_and_go_quiet_once_spent() -> void:
+	RobotRadio.reset()
+	CrewShip.reset_ping_replies()
+	var chatter: _Chatter = auto_free(_Chatter.new())
+	chatter.add_to_group(&"crew_chatter")
+	add_child(chatter)
+	var pool: Array = CrewLines.PINGED["OLLO"]
+	var said: Array[String] = []
+	for i in pool.size() + 2:
+		# A newly built ship each shift (and reload halfway) still remembers what Ollo already said
+		if i == 2:
+			var saved_seen := RobotRadio.seen_ids()
+			RobotRadio.reset()
+			RobotRadio.load_seen(saved_seen)
+		var ollo := _ship(_route())
+		CrewShip.reset_ping_replies()
+		ollo.on_swept()
+		if RobotRadio.crew_channel.is_active():
+			said.append(RobotRadio.crew_channel.current_line().display_text())
+			RobotRadio.crew_advance()
+	assert_array(said).is_equal(pool)
+	# Ollo is spent, so a sweep doesn't burn the reply cooldown and Dalla can still answer
+	var r := _route()
+	r.callsign = "DALLA"
+	var dalla := _ship(r)
+	CrewShip.reset_ping_replies()
+	var ollo_spent := _ship(_route())
+	ollo_spent.on_swept()
+	assert_bool(RobotRadio.crew_channel.is_active()).is_false()
+	dalla.on_swept()
+	assert_bool(RobotRadio.crew_channel.is_active()).is_true()
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(CrewLines.PINGED["DALLA"][0])
+	CrewShip.reset_ping_replies()
+	RobotRadio.reset()
+
+
 func test_crew_echo_green_on_the_scope() -> void:
 	var s := _ship(_route())
 	assert_that(CrewShipMinimapTarget.new(s).echo_color()).is_equal(Colors.FRIENDLY)

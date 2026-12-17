@@ -264,7 +264,6 @@ var _last_speed := 0.0
 ## Seconds the main jet keeps burning, and which way it pushes (1 forward, -1 back, ship frame).
 var _burn_left := 0.0
 var _burn_push := 1.0
-var _pings_answered := 0
 ## When the crew last answered a ping (msec): one reply per PING_REPLY_GAP from them all.
 static var _last_reply_msec := -1
 
@@ -1816,9 +1815,9 @@ func on_sonar_touched(_strength := 1.0, _clarity := -1.0) -> void:
 	pass
 
 
-## ...but the pilot's own Sweep gets one back: the next of this crew member's PINGED lines,
-## unless somebody is talking, another ship has a lesson on, the crew answered one in the last
-## PING_REPLY_GAP or the chatter is off.
+## ...but the pilot's own Sweep gets one back: the next unseen of this crew member's PINGED
+## lines, unless somebody is talking, another ship has a lesson on, the crew answered one in
+## the last PING_REPLY_GAP, the pool is spent, or the chatter is off.
 func on_swept() -> void:
 	if route == null or not is_inside_tree() or not CrewLines.PINGED.has(route.callsign):
 		return
@@ -1834,10 +1833,11 @@ func on_swept() -> void:
 	var now := Time.get_ticks_msec()
 	if _last_reply_msec >= 0 and now - _last_reply_msec < int(PING_REPLY_GAP * 1000.0):
 		return
+	var text: Variant = CrewLines.take_unseen("ping_" + route.callsign.to_lower(), CrewLines.PINGED[route.callsign])
+	if text == null:
+		return
 	_last_reply_msec = now
-	var lines: Array = CrewLines.PINGED[route.callsign]
-	RobotRadio.crew(route.callsign, lines[_pings_answered % lines.size()])
-	_pings_answered += 1
+	RobotRadio.crew(route.callsign, text)
 
 
 ## Forget when the crew last answered (tests).

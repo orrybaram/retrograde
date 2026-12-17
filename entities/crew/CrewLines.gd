@@ -50,6 +50,40 @@ static func turn(takes: Array, day: int) -> Variant:
 	return takes[posmod(day - 2, takes.size())] if not takes.is_empty() else null
 
 
+## Show-once key (RobotRadio.has_seen) for `entry` in chatter pool `kind`: by what is said, not
+## its slot, so adding or sharing lines across shifts never replays one already heard.
+static func seen_key(kind: String, entry: Variant) -> StringName:
+	var raw: String = entry if entry is String else JSON.stringify(entry)
+	return StringName("crew_%s_%s" % [kind, raw.md5_text().left(12)])
+
+
+## Whether `entries` still has anything not yet marked seen under `kind`.
+static func has_unseen(kind: String, entries: Array) -> bool:
+	for entry in entries:
+		if not RobotRadio.has_seen(seen_key(kind, entry)):
+			return true
+	return false
+
+
+## Indices of `entries` not yet marked seen under `kind`, in pool order.
+static func unseen_indices(kind: String, entries: Array) -> Array[int]:
+	var out: Array[int] = []
+	for i in entries.size():
+		if not RobotRadio.has_seen(seen_key(kind, entries[i])):
+			out.append(i)
+	return out
+
+
+## Marks and returns the first unseen entry of `entries` under `kind`, or null once spent.
+static func take_unseen(kind: String, entries: Array) -> Variant:
+	for entry in entries:
+		var key := seen_key(kind, entry)
+		if not RobotRadio.has_seen(key):
+			RobotRadio.mark_seen(key)
+			return entry
+	return null
+
+
 ## What Dalla says at each step of day 1's lesson (CrewLesson.Step), and when the pilot loses
 ## their block (LOST) or is through (CUT_DONE, then
 ## where to read it all again: CUT_MANUAL, the ship's manual and the key for it).
@@ -246,18 +280,23 @@ const PING_NUDGE := [
 ]
 
 ## Dalla holding outside the derelict's breach while the pilot is aboard, one now and then by
-## time aboard (OddReturn.aboard_tick).
+## time aboard (OddReturn.aboard_tick), each once a save.
 const DALLA_ABOARD := [
 	["DALLA", "I'm parked by the doors. Nothing out here but me and the dark."],
 	["DALLA", "Still reading you clear. Take it slow in there, mind the walls."],
 	["DALLA", "Old long-hauler, this. My uncle crewed one like her. Smelled of coolant and socks, he said."],
 	["DALLA", "Anything in there worth the trip? Holler if you get stuck."],
+	["DALLA", "Hull's thick on these old girls. Keep an eye on your signal."],
+	["DALLA", "Counted six patches on her port flank alone. Whoever ran her kept her flying on stubborn."],
+	["DALLA", "Quiet out here. Can't even hear Ollo from this far."],
+	["DALLA", "No hurry, sprout. I've got plenty of cell and nowhere else to sit."],
+	["DALLA", "Still right where you left me. Mind your corners on the way back."],
 ]
-## The left hold's door opening, heard through the hull (OddReturn.left_door_opened).
+## The left hold's door opening, heard through the hull (OddReturn.left_door_opened), once a save.
 const DALLA_LEFT_DOOR := [
 	["DALLA", "Heard a door go from out here. Whole hull rang with it. Easy in there."],
 ]
-## The pilot's ping reaching the TALLOW's gate stone in its hold, once a day
+## The pilot's ping reaching the TALLOW's gate stone in its hold, once a save
 ## (OddReturn.stone_tick): what it is is nobody's guess, so bring all of it out.
 const DALLA_STONE := [
 	["DALLA", "Your sweep just threw something odd back at my board. That's no crate in there."],
@@ -270,14 +309,17 @@ const GATE_POWERED := [
 	["DALLA", "Your board just went purple. What did you do out there?"],
 	["DALLA", "Whatever the Horseshoe is, it's awake. Don't you fly into it. Not today."],
 ]
-## Coming back out through the breach with the gate stone on the nose.
+## Coming back out through the breach with the gate stone on the nose, once a save.
 const DALLA_QUIET := [
 	["DALLA", "There you are. You went quiet in there. Had me talking to myself."],
 	["DALLA", "And what's that on your nose? ...Alright. You lead. I'm on your wing."],
 ]
-## Coming back out through the breach without it.
+## Coming back out through the breach without it: one line per empty exit, until spent.
 const DALLA_BACK_OUT := [
 	["DALLA", "There you are. Came out empty? Go on back in when you're ready. I'll keep watch."],
+	["DALLA", "Taking a breather? Hull's not going anywhere. Back in when you're set."],
+	["DALLA", "Still reading empty on your nose. Give her holds another sweep."],
+	["DALLA", "Out again? I'm not going anywhere, sprout. Take your time."],
 ]
 
 ## The pilot coming up on the arm with the artifact, once a save (CrewChatter).
@@ -402,7 +444,7 @@ const STRAY := [
 const STRAY_LESSON := "SPROUT! Wrong way! Get back here, NOW!"
 
 ## Towed home on Dalla's nose: the crew let the pilot hear about it, by how far out the ship died
-## (TowReach.Reach: NEAR, MID, FAR, in that order). One exchange each tow, in turn.
+## (TowReach.Reach: NEAR, MID, FAR, in that order). Each exchange once a save, quiet once spent.
 const TOWED := [
 	# NEAR: dead in sight of the bay
 	[
@@ -413,6 +455,10 @@ const TOWED := [
 			["FOREMAN", "Cut it that fine again and I'm docking it from your credits twice."]],
 		[["BEX", "Parked it out front again, huh? Want us to put out a mat?"],
 			["FOREMAN", "Home's no good to you if you can't reach it. Leave yourself a margin."]],
+		[["OLLO", "Could've thrown you a line from the pad, tenderfoot."],
+			["DALLA", "Shortest tow on the books. Still goes on the books."]],
+		[["BEX", "I watched you coast right up to the lights and quit. Heartbreaking."],
+			["FOREMAN", "The pad is fifty metres past where you stopped, kid. Fifty."]],
 	],
 	# MID: out in the ring, an ordinary haul
 	[
@@ -425,6 +471,10 @@ const TOWED := [
 			["DALLA", "You owe me a dinner. Two, now."]],
 		[["BEX", "New shift rule: Dalla keeps her engine warm for fresh paint."],
 			["FOREMAN", "Not funny. Kid, every time we haul your ass in, nobody's cutting. Come home before you're spent."]],
+		[["DALLA", "Found you drifting behind a slab with your lamps dark. Look at your dial once in a while."],
+			["OLLO", "Saved you a bowl, anyway. Cold, though."]],
+		[["FOREMAN", "Sixteen credits on the ledger, and an hour off Dalla's shift."],
+			["BEX", "At least tuck your nose in next time. Easier to clamp."]],
 	],
 	# FAR: past the ring, out by the TALLOW or further
 	[
@@ -437,6 +487,10 @@ const TOWED := [
 		[["DALLA", "I lost you off my scope twice out there. TWICE."],
 			["BEX", "Foreman wouldn't let anyone talk for the whole run back. It was awful."],
 			["FOREMAN", "Because I was writing your incident report in my head. Stay in the ring."]],
+		[["DALLA", "My own reserve light was blinking by the time we cleared the pads. Don't do that to me."],
+			["FOREMAN", "Half the black between here and nowhere, kid. Watch your gauge."]],
+		[["BEX", "Your beacon was barely a tick on the long glass. Thought the screen had dust on it."],
+			["OLLO", "Kettle's hot. Sit down before the Foreman starts up again."]],
 	],
 ]
 
@@ -464,22 +518,41 @@ const STORM := [
 	[0.88, "FOREMAN", "All hands, brace, brace, brace."],
 ]
 
-## The first block the pilot delivers on each day.
+## The first block the pilot delivers on a day: each line once a save, quiet once spent.
 const FIRST_DELIVERY := {
-	Progress.Stage.DAY_1: [["FOREMAN", "Bay's got your first block, rookie. Good. Now do it again."]],
+	Progress.Stage.DAY_1: [
+		["FOREMAN", "Bay's got your first block, rookie. Good. Now do it again."],
+		["DALLA", "First one down the chute. Beats my first day."],
+	],
 	Progress.Stage.ORDINARY: [
 		["BEX", "Fresh paint's on the board. Watch your back, Dalla."],
 		["FOREMAN", "Block in. Good start, kid."],
+		["DALLA", "First blood to the new pad. Don't let it go to your head."],
+		["OLLO", "On the board already? Coffee isn't even cold yet."],
+		["BEX", "Beam's awake. First block's down."],
+		["FOREMAN", "Chalk's out. That's one on your line."],
+		["DALLA", "Clean drop. You're awake early."],
+		["OLLO", "Alright, alright, I see you. Give an old man a minute."],
 	],
-	Progress.Stage.HEADING: [["FOREMAN", "Block in. Keep them coming, but keep them close."]],
+	Progress.Stage.HEADING: [
+		["FOREMAN", "Block in. Keep them coming, but keep them close."],
+		["BEX", "Down the chute. Stay where I can see your dot today."],
+		["DALLA", "One in the bay. Keep an ear on the channel."],
+		["FOREMAN", "Logged. Don't stray too far for the next one."],
+	],
 }
 
-## Any later delivery, taken in turn (CrewChatter rate-limits them).
+## Any later delivery, each once a save (CrewChatter rate-limits them), quiet once spent.
 const DELIVERY := {
 	Progress.Stage.DAY_1: [
 		["BEX", "Got it. That one yours, fresh paint?"],
 		["DALLA", "Clean tow. Keep the nose steady and you'll live."],
 		["OLLO", "Another one? Dalla, you're training a menace."],
+		["FOREMAN", "Logged. Good pace for a first shift."],
+		["BEX", "Straight down the beam. Didn't even rattle the hatch."],
+		["DALLA", "Easy on the brake over the bay. Let the beam take the weight."],
+		["OLLO", "Leave a few slabs for the rest of us, tenderfoot."],
+		["FOREMAN", "Chalk's moving. Keep your cuts clean."],
 	],
 	Progress.Stage.ORDINARY: [
 		["DALLA", "Don't get cocky. Shift's long."],
@@ -487,17 +560,32 @@ const DELIVERY := {
 		["FOREMAN", "Steady, greenhorn. A dropped block counts for nothing."],
 		["BEX", "Got it. Keep them coming."],
 		["DALLA", "Clean tow. You're getting the hang of it."],
+		["BEX", "Right down the throat. Barely touched the guides."],
+		["FOREMAN", "Another tick on the chalk. Good haul."],
+		["OLLO", "Easy, easy. I'm mid-cut out here."],
+		["DALLA", "Nice square edges on that cut. Pays better when you don't chew them."],
+		["BEX", "Container lamp just stepped up. Looking fuller down there."],
+		["FOREMAN", "Solid block. Keep your margin on the way back out."],
+		["OLLO", "You stacking them yet, or still one at a time? Either way, counts."],
+		["DALLA", "Saw that approach from the field. Much smoother."],
+		["BEX", "Bay's eating well today."],
+		["FOREMAN", "In and counted. Next."],
 	],
 	Progress.Stage.HEADING: [
 		["OLLO", "Sky's gone a funny colour out past the ring. Pretty, though."],
 		["DALLA", "Nice one. Don't wander."],
 		["BEX", "Another block. Somebody wants Ollo's spot."],
+		["FOREMAN", "Counted. Keep your eyes open out there."],
+		["BEX", "Down it goes. Glass up here's catching a weird glare today."],
+		["DALLA", "Good drop. Don't push your cell past the margin."],
+		["OLLO", "Bay's humming along. Almost makes you forget the quiet."],
+		["FOREMAN", "On the board. Keep it tight."],
 	],
 }
 
 ## Idle talk while everyone is out on shift (CrewChatter): one exchange now and then while
-## the channel is quiet, taken in a shuffled turn without repeats until the day's pool runs
-## out. Each exchange is one or more [callsign, text] lines said in a row.
+## the channel is quiet, taken in a shuffled order without repeats, and quiet once spent.
+## Each exchange is one or more [callsign, text] lines said in a row.
 const IDLE := {
 	Progress.Stage.DAY_1: [
 		[["OLLO", "Anyone else's coffee taste like coolant today?"],
@@ -510,6 +598,15 @@ const IDLE := {
 		[["DALLA", "Ollo, you're drifting into my patch."],
 			["OLLO", "Your patch? Since when do you own a patch?"]],
 		[["OLLO", "Rook looks bigger today. Or I'm closer. One of those."]],
+		[["BEX", "Heater in the tower's clicking again."],
+			["FOREMAN", "Kick the left side, not the right. Right side trips the breaker."]],
+		[["DALLA", "Short burns out here. Let the ship coast, save your tank."]],
+		[["OLLO", "Three slabs in one cluster. Today's my day."],
+			["DALLA", "Every day's your day, Ollo. Just cut."]],
+		[["BEX", "Quiet shift before a new hand gets chatty. Savouring it."]],
+		[["FOREMAN", "Check your fuel on the turn home, crew. Drift's free, braking isn't."]],
+		[["OLLO", "Stew's on low back in the galley. Nobody touch the lid."],
+			["BEX", "Last time I lifted the lid it looked back at me."]],
 	],
 	Progress.Stage.ORDINARY: [
 		[["BEX", "Tally check. Who's winning? Don't answer that, Ollo."],
@@ -523,17 +620,48 @@ const IDLE := {
 			["FOREMAN", "Your gran said a lot of things."]],
 		[["BEX", "Anyone seen my good wrench? The one with the tape."],
 			["OLLO", "Dalla's got it. Dalla's always got it."]],
+		[["DALLA", "Found half a bulkhead with the yard stamp still legible. Forty years old if it's a day."],
+			["BEX", "Older than my chair up here, maybe. Barely."]],
+		[["BEX", "I can see all three of your jets from the glass. Pretty, when nobody's bumping the paint."]],
+		[["FOREMAN", "Solar's running ninety-four percent. Good clear light off Rook."]],
+		[["OLLO", "Tried putting dried chillies in the pot this morning. Fair warning."],
+			["DALLA", "If the med bay fills up tonight, we know who to bill."]],
+		[["DALLA", "Funny how quiet a hull gets once you cut the thrusters. Just the frame ticking."]],
+		[["BEX", "Arm hydraulics are cold. Nobody's brought me anything big all week."],
+			["FOREMAN", "Scrap pays the bills, Bex. Big pieces don't pay rent."]],
+		[["OLLO", "Thought I pinged a huge slab. Turned out to be Dalla."],
+			["DALLA", "Flatterer."]],
+		[["FOREMAN", "Found another pencil behind the board. That makes six."],
+			["BEX", "And two behind your ears. I can almost see them from the tower."]],
+		[["OLLO", "You ever count how many rivets go into one cargo rib?"],
+			["DALLA", "No, because I have hobbies. Sleep, mostly."]],
+		[["BEX", "Mug's empty, ladder's long. Might just live on steam till roll call."]],
+		[["DALLA", "Watch the dark pieces near Rook's shadow. Lamps don't catch them till you're close."]],
+		[["OLLO", "Port side thruster's got a whistle to it. Kind of musical."],
+			["FOREMAN", "Musical means carbon in the nozzle. Blow it out on the pad."]],
+		[["BEX", "Sun just cleared Rook's limb. Whole ring lit up like brass."],
+			["OLLO", "Best five minutes of the shift."]],
 	],
 	Progress.Stage.HEADING: [
 		[["OLLO", "Quiet out here today. Nice."]],
 		[["BEX", "Sky's doing something funny out there. Anyone else seeing that?"],
 			["FOREMAN", "Keep your eyes on the arm, Bex."]],
 		[["DALLA", "Don't love the light today. Can't say why."]],
+		[["OLLO", "Sweep's throwing ghosts off the deep band. Dust, maybe."],
+			["FOREMAN", "Log it if it holds still. Ignore it if it drifts."]],
+		[["BEX", "Long-range glass keeps fuzzing at the edge. Wiped it twice; it's not the glass."]],
+		[["FOREMAN", "Keep your channels clear and your cells above the quarter mark today."]],
+		[["DALLA", "Ring feels thin on this side. Everything's drifted wide."]],
+		[["OLLO", "Even the stove took forever to catch this morning. Strange sort of day."],
+			["BEX", "Blaming the sky for your porridge now, Ollo?"]],
+		[["BEX", "Static on the high band. Like gravel on a tin roof."]],
+		[["FOREMAN", "Nobody pushes reserve today. You hit the line, you bring it home."]],
 	],
 }
 
 ## What each crew member says back when the pilot's Sweep washes over their ship (CrewShip),
-## taken in turn. Dalla answers through her own lesson too, so hers fit any point of the shift.
+## each once a save, quiet once spent. Dalla answers through her own lesson too, so hers fit
+## any point of the shift.
 const PINGED := {
 	"DALLA": [
 		"I see you. Point that at the scrap.",
@@ -544,11 +672,27 @@ const PINGED := {
 		"First week, I pinged everything too. Pinged a moon for an hour. It never wrote back.",
 		"You found me. Good eye. I'm the one with the engine.",
 		"Hear how it comes back soft? That's my hull. Old paint eats the edges.",
+		"Reading five-by-five. Save the juice for the rocks.",
+		"Yep, still Dalla. Still not scrap.",
+		"My scope's green from edge to edge now. Thanks for that.",
+		"Good strong ring on that dish of yours.",
+		"Careful, you'll rattle Bex's wrench out of my locker.",
+		"I'm right where you left me. Try the dark patches.",
+		"Alright, dish works. We're all very proud.",
 	],
 	"OLLO": [
 		"Whoa. Felt that one in my teeth.",
 		"Ollo, present. You doing roll call now?",
 		"Easy, tenderfoot. I might ping back.",
+		"Spilled two drops of coffee. Going on your tab.",
+		"Big ring! Nearly rattled my stack loose.",
+		"Here, cutting, minding my business.",
+		"Careful, I don't pay out if you cut me.",
+		"Dish sounds crisp today. Must've warmed up nice.",
+		"Yep, that's me. Three blocks high and slow on the turns.",
+		"Whole cockpit hummed on that one. Do C-sharp next.",
+		"I'm on your scope, tenderfoot, promise.",
+		"Save the sweep for the slabs. I shine plenty on my own.",
 	],
 }
 
@@ -671,13 +815,18 @@ const MOSS_NO_SUCH := "Don't carry that, sorry."
 ## A second case of beer on one visit: he only ever has the one.
 const MOSS_BEER_GONE := "That was the last case. Next run."
 ## The crew on the channel as a case of beer comes back off MOSS's carrier (TraderStock.
-## crew_answer): one per case, in turn, round again after the last. [callsign, text].
+## crew_answer): one per case, in turn, quiet once spent. [callsign, text].
 const BEER_CREW := [
 	["BEX", "Is that a case? Tell me that's a case."],
 	["OLLO", "Warm, isn't it. Moss's always is. Still counts."],
 	["DALLA", "Galley fridge, not the med bay fridge. I'm not saying it twice."],
 	["FOREMAN", "Not before the tally. After the tally, I didn't see a thing."],
 	["BEX", "Moss beer. Tastes like his tug smells. Love it."],
+	["OLLO", "Put two behind the soup tins so Bex doesn't drink the lot."],
+	["DALLA", "New hand knows how to make friends on a freighter."],
+	["BEX", "Tin's dented on half of these. Means they're vintage."],
+	["FOREMAN", "Leave one on the bridge console and we'll call your docking fee square."],
+	["OLLO", "Cold by roll call if we strap the case against the hull."],
 ]
 ## The first bottle of mouthwash off MOSS's carrier, on the channel (TraderStock.crew_answer).
 const MOUTHWASH_CREW := ["BEX", "Why does a plant man have a pod full of mouthwash? No, don't ask him."]

@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 
 ## The crew's idle talk on shift (CrewChatter.play_idle, CrewLines.IDLE): an exchange is said
-## whole and in order, the day's pool goes round once before anything repeats, and none
-## plays once the storm has hit or day 3's shower has started building.
+## whole and in order, nothing repeats across days or reloads, the channel stays quiet once a
+## pool is spent, and none plays once the storm has hit or day 3's shower has started building.
 
 var _gs: GameState
 var _chatter: CrewChatter
@@ -54,11 +54,38 @@ func test_every_exchange_plays_whole_and_none_repeats_until_the_pool_is_through(
 			continue
 		var at := _heard.find(exchange[0])
 		assert_array(_heard[at + 1]).is_equal(exchange[1])
-	# The pool starts again only once it is through
+	# Once the pool is through, nothing repeats: the crew stay quiet
 	_heard.clear()
 	_chatter.play_idle()
 	_drain()
-	assert_bool(_heard.is_empty()).is_false()
+	assert_array(_heard).is_empty()
+
+
+func test_heard_idle_lines_do_not_repeat_after_reload_or_across_shared_stages() -> void:
+	_gs.progress.set_stage(Progress.Stage.JOB)
+	var pool: Array = CrewLines.pool(CrewLines.IDLE, Progress.Stage.JOB)
+	for i in 4:
+		_chatter.play_idle()
+		_drain()
+	var before_reload := _heard.duplicate()
+	var saved_seen := RobotRadio.seen_ids()
+	# Simulate a reload onto a later stage that shares ORDINARY's pool
+	RobotRadio.reset()
+	RobotRadio.load_seen(saved_seen)
+	_gs.progress.set_stage(Progress.Stage.OPEN)
+	var fresh_chatter := auto_free(CrewChatter.new()) as CrewChatter
+	fresh_chatter.set_process(false)
+	add_child(fresh_chatter)
+	_heard.clear()
+	for i in pool.size() + 2:
+		fresh_chatter.play_idle()
+		_drain()
+	for line in before_reload:
+		assert_array(_heard).not_contains([line])
+	var total_lines := 0
+	for exchange in pool:
+		total_lines += exchange.size()
+	assert_int(before_reload.size() + _heard.size()).is_equal(total_lines)
 
 
 func test_the_wait_is_rolled_again_after_each_line() -> void:
@@ -147,3 +174,103 @@ func test_nobody_is_left_to_rib_or_yell_after_the_storm() -> void:
 	_gs.progress.flag(Progress.STORM_HIT)
 	_chatter.on_towed()
 	assert_bool(_chatter.towed_owed).is_false()
+
+
+func test_tow_ribbing_persists_across_reload_and_goes_quiet_once_spent() -> void:
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
+	var pool: Array = CrewLines.TOWED[TowReach.Reach.NEAR]
+	_chatter.on_towed(TowReach.Reach.NEAR)
+	_chatter.play_towed()
+	_drain()
+	assert_array(_heard).is_equal(pool[0])
+	var saved_seen := RobotRadio.seen_ids()
+	RobotRadio.reset()
+	RobotRadio.load_seen(saved_seen)
+	var resumed := auto_free(CrewChatter.new()) as CrewChatter
+	resumed.set_process(false)
+	add_child(resumed)
+	for i in range(1, pool.size()):
+		_heard.clear()
+		resumed.on_towed(TowReach.Reach.NEAR)
+		assert_bool(resumed.towed_owed).is_true()
+		resumed.play_towed()
+		_drain()
+		assert_array(_heard).is_equal(pool[i])
+	# Spent: no repeat on the next tow at that reach
+	_heard.clear()
+	resumed.on_towed(TowReach.Reach.NEAR)
+	assert_bool(resumed.towed_owed).is_false()
+	resumed.play_towed()
+	_drain()
+	assert_array(_heard).is_empty()
+
+
+func test_delivery_reactions_never_repeat_across_days_or_reloads_and_go_quiet_once_spent() -> void:
+	Playtest.active = false
+	_gs.progress.set_stage(Progress.Stage.ORDINARY)
+	var first_pool: Array = CrewLines.FIRST_DELIVERY[Progress.Stage.ORDINARY]
+	var later_pool: Array = CrewLines.DELIVERY[Progress.Stage.ORDINARY]
+	var seen_first: Array = []
+	for day in range(2, 2 + first_pool.size() + 2):
+		Calendar.restore(day)
+		_gs.progress.start_day(Progress.Stage.ORDINARY)
+		_heard.clear()
+		_gs.progress.record_delivery(10)
+		_chatter._on_delivered()
+		_drain()
+		if day - 2 < first_pool.size():
+			assert_array(_heard).is_equal([first_pool[day - 2]])
+			assert_array(seen_first).not_contains([_heard[0]])
+			seen_first.append(_heard[0])
+		else:
+			assert_array(_heard).is_empty()
+	# Later deliveries on shift: survive reload and stop once the pool is spent
+	var seen_later: Array = []
+	for i in later_pool.size() + 3:
+		if i == 2:
+			var saved_seen := RobotRadio.seen_ids()
+			RobotRadio.reset()
+			RobotRadio.load_seen(saved_seen)
+			_chatter = auto_free(CrewChatter.new()) as CrewChatter
+			_chatter.set_process(false)
+			add_child(_chatter)
+		_heard.clear()
+		_gs.progress.record_delivery(10)
+		_chatter._since_reaction = CrewChatter.REACTION_GAP
+		_chatter._on_delivered()
+		_drain()
+		if i < later_pool.size():
+			assert_array(_heard).is_equal([later_pool[i]])
+			assert_array(seen_later).not_contains([_heard[0]])
+			seen_later.append(_heard[0])
+		else:
+			assert_array(_heard).is_empty()
+
+
+func test_no_chatter_pool_has_duplicate_lines_or_colliding_keys() -> void:
+	for pair: Array in [
+		["idle_d1", CrewLines.IDLE[Progress.Stage.DAY_1]],
+		["idle_ord", CrewLines.IDLE[Progress.Stage.ORDINARY]],
+		["idle_head", CrewLines.IDLE[Progress.Stage.HEADING]],
+		["first_d1", CrewLines.FIRST_DELIVERY[Progress.Stage.DAY_1]],
+		["first_ord", CrewLines.FIRST_DELIVERY[Progress.Stage.ORDINARY]],
+		["first_head", CrewLines.FIRST_DELIVERY[Progress.Stage.HEADING]],
+		["deliv_d1", CrewLines.DELIVERY[Progress.Stage.DAY_1]],
+		["deliv_ord", CrewLines.DELIVERY[Progress.Stage.ORDINARY]],
+		["deliv_head", CrewLines.DELIVERY[Progress.Stage.HEADING]],
+		["ping_dalla", CrewLines.PINGED["DALLA"]],
+		["ping_ollo", CrewLines.PINGED["OLLO"]],
+		["towed_near", CrewLines.TOWED[TowReach.Reach.NEAR]],
+		["towed_mid", CrewLines.TOWED[TowReach.Reach.MID]],
+		["towed_far", CrewLines.TOWED[TowReach.Reach.FAR]],
+		["beer", CrewLines.BEER_CREW],
+		["dalla_aboard", CrewLines.DALLA_ABOARD],
+		["dalla_back_out", CrewLines.DALLA_BACK_OUT],
+	]:
+		var keys := {}
+		var label: String = pair[0]
+		var entries: Array = pair[1]
+		for entry in entries:
+			var k := CrewLines.seen_key(label, entry)
+			assert_bool(keys.has(k)).override_failure_message("%s duplicate: %s" % [label, str(entry)]).is_false()
+			keys[k] = true

@@ -47,8 +47,8 @@ const SUPPLY_COUNT := "#"
 ## MOSS's stock, in the order the list shows it.
 const ITEMS: Array[Dictionary] = [
 	{"id": Gear.CELL, "label": "BIG CELL", "cost": 300, "sort": GEAR,
-		"text": "Half again the Aux cell. Longer shifts, and further out.",
-		"says": "Half again the juice in her. Your shifts'll run long now."},
+		"text": "Fifty percent more battery. Meant for a tug, but it'll fit a DEBA if you rip out the stock harness.",
+		"says": "Warranty was probably already voided years ago. Enjoy the extra juice."},
 	{"id": MARKED_PAGES, "label": "DATA DISK", "cost": 100, "sort": PAGES,
 		"text": "No label. It fits a DEBA's drive. Whoever had it last kept notes.",
 		"says": "Out of a DEBA like yours. Last pilot had opinions."},
@@ -158,13 +158,13 @@ static func says(gs: GameState, id: String) -> String:
 
 
 ## The crew's answer on the channel to supply `id` just bought: [callsign, text], or [] for
-## none. Each case of beer gets the next of CrewLines.BEER_CREW (round again after the last);
+## none. Each case of beer gets the next of CrewLines.BEER_CREW (quiet once spent);
 ## the first mouthwash gets CrewLines.MOUTHWASH_CREW and later ones nothing.
 static func crew_answer(progress: Progress, id: String) -> Array:
 	var n := bought(progress, id)
 	match id:
 		BEER:
-			return CrewLines.BEER_CREW[(n - 1) % CrewLines.BEER_CREW.size()] if n > 0 else []
+			return CrewLines.BEER_CREW[n - 1] if n > 0 and n <= CrewLines.BEER_CREW.size() else []
 		MOUTHWASH:
 			return CrewLines.MOUTHWASH_CREW if n == 1 else []
 	return []
