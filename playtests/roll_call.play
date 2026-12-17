@@ -17,7 +17,7 @@ eval pt.crew("DALLA").set("_escort_pending", false)
 
 # --- Day 1's morning ---
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.history.size() >= 2 12
-assert str(get_tree().root.get_node("RobotRadio").crew_channel.history[1]["line"].text).contains("Dalla") "the Foreman sends the pilot after Dalla"
+assert str(get_tree().root.get_node("RobotRadio").crew_channel.history[1]["line"].display_text()).contains("Dalla") "the Foreman sends the pilot after Dalla"
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.history.size() >= 3 and not pt.node("crew_log").is_typing() 15
 screenshot rollcall_00_morning
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 40
@@ -46,15 +46,15 @@ press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.is_active() 3
-assert get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.contains("Roll call") "the Foreman calls roll"
+assert get_tree().root.get_node("RobotRadio").crew_channel.current_line().display_text().contains("Roll call") "the Foreman calls roll"
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().callsign == "OLLO" 40
 wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_01_day1_checkins
-wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.begins_with("Ollo 18. Dalla 7") 30
+wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().display_text().begins_with("Ollo 18. Dalla 7") 30
 wait_until not pt.node("crew_log").is_typing() 5
-assert get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.ends_with("New hand 1.") "the pilot's one block, last on the day-1 tally"
+assert get_tree().root.get_node("RobotRadio").crew_channel.current_line().display_text().ends_with("New hand 1.") "the pilot's one block, last on the day-1 tally"
 screenshot rollcall_02_day1_tally
-wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.contains("heading our way") 30
+wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().display_text().contains("heading our way") 30
 wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_03_day1_forecast
 assert gs.get_node("/root/Calendar").day == 1 "the day turns only after the forecast"
@@ -64,7 +64,7 @@ assert gs.progress.stage() == pt.stage_id("JOB") "woke on day 2"
 
 # --- Day 2's morning, after the wake ---
 wait_until get_tree().root.get_node("RobotRadio").crew_channel.is_active() 20
-assert str(get_tree().root.get_node("RobotRadio").crew_channel.current_line().text).contains("job for you") "day 2's morning: the Foreman has a job"
+assert str(get_tree().root.get_node("RobotRadio").crew_channel.current_line().display_text()).contains("job for you") "day 2's morning: the Foreman has a job"
 assert not str(get_tree().root.get_node("RobotRadio").crew_channel.pending()).contains("good scrap") "no lesson today"
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 40
 
@@ -98,7 +98,7 @@ wait 0.1
 press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
-wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().text.begins_with("Ollo 12. New hand 5. Dalla 4") 70
+wait_until get_tree().root.get_node("RobotRadio").crew_channel.current_line() != null and get_tree().root.get_node("RobotRadio").crew_channel.current_line().display_text().begins_with("Ollo 12. New hand 5. Dalla 4") 70
 wait_until not pt.node("crew_log").is_typing() 5
 screenshot rollcall_04_day2_tally
 wait_until gs.progress.flagged("topped_tally") 15

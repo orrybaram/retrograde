@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## Dalla's radio aboard the TALLOW (#291, ArtifactJam): clear, except near the artifact
 ## container, where it scrambles and then cuts to NO CARRIER, and stays cut with the container
 ## on the nose. With no container about it is clear.
@@ -40,9 +42,9 @@ func test_signal_falls_with_distance_to_no_carrier_beside_the_container() -> voi
 	_rng.seed = 7
 	assert_str(CrewChannel.garble(text, ArtifactJam.signal_at(1000.0), _rng)).is_equal(text)
 	var scrambled := CrewChannel.garble(text, ArtifactJam.signal_at(ArtifactJam.CUT_WITHIN + 1.0), _rng)
-	assert_str(scrambled).is_not_equal(CrewChannel.NO_CARRIER)
+	assert_str(scrambled).is_not_equal(Said.t(CrewChannel.NO_CARRIER))
 	assert_int(scrambled.length()).is_equal(text.length())
-	assert_str(CrewChannel.garble(text, ArtifactJam.signal_at(ArtifactJam.CUT_WITHIN - 1.0), _rng)).is_equal(CrewChannel.NO_CARRIER)
+	assert_str(CrewChannel.garble(text, ArtifactJam.signal_at(ArtifactJam.CUT_WITHIN - 1.0), _rng)).is_equal(Said.t(CrewChannel.NO_CARRIER))
 
 
 ## On the way in it is barely there: a character or two, never static.

@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The prologue's crew ships (#261): CrewShip is a scripted ghost flying a CrewRoute (undock,
 ## out through its via points to the field, cut, home, back into the berth); it has no
 ## collision at all; its effects roll on their own generator, never RNG.rng; an escort holds
@@ -459,7 +461,7 @@ func test_the_lesson_waits_for_the_sight_lines_and_they_play_once() -> void:
 	r.escort = true
 	r.lesson = CrewLesson.CUT
 	r.snap_radius = 1000.0
-	r.sight_lines = ["Look at that.", "Cold."] as Array[String]
+	r.sight_lines = ["Look at that.", "Cold."] as Array[StringName]
 	r.sight_key = &"test_sight"
 	var s := _ship(r)
 	var pilot := _Flyer.new()
@@ -831,7 +833,7 @@ func test_the_pilots_sweep_gets_one_reply_per_gap() -> void:
 	s.on_sonar_touched(1.0)
 	RobotRadio.crew_line_started.disconnect(on_line)
 	assert_array(heard).is_equal(["OLLO"])
-	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(CrewLines.PINGED["OLLO"][0])
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(CrewLines.PINGED["OLLO"][0]))
 	CrewShip.reset_ping_replies()
 	RobotRadio.reset()
 
@@ -855,7 +857,7 @@ func test_a_lesson_giver_answers_a_ping_only_when_the_channel_is_quiet() -> void
 	assert_int(RobotRadio.crew_channel.pending_count()).is_equal(0)
 	RobotRadio.crew_advance()
 	dalla.on_swept()
-	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(CrewLines.PINGED["DALLA"][0])
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(CrewLines.PINGED["DALLA"][0]))
 	CrewShip.reset_ping_replies()
 	RobotRadio.reset()
 
@@ -880,7 +882,7 @@ func test_ping_replies_do_not_repeat_across_days_and_go_quiet_once_spent() -> vo
 		if RobotRadio.crew_channel.is_active():
 			said.append(RobotRadio.crew_channel.current_line().display_text())
 			RobotRadio.crew_advance()
-	assert_array(said).is_equal(pool)
+	assert_array(said).is_equal(Said.t(pool))
 	# Ollo is spent, so a sweep doesn't burn the reply cooldown and Dalla can still answer
 	var r := _route()
 	r.callsign = "DALLA"
@@ -891,7 +893,7 @@ func test_ping_replies_do_not_repeat_across_days_and_go_quiet_once_spent() -> vo
 	assert_bool(RobotRadio.crew_channel.is_active()).is_false()
 	dalla.on_swept()
 	assert_bool(RobotRadio.crew_channel.is_active()).is_true()
-	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(CrewLines.PINGED["DALLA"][0])
+	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(CrewLines.PINGED["DALLA"][0]))
 	CrewShip.reset_ping_replies()
 	RobotRadio.reset()
 

@@ -65,7 +65,7 @@ static func beat_dalla(rows: Array) -> bool:
 static func tally_text(rows: Array) -> String:
 	var parts := PackedStringArray()
 	for row in rows:
-		parts.append("%s %d" % [CrewLines.TALLY_NAMES.get(row[0], str(row[0]).capitalize()), row[1]])
+		parts.append("%s %d" % [Loc.t(CrewLines.TALLY_NAMES.get(row[0], str(row[0]).capitalize())), row[1]])
 	return ". ".join(parts) + "."
 
 

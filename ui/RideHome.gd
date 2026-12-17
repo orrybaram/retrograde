@@ -25,9 +25,9 @@ const CLOSING := 24.0
 const STARS := preload("res://scenes/StarField.tscn")
 
 const CREW_SOUNDS: Array[StringName] = [&"clamp", &"burn_ignite", &"dock_clamp"]
-const CREW_LINES := [["DALLA", "Got you."], [], ["FOREMAN", "Put the kid on the pad. Easy."]]
+const CREW_LINES := [["DALLA", &"RIDE_CREW_LINES_1"], [], ["FOREMAN", &"RIDE_CREW_LINES_3"]]
 const UNIT_SOUNDS: Array[StringName] = [&"cough", &"burn_dry", &"dock_clamp"]
-const UNIT_LINES := [[Names.GUIDE, "Come on. Catch."], [], [Names.GUIDE, "Nearly... there."]]
+const UNIT_LINES := [[Names.GUIDE, &"RIDE_UNIT_LINES_1"], [], [Names.GUIDE, &"RIDE_UNIT_LINES_3"]]
 
 var subtitle: Subtitle
 

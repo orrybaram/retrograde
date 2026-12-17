@@ -20,7 +20,7 @@ class_name CrewRoute
 @export var escort := false
 @export var escort_start_line := ""
 @export var escort_arrive_line := ""
-@export var sight_lines: Array[String] = []
+@export var sight_lines: Array[StringName] = []
 @export var sight_key: StringName = &""
 @export var lesson: StringName = &""
 @export var escort_lag_line := ""

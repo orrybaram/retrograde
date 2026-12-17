@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The prologue's mornings (#400): each one after day 1 is picked from what the pilot has
 ## (Mornings.pick), in order; saves from the fixed days land where they stood; and ordinary
 ## shifts go on for as long as the pilot likes.
@@ -216,7 +218,7 @@ func test_the_job_waits_on_the_cell_and_the_heading_comes_the_next_morning() -> 
 		assert_int(_gs.progress.stage()).is_equal(S.JOB)
 		chatter.play_morning()
 		_drain()
-		assert_array(_heard).is_equal(CrewLines.MORNING[S.JOB][0])
+		assert_array(_heard).is_equal(Said.t(CrewLines.MORNING[S.JOB][0]))
 		assert_bool(_gs.progress.flagged(Progress.JOB_TOLD)).is_true()
 		while Calendar.day < bought_on:
 			Calendar.end_day()
@@ -224,7 +226,7 @@ func test_the_job_waits_on_the_cell_and_the_heading_comes_the_next_morning() -> 
 		_clear_channel()
 		Gear.grant(_gs.progress, Gear.CELL)
 		_drain()
-		assert_array(_heard).is_equal(CrewLines.CELL_BOUGHT)
+		assert_array(_heard).is_equal(Said.t(CrewLines.CELL_BOUGHT))
 		assert_bool(_gs.progress.flagged(Progress.SIGNAL_FOUND)).override_failure_message("not before the morning").is_false()
 		_clear_channel()
 		Calendar.end_day()
@@ -233,7 +235,7 @@ func test_the_job_waits_on_the_cell_and_the_heading_comes_the_next_morning() -> 
 		_drain()
 		# the greeting, then where it is; Dalla's lines after it have key names filled in
 		assert_int(_heard.size()).is_equal(CrewLines.MORNING[S.HEADING][0].size() + CrewLines.SIGNAL.size())
-		assert_array(_heard.slice(0, 2)).is_equal([CrewLines.MORNING[S.HEADING][0][0], CrewLines.SIGNAL[0]])
+		assert_array(_heard.slice(0, 2)).is_equal([Said.t(CrewLines.MORNING[S.HEADING][0][0]), Said.t(CrewLines.SIGNAL[0])])
 		assert_bool(_gs.progress.flagged(Progress.SIGNAL_FOUND)).is_true()
 		chatter.free()
 		odd.free()
@@ -249,7 +251,7 @@ func test_a_cell_bought_before_the_job_gets_the_short_version() -> void:
 	Calendar.end_day()
 	chatter.play_morning()
 	_drain()
-	assert_array(_heard).is_equal(CrewLines.HEADING_UNTOLD)
+	assert_array(_heard).is_equal(Said.t(CrewLines.HEADING_UNTOLD))
 	assert_bool(_gs.progress.flagged(Progress.JOB_TOLD)).is_true()
 
 

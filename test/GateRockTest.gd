@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## Stone 2 (#391): the Veld Gate's chunk GateChunks.STONE_2, buried in a boulder (GateRock)
 ## out past the ring, from the first day in every save until it is fitted. It answers a
 ## Sweep from ANSWER_RANGE, the Aux never tears it out and the Burn does, and a load puts it
@@ -337,9 +339,9 @@ func _said() -> Array:
 	var out := []
 	if RobotRadio.crew_channel.is_active():
 		var l := RobotRadio.crew_channel.current_line()
-		out.append([l.callsign, l.text])
+		out.append([l.callsign, l.display_text()])
 	for p in RobotRadio.crew_channel.pending():
-		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).text])
+		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).display_text()])
 	return out
 
 
@@ -349,7 +351,7 @@ func test_fitting_stone_2_has_bex_speak_once() -> void:
 	await _fit_chunk(gate, GateChunks.STONE_2)
 	assert_bool(_gs.progress.holds(Progress.FITTED_STONES, str(GateChunks.STONE_2))).is_true()
 	assert_bool(gate.is_powered()).is_false()
-	assert_array(_said()).is_equal(CrewLines.STONE_2_FITTED)
+	assert_array(_said()).is_equal(Said.t(CrewLines.STONE_2_FITTED))
 	RobotRadio.silence()
 	await _fit_chunk(gate, GateChunks.FLOATER)
 	assert_array(_said()).is_empty()
@@ -363,4 +365,4 @@ func test_stone_2_as_the_fourth_fit_plays_only_the_gate_powering_up() -> void:
 	RobotRadio.silence()
 	await _fit_chunk(gate, GateChunks.STONE_2)
 	assert_bool(gate.is_powered()).is_true()
-	assert_array(_said()).is_equal(CrewLines.GATE_POWERED)
+	assert_array(_said()).is_equal(Said.t(CrewLines.GATE_POWERED))

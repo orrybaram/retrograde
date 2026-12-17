@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The CALLOW's seed drawer on the way home and in SRV-7's bay: a hard knock on the nose rattles
 ## it and is counted once, whatever it hits; the count is the drawer's own until the bay takes
 ## it, then the ledger's (Progress.seed_bumps). The bay puts it by unpaid, for good, and Bex
@@ -149,9 +151,9 @@ func _said() -> Array:
 	var out := []
 	if RobotRadio.crew_channel.is_active():
 		var l := RobotRadio.crew_channel.current_line()
-		out.append([l.callsign, l.text])
+		out.append([l.callsign, l.display_text()])
 	for p in RobotRadio.crew_channel.pending():
-		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).text])
+		out.append([(p["line"] as RadioLine).callsign, (p["line"] as RadioLine).display_text()])
 	return out
 
 
@@ -409,7 +411,7 @@ func test_bex_has_her_one_line_once_it_is_in() -> void:
 	_release()
 	assert_array(_said()).override_failure_message("not while it is in the beam").is_empty()
 	await _beam_done()
-	assert_array(_said()).is_equal(CrewLines.SEEDS_STORED)
+	assert_array(_said()).is_equal(Said.t(CrewLines.SEEDS_STORED))
 	assert_int(CrewLines.SEEDS_STORED.size()).is_equal(1)
 
 
@@ -424,7 +426,7 @@ func test_after_the_storm_nobody_says_a_word_and_it_is_still_held() -> void:
 
 
 func test_her_line_points_at_nobody() -> void:
-	for line in CrewLines.SEEDS_STORED:
+	for line in Said.t(CrewLines.SEEDS_STORED):
 		var text := str(line[1]).to_lower()
 		for hint in ["moss", "plant", "trade", "kettle", "garden", "green", "sell", "someone", "somebody"]:
 			assert_str(text).not_contains(hint)

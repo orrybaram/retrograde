@@ -312,7 +312,7 @@ func _answer_call() -> void:
 		await _beat(0.5)
 		if run != _dark_run:
 			return
-		_ride.say("DALLA", "I hear you, sprout. Hold still.", 2.7)
+		_ride.say("DALLA", &"RIDE_TOW_ANSWER", 2.7)
 		await _beat(2.6)
 	else:
 		for dots in [". ", ". . ", ". . .", "", ". ", ". . ", ". . ."]:
@@ -324,7 +324,7 @@ func _answer_call() -> void:
 				Sfx.play(&"static")
 		EventBus.action_message_changed.emit("")
 		if RobotRadio.guide_awake:
-			for line in ["There's nobody left to hear that, pilot.", "I have a little charge of my own. Sit tight."]:
+			for line: StringName in [&"RIDE_TOW_UNIT_1", &"RIDE_TOW_UNIT_2"]:
 				_ride.say(Names.GUIDE, line, 2.6)
 				await _beat(2.5)
 				if run != _dark_run:

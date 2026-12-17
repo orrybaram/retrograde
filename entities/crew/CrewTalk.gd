@@ -4,113 +4,113 @@ class_name CrewTalk
 const PER_DAY := 2
 
 const ARRIVE_FIRST: Array = [
-	["", "The clamps bite. The airlock cycles, and it smells like it always does: machine oil, old coffee, whatever Ollo has on the stove."],
-	["", "The corridor runs the length of the ship. Bridge at one end, galley in the middle, a ladder going up to the tower."],
+	["", &"TALK_ARRIVE_FIRST_1"],
+	["", &"TALK_ARRIVE_FIRST_2"],
 ]
-const ARRIVE_AGAIN: Array = [["", "The airlock cycles."]]
+const ARRIVE_AGAIN: Array = [["", &"TALK_ARRIVE_AGAIN"]]
 const ARRIVE_EMPTY: Array = [
-	["", "The airlock cycles. The corridor lights come up one section at a time. Nobody is standing in any of them."],
+	["", &"TALK_ARRIVE_EMPTY"],
 ]
-const ARRIVE_NOBODY: Array = [["", "The airlock cycles. Nobody answers."]]
+const ARRIVE_NOBODY: Array = [["", &"TALK_ARRIVE_NOBODY"]]
 
 const DAYS: Array[Dictionary] = [
-	{"chats": 1, "arrive": "The airlock cycles. Somebody has left the corridor lights on again."},
-	{"chats": 2, "arrive": "The airlock cycles. You can hear an argument about soup, and who is losing it."},
-	{"chats": 1, "arrive": "The airlock cycles. The corridor smells of burnt coffee and nobody is owning up."},
-	{"chats": 0, "arrive": "The airlock cycles. It's quiet. Everyone has their head down."},
-	{"chats": 1, "arrive": "The airlock cycles. There's music coming from somewhere. It stops when the door shuts."},
-	{"chats": 2, "arrive": "The airlock cycles. Every hatch on the corridor is open, to let the heat out."},
+	{"chats": 1, "arrive": &"TALK_DAYS_1_ARRIVE"},
+	{"chats": 2, "arrive": &"TALK_DAYS_2_ARRIVE"},
+	{"chats": 1, "arrive": &"TALK_DAYS_3_ARRIVE"},
+	{"chats": 0, "arrive": &"TALK_DAYS_4_ARRIVE"},
+	{"chats": 1, "arrive": &"TALK_DAYS_5_ARRIVE"},
+	{"chats": 2, "arrive": &"TALK_DAYS_6_ARRIVE"},
 ]
 
 const STORY := {
-	"story_job": {"who": "FOREMAN", "place": "BRIDGE", "text": "Ask the Foreman about the job", "lines": [
-		["", "The bridge. Rook fills half the long front window, and the tally board takes up most of the back wall."],
-		["", "The Foreman is chalking up numbers and doesn't turn round."],
-		["FOREMAN", "It's something I want looked at. Far enough out that you won't get home on the *cell* you've got."],
-		["FOREMAN", "Moss sells a *bigger one*. Get that, then we'll talk."],
+	"story_job": {"who": "FOREMAN", "place": &"TALK_PLACE_BRIDGE", "text": &"TALK_STORY_JOB_TEXT", "lines": [
+		["", &"TALK_STORY_JOB_1"],
+		["", &"TALK_STORY_JOB_2"],
+		["FOREMAN", &"TALK_STORY_JOB_3"],
+		["FOREMAN", &"TALK_STORY_JOB_4"],
 	]},
-	"story_cell": {"who": "FOREMAN", "place": "BRIDGE", "text": "Tell the Foreman you got the cell", "lines": [
-		["", "The bridge. Every screen is turned down low except the one with the crew's dots on it."],
-		["FOREMAN", "I saw. Get some sleep. You'll have the *heading* in the morning."],
+	"story_cell": {"who": "FOREMAN", "place": &"TALK_PLACE_BRIDGE", "text": &"TALK_STORY_CELL_TEXT", "lines": [
+		["", &"TALK_STORY_CELL_1"],
+		["FOREMAN", &"TALK_STORY_CELL_2"],
 	]},
-	"story_signal": {"who": "FOREMAN", "place": "BRIDGE", "text": "Ask the Foreman about the signal", "lines": [
-		["", "The bridge. There's a paper chart taped over the good screen, with a pencil ring drawn on it, out toward Veld."],
-		["FOREMAN", "If I knew what it was, I wouldn't be sending you."],
-		["FOREMAN", "Out toward *Veld*, past the *Horseshoe*. Take Dalla. Don't be a hero."],
+	"story_signal": {"who": "FOREMAN", "place": &"TALK_PLACE_BRIDGE", "text": &"TALK_STORY_SIGNAL_TEXT", "lines": [
+		["", &"TALK_STORY_SIGNAL_1"],
+		["FOREMAN", &"TALK_STORY_SIGNAL_2"],
+		["FOREMAN", &"TALK_STORY_SIGNAL_3"],
 	]},
-	"story_stone": {"who": "BEX", "place": "TOWER", "text": "Ask Bex what that thing is", "lines": [
-		["", "The tower. Glass on every side, and the cargo arm folded up outside with its claw tucked in."],
-		["", "Bex has a pencil drawing of the Horseshoe taped over the console, and she's already pointing at it."],
-		["BEX", "Same lines. It's a *piece of it*. It has to be."],
-		["BEX", "*Put it back in.* I want to see what happens. Don't tell the Foreman I said that."],
+	"story_stone": {"who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_STONE_TEXT", "lines": [
+		["", &"TALK_STORY_STONE_1"],
+		["", &"TALK_STORY_STONE_2"],
+		["BEX", &"TALK_STORY_STONE_3"],
+		["BEX", &"TALK_STORY_STONE_4"],
 	]},
-	"story_fitted": {"who": "BEX", "place": "TOWER", "text": "Tell Bex it went right in", "lines": [
-		["", "The tower. The heater's off, and the long-range screen is turned up as bright as it goes."],
-		["BEX", "I know! I was watching! Well, I was watching your dot."],
-		["BEX", "It's still got *holes* in it. You saw that, right?"],
+	"story_fitted": {"who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_FITTED_TEXT", "lines": [
+		["", &"TALK_STORY_FITTED_1"],
+		["BEX", &"TALK_STORY_FITTED_2"],
+		["BEX", &"TALK_STORY_FITTED_3"],
 	]},
 }
 
 const CHATS: Array[Dictionary] = [
-	{"id": "pot", "who": "OLLO", "place": "GALLEY", "text": "See what Ollo's cooking", "lines": [
-		["", "The galley. One long table bolted to the floor, and steam running down the walls."],
-		["", "Ollo is stirring a pot that's too big for the stove."],
-		["OLLO", "It's stew."],
-		["", "You wait."],
-		["OLLO", "It's mostly stew."],
+	{"id": "pot", "who": "OLLO", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_CHATS_POT_TEXT", "lines": [
+		["", &"TALK_CHATS_POT_1"],
+		["", &"TALK_CHATS_POT_2"],
+		["OLLO", &"TALK_CHATS_POT_3"],
+		["", &"TALK_CHATS_POT_4"],
+		["OLLO", &"TALK_CHATS_POT_5"],
 	]},
-	{"id": "arm", "who": "BEX", "place": "TOWER", "text": "Climb up to Bex in the tower", "lines": [
-		["", "The tower. A ladder, a hatch, and a glass box at the top with room for one chair and a heater."],
-		["", "Bex has her feet up on the arm's console and both hands around a mug."],
-		["BEX", "Scrap goes down the beam. Doesn't need the arm, doesn't need me. I've had this mug going since breakfast."],
-		["BEX", "It's not all scrap out there, though. Big pieces, off old ships. You find one, *bring it to me*."],
+	{"id": "arm", "who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_CHATS_ARM_TEXT", "lines": [
+		["", &"TALK_CHATS_ARM_1"],
+		["", &"TALK_CHATS_ARM_2"],
+		["BEX", &"TALK_CHATS_ARM_3"],
+		["BEX", &"TALK_CHATS_ARM_4"],
 	]},
-	{"id": "rook", "who": "DALLA", "place": "GALLEY", "text": "Sit down with Dalla in the galley", "lines": [
-		["", "The galley, between meals. The fans are off, and you can hear the hull tick as it cools."],
-		["", "Dalla is eating standing up, flight jacket still on."],
-		["DALLA", "Eleven years. Came out for the money. Still looking for it."],
+	{"id": "rook", "who": "DALLA", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_CHATS_ROOK_TEXT", "lines": [
+		["", &"TALK_CHATS_ROOK_1"],
+		["", &"TALK_CHATS_ROOK_2"],
+		["DALLA", &"TALK_CHATS_ROOK_3"],
 	]},
-	{"id": "run", "who": "FOREMAN", "place": "BRIDGE", "text": "Stop by the bridge", "lines": [
-		["", "The bridge. It's the tidiest room on the ship, and the coldest."],
-		["", "The Foreman has a pencil behind each ear and is looking for a pencil."],
-		["FOREMAN", "Nineteen years I've run this place. Came out for two."],
+	{"id": "run", "who": "FOREMAN", "place": &"TALK_PLACE_BRIDGE", "text": &"TALK_CHATS_RUN_TEXT", "lines": [
+		["", &"TALK_CHATS_RUN_1"],
+		["", &"TALK_CHATS_RUN_2"],
+		["FOREMAN", &"TALK_CHATS_RUN_3"],
 	]},
-	{"id": "wrench", "who": "BEX", "place": "TOWER", "text": "Help Bex look for her wrench", "lines": [
-		["", "The tower. Every drawer is open, and most of what was in them is on the floor."],
-		["BEX", "Tape on the handle, my name on the tape. Dalla says she's never seen it."],
-		["BEX", "She was holding it when she said that."],
+	{"id": "wrench", "who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_CHATS_WRENCH_TEXT", "lines": [
+		["", &"TALK_CHATS_WRENCH_1"],
+		["BEX", &"TALK_CHATS_WRENCH_2"],
+		["BEX", &"TALK_CHATS_WRENCH_3"],
 	]},
-	{"id": "boot", "who": "OLLO", "place": "GALLEY", "text": "Ask Ollo about the boot", "lines": [
-		["", "The galley. The shelves are strapped in tight: tins, rice, spare fuses, one boot."],
-		["", "Ollo sees you looking at it."],
-		["OLLO", "I'm hanging on to it. In case the other one turns up."],
+	{"id": "boot", "who": "OLLO", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_CHATS_BOOT_TEXT", "lines": [
+		["", &"TALK_CHATS_BOOT_1"],
+		["", &"TALK_CHATS_BOOT_2"],
+		["OLLO", &"TALK_CHATS_BOOT_3"],
 	]},
-	{"id": "slow", "who": "DALLA", "place": "GALLEY", "text": "Grab a bite with Dalla", "lines": [
-		["", "The galley. Somebody has wiped the table down, but only at one end."],
-		["", "Dalla is at the clean end. There's a wrench by her bowl, with tape on the handle. She moves her elbow over it."],
-		["DALLA", "Slow down near home. Nobody wrecks out in the field. They wreck right here, thinking about dinner."],
+	{"id": "slow", "who": "DALLA", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_CHATS_SLOW_TEXT", "lines": [
+		["", &"TALK_CHATS_SLOW_1"],
+		["", &"TALK_CHATS_SLOW_2"],
+		["DALLA", &"TALK_CHATS_SLOW_3"],
 	]},
-	{"id": "moss", "who": "FOREMAN", "place": "BRIDGE", "text": "Ask the Foreman about Moss", "after_moss": true, "lines": [
-		["", "The bridge. There's an empty beer can on the console, lined up square with the edge."],
-		["FOREMAN", "Moss parks where he likes, he charges what he likes, and his beer's warm."],
-		["", "He thinks about it."],
-		["FOREMAN", "It's good beer."],
+	{"id": "moss", "who": "FOREMAN", "place": &"TALK_PLACE_BRIDGE", "text": &"TALK_CHATS_MOSS_TEXT", "after_moss": true, "lines": [
+		["", &"TALK_CHATS_MOSS_1"],
+		["FOREMAN", &"TALK_CHATS_MOSS_2"],
+		["", &"TALK_CHATS_MOSS_3"],
+		["FOREMAN", &"TALK_CHATS_MOSS_4"],
 	]},
 ]
 
-const GALLEY := {"id": "galley", "who": "", "place": "GALLEY", "text": "Look in the galley", "lines": [
-	["", "The galley. The fans are still running."],
-	["", "Four bowls in the rack. The pot is still on the stove."],
-	["", "You wash it."],
+const GALLEY := {"id": "galley", "who": "", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_GALLEY_TEXT", "lines": [
+	["", &"TALK_GALLEY_1"],
+	["", &"TALK_GALLEY_2"],
+	["", &"TALK_GALLEY_3"],
 ]}
 
 const NOT_TIRED: Array = [
-	["", "You lie down, then get up again. The battery's full. There's a whole shift left in it."],
+	["", &"TALK_NOT_TIRED"],
 ]
 
-const SHIP := "See to the ship"
-const OUT := "Head back out"
-const REST := "Turn in for the night"
+const SHIP := &"TALK_SHIP"
+const OUT := &"TALK_OUT"
+const REST := &"TALK_REST"
 
 const ABOARD := "aboard"
 

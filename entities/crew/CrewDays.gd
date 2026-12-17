@@ -7,13 +7,13 @@ const BERTHS := {
 }
 const OVER_THE_BOW := Vector2(1010.0, -330.0)
 
-const DALLA_ON_ME := "On me. Stay close."
-const DALLA_ROOK: Array[String] = [
-	"There she is. Welcome to Rook. Beautiful, isn't she?",
-	"Eleven years I've been coming out. Still slow down for it. Alright, let's get to work.",
+const DALLA_ON_ME := &"CREW_DALLA_ON_ME"
+const DALLA_ROOK: Array[StringName] = [
+	&"CREW_DALLA_ROOK_1",
+	&"CREW_DALLA_ROOK_2",
 ]
-const DALLA_KEEP_UP := "Keep up, sprout. I'm not towing you."
-const DALLA_FLANK_WAIT := "Signal's the other way. I'll sit here till you're done sightseeing."
+const DALLA_KEEP_UP := &"CREW_DALLA_KEEP_UP"
+const DALLA_FLANK_WAIT := &"CREW_DALLA_FLANK_WAIT"
 
 
 static func routes(stage: int) -> Array[CrewRoute]:

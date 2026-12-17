@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The CALLOW's seeds traded to MOSS for the stone that held his hatch (chunk STONE_3 of the
 ## Veld Gate): the one reply they add to his talk, his word by how many hard knocks they took,
 ## one trade only however the talk ends, his hatch after it, and the stone off his berth, which
@@ -106,7 +108,7 @@ func _rock_noticed() -> void:
 
 
 func _rock_described() -> bool:
-	return MossTalk.ARRIVE_ROCK[0][1] in Array(_talk().transcript())
+	return Said.t(MossTalk.ARRIVE_ROCK[0][1]) in Array(_talk().transcript())
 
 
 # --- The stone by the hatch --------------------------------------------------------------
@@ -152,8 +154,8 @@ func test_the_seeds_traded_before_the_rock_was_noticed() -> void:
 	_open()
 	_pick(REPLY)
 	_talk().skip()
-	assert_array(Array(_talk().transcript())).contains([MossTalk.SEEDS_STONE_UNSEEN])
-	assert_str(_talk().last_said("MOSS")).is_equal(MossTalk.SEEDS_UNASKED)
+	assert_array(Array(_talk().transcript())).contains([Said.t(MossTalk.SEEDS_STONE_UNSEEN)])
+	assert_str(_talk().last_said("MOSS")).is_equal(Said.t(MossTalk.SEEDS_UNASKED))
 
 
 # --- The reply ---------------------------------------------------------------------------
@@ -186,7 +188,7 @@ func test_what_was_asked_is_dim_from_then_on() -> void:
 	assert_array(_replies()).contains(["Why does it smell like mint in here?"])
 	_pick("What's with all the plants?")
 	_talk().skip()
-	assert_str(_talk().last_said("MOSS")).is_equal(MossTalk.ANSWERS["plants"][1][1])
+	assert_str(_talk().last_said("MOSS")).is_equal(Said.t(MossTalk.ANSWERS["plants"][1][1]))
 
 
 func test_found_but_not_home_is_no_reply() -> void:
@@ -208,7 +210,7 @@ func test_his_word_by_the_knocks_they_took() -> void:
 	var words := {0: MossTalk.SEEDS_WHOLE, 1: MossTalk.SEEDS_SHAKEN, 3: MossTalk.SEEDS_SHAKEN,
 		4: MossTalk.SEEDS_BATTERED, 40: MossTalk.SEEDS_BATTERED}
 	for bumps: int in words:
-		assert_str(MossTalk.seeds_word(bumps)).override_failure_message("%d bumps" % bumps).is_equal(words[bumps])
+		assert_str(Said.t(MossTalk.seeds_word(bumps))).override_failure_message("%d bumps" % bumps).is_equal(Said.t(words[bumps]))
 
 
 func test_the_trade_says_the_ledgers_count() -> void:
@@ -220,14 +222,14 @@ func test_the_trade_says_the_ledgers_count() -> void:
 	_pick(REPLY)
 	_talk().skip()
 	var said := Array(_talk().transcript())
-	assert_array(said).contains(["MOSS: " + MossTalk.SEEDS_BATTERED])
+	assert_array(said).contains(["MOSS: " + Said.t(MossTalk.SEEDS_BATTERED)])
 	assert_str(_talk().last_said("MOSS")).is_equal("Not for credits, I said.")
 
 
 ## He has no history with them, and nobody explains: not the pod's ship nor the Gate is named.
 func test_nothing_is_explained() -> void:
 	for bumps in [0, 2, 5]:
-		var text := str(MossTalk.seeds_lines(bumps) + MossTalk.seeds_lines(bumps, false, false)).to_upper()
+		var text := str(Said.t(MossTalk.seeds_lines(bumps) + MossTalk.seeds_lines(bumps, false, false))).to_upper()
 		for word in ["CALLOW", "GATE", "VELD", "REMEMBER"]:
 			assert_str(text).not_contains(word)
 
@@ -269,7 +271,7 @@ func test_his_hatch_after_the_trade_now_and_on_later_visits() -> void:
 	assert_array(_replies()).not_contains([ROCK, REPLY])
 	_pick(HATCH)
 	_talk().skip()
-	assert_str(_talk().last_said("MOSS")).is_equal(MossTalk.ANSWERS["hatch"][1][1])
+	assert_str(_talk().last_said("MOSS")).is_equal(Said.t(MossTalk.ANSWERS["hatch"][1][1]))
 	Calendar.restore(5)
 	_dialogue.close_dialogue()
 	_open()

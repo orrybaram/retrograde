@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The crew's idle talk on shift (CrewChatter.play_idle, CrewLines.IDLE): an exchange is said
 ## whole and in order, nothing repeats across days or reloads, the channel stays quiet once a
 ## pool is spent, and none plays once the storm has hit or day 3's shower has started building.
@@ -27,7 +29,7 @@ func after_test() -> void:
 
 
 func _on_line(line: RadioLine, _vars: Dictionary) -> void:
-	_heard.append([line.callsign, line.text])
+	_heard.append([line.callsign, line.display_text()])
 
 
 func _drain() -> void:
@@ -37,7 +39,7 @@ func _drain() -> void:
 
 func test_every_exchange_plays_whole_and_none_repeats_until_the_pool_is_through() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
-	var pool: Array = CrewLines.IDLE[Progress.Stage.DAY_1]
+	var pool: Array = Said.t(CrewLines.IDLE[Progress.Stage.DAY_1])
 	var expected := []
 	for exchange in pool:
 		for line in exchange:
@@ -117,13 +119,13 @@ func test_the_crew_yell_at_a_stray_pilot_once_and_never_again() -> void:
 	assert_array(_heard).is_empty()
 	_chatter.stray_tick(CrewChatter.STRAY_AT + 500.0)
 	_drain()
-	assert_array(_heard).is_equal(CrewLines.STRAY)
+	assert_array(_heard).is_equal(Said.t(CrewLines.STRAY))
 	# Further out, still out there, and out again after a trip home: nothing more
 	_chatter.stray_tick(CrewChatter.STRAY_AT * 2.0)
 	_chatter.stray_tick(5000.0)
 	_chatter.stray_tick(CrewChatter.STRAY_AT + 500.0)
 	_drain()
-	assert_array(_heard).is_equal(CrewLines.STRAY)
+	assert_array(_heard).is_equal(Said.t(CrewLines.STRAY))
 
 
 ## The TALLOW is the pilot's to find from day 1: no yell on the way out to her, signal or not.
@@ -147,12 +149,12 @@ func test_a_tow_gets_the_pilot_an_earful_and_the_next_a_different_one() -> void:
 	assert_bool(_chatter.towed_owed).is_true()
 	_chatter.play_towed()
 	_drain()
-	assert_array(_heard).is_equal(CrewLines.TOWED[TowReach.Reach.MID][0])
+	assert_array(_heard).is_equal(Said.t(CrewLines.TOWED[TowReach.Reach.MID][0]))
 	_heard.clear()
 	_chatter.on_towed()
 	_chatter.play_towed()
 	_drain()
-	assert_array(_heard).is_equal(CrewLines.TOWED[TowReach.Reach.MID][1])
+	assert_array(_heard).is_equal(Said.t(CrewLines.TOWED[TowReach.Reach.MID][1]))
 
 
 ## Dead in sight of the bay, out in the ring and past it: each its own earful, each going
@@ -165,8 +167,8 @@ func test_the_earful_is_for_how_far_out_the_ship_died() -> void:
 		_chatter.on_towed(step[0])
 		_chatter.play_towed()
 		_drain()
-		assert_array(_heard).is_equal(CrewLines.TOWED[step[0]][step[1]])
-	assert_array(CrewLines.TOWED[TowReach.Reach.NEAR][0]).is_not_equal(CrewLines.TOWED[TowReach.Reach.FAR][0])
+		assert_array(_heard).is_equal(Said.t(CrewLines.TOWED[step[0]][step[1]]))
+	assert_array(Said.t(CrewLines.TOWED[TowReach.Reach.NEAR][0])).is_not_equal(Said.t(CrewLines.TOWED[TowReach.Reach.FAR][0]))
 
 
 func test_nobody_is_left_to_rib_or_yell_after_the_storm() -> void:
@@ -178,7 +180,7 @@ func test_nobody_is_left_to_rib_or_yell_after_the_storm() -> void:
 
 func test_tow_ribbing_persists_across_reload_and_goes_quiet_once_spent() -> void:
 	_gs.progress.set_stage(Progress.Stage.ORDINARY)
-	var pool: Array = CrewLines.TOWED[TowReach.Reach.NEAR]
+	var pool: Array = Said.t(CrewLines.TOWED[TowReach.Reach.NEAR])
 	_chatter.on_towed(TowReach.Reach.NEAR)
 	_chatter.play_towed()
 	_drain()
@@ -208,8 +210,8 @@ func test_tow_ribbing_persists_across_reload_and_goes_quiet_once_spent() -> void
 func test_delivery_reactions_never_repeat_across_days_or_reloads_and_go_quiet_once_spent() -> void:
 	Playtest.active = false
 	_gs.progress.set_stage(Progress.Stage.ORDINARY)
-	var first_pool: Array = CrewLines.FIRST_DELIVERY[Progress.Stage.ORDINARY]
-	var later_pool: Array = CrewLines.DELIVERY[Progress.Stage.ORDINARY]
+	var first_pool: Array = Said.t(CrewLines.FIRST_DELIVERY[Progress.Stage.ORDINARY])
+	var later_pool: Array = Said.t(CrewLines.DELIVERY[Progress.Stage.ORDINARY])
 	var seen_first: Array = []
 	for day in range(2, 2 + first_pool.size() + 2):
 		Calendar.restore(day)
@@ -274,3 +276,10 @@ func test_no_chatter_pool_has_duplicate_lines_or_colliding_keys() -> void:
 			var k := CrewLines.seen_key(label, entry)
 			assert_bool(keys.has(k)).override_failure_message("%s duplicate: %s" % [label, str(entry)]).is_false()
 			keys[k] = true
+
+
+## Saves from before the translation files: a line heard then is still heard now.
+func test_old_saves_still_know_what_was_heard() -> void:
+	assert_str(String(CrewLines.seen_key("ping_dalla", CrewLines.PINGED["DALLA"][0]))).is_equal("crew_ping_dalla_a27440e2f286")
+	assert_str(String(CrewLines.seen_key("idle", CrewLines.IDLE[Progress.Stage.DAY_1][0]))).is_equal("crew_idle_c7cf529d2bd4")
+	assert_str(String(CrewLines.seen_key("storm", CrewLines.STORM[0]))).is_equal("crew_storm_6232f301a45d")

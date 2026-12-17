@@ -3,43 +3,43 @@ class_name MechBay
 
 const FIRST_DAY := 4
 const ID := "bay"
-const PLACE := "MECHANICAL BAY"
-const MOMENT := {"id": ID, "who": "", "place": PLACE, "text": "Look in on the mechanical bay"}
+const PLACE := &"BAY_PLACE"
+const MOMENT := {"id": ID, "who": "", "place": PLACE, "text": &"BAY_MOMENT_TEXT"}
 
 const ENTER: Array = [
-	["", "The mechanical bay. Nobody's in. One work light is on over the bench, and something under a tarp is ticking as it cools."],
-	["", "You've never been in here without somebody telling you not to touch things."],
+	["", &"BAY_ENTER_1"],
+	["", &"BAY_ENTER_2"],
 ]
-const ENTER_AGAIN: Array = [["", "The mechanical bay. Still nobody."]]
-const ENTER_OPEN: Array = [["", "The mechanical bay. Still nobody. The bottom drawer is hanging open, the way you left it."]]
+const ENTER_AGAIN: Array = [["", &"BAY_ENTER_AGAIN"]]
+const ENTER_OPEN: Array = [["", &"BAY_ENTER_OPEN"]]
 const SPOTS: Array[Dictionary] = [
-	{"id": "tarp", "text": "Look under the tarp", "again": "Look under the tarp again", "finds": ["CUTTER", "11"], "lines": [
-		["", "Ollo's hot cutter, in pieces. There's a repair ticket tied to it."],
-		["", "There are 11 more tickets under that one."],
+	{"id": "tarp", "text": &"BAY_SPOTS_TARP_TEXT", "again": &"BAY_SPOTS_TARP_AGAIN", "finds": ["CUTTER", "11"], "lines": [
+		["", &"BAY_SPOTS_TARP_1"],
+		["", &"BAY_SPOTS_TARP_2"],
 	]},
-	{"id": "drawers", "text": "Go through the drawers", "again": "Go through the drawers again", "finds": ["FORK", "40"], "lines": [
-		["", "A box of 40 fuses, one missing. A fork."],
-		["", "The bottom drawer is stuck."],
+	{"id": "drawers", "text": &"BAY_SPOTS_DRAWERS_TEXT", "again": &"BAY_SPOTS_DRAWERS_AGAIN", "finds": ["FORK", "40"], "lines": [
+		["", &"BAY_SPOTS_DRAWERS_1"],
+		["", &"BAY_SPOTS_DRAWERS_2"],
 	]},
-	{"id": "lockers", "text": "Check the lockers", "again": "Check the lockers again", "lines": [
-		["", "Four lockers, three with names on tape: Bex, Dalla, Ollo."],
-		["", "The fourth has a pair of gloves in it, about your size. No tape yet."],
+	{"id": "lockers", "text": &"BAY_SPOTS_LOCKERS_TEXT", "again": &"BAY_SPOTS_LOCKERS_AGAIN", "lines": [
+		["", &"BAY_SPOTS_LOCKERS_1"],
+		["", &"BAY_SPOTS_LOCKERS_2"],
 	]},
-	{"id": "bench", "text": "Look under the bench", "again": "Look under the bench again", "finds": ["PICKLE", "3"], "lines": [
-		["", "A fish tank with no water in it. Gravel, and a plastic castle with 3 towers, one snapped off."],
-		["", "A brass plate is screwed to the lid: PICKLE. Somebody keeps it polished."],
+	{"id": "bench", "text": &"BAY_SPOTS_BENCH_TEXT", "again": &"BAY_SPOTS_BENCH_AGAIN", "finds": ["PICKLE", "3"], "lines": [
+		["", &"BAY_SPOTS_BENCH_1"],
+		["", &"BAY_SPOTS_BENCH_2"],
 	]},
-	{"id": "coat", "text": "Go through the coat by the hatch", "again": "Go through the coat again", "finds": ["FOREMAN", "214"], "lines": [
-		["", "On the hook by the hatch, a work coat with FOREMAN stencilled across the back."],
-		["", "A photo in the pocket: a fish in a bag, held up to the bridge window. On the back: FIRST DAY HOME. SHIFT 214."],
+	{"id": "coat", "text": &"BAY_SPOTS_COAT_TEXT", "again": &"BAY_SPOTS_COAT_AGAIN", "finds": ["FOREMAN", "214"], "lines": [
+		["", &"BAY_SPOTS_COAT_1"],
+		["", &"BAY_SPOTS_COAT_2"],
 	]},
 ]
-const KICK := {"id": "kick", "text": "Give the bottom drawer a kick", "again": "Look in the bottom drawer again",
+const KICK := {"id": "kick", "text": &"BAY_KICK_TEXT", "again": &"BAY_KICK_AGAIN",
 	"finds": ["R.I.P.", "1039"], "lines": [
-	["", "It comes open. Rags, mostly."],
-	["", "Under them, a little plastic sign with marker on it: R.I.P. SHIFT 1039."],
+	["", &"BAY_KICK_1"],
+	["", &"BAY_KICK_2"],
 ]}
-const LEAVE := {"id": "leave", "text": "Back to the corridor", "lines": [["", "You pull the hatch to behind you."]]}
+const LEAVE := {"id": "leave", "text": &"BAY_LEAVE_TEXT", "lines": [["", &"BAY_LEAVE"]]}
 
 
 static func is_open(progress: Progress, day: int) -> bool:

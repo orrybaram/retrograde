@@ -249,8 +249,8 @@ func _ship_reply() -> String:
 		return ""
 	var waiting := cradle.waiting().size()
 	if waiting > 0:
-		return (Loc.t(&"SHIP_PART_WAITING") if waiting == 1 else Loc.t(&"SHIP_PARTS_WAITING")) % [CrewTalk.SHIP, waiting]
-	return CrewTalk.SHIP if not _fitted().is_empty() else ""
+		return (Loc.t(&"SHIP_PART_WAITING") if waiting == 1 else Loc.t(&"SHIP_PARTS_WAITING")) % [Loc.t(CrewTalk.SHIP), waiting]
+	return Loc.t(CrewTalk.SHIP) if not _fitted().is_empty() else ""
 
 func _ship_rows() -> Array[Dictionary]:
 	var items: Array[Dictionary] = []

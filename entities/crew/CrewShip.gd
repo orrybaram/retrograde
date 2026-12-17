@@ -15,8 +15,8 @@ const ESCORT_RESUME := 380.0
 const ESCORT_LAG_LINE_GAP := 20.0
 const ESCORT_TRACK_RADIUS := 140.0
 const ESCORT_NEIGHBOUR_REACH := 2200.0
-const NEIGHBOUR_LABEL := "SCRAP"
-const DEBRIS_LABEL := "DEBRIS"
+const NEIGHBOUR_LABEL := &"READOUT_SCRAP"
+const DEBRIS_LABEL := &"NAV_DEBRIS"
 const LESSON_TAIL := 10.0
 const SIGHT_RANGE := 700.0
 const SIGHTS_MAX := 60.0
@@ -412,7 +412,7 @@ func _light_neighbour() -> void:
 	if piece and not piece.harvest_spent():
 		if not piece.revealed:
 			piece.reveal(true)
-		NavSystem.track(NodeTrackingTarget.new(piece, DEBRIS_LABEL if piece is DebrisNode else NEIGHBOUR_LABEL, 80.0))
+		NavSystem.track(NodeTrackingTarget.new(piece, Loc.t(DEBRIS_LABEL if piece is DebrisNode else NEIGHBOUR_LABEL), 80.0))
 
 
 func _draw_up_neighbour(spot: Vector2) -> void:

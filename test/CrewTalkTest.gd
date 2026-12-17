@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## The moments aboard SRV-7 (CrewTalk): at most two a day, never one person twice, nothing read
 ## coming back, one passed up going to the back of the line, only people who are aboard, the
 ## story's moment for where things stand, the line the pilot comes in to, and all of it kept
@@ -143,7 +145,7 @@ func test_the_storys_moments_are_never_with_someone_who_flies() -> void:
 func test_every_moment_opens_on_its_place_in_its_own_words() -> void:
 	var openings := {}
 	var replies := {}
-	var all := CrewTalk.CHATS + [CrewTalk.GALLEY] + CrewTalk.STORY.values()
+	var all: Array = Said.t(CrewTalk.CHATS + [CrewTalk.GALLEY] + CrewTalk.STORY.values())
 	for m in all:
 		assert_str(m["lines"][0][0]).is_equal("")
 		assert_str((m["lines"][0][1] as String).to_upper()).starts_with("THE " + m["place"])
@@ -154,10 +156,10 @@ func test_every_moment_opens_on_its_place_in_its_own_words() -> void:
 
 
 func test_the_scene_is_long_once_then_the_days_then_short() -> void:
-	assert_array(CrewTalk.arrive(_p, 1)).is_equal(CrewTalk.ARRIVE_FIRST)
-	assert_array(CrewTalk.arrive(_p, 1)).is_equal(CrewTalk.ARRIVE_AGAIN)
-	assert_str(CrewTalk.arrive(_p, 2)[0][1]).is_equal(CrewTalk.DAYS[1]["arrive"])
-	assert_array(CrewTalk.arrive(_p, 2)).is_equal(CrewTalk.ARRIVE_AGAIN)
+	assert_array(Said.t(CrewTalk.arrive(_p, 1))).is_equal(Said.t(CrewTalk.ARRIVE_FIRST))
+	assert_array(Said.t(CrewTalk.arrive(_p, 1))).is_equal(Said.t(CrewTalk.ARRIVE_AGAIN))
+	assert_str(Said.t(CrewTalk.arrive(_p, 2))[0][1]).is_equal(Said.t(CrewTalk.DAYS[1]["arrive"]))
+	assert_array(Said.t(CrewTalk.arrive(_p, 2))).is_equal(Said.t(CrewTalk.ARRIVE_AGAIN))
 
 
 func test_a_reload_brings_nothing_back_and_gives_no_more() -> void:
@@ -165,12 +167,12 @@ func test_a_reload_brings_nothing_back_and_gives_no_more() -> void:
 	assert_array(_read_day(1)).contains_exactly(["pot"])
 	_p = _p.resumed()
 	assert_array(_ids(1)).is_empty()
-	assert_array(CrewTalk.arrive(_p, 1)).is_equal(CrewTalk.ARRIVE_AGAIN)
+	assert_array(Said.t(CrewTalk.arrive(_p, 1))).is_equal(Said.t(CrewTalk.ARRIVE_AGAIN))
 
 
 func test_after_the_storm_there_is_only_the_galley_once() -> void:
 	_p.set_stage(Progress.Stage.POST_STORM)
-	assert_array(CrewTalk.arrive(_p, 9)).is_equal(CrewTalk.ARRIVE_EMPTY)
+	assert_array(Said.t(CrewTalk.arrive(_p, 9))).is_equal(Said.t(CrewTalk.ARRIVE_EMPTY))
 	assert_array(_ids(9)).contains_exactly(["galley"])
 	CrewTalk.hear(_p, 9, "galley")
 	assert_array(_ids(9)).is_empty()

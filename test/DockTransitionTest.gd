@@ -1,5 +1,7 @@
 extends GdUnitTestSuite
 
+const Said := preload("res://test/Said.gd")
+
 ## Coming aboard and what MOSS says before his stock: the menu waits for the glide in and the
 ## clamps, the view turns into the terminal and a trace of it stays (AmberView), leaving gives it
 ## back, and MOSS's last line gets a beat before his stock opens beside the talk.
@@ -116,7 +118,7 @@ func test_his_last_lines_stay_to_be_read() -> void:
 	talk._finish_page()  # the tap
 	assert_bool(talk.is_reading()).is_true()
 	assert_int(page.mode).is_equal(TraderPage.Mode.TALK)
-	assert_str(talk.last_said("MOSS")).is_equal(MossTalk.STOCK_OPEN[1][1])
+	assert_str(talk.last_said("MOSS")).is_equal(Said.t(MossTalk.STOCK_OPEN[1][1]))
 	await get_tree().create_timer(TalkLog.READ_BEAT * 0.5).timeout
 	assert_int(page.mode).override_failure_message("holding a beat").is_equal(TraderPage.Mode.TALK)
 	assert_bool(await _until(func() -> bool: return page.mode == TraderPage.Mode.STOCK, 1.0)).is_true()

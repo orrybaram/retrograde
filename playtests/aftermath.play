@@ -36,7 +36,7 @@ assert pt.aftermath_state(gs).seated_sections.is_empty() "every piece off SRV-7"
 assert not pt.aftermath_state(gs).core_started "the core dead"
 assert pt.derelict().heard "the derelict stays open"
 assert pt.goal() == "RETURN SRV-7'S SECTIONS" "the goal: SRV-7's sections"
-assert get_tree().root.get_node("RobotRadio").current_line().text.contains("We're out") "the robot sees the sky"
+assert get_tree().root.get_node("RobotRadio").current_line().display_text().contains("We're out") "the robot sees the sky"
 screenshot after_01_exit_meteors
 state
 wait 2.0
@@ -85,7 +85,7 @@ wait_until pt.core().started 10
 wait_until get_tree().root.get_node("RobotRadio").is_active() 15
 wait 2.5
 assert get_tree().root.get_node("RobotRadio").queue.current.id == "core_restored" "the robot says the station is back"
-assert get_tree().root.get_node("RobotRadio").current_line().text.contains("breathing") "not first_wake"
+assert get_tree().root.get_node("RobotRadio").current_line().display_text().contains("breathing") "not first_wake"
 screenshot after_05_cold_start
 state
 assert pt.goal() == "READ THE DERELICT'S COMPUTER" "back for the computer"

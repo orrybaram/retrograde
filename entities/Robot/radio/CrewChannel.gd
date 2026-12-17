@@ -7,7 +7,7 @@ const MAX_PENDING := 16
 const CLEAR_FROM := 0.7
 const NO_CARRIER_BELOW := 0.06
 const MAX_SCRAMBLE := 0.85
-const NO_CARRIER := "- - -  NO CARRIER  - - -"
+const NO_CARRIER := &"CREW_NO_CARRIER"
 
 var current: Dictionary = {}
 var history: Array[Dictionary] = []
@@ -72,7 +72,7 @@ static func scramble_share(signal_strength: float) -> float:
 
 static func garble(text: String, signal_strength: float, rng: RandomNumberGenerator) -> String:
 	if signal_strength < NO_CARRIER_BELOW:
-		return NO_CARRIER
+		return Loc.t(NO_CARRIER)
 	var share := scramble_share(signal_strength)
 	if share <= 0.0:
 		return text
