@@ -24,7 +24,7 @@ const MIN_ZOOM := 0.015
 const FILL_SHARE := 0.85
 const MAX_ZOOM := 4.0
 
-const CHART_TEXT := "ADDED TO CHART"
+const CHART_TEXT := &"CARD_ADDED_TO_CHART"
 
 var _queue: Array[Planet] = []
 var _body: Planet = null
@@ -162,14 +162,14 @@ static func zoom_between(from: float, to: float, p: float) -> float:
 
 static func kind_text(planet: Planet) -> String:
 	if planet.planet_type == Planet.PlanetType.SUN:
-		return "STAR"
+		return Loc.t(&"CARD_STAR")
 	if planet.is_moon():
-		return "MOON OF %s" % planet.parent_planet.planet_name.to_upper()
-	return "PLANET"
+		return Loc.t(&"CARD_MOON_OF") % planet.parent_planet.planet_name.to_upper()
+	return Loc.t(&"CARD_PLANET")
 
 
 static func chart_line() -> String:
-	return "%s\n[%s]" % [CHART_TEXT, Controls.label(&"open_map")]
+	return "%s\n[%s]" % [Loc.t(CHART_TEXT), Controls.label(&"open_map")]
 
 
 func _process(dt: float) -> void:

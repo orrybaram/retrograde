@@ -89,10 +89,10 @@ func _install_disk() -> void:
 
 func _label_screen() -> void:
 	if _page == "ship":
-		_frame.set_place("SHIP")
+		_frame.set_place(Loc.t(&"SHIP_SHIP"))
 		_frame.set_aside(_station_page.aside())
-		_frame.set_message("READY")
-		_frame.set_hint(Controls.menu_hint("CONFIRM", "BACK"))
+		_frame.set_message(Loc.t(&"COMMON_READY"))
+		_frame.set_hint(Controls.menu_hint(Loc.t(&"COMMON_CONFIRM"), Loc.t(&"COMMON_BACK")))
 		return
 	var page: Control = _trader_page if _page == "trader" else _station_page
 	_frame.set_place(page.place())
@@ -249,7 +249,7 @@ func _ship_reply() -> String:
 		return ""
 	var waiting := cradle.waiting().size()
 	if waiting > 0:
-		return "%s (%d %s waiting)" % [CrewTalk.SHIP, waiting, "part" if waiting == 1 else "parts"]
+		return (Loc.t(&"SHIP_PART_WAITING") if waiting == 1 else Loc.t(&"SHIP_PARTS_WAITING")) % [CrewTalk.SHIP, waiting]
 	return CrewTalk.SHIP if not _fitted().is_empty() else ""
 
 func _ship_rows() -> Array[Dictionary]:
@@ -260,7 +260,7 @@ func _ship_rows() -> Array[Dictionary]:
 			items.append({
 				"enabled": true,
 				"action": _fit.bind(id),
-				"label": "FIT %s" % Components.label(id),
+				"label": Loc.t(&"SHIP_FIT") % Components.label(id),
 				"fit": id,
 				"quiet": true,
 			})
@@ -268,13 +268,13 @@ func _ship_rows() -> Array[Dictionary]:
 			items.append({
 				"enabled": true,
 				"action": _stow.bind(id),
-				"label": "STOW %s" % Components.label(id),
+				"label": Loc.t(&"SHIP_STOW") % Components.label(id),
 				"stow": id,
 			})
 	items.append({
 		"enabled": true,
 		"action": _show_page.bind("station"),
-		"label": "BACK",
+		"label": Loc.t(&"COMMON_BACK"),
 		"separator_before": not items.is_empty(),
 	})
 	return items

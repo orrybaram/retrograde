@@ -139,7 +139,7 @@ func test_a_loose_block_round_trips_through_a_save() -> void:
 	assert_int(back[0].value).is_equal(137)
 	assert_bool(back[0].trophy).is_true()
 	assert_int(back[0].shape).is_equal(2)
-	assert_str(back[0].label).is_equal(ScrapBlock.TROPHY_LABEL)
+	assert_str(back[0].label).is_equal(Loc.t(ScrapBlock.TROPHY_LABEL))
 	assert_vector(back[0].global_position).is_equal_approx(Vector2(50, -60), Vector2.ONE * 0.01)
 	assert_array(back[0].outline).is_equal(outline)
 
@@ -178,3 +178,18 @@ func test_the_artifact_sheds_its_crust_once_clamped_and_loads_without_it() -> vo
 func test_the_layer_counts_match_the_scraps_hits() -> void:
 	assert_int(ScrapBlock.CUTS).is_equal(ScrapNode.NORMAL_HITS)
 	assert_int(ScrapBlock.TROPHY_CUTS).is_equal(ScrapNode.TROPHY_HITS)
+
+
+func test_a_can_comes_back_a_can_whatever_its_label_says() -> void:
+	var size := Vector2(80, 40)
+	for big: bool in [true, false]:
+		var block: ScrapBlock = auto_free(ScrapBlock.make_crate(size, big, 10))
+		add_child(block)
+		var row := block.to_row()
+		row["label"] = "BIDON"
+		var back: ScrapBlock = auto_free(ScrapBlock.blank_from_row(row))
+		assert_float(back.mass).is_equal(block.mass)
+		row["label"] = "CAN" if big else "CRATE"
+		row.erase("scrap_can")
+		var old: ScrapBlock = auto_free(ScrapBlock.blank_from_row(row))
+		assert_float(old.mass).override_failure_message("an old save").is_equal(block.mass)

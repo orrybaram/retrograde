@@ -4,7 +4,7 @@ class_name PointTrackingTarget
 var position: Vector2
 var label: String
 
-func _init(world_position: Vector2, target_label: String = "WAYPOINT") -> void:
+func _init(world_position: Vector2, target_label: String = Loc.t(&"NAV_WAYPOINT")) -> void:
 	position = world_position
 	label = target_label
 

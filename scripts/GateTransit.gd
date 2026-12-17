@@ -21,7 +21,7 @@ static func _orbit_distance(gate: Gate) -> float:
 
 static func label_for(gate: Gate) -> String:
 	if gate == null or gate.parent_planet == null:
-		return "UNIDENTIFIED"
+		return Loc.t(&"GATE_UNIDENTIFIED")
 	return gate.parent_planet.planet_name.to_upper()
 
 static func can_transit(from: Gate, to: Gate) -> bool:

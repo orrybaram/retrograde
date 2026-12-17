@@ -410,7 +410,7 @@ func _is_terminal_open() -> bool:
 	return _terminal != null and is_instance_valid(_terminal) and _terminal.visible
 
 func _show_terminal_message() -> void:
-	EventBus.action_message_changed.emit(EventBus.action_prompt("TERMINAL"))
+	EventBus.action_message_changed.emit(EventBus.action_prompt(Loc.t(&"PROMPT_TERMINAL")))
 
 func _on_terminal_closed() -> void:
 	if _core_cold():
@@ -462,7 +462,7 @@ func _show_dock_message() -> void:
 	if _quiet_berth:
 		EventBus.action_message_changed.emit("")
 		return
-	EventBus.action_message_changed.emit(EventBus.action_prompt("ENTER PORT" if _port_is_open() else "DOCK"))
+	EventBus.action_message_changed.emit(EventBus.action_prompt(Loc.t(&"PROMPT_ENTER_PORT") if _port_is_open() else Loc.t(&"COMMON_DOCK")))
 
 func _on_dialogue_closed() -> void:
 	_show_dock_message()

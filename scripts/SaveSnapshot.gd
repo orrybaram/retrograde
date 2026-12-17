@@ -169,7 +169,7 @@ func spawn_velocity() -> Vector2:
 
 
 func place() -> String:
-	return str(_cfg.get_value(PILOT_SECTION, PLACE_KEY, "DOCKED" if dockable_key() != "" else "OPEN FLIGHT"))
+	return str(_cfg.get_value(PILOT_SECTION, PLACE_KEY, Loc.t(&"WHERE_DOCKED") if dockable_key() != "" else Loc.t(&"WHERE_OPEN_FLIGHT")))
 
 
 func saved_at(otherwise: float) -> float:

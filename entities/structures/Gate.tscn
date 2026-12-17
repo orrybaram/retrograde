@@ -19,6 +19,6 @@ shape = SubResource("RectangleShape2D_berth")
 [node name="Readout" type="Node2D" parent="."]
 script = ExtResource("2_readout")
 key = "gate"
-heading = "GATE"
+heading = "READOUT_GATE"
 undecipherable = true
 reach = 400.0

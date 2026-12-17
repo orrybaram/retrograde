@@ -54,7 +54,7 @@ func test_rows_type_in_one_at_a_time() -> void:
 	var c := _checklist()
 	c.open(BootChecklist.FLIGHT)
 	c.tick(0.1)
-	assert_str(c.plain()).is_equal(BootChecklist.TITLE.substr(0, 5) + BootChecklist.CURSOR)
+	assert_str(c.plain()).is_equal(Loc.t(BootChecklist.TITLE).substr(0, 5) + BootChecklist.CURSOR)
 
 
 func test_it_opens_with_the_title_and_then_the_first_section() -> void:
@@ -62,7 +62,7 @@ func test_it_opens_with_the_title_and_then_the_first_section() -> void:
 	c.open(BootChecklist.FLIGHT)
 	_settle(c)
 	var lines := c.plain().split("\n")
-	assert_str(lines[0]).is_equal(BootChecklist.TITLE)
+	assert_str(lines[0]).is_equal(Loc.t(BootChecklist.TITLE))
 	assert_str(lines[1]).is_empty()
 	assert_str(lines[2]).is_equal("PROPULSION")
 
@@ -83,7 +83,7 @@ func test_a_used_control_stamps_ok() -> void:
 	c.use(BootChecklist.THRUST)
 	c.tick(0.05)
 	assert_bool(c.is_done("thrust")).is_true()
-	assert_str(_line(c, "THRUST")).ends_with(BootChecklist.STAMP_OK)
+	assert_str(_line(c, "THRUST")).ends_with(Loc.t(BootChecklist.STAMP_OK))
 	assert_str(_line(c, "REVERSE")).ends_with(BootChecklist.STAMP_WAIT)
 
 
@@ -161,7 +161,7 @@ func test_contact_lands_under_sweep_even_when_it_came_first() -> void:
 	for i in lines.size():
 		if lines[i].begins_with("SWEEP"):
 			sweep = i
-	assert_str(lines[sweep + 1]).is_equal(_field(BootChecklist.CONTACT[0], BootChecklist.CONTACT[1]))
+	assert_str(lines[sweep + 1]).is_equal(_field(Loc.t(BootChecklist.CONTACT[0]), Loc.t(BootChecklist.CONTACT[1])))
 
 
 func test_complete_once_every_section_is_open_and_done() -> void:
@@ -181,9 +181,9 @@ func test_complete_once_every_section_is_open_and_done() -> void:
 	_settle(c, 9.0)
 	assert_bool(c.is_complete()).is_true()
 	var lines := c.plain().trim_suffix(BootChecklist.CURSOR).split("\n")
-	assert_str(lines[0]).is_equal(BootChecklist.TITLE)
+	assert_str(lines[0]).is_equal(Loc.t(BootChecklist.TITLE))
 	assert_int(lines.size()).is_equal(1 + BootChecklist.ORDER.size() + 2)
-	assert_str(lines[-1]).is_equal(_field(BootChecklist.RESULT[0], BootChecklist.RESULT[1]))
+	assert_str(lines[-1]).is_equal(_field(Loc.t(BootChecklist.RESULT[0]), Loc.t(BootChecklist.RESULT[1])))
 	assert_bool(c.is_finished()).is_false()
 	_settle(c, BootChecklist.COMPLETE_HOLD + 0.5)
 	assert_bool(c.is_finished()).is_true()
@@ -202,8 +202,8 @@ func test_a_finished_section_clears_and_the_rest_close_up() -> void:
 	assert_bool(c.is_cleared(BootChecklist.FLIGHT)).is_true()
 	assert_str(c.plain()).not_contains("THRUST")
 	var lines := c.plain().split("\n")
-	assert_str(lines[0]).is_equal(BootChecklist.TITLE)
-	assert_str(lines[1]).is_equal(_field("PROPULSION", BootChecklist.STAMP_OK))
+	assert_str(lines[0]).is_equal(Loc.t(BootChecklist.TITLE))
+	assert_str(lines[1]).is_equal(_field("PROPULSION", Loc.t(BootChecklist.STAMP_OK)))
 	assert_str(lines[3]).is_equal("SONAR")
 	assert_bool(c.is_complete()).is_false()
 
@@ -231,9 +231,9 @@ func test_clamp_and_mount_say_how_far_off_their_target_is() -> void:
 	assert_str(_line(c, "LUG ")).is_equal(_field("LUG", BootChecklist.RANGE_UNKNOWN))
 	c.set_range(BootChecklist.MAGNET, "84 M", Color.WHITE)
 	assert_str(_line(c, "LUG ")).is_equal(_field("LUG", "84 M"))
-	c.set_range(BootChecklist.MAGNET, BootChecklist.IN_RANGE, Color.WHITE)
-	assert_str(c.range_value(BootChecklist.MAGNET)).is_equal(BootChecklist.IN_RANGE)
-	assert_str(_line(c, "LUG ")).is_equal(_field("LUG", BootChecklist.IN_RANGE))
+	c.set_range(BootChecklist.MAGNET, Loc.t(BootChecklist.IN_RANGE), Color.WHITE)
+	assert_str(c.range_value(BootChecklist.MAGNET)).is_equal(Loc.t(BootChecklist.IN_RANGE))
+	assert_str(_line(c, "LUG ")).is_equal(_field("LUG", Loc.t(BootChecklist.IN_RANGE)))
 	c.open(BootChecklist.LET_GO)
 	_settle(c)
 	assert_str(_line(c, "SEAT ")).is_equal(_field("SEAT", BootChecklist.RANGE_UNKNOWN))
@@ -258,8 +258,8 @@ func test_nav_comes_online_once_under_the_title() -> void:
 	c.nav_online()
 	_settle(c, 1.0)
 	var lines := c.plain().split("\n")
-	assert_str(lines[1]).is_equal(_field(BootChecklist.NAV[0], BootChecklist.NAV[1]))
-	assert_int(c.plain().count(BootChecklist.NAV[1])).is_equal(1)
+	assert_str(lines[1]).is_equal(_field(Loc.t(BootChecklist.NAV[0]), Loc.t(BootChecklist.NAV[1])))
+	assert_int(c.plain().count(Loc.t(BootChecklist.NAV[1]))).is_equal(1)
 
 
 func test_passes_list_in_the_order_they_clear() -> void:
@@ -273,8 +273,8 @@ func test_passes_list_in_the_order_they_clear() -> void:
 	c.use(BootChecklist.SWEEP)
 	_settle(c)
 	var lines := c.plain().split("\n")
-	assert_str(lines[1]).is_equal(_field("CLAMP", BootChecklist.STAMP_OK))
-	assert_str(lines[2]).is_equal(_field("SONAR", BootChecklist.STAMP_OK))
+	assert_str(lines[1]).is_equal(_field("CLAMP", Loc.t(BootChecklist.STAMP_OK)))
+	assert_str(lines[2]).is_equal(_field("SONAR", Loc.t(BootChecklist.STAMP_OK)))
 	assert_str(lines[4]).is_equal("PROPULSION")
 
 
@@ -283,8 +283,8 @@ func test_nav_is_dim() -> void:
 	c.nav_online()
 	_settle(c)
 	var bb := c.render()
-	assert_str(bb).contains("[color=#%s]%s" % [Colors.hex(Colors.TERM_DIM), BootChecklist.NAV[0]])
-	assert_str(bb).not_contains("[color=#%s]%s" % [Colors.hex(Colors.TERM), BootChecklist.NAV[0]])
+	assert_str(bb).contains("[color=#%s]%s" % [Colors.hex(Colors.TERM_DIM), Loc.t(BootChecklist.NAV[0])])
+	assert_str(bb).not_contains("[color=#%s]%s" % [Colors.hex(Colors.TERM), Loc.t(BootChecklist.NAV[0])])
 
 
 func test_a_lost_clone_comes_back_with_its_passes_on_file() -> void:
@@ -297,8 +297,8 @@ func test_a_lost_clone_comes_back_with_its_passes_on_file() -> void:
 	c.open(BootChecklist.FLIGHT)
 	_settle(c)
 	var lines := c.plain().split("\n")
-	assert_str(lines[1]).is_equal(_field("PROPULSION", BootChecklist.STAMP_OK))
-	assert_str(lines[2]).is_equal(_field("SONAR", BootChecklist.STAMP_OK))
+	assert_str(lines[1]).is_equal(_field("PROPULSION", Loc.t(BootChecklist.STAMP_OK)))
+	assert_str(lines[2]).is_equal(_field("SONAR", Loc.t(BootChecklist.STAMP_OK)))
 	assert_int(lines.size()).is_equal(3)
 	assert_array(c.cleared_sections()).is_equal(passed)
 
@@ -325,7 +325,7 @@ func test_a_hold_row_is_dim_until_its_target_is_in_range() -> void:
 	assert_str(_bb_line(c, "ENGAGE")).not_contains(lit)
 	c.set_range(BootChecklist.MAGNET, "84 M", Color.WHITE)
 	assert_str(_bb_line(c, "ENGAGE")).not_contains(lit)
-	c.set_range(BootChecklist.MAGNET, BootChecklist.IN_RANGE, Color.WHITE)
+	c.set_range(BootChecklist.MAGNET, Loc.t(BootChecklist.IN_RANGE), Color.WHITE)
 	assert_str(_bb_line(c, "ENGAGE")).contains(lit)
 	c.set_range(BootChecklist.MAGNET, "84 M", Color.WHITE)
 	assert_str(_bb_line(c, "ENGAGE")).not_contains(lit)
@@ -334,7 +334,7 @@ func test_a_hold_row_is_dim_until_its_target_is_in_range() -> void:
 ## Sample every frame for `seconds`: did the row ever flicker?
 func _nudged(c: BootChecklist, starts: String, seconds: float) -> bool:
 	var row: Dictionary = c._rows.filter(func(r: Dictionary) -> bool:
-		return r["kind"] == BootChecklist.Kind.CHECK and r["check"]["label"] == starts)[0]
+		return r["kind"] == BootChecklist.Kind.CHECK and Loc.t(r["check"]["label"]) == starts)[0]
 	var t := 0.0
 	var seen := false
 	while t < seconds:
@@ -348,7 +348,7 @@ func test_a_hold_row_only_nudges_once_it_has_waited_in_range() -> void:
 	var c := _checklist()
 	c.open(BootChecklist.MAGNET)
 	assert_bool(_nudged(c, "ENGAGE", BootChecklist.NUDGE_AFTER * 3.0)).is_false()
-	c.set_range(BootChecklist.MAGNET, BootChecklist.IN_RANGE, Color.WHITE)
+	c.set_range(BootChecklist.MAGNET, Loc.t(BootChecklist.IN_RANGE), Color.WHITE)
 	assert_bool(_nudged(c, "ENGAGE", BootChecklist.NUDGE_AFTER - 0.5)).is_false()
 	assert_bool(_nudged(c, "ENGAGE", BootChecklist.NUDGE_EVERY + 1.0)).is_true()
 

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"clone_wreck"
-contact_label = "DERELICT"
+contact_label = "NAV_DERELICT"
 weight = 0.04
 budget = 3
 min_radius = 40000.0

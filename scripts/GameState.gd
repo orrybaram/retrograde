@@ -82,7 +82,7 @@ func _on_cell_level(level: Cell.Level) -> void:
 	Sfx.play(&"cell_low" if level > cell.was else &"cell_refill")
 	match level:
 		Cell.Level.RESERVE:
-			write_log(ShipLog.SYS, "PILOT", "EXHAUSTED - REST", ShipLog.ERR)
+			write_log(ShipLog.SYS, Loc.t(&"SHIPLOG_PILOT"), Loc.t(&"SHIPLOG_EXHAUSTED_REST"), ShipLog.ERR)
 	EventBus.cell_level_changed.emit(level)
 
 func write_log(source: String, name: String, value: String, status := ShipLog.INFO, cue := true) -> void:
@@ -90,12 +90,12 @@ func write_log(source: String, name: String, value: String, status := ShipLog.IN
 	EventBus.ship_log_written.emit(entry, cue)
 
 func open_ship_log(cue := false) -> void:
-	write_log(ShipLog.SYS, Names.STATION + " STATUS", "CRITICAL", ShipLog.ERR, cue)
+	write_log(ShipLog.SYS, Loc.t(&"SHIPLOG_STATUS"), Loc.t(&"SHIPLOG_CRITICAL"), ShipLog.ERR, cue)
 	_log_missing(cue)
 
 func _on_freight_clamped(freight: Node) -> void:
 	if freight.get(&"seeds") == true and progress.flag(Progress.SEEDS_FOUND):
-		write_log(ShipLog.SYS, Names.HAULER_STORES, "RECORDED")
+		write_log(ShipLog.SYS, Names.HAULER_STORES, Loc.t(&"SHIPLOG_RECORDED"))
 
 func station_logged() -> bool:
 	return progress.holds(Progress.SEATED_SECTIONS, Sections.FUEL_TANK)
@@ -116,13 +116,13 @@ func find_section(id: String, how: String) -> bool:
 func _log_seated(id: String) -> void:
 	if not station_logged():
 		return
-	write_log(ShipLog.MOUNT, Sections.label(id), "SEATED")
+	write_log(ShipLog.MOUNT, Sections.label(id), Loc.t(&"SHIPLOG_SEATED"))
 	if id in MISSING_SECTIONS:
 		_log_missing()
 
 func _log_missing(cue := true) -> void:
 	var n := sections_missing()
-	write_log(ShipLog.SYS, "SECTIONS MISSING", str(n), ShipLog.WARN if n > 0 else ShipLog.INFO, cue)
+	write_log(ShipLog.SYS, Loc.t(&"SHIPLOG_SECTIONS_MISSING"), str(n), ShipLog.WARN if n > 0 else ShipLog.INFO, cue)
 
 func is_planet_scanned(key: String) -> bool:
 	return scanned_planets.has(key)

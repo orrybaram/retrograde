@@ -42,7 +42,7 @@ func _ready() -> void:
 
 static func count_text(seconds: float) -> String:
 	var n := ceili(seconds)
-	return "RESERVE OUT IN %d" % n if n >= 1 and n <= COUNT_FROM else ""
+	return Loc.t(&"HUD_RESERVE_OUT_IN") % n if n >= 1 and n <= COUNT_FROM else ""
 
 
 func is_dark() -> bool:

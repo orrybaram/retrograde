@@ -6,7 +6,7 @@ const TEXT_SIZE := 12
 const DETAIL_SIZE := 10
 const OUTLINE := 4
 const PREFIX := "> "
-const STAMP := "  [ OK ]"
+const STAMP := &"COMMON_STAMP_OK"
 const TYPE_RATE := 40.0
 const STAMP_HOLD := 0.8
 const STAMP_FADE := 0.4
@@ -42,7 +42,7 @@ func _ready() -> void:
 	box.add_child(row)
 	_line = _label(TEXT_SIZE, Colors.PRIMARY, row)
 	_tag = _label(DETAIL_SIZE, Colors.SPACE_BG, row)
-	_tag.text = "NEW"
+	_tag.text = Loc.t(&"HUD_NEW")
 	_tag.remove_theme_constant_override("outline_size")
 	var tag_box := StyleBoxFlat.new()
 	tag_box.bg_color = Colors.PRIMARY
@@ -107,7 +107,7 @@ func _take(goal: Dictionary) -> void:
 func _animate(delta: float) -> void:
 	if _finished != "":
 		_stamp_t += delta
-		_line.text = PREFIX + _finished + STAMP
+		_line.text = PREFIX + _finished + "  " + Loc.t(STAMP)
 		_line.visible_characters = -1
 		_line.add_theme_color_override("font_color", Colors.SUCCESS)
 		_line.modulate.a = 1.0 - clampf((_stamp_t - STAMP_HOLD) / STAMP_FADE, 0.0, 1.0)

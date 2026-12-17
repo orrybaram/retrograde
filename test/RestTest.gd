@@ -357,7 +357,7 @@ func test_the_core_console_offers_reboot_when_whole() -> void:
 	assert_bool(terminal._menu_items[0]["enabled"]).is_true()
 	var lines := CoreTerminal.readout(PackedStringArray()).map(
 		func(line: Dictionary) -> String: return line["text"])
-	assert_array(lines).contains_exactly(CoreTerminal.STATUS_LINES)
+	assert_array(lines).contains_exactly(CoreTerminal.STATUS_LINES.map(Loc.t))
 
 
 ## With every piece out the readout is at its longest, and DEPART still clears the foot.

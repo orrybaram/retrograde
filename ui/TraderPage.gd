@@ -170,9 +170,9 @@ func _close_stock() -> void:
 		var names := PackedStringArray()
 		for id in _bought_now:
 			spent += int(TraderStock.item(id)["cost"])
-			if not TraderStock.item(id)["label"] in names:
-				names.append(TraderStock.item(id)["label"])
-		_talk.write(TalkLog.Kind.NOTE, "BOUGHT  %s  %s CR" % [", ".join(names), thousands(spent)])
+			if not TraderStock.label(id) in names:
+				names.append(TraderStock.label(id))
+		_talk.write(TalkLog.Kind.NOTE, Loc.t(&"STOCK_BOUGHT_NOTE") % [", ".join(names), thousands(spent)])
 		_talk.write(TalkLog.Kind.PROSE, MossTalk.STOCK_BOUGHT_DISK if _bought_now == [TraderStock.MARKED_PAGES] else MossTalk.STOCK_BOUGHT)
 		var said := PackedStringArray()
 		for id in _bought_now.slice(-2):
@@ -216,8 +216,8 @@ func _refresh_stock() -> void:
 		var id: String = it["id"]
 		var done := TraderStock.owns(_gs, id) or TraderStock.sold_out(_gs, id)
 		rows.append({
-			"label": it["label"],
-			"right": ("OWNED" if TraderStock.owns(_gs, id) else "GONE") if done else thousands(it["cost"]),
+			"label": Loc.t(it["label"]),
+			"right": (Loc.t(&"STOCK_OWNED") if TraderStock.owns(_gs, id) else Loc.t(&"STOCK_GONE")) if done else thousands(it["cost"]),
 			"price": StockList.Price.DONE if done else (StockList.Price.SHORT if _credits_now() < int(it["cost"]) else StockList.Price.OK),
 		})
 	_stock.show_items(rows)
@@ -231,8 +231,8 @@ func _show_detail() -> void:
 	if _refused != "":
 		warn = "%s: %s" % [MossCarrier.CALLSIGN, _refused]
 	elif not (TraderStock.owns(_gs, it["id"]) or TraderStock.sold_out(_gs, it["id"])) and _credits_now() < int(it["cost"]):
-		warn = "%s SHORT." % thousands(int(it["cost"]) - _credits_now())
-	_stock.set_detail(with_keys(it["text"]), warn)
+		warn = Loc.t(&"STOCK_SHORT") % thousands(int(it["cost"]) - _credits_now())
+	_stock.set_detail(with_keys(Loc.t(it["text"])), warn)
 
 
 func _credits_now() -> int:
@@ -249,7 +249,7 @@ func place() -> String:
 
 
 func aside() -> String:
-	return "DAY %03d   %s CR" % [Calendar.day, thousands(_credits_now())]
+	return Loc.t(&"STOCK_ASIDE") % [Calendar.day, thousands(_credits_now())]
 
 
 func message() -> String:
@@ -257,18 +257,18 @@ func message() -> String:
 		Mode.STOCK:
 			if _word != "":
 				return _word
-			return _stock.warning() if _stock.warning() != "" else "READY"
+			return _stock.warning() if _stock.warning() != "" else Loc.t(&"COMMON_READY")
 		Mode.LEAVING:
-			return _talk.message() if _talk.busy() else "AIRLOCK OPEN"
+			return _talk.message() if _talk.busy() else Loc.t(&"STOCK_AIRLOCK_OPEN")
 	return _talk.message()
 
 
 func hint() -> String:
 	if mode == Mode.STOCK:
-		return Controls.menu_hint("BUY", "BACK")
+		return Controls.menu_hint(Loc.t(&"STOCK_BUY"), Loc.t(&"COMMON_BACK"))
 	if mode == Mode.LEAVING and not _talk.busy():
-		return "%s LEAVE" % Controls.label(&"menu_accept")
-	return _talk.hint("CONFIRM", "LEAVE")
+		return Loc.t(&"STOCK_LEAVE") % Controls.label(&"menu_accept")
+	return _talk.hint(Loc.t(&"COMMON_CONFIRM"), Loc.t(&"COMMON_LEAVE"))
 
 
 func talk() -> TalkLog:

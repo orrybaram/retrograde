@@ -6,7 +6,7 @@ signal quit_to_menu
 
 enum Page { PAUSE, SETTINGS }
 
-const TABS: Array[String] = ["PAUSE", "SETTINGS"]
+const TABS: Array[StringName] = [&"MENU_PAUSE", &"MENU_SETTINGS"]
 const READING_LABEL_WIDTH := 220.0
 const READING_GAP := 4.0
 
@@ -35,7 +35,9 @@ func _ready() -> void:
 func _build() -> void:
 	_frame = TerminalScreen.new()
 	add_child(_frame)
-	_frame.add_tabs(TABS)
+	var titles: Array[String] = []
+	titles.assign(TABS.map(Loc.t))
+	_frame.add_tabs(titles)
 
 	_pause_page = HBoxContainer.new()
 	_pause_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -127,7 +129,7 @@ func _open() -> void:
 	_said = ""
 	_ask.visible = false
 	visible = true
-	_frame.set_aside("DAY %d" % Calendar.day)
+	_frame.set_aside(Loc.t(&"COMMON_DAY") % Calendar.day)
 	_draw_readings()
 	_draw_rows()
 	_show_page(Page.PAUSE)
@@ -158,7 +160,7 @@ func _show_page(page: int) -> void:
 
 
 func page_title() -> String:
-	return TABS[_page]
+	return Loc.t(TABS[_page])
 
 
 func _update_foot() -> void:
@@ -168,19 +170,19 @@ func _update_foot() -> void:
 		_frame.set_message("")
 		_frame.set_hint(_ask.hint())
 		return
-	var switch := "   %s SWITCH" % Controls.label(&"menu_tab_next")
+	var switch := "   " + Loc.t(&"MENU_SWITCH") % Controls.label(&"menu_tab_next")
 	match _page:
 		Page.PAUSE:
 			_frame.set_message(_said)
-			_frame.set_hint(Controls.menu_hint("CONFIRM", "RESUME") + switch)
+			_frame.set_hint(Controls.menu_hint(Loc.t(&"COMMON_CONFIRM"), Loc.t(&"MENU_RESUME")) + switch)
 		Page.SETTINGS:
 			_frame.set_message(_settings.message())
-			_frame.set_hint(_settings.hint("RESUME") + ("" if _settings.is_inside() else switch))
+			_frame.set_hint(_settings.hint(Loc.t(&"MENU_RESUME")) + ("" if _settings.is_inside() else switch))
 
 
 func _draw_rows() -> void:
 	TerminalScreen.empty(_rows)
-	var labels := ["RESUME", "SAVE AND QUIT" if _refusal == "" else "QUIT TO MENU"]
+	var labels := [Loc.t(&"MENU_RESUME"), Loc.t(&"MENU_SAVE_AND_QUIT") if _refusal == "" else Loc.t(&"MENU_QUIT_TO_MENU")]
 	for i in labels.size():
 		_rows.add_child(TerminalScreen.clickable(TerminalScreen.row(labels[i], "", i == _selected), _click.bind(i)))
 
@@ -190,10 +192,10 @@ func _draw_readings() -> void:
 	var gs := GameState.of(self)
 	var card := Pilots.card(Pilots.current)
 	for reading in [
-		["WHERE", Whereabouts.of(_ship())],
-		["CREDITS", "%d CR" % (gs.stores if gs else 0)],
-		["PLAYED", Pilots.span(gs.mission_time if gs else 0.0)],
-		["LAST SAVE", "NONE YET" if card.is_empty() else Pilots.ago(card["at"])],
+		[Loc.t(&"MENU_WHERE"), Whereabouts.of(_ship())],
+		[Loc.t(&"MENU_CREDITS"), Loc.t(&"COMMON_CREDITS") % (gs.stores if gs else 0)],
+		[Loc.t(&"MENU_PLAYED"), Pilots.span(gs.mission_time if gs else 0.0)],
+		[Loc.t(&"MENU_LAST_SAVE"), Loc.t(&"MENU_NONE_YET") if card.is_empty() else Pilots.ago(card["at"])],
 	]:
 		var line := HBoxContainer.new()
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -220,11 +222,11 @@ func _activate(i: int) -> void:
 	elif Save.save(GameState.of(self), _ship()) == OK:
 		_leave()
 	else:
-		_ask_to_leave("THE SAVE COULD NOT BE WRITTEN.")
+		_ask_to_leave(Loc.t(&"MENU_THE_SAVE_COULD_NOT_BE_WRITTEN"))
 
 
 func _ask_to_leave(why: String) -> void:
-	_ask.ask("%s QUIT AND LOSE %s?" % [why, _unsaved()], "QUIT", _leave)
+	_ask.ask(Loc.t(&"MENU_QUIT_AND_LOSE") % [why, _unsaved()], Loc.t(&"MENU_QUIT"), _leave)
 	_update_foot()
 
 

@@ -7,7 +7,7 @@ const SOLAR_ARRAY_2 := "solar_array_2"
 
 const DATA := {
 	FUEL_TANK: {
-		"label": "FUEL TANK",
+		"label": &"FREIGHT_FUEL_TANK",
 		"mass": 3.0,
 		"art": "tank",
 		"outline": [
@@ -18,7 +18,7 @@ const DATA := {
 		"lug_facing": Vector2.UP,
 	},
 	SOLAR_ARRAY: {
-		"label": "SOLAR ARRAY",
+		"label": &"FREIGHT_SOLAR_ARRAY",
 		"mass": 1.0,
 		"art": "array",
 		"outline": [Vector2(-73, -23), Vector2(73, -23), Vector2(73, 23), Vector2(-73, 23)],
@@ -26,7 +26,7 @@ const DATA := {
 		"lug_facing": Vector2.LEFT,
 	},
 	DORSAL_ARM: {
-		"label": "DORSAL ARM",
+		"label": &"FREIGHT_DORSAL_ARM",
 		"mass": 2.0,
 		"art": "claw",
 		"outline": [
@@ -40,8 +40,8 @@ const DATA := {
 
 static func label(id: String) -> String:
 	if id == SOLAR_ARRAY_2:
-		return "LOWER WING"
-	return DATA[id]["label"] if DATA.has(id) else id.to_upper()
+		return Loc.t(&"FREIGHT_LOWER_WING")
+	return Loc.t(DATA[id]["label"]) if DATA.has(id) else id.to_upper()
 
 static func exists(id: String) -> bool:
 	return DATA.has(id)
@@ -51,7 +51,7 @@ static func apply(f: Freight, id: String) -> void:
 		return
 	var d: Dictionary = DATA[id]
 	f.section = id
-	f.label = d["label"]
+	f.label = Loc.t(d["label"])
 	f.mass = d["mass"]
 	f.outline = PackedVector2Array(d["outline"])
 	f.lug_position = d["lug_position"]

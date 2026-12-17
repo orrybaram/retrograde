@@ -7,7 +7,7 @@ const GLYPHS: Array[String] = ["", "<seat>", "<cycle>", "<purge>", "<index>", "<
 @export var id: StringName = &""
 @export var title := "":
 	set(v):
-		title = Names.fill(v)
+		title = Loc.t(v)
 @export var steps: Array[Vector2i] = []
 
 func marks() -> Array[int]:

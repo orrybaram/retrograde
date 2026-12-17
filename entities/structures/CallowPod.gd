@@ -210,7 +210,7 @@ func _draw_shell() -> void:
 	var flip := PI if cos(global_rotation) < 0.0 else 0.0
 	_shell.draw_set_transform(Vector2(10, 0), flip)
 	_shell.draw_string(FONT, Vector2(-30, 2), "CALLOW", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Colors.CREAM, PAINT))
-	_shell.draw_string(FONT, Vector2(-28, 15), "STORES 3", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(Colors.MUSTARD_PALE, PAINT))
+	_shell.draw_string(FONT, Vector2(-28, 15), Loc.t(&"PAINT_STORES_3"), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(Colors.MUSTARD_PALE, PAINT))
 	_shell.draw_set_transform(Vector2.ZERO)
 
 

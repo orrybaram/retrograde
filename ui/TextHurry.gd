@@ -15,7 +15,7 @@ static func is_press(event: InputEvent) -> bool:
 
 
 static func hint() -> String:
-	return "HOLD %s FASTER   TAP FINISH" % Controls.label(&"menu_accept")
+	return Loc.t(&"MENU_HOLD_FASTER_TAP_FINISH") % Controls.label(&"menu_accept")
 
 
 func press() -> void:

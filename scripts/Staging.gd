@@ -310,7 +310,7 @@ func grant_good(id: String) -> void:
 func pin_signal() -> void:
 	var d := big_derelict()
 	if d:
-		NavSystem.track(NodeTrackingTarget.new(d, "UNKNOWN SIGNAL", 400.0))
+		NavSystem.track(NodeTrackingTarget.new(d, Loc.t(OddReturn.TRACK_LABEL), 400.0))
 
 func tallow_route() -> Dictionary:
 	var d := big_derelict().global_position

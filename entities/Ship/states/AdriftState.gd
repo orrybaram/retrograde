@@ -2,7 +2,7 @@ extends ShipState
 class_name AdriftState
 
 const SILENCE := 3.0
-const CALL := "CALL FOR A TOW"
+const CALL := &"PROMPT_CALL_FOR_A_TOW"
 const TUMBLE := 0.1
 const TUMBLE_EASE := 0.25
 const SLOW := 0.2
@@ -61,7 +61,7 @@ func physics_process(delta: float) -> void:
 		_armed = true
 	if not is_waiting():
 		return
-	EventBus.action_message_changed.emit(EventBus.action_prompt(CALL))
+	EventBus.action_message_changed.emit(EventBus.action_prompt(Loc.t(CALL)))
 	if _armed and Input.is_action_just_pressed("action"):
 		_called = true
 		EventBus.action_message_changed.emit("")

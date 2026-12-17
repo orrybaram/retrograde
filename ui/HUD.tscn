@@ -118,6 +118,5 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.604, 0.682, 0.478, 1)
 theme_override_font_sizes/font_size = 20
-text = "SAVING"
 horizontal_alignment = 2
 vertical_alignment = 2

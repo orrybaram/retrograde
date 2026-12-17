@@ -144,7 +144,7 @@ func _resumed_at(stage: Progress.Stage) -> Progress:
 func test_the_stock_and_its_prices() -> void:
 	var priced := {}
 	for it in TraderStock.ITEMS:
-		priced[it["label"]] = int(it["cost"])
+		priced[Loc.t(it["label"])] = int(it["cost"])
 		assert_str(it["text"]).override_failure_message("what %s is" % it["label"]).is_not_empty()
 	assert_dict(priced).is_equal({
 		"BIG CELL": 300, "DATA DISK": 100, "FERN": 120, "CLIMBING VINE": 220,
@@ -444,7 +444,7 @@ func test_mouthwash_never_runs_out() -> void:
 	var each: Array = TraderStock.item(TraderStock.MOUTHWASH)["says_each"]
 	for i in 12:
 		assert_str(_buy(TraderStock.MOUTHWASH)).override_failure_message("bottle %d" % i).is_empty()
-		assert_str(TraderStock.says(_gs, TraderStock.MOUTHWASH)).is_equal(each[mini(i, each.size() - 1)])
+		assert_str(TraderStock.says(_gs, TraderStock.MOUTHWASH)).is_equal(Loc.t(each[mini(i, each.size() - 1)]))
 	assert_int(_gs.stores).is_equal(2000 - 12 * 5)
 	assert_int(TraderStock.bought(_gs.progress, TraderStock.MOUTHWASH)).is_equal(12)
 	var crew := _channel().filter(func(l: Array) -> bool: return l[0] != MossCarrier.CALLSIGN)
@@ -565,7 +565,7 @@ func test_the_data_disk_goes_into_the_ship() -> void:
 	_page().talk().skip()
 	var said := _page().talk().transcript()
 	assert_array(said).contains(["BOUGHT  DATA DISK  100 CR", MossTalk.STOCK_BOUGHT_DISK])
-	assert_array(said).contains(["MOSS: " + TraderStock.item(TraderStock.MARKED_PAGES)["says"]])
+	assert_array(said).contains(["MOSS: " + Loc.t(TraderStock.item(TraderStock.MARKED_PAGES)["says"])])
 
 
 ## ENTER on a row buys it there and then; ESC goes back to the talk, where he answers it.
@@ -589,8 +589,8 @@ func test_buying_from_the_stock_and_his_answer_in_the_talk() -> void:
 	assert_int(_page().mode).is_equal(TraderPage.Mode.TALK)
 	var said := _page().talk().transcript()
 	assert_array(said).contains(["BOUGHT  FERN, CASE OF BEER  160 CR"])
-	assert_array(said).contains(["MOSS: " + TraderStock.item(StationGoods.FERN)["says"]])
-	assert_array(said).contains(["MOSS: " + TraderStock.item(TraderStock.BEER)["says_each"][0]])
+	assert_array(said).contains(["MOSS: " + Loc.t(TraderStock.item(StationGoods.FERN)["says"])])
+	assert_array(said).contains(["MOSS: " + Loc.t(TraderStock.item(TraderStock.BEER)["says_each"][0])])
 	assert_str(_page().talk().last_said("MOSS")).is_equal(MossTalk.ANYTHING_ELSE)
 	assert_array(_page().talk().replies()).contains(["What've you got?"])
 
@@ -623,7 +623,7 @@ func test_mouthwash_twice_from_the_stock() -> void:
 	_press(&"menu_accept")
 	assert_str(_row("MOUTHWASH")["right"]).is_equal("5")
 	_press(&"menu_back")
-	assert_array(_page().talk().transcript()).contains(["MOSS: " + TraderStock.item(TraderStock.MOUTHWASH)["says_each"][1]])
+	assert_array(_page().talk().transcript()).contains(["MOSS: " + Loc.t(TraderStock.item(TraderStock.MOUTHWASH)["says_each"][1])])
 
 
 ## The cell bought on his page: nothing on the crew channel, his word is in the talk.
@@ -632,7 +632,7 @@ func test_gear_from_the_page_is_answered_in_the_talk() -> void:
 	_open_stock()
 	_buy_row("BIG CELL")
 	_press(&"menu_back")
-	var says: String = TraderStock.item(Gear.CELL)["says"]
+	var says := Loc.t(TraderStock.item(Gear.CELL)["says"])
 	assert_array(_channel().filter(func(l: Array) -> bool: return l[1] == says)).is_empty()
 	assert_array(_page().talk().transcript()).contains(["MOSS: " + says])
 

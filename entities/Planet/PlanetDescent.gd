@@ -254,7 +254,7 @@ func _sink_in(ship: Ship, dt: float) -> void:
 	if depth >= 1.0:
 		_set_layer(Layer.ORBIT)
 		Sfx.play(&"discovery")
-		EventBus.action_message_changed.emit("IN ORBIT · %s" % planet.planet_name.to_upper())
+		EventBus.action_message_changed.emit(Loc.t(&"HUD_IN_ORBIT") % planet.planet_name.to_upper())
 
 func _leaving(ship: Ship) -> bool:
 	if ship == null or ship.is_gone():

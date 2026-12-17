@@ -1,7 +1,7 @@
 extends Node
 
-const HOME_LABEL := "HOME"
-const DOCK_LABEL := "DOCK"
+const HOME_LABEL := &"NAV_HOME"
+const DOCK_LABEL := &"COMMON_DOCK"
 
 var player_tracker: Tracker
 var _home: NodeTrackingTarget = null
@@ -53,7 +53,7 @@ func track(target: TrackingTarget) -> void:
 func clear() -> void:
 	track(null)
 
-func track_point(world_position: Vector2, label: String = "WAYPOINT") -> void:
+func track_point(world_position: Vector2, label: String = Loc.t(&"NAV_WAYPOINT")) -> void:
 	track(PointTrackingTarget.new(world_position, label))
 
 func track_home() -> void:
@@ -66,7 +66,7 @@ func home_target() -> TrackingTarget:
 	if _home and _home.is_valid():
 		return _home
 	var station := get_tree().get_first_node_in_group("space_stations") as Node2D
-	_home = NodeTrackingTarget.new(station, HOME_LABEL, 200.0) if station else null
+	_home = NodeTrackingTarget.new(station, Loc.t(HOME_LABEL), 200.0) if station else null
 	return _home
 
 func _on_cell_level(level: int) -> void:
@@ -123,4 +123,4 @@ static func dock_target(dock: Node2D) -> NodeTrackingTarget:
 	if dock == null:
 		return null
 	var radius := Gate.RADIUS * 1.5 if dock.is_in_group("gates") else float(dock.get_dock_distance())
-	return NodeTrackingTarget.new(dock, DOCK_LABEL, radius)
+	return NodeTrackingTarget.new(dock, Loc.t(DOCK_LABEL), radius)

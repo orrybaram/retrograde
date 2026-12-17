@@ -35,7 +35,7 @@ const GLOW_RADIUS := 90.0
 const GLOW_STRENGTH := 0.45
 
 const LABELS := {
-	Kind.CRATE: "CRATE", Kind.CAN: "CAN", Kind.CREDIT: "CREDIT CRATE", Kind.ARTIFACT: "ARTIFACT",
+	Kind.CRATE: &"FREIGHT_CRATE", Kind.CAN: &"FREIGHT_CAN", Kind.CREDIT: &"FREIGHT_CREDIT_CRATE", Kind.ARTIFACT: &"FREIGHT_ARTIFACT",
 }
 
 var kind: Kind = Kind.CRATE
@@ -64,7 +64,7 @@ static func make(of_kind: Kind, tile: float) -> HoldCrate:
 		c.size = Freight.bounds(c.outline).size
 	c.lug_position = c.lug_at(0)
 	c.lug_facing = LUG_SIDES[0]
-	c.label = LABELS[of_kind]
+	c.label = Loc.t(LABELS[of_kind])
 	c.mass = c._own_mass()
 	c.edge_color = ScrapArt.STONE_SEAM if of_kind == Kind.ARTIFACT else MOVABLE_EDGE
 	return c
@@ -217,7 +217,7 @@ const _TAG_FONT := preload("res://assets/fonts/kongtext.ttf")
 func _draw_tag() -> void:
 	if not opened:
 		return
-	var words := "OPEN"
+	var words := Loc.t(&"FREIGHT_OPEN")
 	var font_size := 8
 	var width := _TAG_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var at := Vector2(-width * 0.5, -size.y * 0.5 - 5.0)

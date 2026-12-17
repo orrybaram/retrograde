@@ -13,28 +13,28 @@ const SUPPLY_DAY := "@"
 const SUPPLY_COUNT := "#"
 
 const ITEMS: Array[Dictionary] = [
-	{"id": Gear.CELL, "label": "BIG CELL", "cost": 300, "sort": GEAR,
-		"text": "Fifty percent more battery. Meant for a tug, but it'll fit a DEBA if you rip out the stock harness.",
-		"says": "Warranty was probably already voided years ago. Enjoy the extra juice."},
-	{"id": MARKED_PAGES, "label": "DATA DISK", "cost": 100, "sort": PAGES,
-		"text": "No label. It fits a DEBA's drive. Whoever had it last kept notes.",
-		"says": "Out of a DEBA like yours. Last pilot had opinions."},
-	{"id": StationGoods.FERN, "label": "FERN", "cost": 120, "sort": GOODS,
-		"text": "Hardy. Grows in over three days.",
-		"says": "Water it when you remember. It'll manage the rest."},
-	{"id": StationGoods.VINE, "label": "CLIMBING VINE", "cost": 220, "sort": GOODS,
-		"text": "Climbs whatever it can reach.",
-		"says": "Give it something to climb and stand back."},
-	{"id": StationGoods.MARIGOLD, "label": "MARIGOLD", "cost": 300, "sort": GOODS,
-		"text": "Orange flowers.",
-		"says": "Keep it where the light is. It pays you back in colour."},
-	{"id": BEER, "label": "CASE OF BEER", "cost": 40, "sort": SUPPLY,
-		"text": "Twenty-four cans, warm. For the crew. One case a visit.",
-		"says_each": ["Don't tell them where you got it.", "Last one till next run.", "Share it round."]},
-	{"id": MOUTHWASH, "label": "MOUTHWASH", "cost": 5, "sort": SUPPLY,
-		"text": "Mint. One bottle.",
-		"says_each": ["There's more.", "Plenty more.", "Take another. There's pods of it.", "Don't ask.",
-			"I've got more than I'll ever need.", "Mint."]},
+	{"id": Gear.CELL, "label": &"STOCK_BIG_CELL", "cost": 300, "sort": GEAR,
+		"text": &"STOCK_TEXT_FIFTY_PERCENT_MORE_BATTERY_MEANT_FOR",
+		"says": &"STOCK_SAYS_WARRANTY_WAS_PROBABLY_ALREADY_VOIDED_YEARS"},
+	{"id": MARKED_PAGES, "label": &"STOCK_DATA_DISK", "cost": 100, "sort": PAGES,
+		"text": &"STOCK_TEXT_NO_LABEL_IT_FITS_A_DEBAS",
+		"says": &"STOCK_SAYS_OUT_OF_A_DEBA_LIKE_YOURS"},
+	{"id": StationGoods.FERN, "label": &"STOCK_FERN", "cost": 120, "sort": GOODS,
+		"text": &"STOCK_TEXT_HARDY_GROWS_IN_OVER_THREE_DAYS",
+		"says": &"STOCK_SAYS_WATER_IT_WHEN_YOU_REMEMBER_ITLL"},
+	{"id": StationGoods.VINE, "label": &"STOCK_CLIMBING_VINE", "cost": 220, "sort": GOODS,
+		"text": &"STOCK_TEXT_CLIMBS_WHATEVER_IT_CAN_REACH",
+		"says": &"STOCK_SAYS_GIVE_IT_SOMETHING_TO_CLIMB_AND"},
+	{"id": StationGoods.MARIGOLD, "label": &"STOCK_MARIGOLD", "cost": 300, "sort": GOODS,
+		"text": &"STOCK_TEXT_ORANGE_FLOWERS",
+		"says": &"STOCK_SAYS_KEEP_IT_WHERE_THE_LIGHT_IS"},
+	{"id": BEER, "label": &"STOCK_CASE_OF_BEER", "cost": 40, "sort": SUPPLY,
+		"text": &"STOCK_TEXT_TWENTY_FOUR_CANS_WARM_FOR_THE",
+		"says_each": [&"STOCK_SAYS_DONT_TELL_THEM_WHERE_YOU_GOT", &"STOCK_SAYS_LAST_ONE_TILL_NEXT_RUN", &"STOCK_SAYS_SHARE_IT_ROUND"]},
+	{"id": MOUTHWASH, "label": &"STOCK_MOUTHWASH", "cost": 5, "sort": SUPPLY,
+		"text": &"STOCK_TEXT_MINT_ONE_BOTTLE",
+		"says_each": [&"STOCK_SAYS_THERES_MORE", &"STOCK_SAYS_PLENTY_MORE", &"STOCK_SAYS_TAKE_ANOTHER_THERES_PODS_OF_IT", &"STOCK_SAYS_DONT_ASK",
+			&"STOCK_SAYS_IVE_GOT_MORE_THAN_ILL_EVER", &"STOCK_SAYS_MINT"]},
 ]
 
 
@@ -43,6 +43,10 @@ static func item(id: String) -> Dictionary:
 		if i["id"] == id:
 			return i
 	return {}
+
+
+static func label(id: String) -> String:
+	return Loc.t(item(id)["label"])
 
 
 static func owns(gs: GameState, id: String) -> bool:
@@ -104,10 +108,10 @@ static func buy(gs: GameState, id: String, aboard: bool, day: int) -> String:
 static func says(gs: GameState, id: String) -> String:
 	var it := item(id)
 	if not it.has("says_each"):
-		return it.get("says", "")
+		return Loc.t(it.get("says", ""))
 	var each: Array = it["says_each"]
 	var n := bought(gs.progress, id)
-	return each[clampi(n - 1, 0, each.size() - 1)]
+	return Loc.t(each[clampi(n - 1, 0, each.size() - 1)])
 
 
 static func crew_answer(progress: Progress, id: String) -> Array:

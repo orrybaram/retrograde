@@ -22,7 +22,7 @@ func _draw() -> void:
 
 func _stencil(n: String, cell: Vector2i, offset: Vector2) -> void:
 	var at := (Vector2(cell) + offset) * T
-	draw_string(FONT, at + Vector2(0, -26), "HOLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Colors.MUSTARD_PALE, 0.7))
+	draw_string(FONT, at + Vector2(0, -26), Loc.t(&"PAINT_HOLD"), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Colors.MUSTARD_PALE, 0.7))
 	draw_string(FONT, at, n, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(Colors.MUSTARD_PALE, 0.55))
 
 func _rails(origin: Vector2i) -> void:
@@ -53,7 +53,7 @@ func _cabin() -> void:
 	_box(Rect2(o + Vector2(146, 4), Vector2(30, 40)), DARK)
 	_line(o.x + 168, o.y + 20, o.x + 168, o.y + 30, LIGHT, 2.0)
 	_box(Rect2(o + Vector2(12, 60), Vector2(16, 16)), MID, 1.0)
-	draw_string(FONT, o + Vector2(96, 16), "CREW", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Colors.MUSTARD_PALE, 0.6))
+	draw_string(FONT, o + Vector2(96, 16), Loc.t(&"PAINT_CREW"), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(Colors.MUSTARD_PALE, 0.6))
 	_line(o.x + 82, o.y + 30, o.x + 112, o.y + 30, STRAP, 1.5)
 	_line(o.x + 112, o.y + 30, o.x + 112, o.y + 52, STRAP, 1.5)
 

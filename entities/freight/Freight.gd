@@ -22,7 +22,7 @@ const TEST_OUTLINE := [
 	Vector2(40, 4), Vector2(30, 7), Vector2(-40, 6),
 ]
 
-@export var label := "FREIGHT"
+@export var label := Loc.t(&"FREIGHT_GENERIC")
 @export var outline := PackedVector2Array(TEST_OUTLINE)
 @export var lug_position := Vector2(-40, 0)
 @export var lug_facing := Vector2.LEFT
@@ -184,7 +184,7 @@ func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 	if section != "":
 		var gs := get_tree().get_first_node_in_group("game_state") as GameState
 		if gs:
-			gs.find_section(section, "CONTACT")
+			gs.find_section(section, Loc.t(&"FREIGHT_CONTACT"))
 	if answer_range > 0.0:
 		SonarEcho.answer_ping(_visual, lug_position, strength, Colors.PRIMARY, clarity)
 	if _lug_glow:

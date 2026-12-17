@@ -1,8 +1,8 @@
 extends Freight
 class_name ScrapBlock
 
-const LABEL := "SCRAP BLOCK"
-const TROPHY_LABEL := "TROPHY BLOCK"
+const LABEL := &"FREIGHT_SCRAP_BLOCK"
+const TROPHY_LABEL := &"FREIGHT_TROPHY_BLOCK"
 const MASS := 1.0
 const TROPHY_MASS := 1.6
 const TROPHY_SCALE := 1.4
@@ -14,16 +14,16 @@ const NO_BODY := Color(Colors.SPACE, 0.0)
 const LUG := Vector2(-16, 0)
 const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]
 const BIG_LENGTH := 80.0
-const ARTIFACT_LABEL := "ARTIFACT"
+const ARTIFACT_LABEL := &"FREIGHT_ARTIFACT"
 const TALLOW_MASS := 3.0
-const TALLOW_LABEL := "ARTIFACT"
+const TALLOW_LABEL := &"FREIGHT_ARTIFACT"
 const TALLOW_GROUP := &"tallow_artifact"
 const CHUNK_MASS := 3.0
 const CHUNK_LABEL := Names.GATE_SHOWN
 const REFUSED_KEY := &"crew_chunk_refused"
 const SEEDS_SIZE := Vector2(60, 24)
 const SEEDS_MASS := 1.4
-const SEEDS_LABEL := "SEED DRAWER"
+const SEEDS_LABEL := &"FREIGHT_SEED_DRAWER"
 const SEEDS_ANSWER_RANGE := 900.0
 const KNOCK_GAP := 0.5
 const PART_ANSWER_RANGE := 1500.0
@@ -63,7 +63,7 @@ static func make(v: int, is_trophy: bool, shape_index := 0) -> ScrapBlock:
 	b.lug_position = LUG * k
 	b.lug_facing = Vector2.LEFT
 	b.mass = TROPHY_MASS if is_trophy else MASS
-	b.label = TROPHY_LABEL if is_trophy else LABEL
+	b.label = Loc.t(TROPHY_LABEL) if is_trophy else Loc.t(LABEL)
 	b.art = "scrap"
 	b.edge_color = NO_BODY
 	return b
@@ -76,7 +76,7 @@ static func make_artifact() -> ScrapBlock:
 	b.grip_length = ScrapArt.third_hollow().x
 	b.edge_color = ScrapArt.STONE_SEAM
 	b.mass = TROPHY_MASS
-	b.label = ARTIFACT_LABEL
+	b.label = Loc.t(ARTIFACT_LABEL)
 	b.art = "artifact"
 	return b
 
@@ -84,7 +84,7 @@ static func make_tallow_stone(lug_side := 0) -> ScrapBlock:
 	var b := make_chunk(GateChunks.STONE_1)
 	b.tallow = true
 	b.mass = TALLOW_MASS
-	b.label = TALLOW_LABEL
+	b.label = Loc.t(TALLOW_LABEL)
 	b.lug_position = b.lug_at(0)
 	b.lug_facing = LUG_SIDES[0]
 	b.take_lug(lug_side)
@@ -92,8 +92,8 @@ static func make_tallow_stone(lug_side := 0) -> ScrapBlock:
 
 const CRATE_TINT := Color(0.624, 0.518, 0.137)
 const CAN_MASS := 2.2
-const CRATE_LABEL := "CRATE"
-const CAN_LABEL := "CAN"
+const CRATE_LABEL := &"FREIGHT_CRATE"
+const CAN_LABEL := &"FREIGHT_CAN"
 
 static func make_crate(size: Vector2, big: bool, v: int, lug_side := 0) -> ScrapBlock:
 	var b := make(v, false)
@@ -101,7 +101,7 @@ static func make_crate(size: Vector2, big: bool, v: int, lug_side := 0) -> Scrap
 	b.crate_size = size
 	b.outline = _box_outline(size)
 	b.mass = CAN_MASS if big else MASS
-	b.label = CAN_LABEL if big else CRATE_LABEL
+	b.label = Loc.t(CAN_LABEL) if big else Loc.t(CRATE_LABEL)
 	b.art = ""
 	b.lug_position = b.lug_at(0)
 	b.lug_facing = LUG_SIDES[0]
@@ -113,7 +113,7 @@ static func make_seeds(lug_side := 0) -> ScrapBlock:
 	b.seeds = true
 	b.outline = _box_outline(SEEDS_SIZE)
 	b.mass = SEEDS_MASS
-	b.label = SEEDS_LABEL
+	b.label = Loc.t(SEEDS_LABEL)
 	b.art = ""
 	b.answer_range = SEEDS_ANSWER_RANGE
 	b.lug_position = b.lug_at(0)
@@ -128,7 +128,7 @@ static func make_part(id: String) -> ScrapBlock:
 	b.lug_position = GlobeParts.lug(id)
 	b.lug_facing = Vector2.LEFT
 	b.mass = GlobeParts.MASSES[id]
-	b.label = GlobeParts.LABELS[id]
+	b.label = Loc.t(GlobeParts.LABELS[id])
 	b.art = ""
 	b.answer_range = PART_ANSWER_RANGE
 	return b
@@ -195,7 +195,7 @@ static func blank_from_row(row: Dictionary) -> ScrapBlock:
 		return make_artifact()
 	if row.has("scrap_crate_w"):
 		var size := Vector2(float(row["scrap_crate_w"]), float(row.get("scrap_crate_h", 0.0)))
-		return make_crate(size, str(row.get("label", "")) == CAN_LABEL, int(row.get("scrap_value", 0)),
+		return make_crate(size, bool(row.get("scrap_can", str(row.get("label", "")) == "CAN")), int(row.get("scrap_value", 0)),
 			int(row.get("scrap_lug", 0)))
 	var b := make(int(row.get("scrap_value", 0)), bool(row.get("scrap_trophy", false)),
 		int(row.get("scrap_shape", 0)))
@@ -419,6 +419,7 @@ func to_row() -> Dictionary:
 	row["scrap_logs"] = logs.duplicate()
 	if is_crate():
 		row["scrap_crate_w"] = crate_size.x
+		row["scrap_can"] = is_equal_approx(mass, CAN_MASS)
 		row["scrap_crate_h"] = crate_size.y
 	if seeds:
 		row["scrap_seeds"] = true

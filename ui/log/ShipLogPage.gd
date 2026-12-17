@@ -8,7 +8,7 @@ const ROW_GAP := 20
 const MESSAGE_GAP := 12
 const SPEECH_GAP := 20.0
 const TALK_GAP := 60.0
-const EMPTY := "NO ENTRIES"
+const EMPTY := &"LOG_NO_ENTRIES"
 
 var kind := Kind.ALL
 var scroll: ScrollContainer
@@ -36,7 +36,7 @@ func _init() -> void:
 
 
 func message() -> String:
-	return "%d %s" % [_count, "LINE" if _count == 1 else "LINES"]
+	return (Loc.t(&"LOG_LINE_COUNT_ONE") if _count == 1 else Loc.t(&"LOG_LINE_COUNT")) % _count
 
 
 func show_log(log: ShipLog, which: Kind) -> void:
@@ -54,7 +54,7 @@ func show_log(log: ShipLog, which: Kind) -> void:
 		entries = log.entries.filter(func(e: Dictionary) -> bool: return is_kind(e, kind))
 	_count = entries.size()
 	if entries.is_empty():
-		_rows.add_child(TerminalScreen.inset(TerminalScreen.text(EMPTY, Colors.TERM_DIM, TerminalScreen.READ)))
+		_rows.add_child(TerminalScreen.inset(TerminalScreen.text(Loc.t(EMPTY), Colors.TERM_DIM, TerminalScreen.READ)))
 		return
 	var day := 0
 	var speech: VBoxContainer = null
@@ -141,7 +141,7 @@ static func line_text(entry: Dictionary) -> String:
 
 
 func _day_rule(day: int) -> Control:
-	return TerminalScreen.inset(TerminalScreen.text("DAY %d" % day, Colors.TERM_DIM, TerminalScreen.READ))
+	return TerminalScreen.inset(TerminalScreen.text(Loc.t(&"COMMON_DAY") % day, Colors.TERM_DIM, TerminalScreen.READ))
 
 
 func _event(entry: Dictionary) -> Control:

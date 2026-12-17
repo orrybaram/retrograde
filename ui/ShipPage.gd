@@ -17,8 +17,8 @@ func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	schematic = ShipSchematic.new()
 	add_child(schematic)
-	_fuel_value = _stat_row("BOOST")
-	var handling_row := _row("HANDLING")
+	_fuel_value = _stat_row(Loc.t(&"SHIP_BOOST"))
+	var handling_row := _row(Loc.t(&"SHIP_HANDLING"))
 	_handling = Control.new()
 	_handling.custom_minimum_size = Vector2(0, 28)
 	_handling.size_flags_horizontal = Control.SIZE_EXPAND_FILL

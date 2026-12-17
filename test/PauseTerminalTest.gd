@@ -97,11 +97,11 @@ func test_every_setting_is_on_a_page_and_every_section_resets() -> void:
 	for i in Settings.SECTIONS.size():
 		var rows: Array = Settings.SECTIONS[i]["rows"]
 		for r in rows:
-			assert_str(_text(page)).contains(r["label"])
+			assert_str(_text(page)).contains(Loc.t(r["label"]))
 			Settings.step(r["id"], -1)
 		page.handle(&"menu_accept")
 		for r in rows:
-			assert_str(page.message()).is_equal(r["help"])
+			assert_str(page.message()).is_equal(Loc.t(r["help"]))
 			page.handle(&"menu_down")
 		page.handle(&"menu_accept")
 		for r in rows:

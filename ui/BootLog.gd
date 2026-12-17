@@ -9,7 +9,7 @@ const START_DELAY := 1.2
 const FADE_TIME := 1.2
 const SWEEP_NEAR := SonarPulse.END_RADIUS + 80.0
 const LATERAL_BEAT := 2.4
-const SEAT_TURN := "TURN"
+const SEAT_TURN := &"DIAG_TURN"
 
 const UNLOCKS := {
 	BootChecklist.FLIGHT: [&"thrust", &"reverse_thrust", &"turn_left", &"turn_right"],
@@ -163,7 +163,7 @@ func _crew_quiet() -> bool:
 func _log_pass() -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
-		gs.write_log(ShipLog.DIAG, "MANUAL DIAGNOSTIC", "PASS", ShipLog.INFO, false)
+		gs.write_log(ShipLog.DIAG, Loc.t(&"DIAG_MANUAL_DIAGNOSTIC"), Loc.t(&"DIAG_PASS"), ShipLog.INFO, false)
 
 
 func stop() -> void:
@@ -290,7 +290,7 @@ func _apply_size() -> void:
 		_label.text = checklist.render()
 	var font := _label.get_theme_font("normal_font")
 	if font:
-		var width := BootChecklist.LABEL_COL + BootChecklist.KEY_COL + BootChecklist.STAMP_OK.length() + 1
+		var width := BootChecklist.LABEL_COL + BootChecklist.KEY_COL + Loc.t(BootChecklist.STAMP_OK).length() + 1
 		_label.custom_minimum_size.x = font.get_string_size("0".repeat(width), HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
 	_label.reset_size()
 
@@ -401,14 +401,14 @@ func _show_seat_range(ship: Ship) -> void:
 	for seat in mount.seats():
 		best = minf(best, seat.origin.distance_to(f.global_position))
 	if best <= Mount.SEAT_RANGE:
-		checklist.set_range(BootChecklist.LET_GO, SEAT_TURN, Colors.TERM)
+		checklist.set_range(BootChecklist.LET_GO, Loc.t(SEAT_TURN), Colors.TERM)
 	else:
 		_show_range(BootChecklist.LET_GO, best, false)
 
 
 func _show_range(section: String, distance: float, in_range: bool) -> void:
 	if in_range:
-		checklist.set_range(section, BootChecklist.IN_RANGE, Colors.SUCCESS)
+		checklist.set_range(section, Loc.t(BootChecklist.IN_RANGE), Colors.SUCCESS)
 	elif is_inf(distance):
 		checklist.set_range(section, BootChecklist.RANGE_UNKNOWN, Colors.TERM_DIM)
 	else:

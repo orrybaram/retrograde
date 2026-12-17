@@ -387,14 +387,14 @@ func tow_slip(session: Session, crew: bool) -> Array:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	var rows := []
 	if crew:
-		rows.append(["TOWED HOME"])
-		rows.append(["TOW", "-%d CR" % session.tow_cost, Colors.DANGER])
+		rows.append([Loc.t(&"SLIP_TOWED_HOME")])
+		rows.append([Loc.t(&"SLIP_TOW"), Loc.t(&"SLIP_TOW_COST") % session.tow_cost, Colors.DANGER])
 	else:
-		rows.append(["BROUGHT HOME"])
+		rows.append([Loc.t(&"SLIP_BROUGHT_HOME")])
 		if RobotRadio.guide_awake:
-			rows.append([Names.GUIDE_SHOWN, "CHARGE LOW", Colors.DANGER])
+			rows.append([Names.GUIDE_SHOWN, Loc.t(&"SLIP_CHARGE_LOW"), Colors.DANGER])
 	if gs:
-		rows.append(["BATTERY", "%d%%" % roundi(gs.cell.ratio() * 100.0), Colors.GAUGE_BATTERY])
+		rows.append([Loc.t(&"COMMON_BATTERY"), "%d%%" % roundi(gs.cell.ratio() * 100.0), Colors.GAUGE_BATTERY])
 	return rows
 
 func _crew_about() -> bool:

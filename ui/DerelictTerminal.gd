@@ -4,15 +4,15 @@ class_name DerelictTerminal
 signal terminal_closed
 
 const SHIP_NAME := Names.DERELICT
-const SHIP_CLASS := "BULK CARRIER"
+const SHIP_CLASS := &"DERELICT_BULK_CARRIER"
 const HAULER_NAME := "CALLOW"
 const HAULER_PLANET := "VELD"
 const DAYS_SINCE_LOG := "14,903"
 
-const WAKE_BOOT_LINE := "UNIT IN CRADLE ... DORMANT"
-const WAKE_LABEL := "WAKE UNIT"
-const OPEN_DOOR := "UNLOCK HOLD DOOR"
-const DOOR_OPENED := "HOLD DOOR"
+const WAKE_BOOT_LINE := &"DERELICT_UNIT_IN_CRADLE_DORMANT"
+const WAKE_LABEL := &"DERELICT_WAKE_UNIT"
+const OPEN_DOOR := &"DERELICT_UNLOCK_HOLD_DOOR"
+const DOOR_OPENED := &"DERELICT_HOLD_DOOR"
 const WAKE_HOLD := 0.8
 
 const MSG_NAV_LOG := preload("res://entities/Robot/radio/messages/derelict_nav_log.tres")
@@ -45,35 +45,35 @@ func _ready() -> void:
 
 static func boot_lines() -> Array[String]:
 	return [
-		"AUX POWER ........ 4%",
-		"CORE ............. COLD",
-		"MV %s / %s" % [SHIP_NAME, SHIP_CLASS],
-		"LAST CREW LOG %s DAYS AGO" % DAYS_SINCE_LOG,
+		Loc.t(&"DERELICT_AUX_POWER_4"),
+		Loc.t(&"DERELICT_CORE_COLD"),
+		"MV %s / %s" % [SHIP_NAME, Loc.t(SHIP_CLASS)],
+		Loc.t(&"DERELICT_LAST_CREW_LOG_DAYS_AGO") % DAYS_SINCE_LOG,
 	]
 
 static func crew_log_lines() -> Array[String]:
 	return [
-		"01  THE OLD RING LIT UP. WE SENT THE TOW THROUGH AHEAD OF US. IT CAME OUT SOMEWHERE. WE STILL HAD ITS BEACON.",
-		"02  MATE CUT A PIECE OFF THE RING TO TAKE HOME. IT WENT DARK. NO BEACON. NO TOW.",
-		"03  HAULER %s CAME ALONGSIDE. TOOK THE CONTAINERS. SAYS SHE'LL MAKE %s." % [HAULER_NAME, HAULER_PLANET],
-		"04  %s CALLED ONCE MORE COMING INTO %s. SHE BLEW A STORES POD ON THE WAY IN. IT'S STILL UP THERE, BEACON ON." % [HAULER_NAME, HAULER_PLANET],
-		"05  NO WORD FROM %s SINCE. POWERING DOWN TO KEEP THE LOGS." % HAULER_NAME,
+		Loc.t(&"DERELICT_01_THE_OLD_RING_LIT_UP"),
+		Loc.t(&"DERELICT_02_MATE_CUT_A_PIECE_OFF"),
+		Loc.t(&"DERELICT_03_HAULER_CAME_ALONGSIDE_TOOK_THE") % [HAULER_NAME, HAULER_PLANET],
+		Loc.t(&"DERELICT_04_CALLED_ONCE_MORE_COMING_INTO") % [HAULER_NAME, HAULER_PLANET],
+		Loc.t(&"DERELICT_05_NO_WORD_FROM_SINCE_POWERING") % HAULER_NAME,
 	]
 
 static func wake_lines() -> Array[String]:
 	return [
-		"ROUTING AUX POWER TO UNIT ...",
-		"UNIT ............. WARM",
-		"UNIT ............. AWAKE",
+		Loc.t(&"DERELICT_ROUTING_AUX_POWER_TO_UNIT"),
+		Loc.t(&"DERELICT_UNIT_WARM"),
+		Loc.t(&"DERELICT_UNIT_AWAKE"),
 	]
 
 static func nav_log_lines() -> Array[String]:
 	return [
-		"LAST CONTACT ..... HAULER %s" % HAULER_NAME,
-		"HEADING .......... %s, DESCENDING" % HAULER_PLANET,
-		"STORES POD 3 ..... ORBITING %s, BEACON" % HAULER_PLANET,
-		"SIGNAL LOST ABOVE THE SURFACE",
-		">> POSITION SENT TO YOUR SHIP",
+		Loc.t(&"DERELICT_LAST_CONTACT_HAULER") % HAULER_NAME,
+		Loc.t(&"DERELICT_HEADING_DESCENDING") % HAULER_PLANET,
+		Loc.t(&"DERELICT_STORES_POD_3_ORBITING_BEACON") % HAULER_PLANET,
+		Loc.t(&"DERELICT_SIGNAL_LOST_ABOVE_THE_SURFACE"),
+		Loc.t(&"DERELICT_POSITION_SENT_TO_YOUR_SHIP"),
 	]
 
 static func radio_vars() -> Dictionary:
@@ -110,14 +110,14 @@ func open(key: String, lock: GrateLock = null) -> void:
 	_page.clear()
 	_menu.clear()
 	_boot.get_parent().visible = true
-	_headline.text = "COMPUTER"
-	_frame.set_aside("AUX 4%")
+	_headline.text = Loc.t(&"DERELICT_COMPUTER")
+	_frame.set_aside(Loc.t(&"DERELICT_AUX"))
 	visible = true
 	_frame.animate_in()
 	var lines := _boot_lines()
 	var out: Array[Dictionary] = []
 	for i in lines.size():
-		out.append({"text": lines[i], "color": Colors.TERM_HIGH if i == 2 or lines[i] == WAKE_BOOT_LINE else Colors.TERM})
+		out.append({"text": lines[i], "color": Colors.TERM_HIGH if i == 2 or lines[i] == Loc.t(WAKE_BOOT_LINE) else Colors.TERM})
 	if (is_read() or (lock and lock.is_heard())) and not wake_pending():
 		_boot.show_all(out)
 		_show_menu()
@@ -161,7 +161,7 @@ func phase() -> Phase:
 func _boot_lines() -> Array[String]:
 	var lines := boot_lines()
 	if wake_pending():
-		lines.append(WAKE_BOOT_LINE)
+		lines.append(Loc.t(WAKE_BOOT_LINE))
 	return lines
 
 func wake_pending() -> bool:
@@ -183,25 +183,25 @@ func read_nav_log() -> bool:
 
 func _show_menu() -> void:
 	_phase = Phase.MENU
-	_headline.text = "COMPUTER"
+	_headline.text = Loc.t(&"DERELICT_COMPUTER")
 	_page.clear()
 	_boot.get_parent().visible = true
 	_menu.visible = true
 	var rows: Array[Dictionary] = []
 	if _lock:
 		var opened := _lock.is_heard() or _releasing
-		rows.append({"action": _open_door, "label": DOOR_OPENED if opened else OPEN_DOOR,
-			"right": "UNLOCKED" if opened else "LOCKED", "enabled": not opened})
+		rows.append({"action": _open_door, "label": Loc.t(DOOR_OPENED) if opened else Loc.t(OPEN_DOOR),
+			"right": Loc.t(&"DERELICT_UNLOCKED") if opened else Loc.t(&"DERELICT_LOCKED"), "enabled": not opened})
 	if wake_pending():
-		rows.append({"action": _wake_unit, "label": WAKE_LABEL, "right": "AUX 4%"})
+		rows.append({"action": _wake_unit, "label": Loc.t(WAKE_LABEL), "right": Loc.t(&"DERELICT_AUX")})
 	else:
-		rows.append({"action": _show_crew_log, "label": "CREW LOG", "right": "%d ENTRIES" % crew_log_lines().size()})
+		rows.append({"action": _show_crew_log, "label": Loc.t(&"DERELICT_CREW_LOG"), "right": Loc.t(&"DERELICT_ENTRIES") % crew_log_lines().size()})
 		if _has_nav_log():
-			rows.append({"action": _show_nav_log, "label": "NAV LOG", "right": "SENT" if is_read() else "1 ENTRY"})
-	rows.append({"action": close, "label": "DISCONNECT", "right": ""})
+			rows.append({"action": _show_nav_log, "label": Loc.t(&"DERELICT_NAV_LOG"), "right": Loc.t(&"DERELICT_SENT") if is_read() else Loc.t(&"DERELICT_1_ENTRY")})
+	rows.append({"action": close, "label": Loc.t(&"DERELICT_DISCONNECT"), "right": ""})
 	_menu.show_items(rows)
-	_frame.set_message("READY")
-	_frame.set_hint(Controls.menu_hint("CONFIRM" if _lock else "READ", "DISCONNECT"))
+	_frame.set_message(Loc.t(&"COMMON_READY"))
+	_frame.set_hint(Controls.menu_hint(Loc.t(&"COMMON_CONFIRM") if _lock else Loc.t(&"DERELICT_READ"), Loc.t(&"DERELICT_DISCONNECT")))
 
 func _has_nav_log() -> bool:
 	var gs := _game_state()
@@ -210,15 +210,15 @@ func _has_nav_log() -> bool:
 func _open_door() -> void:
 	_releasing = true
 	_show_menu()
-	_frame.set_message("HOLD DOOR UNLOCKED")
+	_frame.set_message(Loc.t(&"DERELICT_HOLD_DOOR_UNLOCKED"))
 
 
 func _show_crew_log() -> void:
-	if await _show_page("CREW LOG", crew_log_lines(), -1):
+	if await _show_page(Loc.t(&"DERELICT_CREW_LOG"), crew_log_lines(), -1):
 		_crew_log_read = true
 
 func _wake_unit() -> void:
-	if not await _show_page(WAKE_LABEL, wake_lines(), wake_lines().size() - 1):
+	if not await _show_page(Loc.t(WAKE_LABEL), wake_lines(), wake_lines().size() - 1):
 		return
 	var gen := _gen
 	await get_tree().create_timer(WAKE_HOLD).timeout
@@ -234,7 +234,7 @@ func wake_unit() -> bool:
 
 func _show_nav_log() -> void:
 	var lines := nav_log_lines()
-	if await _show_page("NAV LOG", lines, lines.size() - 1):
+	if await _show_page(Loc.t(&"DERELICT_NAV_LOG"), lines, lines.size() - 1):
 		read_nav_log()
 
 func _show_page(title: String, lines: Array[String], bright: int) -> bool:
@@ -252,8 +252,8 @@ func _show_page(title: String, lines: Array[String], bright: int) -> bool:
 	_page.type(out, "derelict " + title)
 	if not await _page.finished or not visible:
 		return false
-	_frame.set_message("END OF LOG")
-	_frame.set_hint("%s BACK" % Controls.label(&"menu_back"))
+	_frame.set_message(Loc.t(&"DERELICT_END_OF_LOG"))
+	_frame.set_hint(Loc.t(&"DERELICT_BACK") % Controls.label(&"menu_back"))
 	return true
 
 

@@ -432,7 +432,7 @@ func _body_label(body: Node2D) -> String:
 		return _gate_label(body as Gate)
 	if body is MossCarrier:
 		return MossCarrier.CALLSIGN
-	return NavSystem.HOME_LABEL if body == _home_station() else "STATION"
+	return Loc.t(NavSystem.HOME_LABEL) if body == _home_station() else Loc.t(&"CHART_STATION")
 
 func _home_station() -> Node2D:
 	return get_tree().get_first_node_in_group("space_stations") as Node2D
@@ -684,7 +684,7 @@ static func _append_outside_circle(points: PackedVector2Array, start: Vector2, d
 		points.append(start + direction * length)
 
 func _draw_void_label(rect: Rect2, center: Vector2, inner: float) -> void:
-	var text := "THE VOID"
+	var text := Loc.t(&"CHART_THE_VOID")
 	var width := text.length() * TerminalDrawing.LETTER.x
 	var inset := rect.grow(-14.0)
 
@@ -881,7 +881,7 @@ func _draw_stations(c: CanvasItem, rect: Rect2, picked: Node2D) -> void:
 		TerminalDrawing.path(c, PackedVector2Array([pos + Vector2(-10, 0), pos + Vector2(10, 0)]), color)
 		for x: float in [-6.0, 4.0]:
 			c.draw_rect(Rect2(pos + Vector2(x - 2, -6), Vector2(4, 12)), color)
-		_name(pos, 10.0, "STATION", TerminalDrawing.faded(Colors.TERM_DIM, reveal), Rank.STATION, picked == station)
+		_name(pos, 10.0, Loc.t(&"CHART_STATION"), TerminalDrawing.faded(Colors.TERM_DIM, reveal), Rank.STATION, picked == station)
 
 func _home_box(station: SpaceStation) -> Rect2:
 	if _home_chart == null or _home_chart.station != station:
@@ -1113,62 +1113,62 @@ func hint_text() -> String:
 	var zoom := "%s/%s" % [L.call(&"chart_zoom_in"), L.call(&"chart_zoom_out")]
 	var pan := "RS" if Controls.using_pad else "%s%s%s%s" % [L.call(&"chart_pan_up"), L.call(&"chart_pan_left"),
 			L.call(&"chart_pan_down"), L.call(&"chart_pan_right")]
-	var mark := "LS" if Controls.using_pad else "ARROWS"
+	var mark := "LS" if Controls.using_pad else Loc.t(&"COMMON_ARROWS")
 	var track: String = L.call(&"menu_accept")
 	if not Controls.using_pad and Controls.label(&"chart_track") != "--":
 		track += "/" + L.call(&"chart_track")
-	var hint := "%s ZOOM   %s PAN   %s MARK   %s TRACK" % [zoom, pan, mark, track]
+	var hint := Loc.t(&"CHART_ZOOM_PAN_MARK_TRACK") % [zoom, pan, mark, track]
 	if NavSystem.get_target() != null:
-		hint += "   %s CLEAR" % L.call(&"menu_clear")
-	return hint + "   %s CENTER" % L.call(&"chart_center")
+		hint += "   " + Loc.t(&"CHART_CLEAR") % L.call(&"menu_clear")
+	return hint + "   " + Loc.t(&"CHART_CENTER") % L.call(&"chart_center")
 
 func _draw_readings(c: Control) -> void:
 	var left := _chart.size.x
 	c.draw_rect(Rect2(left, 0.0, TerminalScreen.RULE, c.size.y), Colors.TERM_DIM)
-	var rows: Array[Array] = [["ZOOM", "X %.1f" % zoom_level]]
+	var rows: Array[Array] = [[Loc.t(&"CHART_ZOOM"), "X %.1f" % zoom_level]]
 
 	if ship and is_instance_valid(ship):
 		var relative := ship.global_position - _sun_pos()
-		rows.append(["SHIP  Mm", "%+.1f / %+.1f" % [relative.x / 1000.0, relative.y / 1000.0]])
+		rows.append([Loc.t(&"CHART_SHIP_AT"), "%+.1f / %+.1f" % [relative.x / 1000.0, relative.y / 1000.0]])
 
 	var marked := _snap()
 	if not marked.is_empty():
-		rows.append(["MARK", marked["label"]])
-		rows.append(["TYPE", mark_type(marked)])
+		rows.append([Loc.t(&"CHART_MARK"), marked["label"]])
+		rows.append([Loc.t(&"CHART_TYPE"), mark_type(marked)])
 	else:
 		var offset := cursor_world - _sun_pos()
-		rows.append(["MARK  Mm", "%+.1f / %+.1f" % [offset.x / 1000.0, offset.y / 1000.0]])
+		rows.append([Loc.t(&"CHART_MARK_AT"), "%+.1f / %+.1f" % [offset.x / 1000.0, offset.y / 1000.0]])
 
 	var target := NavSystem.get_target()
 	if target and target.is_valid() and ship and is_instance_valid(ship):
-		rows.append(["NAV", target.get_label().to_upper()])
-		rows.append(["RANGE", _format_distance(ship.global_position.distance_to(target.get_position())), nav_color, true])
+		rows.append([Loc.t(&"CHART_NAV"), target.get_label().to_upper()])
+		rows.append([Loc.t(&"CHART_RANGE"), _format_distance(ship.global_position.distance_to(target.get_position())), nav_color, true])
 
 	if VoidZone.is_inside():
-		rows.append(["VOID", _format_distance(VoidZone.distance_left()), void_color])
+		rows.append([Loc.t(&"CHART_VOID"), _format_distance(VoidZone.distance_left()), void_color])
 
 	TerminalDrawing.readings(c, Vector2(left + READOUT_INSET, READOUT_INSET), READINGS_WIDTH - READOUT_INSET * 2.0, rows)
 
 func mark_type(mark: Dictionary) -> String:
 	var body: Node2D = mark.get("body")
 	if body == null:
-		return "SIGNAL"
+		return Loc.t(&"CHART_SIGNAL")
 	if body is Planet:
 		if body == sun:
-			return "STAR"
+			return Loc.t(&"CHART_STAR")
 		var parent := (body as Planet).parent_planet
-		return "MOON" if parent != null and parent != sun else "WORLD"
+		return Loc.t(&"CHART_MOON") if parent != null and parent != sun else Loc.t(&"CHART_WORLD")
 	if body is SpaceStation:
-		return "STATION"
+		return Loc.t(&"CHART_STATION")
 	if body is MossCarrier:
-		return "TRADER"
+		return Loc.t(&"CHART_TRADER")
 	if body is Freight:
-		return "FREIGHT"
+		return Loc.t(&"FREIGHT_GENERIC")
 	if body is Gate:
-		return "UNKNOWN"
+		return Loc.t(&"CHART_UNKNOWN")
 	var read := not (body is HaulerWreck and not (body as HaulerWreck).is_identified()) \
 			and not (body is BigDerelict and (body as BigDerelict).is_sought())
-	return "WRECK" if read else "SIGNAL"
+	return Loc.t(&"CHART_WRECK") if read else Loc.t(&"CHART_SIGNAL")
 
 func _draw_scale_bar(c: CanvasItem) -> void:
 	var step := scale_step(scale_factor)

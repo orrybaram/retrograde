@@ -8,7 +8,7 @@ const GLYPH_WIDTH := 90.0
 const OFFSET := Vector2(110, -40)
 const MARGIN := 16.0
 const FADE := 120.0
-const COMMIT_TEXT := "OVERDRIVE TO COMMIT"
+const COMMIT_TEXT := &"HUD_OVERDRIVE_TO_COMMIT"
 
 var _alpha := 0.0
 var _target: Node2D = null
@@ -33,7 +33,7 @@ func _process(delta: float) -> void:
 func panel_size(def: ProcedureDef, font: Font) -> Vector2:
 	var rows := def.marks().size()
 	var title := font.get_string_size(def.title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
-	var commit := CELL.x * 3.5 + 8 + font.get_string_size(COMMIT_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	var commit := CELL.x * 3.5 + 8 + font.get_string_size(Loc.t(COMMIT_TEXT), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 	var body := CELL.x * Resonance.SLOTS + 10 + GLYPH_WIDTH
 	return Vector2(PAD * 2 + maxf(body, maxf(title, commit)), PAD * 2 + 26 + rows * CELL.y + 28)
 
@@ -74,7 +74,7 @@ func _draw() -> void:
 	y += marks.size() * CELL.y + 14
 	var bar := Rect2(x0 + CELL.x * 2, y, CELL.x * 1.5, 12)
 	draw_rect(bar, _c(Colors.TERM, a))
-	draw_string(font, Vector2(bar.end.x + 8, bar.end.y + 1), COMMIT_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _c(Colors.TERM_HIGH, a))
+	draw_string(font, Vector2(bar.end.x + 8, bar.end.y + 1), Loc.t(COMMIT_TEXT), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, _c(Colors.TERM_HIGH, a))
 
 static func _c(c: Color, a: float) -> Color:
 	return Color(c.r, c.g, c.b, c.a * clampf(a, 0.0, 1.0))

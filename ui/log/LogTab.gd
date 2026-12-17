@@ -20,7 +20,7 @@ static func glide_keys() -> String:
 
 
 static func shell_keys() -> String:
-	return "%s SWITCH   %s/%s CLOSE" % [
+	return Loc.t(&"LOG_SWITCH_CLOSE") % [
 		Controls.label(&"menu_tab_next"), Controls.label(&"open_log"), Controls.label(&"menu_back")]
 
 

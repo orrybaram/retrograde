@@ -143,14 +143,14 @@ func _hides_until_pinged() -> bool:
 	return true
 
 func _add_readout() -> void:
-	Readout.register_kind("scrap", "SCRAP", "", "SALVAGE", [
-		ReadoutRow.make("HITS", "%d TO BREAK" % NORMAL_HITS), ReadoutRow.make("YIELD", "MOSTLY SHARDS")])
-	Readout.register_kind("scrap_trophy", "SCRAP", "TROPHY", "SALVAGE", [
-		ReadoutRow.make("HITS", "%d TO BREAK" % TROPHY_HITS), ReadoutRow.make("YIELD", "GEM OR BETTER")])
+	Readout.register_kind("scrap", Loc.t(&"READOUT_SCRAP"), "", Loc.t(&"READOUT_SALVAGE"), [
+		ReadoutRow.make(Loc.t(&"READOUT_HITS"), Loc.t(&"READOUT_TO_BREAK") % NORMAL_HITS), ReadoutRow.make(Loc.t(&"READOUT_YIELD"), Loc.t(&"READOUT_MOSTLY_SHARDS"))])
+	Readout.register_kind("scrap_trophy", Loc.t(&"READOUT_SCRAP"), Loc.t(&"READOUT_TROPHY"), Loc.t(&"READOUT_SALVAGE"), [
+		ReadoutRow.make(Loc.t(&"READOUT_HITS"), Loc.t(&"READOUT_TO_BREAK") % TROPHY_HITS), ReadoutRow.make(Loc.t(&"READOUT_YIELD"), Loc.t(&"READOUT_GEM_OR_BETTER"))])
 	_readout = Readout.new()
 	_readout.name = "Readout"
-	_readout.heading = "SCRAP"
-	_readout.category = "SALVAGE"
+	_readout.heading = Loc.t(&"READOUT_SCRAP")
+	_readout.category = Loc.t(&"READOUT_SALVAGE")
 	_readout.reach = READOUT_REACH
 	_readout.discoverable = true
 	add_child(_readout)
@@ -159,7 +159,7 @@ func _add_readout() -> void:
 func _sync_readout() -> void:
 	if _readout:
 		_readout.key = "scrap_trophy" if is_trophy else "scrap"
-		_readout.title = "TROPHY" if is_trophy else ""
+		_readout.title = Loc.t(&"READOUT_TROPHY") if is_trophy else ""
 
 func echoes_as_debris() -> bool:
 	return not (revealed or _is_depleted)
@@ -169,9 +169,9 @@ func is_found() -> bool:
 
 func readout_rows() -> Array[ReadoutRow]:
 	var full := TROPHY_HITS if is_trophy else NORMAL_HITS
-	return [ReadoutRow.make("STATE", "INTACT" if hits_left >= full else "CUT"),
-		ReadoutRow.make("HITS", "%d TO BREAK" % hits_left),
-		ReadoutRow.make("YIELD", "GEM OR BETTER" if is_trophy else "MOSTLY SHARDS")]
+	return [ReadoutRow.make(Loc.t(&"READOUT_STATE"), Loc.t(&"READOUT_INTACT") if hits_left >= full else Loc.t(&"READOUT_CUT")),
+		ReadoutRow.make(Loc.t(&"READOUT_HITS"), Loc.t(&"READOUT_TO_BREAK") % hits_left),
+		ReadoutRow.make(Loc.t(&"READOUT_YIELD"), Loc.t(&"READOUT_GEM_OR_BETTER") if is_trophy else Loc.t(&"READOUT_MOSTLY_SHARDS"))]
 
 func sonar_point() -> Vector2:
 	return global_position

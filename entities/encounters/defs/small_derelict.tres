@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = &"small_derelict"
-contact_label = "DERELICT"
+contact_label = "NAV_DERELICT"
 weight = 0.12
 budget = 0
 min_radius = 0.0

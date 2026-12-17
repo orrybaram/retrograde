@@ -13,7 +13,7 @@ const LEAF_DEPTH := 8.0
 const BEAM_HEIGHT := 190.0
 const CREW_TOW := &"crew_tow"
 const DELIVER_BIG_HAUL := 100.0
-const TRACK_LABEL := "CARGO BAY"
+const TRACK_LABEL := &"NAV_CARGO_BAY"
 
 @export var claw: NodePath
 @export var underside := false
@@ -169,7 +169,7 @@ func seat(f: Freight, wait := 0.0) -> void:
 	if gs:
 		if block.artifact:
 			gs.progress.record_artifact()
-			gs.write_log(ShipLog.SYS, "ARTIFACT", "STORED", ShipLog.INFO, false)
+			gs.write_log(ShipLog.SYS, Loc.t(&"NAV_ARTIFACT"), Loc.t(&"SHIPLOG_STORED"), ShipLog.INFO, false)
 		else:
 			gs.stores += block.value
 			gs.progress_delivery(block.value)
@@ -192,7 +192,7 @@ func _seat_part(piece: ScrapBlock, wait: float) -> void:
 	var gs := get_tree().get_first_node_in_group("game_state") as GameState
 	if gs:
 		gs.progress.mark(Progress.GLOBE_PARTS_IN, piece.part)
-		gs.write_log(ShipLog.SYS, piece.label, "STORED", ShipLog.INFO, false)
+		gs.write_log(ShipLog.SYS, piece.label, Loc.t(&"SHIPLOG_STORED"), ShipLog.INFO, false)
 	_take(piece, false, wait)
 	if gs:
 		Save.save_delivery(gs.stores, get_tree())
@@ -307,7 +307,7 @@ func tracking_target(block: ScrapBlock = null) -> NodeTrackingTarget:
 	if main and main != self:
 		return main.tracking_target(block)
 	if _tracking == null:
-		_tracking = NodeTrackingTarget.new(_drop, TRACK_LABEL, TRACK_ARRIVAL)
+		_tracking = NodeTrackingTarget.new(_drop, Loc.t(TRACK_LABEL), TRACK_ARRIVAL)
 	_drop.global_position = _bay_point(block)
 	return _tracking
 

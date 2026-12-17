@@ -20,9 +20,9 @@ const LOST_GAP := 1500.0
 const HULL_REACH := 1300.0
 const SKIP_GRACE := 0.4
 const CARD_START := 2.4
-const CARD_KIND := "DERELICT"
-const CARD_LINE := "SIGNAL SOURCE"
-const CARD_LINE_UNHEARD := "NO SIGNAL"
+const CARD_KIND := &"CARD_DERELICT"
+const CARD_LINE := &"CARD_SIGNAL_SOURCE"
+const CARD_LINE_UNHEARD := &"CARD_NO_SIGNAL"
 
 var skipped := false
 var clock := 0.0
@@ -96,7 +96,7 @@ func start(camera: ShipCamera, derelict: BigDerelict, speed: float, home_offset 
 	if gs:
 		gs.progress.mark(Progress.SEEN_DERELICTS, derelict.key)
 	EventBus.planets_restored.connect(stop)
-	EventBus.action_message_changed.emit(EventBus.action_prompt("SKIP"))
+	EventBus.action_message_changed.emit(EventBus.action_prompt(Loc.t(&"PROMPT_SKIP")))
 
 func is_playing() -> bool:
 	return not _done
@@ -177,12 +177,12 @@ static func card_title() -> String:
 	return TerminalWindow.spaced("MV " + Names.DERELICT)
 
 func card_line() -> String:
-	return CARD_LINE if is_instance_valid(_derelict) and _derelict.heard else CARD_LINE_UNHEARD
+	return Loc.t(CARD_LINE) if is_instance_valid(_derelict) and _derelict.heard else Loc.t(CARD_LINE_UNHEARD)
 
 func card_lines() -> Array:
 	var t := clock - CARD_START
 	return [
-		CARD_KIND if t >= TitleDecode.KIND_DELAY else "",
+		Loc.t(CARD_KIND) if t >= TitleDecode.KIND_DELAY else "",
 		TitleDecode.name_at(card_title(), t, TitleDecode.glyphs(t, _rng, _glyph_state)),
 		TitleDecode.chart_typed(t, card_line().length()),
 	]

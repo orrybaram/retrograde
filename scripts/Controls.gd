@@ -20,42 +20,42 @@ const DEFAULT_SAVE_PATH := "user://controls.cfg"
 const SAVE_VERSION := 2
 
 const ACTIONS := [
-	{"id": &"thrust", "label": "THRUST", "group": "FLIGHT", "ctx": CTX_FLIGHT},
-	{"id": &"reverse_thrust", "label": "REVERSE", "group": "FLIGHT", "ctx": CTX_FLIGHT},
-	{"id": &"turn_left", "label": "TURN LEFT", "group": "FLIGHT", "ctx": CTX_FLIGHT},
-	{"id": &"turn_right", "label": "TURN RIGHT", "group": "FLIGHT", "ctx": CTX_FLIGHT},
-	{"id": &"strafe_left", "label": "STRAFE LEFT", "group": "FLIGHT", "ctx": CTX_FLIGHT},
-	{"id": &"strafe_right", "label": "STRAFE RIGHT", "group": "FLIGHT", "ctx": CTX_FLIGHT},
-	{"id": &"boost", "label": "BOOST", "group": "FLIGHT", "ctx": CTX_FLIGHT},
-	{"id": &"look_out", "label": "ZOOM OUT (HOLD)", "group": "FLIGHT", "ctx": CTX_FLIGHT},
-	{"id": &"action", "label": "ACTION / SONAR", "group": "FLIGHT", "ctx": CTX_FLIGHT},
-	{"id": &"radio_next", "label": "RADIO NEXT", "group": "FLIGHT", "ctx": CTX_FLIGHT},
-	{"id": &"open_log", "label": "LOG", "group": "SHORTCUTS", "ctx": CTX_FLIGHT | CTX_MENU},
-	{"id": &"open_map", "label": "CHART", "group": "SHORTCUTS", "ctx": CTX_FLIGHT | CTX_MENU},
-	{"id": &"pause", "label": "PAUSE", "group": "SHORTCUTS", "ctx": CTX_FLIGHT | CTX_MENU, "fixed": true},
-	{"id": &"chart_zoom_in", "label": "ZOOM IN", "group": "CHART", "ctx": CTX_MENU},
-	{"id": &"chart_zoom_out", "label": "ZOOM OUT", "group": "CHART", "ctx": CTX_MENU},
-	{"id": &"chart_pan_up", "label": "PAN UP", "group": "CHART", "ctx": CTX_MENU},
-	{"id": &"chart_pan_down", "label": "PAN DOWN", "group": "CHART", "ctx": CTX_MENU},
-	{"id": &"chart_pan_left", "label": "PAN LEFT", "group": "CHART", "ctx": CTX_MENU},
-	{"id": &"chart_pan_right", "label": "PAN RIGHT", "group": "CHART", "ctx": CTX_MENU},
-	{"id": &"chart_center", "label": "CENTER", "group": "CHART", "ctx": CTX_MENU},
-	{"id": &"chart_track", "label": "TRACK", "group": "CHART", "ctx": CTX_MENU},
-	{"id": &"menu_up", "label": "UP", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
-	{"id": &"menu_down", "label": "DOWN", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
-	{"id": &"menu_left", "label": "LEFT", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
-	{"id": &"menu_right", "label": "RIGHT", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
-	{"id": &"menu_accept", "label": "CONFIRM", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
-	{"id": &"menu_back", "label": "BACK", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"thrust", "label": &"CTRL_THRUST", "group": &"CTRL_GROUP_FLIGHT", "ctx": CTX_FLIGHT},
+	{"id": &"reverse_thrust", "label": &"CTRL_REVERSE", "group": &"CTRL_GROUP_FLIGHT", "ctx": CTX_FLIGHT},
+	{"id": &"turn_left", "label": &"CTRL_TURN_LEFT", "group": &"CTRL_GROUP_FLIGHT", "ctx": CTX_FLIGHT},
+	{"id": &"turn_right", "label": &"CTRL_TURN_RIGHT", "group": &"CTRL_GROUP_FLIGHT", "ctx": CTX_FLIGHT},
+	{"id": &"strafe_left", "label": &"CTRL_STRAFE_LEFT", "group": &"CTRL_GROUP_FLIGHT", "ctx": CTX_FLIGHT},
+	{"id": &"strafe_right", "label": &"CTRL_STRAFE_RIGHT", "group": &"CTRL_GROUP_FLIGHT", "ctx": CTX_FLIGHT},
+	{"id": &"boost", "label": &"CTRL_BOOST", "group": &"CTRL_GROUP_FLIGHT", "ctx": CTX_FLIGHT},
+	{"id": &"look_out", "label": &"CTRL_ZOOM_OUT_HOLD", "group": &"CTRL_GROUP_FLIGHT", "ctx": CTX_FLIGHT},
+	{"id": &"action", "label": &"CTRL_ACTION_SONAR", "group": &"CTRL_GROUP_FLIGHT", "ctx": CTX_FLIGHT},
+	{"id": &"radio_next", "label": &"CTRL_RADIO_NEXT", "group": &"CTRL_GROUP_FLIGHT", "ctx": CTX_FLIGHT},
+	{"id": &"open_log", "label": &"CTRL_LOG", "group": &"CTRL_GROUP_SHORTCUTS", "ctx": CTX_FLIGHT | CTX_MENU},
+	{"id": &"open_map", "label": &"CTRL_CHART", "group": &"CTRL_GROUP_SHORTCUTS", "ctx": CTX_FLIGHT | CTX_MENU},
+	{"id": &"pause", "label": &"CTRL_PAUSE", "group": &"CTRL_GROUP_SHORTCUTS", "ctx": CTX_FLIGHT | CTX_MENU, "fixed": true},
+	{"id": &"chart_zoom_in", "label": &"CTRL_ZOOM_IN", "group": &"CTRL_GROUP_CHART", "ctx": CTX_MENU},
+	{"id": &"chart_zoom_out", "label": &"CTRL_ZOOM_OUT", "group": &"CTRL_GROUP_CHART", "ctx": CTX_MENU},
+	{"id": &"chart_pan_up", "label": &"CTRL_PAN_UP", "group": &"CTRL_GROUP_CHART", "ctx": CTX_MENU},
+	{"id": &"chart_pan_down", "label": &"CTRL_PAN_DOWN", "group": &"CTRL_GROUP_CHART", "ctx": CTX_MENU},
+	{"id": &"chart_pan_left", "label": &"CTRL_PAN_LEFT", "group": &"CTRL_GROUP_CHART", "ctx": CTX_MENU},
+	{"id": &"chart_pan_right", "label": &"CTRL_PAN_RIGHT", "group": &"CTRL_GROUP_CHART", "ctx": CTX_MENU},
+	{"id": &"chart_center", "label": &"CTRL_CENTER", "group": &"CTRL_GROUP_CHART", "ctx": CTX_MENU},
+	{"id": &"chart_track", "label": &"CTRL_TRACK", "group": &"CTRL_GROUP_CHART", "ctx": CTX_MENU},
+	{"id": &"menu_up", "label": &"CTRL_UP", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_down", "label": &"CTRL_DOWN", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_left", "label": &"CTRL_LEFT", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_right", "label": &"CTRL_RIGHT", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_accept", "label": &"COMMON_CONFIRM", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_back", "label": &"COMMON_BACK", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
 	# Must come before NEXT TAB: plain TAB also matches SHIFT+TAB.
-	{"id": &"menu_tab_prev", "label": "PREV TAB", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
-	{"id": &"menu_tab_next", "label": "NEXT TAB", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
-	{"id": &"menu_clear", "label": "CLEAR", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
-	{"id": &"menu_page_up", "label": "PAGE UP", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
-	{"id": &"menu_page_down", "label": "PAGE DOWN", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_tab_prev", "label": &"CTRL_PREV_TAB", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_tab_next", "label": &"CTRL_NEXT_TAB", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_clear", "label": &"CTRL_CLEAR", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_page_up", "label": &"CTRL_PAGE_UP", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
+	{"id": &"menu_page_down", "label": &"CTRL_PAGE_DOWN", "group": &"CTRL_GROUP_MENUS", "ctx": CTX_MENU, "fixed": true},
 ]
 
-const GROUPS := ["FLIGHT", "SHORTCUTS", "CHART", "MENUS"]
+const GROUPS := [&"CTRL_GROUP_FLIGHT", &"CTRL_GROUP_SHORTCUTS", &"CTRL_GROUP_CHART", &"CTRL_GROUP_MENUS"]
 
 const CHART_POLLED: Array[StringName] = [&"chart_zoom_in", &"chart_zoom_out", &"chart_pan_up",
 	&"chart_pan_down", &"chart_pan_left", &"chart_pan_right", &"chart_center"]
@@ -71,8 +71,8 @@ const _BUTTON_NAMES := {
 	JOY_BUTTON_BACK: "BACK", JOY_BUTTON_GUIDE: "GUIDE", JOY_BUTTON_START: "START",
 	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
 	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
-	JOY_BUTTON_DPAD_UP: "D-UP", JOY_BUTTON_DPAD_DOWN: "D-DOWN",
-	JOY_BUTTON_DPAD_LEFT: "D-LEFT", JOY_BUTTON_DPAD_RIGHT: "D-RIGHT",
+	JOY_BUTTON_DPAD_UP: &"CTRL_D_UP", JOY_BUTTON_DPAD_DOWN: &"CTRL_D_DOWN",
+	JOY_BUTTON_DPAD_LEFT: &"CTRL_D_LEFT", JOY_BUTTON_DPAD_RIGHT: &"CTRL_D_RIGHT",
 }
 const _DPAD_DIRS := {
 	JOY_BUTTON_DPAD_UP: &"menu_up", JOY_BUTTON_DPAD_DOWN: &"menu_down",
@@ -94,10 +94,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for a in ACTIONS:
 		_by_id[a["id"]] = a
-		if a["group"] == "MENUS":
+		if a["group"] == &"CTRL_GROUP_MENUS":
 			_menu_order.append(a["id"])
 	for a in ACTIONS:
-		if a["ctx"] & CTX_MENU and a["group"] != "MENUS":
+		if a["ctx"] & CTX_MENU and a["group"] != &"CTRL_GROUP_MENUS":
 			_menu_order.append(a["id"])
 	_bindings = defaults()
 	load_bindings()
@@ -106,6 +106,10 @@ func _ready() -> void:
 
 func info(id: StringName) -> Dictionary:
 	return _by_id.get(id, {})
+
+
+func action_name(id: StringName) -> String:
+	return Loc.t(info(id)["label"])
 
 
 func is_fixed(id: StringName) -> bool:
@@ -160,11 +164,11 @@ func shared_label(id: StringName, other: StringName) -> String:
 
 
 func nav_label() -> String:
-	return "D-PAD" if using_pad else "UP/DN"
+	return Loc.t(&"COMMON_D_PAD") if using_pad else Loc.t(&"CTRL_NAV_KEYS")
 
 
 func menu_hint(accept_verb: String, back_verb: String) -> String:
-	return "%s SELECT   %s %s   %s %s" % [nav_label(), label(&"menu_accept"), accept_verb,
+	return Loc.t(&"CTRL_MENU_HINT") % [nav_label(), label(&"menu_accept"), accept_verb,
 			label(&"menu_back"), back_verb]
 
 
@@ -185,18 +189,18 @@ static func event_label(ev: InputEvent) -> String:
 		return text.to_upper()
 	if ev is InputEventJoypadButton:
 		var b := (ev as InputEventJoypadButton).button_index
-		return _BUTTON_NAMES.get(b, "BTN %d" % b)
+		return Loc.t(_BUTTON_NAMES[b]) if _BUTTON_NAMES.has(b) else Loc.t(&"CTRL_BTN") % b
 	if ev is InputEventJoypadMotion:
 		var m := ev as InputEventJoypadMotion
 		var neg := m.axis_value < 0.0
 		match m.axis:
-			JOY_AXIS_LEFT_X: return "LS LEFT" if neg else "LS RIGHT"
-			JOY_AXIS_LEFT_Y: return "LS UP" if neg else "LS DOWN"
-			JOY_AXIS_RIGHT_X: return "RS LEFT" if neg else "RS RIGHT"
-			JOY_AXIS_RIGHT_Y: return "RS UP" if neg else "RS DOWN"
+			JOY_AXIS_LEFT_X: return Loc.t(&"CTRL_LS_LEFT") if neg else Loc.t(&"CTRL_LS_RIGHT")
+			JOY_AXIS_LEFT_Y: return Loc.t(&"CTRL_LS_UP") if neg else Loc.t(&"CTRL_LS_DOWN")
+			JOY_AXIS_RIGHT_X: return Loc.t(&"CTRL_RS_LEFT") if neg else Loc.t(&"CTRL_RS_RIGHT")
+			JOY_AXIS_RIGHT_Y: return Loc.t(&"CTRL_RS_UP") if neg else Loc.t(&"CTRL_RS_DOWN")
 			JOY_AXIS_TRIGGER_LEFT: return "LT"
 			JOY_AXIS_TRIGGER_RIGHT: return "RT"
-		return "AXIS %d%s" % [m.axis, "-" if neg else "+"]
+		return Loc.t(&"CTRL_AXIS") % [m.axis, "-" if neg else "+"]
 	return "?"
 
 

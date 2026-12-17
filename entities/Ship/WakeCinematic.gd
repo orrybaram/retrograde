@@ -44,7 +44,7 @@ func start(camera: ShipCamera, power: StationPower, home_offset := Vector2.ZERO)
 		_frame_zoom = frame_zoom(frame_rect(_frame_points()), view)
 	power.on_air.connect(_on_air)
 	power.woken.connect(_on_air)
-	EventBus.action_message_changed.emit(EventBus.action_prompt("SKIP"))
+	EventBus.action_message_changed.emit(EventBus.action_prompt(Loc.t(&"PROMPT_SKIP")))
 
 func is_playing() -> bool:
 	return phase != Phase.DONE

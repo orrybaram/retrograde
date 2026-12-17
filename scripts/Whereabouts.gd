@@ -7,52 +7,52 @@ static func of(ship: Ship) -> String:
 	if state is LandedState:
 		var port := (state as LandedState).locked_dockable
 		if port and port.is_in_group(MossCarrier.BERTH_GROUP):
-			return "DOCKED AT MOSS"
+			return Loc.t(&"WHERE_DOCKED_AT") % MossCarrier.CALLSIGN
 		for station in ship.get_tree().get_nodes_in_group("space_stations"):
 			if port and station.is_ancestor_of(port):
-				return "DOCKED AT " + Names.STATION
-		return "DOCKED"
+				return Loc.t(&"WHERE_DOCKED_AT") % Names.STATION
+		return Loc.t(&"WHERE_DOCKED")
 	if state is GateDockedState:
-		return "DOCKED AT " + Names.GATE_SHOWN
+		return Loc.t(&"WHERE_DOCKED_AT") % Names.GATE_SHOWN
 	if state is BoardedState:
-		return "ABOARD A WRECK"
+		return Loc.t(&"WHERE_ABOARD_A_WRECK")
 	if state is HarvestingState:
-		return "CUTTING A WRECK"
+		return Loc.t(&"WHERE_CUTTING_A_WRECK")
 	if VoidZone.is_inside():
-		return "IN THE VOID"
+		return Loc.t(&"WHERE_IN_THE_VOID")
 	var body := _in_orbit(ship)
 	if body != "":
-		return ("ON " if state is PlanetLandedState else "IN ORBIT, ") + body
-	return "OPEN FLIGHT"
+		return (Loc.t(&"WHERE_ON") if state is PlanetLandedState else Loc.t(&"WHERE_IN_ORBIT")) % body
+	return Loc.t(&"WHERE_OPEN_FLIGHT")
 
 
 static func refusal(ship: Ship) -> String:
 	if ship == null or not ship.is_inside_tree() or ship.is_gone():
-		return "THE SHIP IS LOST."
+		return Loc.t(&"WHERE_THE_SHIP_IS_LOST")
 	var main := ship.get_tree().get_first_node_in_group("main")
 	if main and main.is_game_over():
-		return "NO SAVING UNDER TOW."
+		return Loc.t(&"WHERE_NO_SAVING_UNDER_TOW")
 	if Rest.is_resting():
-		return "NO SAVING DURING ROLL CALL."
+		return Loc.t(&"WHERE_NO_SAVING_DURING_ROLL_CALL")
 	if Session.is_launching() or (main and main.is_dark()):
-		return "NO SAVING WHILE THE SHIP COMES UP."
+		return Loc.t(&"WHERE_NO_SAVING_WHILE_THE_SHIP_COMES")
 	var state := _state(ship)
 	if state is DockingState:
-		return "" if (state as DockingState).is_settled() else "NO SAVING WHILE DOCKING."
+		return "" if (state as DockingState).is_settled() else Loc.t(&"WHERE_NO_SAVING_WHILE_DOCKING")
 	if state is BoardedState:
-		return "NO SAVING ABOARD A WRECK."
+		return Loc.t(&"WHERE_NO_SAVING_ABOARD_A_WRECK")
 	if VoidZone.is_inside():
-		return "NO SAVING IN THE VOID."
+		return Loc.t(&"WHERE_NO_SAVING_IN_THE_VOID")
 	if state is HarvestingState:
-		return "NO SAVING MID-CUT."
+		return Loc.t(&"WHERE_NO_SAVING_MID_CUT")
 	var gs := ship.get_tree().get_first_node_in_group("game_state") as GameState
 	if gs and (OddReturn.storm_on(gs.progress) or StormAftermath.due(gs.progress)):
-		return "NO SAVING IN THE STORM."
+		return Loc.t(&"WHERE_NO_SAVING_IN_THE_STORM")
 	for d in _descents(ship):
 		if d.layer == PlanetDescent.Layer.SINKING:
-			return "NO SAVING ON THE WAY DOWN."
+			return Loc.t(&"WHERE_NO_SAVING_ON_THE_WAY_DOWN")
 		if d.layer == PlanetDescent.Layer.RISING:
-			return "NO SAVING ON THE WAY UP."
+			return Loc.t(&"WHERE_NO_SAVING_ON_THE_WAY_UP")
 	return ""
 
 

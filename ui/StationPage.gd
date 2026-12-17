@@ -7,13 +7,13 @@ signal ship_requested
 signal heard
 signal changed
 
-const CORRIDOR := "CORRIDOR"
-const DOCK := "DOCK"
+const CORRIDOR := &"PORT_CORRIDOR"
+const DOCK := &"COMMON_DOCK"
 
 var _gs: GameState = null
 var _home := false
 var _ship_reply := Callable()
-var _place := DOCK
+var _place := Loc.t(DOCK)
 var _talk: TalkLog
 var _offered: Array[Dictionary] = []
 var _at := ""
@@ -67,7 +67,7 @@ func _offer(on_rest := false) -> void:
 	_offered.append({"id": "out", "text": CrewTalk.OUT})
 	_offered.append({
 		"id": "rest", "text": CrewTalk.REST, "apart": true,
-		"right": "END DAY" if can_rest() else "BATTERY FULL", "dim": not can_rest(),
+		"right": Loc.t(&"COMMON_END_DAY") if can_rest() else Loc.t(&"PORT_BATTERY_FULL"), "dim": not can_rest(),
 	})
 	_talk.offer(_offered, _offered.size() - 1 if on_rest else 0)
 
@@ -139,12 +139,12 @@ func _progress() -> Progress:
 func _refresh() -> void:
 	if not _talk.busy():
 		_at = MechBay.PLACE if _in_bay else ""
-	_place = _at if _at != "" else (CORRIDOR if _home else DOCK)
+	_place = _at if _at != "" else (Loc.t(CORRIDOR) if _home else Loc.t(DOCK))
 	changed.emit()
 
 
 func hint() -> String:
-	return _talk.hint("CONFIRM", "LEAVE")
+	return _talk.hint(Loc.t(&"COMMON_CONFIRM"), Loc.t(&"COMMON_LEAVE"))
 
 
 func message() -> String:
@@ -152,9 +152,9 @@ func message() -> String:
 
 
 func aside() -> String:
-	var out := "DAY %03d" % Calendar.day
+	var out := Loc.t(&"COMMON_DAY_PADDED") % Calendar.day
 	if _gs:
-		out += "   BATTERY %s" % ("SPENT" if is_spent() else "%d%%" % ceili(100.0 * _gs.cell.left / _gs.cell.capacity))
+		out += "   " + Loc.t(&"PORT_BATTERY") % (Loc.t(&"PORT_SPENT") if is_spent() else "%d%%" % ceili(100.0 * _gs.cell.left / _gs.cell.capacity))
 	return out
 
 

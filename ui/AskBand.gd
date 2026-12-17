@@ -53,7 +53,7 @@ func question() -> String:
 
 
 func hint() -> String:
-	return Controls.menu_hint("CONFIRM", "BACK")
+	return Controls.menu_hint(Loc.t(&"COMMON_CONFIRM"), Loc.t(&"COMMON_BACK"))
 
 
 func handle(action: StringName, echo := false) -> void:
@@ -81,4 +81,4 @@ func _choose(which: int) -> void:
 func _draw_rows() -> void:
 	TerminalScreen.empty(_rows)
 	for i in 2:
-		_rows.add_child(TerminalScreen.clickable(TerminalScreen.row([_verb, "NO"][i], "", i == _sel), _choose.bind(i)))
+		_rows.add_child(TerminalScreen.clickable(TerminalScreen.row([_verb, Loc.t(&"MENU_NO")][i], "", i == _sel), _choose.bind(i)))

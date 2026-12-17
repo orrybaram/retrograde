@@ -120,11 +120,11 @@ static func in_tolerance(piece: Transform2D, mount: Transform2D) -> bool:
 		and absf(angle_difference(piece.get_rotation(), mount.get_rotation())) <= SEAT_ANGLE
 
 func readout_rows() -> Array[ReadoutRow]:
-	var out: Array[ReadoutRow] = [ReadoutRow.make("STATE", "SEATED" if seated else "EMPTY")]
+	var out: Array[ReadoutRow] = [ReadoutRow.make(Loc.t(&"READOUT_STATE"), Loc.t(&"READOUT_SEATED") if seated else Loc.t(&"READOUT_EMPTY"))]
 	if not seated:
-		out.append(ReadoutRow.make("SECTION", "LOCATED" if marks_section() else "MISSING"))
-	out.append(ReadoutRow.make("EDGE", "TORCH CUT"))
-	out.append(ReadoutRow.make("FRACTURE", "NONE"))
+		out.append(ReadoutRow.make(Loc.t(&"READOUT_SECTION"), Loc.t(&"READOUT_LOCATED") if marks_section() else Loc.t(&"READOUT_MISSING")))
+	out.append(ReadoutRow.make(Loc.t(&"READOUT_EDGE"), Loc.t(&"READOUT_TORCH_CUT")))
+	out.append(ReadoutRow.make(Loc.t(&"READOUT_FRACTURE"), Loc.t(&"READOUT_NONE")))
 	return out
 
 func readout_bounds() -> Rect2:
@@ -185,11 +185,11 @@ func _section_answers(f: Freight) -> void:
 		Sfx.play(&"section_answer")
 		var gs := get_tree().get_first_node_in_group("game_state") as GameState
 		if gs:
-			gs.find_section(section, "LOCATED"))
+			gs.find_section(section, Loc.t(&"READOUT_LOCATED")))
 
 func tracking_target() -> NodeTrackingTarget:
 	if _tracking == null:
-		_tracking = NodeTrackingTarget.new(self, "MOUNT", 60.0)
+		_tracking = NodeTrackingTarget.new(self, Loc.t(&"READOUT_MOUNT"), 60.0)
 	return _tracking
 
 func refresh() -> void:

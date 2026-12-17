@@ -16,7 +16,7 @@ const CRUISE_NOTCH_WIDTH := 2.0
 const CRUISE_NOTCH_LENGTH := 5.0
 const GHOST_NOTCH_WIDTH := 1.0
 const GHOST_NOTCH_LENGTH := 3.0
-const NAME := "BST"
+const NAME := &"HUD_BST"
 const NAME_AT := Vector2(40.0, 78.0)
 const NAME_OUTLINE := 4
 const BLINK_DIM := 0.35
@@ -107,7 +107,7 @@ func _draw_fuel() -> void:
 	var span := ARC * 2.0 / total
 	var gap := BLOCK_GAP / r
 	if not _rig:
-		draw_name(self, rim_center + NAME_AT, NAME, OFF_NAME, false, dial_scale)
+		draw_name(self, rim_center + NAME_AT, Loc.t(NAME), OFF_NAME, false, dial_scale)
 		for i in total:
 			var bottom := ARC - i * span - gap / 2.0
 			_arc(r, bottom, bottom - span + gap, OFF, FUEL_WIDTH)
@@ -117,7 +117,7 @@ func _draw_fuel() -> void:
 	var empty := Color(Colors.DANGER, WARN_EMPTY_ALPHA) if low else Colors.HUD_EMPTY
 	if blink_dim(fuel, max_fuel, Time.get_ticks_msec() / 1000.0):
 		color.a = BLINK_DIM
-	draw_name(self, rim_center + NAME_AT, NAME, color if low else Colors.HUD_NAME, false, dial_scale)
+	draw_name(self, rim_center + NAME_AT, Loc.t(NAME), color if low else Colors.HUD_NAME, false, dial_scale)
 	for i in total:
 		var bottom := ARC - i * span - gap / 2.0
 		var top := bottom - span + gap
