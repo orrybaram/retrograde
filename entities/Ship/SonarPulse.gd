@@ -20,6 +20,7 @@ var charging := false:
 	set(value):
 		charging = value
 		if not charging:
+			# fire() must read _held before this clears it.
 			_held = 0.0
 var _held := 0.0
 var _recharge := 0.0

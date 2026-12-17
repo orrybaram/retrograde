@@ -171,6 +171,7 @@ func _grab(f: Freight) -> void:
 	Sfx.play_at(&"claw_grip", f.global_position)
 	_aim(f)
 	f.reparent(_well, true)
+	# Freight._ready raises it, which lifts it out of the well's clip.
 	f.z_index = 0
 	state_machine.change_state("ClawDelivering")
 

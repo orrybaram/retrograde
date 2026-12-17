@@ -101,6 +101,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"open_map") and _can_open_log():
 		log_ui.open_map()
 
+# Close menus for a pausing line: they hide the radio panel, so nothing could end the pause.
 func _on_radio_line_started(_line: RadioLine, conversation: RadioConversation) -> void:
 	if conversation == null or not conversation.pause_game:
 		return
@@ -183,6 +184,7 @@ func _cover_spawn(powered: bool) -> bool:
 	_black_out()
 	return false
 
+# Order matters: going dark before the terminal is done hides it behind the fade sheet.
 func _uncover_spawn(booting: bool, wake: bool) -> void:
 	if booting:
 		await loading_screen.hide_loading(wake)
@@ -258,6 +260,7 @@ func start_game(stage := Progress.Stage.DAY_1, diagnose := true) -> void:
 func load_game() -> void:
 	_stand_down()
 	clear_screen_effects()
+	# Load the ledger first, or a fact marked this frame overwrites the save's.
 	var ledger := get_tree().get_first_node_in_group("game_state") as GameState
 	if ledger:
 		ledger.progress = ledger.progress.resumed()

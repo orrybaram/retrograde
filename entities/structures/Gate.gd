@@ -438,6 +438,7 @@ func _draw() -> void:
 	_draw_berth(stone)
 
 
+# Never draw from the RNG autoload here.
 func _cut_the_stone() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("gate:" + save_key())

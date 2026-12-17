@@ -226,6 +226,7 @@ func _take(block: ScrapBlock, paid: bool, wait := 0.0, crew := false) -> void:
 		_claw.take_scrap(block, _swallowed.bind(block, value, paid, artifact, false, tallow), crew)
 		return
 	block.reparent(_well, true)
+	# Freight._ready raises it, which lifts it out of the well's clip.
 	block.z_index = 0
 	var from := block.global_position
 	var turn := block.global_rotation

@@ -82,6 +82,7 @@ func close_log() -> void:
 	visible = false
 	_shutter.drop()
 	_frame.visible = true
+	# A pausing transmission still holds the game.
 	if not RobotRadio.is_pausing():
 		get_tree().paused = false
 	if _tabs.is_empty():
@@ -158,6 +159,7 @@ func _input(event: InputEvent) -> void:
 	var dev_panel := get_tree().get_first_node_in_group("dev_panel") as CanvasItem
 	if dev_panel and dev_panel.visible:
 		return
+	# Menu keys first: TAB also opens the Log.
 	var action := Controls.menu_action(event)
 	if action == &"":
 		return

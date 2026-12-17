@@ -64,6 +64,7 @@ func _ready() -> void:
 	_uses_harvest_detection = true
 	revealed = not _hides_until_pinged()
 	monitoring = false
+	# Before super: OrbitalNode caches CollisionArea from it.
 	_load_shape()
 	super._ready()
 	if _hides_until_pinged():
@@ -176,6 +177,7 @@ func sonar_point() -> Vector2:
 	return global_position
 
 func on_sonar_touched(_strength := 1.0) -> void:
+	# Pooled nodes leave resource_nodes but keep their other groups.
 	if revealed or _is_depleted or not is_in_group("resource_nodes"):
 		return
 	reveal()
@@ -388,6 +390,7 @@ func on_spawn() -> void:
 		_state_machine.change_state("ScrapIdleState")
 
 func on_despawn() -> void:
+	# Reset first: leaving the state stops the beam and releases the lock.
 	if _state_machine and not (_state_machine.current_state is ScrapIdleState):
 		_state_machine.change_state("ScrapIdleState")
 

@@ -175,6 +175,7 @@ var _last_frame_usec := 0
 var wake: ExhaustWake = null
 
 func _process(_dt: float) -> void:
+	# Wall clock: orbits ignore hitstop, so the ship must too.
 	var now := Time.get_ticks_usec()
 	var real_dt := (now - _last_frame_usec) / 1_000_000.0 if _last_frame_usec > 0 else 0.0
 	_last_frame_usec = now
@@ -712,6 +713,7 @@ func _release_freight() -> Freight:
 	f.angular_velocity = 0.0
 	update_mass()
 	linear_velocity = hull_velocity
+	# Still touching the nose: must separate before they can collide again.
 	f.part_from(self)
 	release_fx(f)
 	if not is_aboard():

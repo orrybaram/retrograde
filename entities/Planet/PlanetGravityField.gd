@@ -38,10 +38,12 @@ func _apply_gravity_to_ship(ship: Ship) -> void:
 
 	var gravity_strength = _get_gravity_strength()
 	var dir = planet.global_position.direction_to(ship.global_position)
+	# Pull is divided by the parallax, or orbits drift off true.
 	if planet.pull_scale <= 0.0:
 		return
 	var force_mag = PlanetGravityField.pull(gravity_strength, dist, planet.radius, planet.ghost) / maxf(planet.parallax, 0.01) * planet.pull_scale
 
+	# Central: a force off the centre of mass twists the nose when laden.
 	ship.apply_central_force(-dir * force_mag)
 
 static func pull(strength: float, dist: float, body_radius: float, is_ghost: bool) -> float:

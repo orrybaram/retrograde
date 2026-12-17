@@ -20,6 +20,7 @@ func eligible(radius: float) -> Array[EncounterDef]:
 			out.append(def)
 	return out
 
+# Always draws exactly one number, or the rest of the cell shifts.
 func pick(rng: RandomNumberGenerator, radius: float) -> EncounterDef:
 	var choices := eligible(radius)
 	var total := 0.0

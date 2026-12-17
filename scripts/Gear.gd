@@ -1,4 +1,5 @@
 extends RefCounted
+# Name only Progress here (class cycle).
 class_name Gear
 
 const BOOST := "boost_rig"

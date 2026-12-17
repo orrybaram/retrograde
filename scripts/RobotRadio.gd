@@ -30,6 +30,7 @@ var crew_signal := 1.0:
 var crew_off := false
 var dead_air := false
 var prologue_probe := Callable()
+# Empty keeps it in memory, so tests never touch a save.
 var save_path := ""
 
 var guide_awake := false

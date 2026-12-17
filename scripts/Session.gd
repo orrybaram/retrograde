@@ -100,6 +100,7 @@ func new_game(stage := Progress.Stage.DAY_1) -> Launch:
 	launch.place_ship = func() -> void:
 		if not _spawner:
 			return
+		# Clear stale orbits first, or the dock is read from a shifted station.
 		PlanetDescent.set_orbits(_tree, [])
 		var station := await _spawner.find_home_station()
 		if not station:
@@ -116,6 +117,7 @@ func resume(saved: SaveSnapshot = null) -> Launch:
 		saved = Save.snapshot()
 	var launch := Launch.new()
 	launch.boots = _gs != null and _gs.progress.resumed().flagged(Progress.CORE_STARTED)
+	# A dictionary because a lambda can't reassign a captured local.
 	var held := {"clamped": null}
 	launch.restore_world = func() -> void:
 		if _gs and _ship:

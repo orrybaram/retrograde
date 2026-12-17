@@ -237,6 +237,7 @@ func _unsaved() -> String:
 func resume() -> void:
 	_put_away()
 	Sfx.play("ui_back")
+	# A pausing transmission still holds the game.
 	if not RobotRadio.is_pausing():
 		get_tree().paused = false
 	resumed.emit()

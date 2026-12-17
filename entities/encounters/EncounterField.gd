@@ -231,6 +231,7 @@ func _detach(node: Node) -> void:
 	else:
 		node.queue_free()
 
+# Pooled nodes are reused: a leftover connection fires for the next spawner.
 func _unhook(node: Node) -> void:
 	var handler = _handlers.get(node)
 	_handlers.erase(node)

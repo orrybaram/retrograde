@@ -1,3 +1,4 @@
+# Gameplay rolls only: effects use their own generator, or they change what the game rolls.
 extends Node
 
 var rng: RandomNumberGenerator

@@ -94,11 +94,13 @@ func _ready() -> void:
 	_collider.polygon = outline
 	add_child(_collider)
 	_visual = _build_visual()
+	# Keeps running while carried, or effects freeze mid-way.
 	_visual.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_visual)
 	EventBus.day_started.connect(_on_day_started)
 	_register_scope.call_deferred()
 
+# Call deferred, so a subclass can leave the `freight` group in its _ready first.
 func _register_scope() -> void:
 	if not is_inside_tree() or not is_in_group("freight"):
 		return
@@ -497,6 +499,7 @@ static func from_row(world: Node, row: Dictionary) -> Freight:
 	f.angular_velocity = float(row.get("spin", 0.0))
 	return f
 
+# ScrapBlock is loaded by path: naming a subclass closes a cycle.
 static func _blank_for(row: Dictionary) -> Freight:
 	if row.has("scrap_value"):
 		return load("res://entities/freight/ScrapBlock.gd").blank_from_row(row)
@@ -612,6 +615,7 @@ func magnet_step(target: Transform2D, carrier_velocity: Vector2) -> bool:
 
 var _slipped: Array[PhysicsBody2D] = []
 
+# Without this, a body caught between load and nose accelerates the ship backwards forever.
 func _slip_past_loose(pull: Vector2) -> void:
 	if not is_inside_tree():
 		return

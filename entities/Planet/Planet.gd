@@ -238,6 +238,7 @@ func _ready() -> void:
 			EventBus.progress_marked.connect(_on_progress_marked)
 			EventBus.planets_restored.connect(refresh_orbit_visual)
 	else:
+		# Held still, or a ram sets the whole system drifting.
 		freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
 		freeze = true
 

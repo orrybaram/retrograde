@@ -283,6 +283,7 @@ func _show_seated(on: bool) -> void:
 	Mount.recut.call_deferred(_collision, get_tree())
 	queue_redraw()
 
+# Call deferred: shapes can't change during a physics step.
 static func recut(collision: CollisionPolygon2D, tree: SceneTree) -> void:
 	if collision == null or not is_instance_valid(collision) or tree == null:
 		return
@@ -315,6 +316,7 @@ static func cut_polygon(poly: PackedVector2Array, holes: Array[PackedVector2Arra
 		var cutter: PackedVector2Array = grown[0] if not grown.is_empty() else hole
 		var next: Array[PackedVector2Array] = []
 		for p in pieces:
+			# Drop clockwise results: a collision polygon can't hold a hole.
 			next.append_array(Geometry2D.clip_polygons(p, cutter).filter(
 				func(q: PackedVector2Array) -> bool: return not Geometry2D.is_polygon_clockwise(q)))
 		pieces = next

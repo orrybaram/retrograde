@@ -23,6 +23,7 @@ var hull_source: Node2D = null
 var wears_fitted := true
 var hull_only := false
 var _armed := false
+# True for wrecks the field respawns: saving them too duplicates them on load.
 var transient := false
 var freight: Freight = null
 var _tracking: NodeTrackingTarget

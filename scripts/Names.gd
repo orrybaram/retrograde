@@ -1,4 +1,5 @@
 extends RefCounted
+# Must not name any other class (load-order cycle).
 class_name Names
 
 const STATION := "SRV-7"

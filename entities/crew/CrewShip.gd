@@ -404,6 +404,7 @@ func _arrive() -> void:
 
 
 func _light_neighbour() -> void:
+	# Check validity first: casting a freed object errors.
 	var piece: ScrapNode = _neighbour as ScrapNode if is_instance_valid(_neighbour) else null
 	if piece == null or piece.harvest_spent():
 		piece = _fallback_neighbour()

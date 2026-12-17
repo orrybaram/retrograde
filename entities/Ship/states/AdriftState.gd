@@ -9,6 +9,7 @@ const SLOW := 0.2
 const DRIFT_SPEED := 40.0
 
 var _age := 0.0
+# `action` must be seen up once before a press counts.
 var _armed := false
 var _called := false
 var _tumble := TUMBLE

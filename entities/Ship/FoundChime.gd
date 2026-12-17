@@ -13,6 +13,7 @@ const VOLUME_DB := -14.0
 
 static var _stream: AudioStreamWAV
 
+# The Dummy driver never retires playbacks, so they leak at exit.
 var _silent := AudioServer.get_driver_name() == "Dummy"
 
 func _ready() -> void:
@@ -20,6 +21,7 @@ func _ready() -> void:
 	volume_db = VOLUME_DB
 	max_polyphony = 2
 
+# A voice still playing at quit leaks its playback.
 func _exit_tree() -> void:
 	stop()
 

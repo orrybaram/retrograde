@@ -27,6 +27,7 @@ var _next_voice_2d := 0
 var _last_played := {}
 var _loops := {}
 var _away := false
+# The Dummy driver never retires playbacks, so they leak at exit.
 var _silent := AudioServer.get_driver_name() == "Dummy"
 
 func _ready() -> void:
@@ -60,6 +61,7 @@ func _process(delta: float) -> void:
 			loop.gain = minf(1.0, loop.gain + delta / LOOP_FADE_IN)
 		_apply(loop.player, loop.id, loop.mod, loop.gain)
 
+# A voice still playing at quit leaks its playback.
 func _exit_tree() -> void:
 	wait_for_bake()
 	for p in _voices + _voices_2d:
@@ -210,6 +212,7 @@ static func modulate(r: Dictionary, mod: Dictionary, v: float) -> Dictionary:
 		c.vol = float(r.get("vol", 0.5)) * (1.0 + float(mod.vol) * shift)
 	return c
 
+# A one-shot of a looping recipe needs a non-looping copy, or it never stops.
 func _stream(id: StringName, mod: float, once: bool) -> AudioStreamWAV:
 	var sound: Dictionary = _sounds[id]
 	var stream: AudioStreamWAV = sound.stream

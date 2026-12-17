@@ -43,6 +43,7 @@ func is_filled() -> bool:
 func is_seating() -> bool:
 	return _seating != null and _seating.is_valid()
 
+# Record first, animate after, or a save mid-way loses the stone.
 func seat(f: Freight) -> void:
 	var block := f as ScrapBlock
 	if block == null or is_seating() or not fits(block):

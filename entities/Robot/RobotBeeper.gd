@@ -19,6 +19,7 @@ var _chirp_up: AudioStreamWAV
 var _chirp_down: AudioStreamWAV
 var _rng := RandomNumberGenerator.new()
 var _last_blip_ms := -MIN_BLIP_GAP_MS
+# The Dummy driver never retires playbacks, so they leak at exit.
 var _silent := AudioServer.get_driver_name() == "Dummy"
 
 func _ready() -> void:
@@ -30,6 +31,7 @@ func _ready() -> void:
 	_chirp_up = tone([BASE_HZ * 0.8, BASE_HZ * 1.2, BASE_HZ * 1.6], CHIRP_NOTE_LENGTH)
 	_chirp_down = tone([BASE_HZ * 1.2, BASE_HZ, BASE_HZ * 0.7], CHIRP_NOTE_LENGTH)
 
+# A voice still playing at quit leaks its playback.
 func _exit_tree() -> void:
 	stop()
 

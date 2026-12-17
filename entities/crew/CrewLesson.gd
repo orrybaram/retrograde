@@ -1,4 +1,5 @@
 extends RefCounted
+# Must not name CrewShip (class cycle).
 class_name CrewLesson
 
 const CUT := &"cut"

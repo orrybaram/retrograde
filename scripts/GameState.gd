@@ -14,6 +14,7 @@ var scanned_planets: Dictionary = {}
 
 var spent_ore: Dictionary = {}
 
+# In memory until Main points it at a file, so tests never touch the real save.
 var progress := Progress.new() :
 	set(value):
 		progress = value

@@ -42,6 +42,7 @@ var _dots := 0
 var _tick_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
+	# Must run while paused.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	visible = false

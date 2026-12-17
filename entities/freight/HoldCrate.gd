@@ -2,6 +2,7 @@ extends Freight
 class_name HoldCrate
 
 const GROUP := &"hold_crates"
+# Duplicated: this class must not name the ship's states (cycle).
 const INTERIOR_LAYER := 1 << 11
 const LIP_LAYER := 1 << 12
 

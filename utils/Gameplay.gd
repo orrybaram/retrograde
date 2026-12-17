@@ -1,4 +1,5 @@
 extends Node
+# Must not name Main or Ship (class cycle).
 class_name Gameplay
 
 

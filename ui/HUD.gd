@@ -76,6 +76,7 @@ func _ready() -> void:
 	add_child(chart_cue)
 	add_child(RevealCard.new())
 	add_child(ReadoutLock.new())
+	# Added last: it must process after _update_labels.
 	var glitch := HudGlitch.new()
 	glitch.name = "HudGlitch"
 	add_child(glitch)

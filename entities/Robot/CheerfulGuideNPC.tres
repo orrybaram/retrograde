@@ -16,3 +16,4 @@ ascii_art = "    .===.
    |__|__|
    d|  |b"
 record_notes = Array[String](["RADIO_GUIDE_NOTE_00", "RADIO_GUIDE_NOTE_01", "RADIO_GUIDE_NOTE_02", "RADIO_GUIDE_NOTE_03"])
+note_influence = Array[int]([0, 1, 3, 5])

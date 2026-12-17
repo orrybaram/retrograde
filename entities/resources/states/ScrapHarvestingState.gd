@@ -4,6 +4,7 @@ class_name ScrapHarvestingState
 
 func enter() -> void:
 	super.enter()
+	# Before the timing and ScrapCutFx: a day 1 trophy turns plain here.
 	if not scrap_node.revealed:
 		scrap_node.reveal(false)
 	if not scrap_node.timing:
@@ -63,6 +64,7 @@ func _hit(grade: HarvestTiming.Grade) -> void:
 		return
 	scrap_node.timing = HarvestTiming.new(null, scrap_node.is_trophy)
 	scrap_node._state_machine.change_state("ScrapInRangeState")
+	# After leaving this state, or the torch stays on.
 	scrap_node.sync_harvest_visual()
 
 static func _hit_sound(grade: HarvestTiming.Grade, best: String, cuts_before := 0) -> void:

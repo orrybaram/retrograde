@@ -51,12 +51,14 @@ func _ready() -> void:
 	if planet == null:
 		push_error("PlanetDescent must be a child of a Planet")
 		return
+	# Must run before anything reads the body's position, planets before their moons.
 	process_physics_priority = -9 if planet.is_moon() else -10
 	planet.z_as_relative = false
 	_rng.seed = hash(planet.planet_name + "#dust")
 	for i in MOTES:
 		_motes.append(Vector3(_rng.randf() * TAU, pow(_rng.randf(), 1.4), _rng.randf_range(0.6, 1.4)))
 	EventBus.planets_restored.connect(restore)
+	# Deferred: Planet._ready records the authored radius after this.
 	_start.call_deferred()
 
 func _start() -> void:

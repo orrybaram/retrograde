@@ -3,6 +3,7 @@ class_name PieceBody
 
 const LAYER := 9
 const SHIP_LAYER := 10
+# Both masks must see each other, or Godot treats a resting piece as immovable.
 const LOOSE_LAYER := 11
 const KNOCKED_SPEED := 1.0
 
@@ -32,6 +33,7 @@ func _init() -> void:
 	angular_damp_mode = RigidBody2D.DAMP_MODE_REPLACE
 	center_of_mass_mode = RigidBody2D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector2.ZERO
+	# Asleep, a slow idle spin would stop.
 	can_sleep = false
 	var material := PhysicsMaterial.new()
 	material.bounce = _MATERIAL_BOUNCE
@@ -54,6 +56,7 @@ func knock() -> void:
 	knocked = true
 	collision_layer = 1 | bit(LAYER) | bit(LOOSE_LAYER)
 	collision_mask = 1 | bit(LAYER) | bit(SHIP_LAYER) | bit(LOOSE_LAYER)
+	# Damping would bleed off the orbit and drop the piece into its body.
 	linear_damp = 0.0 if well.is_valid() else KNOCKED_LINEAR_DAMP
 	angular_damp = KNOCKED_ANGULAR_DAMP
 

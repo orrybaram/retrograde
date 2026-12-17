@@ -461,7 +461,7 @@ func _pump_all(body: Callable) -> Array:
 			_heard.append([line.callsign, line.display_text(), RobotRadio.crew_signal])
 			RobotRadio.crew_advance()
 		while RobotRadio.is_active():
-			robot.append(RobotRadio.current_line().text)
+			robot.append(RobotRadio.current_line().display_text())
 			RobotRadio.advance()
 		await get_tree().process_frame
 		frames += 1

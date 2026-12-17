@@ -11,6 +11,7 @@ static func is_resting() -> bool:
 	return _resting
 
 
+# Run on every new game and load: a rest cut off mid-way would keep REST and lift-off locked.
 static func clear() -> void:
 	_resting = false
 

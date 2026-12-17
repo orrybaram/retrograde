@@ -25,6 +25,7 @@ static func wear(ship: Node2D, id: String, on: bool) -> void:
 		return
 	var piece := art.get_node(NodePath(id))
 	art.remove_child(piece)
+	# Not queue_free: a derelict made this frame would copy it.
 	piece.free()
 
 

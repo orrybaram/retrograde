@@ -36,6 +36,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	name = "CreditChips"
+	# Must run before the HUD, which counts what landed this frame.
 	process_priority = -1
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)

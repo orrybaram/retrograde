@@ -47,6 +47,7 @@ const ACTIONS := [
 	{"id": &"menu_right", "label": "RIGHT", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_accept", "label": "CONFIRM", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_back", "label": "BACK", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
+	# Must come before NEXT TAB: plain TAB also matches SHIFT+TAB.
 	{"id": &"menu_tab_prev", "label": "PREV TAB", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_tab_next", "label": "NEXT TAB", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
 	{"id": &"menu_clear", "label": "CLEAR", "group": "MENUS", "ctx": CTX_MENU, "fixed": true},
@@ -462,6 +463,7 @@ func _process(delta: float) -> void:
 	_drive_pad_nav(delta)
 
 
+# Polled: menus swallow events before an autoload sees them.
 func _track_device() -> void:
 	var pad := false
 	for d in Input.get_connected_joypads():

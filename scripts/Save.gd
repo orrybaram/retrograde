@@ -119,6 +119,7 @@ static func save_delivery(stores: int, tree: SceneTree, path: String = "") -> vo
 		return
 	cfg.set_value("stats", "stores", stores)
 	cfg.set_value("wreck", "freight", Freight.snapshot_all(tree))
+	# Already paid into `stores`: drop it or the next load pays again.
 	if cfg.has_section("cargo"):
 		cfg.erase_section("cargo")
 	if cfg.has_section_key("wreck", "gems"):
@@ -151,11 +152,13 @@ static func load_into(gs: GameState, ship: Ship, saved: SaveSnapshot) -> void:
 	RobotRadio.load_seen(saved.radio_seen())
 	gs.scanned_planets.clear()
 	gs.spent_ore = saved.ore_regrowth()
+	# Read live, not from `saved`: a frame has run since the load.
 	gs.progress = gs.progress.resumed()
 	gs.repair_station()
 	gs.cradled = saved.cradled()
 	gs.ship_log = ShipLog.from_array(saved.ship_log_entries())
 	gs.mission_time = saved.mission_time()
+	# After the ledger, which sets the cell's size.
 	gs.cell.restore(saved.cell_left(gs.cell.capacity), saved.cell_reserve())
 	var storm_hit := gs.progress.flagged(Progress.STORM_HIT)
 	RobotRadio.guide_awake = storm_hit or (gs.progress.flagged(Progress.CORE_STARTED) and not gs.progress.in_prologue())

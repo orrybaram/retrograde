@@ -22,6 +22,7 @@ static func build(ship: Ship, ids: PackedStringArray) -> void:
 		hit.polygon = outline
 		ship.add_child(hit)
 
+# free, not queue_free: a rebuild right after must not find the old parts.
 static func clear(ship: Ship) -> void:
 	var body := ship.get_node_or_null("Body")
 	var art := body.get_node_or_null(ART) if body else null

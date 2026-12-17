@@ -33,6 +33,7 @@ func build(field: Node2D, entry: Dictionary) -> Node:
 		loot.append(str(id))
 	var wreck := DerelictShip.spawn(field, silhouette, loot, entry["pos"], Vector2.ZERO,
 		entry["rotation"], entry["spin"], DerelictShip.HITS, true, hull == null)
+	# Not saved: the field respawns it.
 	wreck.transient = true
 	if harvest_radius > 0.0:
 		var circle := wreck.get_node_or_null("CollisionShape2D") as CollisionShape2D

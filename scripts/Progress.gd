@@ -87,6 +87,7 @@ const KINDS: Array[String] = [
 	MARKS_SEEN,
 ]
 
+# Saved by name: renaming one breaks old saves.
 enum Stage { DAY_1, JOB, ORDINARY, HEADING, REMIND, STONE_OUT, OPEN, POST_STORM }
 const STAGE := "prologue_stage"
 const OLD_DAYS := {"DAY_2": Stage.ORDINARY, "DAY_3": Stage.HEADING, "DAY_4": Stage.OPEN}
@@ -329,6 +330,7 @@ class MemoryStore extends Store:
 		_held[kind] = keys.duplicate()
 
 class FileStore extends Store:
+	# Save-file keys: changing one breaks old saves.
 	const WHERE := {
 		VISITED_BODIES: ["visited", "planets"],
 		IDENTIFIED_GATES: ["gates", "identified"],

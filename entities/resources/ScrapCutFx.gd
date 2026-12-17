@@ -194,6 +194,7 @@ static func _clip(layers: Array[Dictionary], half: PackedVector2Array) -> Array[
 	var out: Array[Dictionary] = []
 	for layer in layers:
 		for poly in Geometry2D.intersect_polygons(layer.poly, half):
+			# Drawing a degenerate polygon is an error.
 			if absf(_area(poly)) >= MIN_AREA and not Geometry2D.triangulate_polygon(poly).is_empty():
 				out.append({poly = poly, color = layer.color, base = layer.base})
 	return out

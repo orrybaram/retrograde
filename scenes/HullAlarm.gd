@@ -13,6 +13,7 @@ func _ready() -> void:
 	add_to_group("hull_alarm")
 	add_to_group("screen_effects")
 	layer = LAYER
+	# Must still ease out while a menu pauses the tree.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 

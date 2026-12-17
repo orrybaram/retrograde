@@ -1,4 +1,5 @@
 extends RefCounted
+# Name only Progress here (class cycle).
 class_name StationGoods
 
 const OBSERVATORY := "observatory"

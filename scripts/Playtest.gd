@@ -1,6 +1,7 @@
 extends "res://scripts/Staging.gd"
 
 const DEFAULT_PORT := 7777
+# Per run: user:// is shared by every worktree, so parallel runs would clobber saves.
 const SAVE_DIR := "user://playtest"
 
 var active := false
@@ -519,6 +520,7 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 func _game_seconds(sec: float) -> void:
+	# Ignores pause, or a wait deadlocks on a paused menu.
 	await get_tree().create_timer(sec, true, false, false).timeout
 
 const _EXPR_NAMES := ["ship", "main", "gs", "bus", "pt", "Names"]

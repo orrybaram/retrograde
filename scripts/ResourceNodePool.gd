@@ -1,3 +1,4 @@
+# Callers must return nodes, never free them.
 extends Node
 
 const RESOURCE_SCENES: Dictionary = {
@@ -125,6 +126,7 @@ func return_all() -> void:
 				instance.returned_to_pool.emit()
 	_prune_freed()
 
+# Freed instances must never be handed out.
 func _prune_freed() -> void:
 	for variant_name in _pools.keys():
 		var pool_data = _pools[variant_name]

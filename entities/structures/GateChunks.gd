@@ -1,4 +1,5 @@
 extends RefCounted
+# Must not name Gate, GateHole, ScrapBlock or ScrapArt (class cycle).
 class_name GateChunks
 
 const STONE_1 := 0

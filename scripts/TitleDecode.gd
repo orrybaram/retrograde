@@ -1,4 +1,5 @@
 extends RefCounted
+# Must not name any other class (class cycle).
 class_name TitleDecode
 
 const KIND_DELAY := 0.25

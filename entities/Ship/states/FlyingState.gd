@@ -3,6 +3,7 @@ class_name FlyingState
 
 var ALIGNMENT_ANGLE_THRESHOLD_DEGREES: float = 30.0
 var DOCK_MESSAGE_COOLDOWN: float = 2.0
+# Without it, a ship lifting off is judged as landing again at once.
 const LIFTOFF_GRACE := 0.9
 const TURN_LAG := 0.3
 const STRAFE_POWER := 0.6
@@ -14,6 +15,7 @@ const LIP_LAYER := 1 << 12
 var _state_enter_time: float = 0.0
 var _touchdown_pending := false
 var _ground_grace := 0.0
+# `action` must be seen up once, or the press that got here counts again.
 var _action_armed := false
 var _reach: Freight = null
 var _approach: DerelictApproach = null
@@ -26,6 +28,7 @@ func enter() -> void:
 	_action_armed = false
 	_magnet_target = null
 	_seating = null
+	# A stale spin would hold the ship to a stale speed.
 	_left_spin = 0.0
 	_boost_dv = Vector2.ZERO
 
@@ -685,6 +688,7 @@ func _check_dockable_proximity() -> void:
 	var in_cooldown = (current_time - _state_enter_time) < DOCK_MESSAGE_COOLDOWN
 
 	_nearby_dockable = Dockable.nearest(ship.get_tree(), ship.global_position)
+	# Found by group: naming its class closes a cycle.
 	var boot_log := ship.get_tree().get_first_node_in_group(&"boot_log")
 	if _nearby_dockable and boot_log and boot_log.call("is_owed"):
 		_nearby_dockable = null

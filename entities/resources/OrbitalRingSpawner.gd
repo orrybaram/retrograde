@@ -56,6 +56,7 @@ func _ready() -> void:
 
 	if auto_spawn:
 		EventBus.planets_restored.connect(_on_planets_restored)
+		# The world must be placed before the ring is.
 		await EventBus.planets_restored
 		await spawn_ring()
 
@@ -226,6 +227,7 @@ func _physics_process(dt: float) -> void:
 		piece.carried_velocity = parent_planet.linear_velocity + PlanetDescent.dust_velocity(offset, speed, parent_planet.retrograde)
 		piece.global_position = parent_planet.global_position + offset
 
+# Check before re-seating a piece in its slot, or the hit is lost.
 static func _hit(body: PieceBody) -> bool:
 	if body.process_mode == Node.PROCESS_MODE_DISABLED:
 		return false

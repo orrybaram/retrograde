@@ -253,6 +253,7 @@ func _show_own_dalla(on: bool) -> void:
 
 
 func _process(dt: float) -> void:
+	# A screen left visible counts as an open menu.
 	visible = _ground.visible or subtitle.visible
 	if _rig == null:
 		return

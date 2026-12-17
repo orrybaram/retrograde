@@ -326,6 +326,7 @@ func _finish() -> void:
 
 
 func _notification(what: int) -> void:
+	# Freed mid-reveal: restore time_scale or the game stays slow.
 	if what == NOTIFICATION_PREDELETE or what == NOTIFICATION_EXIT_TREE:
 		_release_time_scale()
 		return

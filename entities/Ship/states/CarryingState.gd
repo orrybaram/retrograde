@@ -36,6 +36,7 @@ func release_progress() -> float:
 func allows_sonar() -> bool:
 	return false
 
+# The load may have been freed under the clamp: check before touching it.
 func physics_process(delta: float) -> void:
 	if is_ship_valid() and not ship.is_carrying():
 		ship.state_machine.change_state("FlyingState")

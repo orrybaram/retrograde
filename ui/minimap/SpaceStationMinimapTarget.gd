@@ -171,5 +171,6 @@ func _collect_hull(node: Node, hull: Array[Polygon2D]) -> void:
 			continue
 		elif poly.clip_children != CanvasItem.CLIP_CHILDREN_DISABLED:
 			continue
+		# Drawing a degenerate polygon is an error.
 		elif poly.polygon.size() >= 3 and not Geometry2D.triangulate_polygon(poly.polygon).is_empty():
 			hull.append(poly)

@@ -140,6 +140,7 @@ func _pristine() -> bool:
 			and is_equal_approx(dashboard.modulate.a, 1.0) \
 			and _offsets() == _home
 
+# Deferred until the dashboard is laid out, or it snaps back to the wrong spot.
 func _bind() -> void:
 	if dashboard != null:
 		return

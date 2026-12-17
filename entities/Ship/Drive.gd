@@ -95,6 +95,7 @@ func try_burn(dt: float) -> bool:
 	fuel -= burn_rate * dt
 	return true
 
+# Emits nothing: a load must not trigger the low-fuel radio call.
 func restore(amount: float) -> void:
 	_fuel = clampf(amount, 0.0, max_fuel)
 
