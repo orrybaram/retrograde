@@ -1,47 +1,28 @@
 class_name TerminalDrawing
 extends Control
 
-## A map, a diagram or a figure on a terminal screen. The lines go on a sheet half the size
-## (`_lines`), shown doubled and unsmoothed, so they are made of the same 2 px pixels as the
-## font at LARGE; the words (`word`) go over them at full size.
-##
-## Everything is in this control's own pixels. The marks mean one thing everywhere:
-## - an outline is an object, a solid shape the part doing the work, or the pilot's own ship;
-## - dashes are a path, dots a thing missing, not fitted or guessed at, hatching keep out
-##   or a part that is there and shut off (`hatched`);
-## - amber, with blue for navigation, purple for a Gate, red for the Void.
-## The sheet is opaque, black under the lines: to fade a line, darken it (`faded`).
-##
-## A subclass overrides `_lines`; `redraw` draws it again.
-
 const PIXEL := 2.0
 const WIDTH := 4.0
 const THIN := 2.0
-## Drawn and left blank, px.
 const DASH := Vector2(12, 8)
 const DOT := Vector2(4, 6)
 const GRID := 40.0
 const GRID_INSET := Vector2(14, 10)
 const SMALL := TerminalScreen.SMALL
-## Letters at SMALL.
 const LETTER := Vector2(10, 20)
 const HATCH_GAP := 14.0
 const READING_GAP := 12.0
-## Between a part's name and the line to it.
 const TAG_GAP := 6.0
-## How far past the middle the night side stops, of a world's radius.
 const NIGHT_EDGE := 0.15
 
 enum Side { LEFT, CENTER, RIGHT }
 
-## The lines' canvas, in the sheet.
 class Sheet extends Control:
 	var drawing: TerminalDrawing
 	func _draw() -> void:
 		drawing._words.clear()
 		drawing._lines(self)
 
-## The words over them.
 class Words extends Control:
 	var drawing: TerminalDrawing
 	func _draw() -> void:
@@ -84,7 +65,7 @@ func _init() -> void:
 	_over = Words.new()
 	_over.drawing = self
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_over.clip_contents = true  # the lines stop at the sheet's edge; so do the words
+	_over.clip_contents = true
 	add_child(_over)
 
 
@@ -95,7 +76,6 @@ func _notification(what: int) -> void:
 		redraw()
 
 
-## Draw it again, once. The words are redrawn after the lines, which say what they are.
 func redraw() -> void:
 	_sheet.queue_redraw()
 	_over.queue_redraw()
@@ -111,15 +91,10 @@ func _fit() -> void:
 	redraw()
 
 
-## The drawing itself, on `_c`.
 func _lines(_c: CanvasItem) -> void:
 	pass
 
 
-# --- Words -------------------------------------------------------------------
-
-## `what` at `at`: the top of the letters, and their left edge, middle or right edge by `side`.
-## `ground` blanks the lines behind it.
 func word(at: Vector2, what: String, color: Color, side := Side.LEFT, ground := false, font_size := SMALL) -> Rect2:
 	var box := word_box(at, what, side, font_size)
 	var w := {"at": box.position + Vector2(0, TerminalScreen.FONT.get_ascent(font_size)), "text": what, "size": font_size, "color": color}
@@ -129,13 +104,11 @@ func word(at: Vector2, what: String, color: Color, side := Side.LEFT, ground := 
 	return box
 
 
-## Where `word` would put `what`.
 static func word_box(at: Vector2, what: String, side := Side.LEFT, font_size := SMALL) -> Rect2:
 	var room := Vector2(what.length() * LETTER.x, LETTER.y) * font_size / SMALL
 	return Rect2((at - Vector2(room.x * 0.5 * side, 0)).round(), room)
 
 
-## Everything the drawing says. For tests.
 func written() -> PackedStringArray:
 	var out := PackedStringArray()
 	for w in _words:
@@ -143,8 +116,6 @@ func written() -> PackedStringArray:
 	return out
 
 
-## A part's name on a line from the part: from `part` to `to`, the name beyond it, away from
-## the drawing on that `side` (CENTER: over or under the line's end).
 func tag(c: CanvasItem, part: Vector2, to: Vector2, what: String, color: Color, side := Side.LEFT) -> void:
 	var points := PackedVector2Array([part, to])
 	if side != Side.CENTER:
@@ -156,12 +127,6 @@ func tag(c: CanvasItem, part: Vector2, to: Vector2, what: String, color: Color, 
 		word(points[2] + Vector2(TAG_GAP if side == Side.LEFT else -TAG_GAP, -LETTER.y / 2.0), what, color, side)
 
 
-# --- Readings ----------------------------------------------------------------
-
-## A column of readings beside a drawing, at full size on any canvas: each row is [name, value],
-## then its colour and whether it is boxed, the one thing to read first. A box takes no room of its
-## own, so it can move from row to row with nothing shifting. A value too long for
-## `room` goes small, and a longer one still is cut.
 static func readings(c: CanvasItem, at: Vector2, room: float, rows: Array[Array]) -> void:
 	var font := TerminalScreen.FONT
 	var y := at.y
@@ -177,9 +142,6 @@ static func readings(c: CanvasItem, at: Vector2, room: float, rows: Array[Array]
 		y += TerminalScreen.LARGE + READING_GAP
 
 
-# --- Lines -------------------------------------------------------------------
-
-## `color` at `amount` of its light.
 static func faded(color: Color, amount: float) -> Color:
 	return Color(Colors.TERM_GLASS.lerp(color, clampf(amount, 0.0, 1.0)), 1.0)
 
@@ -189,21 +151,18 @@ static func path(c: CanvasItem, points: PackedVector2Array, color: Color, closed
 		return
 	var run := points
 	if closed:
-		# Past the first corner again, so it is joined like the rest
 		run = points.duplicate()
 		run.append(points[0])
 		run.append(points[0].lerp(points[1], 0.5))
 	c.draw_polyline(run, color, width)
 
 
-## `points` in dashes (DASH) or dots (DOT).
 static func dashes(c: CanvasItem, points: PackedVector2Array, color: Color, kind := DASH, closed := false, width := WIDTH) -> void:
 	var out := dash_legs(points, kind, closed)
 	if not out.is_empty():
 		c.draw_multiline(out, color, width)
 
 
-## The drawn parts of `points` dashed as `kind`, as pairs of ends.
 static func dash_legs(points: PackedVector2Array, kind: Vector2, closed := false) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var period := kind.x + kind.y
@@ -231,7 +190,6 @@ static func solid(c: CanvasItem, points: PackedVector2Array, color: Color) -> vo
 	c.draw_colored_polygon(points, color)
 
 
-## `points` filled with every other pixel: the night side, and no more than that.
 static func dotted(c: CanvasItem, points: PackedVector2Array, color: Color) -> void:
 	if _checker == null:
 		var image := Image.create(2, 2, false, Image.FORMAT_RGBA8)
@@ -244,7 +202,6 @@ static func dotted(c: CanvasItem, points: PackedVector2Array, color: Color) -> v
 	c.draw_colored_polygon(points, color, uvs, _checker)
 
 
-## Two filled marks meeting at `to`: a shaft and its head.
 static func arrow(c: CanvasItem, from: Vector2, to: Vector2, color: Color) -> void:
 	var along := from.direction_to(to)
 	path(c, PackedVector2Array([from, to - along * 14.0]), color)
@@ -259,7 +216,6 @@ static func circle(at: Vector2, radius: float, from := 0.0, to := TAU) -> Packed
 	return out
 
 
-## A four-pointed sparkle in the sheet's pixels, `reach` of them a side.
 static func sparkle(c: CanvasItem, at: Vector2, reach: float, color: Color) -> void:
 	var r := roundi(reach)
 	if r < 1 or color.a <= 0.0:
@@ -273,7 +229,6 @@ static func sparkle(c: CanvasItem, at: Vector2, reach: float, color: Color) -> v
 		c.draw_rect(Rect2(at - Vector2.ONE * p, Vector2.ONE * 3.0 * p), color)
 
 
-## A part that is there and shut off: its outline, hatched over.
 static func hatched(c: CanvasItem, r: Rect2, color: Color) -> void:
 	var x := HATCH_GAP - r.size.y
 	while x < r.size.x:
@@ -289,12 +244,10 @@ static func box(r: Rect2) -> PackedVector2Array:
 	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 
 
-## `points` turned, scaled and put at `at`.
 static func placed(points: PackedVector2Array, at: Vector2, scale_by: float, turn := 0.0) -> PackedVector2Array:
 	return Transform2D(turn, Vector2(scale_by, scale_by), 0.0, at) * points
 
 
-## A world: black inside, its night side (away from `sun`) dotted.
 static func world(c: CanvasItem, at: Vector2, radius: float, color: Color, sun: Vector2, shade := Colors.TERM_DIM) -> void:
 	var rim := circle(at, radius)
 	rim.resize(rim.size() - 1)
@@ -304,7 +257,6 @@ static func world(c: CanvasItem, at: Vector2, radius: float, color: Color, sun: 
 	path(c, rim, color, true)
 
 
-## The outline of a world's night side.
 static func night(at: Vector2, radius: float, sun: Vector2) -> PackedVector2Array:
 	var away := sun.direction_to(at)
 	var across := away.orthogonal()
@@ -319,7 +271,6 @@ static func night(at: Vector2, radius: float, sun: Vector2) -> PackedVector2Arra
 	return out
 
 
-## The grid behind a diagram, in squares, whole ones only and centred.
 func grid(c: CanvasItem, area := Rect2(Vector2.ZERO, size)) -> void:
 	var room := area.grow_individual(-GRID_INSET.x, -GRID_INSET.y, -GRID_INSET.x, -GRID_INSET.y)
 	if room.size.x < GRID or room.size.y < GRID:
@@ -335,11 +286,6 @@ func grid(c: CanvasItem, area := Rect2(Vector2.ZERO, size)) -> void:
 		points.append(from + Vector2(whole.x, i * GRID))
 	c.draw_multiline(points, Colors.TERM_GRID, THIN)
 
-
-# --- The ship ----------------------------------------------------------------
-
-## The hull's insides, over the outline the ship wears (Body/Polygon2D), in its own units: the
-## spine, the bulkhead, the window and the main nozzle.
 const SHIP_HULL: PackedVector2Array = [Vector2(11.52, 0), Vector2(7.68, 5), Vector2(3.84, 7), Vector2(-9.6, 8),
 	Vector2(-9.6, -8), Vector2(3.84, -7), Vector2(7.68, -5)]
 const SHIP_WINDOW: PackedVector2Array = [Vector2(4.6, -2.6), Vector2(8.6, -1.6), Vector2(8.6, 1.6), Vector2(4.6, 2.6)]
@@ -356,8 +302,6 @@ static func ship(c: CanvasItem, at: Vector2, scale_by: float, turn: float, color
 	path(c, put * SHIP_HULL, color, true)
 
 
-## A jet at `at`, pushing the ship along `turn`: its nozzle, solid when `picked`, and its flame
-## when `lit`.
 static func jet(c: CanvasItem, at: Vector2, scale_by: float, turn: float, picked := false, lit := false) -> void:
 	var nozzle := placed(JET, at, scale_by, turn)
 	if lit:

@@ -1,0 +1,79 @@
+keys,en
+RADIO_PANEL_TITLE,INCOMING TRANSMISSION
+RADIO_SPEAKER_CREW,CREW
+RADIO_HINT_PAUSED,PAUSED
+RADIO_HINT_NEXT,NEXT
+RADIO_HINT_SKIP,SKIP
+RADIO_HINT_CONFIRM,CONFIRM
+RADIO_HINT_CLOSE,CLOSE
+RADIO_CORE_RESTORED_01,There! Hear that? She's breathing again.
+RADIO_CORE_RESTORED_02,"Your boost charges itself. Slow, but it's all we've got."
+RADIO_CORE_RESTORED_03,Hold {key:boost} when you really need the extra push. Leave some for an emergency.
+RADIO_CORE_RESTORED_04,And the dish is up. Only the derelict answers it.
+RADIO_CORE_RESTORED_05,Its computer was still running. Let's go and read what it remembers.
+RADIO_DERELICT_NAV_LOG_01,"Got the position. Hauler {hauler}, down on {planet}."
+RADIO_DERELICT_NAV_LOG_02,Nobody ever came back for that crew. I don't like that.
+RADIO_DERELICT_NAV_LOG_03,"If you're ever down by {planet}, s-s-somebody should look in on her. Just to be sure."
+RADIO_DERELICT_WAKE_01,...
+RADIO_DERELICT_WAKE_02,...!
+RADIO_DERELICT_WAKE_03,"Oh. Oh, hello. You're real."
+RADIO_DERELICT_WAKE_04,Sorry! Sorry. I was... how long was I under? Never mind. Somebody came!
+RADIO_DERELICT_WAKE_05,"Wait. Wait, wait. Something's wrong out there. The sky's all... l-l-loud."
+RADIO_DERELICT_WAKE_06,"Your channel. There were voices on your channel, and now there's nobody on it."
+RADIO_DERELICT_WAKE_07,Take me with you? Please. Let's go and look. Quickly.
+RADIO_EMPTY_ROLL_CALL_01,...Nobody.
+RADIO_EMPTY_ROLL_CALL_02,I'll keep listening on their channel tonight. You sleep. I'm right here.
+RADIO_FIRST_LOW_FUEL_01,"Pilot, your boost is running low! Hear that sputter? Not a good sound."
+RADIO_FIRST_LOW_FUEL_02,"Ease off and it charges back up, slowly. Plain thrust never runs out."
+RADIO_FIRST_SCRAP_01,"Ooh, scrap! Get close and hold {key:action} to lock the beam. Let go in the sweet zone."
+RADIO_FIRST_SCRAP_02,A few clean cuts and it falls into a block. Hold {key:action} at its lug to clamp it.
+RADIO_FIRST_SCRAP_03,Then tow it home to SRV-7's cargo bay and let go. C-c-credits! Perfectly safe. Mostly.
+RADIO_FIRST_TRANSIT_01,"And there you are. Two Modules online, one link between them — that's transit."
+RADIO_FIRST_TRANSIT_02,Every Gate you power joins the link.
+RADIO_FIRST_TRANSIT_03,It moved you the way it used to move f-f-fleets. It remembers the shape of that.
+RADIO_FIRST_WAKE_01,...
+RADIO_FIRST_WAKE_02,OH.
+RADIO_FIRST_WAKE_03,"Oh... hello! Hello. Sorry, I was... how long was that?"
+RADIO_FIRST_WAKE_04,Never mind. Never mind! Look at this place.
+RADIO_FIRST_WAKE_05,Did you do all this?
+RADIO_FIRST_WAKE_06,"Your boost charges itself. Slow, but it's all we've got."
+RADIO_FIRST_WAKE_07,Hold {key:boost} when you really need the extra push.
+RADIO_FIRST_WAKE_08,Leave some around for an emergency.
+RADIO_FIRST_WAKE_09,And... the dish is back up. Something big out toward Veld keeps answering it.
+RADIO_FIRST_WAKE_10,Right. What are we doing?
+RADIO_GATE_IDENTIFIED_01,Hold up. That thing you're coming up on — that's one of those old rings.
+RADIO_GATE_IDENTIFIED_02,"They went somewhere, once. Dead as the rest of it now, by the look of her."
+RADIO_GATE_IDENTIFIED_03,Still. Dock up and have a read of the terminal. Could be worth your while.
+RADIO_HAULER_IDENTIFIED_01,"Got it. HAULER, DOWN."
+RADIO_HAULER_IDENTIFIED_02,"An old freighter. Came down hard and broke her back, a long time ago. Nobody aboard."
+RADIO_SHIFT_EMPTY_01,"You're running on fumes, pilot. Your hands are slow and the scope is swimming. Dock and REST."
+RADIO_SHIFT_LOW_01,"Pilot, your shift is nearly done. Dock at a port or a Gate and REST before you run on empty."
+RADIO_SHIP_DESTROYED_01,PILOT! Hull breach! I'm losing your s-s-signal...
+RADIO_SHIP_DESTROYED_02,Phew. Got you out in time. I always do! Your spare ship is charged up and waiting.
+RADIO_STORM_EXIT_01,We're out! Look at the sky. It's all coming d-d-down.
+RADIO_STORM_EXIT_02,Your station's on the scope. SRV-7? Oh. Oh no.
+RADIO_STORM_EXIT_03,"It's in pieces. Three sections torn off and drifting, a wing hanging, no lights."
+RADIO_STORM_EXIT_04,"We can put it back. Clamp each section like a block, tow it to its mount, and let go."
+RADIO_STORM_EXIT_05,Home first. It's on your tracker.
+RADIO_TOWED_01,Easy. You're home. I brought you in on my own charge. It only left enough for half a battery.
+RADIO_TOWED_02,I need... to be quiet for a while.
+RADIO_TOWED_FAR_01,"There you are. That was a long way to bring you on my charge, pilot. I wasn't sure I had it."
+RADIO_TOWED_FAR_02,I need... to be quiet for a while.
+RADIO_TOWED_NEAR_01,"Hm. You stopped short of the bay, pilot. I got you the last stretch on my own charge."
+RADIO_TOWED_NEAR_02,"So close. Next time, turn for home while there's charge to spare."
+RADIO_VOID_CONSUMED_01,P-pilot? Pilot. Your carrier just... stopped. Not cut. S-s-stopped.
+RADIO_VOID_CONSUMED_02,There's no wreck. There's no heat. There's no you. I hate it out there.
+RADIO_VOID_CONSUMED_03,New hull's on the pad. Stay inside the orbits and I'll stay talking.
+RADIO_VOID_EDGE_01,Pilot. You're past the last orbit. There's nothing out here to be past.
+RADIO_VOID_EDGE_02,"Every klick further out, there's less of you coming back. Turn around."
+RADIO_GUIDE_NAME,The Robot
+RADIO_GUIDE_NOTE_00,"{guide} AT {station}. WALKED ME THROUGH THE
+BEAM TWICE. GOOD VOICE TO HAVE OUT HERE."
+RADIO_GUIDE_NOTE_01,"FIRST GATE LIT. IT CHEERED, THEN IT
+THANKED ME. LIKE THE GATE WAS ITS."
+RADIO_GUIDE_NOTE_02,"ASKED WHAT THE MODULES DO. BEEP CAME OUT
+WRONG. SCREEN SAID ""IT REMEMBE-"", WIPED
+IT, SAID ""YOUR FUEL BILL!"". FINE AFTER."
+RADIO_GUIDE_NOTE_03,"ALL FIVE LIT. PAUSED BEFORE IT SAID
+PILOT. DAY ONE IT SAID ""TOOK A WHILE
+THIS TIME."" I THOUGHT IT MEANT DOCKING."

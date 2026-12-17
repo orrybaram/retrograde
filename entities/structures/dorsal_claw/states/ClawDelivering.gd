@@ -1,21 +1,13 @@
 extends ClawState
 class_name ClawDelivering
 
-## The load has been let go: it is the claw's. The claw comes to it first if it was not on it
-## yet (let go early, or pushed in loose: reach_time). Then it lifts it, swings it
-## over the container, turning it on end, and sets it down on the pad.
-
 var _from := Vector2.ZERO
 var _from_rot := 0.0
-## Where the wrist starts from when it has to come for the load, and how long that takes (0:
-## it is already on it).
 var _wrist_from := Vector2.ZERO
 var _angle_from := 0.0
 var _lead := 0.0
 
-## The wrist is on the load within this, px.
 const ON_IT := 12.0
-## Further off than this it takes the whole reach_time to come for it; nearer, less.
 const FULL_REACH := 200.0
 
 func enter() -> void:

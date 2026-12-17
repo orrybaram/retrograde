@@ -1,12 +1,6 @@
 extends Node2D
 class_name ShipExplosion
 
-## Ship death explosion: white flash, a lumpy fireball that cools into smoke,
-## shockwave rings, streaking sparks, the hull shattered into burning debris,
-## and a chain of smaller cook-off blasts that go off around (and on) the wreckage.
-## Spawned into the world by DestroyedState; frees itself once everything has faded.
-## The blast stays at the point of impact; only the debris keeps the ship's momentum.
-
 const DURATION := 7.0
 const FLASH_TIME := 0.12
 const SHAKE_INTENSITY := 6.0
@@ -26,15 +20,15 @@ class Spark:
 	var color: Color
 	var drag := 2.0
 	var width := 1.5
-	var streak := 0.04  ## Tail length in seconds of travel
+	var streak := 0.04
 
 class Blast:
 	var pos: Vector2
-	var at := 0.0  ## Scheduled time
+	var at := 0.0
 	var size := 20.0
 	var fired := false
-	var on_debris := -1  ## Debris index to follow when firing, or -1
-	var lumps: Array[Vector2] = []  ## Fixed lobe offsets (unit scale) for an irregular fireball
+	var on_debris := -1
+	var lumps: Array[Vector2] = []
 
 class Ring:
 	var pos: Vector2
@@ -59,10 +53,10 @@ class Debris:
 	var spin := 0.0
 	var base_color: Color
 	var ember_timer := 0.0
-	var drift := Vector2.ZERO  ## Ship momentum the piece keeps (not damped)
+	var drift := Vector2.ZERO
 
 var rng := RandomNumberGenerator.new()
-var drift := Vector2.ZERO  ## Ship velocity at impact, carried by the debris
+var drift := Vector2.ZERO
 
 var _time := 0.0
 var _blasts: Array[Blast] = []
@@ -81,14 +75,11 @@ func _init() -> void:
 	var additive := CanvasItemMaterial.new()
 	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = additive
-	# Smoke uses normal blending and sits behind the fire
 	_smoke = Node2D.new()
 	_smoke.z_index = -1
 	_smoke.draw.connect(_draw_smoke)
 	add_child(_smoke)
 
-## Kick off the explosion at `hull`'s position. Every Polygon2D under `hull` is shattered
-## into debris. `camera` (optional) gets shaken and restored to `camera_base_offset`.
 func start(hull: Node2D, drift: Vector2 = Vector2.ZERO, camera: Camera2D = null,
 		camera_base_offset: Vector2 = Vector2.ZERO, seed_value: int = -1) -> void:
 	if seed_value >= 0:
@@ -111,7 +102,6 @@ func is_finished() -> bool:
 func _process(delta: float) -> void:
 	advance(delta)
 
-## Steps the whole simulation. Public so tests can drive it deterministically.
 func advance(delta: float) -> void:
 	_time += delta
 
@@ -138,9 +128,7 @@ func _finish() -> void:
 	if is_inside_tree():
 		queue_free()
 
-# --- Setup -------------------------------------------------------------------
 
-## Splits a polygon into chunky wedges fanned from its centroid, `span` edges per wedge.
 static func shatter(points: PackedVector2Array, span: int = 2) -> Array[PackedVector2Array]:
 	var shards: Array[PackedVector2Array] = []
 	var n := points.size()
@@ -171,7 +159,6 @@ func _shatter_hull(hull: Node2D) -> void:
 		var xform := to_local * poly.global_transform
 		for shard in shatter(xform * poly.polygon, 2):
 			_add_debris(shard, poly.color)
-	# Extra shrapnel so the wreck reads as more than a few big pieces
 	for i in 10:
 		var c := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 8.0)
 		var s := rng.randf_range(1.5, 3.5)
@@ -188,7 +175,7 @@ func _add_debris(points: PackedVector2Array, color: Color) -> void:
 		center += p
 	center /= points.size()
 	var node := Polygon2D.new()
-	node.polygon = points * Transform2D(0.0, center)  # Re-center on the shard
+	node.polygon = points * Transform2D(0.0, center)
 	node.position = center
 	node.color = color
 	node.z_index = 1
@@ -207,7 +194,6 @@ func _add_debris(points: PackedVector2Array, color: Color) -> void:
 
 func _schedule_blasts() -> void:
 	_add_blast(Vector2.ZERO, 0.0, MAIN_BLAST_SIZE)
-	# Cook-offs: a rapid stutter near the core, then a few on flying wreckage
 	var t := 0.14
 	for i in 4:
 		var blast := _add_blast(
@@ -216,7 +202,6 @@ func _schedule_blasts() -> void:
 		if i >= 2 and not _debris.is_empty():
 			blast.on_debris = rng.randi_range(0, _debris.size() - 1)
 		t += rng.randf_range(0.15, 0.35)
-	# One last heavy thump as the core goes
 	_add_blast(Vector2.from_angle(rng.randf() * TAU) * 20.0, t + 0.2, MAIN_BLAST_SIZE * 0.6)
 
 func _add_blast(pos: Vector2, at: float, size: float) -> Blast:
@@ -229,7 +214,6 @@ func _add_blast(pos: Vector2, at: float, size: float) -> Blast:
 	_blasts.append(blast)
 	return blast
 
-# --- Simulation --------------------------------------------------------------
 
 func _fire(blast: Blast) -> void:
 	blast.fired = true
@@ -305,7 +289,6 @@ func _update_debris(delta: float) -> void:
 		d.node.rotation += d.spin * delta
 		var hot := d.base_color.lerp(Colors.ORANGE, 0.85).lerp(Colors.SUN, heat * heat)
 		d.node.color = Color(d.base_color.lerp(hot, heat), fade)
-		# Burning pieces shed embers
 		if _time < EMBER_TIME:
 			d.ember_timer -= delta
 			if d.ember_timer <= 0.0:
@@ -332,10 +315,8 @@ func _update_shake(delta: float) -> void:
 	var phase := _time * 38.0
 	_camera.offset = _camera_base_offset + Vector2(sin(phase * 2.1), cos(phase * 1.7)) * amount
 
-# --- Drawing -----------------------------------------------------------------
 
 func _draw() -> void:
-	# Opening flash over the whole view
 	if _time < FLASH_TIME:
 		var k := 1.0 - _time / FLASH_TIME
 		var h := _view_half_extent()
@@ -349,14 +330,12 @@ func _draw() -> void:
 		var r := ring.radius * (1.0 - pow(1.0 - t, 3.0))
 		var a := ring.alpha * (1.0 - t) * (1.0 - t)
 		draw_arc(ring.pos, r, 0.0, TAU, 96, Color(ring.color, a), maxf(1.0, ring.width * (1.0 - t)), true)
-		# Soft inner wash trailing the front
 		draw_arc(ring.pos, r * 0.95, 0.0, TAU, 96, Color(ring.color, a * 0.12), ring.width * 2.0, true)
 
 	for blast in _blasts:
 		if blast.fired:
 			_draw_fireball(blast)
 
-	# Hot halo around burning wreckage so small pieces stay readable
 	var heat := clampf(1.0 - _time / (DEBRIS_HEAT_TIME * 1.4), 0.0, 1.0)
 	if heat > 0.0:
 		for d in _debris:
@@ -367,7 +346,6 @@ func _draw() -> void:
 	for s in _sparks:
 		var t := s.age / s.life
 		var color := s.color.lerp(Colors.RUST_RED, t)
-		# Embers flicker as they die
 		var flicker := 1.0 if s.streak > 0.0 else 0.6 + 0.4 * sin(s.age * 40.0 + s.pos.x)
 		color.a = (1.0 - t) * flicker
 		if s.streak > 0.0:

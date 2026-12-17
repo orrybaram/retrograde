@@ -1,28 +1,17 @@
 extends Control
 class_name GoalLine
 
-## The current goal (Objectives.current), one line in the HUD's top-left corner with a
-## detail under it where there is one: `> WAKE SRV-7'S CORE`, or `> POWER VELD'S GATE` over
-## `320/600 ST`. When the goal changes, the old line stamps [ OK ] in green and fades, then
-## the new one types on with a blinking NEW tag. The first goal after a load just types on.
-## It stays dark while the manual diagnostic has the controls, since each section there
-## already says what to do.
-
 const MARGIN := Vector2(16.0, 14.0)
 const TEXT_SIZE := 12
 const DETAIL_SIZE := 10
 const OUTLINE := 4
 const PREFIX := "> "
 const STAMP := "  [ OK ]"
-## Characters per second, as the diagnostic types.
 const TYPE_RATE := 40.0
-## How long the finished line holds its stamp, then fades.
 const STAMP_HOLD := 0.8
 const STAMP_FADE := 0.4
-## How long NEW blinks after a new goal has typed, and how fast.
 const NEW_TIME := 3.0
 const NEW_HZ := 2.5
-## How often the goal is worked out again (s).
 const REFRESH := 0.25
 
 var boot_log: BootLog = null
@@ -30,7 +19,6 @@ var boot_log: BootLog = null
 var _line: Label
 var _detail: Label
 var _tag: Label
-## The goal showing, and the finished one stamping out before it.
 var _goal := Objectives.NONE
 var _finished := ""
 var _stamp_t := 0.0
@@ -61,7 +49,6 @@ func _ready() -> void:
 	tag_box.set_content_margin_all(3)
 	_tag.add_theme_stylebox_override("normal", tag_box)
 	_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# The detail lines up under the goal's words, not under its prompt
 	var indent := MarginContainer.new()
 	indent.mouse_filter = MOUSE_FILTER_IGNORE
 	var font := _line.get_theme_font("font")
@@ -70,18 +57,14 @@ func _ready() -> void:
 				roundi(font.get_string_size(PREFIX, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x))
 	box.add_child(indent)
 	_detail = _label(DETAIL_SIZE, Colors.MUSTARD_PALE, indent)
-	# Out in the Void the goal goes the way of the rest of the HUD
 	add_child(VoidGlitch.new())
 	_show(false)
 
 
-## Whether NEW is up beside the line.
 func is_new() -> bool:
 	return _new_t >= 0.0 and _new_t < NEW_TIME
 
 
-## Main.clear_screen_effects: a new game, a load or a quit to the menu starts the line over,
-## so the goal it lands on types on fresh, without NEW.
 func clear_now() -> void:
 	_show(false)
 	_goal = Objectives.NONE
@@ -132,7 +115,6 @@ func _animate(delta: float) -> void:
 		_tag.visible = false
 		if _stamp_t < STAMP_HOLD + STAMP_FADE:
 			return
-		# Stamped and gone: the new goal types on, and is new
 		_finished = ""
 		_new_t = 0.0
 		_line.text = PREFIX + _goal["text"]
@@ -147,7 +129,7 @@ func _animate(delta: float) -> void:
 	_detail.visible_characters = maxi(0, head - _line.text.length())
 	if typed and _new_t >= 0.0:
 		if _new_t == 0.0:
-			Sfx.play("goal_new")  # NEW's first frame up
+			Sfx.play("goal_new")
 		_new_t += delta
 	_tag.visible = typed and is_new() and fmod(_new_t * NEW_HZ, 1.0) < 0.65
 

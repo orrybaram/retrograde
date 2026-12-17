@@ -1,53 +1,27 @@
 extends Node2D
 class_name StationLights
 
-## SRV-7's running lights and windows. Dark glass and dead lenses while the station has no
-## power; lit once the core is running (StationPower). Coming on while the player watches, they
-## catch section by section both ways from the core in the power module - the crew modules
-## and the near containers first, then the globe, the tower and bridge, and the drive - and
-## the running lights last. Each light in a section catches a beat after the last, with a
-## flicker, so the station wakes up rather than switching on. `woken` fires as the last one
-## catches.
-##
-## In the prologue every window burns steady. After the storm (StormDamage) some burn dimmer,
-## a handful stay dark even with the power on, and a few flicker. It comes from a fixed seed
-## and never from the shared RNG, so it is the same station every run.
-
 signal woken
 
 const BEACON_SIZE := 3.0
-## Beacons blink: a short flash, each light on its own period in this range (s), so they
-## drift in and out of step with each other.
 const BEACON_PERIODS := Vector2(1.7, 3.4)
 const BEACON_FLASH := 0.35
-## Powering up while watched: the first light catches WAKE_DELAY s after the power comes
-## in. Within a section a light catches every WAKE_STEP s, nearest WAKE_ORIGIN first; the
-## next section starts WAKE_SECTION_GAP s after the last one's final light. Each flickers
-## for WAKE_FLICKER s before it holds.
 const WAKE_DELAY := 0.4
 const WAKE_STEP := 0.02
 const WAKE_SECTION_GAP := 0.35
 const WAKE_FLICKER := 0.3
-const WAKE_ORIGIN := Vector2.ZERO  # the core (CoreHousing)
-## The sections the lights wake in, by how far along the ship they are from the core: the
-## power spreads both ways from it, so each section has an aft half and a forward half. A
-## light joins the first section it is within; the beacons are one last section of their own.
+const WAKE_ORIGIN := Vector2.ZERO
 const WAKE_REACH: Array[float] = [250.0, 420.0, 600.0, 1100.0]
 
 const WINDOWS_SEED := 22
-## A person-sized window, and a small one (stairs, portholes).
 const WINDOW := Vector2(5, 6)
 const PORTHOLE := Vector2(4, 5)
 const LAMP := Vector2(3, 3)
-## Where each piece sits (SpaceStation.tscn), for the window lists below.
 const DRIVE_X := -947.0
 const TOWER_X := -647.0
 const GLOBE_X := 475.0
 const BRIDGE_X := 615.0
-## The crew modules: where each starts, and which of its seven windows it has.
 const CREW_WINDOWS := {85.0: "oo.o.oo", 225.0: "ooo.ooo", 365.0: "o.ooo.o"}
-## With the power on: one window in DEAD_EVERY never lights, one in FAULTY_EVERY flickers,
-## and the rest burn somewhere between DIM and full.
 const DEAD_EVERY := 9
 const FAULTY_EVERY := 7
 const DIM := 0.55
@@ -55,12 +29,10 @@ const DIM := 0.55
 var windows := PackedVector2Array()
 var beacons := PackedVector2Array()
 var lit := false
-## Per window: {size, glow (0 dead), faulty}. Built for whatever `windows` holds.
 var _quirks: Array[Dictionary] = []
 
 var _clock := 0.0
 var _waking := false
-## Seconds until each light (windows, then beacons) catches, while waking.
 var _delays := PackedFloat32Array()
 
 func _ready() -> void:
@@ -72,30 +44,28 @@ func _ready() -> void:
 	EventBus.planets_restored.connect(refresh)
 	refresh()
 
-## Windows out and failing once the storm has hit (StormDamage).
 func refresh() -> void:
 	_quirks = window_quirks(windows.size(), StormDamage.shows(get_tree()))
 	queue_redraw()
 
-## Every window on the station: [where its middle is, its size].
 static func window_list() -> Array:
 	var out := []
-	out.append([Vector2(DRIVE_X + 186, -24), WINDOW])  # the maintenance hatch
-	for i in 16:  # the tower's work deck
+	out.append([Vector2(DRIVE_X + 186, -24), WINDOW])
+	for i in 16:
 		out.append([Vector2(TOWER_X - 55.5 + i * 9, -239), WINDOW])
-	for i in 4:  # and its inner stair
+	for i in 4:
 		out.append([Vector2(TOWER_X + 48, -193.5 + i * 12), PORTHOLE])
 	for x: float in CREW_WINDOWS:
 		var row: String = CREW_WINDOWS[x]
 		for i in row.length():
 			if row[i] == "o":
 				out.append([Vector2(x + 17.5 + i * 12, -18), WINDOW])
-	for x: float in [30.0, 40.0, 70.0, 80.0]:  # under the globe's gallery
+	for x: float in [30.0, 40.0, 70.0, 80.0]:
 		out.append([Vector2(GLOBE_X + x, -13.5), LAMP])
-	out.append([Vector2(GLOBE_X + 55, 0), Vector2(4, 4)])  # the lift car
-	for i in 7:  # the bridge
+	out.append([Vector2(GLOBE_X + 55, 0), Vector2(4, 4)])
+	for i in 7:
 		out.append([Vector2(BRIDGE_X + 116.5 + i * 8, -32), WINDOW])
-	for i in 6:  # and the corridor aft of it
+	for i in 6:
 		out.append([Vector2(BRIDGE_X + 22 + i * 12, 11.5), PORTHOLE])
 	return out
 
@@ -105,8 +75,6 @@ static func default_windows() -> PackedVector2Array:
 		out.append(w[0])
 	return out
 
-## How each of `count` windows looks: its size, how bright it burns lit (0: dead, it never
-## comes on), and whether it flickers. Undamaged, they all burn full and steady.
 static func window_quirks(count: int, damaged := true) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = WINDOWS_SEED + 1
@@ -123,14 +91,12 @@ static func window_quirks(count: int, damaged := true) -> Array[Dictionary]:
 		})
 	return out
 
-## The running lights, stern to bow: antenna tips, tower deck, modules, globe and nose.
 static func default_beacons() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for b in beacon_list():
 		out.append(b[0])
 	return out
 
-## Every running light: [where, colour]. Red above and to port, green below and to starboard.
 static func beacon_list() -> Array:
 	return [
 		[Vector2(DRIVE_X + 110, -60), Colors.RUST_RED], [Vector2(DRIVE_X + 110, 60), Colors.SAGE],
@@ -146,17 +112,13 @@ static func beacon_list() -> Array:
 		[Vector2(BRIDGE_X + 150, -55), Colors.RUST_RED], [Vector2(BRIDGE_X + 150, 55), Colors.SAGE],
 	]
 
-## How long beacon `i` takes to blink once, s. From a fixed spread, so it is the same light
-## every run and no two share a period (the golden ratio never repeats).
 static func beacon_period(i: int) -> float:
 	return lerpf(BEACON_PERIODS.x, BEACON_PERIODS.y, fposmod((i + 1) * 0.618034, 1.0))
 
-## Whether beacon `i` is in its flash at `clock` s. Each starts somewhere else in its blink.
 static func beacon_flashing(i: int, clock: float) -> bool:
 	var period := beacon_period(i)
 	return fposmod(clock + fposmod((i + 1) * 0.754878, 1.0) * period, period) < BEACON_FLASH
 
-## Lights on or off. `instant` (a load, a new game) skips the waking flicker.
 func set_lit(on: bool, instant := true) -> void:
 	lit = on
 	_delays.clear()
@@ -165,8 +127,6 @@ func set_lit(on: bool, instant := true) -> void:
 		_delays = wake_order_delays(windows, beacons)
 	queue_redraw()
 
-## When each light (windows, then beacons) catches, s from the power coming in: section by
-## section (wake_section), and within one, one every WAKE_STEP, nearest WAKE_ORIGIN first.
 static func wake_order_delays(w: PackedVector2Array, b: PackedVector2Array) -> PackedFloat32Array:
 	var all := w + b
 	var out := PackedFloat32Array()
@@ -184,8 +144,6 @@ static func wake_order_delays(w: PackedVector2Array, b: PackedVector2Array) -> P
 		start += (members.size() - 1) * WAKE_STEP + WAKE_SECTION_GAP
 	return out
 
-## Which section a light at `at` wakes with: the first of WAKE_REACH it is within, along the
-## ship, or, for a beacon, the last one after them.
 static func wake_section(at: Vector2, beacon := false) -> int:
 	if beacon:
 		return WAKE_REACH.size()
@@ -194,7 +152,6 @@ static func wake_section(at: Vector2, beacon := false) -> int:
 			return i
 	return WAKE_REACH.size() - 1
 
-## How long a full wake takes, s: until the last light catches.
 func wake_time() -> float:
 	var last := 0.0
 	for d in wake_order_delays(windows, beacons):
@@ -220,7 +177,6 @@ func _process(delta: float) -> void:
 	if lit:
 		queue_redraw()
 
-## Whether light `i` is showing right now: out until it catches, stuttering just before.
 func _showing(i: int) -> bool:
 	if not lit:
 		return false
@@ -231,7 +187,6 @@ func _showing(i: int) -> bool:
 		return true
 	return d < WAKE_FLICKER and fmod(d, 0.1) < 0.05
 
-## How brightly window `i` burns right now, 0-1: its power, then its own quirks.
 func window_glow(i: int) -> float:
 	if not _showing(i):
 		return 0.0
@@ -240,19 +195,14 @@ func window_glow(i: int) -> float:
 	var q := _quirks[i]
 	var g: float = q["glow"]
 	if q["faulty"]:
-		# a bad contact: mostly on, dropping out in short stutters
 		var t: float = _clock + q["phase"]
 		if fmod(t, 3.7) < 0.35 and fmod(t * 9.0, 1.0) < 0.5:
 			return g * 0.15
 	return g
 
-## Whether a light at `at` (station space) is one of the observatory globe's: its gallery
-## lamps, its lift car and its two running lights.
 static func in_globe(at: Vector2) -> bool:
 	return at.x > GLOBE_X and at.x < GLOBE_X + Observatory.CENTRE.x * 2.0 and absf(at.y) <= Observatory.RADIUS
 
-## Whether the globe's lights are dark because there is no globe yet (Observatory.built).
-## With no observatory in the tree (a test's bare lights) they all show.
 func _globe_missing() -> bool:
 	var globe := Observatory.find(get_tree()) if is_inside_tree() else null
 	return globe != null and not globe.built

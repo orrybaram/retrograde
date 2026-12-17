@@ -1,23 +1,6 @@
 extends RefCounted
 class_name BootChecklist
 
-## The ship's manual diagnostic, run once on a new game in the boot text
-## channel: a short terminal log that says the controls are locked for testing, releases
-## them a system at a time, and stamps each [ OK ] the first time the pilot uses it. It is the model only - what is listed, what is done, how far
-## each row has typed - so it can be tested without a scene. `BootLog` feeds it from the
-## ship and draws it on the HUD.
-##
-## Sections unfold: FLIGHT from the start, the rest typed in under it when their moment
-## comes, and never before the one above it has cleared (BootLog: SONAR just outside a
-## Sweep's reach of Freight, CLAMP as soon as SONAR clears, RCS a beat after a pickup, MOUNT
-## as soon as RCS clears). A check already done by then types in and stamps straight away. A
-## section whose rows are all OK clears a moment later, so the log only ever holds what is
-## still to do; its system name joins the running list of passes under the header. Once
-## every section has cleared it prints DIAGNOSTIC ... PASS, holds, and
-## is done. A section's controls come back (ControlLock, via BootLog) once its heading has
-## typed: `is_live`.
-
-## Marks `use()` understands. Each is set once and never cleared.
 const THRUST := &"thrust"
 const REVERSE := &"reverse_thrust"
 const TURN_LEFT := &"turn_left"
@@ -26,9 +9,7 @@ const SWEEP := &"sweep"
 const CLAMP := &"clamp"
 const STRAFE_LEFT := &"strafe_left"
 const STRAFE_RIGHT := &"strafe_right"
-## The load was let go of.
 const RELEASE := &"release"
-## A Section went home: that passes RELEASE.
 const SEATED := &"seated"
 
 const FLIGHT := "flight"
@@ -38,10 +19,7 @@ const LATERAL := "lateral"
 const LET_GO := "let_go"
 const ORDER: Array[String] = [FLIGHT, SONAR, MAGNET, LATERAL, LET_GO]
 
-## Each check lists the actions whose keys it shows; `needs` is what stamps it: every mark
-## in `all`, or any one in `any`.
 const SECTIONS := {
-## Headings name the hardware under test, rows the control that exercises it.
 	FLIGHT: {"head": "PROPULSION", "checks": [
 		{"id": "thrust", "label": "THRUST", "keys": [&"thrust"], "all": [THRUST]},
 		{"id": "reverse", "label": "REVERSE", "keys": [&"reverse_thrust"], "all": [REVERSE]},
@@ -61,24 +39,16 @@ const SECTIONS := {
 	]},
 }
 
-## A section with a "range" lists, under its checks, a field saying how far off what it
-## works on is (set_range): the Lug for CLAMP, the Mount's seat for MOUNT.
 const RANGE_UNKNOWN := "--"
 const IN_RANGE := "IN RANGE"
-## Typed under the title once PROPULSION clears: the ship starts tracking the
-## nearest loose Section of SRV-7 (BootLog).
 const NAV := ["NAV", "ONLINE"]
 
-## Status lines are fields - a name, dots, and a value right-aligned under the stamps.
 const CONTACT := ["CONTACT", "FREIGHT"]
-## Heads the log until the diagnostic is done.
 const TITLE := "MANUAL DIAGNOSTIC"
 const RESULT := ["DIAGNOSTIC", "PASS"]
 const INTRO := "intro"
-## Where a cleared section's system name is listed, under the header, for good.
 const PASSED := "passed"
 
-## Label and its dots fill this many columns, then the keys, then the stamp.
 const LABEL_COL := 14
 const KEY_COL := 14
 const STAMP_WAIT := "[ -- ]"
@@ -87,31 +57,22 @@ const HOLD_CELLS := 4
 const CURSOR := "█"
 const CURSOR_HZ := 2.0
 
-## Characters typed per second; one row types at a time, in order.
 const TYPE_RATE := 55.0
-## A finished row waits this long after it has typed before it stamps, so the tick is seen.
 const STAMP_DELAY := 0.25
-## A row still waiting after this long flickers once every NUDGE_EVERY seconds.
 const NUDGE_AFTER := 7.0
 const NUDGE_EVERY := 6.0
 const NUDGE_FOR := 1.4
-## A finished section stays up this long after its last stamp (or SONAR's contact), then clears.
 const CLEAR_DELAY := 2.0
-## How long the result holds before the log is finished.
 const COMPLETE_HOLD := 3.5
 
 enum Kind { BLANK, HEAD, CHECK, FIELD, TITLE }
 
 var time := 0.0
-## How far the hold in progress has got (0-1): the Sweep's charge, the
-## magnet's pull, or the release. A hold
-## row's stamp fills with it.
 var hold_progress := 0.0
 var _rows: Array[Dictionary] = []
 var _used := {}
 var _open := {}
-var _done := {}  # check id -> when it stamped
-## Characters typed by tick() so far (BootLog ticks a key sound off it).
+var _done := {}
 var typed_chars := 0
 var _cleared := {}
 var _contact := false
@@ -121,7 +82,6 @@ var _complete_at := -1.0
 var _label_of: Callable
 
 
-## `label_of(action) -> String` names an action's key; Controls.label by default.
 func _init(label_of := Callable()) -> void:
 	_label_of = label_of if label_of.is_valid() else Controls.label
 	_add(Kind.TITLE, INTRO, TITLE)
@@ -143,11 +103,6 @@ func open(section: String) -> void:
 		_add_contact()
 
 
-## What a section's range field reads: a distance, "--", or IN_RANGE in SUCCESS. The
-## dots take up the slack, so the row stays one width and never retypes.
-##
-## A section's checks only ask for their key while the field reads IN_RANGE: out of range
-## they sit dim and never nudge, and their nudge clock starts when they come into range.
 func set_range(section: String, value: String, ink: Color) -> void:
 	for row in _rows:
 		if row["section"] != section:
@@ -162,7 +117,6 @@ func set_range(section: String, value: String, ink: Color) -> void:
 				row["armed_at"] = time
 
 
-## The range field's value, or "" when the section has none up.
 func range_value(section: String) -> String:
 	for row in _rows:
 		if row["section"] == section and row.get("range", false):
@@ -170,7 +124,6 @@ func range_value(section: String) -> String:
 	return ""
 
 
-## Navigation comes up: a dim NAV ... ONLINE line under the title. Once.
 func nav_online() -> void:
 	if _nav:
 		return
@@ -188,8 +141,6 @@ func is_nav_online() -> bool:
 	return _nav
 
 
-## Sections a lost clone already passed: open, stamped and cleared, and listed as passes
-## from the start, without typing.
 func restore(passed: Array[String]) -> void:
 	for section in ORDER:
 		if not section in passed:
@@ -203,7 +154,6 @@ func restore(passed: Array[String]) -> void:
 		row["reached"] = true
 
 
-## The sections passed and cleared so far, in the order they run.
 func cleared_sections() -> Array[String]:
 	var out: Array[String] = []
 	for section in ORDER:
@@ -216,7 +166,6 @@ func is_open(section: String) -> bool:
 	return _open.has(section)
 
 
-## Open, and its heading has typed: its controls are back.
 func is_live(section: String) -> bool:
 	if _cleared.has(section):
 		return true
@@ -238,17 +187,14 @@ func is_done(check_id: String) -> bool:
 	return _done.has(check_id)
 
 
-## How many checks have stamped [ OK ].
 func stamped() -> int:
 	return _done.size()
 
 
-## Done and gone from the log.
 func is_cleared(section: String) -> bool:
 	return _cleared.has(section)
 
 
-## A Sweep reached Freight: one CONTACT line under SWEEP, whenever SONAR is open.
 func contact() -> void:
 	if _contact:
 		return
@@ -261,7 +207,7 @@ func contact() -> void:
 func tick(dt: float) -> void:
 	time += dt
 	for row in _rows:
-		row["reached"] = true  # typing has got this far down
+		row["reached"] = true
 		var length := _text_of(row).length()
 		if row["shown"] < length:
 			var was := int(row["shown"])
@@ -278,35 +224,28 @@ func tick(dt: float) -> void:
 	_clear_finished()
 	if _complete_at < 0.0 and _all_cleared():
 		_complete_at = time
-		# The header and the list of passes stay
 		_rows.assign(_rows.filter(func(r: Dictionary) -> bool: return r["kind"] == Kind.TITLE or r["section"] == PASSED))
 		_add(Kind.BLANK, "")
 		_add_field("", RESULT[0], RESULT[1], Colors.SUCCESS)
 
 
-## Every section open and every row stamped: the complete line is up.
 func is_complete() -> bool:
 	return _complete_at >= 0.0
 
 
-## Complete, and its last line held long enough to read: the log can go.
 func is_finished() -> bool:
 	if not is_complete() or not _typed(_rows[-1]):
 		return false
 	return time - _rows[-1]["typed_at"] >= COMPLETE_HOLD
 
 
-## The log as BBCode, as far as it has typed.
 func render() -> String:
 	return _render(true)
 
 
-## The same, as plain text: what a player reads.
 func plain() -> String:
 	return _render(false)
 
-
-# --- Rows --------------------------------------------------------------------
 
 func _add(kind: Kind, section: String, text := "") -> Dictionary:
 	var row := {"kind": kind, "section": section, "text": text, "shown": 0.0, "born": time, "typed_at": -1.0}
@@ -344,8 +283,6 @@ func _passes(check: Dictionary) -> bool:
 	return check["all"].all(func(m: StringName) -> bool: return _used.has(m))
 
 
-## Drop every open section whose rows have all been stamped for CLEAR_DELAY, with the
-## blank line that set it off and its CONTACT line; the rows below close up.
 func _clear_finished() -> void:
 	for section in ORDER:
 		if not _open.has(section) or _cleared.has(section):
@@ -358,7 +295,6 @@ func _clear_finished() -> void:
 				break
 			last = maxf(last, _done[c["id"]])
 		if section == SONAR and _contact:
-			# A contact landing now gets read first: its line has to type, then hold
 			var contact := _rows.filter(func(r: Dictionary) -> bool: return r["kind"] == Kind.FIELD and r["section"] == SONAR)
 			if not contact.is_empty() and not _typed(contact[0]):
 				continue
@@ -367,7 +303,6 @@ func _clear_finished() -> void:
 			continue
 		_cleared[section] = true
 		_rows.assign(_rows.filter(func(r: Dictionary) -> bool: return r["section"] != section))
-		# Listed under the header, after the passes before it
 		var at := 0
 		for i in _rows.size():
 			if _rows[i]["section"] in [INTRO, PASSED]:
@@ -381,9 +316,6 @@ func _all_cleared() -> bool:
 	return ORDER.all(func(s: String) -> bool: return _cleared.has(s))
 
 
-# --- Text --------------------------------------------------------------------
-
-## A row as [text, color] runs.
 func _segments(row: Dictionary) -> Array:
 	match row["kind"]:
 		Kind.BLANK:
@@ -395,7 +327,6 @@ func _segments(row: Dictionary) -> Array:
 		Kind.FIELD:
 			var runs := field(row["text"], row["value"], row["ink"])
 			if row.get("aside", false):
-				# An aside: name and dots dim, the value keeps its own ink
 				runs[0][1] = Colors.TERM_DIM
 				runs[1][1] = Colors.TERM_DIM
 			return runs
@@ -425,7 +356,6 @@ func _segments(row: Dictionary) -> Array:
 	return out
 
 
-## "NAV ...... ONLINE": the value ends in the stamps' column.
 static func field(name: String, value: String, ink: Color) -> Array:
 	var width := LABEL_COL + KEY_COL + STAMP_OK.length()
 	var dots := maxi(2, width - name.length() - value.length() - 2)
@@ -439,14 +369,11 @@ func _text_of(row: Dictionary) -> String:
 	return s
 
 
-## The magnet's pull as the stamp: "[██··]".
 static func hold_meter(progress: float) -> String:
 	var filled := clampi(roundi(progress * HOLD_CELLS), 0, HOLD_CELLS)
 	return "[" + "█".repeat(filled) + "·".repeat(HOLD_CELLS - filled) + "]"
 
 
-## A check whose section has a range field can only be done in range (set_range); the
-## rest can be done whenever they are up.
 func _armed(row: Dictionary) -> bool:
 	return not SECTIONS[row["section"]].has("range") or row.has("armed_at")
 
@@ -462,14 +389,13 @@ func _nudging(row: Dictionary) -> bool:
 func _render(bbcode: bool) -> String:
 	var lines: PackedStringArray = []
 	var cursor_on := fmod(time * CURSOR_HZ, 2.0) < 1.0
-	var typist: Dictionary = {}  # the one row typing now; rows after it wait unseen
+	var typist: Dictionary = {}
 	for row in _rows:
 		var typing: bool = row["shown"] < _text_of(row).length()
 		if not typist.is_empty() and (typing or not row.get("reached", false)):
 			continue
 		if typing:
 			typist = row
-		# A typed row shows whole, even if a device swap has since made it longer
 		var budget := int(row["shown"]) if typing else 1 << 30
 		var line := ""
 		var nudge := _nudging(row)

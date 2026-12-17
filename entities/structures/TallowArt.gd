@@ -1,47 +1,27 @@
 extends Node2D
 class_name TallowArt
 
-## How the big derelict looks from outside (BigDerelict): MV TALLOW, a long-haul cargo carrier
-## built by the same hands as EREBVS (flat plates, seams, ringed necks, hazard stripes) and
-## dead: no lit window, most of its cargo slots empty with their clamps open. Drawn from the
-## side, bow to +X, in the derelict's local px. Stern to bow: engines, the drive section, three
-## equal container holds (the middle one's cargo doors hanging open underneath: the way in;
-## the crew cabin hung below the bow one as a sealed pod), the tapered neck, the front section
-## and its antenna.
-##
-## Looks only: the solid shape is BigDerelict.HULL. The solar panels are not in it (the ship
-## flies over them), so they are drawn under everything else.
-##
-## Wear, dead cells and loose straps come off a generator of their own (never RNG.rng).
-
 const FONT := preload("res://assets/fonts/kongtext.ttf")
 const PAINT := 0.6
 const DARK := Colors.HULL_DARK
 const MID := Colors.HULL_MID
 const LIGHT := Colors.HULL_LIGHT
 
-## Solar panels: [rect, above the hull, share of cells dead]. The post runs to the hull.
 const PANELS := [
 	[Rect2(-1030, -770, 172, 440), true, 0.16], [Rect2(-838, -770, 138, 440), true, 0.3],
 	[Rect2(-1030, 330, 172, 440), false, 0.2], [Rect2(-838, 330, 138, 440), false, 0.1],
 	[Rect2(814, -640, 140, 330), true, 0.42], [Rect2(814, 322, 140, 450), false, 0.12],
 ]
 const POST := 92.0
-## The three container holds, stern to bow, each HOLD_W long and HOLD_H either side of the
-## middle; a ringed neck between each.
 const HOLDS := [-588.0, -149.0, 290.0]
 const HOLD_W := 356.0
 const HOLD_H := 236.0
-## Containers adrift by the hull, left by whoever picked it over first: [centre, size, turn
-## (degrees), empty]. The empty one has its doors swung open and nothing inside. They are solid
-## (BigDerelict builds them a plate each from flotsam_outline()), held still like the hull.
 const FLOTSAM := [
 	[Vector2(-340, 440), Vector2(190, 136), 14.0, true],
 	[Vector2(-590, 400), Vector2(130, 104), -32.0, false],
 	[Vector2(-420, -370), Vector2(184, 136), -8.0, false],
 	[Vector2(440, -385), Vector2(184, 136), 21.0, false],
 ]
-## The crew cabin's pod, hung under the bow hold, local px (it is in BigDerelict.HULL too).
 const POD := [Vector2(328, 232), Vector2(612, 232), Vector2(604, 258), Vector2(578, 328), Vector2(366, 328), Vector2(342, 294)]
 
 var _rng := RandomNumberGenerator.new()
@@ -62,7 +42,6 @@ func _draw() -> void:
 	for f in FLOTSAM:
 		_adrift(f[0], f[1], f[2], f[3])
 
-# --- The sections --------------------------------------------------------------
 
 func _engines() -> void:
 	for y: float in [-145.0, 0.0, 145.0]:
@@ -79,7 +58,6 @@ func _drive() -> void:
 	_hazard(Rect2(-900, 200, 180, 8))
 	_paint(Vector2(-930, 20), 24)
 
-## One of the three container holds, all alike: HOLD_W long from `x`, flanged at both ends.
 func _hold(x: float) -> void:
 	_module(x, HOLD_W, HOLD_H)
 	_flange(x - 4, 256)
@@ -96,7 +74,6 @@ func _stern_hold() -> void:
 	_slot(Rect2(x + 46, 48, 264, 114))
 	_hazard(Rect2(x + 28, 186, 300, 8))
 
-## The way in: its cargo doors hang open underneath, the dark of the hold above them.
 func _middle_hold() -> void:
 	var x: float = HOLDS[1]
 	_hold(x)
@@ -118,7 +95,6 @@ func _middle_hold() -> void:
 		var y := 296.0 + i * 16.0
 		draw_polyline(PackedVector2Array([Vector2(m - 17, y), Vector2(m, y - 11), Vector2(m + 17, y)]), Color(Colors.MUSTARD, 0.8 - i * 0.3), 2.5)
 
-## The crew cabin hangs under it, a sealed pod: dead windows, its hatch dogged shut.
 func _bow_hold() -> void:
 	var x: float = HOLDS[2]
 	_hold(x)
@@ -135,11 +111,9 @@ func _bow_hold() -> void:
 	_seam(x + 236, 236, x + 236, 328)
 	_windows(Vector2(x + 76, 256), 4)
 	_windows(Vector2(x + 166, 256), 4)
-	# The hatch, sealed: a dark door with its bars across
 	_box(Rect2(x + 252, 294, 34, 30), DARK, 1.5)
 	_seam(x + 252, 304, x + 286, 304, Colors.MUSTARD_DARK, 2.5)
 	_seam(x + 252, 314, x + 286, 314, Colors.MUSTARD_DARK, 2.5)
-	# A whip antenna off its belly
 	_seam(x + 96, 328, x + 96, 432, LIGHT, 2.0)
 	_seam(x + 88, 380, x + 104, 380, LIGHT, 2.0)
 	_seam(x + 84, 411, x + 108, 411, LIGHT, 2.0)
@@ -163,16 +137,12 @@ func _front() -> void:
 	_seam(991, -146, 991, 156, MID, 5.0)
 	_box(Rect2(1008, -70, 26, 52), MID, 1.5)
 
-# --- Adrift --------------------------------------------------------------------
 
-## A drifting container's corners, local px: `size` round `centre`, turned `turn` degrees.
 static func flotsam_outline(centre: Vector2, size: Vector2, turn: float) -> PackedVector2Array:
 	var h := size * 0.5
 	var t := Transform2D(deg_to_rad(turn), centre)
 	return t * PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
 
-## A container adrift: sealed, or `empty`: its far end's doors swung open on the dark inside,
-## the ribs on its back wall showing and nothing in it but a loose strap.
 func _adrift(centre: Vector2, size: Vector2, turn: float, empty: bool) -> void:
 	draw_set_transform(centre, deg_to_rad(turn))
 	var r := Rect2(-size * 0.5, size)
@@ -187,7 +157,6 @@ func _adrift(centre: Vector2, size: Vector2, turn: float, empty: bool) -> void:
 		while x < inside.end.x - 6.0:
 			_seam(x, inside.position.y + 3, x, inside.end.y - 3, Color(MID, 0.7), 1.0)
 			x += 13.0
-		# The doors, hinged top and bottom of the open end, swung out
 		var e := r.end.x
 		_plate([Vector2(e, r.position.y), Vector2(e + 44, r.position.y - 40), Vector2(e + 54, r.position.y - 30), Vector2(e + 8, r.position.y + 12)], MID, 1.5)
 		_plate([Vector2(e, r.end.y), Vector2(e + 58, r.end.y + 18), Vector2(e + 54, r.end.y + 32), Vector2(e - 4, r.end.y + 12)], MID, 1.5)
@@ -196,7 +165,6 @@ func _adrift(centre: Vector2, size: Vector2, turn: float, empty: bool) -> void:
 		draw_rect(Rect2(r.position.x + 10, r.position.y + 2, 22, 6), Color(Colors.ORANGE, 0.5))
 	draw_set_transform(Vector2.ZERO)
 
-# --- What they are made of -----------------------------------------------------
 
 func _plate(points: Array, fill: Color, width := 2.0) -> void:
 	var p := PackedVector2Array(points)
@@ -211,7 +179,6 @@ func _box(r: Rect2, fill: Color, width := 2.0, edge := LIGHT) -> void:
 func _seam(x0: float, y0: float, x1: float, y1: float, color := DARK, width := 1.5) -> void:
 	draw_line(Vector2(x0, y0), Vector2(x1, y1), color, width)
 
-## A hull section `w` long and `h` px either side of the middle, its corners cut.
 func _module(x: float, w: float, h: float) -> void:
 	var c := 14.0
 	_plate([Vector2(x + c, -h), Vector2(x + w - c, -h), Vector2(x + w, -h + c), Vector2(x + w, h - c),
@@ -230,7 +197,6 @@ func _module(x: float, w: float, h: float) -> void:
 			draw_circle(at, 3.5, LIGHT)
 			draw_circle(at, 2.5, Colors.SPACE)
 
-## A ringed neck between two sections.
 func _neck(x: float, w: float, h: float) -> void:
 	_box(Rect2(x, -h, w, 2 * h), DARK, 1.5)
 	var i := x + 8.0
@@ -251,7 +217,6 @@ func _radiator(r: Rect2) -> void:
 		_seam(x, r.position.y + 1, x, r.end.y - 1, MID, 2.0)
 		x += 12.0
 
-## A strip of dead windows.
 func _windows(at: Vector2, count: int) -> void:
 	_box(Rect2(at - Vector2(6, 5), Vector2(count * 15 + 4, 16)), DARK, 1.0)
 	for i in count:
@@ -261,7 +226,6 @@ func _bay(r: Rect2) -> void:
 	_box(r, Colors.SPACE)
 	draw_rect(r.grow(-8.0), MID, false, 1.0)
 
-## A cargo slot with nothing in it: the guide rails, open clamps, and a strap left hanging.
 func _slot(r: Rect2) -> void:
 	var rail := Color(LIGHT, 0.6)
 	_seam(r.position.x, r.position.y, r.position.x, r.end.y, rail, 2.0)

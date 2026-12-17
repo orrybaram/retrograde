@@ -1,17 +1,9 @@
 extends RefCounted
 class_name FittedParts
 
-## The Components fitted to the ship, on the hull: each one drawn over the
-## Body and solid, a collider of its own on the ship. Ship.refit rebuilds them from what is
-## fitted; its mass and turn come from Ship._apply_mass.
-##
-## The art is Polygon2Ds under the Body, so a hull abandoned with parts on keeps drawing
-## them (DerelictShip copies every Polygon2D it is given): dead metal, not Freight.
-
 const ART := "Fitted"
 const COLLIDER_PREFIX := "Fitted_"
 
-## Make `ship` wear exactly the Components `ids`, and nothing it wore before.
 static func build(ship: Ship, ids: PackedStringArray) -> void:
 	clear(ship)
 	var body := ship.get_node_or_null("Body") as Node2D
@@ -30,9 +22,6 @@ static func build(ship: Ship, ids: PackedStringArray) -> void:
 		hit.polygon = outline
 		ship.add_child(hit)
 
-## Take every fitted part off `ship`: a new game's bare hull. Freed at once, not queued:
-## fitting runs from the dock menu and loads, never inside a physics step, and a rebuild
-## straight after must not find the old parts still there.
 static func clear(ship: Ship) -> void:
 	var body := ship.get_node_or_null("Body")
 	var art := body.get_node_or_null(ART) if body else null
@@ -44,7 +33,6 @@ static func clear(ship: Ship) -> void:
 			ship.remove_child(child)
 			child.free()
 
-## Whether `ship` wears Component `id` on its hull right now.
 static func wears(ship: Ship, id: String) -> bool:
 	return ship.get_node_or_null(NodePath(COLLIDER_PREFIX + id)) != null
 
@@ -67,7 +55,6 @@ static func _part_art(id: String, outline: PackedVector2Array) -> Node2D:
 		part.add_child(solid)
 	return part
 
-## `outline` shrunk by `by` on every side, so the part below shows as a rim.
 static func _inset(outline: PackedVector2Array, by: float) -> PackedVector2Array:
 	var shrunk := Geometry2D.offset_polygon(outline, -by)
 	return shrunk[0] if not shrunk.is_empty() else outline

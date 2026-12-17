@@ -1,24 +1,12 @@
 class_name ShipLogPage
 extends VBoxContainer
 
-## The ship's log (ShipLog) as the Log's Records show it: all of it, or only what was said over
-## the radio, or only what the ship's systems wrote (`show_log`). Read top to bottom, oldest first,
-## opening at the newest line. Radio talk reads as a transcript: one speaker's lines in a row sit
-## under their name, in their colour, and the time. Ship events are one-line rows between, a
-## warning or a critical one bright; never a solid bar, which is what a picked row looks like. A rule names each day; an entry from a save that kept no day
-## gets none. It keeps to a column (TerminalScreen.READ_WIDTH). Only the newest MAX_ROWS entries
-## are listed.
-
 enum Kind { ALL, CONVOS, SYSTEM }
 
 const MAX_ROWS := 200
-## Between one block and the next.
 const ROW_GAP := 20
-## Between one message and the next under the same name, so a wrapped line doesn't read as a new one.
 const MESSAGE_GAP := 12
-## How long a line can trail the same speaker's last and still sit under the same name.
 const SPEECH_GAP := 20.0
-## A longer silence than this starts a new conversation, set further apart.
 const TALK_GAP := 60.0
 const EMPTY := "NO ENTRIES"
 
@@ -26,7 +14,6 @@ var kind := Kind.ALL
 var scroll: ScrollContainer
 var _rows: VBoxContainer
 var _count := 0
-## Where the list should sit once its wrapped lines have been laid out: at its end, or at _at.
 var _at_end := true
 var _at := 0
 
@@ -52,8 +39,6 @@ func message() -> String:
 	return "%d %s" % [_count, "LINE" if _count == 1 else "LINES"]
 
 
-## Lists `log`'s entries of `which` kind: from the newest, or where the reader was when it is
-## the kind already up.
 func show_log(log: ShipLog, which: Kind) -> void:
 	if which == kind and visible:
 		_remember()
@@ -106,13 +91,11 @@ static func is_kind(entry: Dictionary, which: Kind) -> bool:
 	return which == Kind.ALL or (entry["status"] == ShipLog.COMM) == (which == Kind.CONVOS)
 
 
-## Back to the newest line.
 func to_end() -> void:
 	_at_end = true
 	_settle()
 
 
-## Whether `entry` is the same speaker carrying straight on from `last`.
 static func _continues(last: Dictionary, entry: Dictionary) -> bool:
 	return not last.is_empty() and last["status"] == ShipLog.COMM and entry["status"] == ShipLog.COMM \
 		and last["source"] == entry["source"] and entry["at"] - last["at"] <= SPEECH_GAP
@@ -123,20 +106,16 @@ func _process(delta: float) -> void:
 		_remember()
 
 
-## Where the list sits now, however it got there: the wheel moves it without an action.
 func _remember() -> void:
 	_at = scroll.scroll_vertical
 	var bar := scroll.get_v_scroll_bar()
 	_at_end = _at >= int(bar.max_value - bar.page)
 
 
-## Lines wrap after they are added, which changes how long the list is: put it back where it
-## was, or at its end, each time that happens.
 func _settle() -> void:
 	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value) if _at_end else _at
 
 
-## The text of every listed block, as the player reads it (for tests).
 func lines() -> PackedStringArray:
 	var out := PackedStringArray()
 	for row in _rows.get_children():
@@ -148,7 +127,7 @@ func lines() -> PackedStringArray:
 
 static func _texts(node: Node) -> PackedStringArray:
 	var out := PackedStringArray()
-	if node is Label and not (node as Label).clip_text:  # a dotted leader says nothing
+	if node is Label and not (node as Label).clip_text:
 		out.append((node as Label).text)
 	for child in node.get_children():
 		out.append_array(_texts(child))

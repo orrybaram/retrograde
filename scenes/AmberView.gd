@@ -1,11 +1,6 @@
 extends CanvasLayer
 class_name AmberView
 
-## The world as the dock's terminal shows it: drained to the phosphor's amber, bent to the
-## glass and turned down to a ghost behind the text. Sits over the PixelPass and under the UI,
-## whose own shader lets it through (UIGlow.look_through). SpacePortDialogue works it
-## (`look`) as the pilot comes aboard and leaves; at 0 it draws nothing.
-
 var _amount := 0.0
 
 @onready var _material: ShaderMaterial = $Pass.material
@@ -21,7 +16,6 @@ func _ready() -> void:
 	look(0.0, 1.0)
 
 
-## `amount`, 0..1: how far the view has turned into the terminal. `light`: how bright it still is.
 func look(amount: float, light: float) -> void:
 	_amount = amount
 	visible = amount > 0.0
@@ -29,7 +23,6 @@ func look(amount: float, light: float) -> void:
 	_material.set_shader_parameter("light", light)
 
 
-## How far the view has turned, 0..1.
 func turned() -> float:
 	return _amount
 

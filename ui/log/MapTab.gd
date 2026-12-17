@@ -1,10 +1,6 @@
 class_name MapTab
 extends LogTab
 
-## The Log's star chart: the SystemMap filling the page. "M" opens
-## the Log straight onto it (see Main). The chart keeps its own keys; the Log only
-## carries them at the foot of the screen.
-
 const SYSTEM_MAP_SCENE := preload("res://ui/system_map/SystemMap.tscn")
 
 var map: SystemMap
@@ -33,12 +29,10 @@ func hint() -> String:
 	return map.hint_text() + "   " + shell_keys()
 
 
-## Every chart action goes to the chart, the directions included: they drive the mark.
 func handle_action(action: StringName) -> bool:
 	return map.handle_action(action)
 
 
-## The zoom is kept from tab to tab, not from one time the Log is up to the next.
 func on_opened() -> void:
 	map.reset_zoom()
 

@@ -1,28 +1,15 @@
 class_name ManualFigure
 extends TerminalDrawing
 
-## The drawing beside a manual page (Manual, ManualTab), one for all of its steps: the ship with her parts named; every jet
-## numbered as the preflight checklist is; the regulator and its pin over what the hand does and what the hull
-## does, on one clock; and for orbit the ring, the ship with its fins out and the way down. While
-## a page is dark, bars cover most of its drawing and nothing is named: the ends of the marks and
-## the edge of the world still show, and the ship over the ring is not drawn at all.
-
-## The bars, here and in the text: dim enough that a block this size doesn't bloom under the glow
-## (UIGlow).
 const BAR_COLOR := Colors.TERM_DIM
 const WIDE := 628.0
-## The ring round a station's number on the controls page.
 const STATION_RADIUS := 16.0
-## What a figure is laid out in. It sits in the middle of whatever room there is.
 const PLATE := Vector2(600, 562)
 
-## The regulator's clock: when each tap falls and how long the key is down, then the hold (its
-## length is Regulator.HOLD_TIME), in seconds from the left, and how long the clock runs.
 const TAPS := [0.5, 1.05, 1.6]
 const TAP := 0.18
 const HOLD_AT := 2.35
 const CLOCK := 5.9
-## Between the ship and the clock.
 const SPLIT := 291.0
 const CLOCK_X := Vector2(24, 576)
 const KEY_Y := 364.0
@@ -45,9 +32,6 @@ func _init() -> void:
 	custom_minimum_size.x = WIDE
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 
-
-## The harvesting page: the ship and the piece it cuts, over the bar of the cut (HarvestMeter). The
-## band is drawn where HarvestTiming can put it, and as wide.
 const PIECE_AT := Vector2(440, 120)
 const PIECE: PackedVector2Array = [Vector2(-40, 0), Vector2(-20, -28), Vector2(-2, -33), Vector2(34, -27),
 	Vector2(32, 18), Vector2(19, 38), Vector2(-12, 45)]
@@ -55,16 +39,13 @@ const BAR := Rect2(40, 288, 520, 14)
 const BAR_CELLS := 40
 const BAND_AT := 0.56
 const MARKER := 0.66
-## The towing page: a block on the nose, then one in the bay's beam.
 const BLOCK_AT := Vector2(287, 140)
 const BLOCK_SCALE := 5.0
 const BEAM_Y := 430.0
 const BEAM_BLOCK := Vector2(300, BEAM_Y)
 const BEAM_SCALE := 2.6
-## A block as ScrapBlock's plainest outline, laid along x, and the straps round it.
 const BLOCK: PackedVector2Array = [Vector2(-15, -12), Vector2(16, -12), Vector2(17, 0), Vector2(16, 12), Vector2(-15, 12)]
 const STRAPS: PackedFloat32Array = [-6.0, 7.0]
-## From one stacked block to the next.
 const BLOCK_STEP := 33.0
 
 
@@ -78,17 +59,14 @@ func page_id() -> String:
 	return _id
 
 
-## Where the drawing parts into an upper and a lower half, px down (UnlockShow opens each).
 func split() -> float:
 	return _plate_at().y + SPLIT
 
 
-## The middles the halves open from: the regulator's pin, and the long hold on the clock.
 func middles() -> Array[Vector2]:
 	return [_plate_at() + Vector2(210, 132), _plate_at() + Vector2(297, 379)]
 
 
-## Both halves on the screen.
 func halves() -> Array[Rect2]:
 	var r := get_global_rect()
 	return [Rect2(r.position, Vector2(r.size.x, split())), Rect2(r.position + Vector2(0, split()), r.size - Vector2(0, split()))]
@@ -114,19 +92,14 @@ func _lines(c: CanvasItem) -> void:
 			_draw_harvesting(c, o)
 		Manual.TOWING:
 			_draw_towing(c, o)
-	if _id in [Manual.HARVESTING, Manual.TOWING]:  # their foot is where the pen goes
+	if _id in [Manual.HARVESTING, Manual.TOWING]:
 		word(o + Vector2(PLATE.x - 14, 14), "FIG " + _id, Colors.TERM_DIM, Side.RIGHT)
 	elif _id != "":
 		word(o + Vector2(PLATE.x - 48, PLATE.y - 32), "FIG " + _id, Colors.TERM_DIM, Side.RIGHT)
 
-
-## Where the boost cell sits in the hull, in the ship's own units (TerminalDrawing.ship): one
-## place in every figure that shows it.
 const BOOST_CELL := Rect2(-8.4, -4.6, 10.8, 3.6)
 
 
-## The ship as she is delivered: her boost shut, nothing on the nose, the antenna (PingArm) stowed
-## in the hull and the cutter's opening at the tip.
 func _draw_ship(c: CanvasItem, o: Vector2) -> void:
 	var at := o + Vector2(275, 269)
 	var s := 14.0
@@ -158,7 +131,6 @@ func _draw_controls(c: CanvasItem, o: Vector2) -> void:
 			[Vector2(5, -6.4), 0.55, PI / 2], [Vector2(-7.5, 7.9), 0.55, -PI / 2], [Vector2(-2.5, 7.5), 0.8, -PI / 2],
 			[Vector2(-2.5, -7.5), 0.8, PI / 2]]:
 		jet(c, at + j[0] * s, s * j[1], j[2], true)
-	# The preflight's stations, numbered as its checklist is (Manual.CONTROLS)
 	_station(c, at + Vector2(-13.6, 2) * s, o + Vector2(76, 420), 1, Colors.TERM)
 	_station(c, at + Vector2(10, 3.6) * s, o + Vector2(500, 420), 2, Colors.TERM)
 	_station(c, at + Vector2(5, -7.4) * s, o + Vector2(440, 92), 3, Colors.TERM)
@@ -166,7 +138,6 @@ func _draw_controls(c: CanvasItem, o: Vector2) -> void:
 	_station(c, at + Vector2(-6.3, -3.4) * s, o + Vector2(150, 92), 5, Colors.TERM_DIM)
 
 
-## A numbered station: a line from `part` to a ring at `to` with `number` in it.
 func _station(c: CanvasItem, part: Vector2, to: Vector2, number: int, color: Color) -> void:
 	path(c, PackedVector2Array([part, to + (part - to).normalized() * STATION_RADIUS]), color)
 	path(c, circle(to, STATION_RADIUS), color, true)
@@ -181,7 +152,6 @@ func _draw_regulator(c: CanvasItem, o: Vector2) -> void:
 	solid(c, regulator, Colors.TERM_GLASS)
 	path(c, regulator, Colors.TERM_HIGH, true)
 	solid(c, box(Rect2(at + Vector2(-11.4, -5.6) * s, Vector2(1, 11.2) * s)), Colors.TERM_HIGH)
-	# The berth, and the room to leave between it and the ship
 	var berth := o.x + 16.0
 	var aft := at.x - 12.6 * s
 	path(c, PackedVector2Array([Vector2(berth + 14, at.y - 90), Vector2(berth, at.y - 90),
@@ -198,8 +168,6 @@ func _draw_regulator(c: CanvasItem, o: Vector2) -> void:
 	tag(c, at + Vector2(-12.2, -3) * s, at + Vector2(-236, -84), "REGULATOR", Colors.TERM_DIM, Side.CENTER)
 
 
-## The boost key, up or down, and the hull under it: a knock for each tap, then a shake that
-## grows until the pin goes.
 func _draw_clock(c: CanvasItem, o: Vector2) -> void:
 	var x := func(t: float) -> float: return o.x + lerpf(CLOCK_X.x, CLOCK_X.y, t / CLOCK)
 	var key := o.y + KEY_Y
@@ -283,7 +251,6 @@ func _draw_towing(c: CanvasItem, o: Vector2) -> void:
 	var lug := o + BLOCK_AT + Vector2(-15 * BLOCK_SCALE, 20)
 	for part: Array in [[at + Vector2(-20, 64), "SHIP", Colors.TERM_DIM], [lug, "LUG", Colors.TERM_HIGH]]:
 		tag(c, part[0], Vector2(part[0].x, at.y + 90), part[1], part[2], Side.CENTER)
-	# The bay, its beam and the block it draws in, all on one line
 	var y := o.y + BEAM_Y
 	var bay := o.x + 32.0
 	path(c, PackedVector2Array([Vector2(bay + 18, y - 52), Vector2(bay, y - 52), Vector2(bay, y + 52), Vector2(bay + 18, y + 52)]), Colors.TERM)
@@ -297,7 +264,6 @@ func _draw_towing(c: CanvasItem, o: Vector2) -> void:
 	word(o + BEAM_BLOCK + Vector2(0, 62), "BLOCK", Colors.TERM_DIM, Side.CENTER)
 
 
-## A block with the one Lug the manual owns up to (ManualPen draws the other).
 func _draw_block(c: CanvasItem, at: Vector2, s: float) -> void:
 	for x in STRAPS:
 		path(c, placed(PackedVector2Array([Vector2(x, -12), Vector2(x, 12)]), at, s), Colors.TERM)
@@ -305,19 +271,16 @@ func _draw_block(c: CanvasItem, at: Vector2, s: float) -> void:
 	solid(c, placed(box(Rect2(-15, -4, 3, 8)), at, s), Colors.TERM_HIGH)
 
 
-## The middle of the cut's band, where a PERFECT is, in this drawing.
 func band_middle() -> Vector2:
 	return _plate_at() + BAR.position + Vector2((BAND_AT + HarvestTiming.NORMAL_ZONE_WIDTH / 2.0) * BAR.size.x, 0)
 
 
-## Where the plate's top left corner is on the screen.
 func plate_on_screen() -> Vector2:
 	return global_position + _plate_at()
 
 
 func _draw_orbit(c: CanvasItem, o: Vector2) -> void:
 	var at := o + WORLD_AT
-	# As much of the world as is over the foot of the plate
 	var half := acos((WORLD_AT.y - PLATE.y) / WORLD_RADIUS)
 	var plate := box(Rect2(o, PLATE))
 	for piece in Geometry2D.intersect_polygons(plate, circle(at, WORLD_RADIUS)):
@@ -328,7 +291,7 @@ func _draw_orbit(c: CanvasItem, o: Vector2) -> void:
 	path(c, circle(at, WORLD_RADIUS, -PI / 2.0 - asin(WORLD_AT.x / WORLD_RADIUS), -PI / 2.0 + half), Colors.TERM)
 	var reach := asin(WORLD_AT.x / RING_RADIUS)
 	dashes(c, circle(at, RING_RADIUS, -PI / 2.0 - reach, -PI / 2.0 + asin((PLATE.x - WORLD_AT.x) / RING_RADIUS)), Colors.TERM_DIM)
-	for i in DUST:  # spread by steps of the golden ratio: scattered, and the same every time
+	for i in DUST:
 		var a := -PI / 2.0 + (fposmod(i * 0.61803, 1.0) - 0.5) * 1.06
 		var p := at + Vector2.from_angle(a) * (RING_RADIUS + (fposmod(i * 0.414, 1.0) - 0.5) * 54.0)
 		if plate[0].x < p.x and p.x < plate[2].x:

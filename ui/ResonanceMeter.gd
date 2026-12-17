@@ -1,17 +1,8 @@
 extends Control
 class_name ResonanceMeter
 
-## The Sweep's bar in its other mode: drawn under the ship, where the
-## harvest meter sits, while a Sweep is held near hardware that listens (Resonance) - and
-## nowhere else. RESONANCE over six Slots and the marker of the hold; past the end
-## of the bar it reads OVERDRIVE, and letting go there is the Commit.
-##
-## The bar draws the diagram as you play it: under it, each Mark laid down is a row with a
-## dot in its Slot - the same rows of dots printed on the placard.
-
 const BAR_SIZE := Vector2(180, 20)
 const OFFSET_Y := HarvestMeter.OFFSET_Y
-## One row of the diagram under the bar, px.
 const ROW_HEIGHT := 7.0
 const ROW_GAP := 2.0
 const DOT_RADIUS := 2.0
@@ -34,8 +25,6 @@ func _showing() -> bool:
 		return false
 	return Resonance.available_for(_ship)
 
-## Whether the bar or its result is still on screen: the prompt shares its place and waits
-## (IndicatorManager).
 func is_showing() -> bool:
 	return _alpha > 0.0
 
@@ -72,7 +61,6 @@ func _draw() -> void:
 		draw_line(Vector2(mx, rect.position.y - 4), Vector2(mx, rect.end.y + 4), _c(Colors.HUD_TEXT, a), 4.0)
 	draw_rect(rect, _c(Colors.HUD_FRAME, a), false, 1.5)
 
-	# The diagram so far: a row per Mark, a dot in its Slot
 	var y := rect.end.y + ROW_GAP + 2.0
 	for mark in _ship.resonance.marks:
 		for i in Resonance.SLOTS:

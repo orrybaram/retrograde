@@ -1,21 +1,15 @@
 class_name TerminalWindow
 extends Control
 
-## Full-screen overlay with a centered, bordered terminal window: dimmed backdrop,
-## a spaced title notched into the top border and a key hint in the bottom border.
-## Put content in `body`. The dev panel's window; the game's own menus are TerminalScreens.
-
 const HEADER_SIZE := 12
 const TEXT_SIZE := 10
 const SMALL_SIZE := 8
 const FADE_TIME := 0.15
 const SLIDE_PX := 12.0
-## The frame's line weight.
 const BORDER_WIDTH := 2
 
 var body: MarginContainer
 var window_size: Vector2
-## The shade over the game behind the window.
 var dim: ColorRect
 
 var _window: Control
@@ -64,7 +58,6 @@ func title() -> String:
 	return _title.text
 
 
-## Change the window's size in place, keeping it centered.
 func resize(size_px: Vector2) -> void:
 	window_size = size_px
 	_place(0.0)
@@ -74,7 +67,6 @@ func set_hint(text: String) -> void:
 	_hint.text = text
 
 
-## Fade in with a short upward slide, and a CRT click unless `sound` is false.
 func animate_in(sound := true) -> void:
 	if sound:
 		Sfx.play("panel_in")
@@ -94,7 +86,6 @@ func _place(slide: float) -> void:
 	_window.offset_bottom = window_size.y / 2.0 + slide
 
 
-## A notch anchored into the window's right border, top or bottom.
 func _tab(text: String, font_size: int, color: Color, bottom: bool) -> Label:
 	var tab := _notch(text, font_size, color)
 	tab.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if bottom else Control.PRESET_TOP_RIGHT)
@@ -108,7 +99,6 @@ func _tab(text: String, font_size: int, color: Color, bottom: bool) -> Label:
 	return tab
 
 
-## A label on solid background, so it breaks the border line it sits on.
 static func _notch(text: String, font_size: int, color: Color) -> Label:
 	var tab := label(text, font_size, color)
 	var bg := StyleBoxFlat.new()
@@ -119,9 +109,6 @@ static func _notch(text: String, font_size: int, color: Color) -> Label:
 	return tab
 
 
-# --- Shared building blocks --------------------------------------------------
-
-## "STORE NAME" -> "/ S T O R E   N A M E /"
 static func spaced_title(text: String) -> String:
 	return "/ %s /" % spaced(text)
 

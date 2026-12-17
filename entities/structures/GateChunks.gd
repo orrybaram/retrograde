@@ -1,34 +1,14 @@
 extends RefCounted
 class_name GateChunks
 
-## The four chunks broken out of the Veld Gate's ring (break #943 from the broken-pieces lab),
-## baked: the same in every save. Each one is a ScrapBlock out in the world (ScrapBlock.make_chunk)
-## until it is let go of beside its own hole (GateHole), and a bare jagged hole in the ring
-## (Gate.broken) until then.
-##
-## Everything is in the Gate's own frame, the way Gate.gd draws it: y down, angle 90° straight
-## down, the mouth centred at the bottom. `MID` is where the chunk sits round the ring,
-## `HOME` its centroid there (px from the Gate's centre), `POLYGONS` its jagged outline round
-## that centroid, as seated. Each is the ring's full thickness: a clean-through break.
-##
-## Chunk 1 broke off where the keystone now stands (the ring grew a wide keystone after the
-## lab), so it is turned 24° further round the ring, clear of it.
-##
-## Names no other class: Gate, GateHole, ScrapBlock and ScrapArt all read it, and a class it
-## named back would close a cycle in the script cache.
-
-## Which chunk is which. Stone 1 is the one in the TALLOW's hold; the floater drifts beside
-## its own hole; the other two are for later chapters.
 const STONE_1 := 0
 const STONE_2 := 1
 const STONE_3 := 2
 const FLOATER := 3
 const COUNT := 4
 
-## Round the ring, degrees (Gate frame).
 const MID := [169.42, 305.27, 13.04, 217.25]
 
-## Centroid, as seated (Gate frame, px).
 const HOME := [
 	Vector2(-224.08, 42.29),
 	Vector2(131.72, -186.39),
@@ -36,7 +16,6 @@ const HOME := [
 	Vector2(-182.76, -138.05),
 ]
 
-## Outline round HOME, as seated (Gate frame).
 const POLYGONS := [
 	[
 		Vector2(-20.58, 45.7), Vector2(-22.31, 35.3), Vector2(-25.75, 25.5), Vector2(-27.93, 15.34),
@@ -79,33 +58,26 @@ const POLYGONS := [
 	],
 ]
 
-## The ring's script band and its radius, copied from Gate (RADIUS - RING_WIDTH / 2 + 16), so
-## a chunk carries the same writing where the ring does.
 const SCRIPT_RADIUS := 216.0
 
 static func exists(id: int) -> bool:
 	return id >= 0 and id < COUNT
 
-## Where it sits round the ring, radians.
 static func mid(id: int) -> float:
 	return deg_to_rad(float(MID[id]))
 
 static func home(id: int) -> Vector2:
 	return HOME[id]
 
-## Its outline in the Gate's frame, where it is seated.
 static func gate_polygon(id: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p: Vector2 in POLYGONS[id]:
 		out.append(HOME[id] + p)
 	return out
 
-## How the chunk's own frame sits in the Gate's when it is home: at HOME, turned so its
-## outer face (-x, where the Lug is) faces out of the ring and its inner face (+x) leads in.
 static func seated(id: int) -> Transform2D:
 	return Transform2D(mid(id) - PI, home(id))
 
-## Its outline in its own frame (Freight's: Lug at -x, outer face back, inner face ahead).
 static func outline(id: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var turn := PI - mid(id)
@@ -113,9 +85,6 @@ static func outline(id: int) -> PackedVector2Array:
 		out.append(p.rotated(turn))
 	return out
 
-## Where a Lug on side `side` (a unit axis in the chunk's own frame) sits on chunk `id`: on
-## its jagged face, straight out from the middle of its box along `side`. The TALLOW's stone
-## has one on each side (ScrapBlock.lug_at, HoldCrate.lug_at).
 static func face_point(id: int, side: Vector2) -> Vector2:
 	var poly := outline(id)
 	var lo := poly[0]

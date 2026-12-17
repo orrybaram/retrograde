@@ -1,24 +1,7 @@
 extends RefCounted
 class_name Mornings
 
-## Which shift a morning of the prologue brings (Progress.Stage), from what the pilot has when
-## the day starts, never from how many days have gone by. GameState asks at every new day
-## (a rest, a lost clone's relaunch, a tow), and what is picked holds until the next: a cell
-## bought at noon changes tomorrow, not today.
-##
-## The first that fits, top to bottom:
-##   STONE_OUT  the TALLOW's stone is out of her, and not fitted in the Veld Gate
-##   REMIND     the heading has been given, and her stone is still aboard
-##   HEADING    the pilot owns the big cell, and her stone is still aboard
-##   OPEN       her stone is fitted
-##   JOB        the Foreman hasn't said he has a job yet
-##   ORDINARY   anything else
-##
-## DAY_1 stays DAY_1 until a block has gone in. The storm ends all of it: once it has hit, the
-## story stays where it is until the aftermath moves it on (StormAftermath).
 
-
-## The stage of a day starting now on `progress`.
 static func pick(progress: Progress) -> Progress.Stage:
 	if not progress.in_prologue() or progress.flagged(Progress.STORM_HIT):
 		return progress.stage()
@@ -39,15 +22,11 @@ static func pick(progress: Progress) -> Progress.Stage:
 	return Progress.Stage.ORDINARY
 
 
-## Whether the TALLOW's stone is home in the Veld Gate (or, in an older save, went in at
-## SRV-7's cargo bay).
 static func is_stone_fitted(progress: Progress) -> bool:
 	return progress.flagged(Progress.TALLOW_DONE) \
 		or progress.holds(Progress.FITTED_STONES, str(GateChunks.STONE_1))
 
 
-## A new game starting at `stage` (the dev panel's warps): the ledger given what the story it
-## skipped would have, so the mornings after go on from there. Marked before the stage is set.
 static func seed_for(progress: Progress, stage: Progress.Stage) -> void:
 	if not stage in [Progress.Stage.DAY_1, Progress.Stage.JOB, Progress.Stage.POST_STORM]:
 		progress.flag(Progress.JOB_TOLD)
@@ -61,7 +40,6 @@ static func seed_for(progress: Progress, stage: Progress.Stage) -> void:
 		progress.flag(Progress.TALLOW_DONE)
 
 
-## The calendar day a new game at `stage` opens on: the earliest the story could be there.
 static func day_for(stage: Progress.Stage) -> int:
 	match stage:
 		Progress.Stage.JOB, Progress.Stage.ORDINARY:

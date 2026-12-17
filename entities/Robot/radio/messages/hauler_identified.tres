@@ -5,12 +5,12 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Got it. HAULER, DOWN."
+text = "RADIO_HAULER_IDENTIFIED_01"
 expression = &"neutral"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "An old freighter. Came down hard and broke her back, a long time ago. Nobody aboard."
+text = "RADIO_HAULER_IDENTIFIED_02"
 expression = &"neutral"
 
 [resource]

@@ -1,34 +1,13 @@
 extends Control
 class_name TraderPage
 
-## MOSS's page aboard his carrier, told as a text adventure in the dock's terminal (#352). A few
-## lines of scene as the pilot comes aboard, MOSS's greeting, then numbered replies
-## (MossTalk.TOPICS) on a TalkLog. "What've you got?" swings his monitor round and, a beat after
-## he says so, brings up his stock (TraderStock) on a StockList beside the talk,
-## his last line coming along to the foot until a key is pressed: ENTER buys the row there and
-## then, ESC goes back to talking. Back in the talk he answers what was bought, so his voice stays in
-## the conversation and the stock screen keeps to names, prices and what a thing does.
-## "I should get back." has him see the pilot off; ENTER after that, or ESC any time while
-## talking, leaves (`leave_requested`).
-##
-## SpacePortDialogue opens it (`open`), passes it the keys (`handle`) and shows where it is, the
-## day and credits, and its message and keys round it (`place`, `aside`, `message`, `hint`)
-## whenever they change (`changed`).
-
-## The pilot wants off: SpacePortDialogue closes.
 signal leave_requested
-## Something was bought (SpacePortDialogue saves).
 signal bought(id: String)
-## The seeds went for his stone (SpacePortDialogue saves).
 signal traded
-## He was asked something new (SpacePortDialogue saves).
 signal heard
 signal changed
-## The data disk was bought, and the pilot has had time to see it: it goes in the ship
-## (SpacePortDialogue). `disk_read` is for when that is over.
 signal disk_sold
 
-## From the disk being bought to the screen going over to the ship.
 const DISK_AFTER := 0.85
 
 enum Mode { TALK, STOCK, LEAVING }
@@ -38,21 +17,14 @@ var _gs: GameState = null
 var _aboard := Callable()
 var _talk: TalkLog
 var _stock: StockList
-## The topics asked this time aboard, and what was bought while the stock was up.
 var _asked: Array[String] = []
 var _bought_now: Array[String] = []
 var _bought_here: Array[String] = []
-## The reply ids offered last, in order.
 var _offered: Array[String] = []
-## What he said as the stock came up, at the foot until a key is pressed.
 var _word := ""
-## A refusal shown on the stock until the cursor moves.
 var _refused := ""
-## The disk is on its way to the ship: no keys till it is back.
 var _disk: Tween
-## What he said as each thing was bought, by id (a supply's line moves on each time).
 var _says := {}
-## The calendar day the pilot was last aboard: back the same day, MOSS knows.
 static var _met_day := -1
 
 
@@ -70,8 +42,6 @@ func _init() -> void:
 	add_child(_stock)
 
 
-## Comes aboard: `gs` pays, `aboard` says whether the ship is at his berth (TraderStock.is_open).
-## The scene for the first time aboard, a later visit, or back again the same day.
 func open(gs: GameState, aboard: Callable) -> void:
 	if _disk and _disk.is_valid():
 		_disk.kill()
@@ -99,12 +69,10 @@ func open(gs: GameState, aboard: Callable) -> void:
 	_offer_topics()
 
 
-## Forget the last time aboard (a new game, a test).
 static func forget() -> void:
 	_met_day = -1
 
 
-## The keys, while it is up. Returns whether it took the event.
 func handle(event: InputEvent) -> bool:
 	if _disk and _disk.is_valid():
 		return true
@@ -139,7 +107,6 @@ func _offer_topics() -> void:
 	var progress := _gs.progress if _gs else null
 	for t in MossTalk.topics(progress, _asked):
 		_offered.append(t["id"])
-		# Asked before, on any visit. His stock is never old news
 		replies.append({"text": t["text"], "dim": t["id"] != MossTalk.STOCK and MossTalk.was_asked(progress, _asked, t["id"])})
 	_talk.offer(replies)
 
@@ -169,10 +136,6 @@ func _on_chosen(index: int) -> void:
 	_offer_topics()
 
 
-## The seeds for his stone, once. All of it is done before he has said a word of it, so leaving,
-## undocking or quitting while the lines type out changes nothing: the ledger first (from then
-## on he has traded, and MossCarrier.ensure_stone owes the world a stone), then the stone out by
-## the berth, then the save.
 func _trade_seeds() -> void:
 	if not _gs.progress.flagged(Progress.SEEDS_HELD) or not _gs.progress.flag(Progress.SEEDS_TRADED):
 		return
@@ -197,7 +160,7 @@ func _open_stock() -> void:
 
 func _close_stock() -> void:
 	_show_mode(Mode.TALK)
-	_talk.held = true  # nothing is said till the stock is out of the way
+	_talk.held = true
 	_stock.shut(func() -> void: _talk.held = false)
 	_talk.set_old()
 	if _bought_now.is_empty():
@@ -211,7 +174,6 @@ func _close_stock() -> void:
 				names.append(TraderStock.item(id)["label"])
 		_talk.write(TalkLog.Kind.NOTE, "BOUGHT  %s  %s CR" % [", ".join(names), thousands(spent)])
 		_talk.write(TalkLog.Kind.PROSE, MossTalk.STOCK_BOUGHT_DISK if _bought_now == [TraderStock.MARKED_PAGES] else MossTalk.STOCK_BOUGHT)
-		# His word on the last two things bought, without saying the same thing twice
 		var said := PackedStringArray()
 		for id in _bought_now.slice(-2):
 			var line := _says[id] as String
@@ -223,8 +185,6 @@ func _close_stock() -> void:
 	_offer_topics()
 
 
-
-## The disk is in, and the pilot is back from the ship's screen: to the talk, where he answers it.
 func disk_read() -> void:
 	if mode == Mode.STOCK:
 		_close_stock()
@@ -288,7 +248,6 @@ func place() -> String:
 	return MossTalk.PLACE
 
 
-## The day, and the credits.
 func aside() -> String:
 	return "DAY %03d   %s CR" % [Calendar.day, thousands(_credits_now())]
 
@@ -304,7 +263,6 @@ func message() -> String:
 	return _talk.message()
 
 
-## The key hint for what is up now.
 func hint() -> String:
 	if mode == Mode.STOCK:
 		return Controls.menu_hint("BUY", "BACK")
@@ -313,17 +271,14 @@ func hint() -> String:
 	return _talk.hint("CONFIRM", "LEAVE")
 
 
-## The talk, for asking what is said and offered.
 func talk() -> TalkLog:
 	return _talk
 
 
-## The stock, for asking what it shows.
 func stock() -> StockList:
 	return _stock
 
 
-## `text` with each `{key:<action>}` filled with that action's key (Controls.label).
 static func with_keys(text: String) -> String:
 	var regex := RegEx.create_from_string("\\{key:([a-z_]+)\\}")
 	var out := text
@@ -332,7 +287,6 @@ static func with_keys(text: String) -> String:
 	return out
 
 
-## `n` with commas between its thousands: 99999 -> "99,999".
 static func thousands(n: int) -> String:
 	var digits := str(absi(n))
 	var out := ""

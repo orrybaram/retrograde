@@ -1,14 +1,5 @@
 class_name Records
 
-## The Records in the Log, as data: People, Ships and Celestial Bodies, each a short paragraph
-## in the pilot's own words. Author one here; RecordsTab only lists and draws them.
-##
-## A Record is listed only once it is earned (is_earned), with no row and no count for the
-## rest. One with a `storm` line gains it after the storm, as the pilot finds home.
-##
-## `key` is what earns it: a crew callsign, a ship's key below, or a Body's
-## Planet.save_key(). A Body with `moon_of` sits indented under that Body once both are listed.
-
 const PEOPLE := "PEOPLE"
 const SHIPS := "SHIPS"
 const BODIES := "CELESTIAL BODIES"
@@ -79,7 +70,6 @@ const ALL: Array[Dictionary] = [
 ]
 
 
-## The Records the player holds, in ALL's order.
 static func earned(gs: GameState) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if gs == null:
@@ -95,30 +85,25 @@ static func is_earned(record: Dictionary, gs: GameState) -> bool:
 	match record["key"]:
 		HOME_SHIP, OWN_SHIP:
 			return true
-		CARRIER:  # what the Record tells is in her computer
+		CARRIER:
 			return p.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST)
-		HAULER:  # seen, and her name known: that is in the carrier's NAV LOG
+		HAULER:
 			return p.count(Progress.IDENTIFIED_WRECKS) > 0 \
 				and p.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST)
-		HAULER_STORES:  # had on the nose
+		HAULER_STORES:
 			return p.flagged(Progress.SEEDS_FOUND)
-		LINER:  # her whole observation deck up on SRV-7
+		LINER:
 			return p.count(Progress.GLOBE_PARTS_UP) >= GlobeParts.ALL.size()
 		Names.GUIDE:
 			return p.holds(Progress.MET_AUTOMATONS, Names.GUIDE)
-		MossCarrier.CALLSIGN:  # only heard on his visits: the storm doesn't stand in for him
+		MossCarrier.CALLSIGN:
 			return p.holds(Progress.MET_CREW, MossCarrier.CALLSIGN) or gs.ship_log.has_comm_from(MossCarrier.CALLSIGN)
 	if record["section"] == BODIES:
 		return p.holds(Progress.VISITED_BODIES, record["key"])
-	# A save from before MET_CREW was kept: the storm came after the whole crew was met, and
-	# until then the log holds what they said.
 	return p.holds(Progress.MET_CREW, record["key"]) or p.flagged(Progress.STORM_HIT) \
 		or gs.ship_log.has_comm_from(record["key"])
 
 
-## What the Record reads now: its paragraph, its storm line once the pilot is home to the
-## wreck, and the robot's later Notes as Modules come online (NPCData.notes_at). The first
-## Note is the paragraph's job.
 static func paragraphs(record: Dictionary, gs: GameState) -> Array[String]:
 	var out: Array[String] = [record["text"]]
 	if has_storm_line(record, gs):

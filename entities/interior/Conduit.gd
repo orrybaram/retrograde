@@ -1,41 +1,24 @@
 extends Node2D
 class_name Conduit
 
-## A cable inside a derelict's walls from a lock (GrateLock) to its door, so the player can
-## see which switch works which door. Place it in the interior's scene with `points`, a path
-## in the interior's space from the lock to the door; it shows only where the path runs
-## through bulkhead (or the lock), so a run past a grate or the breach drops out of sight.
-##
-## The cable itself is lit by the interior's lamp (its Cable child; Interior attaches it); over the
-## dark it carries a faint luminous line, brighter once the lock is heard. When the lock hears a
-## ring a pulse runs down it to the door in GrateLock.OPEN_DELAY, as the door starts to open.
-
-## Which door's lock it runs from (the door's digit).
 @export var door := 1
 @export var points := PackedVector2Array()
 
-const CABLE := Color(0.227, 0.212, 0.176)  # #3A362D
+const CABLE := Color(0.227, 0.212, 0.176)
 const CABLE_WIDTH := 3.0
-## Its luminous line over the dark, before and after the lock is heard (0 to 1).
 const GLOW := 0.07
 const HEARD_GLOW := 0.16
 const PULSE := Color(1.0, 0.886, 0.627)
 const PULSE_TAIL := 14
 const PULSE_GAP := 0.012
-## How far apart (px) the path is tested for wall.
 const STEP := 1.5
 
-## Whether a point (the interior's space) is in wall or the lock (attach).
 var in_wall := func(_p: Vector2) -> bool: return true
 var lock: GrateLock = null
-## The visible runs: each a pair of points along the path that lie in wall.
 var runs: Array[PackedVector2Array] = []
 var _cable: Node2D = null
-## Seconds since the lock was heard (-1: no pulse running).
 var _pulse := -1.0
 
-## The interior, once its locks are built, hands over its lamp, door `door`'s lock, and its
-## wall test: then the cable is laid.
 func attach(to_lock: GrateLock, lamp: Material, wall_test: Callable) -> void:
 	lock = to_lock
 	in_wall = wall_test
@@ -55,8 +38,6 @@ func attach(to_lock: GrateLock, lamp: Material, wall_test: Callable) -> void:
 func _on_heard() -> void:
 	_pulse = 0.0
 
-## The stretches of the path that run through wall or the lock, where the cable shows: a
-## straight run each, broken at every corner and wherever the path leaves the wall.
 func _find_runs() -> void:
 	runs.clear()
 	for i in range(1, points.size()):
@@ -77,7 +58,6 @@ func _find_runs() -> void:
 		if start != Vector2.INF:
 			runs.append(PackedVector2Array([start, last]))
 
-## The path's length, and the point `s` px along it.
 func length() -> float:
 	var total := 0.0
 	for i in range(1, points.size()):

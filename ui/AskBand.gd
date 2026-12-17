@@ -1,11 +1,6 @@
 class_name AskBand
 extends Control
 
-## A question across the middle of a terminal before something that can't be taken back: the
-## question, the one thing it would do, and NO, where the cursor starts. Put over a
-## TerminalScreen; while it is up (`visible`) its owner hands it every menu action (`handle`).
-
-## Where it goes on the screen, unless its owner has something there worth seeing whole.
 const TOP := 220.0
 const LINES := 2
 const PAD := 20.0
@@ -17,11 +12,10 @@ var _do: Callable
 var _sel := 1
 
 
-## `lines` is the room for the question.
 func _init(top := TOP, lines := LINES, pad := PAD) -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP  # nothing behind it can be clicked
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	var band := ColorRect.new()
 	band.color = Colors.TERM_GLASS
 	band.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -45,7 +39,6 @@ func _init(top := TOP, lines := LINES, pad := PAD) -> void:
 	page.add_child(_rows)
 
 
-## Ask `question`; `verb` is what saying yes does, and `then` does it.
 func ask(question: String, verb: String, then: Callable) -> void:
 	_question.text = TerminalScreen.plain(question)
 	_verb = verb
@@ -63,7 +56,6 @@ func hint() -> String:
 	return Controls.menu_hint("CONFIRM", "BACK")
 
 
-## Takes every menu action while it is up.
 func handle(action: StringName, echo := false) -> void:
 	match action:
 		&"menu_up", &"menu_down":

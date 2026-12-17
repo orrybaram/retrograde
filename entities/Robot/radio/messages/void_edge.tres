@@ -5,12 +5,12 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Pilot. You're past the last orbit. There's nothing out here to be past."
+text = "RADIO_VOID_EDGE_01"
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "Every klick further out, there's less of you coming back. Turn around."
+text = "RADIO_VOID_EDGE_02"
 expression = &"surprise"
 glitch = true
 

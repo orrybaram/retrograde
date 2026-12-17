@@ -1,23 +1,6 @@
 extends Control
 class_name DevPanel
 
-## Developer state editor: put the game in the state a change needs to be seen in,
-## without flying there first. Debug builds only — in an export template `_ready`
-## drops the node and nothing else in the game refers to it.
-##
-## F1 (or `) opens it during play and pauses the tree. Sections run down the left,
-## rows down the right:
-##   TAB / SHIFT+TAB   next / previous section
-##   UP / DOWN         pick a row
-##   LEFT / RIGHT      nudge a value
-##   ENTER             run the row (on a value row: jump it to the top)
-##   ESC               close
-##
-## Warps unpause before they move the ship, so the physics server takes the new
-## transform on the next step instead of holding a frozen one.
-##
-## Built in code from TerminalWindow; the node in Main.tscn is just the root.
-
 signal closed
 
 const Staging := preload("res://scripts/Staging.gd")
@@ -29,38 +12,21 @@ const ROW_HEIGHT := 22.0
 const SECTION_WIDTH := 140.0
 const VALUE_WIDTH := 150.0
 
-## LEFT/RIGHT on a gauge moves it this fraction of its maximum.
 const GAUGE_STEP := 0.1
-## LEFT/RIGHT on the Stores row.
 const STORES_STEP := 1000
-## ENTER on the Stores row.
 const STORES_JUMP := 25000
-## LEFT/RIGHT on a gravity row multiplies or divides by this. Gravity runs from a tenth of
-## a G to ten G, so it steps by ratio - a fixed nudge would be lost at one end and wild at
-## the other.
 const GRAVITY_STEP := 1.25
-## How far a gravity row can be pushed either way, so a slip can always be walked back.
 const GRAVITY_LIMIT := Vector2(0.01, 100.0)
-## LEFT/RIGHT on the minimap range multiplies or divides it by this, so each step is the
-## same amount of zoom whether the scope is close in or far out.
 const MINIMAP_STEP := 1.25
-## World units across the minimap's radius, either way.
 const MINIMAP_LIMIT := Vector2(1_000.0, 200_000.0)
-## LEFT/RIGHT on the HUD size moves it by this much, between these limits.
 const HUD_SCALE_STEP := 0.05
 const HUD_SCALE_LIMIT := Vector2(0.5, 2.0)
-## How far the DAY +N row jumps the calendar.
 const DAY_JUMP := 10
-## How far off a planet's centre an orbit warp parks, as a multiple of its scan radius.
 const ORBIT_DISTANCE := 1.0
-## Warping to the Void parks this far inside its edge, so the clock is already running.
 const VOID_OVERSHOOT := 2_000.0
-## The order CHUNKS FITTED fits the Veld Gate's chunks in: the floater first, so a count
-## short of four leaves the TALLOW's and the later stones' holes open.
 const CHUNK_ORDER: Array[int] = [GateChunks.FLOATER, GateChunks.STONE_1, GateChunks.STONE_2, GateChunks.STONE_3]
 
 var gs: GameState = null
-## Moves the ship and sets the world up, as a scenario's helpers do.
 var _staging: Staging = null
 
 var _sections: Array[Dictionary] = []
@@ -75,10 +41,7 @@ var _row_box: VBoxContainer
 var _scroll: ScrollContainer
 var _note: Label
 var _row_nodes: Array[Control] = []
-## What SPAWN CHUNK AT VELD GATE last had to say (nothing to spawn), shown in its note.
 var _chunk_note := ""
-## The DESCENT section's on-screen readout: stays up with the panel closed, so the numbers
-## can be watched while flying.
 var _descent_readout: Label
 
 
@@ -98,8 +61,6 @@ func _ready() -> void:
 	_build_sections()
 	_build_descent_readout.call_deferred()
 
-
-# --- Layout ------------------------------------------------------------------
 
 func _build_ui() -> void:
 	_frame = TerminalWindow.new(
@@ -148,7 +109,6 @@ func _build_ui() -> void:
 	row.add_child(right)
 
 
-## One row: `> LABEL ............ value`, highlighted when selected.
 func _make_row(row: Dictionary, selected: bool) -> Control:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.y = ROW_HEIGHT
@@ -183,23 +143,19 @@ func _make_row(row: Dictionary, selected: bool) -> Control:
 	return panel
 
 
-# --- Open / close ------------------------------------------------------------
-
 func open() -> void:
 	gs = get_tree().get_first_node_in_group("game_state") as GameState
 	visible = true
 	get_tree().paused = true
 	_build_sections()
-	_frame.animate_in(false)  # a debug tool: silent
+	_frame.animate_in(false)
 
 
 func close() -> void:
 	if not visible:
 		return
 	visible = false
-	# A pausing transmission, or the pause menu or the Log behind us, owns the pause instead.
-	# (Untyped on purpose: PauseMenu names DevPanel, and two class_names that name
-	# each other break the script class cache.)
+	# Typed as CanvasItem to avoid a class_name cycle with PauseMenu.
 	var pause_menu := get_tree().get_first_node_in_group("pause_menu") as CanvasItem
 	var log_ui := get_tree().get_first_node_in_group("log_ui") as CanvasItem
 	var held: bool = RobotRadio.is_pausing() or (pause_menu != null and pause_menu.visible) \
@@ -209,14 +165,10 @@ func close() -> void:
 	closed.emit()
 
 
-## Only openable mid-flight: the menus have no state worth editing, and pausing
-## over the start menu would wedge it.
 func can_open() -> bool:
 	var main := get_tree().get_first_node_in_group("main")
 	return main != null and main.has_method("is_playing") and main.is_playing()
 
-
-# --- Input -------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
@@ -264,8 +216,6 @@ func _move_selection(direction: int) -> void:
 	_refresh()
 
 
-## `direction` is -1/+1 from the arrows, 0 from ENTER. Rows that take no arrows
-## (plain actions) only answer to ENTER.
 func _activate(direction: int) -> void:
 	if _selected < 0 or _selected >= _rows.size():
 		return
@@ -276,8 +226,6 @@ func _activate(direction: int) -> void:
 	if is_instance_valid(self) and visible:
 		_rebuild_rows()
 
-
-# --- Sections ----------------------------------------------------------------
 
 func _build_sections() -> void:
 	_sections = [
@@ -303,7 +251,6 @@ func _rebuild_rows() -> void:
 
 func _refresh() -> void:
 	_section_title.text = TerminalWindow.spaced(_sections[_section_index]["name"])
-	# The LOOK rows are judged by eye, so the game stays undimmed behind them
 	_frame.dim.visible = _sections[_section_index]["name"] != "LOOK"
 
 	for child in _section_box.get_children():
@@ -340,19 +287,14 @@ func _scroll_to_selection() -> void:
 		_scroll.ensure_control_visible(node)
 
 
-# --- Row builders ------------------------------------------------------------
-
-## A row the arrows nudge and ENTER tops out. `act` takes -1 / +1 / 0 (ENTER).
 func _value_row(label: String, note: String, value: Callable, act: Callable) -> Dictionary:
 	return {"label": label, "note": note, "value": value, "act": act, "arrows": true}
 
 
-## A row that only runs on ENTER.
 func _action_row(label: String, note: String, act: Callable) -> Dictionary:
 	return {"label": label, "note": note, "act": func(_d: int) -> void: act.call(), "arrows": false}
 
 
-## An on/off flag: either arrow or ENTER flips it.
 func _toggle_row(label: String, note: String, read: Callable, write: Callable) -> Dictionary:
 	return _value_row(
 		label,
@@ -366,8 +308,6 @@ func _toggle_row(label: String, note: String, read: Callable, write: Callable) -
 func _ship() -> Ship:
 	return get_tree().get_first_node_in_group("ship") as Ship
 
-
-# --- SHIP --------------------------------------------------------------------
 
 func _ship_rows() -> Array[Dictionary]:
 	var ship := _ship()
@@ -494,8 +434,6 @@ func _ship_rows() -> Array[Dictionary]:
 	return rows
 
 
-# --- PROGRESS ----------------------------------------------------------------
-
 func _progress_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	if gs == null:
@@ -523,9 +461,6 @@ func _progress_rows() -> Array[Dictionary]:
 		func(direction: int) -> void:
 			if direction < 0:
 				return
-			# A running core means every piece is home: it does not listen until the station
-			# is whole (CoreHousing.listens), so starting it seats them too. Otherwise the
-			# save keeps a lit station with its Sections still floating outside it.
 			_staging.seat_sr7()
 			gs.progress.flag(Progress.CORE_STARTED)
 			RobotRadio.guide_awake = true
@@ -574,11 +509,9 @@ func _progress_rows() -> Array[Dictionary]:
 		func() -> void:
 			gs.progress.clear(Progress.SIGHTED_BODIES)
 			gs.progress.clear(Progress.VOID_CHARTED)
-			# The chart forgets them too, so each one draws itself in again when re-sighted
 			var chart := get_tree().get_first_node_in_group("system_map")
 			if chart and chart.has_method("_prime_charted"):
 				chart._prime_charted()
-			# And the moons' orbit lines in the world, which wait on their planets' sightings
 			get_tree().call_group("planets", "refresh_orbit_visual")
 	))
 
@@ -727,9 +660,6 @@ func _set_seed_bumps(n: int) -> void:
 		drawer.bumps = maxi(n, 0)
 
 
-## The seed drawer (ScrapBlock.make_seeds) to the ship's nose: the one in the world if it is
-## loose or in its pod, a new one if there is none (out of the bay, if that has it). One already
-## on a nose stays there.
 func _spawn_seed_drawer(ship: Ship) -> void:
 	var drawer := CallowPod.find_drawer(get_tree())
 	if drawer == null:
@@ -744,8 +674,6 @@ func _spawn_seed_drawer(ship: Ship) -> void:
 	close()
 
 
-## Every Gate that stands for a Module, in save-key order so the panel always brings
-## the same Gates online next. The Core's Gate is not a Module.
 func _module_gates() -> Array[Gate]:
 	var gates: Array[Gate] = []
 	for node in get_tree().get_nodes_in_group("gates"):
@@ -756,8 +684,6 @@ func _module_gates() -> Array[Gate]:
 	return gates
 
 
-## Brings up to `count` more Modules online: the first Gates in order not yet powered. A
-## broken Gate gets its chunks back too, or its ring would light round open holes.
 func _power_modules(count: int) -> void:
 	for gate in _module_gates():
 		if count <= 0:
@@ -767,12 +693,11 @@ func _power_modules(count: int) -> void:
 		if gate.broken:
 			for id in GateChunks.COUNT:
 				gs.progress.mark(Progress.FITTED_STONES, str(id))
-			gate.ensure_floater()  # frees the chunks still loose
+			gate.ensure_floater()
 		gs.progress.mark(Progress.POWERED_GATES, gate.save_key())
 		count -= 1
 
 
-## The broken Gate (Veld's), or null.
 func _broken_gate() -> Gate:
 	for node in get_tree().get_nodes_in_group("gates"):
 		var gate := node as Gate
@@ -789,10 +714,6 @@ func _fitted_chunks() -> int:
 	return n
 
 
-## Exactly the first `n` of CHUNK_ORDER fitted. Loose copies of the fitted ones go and the
-## floater comes back if it is out again (Gate.ensure_floater). At four the Gate powers up
-## as it does on a real fourth fit (Dalla's lines, once per power-up); below four it is
-## taken off POWERED_GATES so the ring goes dark.
 func _fit_chunks(n: int) -> void:
 	n = clampi(n, 0, GateChunks.COUNT)
 	for i in CHUNK_ORDER.size():
@@ -810,11 +731,6 @@ func _fit_chunks(n: int) -> void:
 		gate.chunk_home(-1)
 
 
-## Spawn the lowest chunk out of the ring with no copy in the world, loose beside its own
-## hole, and close the panel. Stone 2 never is: it is always out there, in its boulder or torn
-## out of it (Gate.ensure_stone_2; GATE ROCK warps to it). Stone 1 only once it is out of the TALLOW (Progress.ARTIFACT_OUT):
-## until then the real one is still in its hold, and a copy would make two. With every open
-## hole's chunk already out there, nothing is spawned and the row's note says so.
 func _spawn_chunk() -> void:
 	var gate := _broken_gate()
 	if gate == null:
@@ -822,9 +738,9 @@ func _spawn_chunk() -> void:
 		return
 	for id in gate.unfitted_chunks():
 		if id == GateChunks.STONE_1 and gs.progress.count(Progress.ARTIFACT_OUT) == 0:
-			continue  # still aboard the TALLOW
+			continue
 		if id == GateChunks.STONE_2:
-			continue  # in its rock, or out of it
+			continue
 		if gate.find_chunk(id) == null:
 			_chunk_note = ""
 			gate.spawn_loose_chunk(id)
@@ -838,7 +754,6 @@ func _spawn_chunk() -> void:
 		_chunk_note = " (Nothing spawned: every chunk out of the ring is already loose, in its rock (stone 2) or still in the TALLOW.)"
 
 
-## Every body sighted (the Sun included) and the Void flagged: the whole chart drawn.
 func _chart_all() -> void:
 	for node in get_tree().get_nodes_in_group("planets"):
 		var planet := node as Planet
@@ -847,8 +762,6 @@ func _chart_all() -> void:
 	gs.progress.flag(Progress.VOID_CHARTED)
 
 
-## Queues the discovery reveal (DiscoveryReveal) for the body whose surface is nearest the
-## ship; it plays once the panel is shut.
 func _replay_reveal() -> void:
 	var reveal := get_tree().get_first_node_in_group("discovery_reveal") as DiscoveryReveal
 	var ship := _ship()
@@ -876,10 +789,6 @@ func _orbit_planets() -> Array[Planet]:
 	return planets
 
 
-# --- DAYS --------------------------------------------------------------------
-
-## Days: step the Calendar, jump it, force MOSS's carrier in or out, and find the sky events (Almanac). Every move starts
-## the day it lands on (Calendar.set_day), so per-day ticks and sky events run as on a rest.
 func _day_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	rows.append(_value_row(
@@ -945,12 +854,6 @@ func _day_rows() -> Array[Dictionary]:
 	return rows
 
 
-# --- GRAVITY -----------------------------------------------------------------
-
-## Tune gravity by feel: the whole system at once, or one Body at a time. Every row moves
-## `Planet.dev_gravity_scale` or a Body's `density_trim` and then recomputes its mass, so
-## the Record and the pull the ship flies against stay the same number.
-## Nothing here is saved - it is for finding a number to put in the scene, not for keeping.
 func _gravity_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	rows.append(_value_row(
@@ -1010,7 +913,6 @@ func _gravity_step(value: float, direction: int) -> float:
 	return clampf(moved, GRAVITY_LIMIT.x, GRAVITY_LIMIT.y)
 
 
-## Every Body, widest first, so the list reads down the way the gravity rule does.
 func _bodies_by_size() -> Array[Planet]:
 	var bodies: Array[Planet] = []
 	for node in get_tree().get_nodes_in_group("planets"):
@@ -1021,8 +923,6 @@ func _bodies_by_size() -> Array[Planet]:
 	return bodies
 
 
-## Pull at the surface as a percentage of the ship's base thrust. G says what the Record
-## reads; this says whether the Body will actually feel heavy to fly against.
 func _surface_pull_percent(planet: Planet) -> float:
 	var ship := _ship()
 	if ship == null or ship.thrust_power <= 0.0:
@@ -1030,15 +930,9 @@ func _surface_pull_percent(planet: Planet) -> float:
 	var pull: float = planet._get_gravity_strength() / (planet.radius * planet.radius)
 	return 100.0 * pull / ship.thrust_power
 
-
-# --- DESCENT -----------------------------------------------------------------
-
-## LEFT/RIGHT on the descent rows.
 const DESCENT_STEP := 0.05
 const DESCENT_DEFAULTS := {"tolerance": 0.6, "band_inner": 1.1, "band_outer": 2.0, "far_pull": 0.0}
 
-## Tune falling into step with a body (PlanetDescent) by feel. Nothing here is saved: it is
-## for finding the numbers to put back in PlanetDescent's statics.
 func _descent_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	rows.append(_toggle_row(
@@ -1064,7 +958,6 @@ func _descent_rows() -> Array[Dictionary]:
 	return rows
 
 
-## A PlanetDescent static, `key`, stepped by DESCENT_STEP inside `limit`; ENTER puts it back.
 func _descent_row(label: String, key: String, note: String, show: Callable, limit: Vector2) -> Dictionary:
 	var default: float = DESCENT_DEFAULTS[key]
 	return _value_row(
@@ -1109,8 +1002,6 @@ func _process(_dt: float) -> void:
 		_descent_readout.text = descent_readout_text(get_tree())
 
 
-## The readout's text: the descent the ship is in the field of (the leading one), or a line
-## saying it is in none.
 static func descent_readout_text(tree: SceneTree) -> String:
 	var tune := "TOL %s  BAND %.2f-%.2fR  FAR PULL %s" % [
 		_percent(PlanetDescent.tolerance), PlanetDescent.band_inner, PlanetDescent.band_outer,
@@ -1138,8 +1029,6 @@ static func descent_readout_text(tree: SceneTree) -> String:
 	])
 	return "\n".join(lines)
 
-
-# --- STATION -----------------------------------------------------------------
 
 func _settle_parts() -> void:
 	var parts := MallowParts.find(get_tree())
@@ -1179,9 +1068,6 @@ func _step_part(id: String, direction: int) -> void:
 	_settle_parts()
 
 
-## SRV-7's own things: the observatory globe (Observatory), a row per plant in it (Garden)
-## and one for the string lights (StationGoodLook), granted as if bought today
-## (StationGoods.record) or taken back off the ledger, and how each shows.
 func _station_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	rows.append(_value_row(
@@ -1256,8 +1142,6 @@ func _station_rows() -> Array[Dictionary]:
 		))
 	return rows
 
-
-# --- WARP --------------------------------------------------------------------
 
 func _warp_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
@@ -1338,8 +1222,6 @@ func _warp_rows() -> Array[Dictionary]:
 	))
 	return rows
 
-
-## The story's warps (Progress.Stage -> [label, note]): each starts a new game there.
 const STORY_WARPS := {
 	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SRV-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % "the robot"],
 	Progress.Stage.JOB: ["STORY: DAY 2", "A new game on the morning after day 1 (calendar day 2), when the Foreman says he has a job but the pilot needs a bigger cell. Every morning from here on is picked from what the pilot has (Mornings). Everything earned is lost."],
@@ -1351,12 +1233,9 @@ const STORY_WARPS := {
 	Progress.Stage.POST_STORM: ["STORY: POST-STORM", "A new game after the storm, the restore loop: SRV-7 wrecked and dark, the ship adrift beside it. Everything earned is lost."],
 }
 
-## The storm's warp: the heading as it was before the storm moved later in the story.
 const STORM_WARP := ["STORY: HEADING + STORM", "A new game on the heading's day with the storm set to come (Progress.STORM_ARMED): the shower builds on the way out to the derelict and the crew's storm lines play inside. The TALLOW has no console now: STORM HITS (below) is the wake. Coming out after it runs the aftermath. Everything earned is lost."]
-## The wake, now the derelict has no console to give WAKE UNIT: the storm hits at once.
 const STORM_HITS := ["STORM HITS", "With the storm set to come (STORY: HEADING + STORM), the storm hits now, as WAKE UNIT at the old console did (OddReturn.storm_hits): the robot wakes, the crew channel cuts for good, the crew are gone. Use it aboard the derelict: flying out then runs the aftermath. Does nothing without the storm armed."]
 
-## A new game at `stage`, through Main (Main.start_game), without the manual diagnostic.
 func _warp_to_stage(stage: Progress.Stage) -> void:
 	close()
 	var main := get_tree().get_first_node_in_group("main")
@@ -1366,7 +1245,6 @@ func _warp_to_stage(stage: Progress.Stage) -> void:
 			_put_stone_out()
 
 
-## The TALLOW's stone out of her, loose by its hole in the Veld Gate.
 func _put_stone_out() -> void:
 	var d := BigDerelict.find(get_tree())
 	var state := get_tree().get_first_node_in_group("game_state") as GameState
@@ -1378,7 +1256,6 @@ func _put_stone_out() -> void:
 		gate.spawn_loose_chunk(GateChunks.STONE_1)
 
 
-## A new game on the heading's day with the storm set to come (OddReturn.storm_on).
 func _warp_to_storm() -> void:
 	await _warp_to_stage(Progress.Stage.HEADING)
 	var state := get_tree().get_first_node_in_group("game_state") as GameState
@@ -1386,18 +1263,14 @@ func _warp_to_storm() -> void:
 		state.progress.flag(Progress.STORM_ARMED)
 
 
-## The storm hits now (OddReturn.storm_hits), if it is set to come. Returns whether it hit.
 func _storm_hits() -> bool:
 	close()
 	var odd := OddReturn.find(get_tree())
 	return odd != null and odd.storm_hits()
 
 
-## Close first: the tree has to be running for the physics server to take the new
-## transform, rather than sitting on a frozen one until the panel is dismissed.
 func _warp(move: Callable) -> void:
 	close()
-	# Out of any derelict first: the warp moves the ship in the world
 	get_tree().call_group("interior_host", "leave")
 	move.call()
 
@@ -1417,15 +1290,13 @@ func _warp_to_void() -> void:
 	_staging.warp_to(origin + direction * (VoidZone.EDGE_RADIUS + VOID_OVERSHOOT))
 
 
-# --- LOOK --------------------------------------------------------------------
-
 func _look_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	var pixel := get_tree().get_first_node_in_group("pixel_pass") as PixelPass
 	var crt := get_tree().get_first_node_in_group("crt") as CRT
 	var ui := get_tree().get_first_node_in_group("ui_glow") as UIGlow
 	var minimap := get_tree().get_first_node_in_group("minimap") as Minimap
-	var hud = get_tree().get_first_node_in_group("hud") # untyped: HUD has no class_name
+	var hud = get_tree().get_first_node_in_group("hud")
 
 	if ui:
 		rows.append(_tune_row("HUD GLOW", "Halo round the flight display's text and meters. 0 is none.", ui, &"hud_glow", 0.05, _percent))
@@ -1437,7 +1308,6 @@ func _look_rows() -> Array[Dictionary]:
 				HUD_SCALE_STEP, hud.DEFAULT_DASHBOARD_SCALE],
 			func() -> String: return "%.2fx" % hud.dashboard_scale,
 			func(direction: int) -> void:
-				# Snapped to the step, so repeated nudges don't drift off the round numbers
 				var moved := snappedf(hud.dashboard_scale + direction * HUD_SCALE_STEP, HUD_SCALE_STEP)
 				hud.dashboard_scale = hud.DEFAULT_DASHBOARD_SCALE if direction == 0 \
 					else clampf(moved, HUD_SCALE_LIMIT.x, HUD_SCALE_LIMIT.y)
@@ -1532,8 +1402,6 @@ func _look_rows() -> Array[Dictionary]:
 	return rows
 
 
-## A number on one of the LOOK nodes: arrows step it (its setter clamps), ENTER puts back
-## the value in the node's DEFAULTS. `step` matches the property's type, int or float.
 func _tune_row(label: String, note: String, target: Node, property: StringName, step: Variant, show: Callable) -> Dictionary:
 	var default: Variant = target.get("DEFAULTS")[property]
 	return _value_row(
@@ -1548,8 +1416,6 @@ func _tune_row(label: String, note: String, target: Node, property: StringName, 
 static func _percent(v: float) -> String:
 	return "%d%%" % roundi(v * 100.0)
 
-
-# --- SAVE --------------------------------------------------------------------
 
 func _save_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []

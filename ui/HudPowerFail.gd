@@ -1,45 +1,29 @@
 extends Control
 class_name HudPowerFail
 
-## The dashboard giving out with the ship's reserve (PowerFail), added by HUD.
-##
-## Over the last minute the cell's REST turns into a clock and the dial flickers as the engine
-## coughs. Then it goes a piece at a time: the boost gauge at BOOST_OUT seconds, the scope
-## folding to a line at SCOPE_OUT, the day and the credits at CORNER_OUT, with the last
-## COUNT_FROM seconds counted aloud in the middle of the screen. At nothing (lights_out) the cell's blocks
-## drop from the top and it all stays dark until `clear_now` (Main.clear_screen_effects).
-##
-## It works on the pieces themselves, not the dashboard they sit in: HudGlitch and the
-## power-up (HUD) have the dashboard's own modulate.
-
 const BOOST_OUT := 20.0
 const SCOPE_OUT := 8.0
 const CORNER_OUT := 3.0
 const COUNT_FROM := 5
-## The scope folded to a line: how tall it is left, and how fast it folds (share per second).
 const SCOPE_LINE := 0.04
 const FOLD_RATE := 2.6
 const FADE_RATE := 5.0
-## Lights out: how long the cell's blocks take to drop, and when the last of it is gone.
 const DROP_TIME := 1.1
 const GONE_AT := 1.3
-## The dial's flicker in a cough: how dim it gets.
 const FLICKER_MIN := 0.35
-## How far down the screen the count sits.
 const COUNT_TOP := 236.0
 
 var hud: Control = null
-## What else the HUD points with (the tracking arrow, the corner cues): away while it is dark.
 var aids: Array[Control] = []
 
 var _count: Label
-var _dark := -1.0  # seconds since the power went; below 0 it has not
+var _dark := -1.0
 var _scope := 1.0
 var _boost := 1.0
 var _corner := 1.0
-var _touched := false  # something is off its rest value
-var _ticked := -1  # the last second counted aloud
-var _held := {}  # the aids put away: each -> whether it was showing
+var _touched := false
+var _ticked := -1
+var _held := {}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -56,7 +40,6 @@ func _ready() -> void:
 	add_child(_count)
 
 
-## What the middle of the screen says with `seconds` left, or "".
 static func count_text(seconds: float) -> String:
 	var n := ceili(seconds)
 	return "RESERVE OUT IN %d" % n if n >= 1 and n <= COUNT_FROM else ""
@@ -78,12 +61,11 @@ func lights_out() -> void:
 			aid.hide()
 
 
-## Everything back as it was, at once.
 func clear_now() -> void:
 	_dark = -1.0
 	for aid: Control in _held:
 		aid.process_mode = Node.PROCESS_MODE_INHERIT
-		aid.visible = _held[aid] and not aid is CornerCue  # a cue clears with the rest
+		aid.visible = _held[aid] and not aid is CornerCue
 	_held.clear()
 	_settle()
 
@@ -154,7 +136,6 @@ func _say(seconds: float) -> void:
 	if what == "":
 		_ticked = -1
 		return
-	# In the middle of the screen, not of the HUD's own box
 	_count.reset_size()
 	_count.global_position = Vector2((get_viewport_rect().size.x - _count.size.x) / 2.0, COUNT_TOP).round()
 	var n := ceili(seconds)

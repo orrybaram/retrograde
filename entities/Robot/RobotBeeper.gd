@@ -1,9 +1,6 @@
 class_name RobotBeeper
 extends AudioStreamPlayer
 
-## The robot's voice: short procedural square-wave blips, no speech.
-## blip() per typed character, chirp() when a line starts. Pitch follows the mood.
-
 const MIX_RATE := 22050
 const BASE_HZ := 740.0
 const BLIP_LENGTH := 0.035
@@ -11,12 +8,10 @@ const CHIRP_NOTE_LENGTH := 0.045
 const MIN_BLIP_GAP_MS := 55
 const VOLUME_DB := -22.0
 const AMPLITUDE := 0.35
-## Pitch multiplier per face; anything missing is 1.0.
 const MOOD_PITCH := {
 	&"happy": 1.2, &"hello": 1.2, &"wink": 1.15, &"surprise": 1.35,
 	&"worried": 0.8, &"sleep": 0.7, &"dead": 0.6, &"titan": 0.65, &"lost": 0.55,
 }
-## Faces whose line-start chirp falls instead of rises (a sigh).
 const SAD_MOODS := [&"worried", &"sleep", &"dead", &"lost"]
 
 var _blip: AudioStreamWAV
@@ -24,7 +19,6 @@ var _chirp_up: AudioStreamWAV
 var _chirp_down: AudioStreamWAV
 var _rng := RandomNumberGenerator.new()
 var _last_blip_ms := -MIN_BLIP_GAP_MS
-## The Dummy driver (headless) never mixes, so its playbacks never retire and leak at exit.
 var _silent := AudioServer.get_driver_name() == "Dummy"
 
 func _ready() -> void:
@@ -36,11 +30,9 @@ func _ready() -> void:
 	_chirp_up = tone([BASE_HZ * 0.8, BASE_HZ * 1.2, BASE_HZ * 1.6], CHIRP_NOTE_LENGTH)
 	_chirp_down = tone([BASE_HZ * 1.2, BASE_HZ, BASE_HZ * 0.7], CHIRP_NOTE_LENGTH)
 
-## A voice still playing at quit leaks its playback.
 func _exit_tree() -> void:
 	stop()
 
-## One square-wave note per frequency, back to back, each with a click-free envelope.
 static func tone(freqs: Array, note_length: float) -> AudioStreamWAV:
 	var n := int(note_length * MIX_RATE)
 	var data := PackedByteArray()

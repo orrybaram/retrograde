@@ -1,16 +1,7 @@
 class_name RecordsTab
 extends PagedTab
 
-## The Log's last tab: the ship's log (ShipLogPage), whole or by kind (LOGS), then what the pilot
-## knows of the People, Ships and Celestial Bodies out here. One list down the left, one cursor
-## through every section, and what is under it on the right: the log, or a Record's name and short
-## paragraph (Records).
-##
-## Only what the player has earned is listed, never `? ? ?`: a row for anything else would
-## say how much there is to find. Nothing speaks from inside the Log.
-
 const LOG_SECTION := "LOGS"
-## The log's rows, at the top of the list: no Records, but they sit in it as one does.
 const LOGS: Array[Dictionary] = [
 	{"section": LOG_SECTION, "key": "log_all", "title": "ALL", "log": ShipLogPage.Kind.ALL},
 	{"section": LOG_SECTION, "key": "log_convos", "title": "CONVOS", "log": ShipLogPage.Kind.CONVOS},
@@ -53,14 +44,12 @@ func on_shown() -> void:
 	_log.to_end()
 
 
-## Puts the cursor on the whole ship's log.
 func pick_log() -> void:
 	_cursor = 0
 	if not _records.is_empty():
 		_redraw()
 
 
-## The key of the Record the cursor is on. For tests and playtests.
 func selected_key() -> String:
 	return _records[_cursor]["key"] if _cursor < _records.size() else ""
 
@@ -73,7 +62,7 @@ func refresh() -> void:
 	_cursor = 0
 	for i in _records.size():
 		if _records[i]["key"] == held:
-			_cursor = i  # a Record earned while the Log is open never moves the cursor off one
+			_cursor = i
 	_redraw()
 	if selected_key() == held:
 		_page.scroll_vertical = at
@@ -118,7 +107,6 @@ func _redraw() -> void:
 	_follow_cursor.call_deferred()
 
 
-## The list keeps the cursor in view, and its section's heading with the first row.
 func _follow_cursor() -> void:
 	if not is_inside_tree():
 		return
@@ -157,7 +145,6 @@ func _draw_detail() -> void:
 		_detail.add_child(line)
 
 
-## The name at double height, or a long one at the page's own size on as many lines as it takes.
 func _title(what: String) -> Label:
 	var title := TerminalScreen.headline(what)
 	if what.length() * TerminalScreen.CELL.x * 2.0 > get_viewport_rect().size.x - LIST_WIDTH - MARGIN * 3.0:

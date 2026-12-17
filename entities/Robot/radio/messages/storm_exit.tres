@@ -5,28 +5,28 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "We're out! Look at the sky. It's all coming d-d-down."
+text = "RADIO_STORM_EXIT_01"
 expression = &"surprise"
 glitch = true
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "Your station's on the scope. SRV-7? Oh. Oh no."
+text = "RADIO_STORM_EXIT_02"
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
-text = "It's in pieces. Three sections torn off and drifting, a wing hanging, no lights."
+text = "RADIO_STORM_EXIT_03"
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_4"]
 script = ExtResource("2_line")
-text = "We can put it back. Clamp each section like a block, tow it to its mount, and let go."
+text = "RADIO_STORM_EXIT_04"
 expression = &"talking"
 
 [sub_resource type="Resource" id="line_5"]
 script = ExtResource("2_line")
-text = "Home first. It's on your tracker."
+text = "RADIO_STORM_EXIT_05"
 expression = &"neutral"
 
 [resource]

@@ -1,9 +1,6 @@
 extends Node2D
 class_name BatteryBank
 
-## The charge lamps on the power module's twelve battery cells: dark until SRV-7's core runs
-## (StationPower), then green.
-
 const COLUMNS := 6
 const FIRST := Vector2(15, -37)
 const PITCH := 15.0

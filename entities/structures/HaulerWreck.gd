@@ -1,31 +1,12 @@
 extends Node2D
 class_name HaulerWreck
 
-## The crashed hauler on Veld: a long freighter broken in two across
-## the planet's ground. Only looks, and a story: the big derelict's NAV LOG points here, and
-## UNIT-7 names it once the ship flies close. There is nothing aboard to take.
-##
-## A child of its planet, placed on the ground at `ground_angle_degrees` from the planet's
-## centre; its own -Y points up out of the ground. It draws under the planet's disc, so
-## whatever of it is below the ground line is simply not seen.
-
-## Unidentified until flown to (Identifiable): once SRV-7's cold start has
-## UNIT-7 awake to look, the ship coming within Identifiable.RANGE gets it named, flatly.
 const NAME := "HAULER, DOWN"
 const MSG_IDENTIFIED := preload("res://entities/Robot/radio/messages/hauler_identified.tres")
 
-## The wreck is too far down and too quiet for SRV-7's dish to hear. It goes on the minimap
-## as a ping (HaulerWreckMinimapTarget), until it has been identified, once the big
-## derelict's computer has been read (Progress.READ_COMPUTERS holds `computer_key`): its
-## NAV LOG names the hauler down on Veld. Flying close names it whether or not it was read.
-
-## Where on the planet it lies: degrees round from the planet's +X.
 @export var ground_angle_degrees := 205.0
-## The derelict computer whose log points here (Progress.READ_COMPUTERS).
 @export var computer_key := BigDerelict.FIRST
 
-## The two halves of the hull, in the wreck's space (-Y up, the ground line at y = 0):
-## the aft section lying on its side, the bow nosed into the ground.
 const AFT := [
 	Vector2(-230, 14), Vector2(-226, -26), Vector2(-196, -44), Vector2(-92, -52),
 	Vector2(-70, -46), Vector2(-60, -30), Vector2(-66, -18), Vector2(-54, -6), Vector2(-58, 14),
@@ -34,7 +15,6 @@ const BOW := [
 	Vector2(56, 14), Vector2(50, -8), Vector2(62, -20), Vector2(56, -34), Vector2(74, -42),
 	Vector2(150, -34), Vector2(206, -16), Vector2(232, 14),
 ]
-## Frames across each half (x positions), and the loose plates thrown clear of the crash.
 const AFT_RIBS := [-200.0, -170.0, -140.0, -110.0, -84.0]
 const BOW_RIBS := [86.0, 116.0, 146.0, 176.0]
 const PLATES := [
@@ -45,7 +25,6 @@ const PLATES := [
 ]
 
 var planet: Planet
-## The derelict's computer has named it: it pings on the minimap until it is identified.
 var heard := false
 var _ship: Node2D = null
 var _minimap_target: HaulerWreckMinimapTarget = null
@@ -53,7 +32,7 @@ var _minimap_target: HaulerWreckMinimapTarget = null
 func _ready() -> void:
 	add_to_group("hauler_wrecks")
 	planet = get_parent() as Planet
-	z_index = 0  # under the planet's disc (PlanetVisual is 1): below ground is hidden
+	z_index = 0
 	if planet:
 		_settle()
 		planet.resized.connect(_settle)
@@ -62,13 +41,10 @@ func _ready() -> void:
 	queue_redraw()
 	_register_with_minimap.call_deferred()
 
-## On the ground: where it is now, and in proportion, as the planet grows or shrinks
-## (PlanetDescent).
 func _settle() -> void:
 	var dir := Vector2.from_angle(deg_to_rad(ground_angle_degrees))
 	position = dir * Mount.ground_radius(planet)
 	rotation = dir.angle() + PI * 0.5
-	# Shrunk far below, the wreck shrinks with its world
 	scale = Vector2.ONE * planet.size_scale
 
 func _register_with_minimap() -> void:
@@ -84,8 +60,6 @@ func _exit_tree() -> void:
 			minimap.unregister_target(_minimap_target)
 		_minimap_target = null
 
-## Heard once the derelict's computer has been read: on a load or a new game, and the
-## moment it is read.
 func _restore_heard() -> void:
 	var gs := GameState.of(self)
 	heard = gs != null and gs.progress.holds(Progress.READ_COMPUTERS, computer_key)
@@ -94,22 +68,16 @@ func _on_progress_marked(kind: String, _key: String) -> void:
 	if kind == Progress.READ_COMPUTERS:
 		_restore_heard()
 
-## The hauler wreck in `tree`, or null.
 static func find(tree: SceneTree) -> HaulerWreck:
 	return tree.get_first_node_in_group("hauler_wrecks") as HaulerWreck
 
-## Named in the save under its planet: one hauler per Body.
 func save_key() -> String:
 	return "hauler_" + planet.save_key() if planet else ""
 
-## True once UNIT-7 has named it.
 func is_identified() -> bool:
 	var gs := GameState.of(self)
 	return gs != null and gs.progress.holds(Progress.IDENTIFIED_WRECKS, save_key())
 
-## Names the wreck (MSG_IDENTIFIED). Nobody can make it out before the cold start: UNIT-7
-## is dark until then, and asleep
-## through the prologue. Returns true when this call is what identified it.
 func identify() -> bool:
 	var gs := GameState.of(self)
 	if gs == null or not gs.progress.flagged(Progress.CORE_STARTED) \
@@ -119,13 +87,11 @@ func identify() -> bool:
 	EventBus.radio_message_requested.emit(MSG_IDENTIFIED)
 	return true
 
-## Identifies the wreck once the ship is close enough to make it out, and not before.
 func identify_if_near(ship_position: Vector2) -> bool:
 	if is_identified() or not Identifiable.in_range(ship_position, global_position):
 		return false
 	return identify()
 
-## The only trigger for identification: the player flying within reach of it.
 func _process(_delta: float) -> void:
 	if is_identified():
 		return
@@ -135,7 +101,6 @@ func _process(_delta: float) -> void:
 		identify_if_near(_ship.global_position)
 
 func _draw() -> void:
-	# A dark scar in the ground where it came down, under everything
 	var scar := PackedVector2Array([Vector2(-290, 0), Vector2(-240, -6), Vector2(240, -6), Vector2(290, 0), Vector2(0, 20)])
 	draw_colored_polygon(scar, Colors.SPACE_BG)
 	for half in [AFT, BOW]:
@@ -144,7 +109,6 @@ func _draw() -> void:
 		draw_polyline(poly, Colors.HULL_LIGHT, 1.0, true)
 	_draw_ribs(AFT, AFT_RIBS)
 	_draw_ribs(BOW, BOW_RIBS)
-	# A light strip down each flank, the hauler's running line, dead
 	draw_line(Vector2(-210, -30), Vector2(-96, -38), Color(Colors.HULL_LIGHT, 0.35), 1.5)
 	draw_line(Vector2(80, -30), Vector2(196, -12), Color(Colors.HULL_LIGHT, 0.35), 1.5)
 	for plate in PLATES:
@@ -152,7 +116,6 @@ func _draw() -> void:
 		draw_colored_polygon(p, Colors.HULL_MID)
 		draw_polyline(p + PackedVector2Array([p[0]]), Colors.HULL_LIGHT, 1.0)
 
-## Frames across a half of the hull, cut off where its outline ends.
 func _draw_ribs(half: Array, xs: Array) -> void:
 	var poly := PackedVector2Array(half)
 	for x: float in xs:
@@ -160,7 +123,6 @@ func _draw_ribs(half: Array, xs: Array) -> void:
 		if top < 0.0:
 			draw_line(Vector2(x, top + 3.0), Vector2(x, -2.0), Colors.HULL_MID, 2.0)
 
-## The highest point (least y) of `poly`'s outline at `x`, or 0 if it doesn't reach there.
 static func _top_at(poly: PackedVector2Array, x: float) -> float:
 	var top := 0.0
 	for i in poly.size():

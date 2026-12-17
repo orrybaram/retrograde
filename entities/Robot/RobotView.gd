@@ -2,12 +2,7 @@
 class_name RobotView
 extends Control
 
-## The guide robot: a CRT case and antenna drawn as shapes, with an
-## ASCII face (RobotFaces) glowing on a dot-matrix screen. Size scales with
-## `font_size`; multiples of 8 keep the pixel font crisp.
-
 enum Antenna { TWIN, SINGLE, OFFSET, DISH, TRIPLE, NONE }
-## What sits on the panel under the screen.
 enum Faceplate { BOLTS, BUTTONS, LIGHTS, SPEAKER, KEYPAD }
 
 const FONT := preload("res://assets/fonts/kongtext.ttf")
@@ -19,7 +14,6 @@ const TALK_FPS := 8.0
 @export var faceplate: Faceplate = Faceplate.SPEAKER : set = _set_faceplate
 @export var talking: bool = false
 @export var font_size: int = 16 : set = _set_font_size
-## Random glitch bursts per second. The "glitch" face always glitches.
 @export_range(0.0, 5.0) var glitch_rate: float = 0.0
 
 var _time := 0.0
@@ -41,9 +35,6 @@ func set_expression(v: StringName) -> void:
 func glitch_burst(duration: float = 0.18) -> void:
 	_glitch_left = maxf(_glitch_left, duration)
 
-## The Titan showing through the guide: the same face, in the Titan's color, for a
-## moment. Raised from outside (RadioPanel, off Titan Influence) — the robot has no
-## idea it happened and says nothing about it.
 func titan_flash(duration: float = TitanInfluence.FACE_FLASH_SEC) -> void:
 	_titan_left = maxf(_titan_left, duration)
 
@@ -76,17 +67,12 @@ func _process(delta: float) -> void:
 	_blink_left = maxf(_blink_left - delta, 0.0)
 	_glitch_left = maxf(_glitch_left - delta, 0.0)
 	_titan_left = maxf(_titan_left - delta, 0.0)
-	# The broken faces tear themselves up whatever the caller asked for.
 	var rate := 3.0 if expression == &"glitch" or expression == &"lost" else glitch_rate
 	if rate > 0.0 and _rng.randf() < rate * delta:
 		glitch_burst(_rng.randf_range(0.06, 0.2))
 	queue_redraw()
 
-# --- Layout -----------------------------------------------------------------
-# Everything is measured in character cells `c` so the robot scales with the font.
-# The screen is 8c x 5.5c inside a thick bezel, with a short panel strip below.
 
-## One "pixel" of chunky detail at this size.
 func _px() -> float:
 	return maxf(1.0, floorf(font_size / 8.0))
 
@@ -99,14 +85,12 @@ func _line_h() -> float:
 func _screen_size() -> Vector2:
 	return Vector2(8.0, 5.5) * _c()
 
-## Case rim outside the bezel.
 func _case_pad() -> float:
 	return _bezel() + _px() * 2.0
 
 func _bezel() -> float:
 	return _px() * 10.0
 
-## Bezel, then a 7px panel strip, then the bottom rim.
 func _chin_h() -> float:
 	return _bezel() + _px() * 12.0
 
@@ -122,7 +106,6 @@ func _body_size() -> Vector2:
 	var c := _case_size()
 	return Vector2(c.x, c.y + _antenna_h())
 
-# --- Drawing ----------------------------------------------------------------
 
 func _draw() -> void:
 	var px := _px()
@@ -136,7 +119,6 @@ func _draw() -> void:
 	var panel_rect := Rect2(screen_rect.position.x, panel_top, screen_rect.size.x, case_rect.end.y - px * 4.0 - panel_top)
 	_draw_faceplate(panel_rect, px)
 
-## Blinking LED with a soft halo. `speed` is in radians per second.
 func _led(pos: Vector2, radius: float, color: Color, speed: float, phase: float = 0.0) -> void:
 	var lit := sin(_time * speed + phase) > 0.0
 	draw_circle(pos, radius, color if lit else Color(color.darkened(0.6), 1.0))
@@ -185,7 +167,6 @@ func _draw_antenna(case_rect: Rect2, px: float) -> void:
 		Antenna.DISH:
 			var post_top := Vector2(cx, top - h * 0.35)
 			draw_line(Vector2(cx, top), post_top, Colors.HULL_LIGHT, px * 1.5)
-			# Bowl: half-ellipse opening upward, tilted toward the sky
 			var bowl := PackedVector2Array()
 			var steps := 12
 			for i in steps + 1:
@@ -218,20 +199,16 @@ func _draw_case(r: Rect2, px: float) -> void:
 	box.set_corner_radius_all(int(px * 3.0))
 	box.anti_aliasing = false
 	draw_style_box(box, r)
-	# Top highlight and bottom shade give the case some depth
 	draw_rect(Rect2(r.position + Vector2(px * 3.0, px), Vector2(r.size.x - px * 6.0, px)), Color(Colors.CREAM, 0.12))
 	draw_rect(Rect2(Vector2(r.position.x + px * 3.0, r.end.y - px * 2.0), Vector2(r.size.x - px * 6.0, px)), Color(Colors.SPACE, 0.35))
 
 func _draw_screen(r: Rect2, px: float) -> void:
-	# Bezel
 	var bezel := r.grow(_bezel())
 	draw_rect(bezel, Colors.HULL_DARK)
-	# Inner lip so the bezel reads as a recess
 	draw_rect(r.grow(px), Color(Colors.SPACE, 0.6))
 	draw_rect(Rect2(bezel.position.x, bezel.end.y - px, bezel.size.x, px), Color(Colors.CREAM, 0.08))
 	draw_rect(r, Colors.SPACE)
 	var face_color := _face_color()
-	# Dot matrix
 	var dot := Color(face_color, 0.07)
 	var step := px * 3.0
 	var y := r.position.y + step * 0.5
@@ -241,7 +218,6 @@ func _draw_screen(r: Rect2, px: float) -> void:
 			draw_rect(Rect2(Vector2(x, y).floor(), Vector2(px, px)), dot)
 			x += step
 		y += step
-	# Face
 	var rows := _current_rows()
 	var lh := _line_h()
 	var glitching := _glitch_left > 0.0
@@ -257,7 +233,6 @@ func _draw_screen(r: Rect2, px: float) -> void:
 		var pos := Vector2(left + jitter, top + lh * i + (lh - font_size) * 0.5 + ascent).floor()
 		draw_string_outline(FONT, pos, rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, int(px * 3.0), Color(face_color, 0.12))
 		draw_string(FONT, pos, rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(face_color, flicker))
-	# Scanlines
 	var line := Color(Colors.SPACE, 0.35)
 	var sy := r.position.y
 	while sy < r.end.y:
@@ -266,10 +241,8 @@ func _draw_screen(r: Rect2, px: float) -> void:
 	if glitching:
 		var band_y := r.position.y + _rng.randf() * r.size.y
 		draw_rect(Rect2(r.position.x, band_y, r.size.x, px * 2.0), Color(face_color, 0.35))
-	# Glass sheen
 	draw_rect(Rect2(r.position + Vector2(px, px), Vector2(r.size.x * 0.35, px)), Color(Colors.CREAM, 0.06))
 
-# --- Panel strip under the screen ------------------------------------------
 
 func _draw_faceplate(r: Rect2, px: float) -> void:
 	var cy := roundf(r.get_center().y)
@@ -294,7 +267,6 @@ func _draw_faceplate(r: Rect2, px: float) -> void:
 			var spacing := px * 4.0
 			var start := r.get_center().x - spacing * (count - 1) * 0.5
 			var colors := [Colors.SUCCESS, Colors.SUCCESS, Colors.SUCCESS, Colors.PRIMARY, Colors.PRIMARY, Colors.DANGER]
-			# Idle: a slow chase. Talking: a bouncing level meter.
 			var level := int(_time * 3.0) % count
 			if talking:
 				level = int((0.5 + 0.5 * sin(_time * 13.0) * sin(_time * 5.0)) * count)
@@ -330,7 +302,6 @@ func _bolt(pos: Vector2, px: float) -> void:
 	draw_circle(pos, px * 1.5, Colors.HULL_LIGHT)
 	draw_line(pos - Vector2(px, 0), pos + Vector2(px, 0), Colors.HULL_DARK, maxf(1.0, px * 0.5))
 
-## Small raised button: lit cap over a dark shadow.
 func _button(r: Rect2, px: float, cap: Color) -> void:
 	draw_rect(Rect2(r.position + Vector2(0, px), r.size), Colors.HULL_DARK)
 	draw_rect(r, cap)
@@ -339,7 +310,6 @@ func _power_color() -> Color:
 	return Colors.DANGER if expression == &"dead" or expression == &"lost" else Colors.SUCCESS
 
 func _face_color() -> Color:
-	# Purple is the Titan's alone, so a flash of it reads as something else on the line.
 	if _titan_left > 0.0:
 		return Colors.TITAN
 	match expression:

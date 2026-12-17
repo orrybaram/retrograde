@@ -1,13 +1,6 @@
 extends Control
 class_name PauseMenu
 
-## The pause: a terminal the screen over, like the Log, with two pages. PAUSE has the two
-## things to do (RESUME, and SAVE AND QUIT) over where the game stands, beside a chart of where
-## the ship is; SETTINGS is SettingsPage. TAB turns the pages.
-##
-## Leaving saves. Where that is refused (Whereabouts.refusal) the row says QUIT TO MENU instead,
-## and asks first, with what would be lost. There is nothing to load here: that is the start menu's.
-
 signal resumed
 signal quit_to_menu
 
@@ -26,7 +19,6 @@ var _settings: SettingsPage
 var _ask: AskBand
 var _page := Page.PAUSE
 var _selected := 0
-## Why the game can't be saved here, or "": read as the pause comes up, with everything stopped.
 var _refusal := ""
 var _said := ""
 
@@ -72,16 +64,12 @@ func _build() -> void:
 	_show_page(Page.PAUSE)
 
 
-# --- Input -------------------------------------------------------------------
-
 func _input(event: InputEvent) -> void:
-	# PAUSE toggles; BACK steps back, and resumes from the top.
 	if not visible:
 		if event.is_action_pressed(&"pause") and _can_pause():
 			_open()
 			get_viewport().set_input_as_handled()
 		return
-	# The dev panel closes on its own ESC
 	var dev_panel := get_tree().get_first_node_in_group("dev_panel") as DevPanel
 	if dev_panel and dev_panel.visible:
 		return
@@ -95,7 +83,7 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if action == &"menu_back" and event.is_echo():
-		return  # held: one press, one step back
+		return
 	if _ask.visible:
 		_ask.handle(action, event.is_echo())
 		_update_foot()
@@ -122,8 +110,6 @@ func _input(event: InputEvent) -> void:
 					_activate(_selected)
 
 
-## Whether the game is there to be paused: being played, with no other screen up (they close on
-## the same key) and no launch, rest or transit half way through the dark.
 func _can_pause() -> bool:
 	for group in ["start_menu", "spaceport_dialogue", "gate_terminal", "core_terminal",
 			"derelict_terminal", "system_map", "log_ui", "dev_panel"]:
@@ -148,8 +134,6 @@ func _open() -> void:
 	_frame.animate_in(false)
 	Sfx.play("pause")
 
-
-# --- Pages -------------------------------------------------------------------
 
 func _turn_to(page: int) -> void:
 	if page == _page:
@@ -220,8 +204,6 @@ func _draw_readings() -> void:
 		_readings.add_child(line)
 
 
-# --- What the rows do ----------------------------------------------------------
-
 func _click(i: int) -> void:
 	_selected = i
 	_draw_rows()
@@ -246,7 +228,6 @@ func _ask_to_leave(why: String) -> void:
 	_update_foot()
 
 
-## How much play the pilot's save hasn't got.
 func _unsaved() -> String:
 	var gs := GameState.of(self)
 	var card := Pilots.card(Pilots.current)
@@ -256,7 +237,6 @@ func _unsaved() -> String:
 func resume() -> void:
 	_put_away()
 	Sfx.play("ui_back")
-	# A pausing radio transmission keeps the game held until it's done.
 	if not RobotRadio.is_pausing():
 		get_tree().paused = false
 	resumed.emit()

@@ -1,13 +1,6 @@
 extends MinimapTarget
 class_name SectionMinimapTarget
 
-## MinimapTarget for a piece of SRV-7 not yet back in its Mount: a
-## ping, so the beam finding it sends a ring out from it, where solid things only echo. Only on
-## the scope in range: from further off it is a `? ? ?` search area on the chart. Not there until the piece has been
-## found (Mount.marks_section): a Sweep near it, or the piece answering its empty Mount's call -
-## the alarm at the cut leads the player to the Mount, and a Sweep there to the piece. Gone once the piece is seated, and while the ship has
-## it clamped (it is right there on the nose).
-
 var mount: Mount
 var _section: Freight = null
 
@@ -26,7 +19,6 @@ func get_minimap_position() -> Vector2:
 func is_ping() -> bool:
 	return true
 
-## A piece of SRV-7 is worth flying to: it rings out blue, like loose cargo.
 func echo_color() -> Color:
 	return Colors.CARGO_ECHO
 

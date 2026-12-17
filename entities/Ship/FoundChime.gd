@@ -1,14 +1,9 @@
 extends AudioStreamPlayer
 class_name FoundChime
 
-## The two soft notes a discoverable thing answers a Sweep with (SonarGlow's found trace):
-## a D, then the A above it a beat later, both sine and fading out. Made once, procedurally,
-## the way the robot's blips are (RobotBeeper.tone).
-
 const MIX_RATE := 22050
 const LOW_HZ := 587.0
 const HIGH_HZ := 880.0
-## The second note comes in this long after the first; each rings this long.
 const HIGH_DELAY := 0.1
 const LOW_LENGTH := 0.3
 const HIGH_LENGTH := 0.5
@@ -18,7 +13,6 @@ const VOLUME_DB := -14.0
 
 static var _stream: AudioStreamWAV
 
-## The Dummy driver (headless) never mixes, so its playbacks never retire and leak at exit.
 var _silent := AudioServer.get_driver_name() == "Dummy"
 
 func _ready() -> void:
@@ -26,7 +20,6 @@ func _ready() -> void:
 	volume_db = VOLUME_DB
 	max_polyphony = 2
 
-## A voice still playing at quit leaks its playback.
 func _exit_tree() -> void:
 	stop()
 
@@ -37,7 +30,6 @@ func chime() -> void:
 		stream = notes()
 	play()
 
-## Both notes mixed into one clip: the low one at 0, the high one HIGH_DELAY later.
 static func notes() -> AudioStreamWAV:
 	if _stream:
 		return _stream
@@ -55,7 +47,6 @@ static func notes() -> AudioStreamWAV:
 	_stream.data = data
 	return _stream
 
-## A sine note `t` s in: a 6 ms rise, then an exponential fall to silence over `length`.
 static func _note(t: float, hz: float, length: float) -> float:
 	if t < 0.0 or t >= length:
 		return 0.0

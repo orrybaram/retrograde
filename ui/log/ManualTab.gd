@@ -1,29 +1,12 @@
 class_name ManualTab
 extends PagedTab
 
-## The Log's SHIP tab: the ship's handbook (Manual). Its pages down the left under their
-## sections, as RecordsTab lists its Records, the one the cursor is on beside them as a checklist (item, dotted leader, action), and that page's
-## drawing (ManualFigure) at the right. What a page
-## blacks out is drawn as bars and is nowhere in the text.
-##
-## A page under the service lock says so, and CONFIRM on it brings the lock up over the tab
-## (ServiceLock). It holds every key until it is put away; the right key clears the page for good,
-## with some ceremony (UnlockShow).
-##
-## MOSS's data disk goes in here too (`install`, DiskInstall): a window over the harvesting page,
-## and then the old pilot's pen on it. The rows of the pages with marks the pilot hasn't seen
-## (Manual.is_new) glow till they have been on them.
-
-## The list, just the longest title wide: the drawing needs its room, and the page the rest.
 const PAGES_WIDTH := 260.0
 
 const STEP_GAP := 4
-## Between wrapped lines, so the bars on one don't run into those on the next.
 const LINE_GAP := 4
-## Between the parts of a page: tight enough that the regulator's fits without scrolling.
 const PART_GAP := 12
 const CAUTION_PAD := 8.0
-## The film over the rows with something new on them: how much, and how far in from their edges.
 const GLOW_FILM := 0.37
 const GLOW_INSET := 5.0
 const GLOW_GROUND := 0.42
@@ -36,13 +19,9 @@ var _lock: ServiceLock
 var _pen: ManualPen
 var _show: UnlockShow
 var _install: DiskInstall
-## The Log was opened by the disk: it goes back to MOSS.
 var _from_moss := false
-## The page's name, as drawn now.
 var _title: RichTextLabel
-## The list's row for the page the cursor is on.
 var _row: Control
-## The rows of the pages with marks the pilot hasn't seen, and how long they have glowed.
 var _new_rows: Array[Control] = []
 var _glow_time := 0.0
 var _glowing := false
@@ -55,7 +34,6 @@ func _init() -> void:
 	_columns.add_child(TerminalScreen.rule(true))
 	_figure = ManualFigure.new()
 	_columns.add_child(_figure)
-	# The lock lies over the page and its list: a MarginContainer stacks its children
 	var stack := MarginContainer.new()
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -82,27 +60,22 @@ func tab_title() -> String:
 	return "SHIP"
 
 
-## The page the cursor is on ("4.3"). For tests and playtests.
 func selected_id() -> String:
 	return _pages()[_cursor]["id"]
 
 
-## The service lock over the page, for tests and playtests.
 func lock() -> ServiceLock:
 	return _lock
 
 
-## The page clearing, for tests and playtests.
 func unlock_show() -> UnlockShow:
 	return _show
 
 
-## The disk being read, for tests and playtests.
 func disk() -> DiskInstall:
 	return _install
 
 
-## MOSS's disk goes in, over the harvesting page.
 func install() -> void:
 	_from_moss = true
 	for i in _pages().size():
@@ -117,7 +90,6 @@ func holds_keys() -> bool:
 	return _lock.is_open() or _show.is_playing() or _install.is_running() or _is_first_writing()
 
 
-## Whether the pen is on the page the disk came in over: a key there skips that too.
 func _is_first_writing() -> bool:
 	return _from_moss and _pen.is_writing() and _pen.page_id() == Manual.HARVESTING
 
@@ -152,7 +124,7 @@ func on_hidden() -> void:
 	_show.stop()
 	_lock.close()
 	if _install.is_running():
-		_pen.mark("", null)  # he never saw them
+		_pen.mark("", null)
 	else:
 		_see()
 	_install.stop()
@@ -238,7 +210,7 @@ func _redraw() -> void:
 	_detail.add_child(checks)
 	if page.has("caution"):
 		_detail.add_child(_caution(say.call("caution")))
-	var marked: RichTextLabel = null  # what the pen on the page starts from
+	var marked: RichTextLabel = null
 	if page.has("rating"):
 		var rating := _check("", page["rating"][0], page["rating"][1])
 		marked = rating.get_child(-1)
@@ -261,7 +233,6 @@ func _redraw() -> void:
 	_pen.mark(page["id"] if Manual.is_marked(page, progress) and not _install.is_running() else "", marked, Manual.is_new(page, progress))
 
 
-## The pilot is leaving the page: its marks are seen, and its row stops glowing.
 func _see() -> void:
 	if gs and _pen.page_id() != "":
 		gs.progress.mark(Progress.MARKS_SEEN, _pen.page_id())
@@ -281,8 +252,6 @@ func _process(delta: float) -> void:
 	_glow(minf(_glow_time * 5.0, 1.0) * (0.82 + 0.18 * sin(_glow_time * 3.0)))
 
 
-## The holographic film over the new rows, `amount` of it; they are next to each other. The
-## unlock's show has the film to itself while it is up.
 func _glow(amount: float) -> void:
 	if amount <= 0.0:
 		if _glowing:
@@ -304,7 +273,6 @@ func _film(values: Dictionary) -> void:
 		get_tree().call_group("ui_glow", "film", values)
 
 
-## Light behind a row the cursor isn't on, going out to the right: text alone is too thin to glow.
 func _lit_ground(was: StyleBox) -> StyleBox:
 	var fade := Gradient.new()
 	fade.set_color(0, Color(Colors.TERM_BAR, GLOW_GROUND))
@@ -322,7 +290,6 @@ func _pages() -> Array[Dictionary]:
 	return Manual.pages(gs.progress if gs else null)
 
 
-## The pen on the page, for tests and playtests.
 func pen() -> ManualPen:
 	return _pen
 
@@ -331,7 +298,6 @@ func _locked() -> bool:
 	return Manual.is_locked(_pages()[_cursor], gs.progress if gs else null)
 
 
-## The key went in: the page is clean for good, and the show takes the lock and the bars away.
 func _on_key_accepted() -> void:
 	_show.start(_lock, _detail, _figure, func() -> Array: return [_title, _row])
 	if gs:
@@ -344,7 +310,6 @@ func _on_cleared() -> void:
 	foot_changed.emit()
 
 
-## Under a locked page: that it is, and the key that opens its lock.
 func _locked_line() -> Control:
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -365,8 +330,6 @@ func _locked_line() -> Control:
 	return line
 
 
-## One line of a checklist: its number, the item, a dotted leader, and what to do with it. With no
-## `action` it is a step and nothing more; with no `number`, a rating or a stat.
 func _check(number: String, item: String, action: String) -> Control:
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -384,7 +347,6 @@ func _check(number: String, item: String, action: String) -> Control:
 	return line
 
 
-## A CAUTION: boxed, its word on a bar.
 func _caution(what: String) -> Control:
 	var box := PanelContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -409,8 +371,6 @@ func _caution(what: String) -> Control:
 	return box
 
 
-## `what` as Manual.shown gives it, its bars (the font's solid block) in their own colour.
-## `wraps` off: one line, as wide as it is.
 func _text(what: String, color: Color, font_size := TerminalScreen.LARGE, wraps := true) -> RichTextLabel:
 	var line := TerminalScreen.prose(font_size)
 	if not wraps:

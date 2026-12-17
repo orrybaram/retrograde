@@ -1,62 +1,42 @@
 class_name DiskInstall
 extends Control
 
-## MOSS's data disk going into the ship (TraderStock.MARKED_PAGES): a window over the manual's
-## harvesting page, filled with the disk's sectors, which light out of order as the old drive
-## clunks and grinds through them, over a bar and what it finds. Once, part way, it can't read a
-## sector, knocks, and tries again. Then the window shuts to a line and the page under it is as
-## it was: what's new on it is the pen's to draw (ManualPen), at `finished`.
-##
-## Everything drawn is worked out from the clock alone. Any key skips to the end (`skip`).
-##
-## Picked in the Data disk lab: https://claude.ai/artifact/Vy1ujzn3GArNh4wQAbHZy7
-
-## The window has shut: the page is the pilot's again.
 signal finished
-## What the foot of the screen should say has changed.
 signal said
 
 const WINDOW := Vector2(680, 362)
 const BAR := 34.0
-## When the window has opened, the disk goes in, the motor starts, and the first sector is read.
 const OPEN_TIME := 0.2
 const IN_AT := 0.4
 const MOTOR_AT := 0.7
 const READ_AT := 1.15
-## How long the reading takes, in how many steps, and the one that sticks.
 const READ_TIME := 5.0
 const STEPS := 40
 const STICKS_AT := 25
 const STUCK_TIME := 1.35
-## After the last sector: the disk comes out, a breath, and the window shuts.
 const OUT := 0.35
 const HUSH := 0.75
 const SHUT := 1.05
 const SHUT_TIME := 0.2
-## After the window has gone, the rows with something new on them light one after the other.
 const ROWS_AT: PackedFloat32Array = [0.16, 0.3]
 const ROW_SPARKLE := 0.8
 
 const SECTORS := Vector2i(32, 7)
 const SECTOR := Vector2(20, 22)
-## Steps through the sectors, with nothing in common with how many there are: it meets each once.
 const SCATTER := 89
 const WHITE := Color(1.0, 0.965, 0.87)
-## What the drive finds, and how much of the disk it has read by then.
 const FACTS: Array[Array] = [[0.06, "LABEL: NONE"], [0.22, "FORMAT: DEBA MK 5"], [0.42, "OWNER: UNREADABLE"],
 	[0.7, "FOUND: SECTION 5"], [0.9, "NEW NOTES: 6"]]
 
 var _t := 0.0
 var _on := false
 var _done := false
-## When each step has been read.
 var _ticks := PackedFloat32Array()
 var _stuck_at := 0.0
 var _read := 0
 var _beats: Array[Dictionary] = []
 var _next := 0
 var _message := ""
-## Gives the list's rows with something new on them, where they are on the screen.
 var _rows: Callable
 
 
@@ -82,7 +62,6 @@ func start(rows: Callable) -> void:
 	queue_redraw()
 
 
-## Whether the disk is still being read: it holds the keys, and the page shows nothing new.
 func is_running() -> bool:
 	return _on and not _done
 
@@ -95,12 +74,10 @@ func is_stuck() -> bool:
 	return is_running() and _t > _stuck_at + 0.1 and _t < _stuck_at + STUCK_TIME
 
 
-## How much of the disk is read, 0..1.
 func progress() -> float:
 	return float(_read) / STEPS
 
 
-## On to the end, with the last sound of it.
 func skip() -> void:
 	if not is_running():
 		return
@@ -110,7 +87,6 @@ func skip() -> void:
 	_advance(0.0)
 
 
-## Gone, wherever it had got to: the tab was left, or the Log closed.
 func stop() -> void:
 	_on = false
 	_done = true
@@ -119,7 +95,6 @@ func stop() -> void:
 	queue_redraw()
 
 
-## When the window has shut.
 func end_time() -> float:
 	return _ticks[STEPS - 1] + SHUT
 
@@ -144,7 +119,6 @@ func _advance(delta: float) -> void:
 	while _read < STEPS and _t >= _ticks[_read]:
 		_read += 1
 	if _t >= MOTOR_AT and _t < _ticks[STEPS - 1] + OUT:
-		# Up to speed over half a second
 		Sfx.hold("disk_motor", 0.5 * clampf((_t - MOTOR_AT) / 0.5, 0.0, 1.0))
 	_say()
 	if not _done and _t >= end_time():
@@ -169,9 +143,6 @@ func _say() -> void:
 		said.emit()
 
 
-# --- The clock ---------------------------------------------------------------
-
-## The steps are uneven, every seventh a long one, and sound by turns.
 func _plan() -> void:
 	var lengths := PackedFloat32Array()
 	var sum := 0.0
@@ -216,8 +187,6 @@ func _sound(beat: Dictionary) -> void:
 			Sfx.play("unlock_word")
 
 
-# --- What is drawn -------------------------------------------------------------
-
 func _draw() -> void:
 	if not _on:
 		return
@@ -252,7 +221,6 @@ func _draw_inside(o: Vector2) -> void:
 	var share := progress()
 	var sectors := SECTORS.x * SECTORS.y
 	for i in sectors:
-		# Read out of order, the last few still bright
 		var turn := float(i * SCATTER % sectors) / sectors
 		var color := Colors.TERM_FAINT
 		if turn < share:
@@ -279,7 +247,6 @@ func _write(what: String, at: Vector2, font_size: int, color: Color) -> void:
 	draw_string(font, at + Vector2(0, font.get_ascent(font_size)), what, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
-## Round each row with something new on it, as it lights.
 func _draw_sparkles(after: float) -> void:
 	var rows: Array = _rows.call() if _rows.is_valid() else []
 	for i in mini(rows.size(), ROWS_AT.size()):
@@ -292,6 +259,5 @@ func _draw_sparkles(after: float) -> void:
 			TerminalDrawing.sparkle(self, row.position - global_position + off, 3.5 - u * 4.0, Color(WHITE, 1.0 - u * 1.25))
 
 
-## 0..1, the same for the same `n`: the drive's dice, off the game's own (RNG).
 static func _chance(n: int) -> float:
 	return fposmod(sin(n * 127.1 + 11.7) * 43758.5453, 1.0)

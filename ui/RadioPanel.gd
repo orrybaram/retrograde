@@ -1,39 +1,20 @@
 class_name RadioPanel
 extends Control
 
-## HUD transmission box for RobotRadio: the robot on the left, its message typed out
-## on the right. Continue (SPACE, with TAB/ENTER as aliases) finishes the speech, then
-## moves on: next line, confirm, or close. SPACE is also the flight action key, so it
-## only continues conversations that pause the game or ask for a confirm; other tips
-## take TAB/ENTER and auto-dismiss after RadioLine.read_time(). Paused and confirm lines
-## wait for the player. Sits bottom-right, clear of the dashboard and the action message.
-## Hidden while a menu is open. Runs while paused. Added to the HUD at runtime.
-
 const PANEL_SIZE := Vector2(604, 230)
-const SCREEN_MARGIN := Vector2(16, 72)  # right, bottom (clears action message + save indicator)
-const TITLE := "INCOMING TRANSMISSION"
+const SCREEN_MARGIN := Vector2(16, 72)
+const TITLE := &"RADIO_PANEL_TITLE"
 const ROBOT_FONT_SIZE := 16
 const TEXT_SIZE := TerminalScreen.SMALL
 const TITLE_HEIGHT := 30.0
-## The panel is thrown on the canopy like the rest of the flight display: space shows through.
 const GROUND_ALPHA := 0.6
-## The robot's script is drawn at one size.
 const ALIEN_SIZE := 12
 const CHARS_PER_SECOND := 40.0
-## A stand-in for the robot's language: every letter drawn as a made-up glyph
-## (tools/make_alien_font.py).
-## Loaded as the panel is built: a preload would fail the first import of a fresh checkout.
+# Loaded at runtime; preload fails the first import of a fresh checkout.
 const ALIEN_FONT := "res://assets/fonts/alien_placeholder.fnt"
 const FADE_TIME := 0.15
-## SPACE is also the harvest key, so a transmission that opens while it is held ignores
-## it until the key has been let go and this long has passed. Without it the press already
-## in flight would dismiss the tip unread. Only the opening line is gated (later ones need
-## a release edge anyway), only when the key was actually down, and TAB/ENTER never are.
 const OPENING_GRACE_SEC := 0.3
-## How often a garbled line re-scrambles itself once it has finished typing.
 const GARBLE_PERIOD := 0.1
-## Menus that sit in the same CanvasLayer as the HUD but never block the radio.
-## Transient overlays (gem pickup popups) opt out with the "hud_overlay" group.
 const NON_BLOCKING := [&"HUD", &"IndicatorManager"]
 
 var robot: RobotView
@@ -54,11 +35,10 @@ var _hold_left := 0.0
 var _typed := 0
 var _fade: Tween
 var _opened_at := 0.0
-var _gated := false  # the action key was down when this transmission opened
-var _action_released := false  # ...and has since been let go
-var _garble_left := 0.0  # until the next re-scramble of a garbled line
+var _gated := false
+var _action_released := false
+var _garble_left := 0.0
 var _gs: GameState = null
-## The panel's own generator. Never RNG.rng — that one rolls gameplay.
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -84,7 +64,6 @@ func message_text() -> String:
 func choice_text() -> String:
 	return _choice.text if _choice.visible else ""
 
-# --- Layout ------------------------------------------------------------------
 
 func _build() -> void:
 	_alien_font = load(ALIEN_FONT) as Font
@@ -103,7 +82,6 @@ func _build() -> void:
 	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ground)
 
-	# Auto-dismiss countdown along the bottom edge
 	_timer_bar = ColorRect.new()
 	_timer_bar.color = Colors.TERM_DIM
 	_timer_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -122,7 +100,7 @@ func _build() -> void:
 	add_child(bar)
 	var heads := HBoxContainer.new()
 	bar.add_child(heads)
-	heads.add_child(TerminalScreen.text(TITLE, Colors.TERM_HIGH, TEXT_SIZE))
+	heads.add_child(TerminalScreen.text(Loc.t(TITLE), Colors.TERM_HIGH, TEXT_SIZE))
 	heads.add_child(TerminalWindow.spacer())
 	_counter = TerminalScreen.text("", Colors.TERM, TEXT_SIZE)
 	heads.add_child(_counter)
@@ -172,20 +150,18 @@ func _build() -> void:
 
 	_typewriter = Typewriter.new()
 	_typewriter.chars_per_second = CHARS_PER_SECOND
-	_typewriter.tick_sound = &""  # the speakers have their own voices
+	_typewriter.tick_sound = &""
 	_typewriter.setup(_message)
 	add_child(_typewriter)
 
 	_beeper = RobotBeeper.new()
 	add_child(_beeper)
 
-# --- Playback ----------------------------------------------------------------
 
 func _show_line(line: RadioLine, conv: RadioConversation) -> void:
 	var opening := _line == null
 	_line = line
 	_conv = conv
-	# The robot has no name, and speaks its own script
 	var robot_speaks := line.speaker_name() == RobotRadio.SPEAKER_NAME
 	_speaker.visible = not robot_speaks
 	_speaker.text = "" if robot_speaks else line.speaker_name().to_upper()
@@ -203,7 +179,7 @@ func _show_line(line: RadioLine, conv: RadioConversation) -> void:
 	robot.talking = true
 	robot.glitch_rate = 2.5 if line.glitch else 0.0
 	if line.glitch or opening:
-		robot.glitch_burst(0.35)  # tuning-in static
+		robot.glitch_burst(0.35)
 	_maybe_titan_flash(line)
 	_hold_left = 0.0
 	_hold_total = 0.0
@@ -225,9 +201,6 @@ func _show_line(line: RadioLine, conv: RadioConversation) -> void:
 		visible = not _is_blocked()
 		_fade_to(1.0)
 
-## Once enough Modules are online, roughly every second line the guide opens with, the
-## Titan's color is on its face for a moment before the guide's own comes back. Only
-## the guide — anyone else on the channel is speaking for themselves.
 func _maybe_titan_flash(line: RadioLine) -> void:
 	if line.speaker_name() != RobotRadio.SPEAKER_NAME:
 		return
@@ -251,20 +224,14 @@ func _on_typing_finished() -> void:
 		_hold_left = _hold_total
 	_update_hint()
 
-## Paused or confirm lines never time out.
 func _waits_for_player() -> bool:
 	return _line.is_confirm() or _conv.pause_game
 
-## A transmission that opened with the harvest key down ignores SPACE until it has been
-## let go and OPENING_GRACE_SEC has passed, so the press already in flight doesn't dismiss
-## the tip unread. One that opened with the key up answers straight away.
 func _action_armed() -> bool:
 	if not _gated:
 		return true
 	return _action_released and Time.get_ticks_msec() / 1000.0 - _opened_at >= OPENING_GRACE_SEC
 
-## SPACE doubles as the flight action key, so it only drives conversations that
-## hold the game or ask for a confirm (the ship isn't flying then).
 func _space_continues() -> bool:
 	return _conv.pause_game or _conv.lines.any(func(l: RadioLine) -> bool: return l.is_confirm())
 
@@ -293,16 +260,16 @@ func _fade_to(alpha: float) -> void:
 func _update_hint() -> void:
 	var parts: Array[String] = []
 	if _conv and _conv.pause_game:
-		parts.append("PAUSED")
+		parts.append(Loc.t(&"RADIO_HINT_PAUSED"))
 	if _line and _space_continues():
 		var last := RobotRadio.queue.line_index + 1 >= _conv.lines.size() and RobotRadio.queue.pending_count() == 0
-		var word := "NEXT"
+		var word := Loc.t(&"RADIO_HINT_NEXT")
 		if _typewriter.is_typing():
-			word = "SKIP"
+			word = Loc.t(&"RADIO_HINT_SKIP")
 		elif _line.is_confirm():
-			word = "CONFIRM"
+			word = Loc.t(&"RADIO_HINT_CONFIRM")
 		elif last:
-			word = "CLOSE"
+			word = Loc.t(&"RADIO_HINT_CLOSE")
 		parts.append("%s %s" % [Controls.label(&"action"), word])
 	_hint.text = "   ".join(parts)
 
@@ -316,7 +283,7 @@ func _process(delta: float) -> void:
 	_typewriter.set_process(not blocked)
 	if blocked:
 		return
-	if _line.garbled and not Sightings.aboard(get_tree()):  # dead quiet aboard a derelict
+	if _line.garbled and not Sightings.aboard(get_tree()):
 		Sfx.hold(&"static", 0.0)
 	if _typewriter.is_typing():
 		_beep_new_chars()
@@ -330,9 +297,6 @@ func _process(delta: float) -> void:
 	if _hold_left <= 0.0:
 		_timer_bar.size.x = 0.0
 
-## A garbled line keeps re-scrambling once it has typed out, so the noise reads as
-## a signal still failing rather than a fixed string of junk. Only ever runs after
-## the typewriter is done, so it never fights the reveal.
 func _churn_garble(delta: float) -> void:
 	if not _line.garbled:
 		return
@@ -362,7 +326,6 @@ func _input(event: InputEvent) -> void:
 	_continue()
 	get_viewport().set_input_as_handled()
 
-## One press: finish the speech, or else move on (confirm / next line / close).
 func _continue() -> void:
 	Sfx.play(&"advance")
 	if _typewriter.is_typing():
@@ -372,7 +335,6 @@ func _continue() -> void:
 	else:
 		RobotRadio.advance()
 
-## A menu (dock, store, map, inventory, pause, game over) is up: step aside.
 func _is_blocked() -> bool:
 	var hud := get_parent()
 	var layer := hud.get_parent() if hud else null

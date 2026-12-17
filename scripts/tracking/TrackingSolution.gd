@@ -1,19 +1,15 @@
 extends RefCounted
 class_name TrackingSolution
 
-## Snapshot of where a target is relative to an observer and how the two are
-## moving. Pure math, so it can drive the HUD, autopilots, or AI alike.
-
-## Below this closing speed the ETA is reported as unknown.
 const MIN_CLOSING_SPEED := 1.0
 
-var offset := Vector2.ZERO             ## target - observer
+var offset := Vector2.ZERO
 var distance := 0.0
-var direction := Vector2.RIGHT         ## unit vector toward the target
-var relative_velocity := Vector2.ZERO  ## observer velocity minus target velocity
-var closing_speed := 0.0               ## > 0 approaching, < 0 moving away
-var drift_speed := 0.0                 ## sideways speed; > 0 drifting clockwise of the target line
-var eta := INF                         ## seconds to arrival at current closing speed
+var direction := Vector2.RIGHT
+var relative_velocity := Vector2.ZERO
+var closing_speed := 0.0
+var drift_speed := 0.0
+var eta := INF
 
 static func solve(from_pos: Vector2, from_vel: Vector2, to_pos: Vector2, to_vel: Vector2) -> TrackingSolution:
 	var s := TrackingSolution.new()
@@ -28,8 +24,6 @@ static func solve(from_pos: Vector2, from_vel: Vector2, to_pos: Vector2, to_vel:
 		s.eta = s.distance / s.closing_speed
 	return s
 
-## Angle (radians) between the relative velocity and the line to the target.
-## 0 = dead on course, PI = flying straight away.
 func course_error() -> float:
 	if relative_velocity.is_zero_approx():
 		return PI

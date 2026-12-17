@@ -1,15 +1,9 @@
 extends Control
 class_name RevealCard
 
-## The words over a discovery reveal (DiscoveryReveal): the body's kind, its name big and
-## letter-spaced, and ADDED TO CHART over its key (KeyPrompt) under it, across the top third
-## of the screen. A dumb view: the reveal says what each line reads and how opaque the card is,
-## every frame. The HUD adds it.
-
 const KIND_SIZE := TerminalScreen.SMALL
 const NAME_SIZE := TerminalScreen.DOUBLE
 const OUTLINE := 6
-## The name's middle sits this far down the screen.
 const HEIGHT := 0.24
 const GAP := 6
 
@@ -17,7 +11,6 @@ var _kind: Label
 var _name: Label
 var _chart: KeyPrompt
 var _box: VBoxContainer
-## Any of the line under the name has typed.
 var _chart_up := false
 
 
@@ -48,8 +41,6 @@ func _label(font_size: int, color: Color) -> Label:
 	return l
 
 
-## Shows the card with these lines: `chart` is the line under the name, its first `typed`
-## characters up so far.
 func show_card(kind: String, title: String, chart: String, typed: int, alpha: float) -> void:
 	_kind.text = kind
 	_name.text = title
@@ -69,7 +60,6 @@ func is_showing() -> bool:
 	return visible
 
 
-## Every line on the card as it reads now (for scenarios), blank when it is down.
 func text() -> String:
 	if not visible:
 		return ""

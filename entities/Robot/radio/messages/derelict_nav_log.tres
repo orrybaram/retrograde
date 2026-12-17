@@ -5,17 +5,17 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "Got the position. Hauler {hauler}, down on {planet}."
+text = "RADIO_DERELICT_NAV_LOG_01"
 expression = &"neutral"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "Nobody ever came back for that crew. I don't like that."
+text = "RADIO_DERELICT_NAV_LOG_02"
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
-text = "If you're ever down by {planet}, s-s-somebody should look in on her. Just to be sure."
+text = "RADIO_DERELICT_NAV_LOG_03"
 expression = &"neutral"
 
 [resource]

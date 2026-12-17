@@ -1,11 +1,6 @@
 extends MinimapTarget
 class_name CrewShipMinimapTarget
 
-## MinimapTarget for a crew ship (CrewShip) out on its route: a small solid echo where the
-## beam finds it, like any ship-sized thing, in the friendly green. Typed to Node2D, not CrewShip, so the two
-## classes don't name each other.
-
-## About the hull's half-length, world px (drawn at Minimap.ECHO_MIN_PX anyway).
 const ECHO_RADIUS := 14.0
 const STRENGTH := 0.8
 

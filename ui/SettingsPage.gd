@@ -1,15 +1,6 @@
 class_name SettingsPage
 extends HBoxContainer
 
-## The settings, as a page of somebody's terminal: the sections down the left (Settings.SECTIONS)
-## and the rows of the one picked on the right. ENTER steps into a section and BACK out of it;
-## inside, LEFT/RIGHT turn the row picked. A level is a mark on a ruled line, a choice a word
-## between arrows. Everything takes as it is turned. The last section is CONTROLS, a page of its
-## own (ControlsUI) that takes its keys itself once it is stepped into.
-##
-## The terminal it is a page of owns the keys: it hands menu actions to `handle` and shows
-## `message` and `hint` at its foot whenever `foot_changed` says to.
-
 signal foot_changed
 
 const LIST_WIDTH := 300.0
@@ -23,10 +14,8 @@ var _page: VBoxContainer
 var _rows: VBoxContainer
 var _controls: ControlsUI
 var _sample: Label
-## Its place in Settings.SECTIONS; one past them is CONTROLS.
 var _section := 0
 var _row := 0
-## In the section's rows, rather than picking one.
 var _inside := false
 var _said := ""
 var _typed := 0.0
@@ -48,7 +37,6 @@ func _init() -> void:
 	add_child(_controls)
 
 
-## From the top, on the first section.
 func open() -> void:
 	_section = 0
 	_row = 0
@@ -73,7 +61,6 @@ func _on_controls() -> bool:
 	return _section == Settings.SECTIONS.size()
 
 
-## What the picked setting does, or what was just done.
 func message() -> String:
 	if _inside and _on_controls():
 		return _controls.message()
@@ -83,7 +70,6 @@ func message() -> String:
 	return r["help"] if _inside and not r.is_empty() else ""
 
 
-## `back_verb` is what BACK does from the sections; inside one it steps out.
 func hint(back_verb: String) -> String:
 	if not _inside:
 		return Controls.menu_hint("OPEN", back_verb)
@@ -95,10 +81,9 @@ func hint(back_verb: String) -> String:
 		"D-PAD" if Controls.using_pad else "LEFT/RIGHT", Controls.label(&"menu_back")]
 
 
-## Whether it took the action: BACK from the sections is the terminal's.
 func handle(action: StringName, echo := false) -> bool:
 	if _inside and _on_controls() and action != &"menu_back":
-		return true  # its own
+		return true
 	match action:
 		&"menu_up", &"menu_down":
 			_move(1 if action == &"menu_down" else -1)
@@ -152,7 +137,7 @@ func _accept() -> void:
 		Sfx.play("ui_select")
 		_redraw()
 	elif r["kind"] == Settings.Kind.LEVEL and Settings.choice(r["id"]) >= Settings.STEPS:
-		_turn(-Settings.STEPS)  # round to OFF, for ENTER or a click alone
+		_turn(-Settings.STEPS)
 	else:
 		_turn(1)
 
@@ -163,7 +148,6 @@ func _turn(by: int) -> void:
 		return
 	_said = ""
 	Settings.step(r["id"], by)
-	# Heard at the new level, through what it is the level of
 	var id: StringName = r["id"]
 	if id == &"voices":
 		Sfx.play(&"voice_bex")
@@ -175,7 +159,6 @@ func _turn(by: int) -> void:
 	_redraw()
 
 
-## The setting under the cursor; {} on RESET and all over CONTROLS.
 func _picked() -> Dictionary:
 	return _settings()[_row] if _row < _settings().size() else {}
 
@@ -252,7 +235,6 @@ func _type_sample() -> void:
 	_sample.visible_characters = mini(int(_typed), SAMPLE.length())
 
 
-## The page knocked about as hard as the ship would be now.
 func _jolt() -> void:
 	var by := 14.0 * Settings.share(&"shake")
 	var home := position
@@ -261,8 +243,6 @@ func _jolt() -> void:
 		position = home + Vector2(sin(t * 47.0), cos(t * 39.0)) * by * (1.0 - t), 0.0, 1.0, JOLT_TIME)
 	shake.tween_callback(func() -> void: position = home)
 
-
-## A level: a ruled line with a tick a step, and a mark on it.
 class Gauge extends Control:
 	const STEP := 24.0
 	var _at: int

@@ -1,10 +1,6 @@
 extends EncounterDef
 class_name ContainerDef
 
-## A sealed container adrift on its own — the design doc's "worth the detour?" encounter.
-## One node, trophy grade: five clean cuts instead of three, and a much better class of
-## gem out of each one. Nothing else is nearby, so taking it costs fuel and time.
-
 const VARIANT := "Container"
 
 @export var min_drift_spin: float = 0.05
@@ -27,6 +23,6 @@ func build(field: Node2D, entry: Dictionary) -> Node:
 	node._rotation_speed = entry["spin"]
 	node.amount = 1
 	node.max_amount = 1
-	node.is_trophy = true  # also sets hits_left to TROPHY_HITS
+	node.is_trophy = true
 	node._update_visual()
 	return node

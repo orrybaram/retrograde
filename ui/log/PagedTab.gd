@@ -1,11 +1,6 @@
 class_name PagedTab
 extends LogTab
 
-## A tab of the Log with a list down the left and, beside it, the page of the row the cursor is
-## on (RecordsTab, ManualTab). A page longer than the screen scrolls: the glide keys
-## (LogTab.glide) or the wheel. The subclass fills `_list` and `_detail`.
-
-## The list, at half size so it can grow without scrolling.
 const LIST_WIDTH := 350.0
 const MARGIN := 20.0
 
@@ -49,12 +44,10 @@ func _process(delta: float) -> void:
 		LogTab.glide(_page, delta)
 
 
-## What scrolls the page that is up.
 func page_scroll() -> ScrollContainer:
 	return _page
 
 
-## Whether the page runs past the foot of the screen.
 func can_scroll() -> bool:
 	var bar := page_scroll().get_v_scroll_bar()
 	return bar.max_value > bar.page
@@ -72,12 +65,10 @@ func hint() -> String:
 	return "%s SELECT   %s%s" % [Controls.nav_label(), scroll, shell_keys()]
 
 
-## What one page of this tab is called at its end.
 func page_word() -> String:
 	return "PAGE"
 
 
-## Rows are rebuilt on every cursor move, so they leave the tree at once.
 func _clear(box: Container) -> void:
 	for child in box.get_children():
 		box.remove_child(child)

@@ -1,24 +1,13 @@
 extends Node2D
 class_name ArtifactTear
 
-## The artifact can answering a ping aboard (HoldCrate ARTIFACT): for TEAR seconds it tears
-## like a bad signal (ArtifactTear.gdshader shoves thin bands of the screen under it
-## sideways), a few nearly transparent specks and lines of static drift round it, and it gives
-## off a soft purple glow (the interior's lamp: HoldCrate.glow_light, amount()). Quiet, it
-## shows nothing. It rolls off its own generator (never RNG.rng).
-
-## How long a ping's tear lasts (s), and how often it rerolls.
 const TEAR := 1.3
 const REROLL := 0.05
-## The tear's strength (ArtifactTear.gdshader `reach`, screen px).
 const REACH := 12.0
-## The static: how see-through it is at its strongest, and how many specks.
 const PARTICLE_ALPHA := 0.1
 const PARTICLES := 60
-## How far past the can the tear and the static reach (px).
 const MARGIN := 10.0
 
-## The can's size (px), long side along local x.
 var size := Vector2(86, 41)
 
 var _left := 0.0
@@ -35,7 +24,6 @@ func _ready() -> void:
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = add
-	# The tear reads the screen, so it is drawn after the can and the static
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://entities/freight/ArtifactTear.gdshader")
 	_mat.set_shader_parameter("reach", REACH)
@@ -59,17 +47,14 @@ func _process(delta: float) -> void:
 	_tear.visible = _left > 0.0
 	queue_redraw()
 
-## A ring reached it.
 func tear() -> void:
 	_left = TEAR
 	_since_roll = REROLL
 	_tear.visible = true
 
-## Whether it is tearing now.
 func is_tearing() -> bool:
 	return _left > 0.0
 
-## How strong the tear is, 1 at the ping down to 0.
 func amount() -> float:
 	return pow(_left / TEAR, 2.0)
 
@@ -90,7 +75,6 @@ func _draw() -> void:
 	if not is_tearing():
 		return
 	var k := amount()
-	# Level with the screen, whichever way the can lies
 	draw_set_transform(Vector2.ZERO, -global_rotation)
 	for line in _lines:
 		draw_rect(line, Color(Colors.CREAM, PARTICLE_ALPHA * 0.6 * k))

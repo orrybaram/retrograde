@@ -1,14 +1,9 @@
 extends Node
 class_name Typewriter
 
-## Reusable typewriter effect that types text into a RichTextLabel one character at a time.
-## Add as a child node, assign a target label, then call type_text().
-
 signal typing_finished
 
 @export var chars_per_second: float = 60.0
-## The Sfx id ticked per character typed; empty for a voice with sounds of its own (the
-## radio's speakers blip through RobotBeeper).
 @export var tick_sound: StringName = &"type"
 
 var _target: RichTextLabel = null
@@ -18,7 +13,6 @@ var _timer: float = 0.0
 
 func setup(target: RichTextLabel) -> void:
 	_target = target
-	# Lay out the full text up front so words don't jump lines as they type out.
 	_target.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 
 func type_text(text: String) -> void:

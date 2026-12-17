@@ -5,40 +5,40 @@
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
-text = "..."
+text = "RADIO_DERELICT_WAKE_01"
 expression = &"sleep"
 glitch = true
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-text = "...!"
+text = "RADIO_DERELICT_WAKE_02"
 expression = &"surprise"
 glitch = true
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
-text = "Oh. Oh, hello. You're real."
+text = "RADIO_DERELICT_WAKE_03"
 expression = &"surprise"
 
 [sub_resource type="Resource" id="line_4"]
 script = ExtResource("2_line")
-text = "Sorry! Sorry. I was... how long was I under? Never mind. Somebody came!"
+text = "RADIO_DERELICT_WAKE_04"
 expression = &"happy"
 
 [sub_resource type="Resource" id="line_5"]
 script = ExtResource("2_line")
-text = "Wait. Wait, wait. Something's wrong out there. The sky's all... l-l-loud."
+text = "RADIO_DERELICT_WAKE_05"
 expression = &"worried"
 glitch = true
 
 [sub_resource type="Resource" id="line_6"]
 script = ExtResource("2_line")
-text = "Your channel. There were voices on your channel, and now there's nobody on it."
+text = "RADIO_DERELICT_WAKE_06"
 expression = &"worried"
 
 [sub_resource type="Resource" id="line_7"]
 script = ExtResource("2_line")
-text = "Take me with you? Please. Let's go and look. Quickly."
+text = "RADIO_DERELICT_WAKE_07"
 expression = &"talking"
 
 [resource]

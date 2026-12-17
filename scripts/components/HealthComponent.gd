@@ -1,15 +1,11 @@
 extends Node
 class_name HealthComponent
 
-## Reusable HP component. Tracks current_hp, emits hp_changed / damaged / died.
-## Optional damage_cooldown (seconds) prevents rapid multi-hits (e.g., asteroid grazes).
-
 signal hp_changed(current: float, max_hp: float)
 signal damaged(amount: float)
 signal died()
 
 @export var max_hp: float = 100.0
-## Minimum seconds between damage hits. Set to 0 to disable (continuous damage).
 @export var damage_cooldown: float = 0.0
 
 var current_hp: float

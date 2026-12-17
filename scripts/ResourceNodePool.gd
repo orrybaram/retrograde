@@ -1,12 +1,5 @@
 extends Node
 
-## Object pool manager for OrbitalNode variants (ScrapNode and DebrisNode).
-## Maintains separate pools for each scene variant.
-## The pool owns every instance it hands out: callers return them, never free them.
-## A freed instance is dropped (and reported) rather than handed out again.
-## Add to Project Settings > Autoload as "ResourceNodePool"
-
-# Scene paths for all resource variants
 const RESOURCE_SCENES: Dictionary = {
 	"Scrap": preload("res://entities/resources/Scrap.tscn"),
 	"Scrap1": preload("res://entities/resources/Scrap1.tscn"),
@@ -22,14 +15,12 @@ const RESOURCE_SCENES: Dictionary = {
 	"Container": preload("res://entities/resources/Container.tscn"),
 }
 
-@export var initial_pool_size: int = 0  # Per variant - start empty, grow on demand for faster startup
+@export var initial_pool_size: int = 0
 @export var can_grow: bool = true
 
-# Pools keyed by variant name: { "Scrap": { available: [], in_use: [], scene: PackedScene }, ... }
 var _pools: Dictionary = {}
 
 func _ready() -> void:
-	# Initialize pools for all variants
 	for variant_name in RESOURCE_SCENES.keys():
 		_pools[variant_name] = {
 			"available": [] as Array[OrbitalNode],
@@ -50,21 +41,15 @@ func _create_instance(variant_name: String) -> OrbitalNode:
 	instance.process_mode = Node.PROCESS_MODE_DISABLED
 	instance.visible = false
 
-	# Store variant name for return-to-pool lookup
 	instance.set_meta("pool_variant", variant_name)
 
-	# Add to pool node (keeps hierarchy clean)
 	add_child(instance)
 
-	# Connect return signal
 	instance.returned_to_pool.connect(_return_to_pool.bind(instance, variant_name))
 
 	pool_data["available"].append(instance)
 	return instance
 
-## Get an instance from the pool for the specified variant
-## @param variant_name: "Scrap", "Scrap1", "Scrap2", ..., "Debris1", "Debris2", "Debris3"
-## @param parent: The node to reparent the instance to (typically scene_root)
 func get_instance(variant_name: String, parent: Node) -> OrbitalNode:
 	if not _pools.has(variant_name):
 		push_error("ResourceNodePool: Unknown resource variant: %s" % variant_name)
@@ -81,21 +66,17 @@ func get_instance(variant_name: String, parent: Node) -> OrbitalNode:
 			push_warning("ResourceNodePool: Pool exhausted for variant: %s" % variant_name)
 			return null
 
-	# Reparent to the specified parent
 	instance.reparent(parent)
 
-	# Enable processing
 	instance.process_mode = Node.PROCESS_MODE_INHERIT
 	instance.visible = true
 
 	pool_data["in_use"].append(instance)
 
-	# Call spawn lifecycle method
 	instance.on_spawn()
 
 	return instance
 
-## Pops the next live instance, dropping any that were freed while parked in the pool.
 func _take_available(variant_name: String) -> OrbitalNode:
 	var available: Array = _pools[variant_name]["available"]
 	while not available.is_empty():
@@ -116,19 +97,15 @@ func _return_to_pool(instance: OrbitalNode, variant_name: String) -> void:
 
 	pool_data["in_use"].erase(instance)
 
-	# Call despawn lifecycle method (handles state reset)
 	instance.on_despawn()
 
-	# Reparent back to pool
 	instance.reparent(self)
 
-	# Disable processing
 	instance.process_mode = Node.PROCESS_MODE_DISABLED
 	instance.visible = false
 
 	pool_data["available"].append(instance)
 
-## Return a specific instance to the pool
 func return_instance(instance: Variant) -> void:
 	if typeof(instance) == TYPE_NIL:
 		return
@@ -140,7 +117,6 @@ func return_instance(instance: Variant) -> void:
 	if variant_name != "" and _pools.has(variant_name):
 		instance.returned_to_pool.emit()
 
-## Return all active instances to the pool (useful for scene reset)
 func return_all() -> void:
 	for variant_name in _pools.keys():
 		var pool_data = _pools[variant_name]
@@ -149,14 +125,12 @@ func return_all() -> void:
 				instance.returned_to_pool.emit()
 	_prune_freed()
 
-## Drop freed instances from every list so they are never handed out or counted.
 func _prune_freed() -> void:
 	for variant_name in _pools.keys():
 		var pool_data = _pools[variant_name]
 		for key in ["available", "in_use"]:
 			pool_data[key] = pool_data[key].filter(func(i): return is_instance_valid(i))
 
-## Get pool statistics for debugging
 func get_stats() -> Dictionary:
 	var stats = {}
 	for variant_name in _pools.keys():

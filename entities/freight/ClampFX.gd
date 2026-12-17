@@ -1,17 +1,10 @@
 extends Node2D
 class_name ClampFX
 
-## The clunk of Freight being clamped or let go: a small puff of smoke and a spray of tiny
-## sparks at the Lug. Left in the world where it happened, drifting on a little, so a
-## moving ship leaves it behind. Particles draw on their own randomness, never the shared RNG.
-
 const SMOKE_LIFETIME := 0.7
 const SPARK_LIFETIME := 0.35
-## Seconds' worth of the ship's velocity the burst drifts on before settling.
 const DRIFT := 0.3
 
-## Burst at `pos` (global) in `world`, drifting with `velocity` for its first instant.
-## `strength` scales how many particles fly and how hard; `density` multiplies just the count.
 static func burst(world: Node, pos: Vector2, velocity := Vector2.ZERO, strength := 1.0, density := 1.0) -> ClampFX:
 	var fx := ClampFX.new()
 	fx.add_to_group("clamp_fx")
@@ -20,7 +13,6 @@ static func burst(world: Node, pos: Vector2, velocity := Vector2.ZERO, strength 
 	fx.z_index = 3
 	fx._emit(_smoke(strength, density))
 	fx._emit(_sparks(strength, density))
-	# Drift on a little with the ship, easing to a stop, so it isn't nailed to space
 	fx.create_tween().tween_property(fx, "global_position", pos + velocity * DRIFT, SMOKE_LIFETIME) \
 		.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	var reap := fx.create_tween()

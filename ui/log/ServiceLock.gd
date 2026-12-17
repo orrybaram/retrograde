@@ -1,20 +1,7 @@
 class_name ServiceLock
 extends Control
 
-## The manual's service lock (Manual.KEY): a terminal window over the SHIP tab, for the page
-## that is `locked`. The window is only a KEY> line, for someone with a keyboard. Loose under it,
-## and no part of it, are keys for someone without one, drawn as the flight prompts draw theirs
-## (KeyPrompt): the words the pilot has, the numbers (Manual.key_columns), then DEL and ENTER.
-## CONFIRM on a word or number types it into the line, letter by letter.
-## DEL (menu_clear) also takes the last pick off from anywhere, and BACK closes the window.
-##
-## A wrong key says so and empties the line. After HINT_AFTER of them the Foreman's hint is under
-## the line, small and dim, and stays. The right key is `accepted`, and from then the window only
-## stands there to be taken away: that, and what the key clears, is the owner's to do (ManualTab,
-## UnlockShow). Takes keys only through `handle_action`.
-
 signal accepted
-## Put away, by BACK, with nothing let in.
 signal closed
 
 const ACTIONS: Array[String] = ["DEL", "ENTER"]
@@ -22,27 +9,20 @@ const WIDTH := 680.0
 const PAD := 20.0
 const REJECTED := "KEY REJECTED."
 const HINT_AFTER := 2
-## Under the menus' smallest (TerminalScreen.SMALL): it isn't the first thing to read.
 const HINT_SIZE := 16
-## From one typed letter to the next.
 const TYPE_TIME := 0.038
-## A key: the room around its name, its lip, what is between two, and what more sets ACTIONS apart.
 const CAP_PAD := Vector2(13, 7)
 const CAP_LIP := 5
 const CAP_GAP := 9.0
 const ACTIONS_GAP := 17.0
 
-## What each row of keys says: the words, then the numbers with ACTIONS after them.
 var _rows: Array = [[], []]
-## Their blocks, the same way.
 var _caps: Array = [[], []]
 var _row := 0
 var _at := 0
 var _picked: Array[String] = []
-## How many letters of the line have been typed out.
 var _shown := 0.0
 var _message := ""
-## Wrong keys so far. Closing the window doesn't clear it.
 var _wrong := 0
 
 var _key: Label
@@ -51,7 +31,6 @@ var _hint: Label
 var _keys: VBoxContainer
 var _shade: ColorRect
 var _window: PanelContainer
-## The right key is in, and the window is going (UnlockShow works it).
 var _going := false
 
 
@@ -109,7 +88,6 @@ func _init() -> void:
 	stack.add_child(_keys)
 
 
-## The box the key is typed in, with what the lock says of it at its right end.
 func _line() -> Control:
 	var line := PanelContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -130,7 +108,6 @@ func _line() -> Control:
 	line.add_child(typed_row)
 	TerminalCursor.put(_key)
 	_said = TerminalScreen.text("", Colors.DANGER, TerminalScreen.SMALL)
-	# As wide empty as full: UnlockShow writes over the same spot
 	_said.custom_minimum_size.x = REJECTED.length() * TerminalScreen.SMALL / 2.0
 	_said.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -138,7 +115,6 @@ func _line() -> Control:
 	return line
 
 
-## Up, on what the pilot has found so far: [words, numbers]. The line starts empty.
 func open(columns: Array) -> void:
 	_rows = [columns[0], columns[1] + ACTIONS]
 	_row = 0
@@ -168,7 +144,6 @@ func is_open() -> bool:
 	return visible and not _going
 
 
-## Where the key is typed, the message goes and the window is, on the screen.
 func key_rect() -> Rect2:
 	return Rect2(_key.global_position, Vector2(typed().length() * TerminalScreen.READ / 2.0, TerminalScreen.READ))
 
@@ -181,13 +156,11 @@ func window_rect() -> Rect2:
 	return _window.get_global_rect()
 
 
-## The window `amount` (0..1) of the way shut to a line.
 func shut(amount: float) -> void:
 	_window.pivot_offset = _window.size / 2.0
 	_window.scale = Vector2(1.0, 1.0).lerp(Vector2(920.0 / WIDTH, 3.0 / maxf(_window.size.y, 3.0)), amount)
 
 
-## The window is gone and the shade behind it going: `left` of it, 0..1. Closes when it's gone.
 func lift(left: float) -> void:
 	_window.visible = false
 	_shade.modulate.a = left
@@ -195,27 +168,22 @@ func lift(left: float) -> void:
 		close()
 
 
-## What the KEY> line reads.
 func typed() -> String:
 	return "".join(_picked)
 
 
-## The REJECTED line, or "".
 func message() -> String:
 	return _message
 
 
-## Whether the Foreman's hint is up.
 func is_hinting() -> bool:
 	return _wrong >= HINT_AFTER
 
 
-## What is on offer, as [words, numbers and ACTIONS].
 func offered() -> Array:
 	return _rows
 
 
-## What the cursor is on.
 func under_cursor() -> String:
 	return _rows[_row][_at]
 
@@ -225,7 +193,6 @@ func hint() -> String:
 		Controls.label(&"menu_accept"), Controls.label(&"menu_clear"), Controls.label(&"menu_back")]
 
 
-## Takes every action while it is up.
 func handle_action(action: StringName) -> bool:
 	if not is_open():
 		return false
@@ -245,7 +212,6 @@ func handle_action(action: StringName) -> bool:
 	return true
 
 
-## Picks `what` (a word or a number on offer, or one of ACTIONS) as CONFIRM on it would.
 func pick(what: String) -> void:
 	for r in 2:
 		var at: int = _rows[r].find(what)
@@ -256,7 +222,6 @@ func pick(what: String) -> void:
 			return
 
 
-## LEFT and RIGHT go along a row of keys, UP and DOWN to the nearest key of the other.
 func _move(action: StringName) -> void:
 	match action:
 		&"menu_left":
@@ -276,8 +241,6 @@ func _move(action: StringName) -> void:
 			_at = nearest
 
 
-## How far the middle of key `at` is from the middle of its row, worked out rather than measured:
-## the keys may not have been laid out yet.
 func _middle(row: int, at: int) -> float:
 	var x := 0.0
 	var middle := 0.0
@@ -364,7 +327,6 @@ func _redraw() -> void:
 	_shown = minf(_shown, typed().length())
 	_key.text = typed().left(int(_shown))
 	_said.text = _message
-	# Kept in place while it can't be seen, so its coming up moves nothing
 	_hint.modulate.a = 1.0 if is_hinting() else 0.0
 	_keys.modulate.a = 0.0 if _going else 1.0
 	for r in 2:
@@ -372,7 +334,6 @@ func _redraw() -> void:
 			_dress(_caps[r][i], r == _row and i == _at)
 
 
-## A key as the flight prompts draw one, only bigger, and lit while the cursor is on it.
 func _dress(cap: PanelContainer, lit: bool) -> void:
 	var style := TerminalScreen.fill(Colors.TERM_BAR if lit else Colors.HUD_KEY)
 	style.border_color = Colors.TERM_DIM if lit else Colors.HUD_KEY_LIP

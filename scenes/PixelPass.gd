@@ -1,17 +1,10 @@
 extends CanvasLayer
 class_name PixelPass
 
-## The world re-drawn as chunky pixel art, after Animal Well's final pass. Sits between
-## the world (0) and the UI CanvasLayer (2), so only the world pixelates; the CRT over
-## everything adds scanlines and bloom. The dev panel's LOOK section drives it.
-
-## Viewport px per art pixel. All divide 1280x720 evenly, so cells stay square and whole.
-## 1x leaves the world at full res.
 const PIXEL_SIZES: Array[float] = [1.0, 2.0, 4.0, 5.0, 8.0]
 
 const DEFAULTS := {"enabled": true, "pixel_size": 2.0, "quantize": false, "dither": 0.25}
 
-## The opaque base colors of the Violet Signal palette, the ones quantizing snaps to.
 const PALETTE: Array[Color] = [
 	Colors.SPACE, Colors.NEBULA_HAZE, Colors.HULL_DARK, Colors.HULL_MID, Colors.HULL_LIGHT,
 	Colors.MUSTARD_DARK, Colors.MUSTARD_PALE, Colors.MUSTARD, Colors.YELLOW,
@@ -53,6 +46,5 @@ func _ready() -> void:
 	dither = dither
 
 
-## At 1x with no palette snap the pass would copy the frame unchanged: skip the draw.
 func _sync_visible() -> void:
 	visible = enabled and (pixel_size > 1.0 or quantize)

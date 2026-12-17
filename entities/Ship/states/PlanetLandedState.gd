@@ -1,26 +1,13 @@
 extends ShipState
 class_name PlanetLandedState
 
-## The ship sitting on a planet's surface, over an ore seam. (LandedState is docking.)
-## Entered from FlyingState on a gentle touchdown (see Touchdown). The ship settles on
-## the ground and then locks to the planet, riding its orbit; engines are off, so no fuel
-## burns. The seam is only where the ship can set down: ore is out of the economy (#256),
-## so there is no mining here and `action` does nothing. (OreDeposit still keeps its
-## harvest sweep and GemData its ore rolls, for when seams are worked again.)
-## Thrust lifts off. Nothing is thrown and
-## nothing is charged: the ship is released where it stands, at rest relative to the
-## planet, and climbs out of the gravity well on its own engines for as long as the player
-## holds thrust. A heavy planet makes that climb longer, so it burns more
-## thruster fuel - and running dry on the way up strands the ship where it sits.
-## Owns the landed camera zoom.
-
 const CAMERA_ZOOM := Vector2(1.5, 1.5)
-const LANDED_HEIGHT := 13.0  # bare ship centre above the surface (tail length)
+const LANDED_HEIGHT := 13.0
 const SETTLE_TIME := 0.35
 
 var ore: OreDeposit = null
 
-var _offset := Vector2.ZERO  # locked position relative to the planet centre
+var _offset := Vector2.ZERO
 var _start_offset := Vector2.ZERO
 var _start_rotation := 0.0
 var _settle := 0.0
@@ -55,7 +42,6 @@ func enter() -> void:
 	ship.damage_shake_time = ship.harvest_lockon_shake_duration
 	ship.damage_shake_current_intensity = ship.harvest_lockon_shake_intensity
 
-	# Arrived: the seam target has done its job
 	if NavSystem.get_target() == ore.tracking_target():
 		NavSystem.clear()
 	EventBus.action_message_changed.emit("")
@@ -67,9 +53,6 @@ func exit() -> void:
 	EventBus.action_message_changed.emit("")
 	ship.camera.zoom_camera_out()
 
-## Where the ship sits relative to the planet centre: straight out from the surface at
-## its touchdown bearing, held within reach of the seam, standing on the tail of whatever
-## is fitted furthest aft (`overhang`, Ship.aft_overhang).
 static func ground_offset(deposit: OreDeposit, ship_position: Vector2, overhang := 0.0) -> Vector2:
 	var planet := deposit.planet
 	var bearing := (ship_position - planet.global_position).angle()
@@ -87,13 +70,9 @@ func physics_process(delta: float) -> void:
 	if Input.is_action_pressed("thrust"):
 		lift_off()
 
-## What the ship rides when the day turns (Ship.ride_day): the planet it stands on. Its
-## offsets are from the planet's centre, so the move needs nothing else.
 func day_anchor() -> Node2D:
 	return ore.planet if is_instance_valid(ore) and is_instance_valid(ore.planet) else null
 
-## Release the ship. Nothing is charged for it: the climb is the player's to fly, on
-## ordinary thruster fuel, and running the tank dry on the way up strands them.
 func lift_off() -> void:
 	_launching = true
 	Sfx.play(&"liftoff")
@@ -105,8 +84,6 @@ func integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	var planet := ore.planet
 	var up := _offset.normalized()
 	if _launching:
-		# Released where it stands, matching the planet, with no push of its own: from
-		# here the engines do the lifting and gravity fights them.
 		state.linear_velocity = planet.linear_velocity
 		state.angular_velocity = 0.0
 		_launching = false

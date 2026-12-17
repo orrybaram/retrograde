@@ -1,9 +1,6 @@
 extends ClawState
 class_name ClawStowing
 
-## Jaws open, the arm lifts straight up clear of whatever it let go of, and folds back into a
-## fin. A load left on the pad is taken below as the arm clears it (DorsalClaw.sink).
-
 var _from := Vector2.ZERO
 var _from_angle := 0.0
 var _sunk := false

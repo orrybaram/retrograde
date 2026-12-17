@@ -1,24 +1,14 @@
 extends ShipState
 class_name AdriftState
 
-## The reserve has run out: no engine, no sonar, no clamp, no dashboard. The ship drifts on as
-## it was going, slowing a little and turning over, while the world goes on round it. After
-## SILENCE the prompt offers a call for a tow, and waits for as long as the pilot likes: the
-## game never makes the call for them. Main puts the ship in here (Ship.lose_power) and takes
-## it home once `Ship.tow_called` goes out.
-
-## Seconds in the dark before the prompt comes up.
 const SILENCE := 3.0
 const CALL := "CALL FOR A TOW"
-## The slow turn the ship falls into (rad/s), and how quickly it does (rad/s per second).
 const TUMBLE := 0.1
 const TUMBLE_EASE := 0.25
-## A fast ship loses this share of its speed a second, down to DRIFT_SPEED (px/s).
 const SLOW := 0.2
 const DRIFT_SPEED := 40.0
 
 var _age := 0.0
-## `action` must be seen up once before a press counts: a key held as the power went is not a call.
 var _armed := false
 var _called := false
 var _tumble := TUMBLE
@@ -28,7 +18,6 @@ func allows_sonar() -> bool:
 	return false
 
 
-## Whether the prompt is up, waiting on the pilot.
 func is_waiting() -> bool:
 	return _age >= SILENCE and not _called
 
@@ -71,7 +60,6 @@ func physics_process(delta: float) -> void:
 		_armed = true
 	if not is_waiting():
 		return
-	# Every step: scrap drifting out of reach clears the prompt behind this state's back
 	EventBus.action_message_changed.emit(EventBus.action_prompt(CALL))
 	if _armed and Input.is_action_just_pressed("action"):
 		_called = true

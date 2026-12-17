@@ -1,41 +1,22 @@
 extends Node
 class_name WakeCinematic
 
-## The moment SRV-7 comes alive, watched (issue #226). REBOOT CORE on the dock's console
-## (LandedState) takes the controls away and the ship's camera swings off the dock to frame
-## the whole station: the core clunks and catches, the lights come on section by section,
-## the station swells warm, the dish swings up and pings (StationPower). Once the ping is
-## out the camera comes home and the controls are handed back - while the ring is still
-## spreading and before UNIT-7 comes on the comms.
-##
-## The action key (or ENTER / ESC) skips: the camera comes straight home. The wake itself
-## is the station's and plays out regardless. Nothing here draws from RNG.rng.
-
 signal finished
 
-## The camera eases out to frame the station over FRAME_TIME s, and home again over
-## RETURN_TIME s (SKIP_RETURN_TIME when skipped). The station fills the screen less a
-## FRAME_MARGIN border, never zoomed past FRAME_ZOOM_MIN..FRAME_ZOOM_MAX.
 const FRAME_TIME := 1.6
 const RETURN_TIME := 1.0
 const SKIP_RETURN_TIME := 0.4
 const FRAME_MARGIN := 1.3
 const FRAME_ZOOM_MIN := 0.3
 const FRAME_ZOOM_MAX := 1.2
-## How long the camera stays on the station after the dish pings, s, so the ring is seen
-## leaving it.
 const PING_HOLD := 1.4
-## Whatever happens, the controls come back after this long, s.
 const MAX_TIME := 25.0
-## The skip keys are the console's too (CoreTerminal skips its reboot log with them), so a
-## press this soon after the start is the tail of mashing through that log, not a skip, s.
 const SKIP_GRACE := 0.4
 
 enum Phase { FRAMING, HOLDING, RETURNING, DONE }
 
 var phase := Phase.FRAMING
 var skipped := false
-## 0 on the ship, 1 on the station (eased in _apply).
 var weight := 0.0
 
 var _camera: ShipCamera
@@ -49,7 +30,6 @@ var _clock := 0.0
 var _hold := 0.0
 var _return_time := RETURN_TIME
 
-## Take over `camera` and frame `power`'s station until its dish is on the air.
 func start(camera: ShipCamera, power: StationPower, home_offset := Vector2.ZERO) -> void:
 	_camera = camera
 	_station = power.get_parent() as Node2D
@@ -69,14 +49,12 @@ func start(camera: ShipCamera, power: StationPower, home_offset := Vector2.ZERO)
 func is_playing() -> bool:
 	return phase != Phase.DONE
 
-## Hand control back now: the camera comes straight home.
 func skip() -> void:
 	if phase == Phase.DONE or phase == Phase.RETURNING:
 		return
 	skipped = true
 	_begin_return(SKIP_RETURN_TIME)
 
-## The dish has pinged: hold on the ring a moment, then come home.
 func _on_air() -> void:
 	if phase == Phase.FRAMING:
 		phase = Phase.HOLDING
@@ -85,12 +63,9 @@ func _on_air() -> void:
 func _begin_return(time: float) -> void:
 	phase = Phase.RETURNING
 	_return_time = time
-	# Home is the zoom the ship's camera rests at in the open (ShipCamera.original_zoom),
-	# where the wake was watched from before there was a cinematic.
 	_from_zoom = _camera.original_zoom if _camera else _from_zoom
 	EventBus.action_message_changed.emit("")
 
-## The controls back and the camera home, for good: a state leaving early, or the end.
 func stop() -> void:
 	if phase == Phase.DONE:
 		return
@@ -130,7 +105,6 @@ func _process(delta: float) -> void:
 		phase = Phase.DONE
 		finished.emit()
 
-## Put the camera where `weight` says, between the ship and the station.
 func _apply() -> void:
 	if _camera == null or not is_instance_valid(_camera):
 		return
@@ -141,7 +115,6 @@ func _apply() -> void:
 	_camera.offset = _home_offset.lerp(target, e)
 	_camera.zoom = _from_zoom.lerp(_frame_zoom, e)
 
-## What has to be in shot: every light on the station and the dish, in world space.
 func _frame_points() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if _lights and is_instance_valid(_lights):
@@ -156,7 +129,6 @@ func _frame_points() -> PackedVector2Array:
 		out.append(_station.global_position)
 	return out
 
-## The box round `points`.
 static func frame_rect(points: PackedVector2Array) -> Rect2:
 	if points.is_empty():
 		return Rect2()
@@ -165,7 +137,6 @@ static func frame_rect(points: PackedVector2Array) -> Rect2:
 		r = r.expand(p)
 	return r
 
-## The zoom that fits `rect` in a `view`-sized screen with a FRAME_MARGIN border.
 static func frame_zoom(rect: Rect2, view: Vector2) -> Vector2:
 	var size := rect.size * FRAME_MARGIN
 	var z := FRAME_ZOOM_MAX

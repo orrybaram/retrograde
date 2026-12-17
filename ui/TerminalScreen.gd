@@ -1,43 +1,20 @@
 class_name TerminalScreen
 extends Control
 
-## A menu as a whole terminal: the screen filled edge to edge, a solid bar across the top
-## with where you are on the left and the day or the like on the right, the page (`body`)
-## under it, and at the foot a thin rule, a line the machine talks on (`set_message`) and the
-## keys (`set_hint`). While one is up the glass goes over the picture (UIGlow.fit_tube).
-##
-## Everything sits on a grid of CELL, the font's own cell at LARGE. Text comes in four sizes
-## and no others: LARGE for what is picked from or read at a glance, READ for what is read
-## through (talk, the logs, a record), which also keeps to a column READ_WIDTH wide, SMALL for
-## the keys at the foot and pages with a lot on them (only ServiceLock's hint is smaller), DOUBLE for the one thing a page is about.
-## One colour at three strengths (Colors.TERM, TERM_HIGH, TERM_DIM); what is picked is a solid
-## bar (`row`). Only a person's name has a colour of its own, and in a talk (TalkLog) the scene
-## and the words that matter.
-##
-## The rows and labels are static, so a panel over the game (PauseMenu, RadioPanel) can be
-## built of them too, under `terminal_theme()`.
-
 const FONT := preload("res://assets/fonts/glass_tty_filled.ttf")
-## Its bold, on the same cell, so a word in it keeps the grid.
 const BOLD := preload("res://assets/fonts/glass_tty_filled_bold.ttf")
 const SMALL := 20
 const LARGE := 40
 const DOUBLE := 80
 const READ := 30
-## How wide text to be read through runs, so the eye never crosses the screen: about half of it.
 const READ_WIDTH := 660.0
-## A character at LARGE.
 const CELL := Vector2(20, 40)
-## The foot of the screen: the rule, the message and the keys.
 const FOOT := 100.0
 const RULE := 2.0
 const FADE_TIME := 0.15
 const SLIDE_PX := 12.0
-## Between two tabs' words, half on each side.
 const TAB_PAD := 20.0
 
-## The page. As wide as the screen, so a picked row's bar runs edge to edge: what isn't a row
-## stands in from the edge by a cell (`inset`).
 var body: MarginContainer
 
 var _window: Control
@@ -117,15 +94,12 @@ func _notification(what: int) -> void:
 		get_tree().call_group.call_deferred("ui_glow", "fit_tube")
 
 
-## The screen without its bar, the page running up to the top, for one that isn't a place
-## (the start menu, the intro).
 func hide_bar() -> void:
 	_bar.visible = false
 	_page_top = 0.0
 	_slide_body(0.0)
 
 
-## Where the pilot is, at the left of the bar.
 func set_place(where: String) -> void:
 	_place.text = where
 
@@ -134,17 +108,15 @@ func place() -> String:
 	return _place.text
 
 
-## The day and the like, at the right of the bar.
 func set_aside(what: String) -> void:
 	_aside.text = what
 
 
-## What the machine has to say, over the keys, with its cursor after it.
 func set_message(what: String, color := Colors.TERM) -> void:
 	_message.text = what
 	_message.add_theme_color_override("font_color", color)
 	_fit_type(_message)
-	_message.visible = what != ""  # and its cursor: nothing to say while text types above
+	_message.visible = what != ""
 
 
 func message() -> String:
@@ -155,7 +127,6 @@ func set_hint(what: String) -> void:
 	_hint.text = what
 
 
-## A line at the foot too long for the screen goes in the small type.
 func _fit_type(line: Label) -> void:
 	var fits := (line.text.length() + 2) * CELL.x <= get_viewport_rect().size.x if is_inside_tree() else true
 	line.add_theme_font_size_override("font_size", LARGE if fits else SMALL)
@@ -165,8 +136,6 @@ func hint() -> String:
 	return _hint.text
 
 
-## Tabs in place of the bar's left side, for a screen of several pages. The one that is up
-## is cut out of the bar, its word bright (`select_tab`).
 func add_tabs(titles: Array[String]) -> void:
 	_place.visible = false
 	var strip := HBoxContainer.new()
@@ -190,14 +159,13 @@ func select_tab(index: int) -> void:
 		_tabs[i].add_theme_color_override("font_color", Colors.TERM_HIGH if up else Colors.TERM_INK)
 
 
-## Fade in with a short upward slide, and a CRT click unless `sound` is false.
 func animate_in(sound := true) -> void:
 	if sound:
 		Sfx.play("panel_in")
 	if _fade and _fade.is_valid():
 		_fade.kill()
 	modulate.a = 0.0
-	body.modulate.a = 1.0  # a page turn cut short
+	body.modulate.a = 1.0
 	_slide_body(0.0)
 	_slide(SLIDE_PX)
 	_fade = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel()
@@ -206,10 +174,9 @@ func animate_in(sound := true) -> void:
 	_fade.tween_method(_slide, SLIDE_PX, 0.0, FADE_TIME * 1.5)
 
 
-## The page alone, for a change of page with the bar and foot standing still.
 func turn_page() -> void:
 	if _fade and _fade.is_valid() and _fade.is_running():
-		return  # the whole screen is still coming in
+		return
 	body.modulate.a = 0.0
 	_fade = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel()
 	_fade.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -226,13 +193,8 @@ func _slide_body(by: float) -> void:
 	body.offset_top = _page_top + by
 	body.offset_bottom = -FOOT + by
 
-
-# --- What a page is made of ----------------------------------------------------
-
 static var _theme: Theme
 
-## The menus' font at LARGE for everything under it, with no space of a Control's own added
-## between lines, so text keeps to the grid.
 static func terminal_theme() -> Theme:
 	if _theme == null:
 		_theme = Theme.new()
@@ -255,7 +217,6 @@ static func text(what: String, color := Colors.TERM, font_size := LARGE) -> Labe
 	return l
 
 
-## Text that wraps, in from both edges of the screen, marked up with BBCode.
 static func prose(font_size := LARGE) -> RichTextLabel:
 	var l := RichTextLabel.new()
 	l.bbcode_enabled = true
@@ -270,9 +231,6 @@ static func prose(font_size := LARGE) -> RichTextLabel:
 	return l
 
 
-## One row of a list: `what` at the left, `right` flush right, joined by a dotted leader when
-## `dots`. Picked, it is a solid bar with dark text. `dim`: it can't be taken, or is done with;
-## `right_dim` fades the right side alone (a price out of reach); `bar` is the bar's colour. Long text wraps.
 static func row(what: String, right := "", picked := false, opts := {}) -> Control:
 	var size: int = opts.get("size", LARGE)
 	var cell := CELL.x * size / LARGE
@@ -313,7 +271,6 @@ static func row(what: String, right := "", picked := false, opts := {}) -> Contr
 	return panel
 
 
-## `what` in from the screen's edges by a cell, to line up with the rows.
 static func inset(what: Control, top := 0.0, bottom := 0.0) -> MarginContainer:
 	var m := MarginContainer.new()
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -335,12 +292,10 @@ static func rule(vertical := false) -> ColorRect:
 	return line
 
 
-## A page's one big thing, at the top of it.
 static func headline(what: String) -> Label:
 	return text(what, Colors.TERM_HIGH, DOUBLE)
 
 
-## `height` px of nothing; with `ruled`, a line across its middle.
 static func gap(height := CELL.y, ruled := false) -> Control:
 	var c := column()
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -358,7 +313,6 @@ static func column(separation := 0) -> VBoxContainer:
 	return c
 
 
-## `what` doing `then` when clicked.
 static func clickable(what: Control, then: Callable) -> Control:
 	what.mouse_filter = Control.MOUSE_FILTER_STOP
 	what.gui_input.connect(func(event: InputEvent) -> void:
@@ -367,7 +321,6 @@ static func clickable(what: Control, then: Callable) -> Control:
 	return what
 
 
-## Everything off `list`, to be drawn again. Freed later: a click on a row may still be under way.
 static func empty(list: Node) -> void:
 	for row in list.get_children():
 		list.remove_child(row)
@@ -381,11 +334,9 @@ static func fill(color: Color) -> StyleBoxFlat:
 	return b
 
 
-## `what` with its square brackets read as written, not as markup.
 static func plain(what: String) -> String:
 	return what.replace("[", "[lb]")
 
 
-## `what` in `color`, for BBCode.
 static func ink(what: String, color: Color) -> String:
 	return "[color=#%s]%s[/color]" % [color.to_html(false), what]

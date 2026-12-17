@@ -1,9 +1,6 @@
 class_name RobotFaces
 extends RefCounted
 
-## ASCII faces shown on the robot's screen. Every face is ROWS rows of WIDTH chars:
-## row 0 = eyes, row 1 = mouth. The case around the screen is drawn by RobotView.
-
 const WIDTH := 7
 const ROWS := 2
 
@@ -23,10 +20,8 @@ const FACES := {
 	&"titan": [" @   @ ", "  ---  "],
 }
 
-## Mouth frames cycled while the robot is talking.
 const TALK_MOUTHS := ["   -   ", "   o   ", "   O   ", "   o   "]
 
-## Characters that read as open eyes and close to "-" on a blink.
 const BLINKABLE := "Oo0^@"
 
 const GLITCH_CHARS := "#%&$/\\|_-=+*"
@@ -43,11 +38,9 @@ static func has_face(face: StringName) -> bool:
 static func rows_for(face: StringName) -> PackedStringArray:
 	return PackedStringArray(FACES.get(face, FACES[&"neutral"]))
 
-## Faces that are words or a progress bar shouldn't blink or lip-sync.
 static func is_text_face(face: StringName) -> bool:
 	return face == &"hello" or face == &"loading"
 
-## `rows` with the eyes shut.
 static func blink(rows: PackedStringArray) -> PackedStringArray:
 	var out := rows.duplicate()
 	var eyes := out[0]
@@ -57,13 +50,11 @@ static func blink(rows: PackedStringArray) -> PackedStringArray:
 	out[0] = eyes
 	return out
 
-## `rows` with the mouth swapped for talk frame `frame` (wraps).
 static func talk(rows: PackedStringArray, frame: int) -> PackedStringArray:
 	var out := rows.duplicate()
 	out[1] = TALK_MOUTHS[posmod(frame, TALK_MOUTHS.size())]
 	return out
 
-## `rows` with roughly `amount` (0..1) of the characters replaced by noise.
 static func corrupt(rows: PackedStringArray, rng: RandomNumberGenerator, amount: float) -> PackedStringArray:
 	var out := rows.duplicate()
 	for r in out.size():

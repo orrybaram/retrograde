@@ -1,10 +1,6 @@
 class_name TitleArt
 extends Control
 
-## RETROGRADE, as the block letters it has always been, but drawn rather than typed, a cell at
-## a time on whole pixels: solid for the letters, hatched for their shadow. Centred in the
-## width it is given.
-
 const ART: Array[String] = [
 	" ███████████   ██████████ ███████████ ███████████      ███████      █████████  ███████████     █████████   ██████████   ██████████",
 	"░░███░░░░░███ ░░███░░░░░█░█░░░███░░░█░░███░░░░░███   ███░░░░░███   ███░░░░░███░░███░░░░░███   ███░░░░░███ ░░███░░░░███ ░░███░░░░░█",

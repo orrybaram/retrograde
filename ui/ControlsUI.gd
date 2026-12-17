@@ -1,46 +1,25 @@
 class_name ControlsUI
 extends Control
 
-## The CONTROLS section of the settings (SettingsPage): every action in `Controls.ACTIONS` with
-## its two keyboard and two pad bindings, grouped as listed there. It can be read from the list of
-## sections, with nothing picked and only the wheel taken, until it is stepped into (`enter`).
-## UP/DOWN pick a row, LEFT/RIGHT a column, CONFIRM listens for the new input (ESC or
-## START cancels), CLEAR empties the slot; the wheel scrolls. PAUSE and the MENUS
-## keys are shown dimmed but can't be changed. The last row puts every default back.
-##
-## In the half-size type, the one section with this much on it. The row picked is
-## a solid bar, its slot cut out of the bar until it is the one being changed.
-##
-## It leaves BACK and the tab keys to the terminal it is on, which shows `message` and `hint` at
-## its foot whenever `foot_changed` says to.
-##
-## A new input another action already uses (live at the same time) swaps over: that
-## action takes this slot's old one, and the line over the keys says so.
-
 signal foot_changed
 
-## Where each column starts, in cells of the small type: the action, then COLUMNS.
 const STARTS := [2, 23, 42, 61, 79]
 const END := 97
 const WHEEL_STEP := 60
-## Over each group's heading, and under it.
 const GROUP_GAP := 30.0
 const HEADING_GAP := 8.0
 const KEY := 0
 const PAD := 1
-## [device, slot, heading] per column, left to right.
 const COLUMNS := [[KEY, 0, "KEY"], [KEY, 1, "ALT KEY"], [PAD, 0, "PAD"], [PAD, 1, "ALT PAD"]]
 const RESET := &"__reset"
 const TITLE := "CONTROLS"
 
 var _scroll: ScrollContainer
 var _list: VBoxContainer
-## One entry per line: {"group": name} or {"id": action} or {"id": RESET}.
 var _entries: Array[Dictionary] = []
 var _lines: Array[Control] = []
 var _row := 0
 var _col := 0
-## Stepped into: a row is picked, and the keys are its own.
 var _inside := false
 var _capturing := false
 var _said := ""
@@ -56,7 +35,6 @@ func _ready() -> void:
 	_build()
 
 
-## From the top, to be read.
 func open() -> void:
 	visible = true
 	_start(false)
@@ -79,8 +57,6 @@ func _start(inside: bool) -> void:
 func is_capturing() -> bool:
 	return _capturing
 
-
-# --- Layout ------------------------------------------------------------------
 
 func _build() -> void:
 	var page := TerminalScreen.column()
@@ -111,7 +87,6 @@ func _add_line(entry: Dictionary) -> void:
 	_entries.append(entry)
 
 
-## What it has to say over the keys; with nothing of its own, that it is ready.
 func message() -> String:
 	return _said if _said != "" else "READY"
 
@@ -140,7 +115,6 @@ func _redraw() -> void:
 	_follow.call_deferred()
 
 
-## Keeps the picked row in view, and the first one's heading with it.
 func _follow() -> void:
 	if not is_inside_tree():
 		return
@@ -178,8 +152,6 @@ func _make_line(i: int) -> Control:
 	return _line(cells, Colors.TERM_DIM if fixed else Colors.TERM, picked, slot)
 
 
-## One line of the table: `cells` from the action on, all of it a solid bar when `picked`, with
-## the cell at `slot` cut out of the bar.
 func _line(cells: Array, color: Color, picked := false, slot := -1) -> Control:
 	var unit := TerminalScreen.SMALL / 2.0
 	var bar := ColorRect.new()
@@ -208,21 +180,18 @@ func _line(cells: Array, color: Color, picked := false, slot := -1) -> Control:
 	return bar
 
 
-# --- Input -------------------------------------------------------------------
-
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if not _capturing:
 		if event is InputEventMouse:
-			_scroll_by(event)  # the rest of the mouse is for the list of sections
+			_scroll_by(event)
 			return
 		if not _inside:
 			return
 		for owned in [&"menu_back", &"menu_tab_prev", &"menu_tab_next", &"pause"]:
 			if event.is_action_pressed(owned):
 				return
-	# Every other key stops here, short of the page and the menu it is on.
 	get_viewport().set_input_as_handled()
 	if _capturing:
 		_capture(event)
@@ -325,8 +294,6 @@ func _move_col(direction: int) -> void:
 	_redraw()
 
 
-## Fixed rows are selectable too, so what they are bound to can be read; they just
-## can't be changed.
 func _selectable(i: int) -> bool:
 	return _entries[i].has("id")
 

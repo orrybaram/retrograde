@@ -1,17 +1,9 @@
 extends ScrapNodeState
 class_name ScrapHarvestingState
 
-## Active extraction: beam fires while `action` is held and HarvestTiming sweeps.
-## Releasing grades the attempt: EARLY returns to ScrapInRangeState with progress kept;
-## anything else is a hit, which adds what its gems are worth to the scrap's block value
-## (none go to the hold). The last hit fells the scrap into a ScrapBlock and moves to
-## ScrapDepletedState; earlier hits arm a fresh timing and return to InRange.
-## Ship's HarvestingState stays focused on this scrap between hits and manages its own exit.
 
 func enter() -> void:
 	super.enter()
-	# Cut without a Sweep: it shows what it is now, before the timing (a day 1 trophy turns
-	# plain) and before ScrapCutFx copies its colours
 	if not scrap_node.revealed:
 		scrap_node.reveal(false)
 	if not scrap_node.timing:
@@ -31,7 +23,6 @@ func enter() -> void:
 
 func exit() -> void:
 	scrap_node.harvest_stopped.emit()
-	# Ship's HarvestingState polls its own locked_resource_nodes and exits when all done.
 	super.exit()
 
 func process(delta: float) -> void:
@@ -70,14 +61,11 @@ func _hit(grade: HarvestTiming.Grade) -> void:
 		scrap_node.amount = 0
 		scrap_node._state_machine.change_state("ScrapDepletedState")
 		return
-	# A fresh sweep (new zone) for the next hit; hold the key again to swing.
 	scrap_node.timing = HarvestTiming.new(null, scrap_node.is_trophy)
 	scrap_node._state_machine.change_state("ScrapInRangeState")
-	scrap_node.sync_harvest_visual()  # out of this state first: the torch is off
+	scrap_node.sync_harvest_visual()
 
-## The grade's own sound (`cuts_before` this one on the same piece), and the tier sting over it when a gem, crystal or artifact drops.
 static func _hit_sound(grade: HarvestTiming.Grade, best: String, cuts_before := 0) -> void:
-	# Never quite the same twice, and climbing a little cut by cut
 	var pitch := 0.5 + 0.1 * cuts_before + randf_range(-0.12, 0.12)
 	match grade:
 		HarvestTiming.Grade.GOOD:

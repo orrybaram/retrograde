@@ -1,35 +1,22 @@
 extends Node2D
 class_name WakeDrift
 
-## The fine debris the ship wakes among, adrift just outside SRV-7 at the start of a new game:
-## flakes of hull, a few chips of something brighter, all turning
-## slowly and spreading out from where the ship has been hanging. Nothing to harvest and
-## nothing to hit - it is set dressing that says *you have been out here a while*, and it
-## thins and is gone within a couple of minutes.
-##
-## Parented to the station so it keeps pace with it, as the ship does. Draws from its own
-## RandomNumberGenerator, never the shared one (VFX must not shift gameplay rolls).
-
 const COUNT := 42
 const SEED := 347
-## How far the cloud reaches from its centre at the start, px, and how fast it spreads.
 const RADIUS := 260.0
 const DRIFT_MAX := 7.0
 const SPIN_MAX := 1.2
-## How long it lasts, s, and how much of the end it spends fading.
 const LIFETIME := 120.0
 const FADE := 40.0
-## A flake's size, px.
 const SIZE_MIN := 1.2
 const SIZE_MAX := 4.5
-## One flake in this many catches the Sun.
 const GLINT_EVERY := 7
 
 var _flakes: Array[Dictionary] = []
 var _age := 0.0
 
 func _ready() -> void:
-	z_index = 2  # over the station's hull, under the ship
+	z_index = 2
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	for i in COUNT:
@@ -63,7 +50,6 @@ func _process(delta: float) -> void:
 		f["turn"] += f["spin"] * delta
 	queue_redraw()
 
-## How much of the cloud is left, 0-1.
 func strength() -> float:
 	return clampf((LIFETIME - _age) / FADE, 0.0, 1.0)
 
@@ -73,7 +59,6 @@ func _draw() -> void:
 		var c: Color = f["color"]
 		var a := 0.85
 		if f["glint"]:
-			# turning, it catches the Sun now and then
 			a = 0.35 + 0.65 * maxf(0.0, sin(f["turn"] * 2.0 + f["phase"]))
 		c.a = a * fade
 		var xf := Transform2D(f["turn"], f["at"])
