@@ -49,7 +49,7 @@ eval pt.warp_to(pt.nearest_kind("Scrap").global_position + Vector2(220, 0))
 frames 30
 eval pt.set("staged", pt.nearest_kind("Scrap"))
 assert not pt.staged.get_node("Readout").readable() "unfound scrap passes for debris"
-press action
+hold action 1.2
 wait_until pt.staged.revealed 3
 wait 0.5
 assert not pt.staged.get_node("Readout").is_read() "found from range is not read"
