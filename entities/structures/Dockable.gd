@@ -31,6 +31,11 @@ static func is_dockable(node: Object) -> bool:
 static func accepts(node: Object) -> bool:
 	return is_dockable(node) and node.accepts_docking()
 
+## Whether docking at `node` offers REST to end the day: a port (open or cold) or a Gate's
+## berth, never MOSS's carrier.
+static func offers_rest(node: Object) -> bool:
+	return accepts(node) and ((node as Node).is_in_group("space_ports") or (node as Node).is_in_group("gates"))
+
 ## Every dockable in `tree`, open or not.
 static func all(tree: SceneTree) -> Array[Node2D]:
 	var found: Array[Node2D] = []

@@ -138,3 +138,13 @@ func test_docking_reaches_only_the_tracked_port() -> void:
 	assert_bool(NavSystem.docked_reaches(NodeTrackingTarget.new(other, "DOCK"), port)).is_false()
 	assert_bool(NavSystem.docked_reaches(PointTrackingTarget.new(Vector2.ZERO), port)).is_false()
 	assert_bool(NavSystem.docked_reaches(null, port)).is_false()
+
+
+func test_node_target_reads_dock_velocity() -> void:
+	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
+	station.enable_orbiting = false
+	add_child(station)
+	station.linear_velocity = Vector2(45.0, -20.0)
+	var port := station.get_node("PilotPad/SpacePort") as SpacePort
+	var t := NavSystem.dock_target(port)
+	assert_vector(t.get_velocity()).is_equal(Vector2(45.0, -20.0))
