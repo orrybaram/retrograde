@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 
 ## Coming aboard and what MOSS says before his stock: the menu waits for the glide in and the
 ## clamps, the view turns into the terminal and a trace of it stays (AmberView), leaving gives it
-## back, and the last lines of a talk stay up long enough to read before the stock opens.
+## back, and MOSS's last line gets a beat before his stock opens beside the talk.
 
 var _dialogue: SpacePortDialogue
 var _view: AmberView
@@ -105,7 +105,7 @@ func test_enter_hurries_it_up() -> void:
 	assert_bool(await _until(func() -> bool: return not _dialogue.is_opening(), 0.5)).is_true()
 
 
-## A tap that finishes his lines leaves them up; the stock comes by itself, or on a press.
+## A tap that finishes his lines holds a beat; the stock comes right after, or on a press.
 func test_his_last_lines_stay_to_be_read() -> void:
 	_dialogue.open_at_trader()
 	var page := _dialogue.trader_page()
@@ -117,9 +117,9 @@ func test_his_last_lines_stay_to_be_read() -> void:
 	assert_bool(talk.is_reading()).is_true()
 	assert_int(page.mode).is_equal(TraderPage.Mode.TALK)
 	assert_str(talk.last_said("MOSS")).is_equal(MossTalk.STOCK_OPEN[1][1])
-	await get_tree().create_timer(TalkLog.READ_LEAST * 0.8).timeout
-	assert_int(page.mode).override_failure_message("still being read").is_equal(TraderPage.Mode.TALK)
-	assert_bool(await _until(func() -> bool: return page.mode == TraderPage.Mode.STOCK, 4.0)).is_true()
+	await get_tree().create_timer(TalkLog.READ_BEAT * 0.5).timeout
+	assert_int(page.mode).override_failure_message("holding a beat").is_equal(TraderPage.Mode.TALK)
+	assert_bool(await _until(func() -> bool: return page.mode == TraderPage.Mode.STOCK, 1.0)).is_true()
 	assert_bool(talk.busy()).is_false()
 
 

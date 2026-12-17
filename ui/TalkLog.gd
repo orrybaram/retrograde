@@ -13,8 +13,8 @@ class_name TalkLog
 ## of the page down, the replies at the foot. Everything before the
 ## pilot's last reply is faded, so the exchange going on now reads bright, and goes once there
 ## is no room for it. An exchange too long for one page stops when the page is full (`is_paused`)
-## until ENTER turns it, so nothing scrolls away unread. A call that takes the pilot elsewhere
-## leaves the last lines up long enough to read first (`then_after_reading`).
+## until ENTER turns it, so nothing scrolls away unread. A call that brings something up beside
+## it holds a beat after the last line (`then_after_reading`).
 ## Takes keys only through `handle`, which its owner calls. Whoever owns it answers the
 ## replies: a TraderPage, or any other character with something to say.
 
@@ -29,10 +29,8 @@ const LINE_GAP := 10
 ## Clear of the bar over the page, and of the rule under it.
 const TOP := 20.0
 const BOTTOM := 10.0
-## How long the last lines stay before a call that waits for them to be read: so long a
-## character, and at least this.
-const READ_PER_CHAR := 0.018
-const READ_LEAST := 1.6
+## The beat after the last line before a call queued with `then_after_reading`.
+const READ_BEAT := 0.35
 ## A character of the talk, and of the replies.
 const CELL := Vector2(TerminalScreen.READ / 2.0, TerminalScreen.READ)
 ## The space, with a rule across it, above a reply that stands apart.
@@ -111,8 +109,8 @@ func then(fn: Callable) -> void:
 	set_process(true)
 
 
-## The same, once there has been time to read those lines. A tap that finishes the typing
-## doesn't cut it short; a press after that does.
+## The same, a beat after the last line. A tap that finishes the typing doesn't cut the beat
+## short; a press after that does.
 func then_after_reading(fn: Callable) -> void:
 	_queue.append({"fn": fn, "read": true})
 	set_process(true)
@@ -181,7 +179,7 @@ func _finish_page() -> void:
 		_done()
 
 
-## The last lines have been read: on with the call that was waiting.
+## The beat is up: on with the call that was waiting.
 func _read() -> void:
 	_reading = 0.0
 	_hurry.drop()
@@ -189,16 +187,6 @@ func _read() -> void:
 	if not busy():
 		set_process(false)
 		_done()
-
-
-## How long what has been said since the pilot last spoke takes to read.
-func _reading_time() -> float:
-	var chars := 0
-	for i in range(_said.size() - 1, -1, -1):
-		if _said[i][0] == Kind.YOU:
-			break
-		chars += (_said[i][2] as String).length()
-	return maxf(READ_LEAST, chars * READ_PER_CHAR)
 
 
 ## On with an exchange too long for the page: what was read makes room.
@@ -347,7 +335,8 @@ func _process(delta: float) -> void:
 		_typed += _hurry.rate(Settings.typing(CHARS_PER_SEC)) * delta
 		_typing.visible_characters = mini(total, int(_typed))
 		if _typed >= total:
-			_wait = PAUSE[_typing.get_meta("kind")] / maxf(Settings.typing(1.0), TextHurry.TIMES if _hurry.held() else 1.0)
+			var next_reads: bool = not _queue.is_empty() and _queue.front().get("read", false)
+			_wait = 0.0 if next_reads else PAUSE[_typing.get_meta("kind")] / maxf(Settings.typing(1.0), TextHurry.TIMES if _hurry.held() else 1.0)
 			_stop_typing()
 			if _wait <= 0.0 and _queue.is_empty():
 				_done()
@@ -373,7 +362,7 @@ func _next() -> void:
 	if e.has("fn"):
 		if e.get("read", false):
 			e["read"] = false
-			_reading = _reading_time()
+			_reading = READ_BEAT
 			_hurry.drop()
 			changed.emit()
 			return

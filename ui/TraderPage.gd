@@ -3,8 +3,8 @@ class_name TraderPage
 
 ## MOSS's page aboard his carrier, told as a text adventure in the dock's terminal (#352). A few
 ## lines of scene as the pilot comes aboard, MOSS's greeting, then numbered replies
-## (MossTalk.TOPICS) on a TalkLog. "What've you got?" swings his monitor round and, once there
-## has been time to read him, brings up his stock (TraderStock) on a StockList beside the talk,
+## (MossTalk.TOPICS) on a TalkLog. "What've you got?" swings his monitor round and, a beat after
+## he says so, brings up his stock (TraderStock) on a StockList beside the talk,
 ## his last line coming along to the foot until a key is pressed: ENTER buys the row there and
 ## then, ESC goes back to talking. Back in the talk he answers what was bought, so his voice stays in
 ## the conversation and the stock screen keeps to names, prices and what a thing does.
