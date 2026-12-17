@@ -66,6 +66,7 @@ const MARKS_SEEN := "marks_seen"
 
 const MOSS_ASKED := "moss_asked"
 const MOSS_MET := "moss_met"
+const MOSS_HAILED := "moss_hailed"
 const GLOBE_PARTS_IN := "globe_parts_in"
 const GLOBE_PARTS_UP := "globe_parts_up"
 
@@ -82,7 +83,7 @@ const KINDS: Array[String] = [
 	SEEDS_TRADED, JOB_TOLD,
 	TALLOW_EARLY, CREW_HEARD, CREW_OFFERED,
 	SERVICE_KEY, BAY_LOOKED,
-	SALVAGE_TAUGHT, MANUAL_MARKED, MOSS_ASKED, MOSS_MET,
+	SALVAGE_TAUGHT, MANUAL_MARKED, MOSS_ASKED, MOSS_MET, MOSS_HAILED,
 	GLOBE_PARTS_IN, GLOBE_PARTS_UP,
 	MARKS_SEEN,
 ]

@@ -26,6 +26,7 @@ const BUD := Colors.SAGE
 const PETAL := Colors.ORANGE
 const PETAL_LATE := Colors.RUST_RED
 const BLOOM_HEART := Colors.YELLOW
+const LEAF_GLOW := 0.13
 const LEAF_SEED := 3530
 
 var stages := {}
@@ -106,12 +107,16 @@ func _px(at: Vector2, color: Color, w := 1.0, h := 1.0) -> void:
 
 func _leaf(at: Vector2, color: Color) -> void:
 	var other := LEAF_NEW if color == LEAF else LEAF
-	_px(at, other if _rng.randf() < 0.12 else color)
+	var tint := other if _rng.randf() < 0.12 else color
+	_px(at - Vector2(1, 1), Color(LEAF_NEW, LEAF_GLOW), 4.0, 4.0)
+	_px(at, tint, 2.0, 2.0)
 
 
 func _draw_trellis() -> void:
 	_px(Vector2(-DECK_HALF, FLOOR), DECK, DECK_HALF * 2.0, 2.0)
 	_px(Vector2(-DECK_HALF, FLOOR), Color(FRAME, 0.6), DECK_HALF * 2.0, 1.0)
+	if stage(StationGoods.VINE) == Stage.NONE:
+		return
 	_px(Vector2(-1, POST_TOP), FRAME, 2.0, FLOOR - POST_TOP)
 	var y := POST_TOP + 4.0
 	while y < FLOOR - 2.0:
@@ -190,6 +195,7 @@ func _draw_marigold(at: Stage) -> void:
 
 
 func _draw_bloom(at: Vector2, petal: Color) -> void:
+	_px(at + Vector2(-3, -3), Color(petal, 0.22), 7.0, 7.0)
 	_px(at + Vector2(-1, -1), petal, 3.0, 3.0)
 	_px(at + Vector2(-2, 0), petal)
 	_px(at + Vector2(2, 0), petal)

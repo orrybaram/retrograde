@@ -391,6 +391,21 @@ func test_moss_hails_the_pilot_once_a_visit_when_they_come_near() -> void:
 	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(CrewLines.MOSS_HELLO[1]))
 
 
+func test_a_continue_the_same_day_does_not_hail_again() -> void:
+	_restored_on(2)
+	_ship.global_position = _carrier.global_position + Vector2(0, 50.0 - MossCarrier.GREET_DISTANCE)
+	_carrier._process(0.1)
+	RobotRadio.crew_advance()
+	_gs.progress = _gs.progress.resumed()
+	var again: MossCarrier = auto_free(MossCarrier.new())
+	add_child(again)
+	again.global_position = _carrier.global_position
+	again.refresh()
+	again._process(0.1)
+	assert_bool(again.present).is_true()
+	assert_bool(RobotRadio.crew_channel.is_active()).is_false()
+
+
 ## SRV-7's pad is within hailing distance, and he is there at wake-up: he waits for them to undock.
 func test_moss_does_not_hail_a_pilot_still_docked_at_srv7() -> void:
 	var port := get_tree().get_first_node_in_group("space_ports") as SpacePort

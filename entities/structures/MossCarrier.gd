@@ -77,7 +77,6 @@ enum Force { AUTO, IN, OUT }
 static var force := Force.AUTO
 
 var present := false
-var greeted_day := -1
 
 var _berth: Node2D = null
 var _shapes: Array[CollisionPolygon2D] = []
@@ -261,15 +260,15 @@ func _process(delta: float) -> void:
 
 
 func _greet() -> void:
-	if not present or greeted_day == Calendar.day:
+	var progress := _progress()
+	if not present or progress == null or progress.holds(Progress.MOSS_HAILED, str(Calendar.day)):
 		return
 	var ship := get_tree().get_first_node_in_group("ship") as Node2D
 	if ship == null or ship.global_position.distance_to(global_position) > GREET_DISTANCE \
 			or not _can_hail(ship):
 		return
-	greeted_day = Calendar.day
-	var gs := GameState.of(self)
-	RobotRadio.crew(CALLSIGN, hello(met_before(gs.progress if gs else null, Calendar.day)))
+	progress.mark(Progress.MOSS_HAILED, str(Calendar.day))
+	RobotRadio.crew(CALLSIGN, hello(met_before(progress, Calendar.day)))
 
 
 func _can_hail(ship: Node2D) -> bool:
