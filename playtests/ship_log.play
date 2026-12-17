@@ -46,7 +46,7 @@ assert not pt.recall("m")._minimap_target.is_minimap_visible() "so not on the mi
 eval pt.warp_to(pt.recall("m").global_position + (pt.recall("m").global_position - pt.recall("station").global_position).normalized() * 150.0)
 eval ship.set("linear_velocity", pt.recall("station").linear_velocity)
 wait 0.5
-hold action 0.1
+hold action 1.2
 wait_until pt.recall("m").is_calling() 3
 wait 0.4
 screenshot ship_log_1_call
@@ -60,7 +60,7 @@ wait_until pt.node("log_cue").is_showing() 3
 wait 1.0
 screenshot ship_log_2_located
 eval pt.remember("lines", gs.ship_log.entries.size())
-hold action 0.1
+hold action 1.2
 wait 2.0
 assert not pt.recall("m").is_calling() "a found Section is not called again"
 

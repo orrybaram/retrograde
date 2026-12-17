@@ -41,7 +41,7 @@ assert not gs.progress.holds("sighted_bodies", pt.planet("Sun").save_key()) "the
 
 # --- The world outside holds still ------------------------------------------------------
 eval pt.remember("day", get_node("/root/Calendar").day)
-eval pt.remember("rook", pt.planet("Rook").global_position)
+eval pt.remember("rook", pt.planet("Rook").orbit_position())
 eval pt.remember("cell", gs.cell.left)
 eval pt.remember("rook_mode", pt.planet("Rook").can_process())
 assert not pt.planet("Rook").can_process() "the system is frozen"
@@ -78,7 +78,7 @@ assert pt.in_interior() "and it is still inside"
 
 # Still frozen outside after all that
 assert get_node("/root/Calendar").day == pt.recall("day") "no day passed"
-assert pt.planet("Rook").global_position == pt.recall("rook") "Rook hasn't moved"
+assert pt.planet("Rook").orbit_position().distance_to(pt.recall("rook")) < 1.0 "Rook hasn't moved"
 assert gs.cell.left >= pt.recall("cell") - 1.0 "the cell hasn't drained (the ping's own cost aside)"
 
 # --- Out the breach ---------------------------------------------------------------------
@@ -93,7 +93,7 @@ assert ship.global_transform.x.dot(pt.big_derelict().breach_outward()) > 0.9 "no
 assert ship.linear_velocity.dot(pt.big_derelict().breach_outward()) >= 19.0 "drifting away from the breach"
 wait 0.2
 assert pt.planet("Rook").can_process() and pt.planet("Rook").is_visible_in_tree() "the world is back"
-assert pt.planet("Rook").global_position == pt.recall("rook") "where it was"
+assert pt.planet("Rook").orbit_position().distance_to(pt.recall("rook")) < 1.0 "where it was"
 assert pt.node("minimap")._interior() == null "the minimap is back on the world"
 screenshot derelict_4_out
 

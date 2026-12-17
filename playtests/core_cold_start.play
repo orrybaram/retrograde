@@ -80,7 +80,7 @@ assert ship.camera.offset.length() < 1.0 "the ping out, the camera comes home"
 screenshot core_4_derelict_pinned
 assert not get_tree().paused and not get_tree().root.get_node("RobotRadio").guide_awake "the ping goes out before anyone is on the comms"
 wait_until get_tree().root.get_node("RobotRadio").guide_awake 8
-assert get_tree().root.get_node("RobotRadio").current_line().text == "..." "UNIT-7 comes on the comms"
+assert get_tree().root.get_node("RobotRadio").current_line().display_text() == "..." "UNIT-7 comes on the comms"
 assert get_tree().paused "and the wake-up holds the game"
 screenshot core_4_unit7
 assert not pt.core().listens() "a running core is on standby no longer"
