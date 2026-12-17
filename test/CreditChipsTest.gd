@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## Credits gained fly into the HUD's Stores readout as chips (ui/CreditChips.gd): what's in
-## the air is held back from the readout until it lands, the tag counts what has landed, and
-## the readout ends where the Stores are.
 
 var _label: Label
 var _chips: CreditChips
@@ -21,7 +18,6 @@ func before_test() -> void:
 	root.add_child(_chips)
 
 
-## Long enough for any run of chips to land.
 func _fly_all() -> void:
 	for i in 200:
 		_chips.advance(1.0 / 60.0)

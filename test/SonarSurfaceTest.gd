@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## A Sweep ring meets the world: rays stepped against SonarSurfaces, so the station, planets
-## and wrecks shadow what is behind them, and rock drains reach until only a long hold gets
-## through. The rings here are stepped by hand, a frame at a time.
 
 const FRAME := 1.0 / 60.0
 
@@ -19,7 +16,6 @@ func after_test() -> void:
 	if is_instance_valid(_scrap):
 		ResourceNodePool.return_instance(_scrap)
 
-## A pulse at `at`, not processing on its own: the test steps it.
 func _pulse(at: Vector2, parent: Node = self) -> SonarPulse:
 	var pulse: SonarPulse = auto_free(SonarPulse.new())
 	parent.add_child(pulse)
@@ -27,12 +23,10 @@ func _pulse(at: Vector2, parent: Node = self) -> SonarPulse:
 	pulse.set_process(false)
 	return pulse
 
-## Step `pulse` for `seconds` (all of a ring's life by default).
 func _run(pulse: SonarPulse, seconds: float) -> void:
 	for i in ceili(seconds / FRAME) + 2:
 		pulse._process(FRAME)
 
-## A tapped ring from `at`, run to the end.
 func _tap(at: Vector2) -> void:
 	var pulse := _pulse(at)
 	pulse.send(1.0)
@@ -54,7 +48,6 @@ func _station(at := Vector2.ZERO) -> SpaceStation:
 	station.global_position = at
 	return station
 
-## A square of rock `size` px across at `at`.
 func _rock(at: Vector2, size: float) -> Node2D:
 	var rock: Node2D = auto_free(Node2D.new())
 	add_child(rock)
@@ -82,7 +75,6 @@ func _listener(at: Vector2, parent: Node = self) -> Listener:
 	l.add_to_group("sonar_listeners")
 	return l
 
-# --- the surfaces ---
 
 func test_a_planet_and_the_station_carry_surfaces() -> void:
 	var planet := _planet(Vector2(5000, 0), 200.0)
@@ -98,7 +90,6 @@ func test_a_planet_and_the_station_carry_surfaces() -> void:
 	assert_bool(ss.is_in_group(SonarSurface.GROUP)).is_true()
 	assert_object(ss.get_sonar_material()).is_same(SonarMaterial.PLATE)
 
-## Where the station's own collision is solid right now (its cut pieces, while Mounts are empty).
 func _solid_at(station: SpaceStation, station_point: Vector2) -> bool:
 	for child in station.get_children():
 		var c := child as CollisionPolygon2D
@@ -113,11 +104,9 @@ func test_the_station_surface_follows_the_cut_hull() -> void:
 	await get_tree().process_frame
 	var ss := station.get_node("SonarSurface") as SonarSurface
 	ss.refresh()
-	# The Mounts are empty: their gaps are open to a ring, the core is not
 	for m in get_tree().get_nodes_in_group("mounts"):
 		assert_bool(ss.contains((m as Mount).global_position)).override_failure_message(m.name).is_false()
 	assert_bool(ss.contains(station.to_global(Vector2(0, 15)))).is_true()
-	# All seated, the hull is whole again: the ring meets what a ship would
 	for m in get_tree().get_nodes_in_group("mounts"):
 		(m as Mount)._show_seated(true)
 	await get_tree().process_frame
@@ -135,7 +124,7 @@ func test_the_station_s_art_is_solid_past_its_collision() -> void:
 	await get_tree().process_frame
 	(station.get_node("Visuals/Tower/DorsalArm") as Polygon2D).visible = true
 	station._rebuild_sonar_art()
-	var on_arm := station.to_global(Vector2(-637, -420))  # the folded arm, above the tower's hull
+	var on_arm := station.to_global(Vector2(-637, -420))
 	var hull := station.get_node("SonarSurface") as SonarSurface
 	var art := station.get_node("SonarArt") as SonarSurface
 	hull.refresh()
@@ -144,7 +133,6 @@ func test_the_station_s_art_is_solid_past_its_collision() -> void:
 	assert_bool(art.contains(on_arm)).is_true()
 	assert_bool(art.is_in_group(SonarSurface.GROUP)).is_true()
 
-## Only big things shape a ring: planets, stations, ships. Debris is too small to cut it.
 func test_debris_does_not_shape_a_ring() -> void:
 	var debris := ResourceNodePool.get_instance("Debris1", self) as DebrisNode
 	await get_tree().process_frame
@@ -156,10 +144,7 @@ func test_debris_does_not_shape_a_ring() -> void:
 	assert_float(ring.amp_at(0.0, 200.0)).override_failure_message("the ring goes straight through").is_equal_approx(1.0, 0.01)
 	ResourceNodePool.return_instance(debris)
 
-# --- smooth ---
 
-## Rays step STEP px at a time, but the front is drawn where it really is: it moves on every
-## frame by what the easing says, never in STEP-sized jumps.
 func test_the_front_glides_rather_than_stepping() -> void:
 	var pulse := _pulse(Vector2.ZERO)
 	pulse.send(1.0)
@@ -173,7 +158,6 @@ func test_the_front_glides_rather_than_stepping() -> void:
 		assert_float(ring.front_dist(0)).is_greater(last)
 		last = ring.front_dist(0)
 
-# --- shadows ---
 
 func test_scrap_behind_a_planet_is_not_found() -> void:
 	_planet(Vector2(160, 0), 80.0)
@@ -230,7 +214,6 @@ func test_rings_are_heard_as_they_pass_not_when_they_leave() -> void:
 	assert_int(far.touched).is_equal(1)
 	assert_int(near.touched).is_equal(1)
 
-# --- inside the station ---
 
 func test_a_listener_inside_the_hull_hears_the_ring_at_the_hull() -> void:
 	var station := _station()
@@ -246,23 +229,18 @@ func test_the_dish_ring_leaves_its_own_station() -> void:
 	var station := _station()
 	await get_tree().process_frame
 	var dish := station.get_node("Visuals/Bridge/CommDish") as CommDish
-	# Straight aft from the dish, through the whole hull
 	var aft := _listener(dish.global_position + Vector2(-1950, 0))
 	dish.ping()
 	var ring := dish.get_node("Ping") as SonarPulse
 	ring.set_process(false)
 	_run(ring, SonarPulse.time_to_reach(1950.0, CommDish.PING_STRENGTH) + 0.3)
 	assert_int(aft.touched).override_failure_message("the dish's own ring").is_equal(1)
-	# The same ring sent from there by anything else is stopped by the hull
 	var other := _pulse(dish.global_position)
 	other.send(CommDish.PING_STRENGTH)
 	_run(other, SonarPulse.time_to_reach(1950.0, CommDish.PING_STRENGTH) + 0.3)
 	assert_int(aft.touched).is_equal(1)
 
-# --- far answers ---
 
-## A squat piece, Lug on its -x end, that answers from far past a ring's reach once the
-## core is running (Freight.answer_range), the way the old Cargo Bay did.
 func _far_answerer() -> Freight:
 	var f := Freight.new()
 	f.outline = PackedVector2Array([
@@ -314,12 +292,10 @@ func test_a_far_answer_is_lost_in_thick_rock() -> void:
 	_run(pulse, SonarPulse.LIFETIME * strength)
 	assert_int(_echoes(bay)).is_equal(0)
 
-# --- buried Freight ---
 
 func test_a_buried_lug_sticks_out_of_the_ground_and_answers() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	var veld := _planet(Vector2.ZERO, 2400.0)
-	# Standing Lug-up out of the ground, 70 px of it showing
 	var offset := Vector2.RIGHT * (Mount.ground_radius(veld) + 70.0 - 58.0)
 	var f: Freight = auto_free(_far_answerer())
 	add_child(f)
@@ -338,7 +314,6 @@ func test_a_buried_lug_sticks_out_of_the_ground_and_answers() -> void:
 	_run(pulse, SonarPulse.LIFETIME)
 	assert_int(_echoes(f)).is_equal(1)
 
-# --- reactive outlines (the hook a Mount's glow hangs off) ---
 
 func test_a_reactive_outline_hears_where_the_ring_touched_it() -> void:
 	var holder: Node2D = auto_free(Node2D.new())
@@ -360,12 +335,9 @@ func test_a_reactive_outline_hears_where_the_ring_touched_it() -> void:
 	s.refresh()
 	var pts := s.global_samples()
 	for i in hits:
-		# Only the face toward the ring: x = 130
 		assert_float(pts[i].x).override_failure_message(str(pts[i])).is_less(150.0)
 
-# --- soft shadows and echoes ---
 
-## A solid disc of hull plate, `radius` px, at `at`.
 func _post(at: Vector2, radius: float) -> Node2D:
 	var post: Node2D = auto_free(Node2D.new())
 	add_child(post)
@@ -379,8 +351,6 @@ func _post(at: Vector2, radius: float) -> Node2D:
 	return post
 
 func test_the_ring_is_read_along_the_bearing_asked() -> void:
-	# A shadow at 100 degrees is there, and only there: 60 degrees is open (bearings are not
-	# rounded to whole radians)
 	_post(Vector2.from_angle(deg_to_rad(100.0)) * 110.0, 30.0)
 	var pulse := _pulse(Vector2.ZERO)
 	pulse.send(1.0)
@@ -428,7 +398,6 @@ func test_hard_plate_throws_a_faint_arc_back() -> void:
 		back += 1 if ring._bounce_dir[j].x < 0.0 else 0
 		assert_float(ring._bounce_amp[j]).is_less_equal(SonarRing.BOUNCE_KEEP + 0.001)
 		if ring._bounce_ray[j] == 0:
-			# Head on: straight back
 			assert_float(ring._bounce_dir[j].x).is_less(-0.99)
 	assert_int(back).override_failure_message("mostly back toward the ship").is_greater(ring.bounce_count() / 2)
 	_run(pulse, SonarPulse.LIFETIME)
@@ -438,7 +407,6 @@ func test_the_presets_all_echo_and_only_rock_lets_a_ring_through() -> void:
 	assert_bool(SonarMaterial.PLATE.echo and SonarMaterial.ROCK.echo and SonarMaterial.PLANET.echo).is_true()
 	assert_bool(SonarMaterial.ROCK.is_solid()).is_false()
 
-# --- cost ---
 
 func test_a_strong_ring_by_the_station_is_cheap() -> void:
 	var station := _station()
@@ -462,7 +430,6 @@ func test_a_strong_ring_by_the_station_is_cheap() -> void:
 		strength, frames, mean, worst / 1000.0])
 	assert_float(mean).is_less(2.0)
 
-## Draws a ring on demand and times it.
 class RingCanvas extends Node2D:
 	var ring: SonarRing
 	var used := -1

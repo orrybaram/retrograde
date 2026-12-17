@@ -1,6 +1,5 @@
 extends GdUnitTestSuite
 
-## Ordinary thrust tops out at the cruise cap; the boost and gravity can still go past it.
 
 func test_thrust_accelerates_below_the_cap() -> void:
 	var v := FlyingState.cruise_velocity(Vector2(100, 0), Vector2(5, 0), 300.0)

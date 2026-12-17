@@ -1,12 +1,9 @@
 extends GdUnitTestSuite
 
-## The harvest meter stays up between cuts (no handing back to the prompt), lets go on the
-## last cut, and keeps the prompt away while its PERFECT sparkle plays.
 
 const G := HarvestTiming.Grade
 
 
-## Stands in for a ScrapNode: the meter only asks it these four.
 class FakeScrap extends Node:
 	var timing: HarvestTiming = HarvestTiming.new()
 	var engaged := true
@@ -36,7 +33,7 @@ func test_stays_up_between_cuts_while_the_scrap_can_be_cut() -> void:
 	var meter := _meter(scrap)
 	assert_bool(meter._active()).is_true()
 	meter._on_harvest_hit(scrap, G.GOOD, [] as Array[String], false)
-	scrap.timing = HarvestTiming.new()  # the fresh sweep for the next cut, nothing held yet
+	scrap.timing = HarvestTiming.new()
 	assert_bool(meter._active()).is_true()
 
 

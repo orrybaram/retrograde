@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## A Sweep lights what it reaches of a reactive outline, and a discoverable one answers with
-## the found trace: the empty Mount's cut edges first. Rings are stepped by hand.
 
 const FRAME := 1.0 / 60.0
 
@@ -34,7 +32,6 @@ func _run(pulse: SonarPulse, seconds: float) -> void:
 func _mount(id: String) -> Mount:
 	return Mount.for_section(get_tree(), id)
 
-## Which of `m`'s cut-edge samples a tapped ring from `at` (in the Mount's space) touches.
 func _touched_from(m: Mount, at: Vector2) -> Array[int]:
 	var hits: Array[int] = []
 	m._sonar.touched.connect(func(i: int, _a: float, _o: Vector2, _r: int) -> void: hits.append(i))
@@ -43,7 +40,6 @@ func _touched_from(m: Mount, at: Vector2) -> Array[int]:
 	_run(pulse, SonarPulse.LIFETIME)
 	return hits
 
-## The samples `hits` in `m`'s own space.
 func _local(m: Mount, hits: Array[int]) -> Array[Vector2]:
 	m._sonar.refresh()
 	var pts := m._sonar.global_samples()
@@ -52,10 +48,8 @@ func _local(m: Mount, hits: Array[int]) -> Array[Vector2]:
 		out.append(m.to_local(pts[i]))
 	return out
 
-# --- the cut edges ---
 
 func test_an_empty_mount_s_outline_is_its_cut_edges_joined_up() -> void:
-	# The tank was cut at its two struts: a line along each
 	var lines := _mount(Sections.FUEL_TANK).cut_lines()
 	assert_int(lines.size()).is_equal(2)
 	assert_int(lines[0].size()).is_equal(2)
@@ -63,26 +57,22 @@ func test_an_empty_mount_s_outline_is_its_cut_edges_joined_up() -> void:
 	var joined := Mount.join_edges(edges, 3.0)
 	assert_int(joined.size()).is_equal(1)
 	assert_array(Array(joined[0])).contains_exactly_in_any_order([Vector2(10, 3), Vector2(3, 3), Vector2(3, 8)])
-	# Facing inward along it: (b - a).orthogonal() points into the gap
 	var line := joined[0]
 	assert_float((line[1] - line[0]).orthogonal().dot(Vector2(5, 5) - line[0])).is_greater(0.0)
 
 func test_a_ring_lights_only_the_cut_faces_turned_toward_it() -> void:
-	# The tank's struts are under its gap: a ring from above lights them, one from behind
-	# them (inside the hull) does not
 	var m := _mount(Sections.FUEL_TANK)
 	assert_int(_touched_from(m, Vector2(0, -100)).size()).is_greater(0)
 	assert_int(_touched_from(m, Vector2(0, 60)).size()).is_equal(0)
 
 func test_a_ring_lights_only_the_cut_edges_it_reaches() -> void:
-	# From off to one side, a tap reaches the nearer strut and not the far one
 	var m := _mount(Sections.FUEL_TANK)
 	var from := Vector2(-32.0 - SonarPulse.END_RADIUS + 20.0, -60)
 	var lit := _local(m, _touched_from(m, from))
 	assert_int(lit.size()).is_greater(0)
 	for p in lit:
 		assert_float(p.distance_to(from)).override_failure_message(str(p)).is_less_equal(SonarPulse.END_RADIUS + SonarRing.TOL)
-		assert_float(p.x).override_failure_message(str(p)).is_less(20.0)  # the far strut is out of reach
+		assert_float(p.x).override_failure_message(str(p)).is_less(20.0)
 
 func test_the_cut_edges_block_nothing() -> void:
 	var m := _mount(Sections.FUEL_TANK)
@@ -94,7 +84,6 @@ func test_the_cut_edges_block_nothing() -> void:
 	for k in ring._cand:
 		assert_object(k).is_not_same(m._sonar)
 
-# --- the glow and the found trace ---
 
 func test_a_ring_lights_the_mount_and_starts_one_trace() -> void:
 	var m := _mount(Sections.FUEL_TANK)
@@ -103,7 +92,6 @@ func test_a_ring_lights_the_mount_and_starts_one_trace() -> void:
 	assert_bool(m._glow.is_lit()).is_true()
 	assert_int(m._glow.traces).is_equal(1)
 	assert_bool(m._glow.is_tracing()).is_true()
-	# A second ring is answered again, once
 	var pulse := _pulse(m.to_global(Vector2(0, -150)))
 	pulse.send(1.0)
 	_run(pulse, SonarPulse.LIFETIME)
@@ -128,7 +116,6 @@ func test_a_refresh_that_changes_nothing_keeps_the_glow() -> void:
 	assert_bool(m._glow.is_lit()).is_true()
 
 func test_the_trace_begins_where_the_ring_touched_first() -> void:
-	# From out past one end of the cut: the trace starts at the sample nearest the ship
 	var m := _mount(Sections.FUEL_TANK)
 	var from := m.to_global(Vector2(40, -150))
 	_touched_from(m, Vector2(40, -150))
@@ -143,7 +130,6 @@ func test_the_trace_runs_both_ways_from_the_first_touch() -> void:
 	var glow := m._glow
 	var n := m._sonar.sample_count()
 	glow._fit()
-	# Two lines, one a strut: a touch in the middle of the first runs both ways along it
 	var one := n / 2
 	glow._start_trace(one / 2)
 	assert_int(glow._trace_off[one / 2]).is_equal(0)
@@ -160,6 +146,5 @@ func test_a_seated_mount_does_not_glow() -> void:
 	assert_int(hits.size()).is_equal(0)
 	assert_bool(m._glow.is_lit()).is_false()
 	assert_int(m._glow.traces).is_equal(0)
-	# Taken back out (a load from before it was seated): it lights again
 	m.refresh()
 	assert_bool(m._sonar.is_in_group(SonarSurface.GROUP)).is_true()

@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## The Log's shell (ui/log/LogUI.gd): which tab is up, how TAB moves between them and
-## what the bottom border says. The tabs' contents are their own business.
 
 var _gs: GameState
 var _log: LogUI
@@ -13,7 +11,6 @@ func before_test() -> void:
 	add_child(_gs)
 
 
-## The Log pauses the game while it is up.
 func after_test() -> void:
 	get_tree().paused = false
 
@@ -24,7 +21,6 @@ func _log_in_tree() -> LogUI:
 	return _log
 
 
-## TAB, with or without shift held, through the Log's own input path.
 func _press_tab(shift := false) -> void:
 	var ev := InputEventKey.new()
 	ev.keycode = KEY_TAB
@@ -59,9 +55,6 @@ func test_shift_tab_reverses() -> void:
 	assert_str(log_ui.active_tab_title()).is_equal("MAP")
 
 
-## Only the tab that is up is lit; the rest of the notches stay dim. Which one the
-## player is on has to be readable at a glance, so it is said three ways at once and
-## each of them is worth holding onto.
 func test_only_the_selected_notch_is_lit() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
@@ -72,8 +65,6 @@ func test_only_the_selected_notch_is_lit() -> void:
 	_assert_notch_lit(log_ui, LogUI.MAP_TAB, true)
 
 
-## The tab that is up is cut out of the title bar, its word bright on the dark glass; the rest
-## are dark on the bar.
 func _assert_notch_lit(log_ui: LogUI, index: int, lit: bool) -> void:
 	var notch: Label = log_ui._frame._tabs[index]
 	assert_object(notch.get_theme_color("font_color")).is_equal(
@@ -82,8 +73,6 @@ func _assert_notch_lit(log_ui: LogUI, index: int, lit: bool) -> void:
 	assert_object(box.bg_color).is_equal(Colors.TERM_GLASS if lit else Color.TRANSPARENT)
 
 
-## A tab is a control, not a header, so its notch reads as a word rather than as the
-## spaced letters the headings inside the tab use.
 func test_a_notch_reads_as_a_label_not_a_heading() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
@@ -92,7 +81,6 @@ func test_a_notch_reads_as_a_label_not_a_heading() -> void:
 	assert_str(log_ui._frame._tabs[2].text).is_equal("RECORDS")
 
 
-## Closing on another tab and reopening puts the player back on the ship's log.
 func test_reopens_on_the_ship_log() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
@@ -113,7 +101,6 @@ func test_the_game_is_paused_while_the_log_is_up() -> void:
 	assert_bool(get_tree().paused).is_false()
 
 
-## Main is paused under the Log, so its own keys close it from inside.
 func test_its_own_keys_close_it() -> void:
 	var log_ui := _log_in_tree()
 	for action: StringName in [&"open_log", &"open_map", &"menu_back"]:
@@ -125,7 +112,6 @@ func test_its_own_keys_close_it() -> void:
 	assert_bool(log_ui.is_on_map()).override_failure_message("M goes to the chart first").is_true()
 
 
-## The chart's zoom lasts while the Log is up, and the next time starts fully in.
 func test_the_chart_opens_fully_zoomed_in_every_time() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_map()
@@ -140,7 +126,6 @@ func test_the_chart_opens_fully_zoomed_in_every_time() -> void:
 	assert_float(map.zoom_level).is_equal(100.0)
 
 
-## The foot of the screen is the active tab's hint(), not a constant on the frame.
 func test_hint_comes_from_the_active_tab() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
@@ -149,15 +134,12 @@ func test_hint_comes_from_the_active_tab() -> void:
 	assert_str(log_ui._frame.hint()).is_equal(log_ui._tabs[LogUI.MAP_TAB].hint())
 
 
-## The Log is the player's own instrument, read alone — no robot on this screen.
 func test_no_robot_on_the_log() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
 	assert_int(_count(log_ui, "RobotView")).is_equal(0)
 
 
-## Only the chart takes LEFT / RIGHT, to drive its mark; the other tabs leave them free
-## for adjustable rows.
 func test_only_the_map_claims_left_and_right() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
@@ -171,7 +153,6 @@ func test_only_the_map_claims_left_and_right() -> void:
 	assert_bool(log_ui._tabs[LogUI.MAP_TAB].handle_action(&"menu_right")).is_true()
 
 
-## "M" opens the Log straight onto the star chart, and the chart is up with it.
 func test_open_map_opens_on_the_chart() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_map()
@@ -181,7 +162,6 @@ func test_open_map_opens_on_the_chart() -> void:
 	assert_bool(_map(log_ui).visible).is_true()
 
 
-## From another tab, "M" switches to the chart rather than closing.
 func test_open_map_switches_from_another_tab() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log()
@@ -190,8 +170,6 @@ func test_open_map_switches_from_another_tab() -> void:
 	assert_bool(log_ui.is_on_map()).is_true()
 
 
-## Leaving the chart, by tab or by closing the Log, puts it away with it: everything that
-## asks whether the chart is up (the void's shroud, the hull alarm) goes by the map itself.
 func test_the_chart_goes_down_with_its_tab() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_map()
@@ -203,7 +181,6 @@ func test_the_chart_goes_down_with_its_tab() -> void:
 	assert_bool(log_ui.is_on_map()).is_false()
 
 
-## The chart's own keys ride at the foot of the Log, beside the shell's.
 func test_the_map_hint_carries_the_chart_keys() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_map()
@@ -226,7 +203,6 @@ func _map(log_ui: LogUI) -> SystemMap:
 	return (log_ui._tabs[LogUI.MAP_TAB] as MapTab).map
 
 
-## A Record earned while the Log is up shows with no closing and reopening.
 func test_a_record_earned_while_the_log_is_open_is_listed() -> void:
 	var log_ui := _log_in_tree()
 	log_ui.open_log(LogUI.RECORDS_TAB)
@@ -236,7 +212,6 @@ func test_a_record_earned_while_the_log_is_open_is_listed() -> void:
 	assert_str(_text(records)).contains("ROOK")
 
 
-## Every Label's text under `node`, joined in tree order.
 func _text(node: Node) -> String:
 	var out := PackedStringArray()
 	if node is Label:

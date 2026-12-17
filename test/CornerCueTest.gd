@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Where the corner's two cues sit (LogCue, ChartCue): on the dashboard's bottom edge, above
-## UNIT-7's panel or the crew's log while one is up, and the chart's above the log's.
 
 const GAP := 10.0
 

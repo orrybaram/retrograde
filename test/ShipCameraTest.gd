@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## The ship camera's dev zoom (1 out, 2 in): it scales the zoom now and the zoom the states
-## return to.
-
 
 func test_dev_zoom_scales_the_zoom_and_where_it_returns_to() -> void:
 	var cam := auto_free(ShipCamera.new()) as ShipCamera

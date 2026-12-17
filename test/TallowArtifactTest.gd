@@ -2,14 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## The TALLOW's artifact can out of the derelict and home (#295): towed out through the
-## breach it comes into the world clamped on the ship's nose as Freight (ScrapBlock.tallow),
-## still in the artifact group, laden like any large load; the interior never puts it back
-## (Progress.ARTIFACT_OUT); it saves and loads like any Freight, clamped or let go; any other
-## way out leaves it in its hold. A plain crate or can towed out comes out as junk scrap
-## (ScrapBlock.make_crate) that the hold never puts back (Progress.CRATES_OUT); an unopened
-## credit crate goes back in its hold. Delivered (ScrapIntakeTest), the crew react to a second
-## artifact (CrewLines.SECOND_ARTIFACT).
 
 var _gs: GameState
 var _world: Node2D
@@ -52,7 +44,6 @@ func after_test() -> void:
 func _on_line(line: RadioLine, _vars: Dictionary) -> void:
 	_heard.append([line.callsign, line.display_text()])
 
-## Aboard, the hold's artifact can clamped on the nose by its Lug `side`.
 func _board_with_artifact(side := 2) -> HoldCrate:
 	assert_bool(_host.board(_derelict)).is_true()
 	var can := ArtifactJam.find_aboard(get_tree()) as HoldCrate
@@ -84,11 +75,9 @@ func test_towed_out_through_the_breach_it_is_world_freight_on_the_nose() -> void
 	assert_bool(ArtifactJam.carried_by(_ship)).is_true()
 	assert_vector(can.lug_facing).override_failure_message("by the same Lug").is_equal(HoldCrate.LUG_SIDES[2])
 	assert_str(can.label).is_equal("ARTIFACT")
-	# The hold's can is gone with the hold; only the world's is in the group
 	assert_bool(held.is_queued_for_deletion()).is_true()
 	assert_bool(held.is_in_group(ArtifactJam.GROUP)).is_false()
 	assert_bool(_gs.progress.holds(Progress.ARTIFACT_OUT, _derelict.key)).is_true()
-	# Parked nose straight out, so the load clears the hull
 	assert_float(Vector2.RIGHT.rotated(_ship.global_rotation).dot(_derelict.breach_outward())).is_greater(0.99)
 	var box := Freight.bounds(can.outline)
 	for corner in [box.position, box.end, Vector2(box.position.x, box.end.y), Vector2(box.end.x, box.position.y)]:
@@ -97,13 +86,11 @@ func test_towed_out_through_the_breach_it_is_world_freight_on_the_nose() -> void
 
 
 func test_without_the_breach_or_the_artifact_containers_go_back_in_the_hold() -> void:
-	# A load or a warp taken aboard: the artifact stays in the Tallow
 	_board_with_artifact()
 	_host.leave()
 	assert_bool(_ship.is_carrying()).is_false()
 	assert_object(_world_can()).is_null()
 	assert_bool(_gs.progress.holds(Progress.ARTIFACT_OUT, _derelict.key)).is_false()
-	# An unopened credit crate would go back in its hold too; paid out, it comes out
 	var credit := auto_free(HoldCrate.make(HoldCrate.Kind.CREDIT, 45.0)) as HoldCrate
 	assert_bool(credit.leaves_as_scrap()).is_false()
 	credit.opened = true
@@ -112,7 +99,6 @@ func test_without_the_breach_or_the_artifact_containers_go_back_in_the_hold() ->
 	assert_bool(credit.leaves_as_scrap()).override_failure_message("decoration never").is_false()
 
 
-## The first movable container of `kind` aboard.
 func _aboard(kind: HoldCrate.Kind) -> HoldCrate:
 	for c in _host.interior.containers():
 		if c.kind == kind and not c.fixed:
@@ -141,7 +127,6 @@ func test_a_crate_towed_out_is_junk_scrap_on_the_nose_and_stays_out() -> void:
 	assert_int(block.value).is_between(1, 20)
 	assert_bool(_gs.progress.holds(Progress.CRATES_OUT, key)).is_true()
 	assert_object(_world_can()).is_null()
-	# Saved and loaded, it is the same crate
 	var rows := Freight.snapshot_all(get_tree())
 	assert_int(rows.size()).is_equal(1)
 	_ship.discard_freight()
@@ -151,7 +136,6 @@ func test_a_crate_towed_out_is_junk_scrap_on_the_nose_and_stays_out() -> void:
 	assert_vector(back.crate_size).is_equal(size)
 	assert_int(back.value).is_equal(int(rows[0]["scrap_value"]))
 	back.free()
-	# Boarded again, that crate isn't in its hold
 	assert_bool(_host.board(_derelict)).is_true()
 	for c in _host.interior.containers():
 		assert_str(_host.interior.crate_key(c)).is_not_equal(key)
@@ -163,7 +147,6 @@ func test_a_can_sells_for_two_debris_blocks() -> void:
 	for i in 50:
 		var crate := InteriorHost.roll_crate_value(false, rng)
 		var can := InteriorHost.roll_crate_value(true, rng)
-		# A debris block's 3 cuts crack off 2 to 5 shards (GemData.junk_drops)
 		assert_int(crate).is_between(2 * GemData.value_of("shard"), 5 * GemData.value_of("shard"))
 		assert_int(can).is_between(4 * GemData.value_of("shard"), 10 * GemData.value_of("shard"))
 
@@ -171,16 +154,14 @@ func test_a_can_sells_for_two_debris_blocks() -> void:
 func test_once_out_the_interior_never_puts_it_back() -> void:
 	_board_with_artifact()
 	_host.leave(true)
-	assert_bool(_host.board(_derelict)).is_false()  # laden: no boarding
+	assert_bool(_host.board(_derelict)).is_false()
 	_ship.let_go()
 	assert_bool(_host.board(_derelict)).is_true()
 	assert_object(ArtifactJam.find_aboard(get_tree())).is_null()
 	var kinds := _host.interior.containers().map(func(c: HoldCrate) -> int: return c.kind)
 	assert_bool(kinds.has(HoldCrate.Kind.ARTIFACT)).is_false()
 	assert_bool(kinds.has(HoldCrate.Kind.CREDIT)).is_true()
-	# Aboard, the world's can (frozen outside) jams nothing
 	assert_float(ArtifactJam.signal_for(_ship)).is_equal(1.0)
-	# The dev panel's reset puts it back
 	_host.leave()
 	Playtest.reset_derelict()
 	assert_bool(_gs.progress.holds(Progress.ARTIFACT_OUT, _derelict.key)).is_false()
@@ -189,7 +170,6 @@ func test_once_out_the_interior_never_puts_it_back() -> void:
 func test_it_saves_and_loads_like_any_freight() -> void:
 	_board_with_artifact(1)
 	_host.leave(true)
-	# Clamped: back on the nose after a load
 	var rows := Freight.snapshot_all(get_tree())
 	assert_int(rows.size()).is_equal(1)
 	assert_bool(rows[0]["scrap_tallow"]).is_true()
@@ -207,7 +187,6 @@ func test_it_saves_and_loads_like_any_freight() -> void:
 	back.process_mode = Node.PROCESS_MODE_INHERIT
 	assert_bool(_ship.carry(back, true)).is_true()
 	assert_bool(ArtifactJam.carried_by(_ship)).is_true()
-	# Let go in space: saved loose, and can be clamped again by any Lug
 	var loose := _ship.let_go() as ScrapBlock
 	assert_bool(loose.is_loose()).is_true()
 	rows = Freight.snapshot_all(get_tree())
@@ -219,24 +198,20 @@ func test_it_saves_and_loads_like_any_freight() -> void:
 	assert_object(again).is_not_null()
 	again.offer_lug(again.to_global(again.lug_at(3)) + Vector2(0, 5).rotated(again.global_rotation))
 	assert_vector(again.lug_facing).is_equal(HoldCrate.LUG_SIDES[3])
-	# Rook's artifact is not this one
 	assert_object(BuriedArtifact.find(get_tree())).is_null()
 
 
 func test_it_looks_as_it_did_in_the_hold() -> void:
 	var can := ScrapBlock.make_tallow_stone()
 	var held := HoldCrate.make(HoldCrate.Kind.ARTIFACT, 45.0)
-	# The same chunk of the Veld Gate, the same way up, its box the crate's size
 	assert_int(can.chunk).is_equal(GateChunks.STONE_1)
 	assert_array(Array(can.outline)).is_equal(Array(held.outline))
 	assert_vector(Freight.bounds(can.outline).size).is_equal_approx(held.size, Vector2.ONE * 0.01)
 	assert_float(maxf(held.size.x, held.size.y)).override_failure_message("through a 90 px door").is_less_equal(86.0)
 	assert_float(can.mass).is_equal(HoldCrate.ARTIFACT_MASS)
 	assert_object(can.edge_color).is_equal(held.edge_color)
-	# The ring's own rock out in the world (ScrapArt.CHUNK_STONE); its lit stone in the dark hold
 	assert_object(can.body_tint()).is_equal(ScrapArt.CHUNK_STONE)
 	assert_str(can.art).is_equal(held.art)
-	# A Lug on each face, where it was aboard
 	for i in HoldCrate.LUG_SIDES.size():
 		assert_vector(can.lug_at(i)).is_equal(held.lug_at(i))
 		assert_vector(can.lug_at(i)).is_equal(GateChunks.face_point(GateChunks.STONE_1, HoldCrate.LUG_SIDES[i]))

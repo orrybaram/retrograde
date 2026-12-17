@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## A Readout reads, every row at once, when the ship comes within its reach, and the read
-## holds in the ledger.
 
 var _gs: GameState
 var _ship: Ship
@@ -38,7 +36,6 @@ func _readout(owner_node: Node = null, at := Vector2.ZERO) -> Readout:
 	r.global_position = at
 	return r
 
-## Move the ship to `at` and let every readout look.
 func _fly_to(at: Vector2) -> void:
 	_ship.global_position = at
 	for node in get_tree().get_nodes_in_group("readouts"):

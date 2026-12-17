@@ -1,10 +1,6 @@
 extends GdUnitTestSuite
 
 
-## Tests for the dormant Gate: what powering one costs and what it brings online, the
-## Guide naming a Gate the player flies up to, the docked state the ship sits in while
-## it does it, and both of those surviving a save.
-
 const SAVE_FILE := "user://gate_test_save.cfg"
 const RADIO_SCRIPT := preload("res://scripts/RobotRadio.gd")
 const MSG_IDENTIFIED := "res://entities/Robot/radio/messages/gate_identified.tres"
@@ -42,7 +38,6 @@ func _gate(planet: Planet, cost := 600) -> Gate:
 	return gate
 
 
-## A moon on a live orbit around `planet`, the way Rook rides Veld.
 func _moon(planet: Planet, distance := 20000.0, period := 4) -> Planet:
 	var moon := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	moon.name = "Rook"
@@ -57,7 +52,6 @@ func _moon(planet: Planet, distance := 20000.0, period := 4) -> Planet:
 	return moon
 
 
-## A Gate on a live orbit, holding station on a sibling if it is given one.
 func _orbiting_gate(planet: Planet, follows := NodePath(), distance := 10800.0) -> Gate:
 	var gate := auto_free(load("res://entities/structures/Gate.tscn").instantiate()) as Gate
 	gate.orbital_distance = distance
@@ -68,7 +62,6 @@ func _orbiting_gate(planet: Planet, follows := NodePath(), distance := 10800.0) 
 	return gate
 
 
-## Place both orbits for `day`, as the Calendar does when a day turns.
 func _place_on(day: int, moon: Planet, gate: Gate) -> void:
 	moon._orbital_motion.place_for_day(day)
 	gate._orbital_motion.place_for_day(day)
@@ -78,7 +71,6 @@ func _bearing_from(planet: Planet, body: Node2D) -> Vector2:
 	return (body.global_position - planet.global_position).normalized()
 
 
-## A radio of its own, so a test can watch what the guide would do with a request.
 func _radio() -> Node:
 	var radio: Node = auto_free(RADIO_SCRIPT.new())
 	radio.guide_awake = true
@@ -91,13 +83,10 @@ func _ship() -> Ship:
 	return ship
 
 
-## Dock the ship the way flying in does.
 func _dock_at(ship: Ship, dockable: Node2D) -> void:
 	ship.global_position = dockable.get_dock_position()
 	assert_bool(ship.dock_at(dockable)).is_true()
 
-
-# --- Powering ----------------------------------------------------------------
 
 func test_a_gate_starts_dormant_and_knows_its_planet() -> void:
 	var gate := _gate(_planet("Crom"))
@@ -124,7 +113,6 @@ func test_a_gate_the_player_cannot_pay_for_stays_dormant() -> void:
 	assert_bool(gate.is_powered()).is_false()
 
 
-## A Module never goes back offline, so its Gate is never charged for twice.
 func test_a_powered_gate_refuses_a_second_payment() -> void:
 	var gate := _gate(_planet("Roke"), 600)
 	_gs.stores = 2000
@@ -142,7 +130,6 @@ func test_each_planets_module_counts_once_toward_titan_influence() -> void:
 	assert_int(_gs.stores).is_equal(8200)
 
 
-## On the sonar a Gate is an echo like any other: nothing says whether it is powered.
 func test_the_minimap_echo_says_nothing_about_power() -> void:
 	var gate := _gate(_planet("Veld"), 600)
 	var marker := GateMinimapTarget.new(gate)
@@ -153,8 +140,6 @@ func test_the_minimap_echo_says_nothing_about_power() -> void:
 	assert_bool(marker.is_ping()).is_false()
 
 
-## A Gate is not on the minimap until it has been found: its planet scanned, or the Gate
-## reached and named.
 func test_the_minimap_hides_a_gate_until_its_planet_is_scanned() -> void:
 	var planet := _planet("Veld")
 	var gate := _gate(planet)
@@ -181,8 +166,6 @@ func test_new_game_powers_every_module_back_down() -> void:
 	assert_bool(gate.is_powered()).is_false()
 
 
-## And the ring goes with it. The light only ever ramps up, so a Gate lit in the last
-## run used to carry its glow straight into the new game and read as already powered.
 func test_a_new_game_puts_out_a_gate_that_was_lit() -> void:
 	var gate := _gate(_planet("Veld"), 600)
 	_gs.stores = 600
@@ -194,9 +177,6 @@ func test_a_new_game_puts_out_a_gate_that_was_lit() -> void:
 	assert_float(gate._glow).is_equal(0.0)
 
 
-# --- Being named -------------------------------------------------------------
-
-## A Gate nobody has flown to is a shape on the minimap and nothing else.
 func test_a_gate_reads_as_unidentified_until_it_is_reached() -> void:
 	var gate := _gate(_planet("Crom"))
 	assert_bool(gate.is_identified()).is_false()
@@ -205,16 +185,12 @@ func test_a_gate_reads_as_unidentified_until_it_is_reached() -> void:
 func test_flying_close_enough_gets_the_gate_named() -> void:
 	var gate := _gate(_planet("Veld"))
 	var at := gate.global_position
-	# Just out of reach: nothing is named
 	assert_bool(gate.identify_if_near(at + Vector2(Identifiable.RANGE + 1.0, 0.0))).is_false()
 	assert_bool(gate.is_identified()).is_false()
-	# Inside it, the Gate is named for good
 	assert_bool(gate.identify_if_near(at + Vector2(Identifiable.RANGE - 1.0, 0.0))).is_true()
 	assert_bool(gate.is_identified()).is_true()
 
 
-## Reaching it is the only trigger — the guide never points at a Gate beforehand,
-## and it only ever has to be named once.
 func test_reaching_a_gate_asks_the_guide_to_name_it_once() -> void:
 	var gate := _gate(_planet("Veld"))
 	var requested: Array[RadioConversation] = []
@@ -229,18 +205,15 @@ func test_reaching_a_gate_asks_the_guide_to_name_it_once() -> void:
 	assert_str(str(requested[0].id)).is_equal("gate_identified")
 
 
-## The first Gate the player reaches gets the line; every later one flips silently,
-## because the conversation is show-once for the whole save.
 func test_only_the_first_gate_named_gets_the_guides_line() -> void:
 	var conv := load(MSG_IDENTIFIED) as RadioConversation
 	assert_bool(conv.once).is_true()
-	assert_bool(conv.pause_game).is_false()  # the player is mid-flight when it lands
+	assert_bool(conv.pause_game).is_false()
 	var radio := _radio()
 	assert_int(radio.request(conv)).is_equal(RadioQueue.Result.STARTED)
 	assert_int(radio.request(conv)).is_equal(RadioQueue.Result.REJECTED)
 
 
-## Powering is a separate thing: a named Gate is still dormant until it is paid for.
 func test_naming_a_gate_leaves_its_module_offline() -> void:
 	var gate := _gate(_planet("Sonder"))
 	assert_bool(gate.identify()).is_true()
@@ -248,8 +221,6 @@ func test_naming_a_gate_leaves_its_module_offline() -> void:
 	assert_int(_gs.titan_influence()).is_equal(0)
 
 
-## The flag is kept against the planet in GameState, not on the node, so a Gate rebuilt
-## on respawn comes back already named.
 func test_a_gate_rebuilt_after_a_respawn_is_still_named() -> void:
 	var planet := _planet("Roke")
 	_gate(planet).identify()
@@ -263,8 +234,6 @@ func test_new_game_makes_every_gate_unknown_again() -> void:
 	assert_array(Array(_gs.progress.list(Progress.IDENTIFIED_GATES))).is_empty()
 	assert_bool(gate.is_identified()).is_false()
 
-
-# --- Docked state ------------------------------------------------------------
 
 func test_a_gate_docks_into_its_own_state_and_a_port_does_not() -> void:
 	var gate := _gate(_planet("Veld"))
@@ -283,7 +252,6 @@ func test_docking_at_a_gate_clamps_the_ship_to_it() -> void:
 	assert_object(state.locked_dockable).is_same(gate)
 
 
-## The berth sits at the bottom of the ring, and that is what the ship docks to.
 func test_the_dock_point_is_the_berth_not_the_ring_centre() -> void:
 	var gate := _gate(_planet("Veld"))
 	gate.global_position = Vector2(500, -200)
@@ -292,19 +260,16 @@ func test_the_dock_point_is_the_berth_not_the_ring_centre() -> void:
 	assert_float(gate.get_dock_distance()).is_equal(60.0)
 
 
-## The berth's collision follows the ring rather than a number in the scene.
 func test_the_berth_collision_sits_across_the_mouth() -> void:
 	var gate := _gate(_planet("Veld"))
 	var berth := gate.get_node("Berth") as CollisionShape2D
 	assert_vector(berth.position).is_equal_approx(Vector2(0, Gate.RADIUS), Vector2.ONE * 0.01)
 
 
-## The keystone is cut dead opposite the mouth, at the top of the ring.
 func test_the_keystone_sits_at_the_top() -> void:
 	var gate := _gate(_planet("Veld"))
 	var mid: float = gate._bounds[Gate.KEYSTONE]["mid"]
 	var gap := Gate.BLOCK_GAP / Gate.RADIUS
-	# Each block's `to` is pulled back by the joint, so its centre sits half a joint early.
 	assert_float(fposmod(mid + gap / 2.0, TAU)).is_equal_approx(3.0 * PI / 2.0, 0.001)
 	assert_int(gate._bounds.size()).is_equal(Gate.SEGMENTS)
 
@@ -336,8 +301,6 @@ func test_docking_without_a_gate_falls_straight_back_to_flying() -> void:
 	assert_str(ship.state_machine.get_current_state_name()).is_equal("FlyingState")
 
 
-## Flying in names a Gate long before the berth, but a ship that spawns docked at one
-## never made the approach — so docking names it too, before the terminal takes over.
 func test_docking_at_a_gate_names_it_first() -> void:
 	var gate := _gate(_planet("Veld"))
 	assert_bool(gate.is_identified()).is_false()
@@ -353,9 +316,6 @@ func test_a_ship_docked_at_a_gate_is_saved_against_that_gate() -> void:
 	assert_str(Save._get_dockable_key_from_ship(ship)).is_equal("Veld/Gate")
 
 
-# --- Saving ------------------------------------------------------------------
-
-## Powering a Gate marks it in the Progress ledger, once, and that is the Titan Influence.
 func test_powering_a_gate_marks_it_once_in_the_ledger() -> void:
 	var gate := _gate(_planet("Veld"), 600)
 	_gs.stores = 1200
@@ -365,8 +325,6 @@ func test_powering_a_gate_marks_it_once_in_the_ledger() -> void:
 	assert_int(_gs.stores).is_equal(600)
 
 
-## The save file keeps powered Gates where saves before the ledger did, and a Gate powered
-## far from any dock is written into it at once, keeping everything else.
 func test_powered_gates_round_trip_through_the_save_file() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 42)
@@ -388,8 +346,6 @@ func test_a_save_from_before_gates_reads_as_nothing_powered() -> void:
 	assert_int(ledger.count(Progress.POWERED_GATES)).is_equal(0)
 
 
-## Naming a Gate goes through the Progress ledger and nothing else: the GameState's own
-## ledger holds it, with no save call at the Gate.
 func test_naming_a_gate_marks_it_once_in_the_ledger() -> void:
 	var gate := _gate(_planet("Veld"))
 	assert_bool(gate.identify()).is_true()
@@ -397,7 +353,6 @@ func test_naming_a_gate_marks_it_once_in_the_ledger() -> void:
 	assert_array(Array(_gs.progress.list(Progress.IDENTIFIED_GATES))).contains_exactly([gate.save_key()])
 
 
-## A continue brings back every Gate that was named, from wherever the ledger writes.
 func test_named_gates_come_back_on_a_continue() -> void:
 	var planet := _planet("Crom")
 	_gate(planet).identify()
@@ -405,8 +360,6 @@ func test_named_gates_come_back_on_a_continue() -> void:
 	assert_bool(_gate(planet).is_identified()).is_true()
 
 
-## The save file keeps named Gates where saves before the ledger did, so an existing save
-## loads with them, and a Gate named in flight is written into it keeping everything else.
 func test_named_gates_round_trip_through_the_save_file() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 42)
@@ -418,13 +371,10 @@ func test_named_gates_round_trip_through_the_save_file() -> void:
 	cfg.load(SAVE_FILE)
 	assert_int(cfg.get_value("stats", "stores")).is_equal(42)
 	assert_array(Array(cfg.get_value("gates", "identified"))).contains_exactly(["Sun/Veld", "Sun/Crom"])
-	# Naming a Gate is not powering it: the two lists are kept apart
 	assert_int(ledger.count(Progress.POWERED_GATES)).is_equal(0)
 	assert_bool(cfg.has_section_key("gates", "powered")).is_false()
 
 
-## As before the ledger: with no save yet, naming a Gate writes no file (a names-only file
-## would enable CONTINUE); the next full save carries them.
 func test_naming_a_gate_needs_an_existing_save_file() -> void:
 	var ledger := Progress.new(Progress.FileStore.new(SAVE_FILE))
 	assert_bool(ledger.mark(Progress.IDENTIFIED_GATES, "Sun/Veld")).is_true()
@@ -439,20 +389,16 @@ func test_a_save_from_before_gates_were_named_reads_as_nothing_named() -> void:
 	assert_array(Array(ledger.list(Progress.IDENTIFIED_GATES))).is_empty()
 
 
-# --- Geosync station-keeping -------------------------------------------------
-
-
 func test_a_geosync_gate_sits_on_the_line_between_the_planet_and_its_moon() -> void:
 	var planet := _planet()
 	var moon := _moon(planet)
 	var gate := _orbiting_gate(planet, NodePath("../Rook"))
-	await get_tree().process_frame  # the Gate takes the moon's orbit a frame late
+	await get_tree().process_frame
 
 	for day in [1, 2, 3, 41]:
 		_place_on(day, moon, gate)
 		assert_float(_bearing_from(planet, gate).dot(_bearing_from(planet, moon))) \
 			.is_equal_approx(1.0, 0.0001)
-		# And still inside the moon it follows, so it is between the two of them
 		assert_float(gate.global_position.distance_to(planet.global_position)) \
 			.is_less(moon.global_position.distance_to(planet.global_position))
 
@@ -463,7 +409,6 @@ func test_a_geosync_gate_keeps_up_with_the_moon_it_follows() -> void:
 	var gate := _orbiting_gate(planet, NodePath("../Rook"))
 	await get_tree().process_frame
 
-	# The pair runs one period and one phase, not the Gate's own slower lap
 	assert_int(gate._orbital_motion.effective_period()).is_equal(moon._orbital_motion.effective_period())
 	for day in [0, 1, 3, 17]:
 		assert_float(gate._orbital_motion.angle_on(day)) \

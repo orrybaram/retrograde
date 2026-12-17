@@ -1,9 +1,5 @@
 extends GdUnitTestSuite
 
-## The big cell (#326): with Gear.CELL owned the Aux cell holds Cell.BIG_CELL (half again),
-## a rest fills it to that, a save restores it, and one bought mid-day comes charged with what
-## it adds. A Cell made alone (no GameState) is a stock LENGTH. A bare ledger is POST_STORM and
-## owns everything, so the stock cases start a new game (Gear.start) on a prologue stage.
 
 const SAVE_FILE := "user://big_cell_test_save.cfg"
 
@@ -14,7 +10,7 @@ var _radio_path: String
 func before_test() -> void:
 	_seen = RobotRadio.seen_ids()
 	_radio_path = RobotRadio.save_path
-	RobotRadio.save_path = ""  # never write the player's save
+	RobotRadio.save_path = ""
 	Calendar.restore(Calendar.FIRST_DAY)
 
 
@@ -25,7 +21,6 @@ func after_test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 
 
-## A GameState on a new game's `stage`: only bought gear counts.
 func _gs(stage: Progress.Stage) -> GameState:
 	var gs := auto_free(GameState.new()) as GameState
 	gs.set_process(false)
@@ -50,23 +45,19 @@ func test_the_big_cell_holds_half_again() -> void:
 	assert_float(gs.cell.left).is_equal(Cell.LENGTH)
 	Gear.grant(gs.progress, Gear.CELL)
 	assert_float(gs.cell.capacity).is_equal_approx(Cell.LENGTH * 1.5, 0.001)
-	# A rest fills it to the bigger cell
 	gs.cell.set_left(10.0)
 	Calendar.end_day()
 	assert_float(gs.cell.left).is_equal_approx(Cell.LENGTH * 1.5, 0.001)
 	assert_float(gs.cell.ratio()).is_equal_approx(1.0, 0.0001)
-	# Shares are of the bigger cell: LOW below 30% of it
 	gs.cell.set_left(Cell.LENGTH * 1.5 * 0.31)
 	assert_int(gs.cell.level()).is_equal(Cell.Level.OK)
 	gs.cell.set_left(Cell.LENGTH * 1.5 * 0.29)
 	assert_int(gs.cell.level()).is_equal(Cell.Level.LOW)
 
 
-## Bought mid-day it comes charged with what it adds: the seconds left grow by the half, so a
-## full cell stays full, and the change is quiet (a jump, no level warning).
 func test_a_cell_bought_mid_day_adds_its_half_quietly() -> void:
 	var gs := _gs(Progress.Stage.HEADING)
-	gs.cell.set_left(Cell.LENGTH * 0.25)  # LOW
+	gs.cell.set_left(Cell.LENGTH * 0.25)
 	var levels := []
 	gs.cell.level_changed.connect(func(l: Cell.Level) -> void: levels.append(l))
 	var jumps := gs.cell.jumps
@@ -88,7 +79,6 @@ func test_the_save_restores_the_big_cell() -> void:
 	assert_float(gs.cell.left).override_failure_message("past a stock cell's length").is_equal_approx(1300.0, 0.001)
 
 
-## A bare ledger, the game as it was before gear was sold, has the big cell.
 func test_past_the_storm_the_cell_is_big() -> void:
 	var old := auto_free(GameState.new()) as GameState
 	old.set_process(false)

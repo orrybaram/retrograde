@@ -1,11 +1,8 @@
 extends GdUnitTestSuite
 
-## The Ship's verbs for Freight and docking: each one owns its state change, so the ship
-## is in CarryingState exactly while it holds Freight, and docks only through dock_at.
 
 const EDGE := 340_000.0
 
-## The smallest thing a ship can dock at: every method Dockable asks for, and nothing else.
 const BERTH_SOURCE := """extends Node2D
 var open := true
 func get_dock_position() -> Vector2:
@@ -54,7 +51,6 @@ func _no_hand_over_meta() -> void:
 	for key in ["pending_freight", "pending_dockable", "instant_dock"]:
 		assert_bool(_ship.has_meta(key)).override_failure_message(key).is_false()
 
-# --- carry ---
 
 func test_carry_clamps_the_piece_and_flies_laden() -> void:
 	var f := _piece()
@@ -82,7 +78,6 @@ func test_carrying_state_without_a_load_hands_straight_back_to_flight() -> void:
 	assert_str(_state()).is_equal("FlyingState")
 	assert_bool(_ship.is_carrying()).is_false()
 
-# --- let go ---
 
 func test_let_go_leaves_the_piece_loose_and_flies_unladen() -> void:
 	var f := _piece()
@@ -105,7 +100,6 @@ func test_leaving_carrying_any_other_way_lets_go_too() -> void:
 	assert_bool(_ship.is_carrying()).is_false()
 	assert_bool(f.is_loose()).is_true()
 
-# --- surrender to the void ---
 
 func test_surrender_to_the_void_puts_the_load_back_inside_the_edge() -> void:
 	var f := _piece()
@@ -121,7 +115,6 @@ func test_surrender_with_nothing_on_is_still_consumed() -> void:
 	assert_object(_ship.surrender_to_void()).is_null()
 	assert_str(_state()).is_equal("ConsumedState")
 
-# --- hand over ---
 
 func test_hand_over_leaves_the_load_clamped_to_the_holder() -> void:
 	var f := _piece()
@@ -134,7 +127,6 @@ func test_hand_over_leaves_the_load_clamped_to_the_holder() -> void:
 	assert_object(f.get_parent()).is_same(hull)
 	assert_int(f.process_mode).is_equal(Node.PROCESS_MODE_DISABLED)
 
-# --- a load or a new game ---
 
 func test_clearing_the_freight_leaves_the_ship_flying_unladen() -> void:
 	_ship.carry(_piece(), true)
@@ -153,7 +145,6 @@ func test_a_piece_freed_out_from_under_the_clamp_leaves_the_ship_flying() -> voi
 	assert_object(_ship.get_node_or_null("FreightCollision")).is_null()
 	assert_float(_ship.turn_ratio()).is_equal(1.0)
 
-# --- dock ---
 
 func test_dock_at_a_port_docks_into_landed_state() -> void:
 	var berth := _berth()
@@ -183,7 +174,6 @@ func test_docking_with_a_load_on_lets_it_go() -> void:
 	assert_bool(_ship.is_carrying()).is_false()
 	assert_bool(f.is_loose()).is_true()
 
-# --- the dockable interface ---
 
 func test_a_dockable_has_every_method_the_interface_names() -> void:
 	assert_bool(Dockable.is_dockable(_berth())).is_true()
@@ -195,7 +185,7 @@ func test_a_dockable_has_every_method_the_interface_names() -> void:
 func test_nearest_finds_the_closest_open_dock_in_reach() -> void:
 	var near := _berth(Vector2(10, 0))
 	var far := _berth(Vector2(25, 0))
-	_berth(Vector2(500, 0))  # out of reach
+	_berth(Vector2(500, 0))
 	assert_object(Dockable.nearest(get_tree(), Vector2.ZERO)).is_same(near)
 	near.set("open", false)
 	assert_object(Dockable.nearest(get_tree(), Vector2.ZERO)).is_same(far)
@@ -210,9 +200,6 @@ func test_approach_wants_slow_and_square() -> void:
 	assert_bool(Dockable.approach_ok(berth, square + deg_to_rad(45.0), Vector2.ZERO, deg_to_rad(30.0))).is_false()
 
 
-# --- no docking in the flight check ---
-
-## A boot log (the "boot_log" group) owing its diagnostic or not.
 const BOOT_LOG_SOURCE := """extends Node
 var owed := true
 func is_owed() -> bool:

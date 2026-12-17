@@ -1,6 +1,5 @@
 extends GdUnitTestSuite
 
-## On-screen prompts read the word, then its key on the line below.
 
 func _key(action: String) -> String:
 	return Controls.label(action)

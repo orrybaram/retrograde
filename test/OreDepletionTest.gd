@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for ore depletion: harvesting crumbles the rock away, the last hit spends the
-## seam, a spent seam leaves the view and the map, seams refill as days start (1 day, rich
-## 2), never on play time or a load, and the count survives a save.
 
 const SAVE_FILE := "user://ore_test_save.cfg"
 
@@ -23,7 +20,6 @@ func after_test() -> void:
 func _ore(rich := false) -> OreDeposit:
 	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	add_child(planet)
-	# Planets grow their own seams; these tests place their own
 	for grown in planet.get_ore_deposits():
 		grown.free()
 	var ore := OreDeposit.new()
@@ -35,7 +31,6 @@ func _ore(rich := false) -> OreDeposit:
 	return ore
 
 
-## Hold the key, then let go inside the zone: one landed hit.
 func _one_hit(ore: OreDeposit) -> void:
 	ore.tick_harvest(0.0, true)
 	ore.timing.progress = ore.timing.zone_start
@@ -53,11 +48,9 @@ func test_spending_breaks_the_seam_up_and_starts_its_timer() -> void:
 	assert_bool(ore.is_spent()).is_true()
 	assert_int(ore.regrow_left()).is_equal(OreDeposit.REGROW_DAYS)
 	assert_bool(marker.is_minimap_visible()).is_false()
-	# The last rock crumbles over CRUMBLE_TIME...
 	assert_bool(ore.visible).is_true()
 	ore._process(OreDeposit.CRUMBLE_TIME)
 	assert_float(ore.remaining()).is_equal(0.0)
-	# ...and the seam stays on screen while its debris is still in the air
 	assert_bool(ore.visible).is_true()
 	ore._process(OreDeposit.SHARD_LIFE.y)
 	assert_int(ore.debris_count()).is_equal(0)
@@ -70,7 +63,6 @@ func test_breaking_a_chunk_throws_rock() -> void:
 	ore.set_dug(0.5)
 	ore._process(0.05)
 	assert_int(ore.debris_count()).is_greater(0)
-	# The splinters settle rather than hanging around
 	ore._process(OreDeposit.SHARD_LIFE.y + 0.1)
 	assert_int(ore.debris_count()).is_equal(0)
 
@@ -83,7 +75,6 @@ func test_harvesting_crumbles_the_rock_away_as_it_goes() -> void:
 	ore._process(OreDeposit.CRUMBLE_TIME)
 	assert_float(ore.remaining()).is_equal_approx(1.0 - share, 0.001)
 	assert_bool(ore.visible).is_true()
-	# A seam only ever erodes: an early release that loses progress doesn't put rock back
 	ore.set_dug(0.0)
 	assert_float(ore.remaining()).is_equal_approx(1.0 - share, 0.001)
 
@@ -91,7 +82,7 @@ func test_harvesting_crumbles_the_rock_away_as_it_goes() -> void:
 func test_a_seam_spent_before_it_surfaces_is_never_shown() -> void:
 	var ore := _ore()
 	ore.spend()
-	ore.refresh()  # as a restored save does
+	ore.refresh()
 	assert_float(ore.remaining()).is_equal(0.0)
 	assert_bool(ore.visible).is_false()
 	assert_bool(ore.tracking_target().is_valid()).is_false()
@@ -109,7 +100,6 @@ func test_only_the_last_hit_spends_the_seam() -> void:
 	var ore := _ore()
 	for i in ore.max_hits() - 1:
 		_one_hit(ore)
-		# Leaving now keeps the haul and leaves the rest of the rock standing
 		ore.abort_harvest()
 		assert_bool(ore.is_spent()).is_false()
 	_one_hit(ore)
@@ -178,7 +168,6 @@ func test_seams_refill_after_their_days() -> void:
 	_gs.tick_ore_regrowth()
 	assert_bool(ore.is_spent()).is_false()
 	assert_dict(_gs.spent_ore).is_empty()
-	# Refilled rock is a full set of hits again
 	ore._process(0.1)
 	assert_int(ore.hits_left).is_equal(ore.max_hits())
 	ore.tick_harvest(0.0, true)
@@ -231,7 +220,6 @@ func test_a_save_from_before_days_loads_its_spent_seams_as_one_day() -> void:
 	cfg.save(SAVE_FILE)
 	var loaded := SaveSnapshot.read(SAVE_FILE).ore_regrowth()
 	assert_dict(loaded).is_equal({"Veld/Rook#0": 1})
-	# The next write carries days, and the seconds go
 	Save.save_ore_regrowth(loaded, SAVE_FILE)
 	var written := ConfigFile.new()
 	written.load(SAVE_FILE)

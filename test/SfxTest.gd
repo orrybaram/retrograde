@@ -1,12 +1,9 @@
 extends GdUnitTestSuite
 
-## Sfx (scripts/Sfx.gd): recipes from the Sound Bench bake into the streams the game plays.
 
-## A sound id written as a string on a line that calls Sfx (`&"explode" if .. else &"cookoff"` too).
 const ID := "&?\"([a-z_]+)\""
 
 
-## Every id the game's scripts hand to Sfx, as {id: "res://path"}.
 func _called_ids() -> Dictionary:
 	var re := RegEx.create_from_string(ID)
 	var ids := {}
@@ -23,8 +20,6 @@ func _called_ids() -> Dictionary:
 					if at != -1:
 						var found := re.search_all(line.substr(at))
 						for i in found.size():
-							# The first is the id; later ones may be a condition's input action
-							# (`Sfx.play("ui_select" if action == &"menu_accept" else "ui_back")`).
 							var id := found[i].get_string(1)
 							if i == 0 or not InputMap.has_action(id):
 								ids[id] = path
@@ -131,8 +126,6 @@ func test_only_voices_with_a_send_feed_the_reverb() -> void:
 	assert_float(_energy(sent, int(0.5 * Sfx.MIX_RATE))).is_greater(0.01)
 
 
-## A swept lowpass opens and shuts across the note: the middle of a saw comes through brighter
-## (more sample-to-sample change) than its ends.
 func test_a_swept_lowpass_opens_then_shuts() -> void:
 	var s := Sfx.samples({w = "saw", f = [110], d = 1.0, lp = [0.01, 0.4, 0.01], hold = 1.0, vol = 0.5})
 	var third := s.size() / 3
@@ -173,8 +166,6 @@ func test_a_crossfaded_loop_is_seamless_and_keeps_its_length() -> void:
 	assert_float(absf(s[s.size() - 1] - s[0])).is_less(absf(plain[plain.size() - 1] - plain[0]))
 
 
-## A loop's end runs into its start with no bigger step than any inside it: a jump at the seam
-## is a snap every time round (the beam, the static and the strain all had one).
 func test_every_loop_runs_on_past_its_seam() -> void:
 	var data: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data
 	var loops := 0
@@ -219,7 +210,6 @@ func test_a_layered_tail_is_trimmed_where_it_falls_silent() -> void:
 	assert_int(s.size()).is_less(Sfx.MIX_RATE * 3)
 
 
-## A longer hold changes how long the ping rings, never its note.
 func test_a_stronger_ping_rings_longer_at_the_same_pitch() -> void:
 	var entry: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data.ping
 	assert_bool((entry.mod as Dictionary).has("pitch")).is_false()
@@ -228,9 +218,6 @@ func test_a_stronger_ping_rings_longer_at_the_same_pitch() -> void:
 	assert_int(sound.steps[-1].data.size()).is_greater(sound.steps[0].data.size())
 
 
-## Energy of each sound at mod 0.5 as the Layering Lab renders it (its mix(), same recipes),
-## so the game plays what was picked there. The noise rolls differ (the lab's seed multiply runs
-## in floating point and loses bits), so the knock, mostly a short noise burst, gets 20%.
 func test_layered_sounds_match_the_layering_lab() -> void:
 	var data: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data
 	var lab := {ping = 892.4383, ping_charge = 190.0139, echo = 15.0425, discovery = 7322.0582, mystery = 7965.9515}
@@ -240,7 +227,6 @@ func test_layered_sounds_match_the_layering_lab() -> void:
 		assert_float(e).override_failure_message("%s: %f, lab %f" % [id, e, lab[id]]).is_equal_approx(lab[id], lab[id] * tolerance)
 
 
-## Layered sounds bake on a worker so boot doesn't wait on them, and arrive a frame after.
 func test_layered_sounds_bake_off_the_main_thread_and_arrive() -> void:
 	assert_bool(Sfx.has(&"mystery")).is_true()
 	Sfx.wait_for_bake()
@@ -250,7 +236,6 @@ func test_layered_sounds_bake_off_the_main_thread_and_arrive() -> void:
 	assert_bool(Sfx._sounds.has(&"ping")).is_true()
 
 
-## The call for a tow plays `static`, a looping recipe, as a one-shot: it hissed on for good.
 func test_a_one_shot_always_ends() -> void:
 	Sfx.wait_for_bake()
 	await await_idle_frame()
@@ -258,11 +243,11 @@ func test_a_one_shot_always_ends() -> void:
 		for mod in [0.0, 0.5, 1.0]:
 			assert_int(Sfx._stream(id, mod, true).loop_mode).override_failure_message("play(%s) never ends" % id) \
 				.is_equal(AudioStreamWAV.LOOP_DISABLED)
-	assert_int(Sfx._stream(&"static", 0.5, false).loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)  # held, it still loops
+	assert_int(Sfx._stream(&"static", 0.5, false).loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
 
 
 func test_headless_plays_nothing() -> void:
-	# The Dummy driver never retires a playback, so nothing may start one
+	# The Dummy driver never retires a playback, so nothing may start one.
 	Sfx.hold(&"beam", 0.5)
 	assert_bool(Sfx.is_holding(&"beam")).is_false()
 
@@ -290,7 +275,7 @@ func test_the_buses_follow_the_settings() -> void:
 
 func test_it_goes_quiet_while_away_only_if_asked() -> void:
 	Sfx.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
-	assert_bool(AudioServer.is_bus_mute(0)).is_false()  # plays on, unless asked
+	assert_bool(AudioServer.is_bus_mute(0)).is_false()
 	Settings.put(&"away", 0)
 	assert_bool(AudioServer.is_bus_mute(0)).is_true()
 	Settings.reset(0)

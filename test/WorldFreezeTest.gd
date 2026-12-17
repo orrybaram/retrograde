@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Boarding a derelict freezes the world outside (WorldFreeze): every world node stops and
-## hides, and coming out puts back exactly the process mode and visibility each one had.
 
 var _root: Node2D
 

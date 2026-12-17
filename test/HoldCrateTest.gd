@@ -1,12 +1,7 @@
 extends GdUnitTestSuite
 
-## Containers in a derelict's hold (HoldCrate) and the Freight magnet aboard (BoardedState):
-## clamping by any of the four Lugs, no container that budges unclamped, the cargo floor's
-## lip that stops containers but not the ship, and a laden ship that moves its load any way
-## it flies but doesn't turn.
 
 const TILE := 45.0
-## A plain room, 10 x 5 cells of deck inside the walls.
 const LAYOUT := [
 	"############",
 	"#..........#",
@@ -30,7 +25,7 @@ func before_test() -> void:
 	_interior.derelict_key = "hold_test"
 	_world.add_child(_interior)
 	_ship = load("res://entities/Ship/Ship.tscn").instantiate() as Ship
-	_ship.mass = 3.0  # as in Main
+	_ship.mass = 3.0
 	_world.add_child(_ship)
 	_ship.state_machine.change_state("BoardedState")
 	_interior.ship = _ship
@@ -48,7 +43,6 @@ func _step(frames: int) -> void:
 func _center(cell: Vector2i) -> Vector2:
 	return _interior.to_global(_interior.cell_center(cell))
 
-## The ship parked `gap` px off `f`'s Lug on side `side`, nose facing it, at rest.
 func _park_at_lug(f: HoldCrate, side: int, gap := 14.0) -> void:
 	var lug := f.to_global(f.lug_at(side))
 	var out := HoldCrate.LUG_SIDES[side].rotated(f.global_rotation)
@@ -56,7 +50,6 @@ func _park_at_lug(f: HoldCrate, side: int, gap := 14.0) -> void:
 	var nose := lug + out * gap
 	BoardedState.place_ship(_ship, Transform2D(rot, nose - Ship.NOSE.rotated(rot)))
 
-## Hold `action` until the magnet clamps (or `frames` run out).
 func _clamp(frames := 120) -> void:
 	Input.action_release("action")
 	await _step(2)
@@ -88,18 +81,14 @@ func test_containers_come_in_two_sizes_with_four_lugs() -> void:
 	assert_int(can.kind).is_equal(HoldCrate.Kind.CAN)
 	assert_vector(can.size).is_equal(Vector2(2 * TILE - HoldCrate.GAP, TILE - HoldCrate.GAP))
 	assert_vector(can.position).is_equal_approx(Vector2(5.0, 1.5) * TILE, Vector2.ONE * 0.01)
-	assert_float(placed[3].rotation).is_equal_approx(PI / 2.0, 0.001)  # B stands on end
+	assert_float(placed[3].rotation).is_equal_approx(PI / 2.0, 0.001)
 	assert_int(placed[4].kind).is_equal(HoldCrate.Kind.ARTIFACT)
 	assert_bool(placed[4].stands_fast()).is_true()
-	assert_bool(placed[0].stands_fast()).is_true()  # a small crate too: only a clamp moves it
-	# One Lug mid-side per side
+	assert_bool(placed[0].stands_fast()).is_true()
 	for i in 4:
 		assert_vector(can.lug_at(i)).is_equal(HoldCrate.LUG_SIDES[i] * can.size * 0.5)
-	# The interior's, not the world's
 	assert_bool(can.is_in_group("freight")).is_false()
 	assert_bool(can.is_in_group(HoldCrate.GROUP)).is_true()
-	# The artifact is chunk STONE_1 of the Veld Gate, on end as it is in the chunk's own frame
-	# (not turned), its box its size, its Lugs on its jagged faces, as heavy as the ship
 	var stone := placed[4]
 	assert_float(stone.rotation).is_equal(0.0)
 	assert_bool(stone.is_big()).is_true()
@@ -112,13 +101,11 @@ func test_containers_come_in_two_sizes_with_four_lugs() -> void:
 		var lug := stone.lug_at(i)
 		assert_float(_to_outline(stone.outline, lug)).override_failure_message("Lug %d off the face" % i).is_less(0.01)
 		assert_float((lug - Freight.bounds(stone.outline).get_center()).dot(HoldCrate.LUG_SIDES[i])).is_greater(25.0)
-	# Off the wall on its left, clear of it by the gap; overhanging the open deck to its right
 	var box := Freight.bounds(stone.outline)
 	box.position += stone.position
 	assert_float(box.position.x).is_equal_approx(TILE + HoldCrate.GAP * 0.5, 0.01)
 
 
-## How far `p` is from the nearest edge of `poly`.
 static func _to_outline(poly: PackedVector2Array, p: Vector2) -> float:
 	var best := INF
 	for i in poly.size():
@@ -137,7 +124,6 @@ func test_clamping_aboard_by_each_lug() -> void:
 		assert_object(_ship.freight).is_same(crate)
 		assert_vector(crate.lug_facing).is_equal(HoldCrate.LUG_SIDES[side])
 		assert_str(_ship.state_machine.get_current_state_name()).is_equal("BoardedState")
-		# The ship was drawn onto the Lug; the crate held still
 		assert_vector(crate.global_position).is_equal_approx(at, Vector2.ONE * 1.0)
 		var released := _ship.let_go()
 		assert_object(released).is_same(crate)
@@ -146,8 +132,6 @@ func test_clamping_aboard_by_each_lug() -> void:
 		crate.free()
 
 
-## The gate stone, in the middle of the room (open deck all round), clamps by each of the
-## Lugs on its jagged faces and holds still while the ship is drawn on.
 func test_the_gate_stone_clamps_by_each_face() -> void:
 	for side in 4:
 		var stone := _interior.add_container(HoldCrate.Kind.ARTIFACT, [Vector2i(5, 2), Vector2i(5, 3)])
@@ -164,10 +148,9 @@ func test_the_gate_stone_clamps_by_each_face() -> void:
 
 func test_a_big_can_clamps_and_tows() -> void:
 	var can := _interior.add_container(HoldCrate.Kind.CAN, [Vector2i(4, 3), Vector2i(5, 3)])
-	_park_at_lug(can, 1)  # its top
+	_park_at_lug(can, 1)
 	await _clamp()
 	assert_object(_ship.freight).is_same(can)
-	# Pull it up a little: it comes with the ship
 	var before := can.global_position
 	BoardedState.place_ship(_ship, _ship.global_transform, Vector2(0, -60))
 	await _step(20)
@@ -181,7 +164,6 @@ func test_no_container_budges_unclamped() -> void:
 			cells.append(Vector2i(6, 3))
 		var c := _interior.add_container(kind, cells)
 		var at := c.global_position
-		# Ram it from the left at speed
 		BoardedState.place_ship(_ship, Transform2D(0.0, at + Vector2(-120, 0)))
 		for i in 40:
 			_ship.linear_velocity = Vector2(150, 0)
@@ -192,13 +174,11 @@ func test_no_container_budges_unclamped() -> void:
 
 
 func test_the_lip_stops_a_container_but_not_the_ship() -> void:
-	# Cargo floor: columns 1-5; ship-only: 6-10
 	_interior.add_cargo_area(Vector2i(1, 1), Vector2i(5, 5))
 	var edge := _interior.to_global(Vector2(6 * TILE, 0)).x
 	assert_bool(_interior.is_cargo(Vector2i(5, 3))).is_true()
 	assert_bool(_interior.is_cargo(Vector2i(6, 3))).is_false()
-	assert_int(_interior.lip_rects().size()).is_equal(1)  # one run down the cargo floor's edge
-	# The ship flies straight over it
+	assert_int(_interior.lip_rects().size()).is_equal(1)
 	BoardedState.place_ship(_ship, Transform2D(0.0, _center(Vector2i(4, 1))))
 	for i in 60:
 		_ship.linear_velocity = Vector2(150, 0)
@@ -210,7 +190,7 @@ func test_the_lip_stops_a_clamped_container_too() -> void:
 	_interior.add_cargo_area(Vector2i(1, 1), Vector2i(5, 5))
 	var edge := _interior.to_global(Vector2(6 * TILE, 0)).x
 	var crate := _crate(Vector2i(3, 3))
-	_park_at_lug(crate, 0)  # its left: the ship pushes it east
+	_park_at_lug(crate, 0)
 	await _clamp()
 	assert_bool(_ship.is_carrying()).is_true()
 	Input.action_press("thrust")
@@ -222,7 +202,6 @@ func test_the_lip_stops_a_clamped_container_too() -> void:
 
 
 func test_laden_aboard_the_ship_does_not_turn() -> void:
-	# In the open, nothing in the way: still no turn
 	var crate := _crate(Vector2i(5, 3))
 	_park_at_lug(crate, 0)
 	await _clamp()
@@ -235,33 +214,28 @@ func test_laden_aboard_the_ship_does_not_turn() -> void:
 		assert_float(absf(angle_difference(heading, _ship.rotation))).override_failure_message(a).is_less(0.02)
 
 
-## Clamped by its left Lug, a crate goes east and west (push, pull) and sideways too (strafe).
 func test_a_load_moves_any_way_the_ship_flies() -> void:
 	var crate := _crate(Vector2i(5, 3))
 	_park_at_lug(crate, 0)
 	await _clamp()
 	assert_bool(_ship.is_carrying()).is_true()
 	var at := crate.global_position
-	# Strafing slides it across
 	Input.action_press("strafe_right")
 	await _step(40)
 	Input.action_release("strafe_right")
 	assert_float(absf(crate.global_position.y - at.y)).override_failure_message("strafe").is_greater(5.0)
-	# Push: it goes east
 	at = crate.global_position
 	Input.action_press("thrust")
 	await _step(60)
 	Input.action_release("thrust")
 	assert_float(crate.global_position.x).is_greater(at.x + 10.0)
-	# Pull: it comes back west
 	var pushed := crate.global_position.x
 	Input.action_press("reverse_thrust")
-	await _step(180)  # laden, it is slow to stop and come about
+	await _step(180)
 	Input.action_release("reverse_thrust")
 	assert_float(crate.global_position.x).is_less(pushed - 10.0)
 
 
-## A pushed load stops dead against a loose crate: the crate doesn't give.
 func test_a_load_does_not_shove_another_crate() -> void:
 	var crate := _crate(Vector2i(3, 3))
 	var other := _crate(Vector2i(5, 3))
@@ -307,14 +281,11 @@ func test_leaving_with_a_load_on_lets_go_of_it() -> void:
 	assert_object(crate.get_parent()).is_same(_interior)
 
 
-## With a load on, the ship settles square to the hold, so a can that just
-## fits a doorway goes through straight (BoardedState.squared_spin).
 func test_a_laden_ship_settles_square_to_the_hold() -> void:
 	var step := 1.0 / 60.0
 	assert_float(BoardedState.squared_spin(0.0, step)).is_equal(0.0)
 	assert_float(BoardedState.squared_spin(PI / 2.0, step)).is_equal_approx(0.0, 0.001)
-	assert_float(BoardedState.squared_spin(0.1, step)).is_less(0.0)  # tilted on: eases back
+	assert_float(BoardedState.squared_spin(0.1, step)).is_less(0.0)
 	assert_float(BoardedState.squared_spin(PI / 2.0 - 0.1, step)).is_greater(0.0)
 	assert_float(BoardedState.squared_spin(-PI + 0.05, step)).is_less(0.0)
-	# It never overshoots in one step
 	assert_float(absf(BoardedState.squared_spin(0.2, step) * step)).is_less_equal(0.2)

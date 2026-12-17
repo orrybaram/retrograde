@@ -2,8 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## The radio's two voices (#260): UNIT-7's lines in its panel, the crew's on their own
-## channel and chatter log (playing while UNIT-7 sleeps, garbling by signal).
 
 const RADIO_SCRIPT := preload("res://scripts/RobotRadio.gd")
 const Result := RadioQueue.Result
@@ -27,14 +25,11 @@ func _voices(lines: Array[RadioLine], once := false) -> RadioConversation:
 	return RadioConversation.make(&"voices", lines, RadioConversation.Priority.CHATTER, once)
 
 
-# --- Lines -------------------------------------------------------------------------
-
 func test_lines_default_to_the_robot() -> void:
 	var line := RadioLine.make("Hello.")
 	assert_int(line.kind).is_equal(RadioLine.Kind.ROBOT)
 	assert_bool(line.is_robot()).is_true()
 	assert_str(line.speaker_name()).is_equal(RobotRadio.SPEAKER_NAME)
-	# Every authored conversation predates the crew: all UNIT-7's
 	for conv in [RADIO_SCRIPT.MSG_WAKE, RADIO_SCRIPT.MSG_SCRAP, RADIO_SCRIPT.MSG_LOW_FUEL]:
 		for l: RadioLine in conv.lines:
 			assert_bool(l.is_robot()).is_true()
@@ -44,8 +39,6 @@ func test_crew_lines_name_their_speaker() -> void:
 	assert_str(RadioLine.crew_line("dalla", "Stay off my tail.").speaker_name()).is_equal("DALLA")
 
 
-# --- Routing -----------------------------------------------------------------------
-
 func test_crew_lines_play_while_the_guide_sleeps() -> void:
 	var radio := _radio(false)
 	var heard := []
@@ -54,7 +47,6 @@ func test_crew_lines_play_while_the_guide_sleeps() -> void:
 	radio.crew("DALLA", "Stay off my tail.")
 	assert_array(heard).is_equal(["FOREMAN"])
 	assert_bool(radio.crew_channel.is_active()).is_true()
-	# UNIT-7's own queue stays empty: nothing for its panel
 	assert_bool(radio.is_active()).is_false()
 	radio.crew_advance()
 	assert_array(heard).is_equal(["FOREMAN", "DALLA"])
@@ -78,7 +70,6 @@ func test_a_conversation_routes_each_line_by_kind() -> void:
 		RadioLine.make("Robot here."),
 	] as Array[RadioLine])
 	assert_int(radio.request(conv)).is_equal(Result.STARTED)
-	# The crew line is on the crew channel, the robot's in UNIT-7's panel
 	assert_str(radio.crew_channel.current_line().callsign).is_equal("FOREMAN")
 	assert_str(radio.current_line().text).is_equal("Robot here.")
 	radio.crew_advance()
@@ -86,7 +77,6 @@ func test_a_conversation_routes_each_line_by_kind() -> void:
 	radio.crew_advance()
 	assert_bool(radio.crew_channel.is_active()).is_false()
 	assert_int(ended[0]).is_equal(1)
-	# The log keeps the crew lines only
 	assert_int(radio.crew_channel.history.size()).is_equal(2)
 
 
@@ -108,8 +98,6 @@ func test_the_log_keeps_the_last_few_lines() -> void:
 	assert_str((history.back()["line"] as RadioLine).text).is_equal("line %d" % (CrewChannel.HISTORY + 1))
 
 
-# --- Signal --------------------------------------------------------------------------
-
 func test_a_clear_signal_reads_whole() -> void:
 	var rng := RandomNumberGenerator.new()
 	assert_str(CrewChannel.garble("Field's past the marker.", 1.0, rng)).is_equal("Field's past the marker.")
@@ -124,7 +112,6 @@ func test_a_weak_signal_scrambles_more_as_it_drops() -> void:
 	var lost_low := _lost(text, CrewChannel.garble(text, 0.1, rng))
 	assert_int(lost_mid).is_greater(0)
 	assert_int(lost_low).is_greater(lost_mid)
-	# Shape survives: same length, spaces where they were
 	var garbled := CrewChannel.garble(text, 0.1, rng)
 	assert_int(garbled.length()).is_equal(text.length())
 	for i in text.length():
@@ -153,14 +140,9 @@ func _lost(a: String, b: String) -> int:
 	return n
 
 
-# --- SHIP prompts ----------------------------------------------------------------------
-
-# --- The prologue's teaching -----------------------------------------------------------
-
-## A full crew channel drops a show-once conversation without marking it seen.
 func test_a_full_channel_does_not_spend_a_show_once_line() -> void:
 	var radio := _radio(false)
-	for i in CrewChannel.MAX_PENDING + 1:  # one on air, the queue full behind it
+	for i in CrewChannel.MAX_PENDING + 1:
 		radio.crew("OLLO", "filler %d" % i)
 	assert_bool(radio.crew_channel.has_room()).is_false()
 	var conv := _voices([RadioLine.crew_line("DALLA", "Once.")] as Array[RadioLine], true)
@@ -172,14 +154,12 @@ func test_a_full_channel_does_not_spend_a_show_once_line() -> void:
 	assert_bool(radio.has_seen(&"voices")).is_true()
 
 
-# --- The panels --------------------------------------------------------------------------
-
 func test_the_chatter_log_types_the_newest_line_under_dimmed_history() -> void:
 	var log: CrewLog = auto_free(CrewLog.new())
 	add_child(log)
 	RobotRadio.crew("FOREMAN", "Morning, scrappers.")
 	await get_tree().process_frame
-	RobotRadio.crew_advance()  # the Foreman's done
+	RobotRadio.crew_advance()
 	RobotRadio.crew("DALLA", "Stay off my tail.")
 	await get_tree().process_frame
 	var rows := log.row_texts()
@@ -188,7 +168,6 @@ func test_the_chatter_log_types_the_newest_line_under_dimmed_history() -> void:
 	assert_str(rows[1]).is_equal("DALLA  Stay off my tail.")
 	assert_bool(log.is_typing()).is_true()
 	assert_bool(log.visible).is_true()
-	# Garbles with the signal; nothing through, no carrier
 	RobotRadio.crew_signal = 0.0
 	await get_tree().process_frame
 	assert_str(log.row_texts()[1]).is_equal("DALLA  " + Said.t(CrewChannel.NO_CARRIER))
@@ -220,20 +199,19 @@ func test_enter_finishes_a_crew_line_then_moves_on() -> void:
 	var enter := InputEventAction.new()
 	enter.action = &"menu_accept"
 	enter.pressed = true
-	log._input(enter)  # finishes the typing
+	log._input(enter)
 	assert_bool(log.is_typing()).is_false()
 	assert_str(RobotRadio.crew_channel.current_line().callsign).is_equal("FOREMAN")
-	log._input(enter)  # on to the next line
+	log._input(enter)
 	assert_str(RobotRadio.crew_channel.current_line().callsign).is_equal("DALLA")
 	assert_bool(log.is_typing()).is_true()
-	await get_tree().process_frame  # the rows it replaced are freed at the end of the frame
+	await get_tree().process_frame
 
 
 func test_the_prologue_learns_scrap_by_delivering_it() -> void:
 	var radio := _radio(false)
 	radio.check_scrap_delivered()
 	assert_bool(radio.has_seen(RADIO_SCRIPT.SCRAP_LEARNED)).is_true()
-	# After the prologue a delivery teaches nothing
 	_prologue = false
 	var after := _radio(false)
 	after.check_scrap_delivered()
@@ -248,5 +226,4 @@ func test_a_named_crew_member_is_in_their_own_colour() -> void:
 		.is_equal("Fly with [color=#%s]Dalla[/color] today." % dalla)
 	assert_str(CrewChannel.tint_names("Dalla's got it. Foreman?", "OLLO")) \
 		.is_equal("[color=#%s]Dalla[/color]'s got it. [color=#%s]Foreman[/color]?" % [dalla, foreman])
-	# Not their own name, and not part of another word
 	assert_str(CrewChannel.tint_names("Not the Foreman. Bexley.", "FOREMAN")).is_equal("Not the Foreman. Bexley.")

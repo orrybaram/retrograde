@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## SRV-7 is dead until its core is cold-started: StationPower, the
-## emergency alarms at the cuts, and the limp comm dish.
-
 
 func _gs() -> GameState:
 	return auto_free(GameState.new())
@@ -41,7 +38,6 @@ func test_a_stopped_alarm_throws_no_sparks() -> void:
 
 
 func test_a_limp_dish_hangs_bowl_down() -> void:
-	# +x is the bowl: hanging, it points down (+y) and a little out, swaying round that
 	for t: float in [0.0, 1.0, 2.5, 4.0]:
 		var bowl := Vector2.RIGHT.rotated(CommDish.limp_rotation(t))
 		assert_float(bowl.y).is_greater(0.8)
@@ -54,7 +50,6 @@ func test_lights_come_on_dark_and_wake_one_by_one() -> void:
 	lights.beacons = StationLights.default_beacons()
 	lights.set_lit(true, false)
 	assert_bool(lights.is_waking()).is_true()
-	# Part way in, some are lit and some are still dark
 	lights._process(lights.wake_time() * 0.5)
 	var showing := range(lights.windows.size()).filter(func(i: int) -> bool: return lights._showing(i))
 	assert_int(showing.size()).is_greater(0)
@@ -72,7 +67,6 @@ func test_the_lights_wake_section_by_section_outward_from_the_core() -> void:
 	var b := StationLights.default_beacons()
 	var delays := StationLights.wake_order_delays(w, b)
 	var all := w + b
-	# Each section starts only after the one before it has finished, with a gap between
 	var first: Array[float] = []
 	var last: Array[float] = []
 	for s in StationLights.WAKE_REACH.size() + 1:
@@ -89,7 +83,6 @@ func test_the_lights_wake_section_by_section_outward_from_the_core() -> void:
 	assert_float(first[0]).is_equal_approx(StationLights.WAKE_DELAY, 0.0001)
 	for s in range(1, first.size()):
 		assert_float(first[s] - last[s - 1]).is_equal_approx(StationLights.WAKE_SECTION_GAP, 0.0001)
-	# The hub (next to the core) catches before the ring pods up top, the beacons last
 	var hub := _nearest(w, Vector2(0, -134))
 	var pod := _nearest(w, Vector2(-368, -380))
 	assert_float(delays[hub]).is_less(delays[pod])
@@ -129,7 +122,6 @@ func test_the_dish_pings_once_it_finds_the_sun_under_power() -> void:
 
 
 func test_the_dish_swings_up_within_its_budget_wherever_the_sun_is() -> void:
-	# Turning the post round moves the Sun round the dish: every way it can lie
 	for k in 12:
 		var holder: Node2D = auto_free(Node2D.new())
 		holder.rotation = k * TAU / 12.0
@@ -174,7 +166,6 @@ func test_a_live_wake_goes_on_the_air_then_wakes_with_a_glow_pulse() -> void:
 	assert_bool(dish.limp).override_failure_message("the dish waits for the lights").is_true()
 	lights._process(lights.wake_time() + 0.1)
 	assert_bool(dish.limp).is_false()
-	# The station swells warm as the last light catches...
 	await await_millis(int(StationPower.PULSE_RISE * 1000.0) + 50)
 	assert_float(station.modulate.r).is_greater(1.0)
 	for i in 200:
@@ -182,7 +173,6 @@ func test_a_live_wake_goes_on_the_air_then_wakes_with_a_glow_pulse() -> void:
 		if not order.is_empty():
 			break
 	assert_array(order).is_equal(["on_air"])
-	# ...and settles back to its own colours
 	await await_millis(int(StationPower.PULSE_FALL * 1000.0) + 100)
 	assert_that(station.modulate).is_equal(Color.WHITE)
 	await await_millis(int(StationPower.PING_WATCH * 1000.0) - 700)
@@ -239,17 +229,14 @@ func test_easing_off_loses_the_pull_slowly() -> void:
 
 
 func test_the_pull_is_thrust_pointed_out_of_the_ground() -> void:
-	# Nose on the Lug, facing down into the ground: reverse thrust pulls straight out
 	assert_float(FlyingState.pull_force(Vector2.DOWN, -1.0, Vector2.UP)).is_equal_approx(1.0, 0.0001)
-	# Thrusting into the ground, or across it, pulls nothing
 	assert_float(FlyingState.pull_force(Vector2.DOWN, 1.0, Vector2.UP)).is_equal(0.0)
 	assert_float(FlyingState.pull_force(Vector2.RIGHT, -1.0, Vector2.UP)).is_equal_approx(0.0, 0.0001)
-	# The Burn pulls harder than the Aux
 	assert_float(FlyingState.pull_force(Vector2.DOWN, -1.0, Vector2.UP, 2.0)).is_equal_approx(2.0, 0.0001)
 
 
 func test_a_heavy_piece_demands_the_burn() -> void:
-	var ship_boost := 2.667  # Ship.boost_power_multiplier
+	var ship_boost := 2.667
 	var aux := FlyingState.pull_force(Vector2.DOWN, -1.0, Vector2.UP)
 	var burn := FlyingState.pull_force(Vector2.DOWN, -1.0, Vector2.UP, ship_boost)
 	var heavy := _buried(1.5)
@@ -271,7 +258,6 @@ func test_a_buried_piece_saves_that_it_is_buried() -> void:
 	f.buried = true
 	var back := Freight.from_row(world, f.to_row())
 	assert_bool(back.is_buried()).is_true()
-	# A save from before the pull kept a count of tugs left
 	var old := f.to_row()
 	old["buried"] = 2
 	assert_bool(Freight.from_row(world, old).is_buried()).is_true()
@@ -283,7 +269,6 @@ func test_the_hanging_wing_sways_but_only_a_little() -> void:
 	for t: float in [0.0, 1.0, 2.0, 3.3]:
 		assert_float(absf(ArrayNudge.sway_at(t))).is_less_equal(ArrayNudge.SWAY + 0.0001)
 	assert_float(ArrayNudge.HANG_ANGLE).is_greater(deg_to_rad(40.0))
-
 
 
 func _powered_dish() -> CommDish:
@@ -314,14 +299,11 @@ func test_a_powered_dish_answers_a_sweep_with_the_same_ping() -> void:
 	dish.on_sonar_touched()
 	assert_int(dish.get_node("Ping").ring_count()).is_equal(before + 1)
 	assert_that(dish.get_node("Ping")._rings.back()["color"]).is_equal(Colors.PRIMARY)
-	# Its own ring reaching it straight away is not another ping
 	dish.on_sonar_touched()
 	assert_int(dish.get_node("Ping").ring_count()).is_equal(before + 1)
 
 
 func test_the_dish_keeps_quiet_in_the_prologue() -> void:
-	# Its great ring reaches the prologue's fields and would light the scrap the pilot is
-	# being taught to ping for (day 2)
 	var gs := auto_free(GameState.new()) as GameState
 	gs.add_to_group("game_state")
 	add_child(gs)
@@ -357,7 +339,6 @@ func test_the_windows_are_not_a_mirror_image() -> void:
 		elif p.x > 0.0:
 			right += 1
 	assert_int(left).override_failure_message("more missing on the left than the right").is_less(right)
-	# and none sits exactly on the old grid lines
 	var off_line := 0
 	for p in w:
 		if not is_equal_approx(p.y, -380.0) and not is_equal_approx(p.y, -228.0) and not is_equal_approx(p.y, -134.0):
@@ -378,7 +359,6 @@ func test_the_same_station_every_run() -> void:
 	assert_array(StationLights.default_windows()).is_equal(StationLights.default_windows())
 
 
-## The window nearest `spot` (they sit a little off their lines).
 func _nearest(w: PackedVector2Array, spot: Vector2) -> int:
 	var best := 0
 	for i in w.size():
@@ -387,8 +367,6 @@ func _nearest(w: PackedVector2Array, spot: Vector2) -> int:
 	return best
 
 
-## #227: SRV-7's dish is big enough to read at flying range, and its boom is long enough that
-## the bowl swings round on it, whichever way the Sun is, without its back cutting into the nose.
 func test_the_dish_is_big_and_swings_clear_of_the_nose() -> void:
 	var station := auto_free(load("res://entities/structures/SpaceStation.tscn").instantiate()) as SpaceStation
 	var nose := station.get_node("Visuals/Bridge/Hull") as Polygon2D
@@ -397,7 +375,6 @@ func test_the_dish_is_big_and_swings_clear_of_the_nose() -> void:
 	var span := 0.0
 	for p in bowl.polygon:
 		span = maxf(span, absf(p.y) * 2.0 * dish.scale.y)
-	# Every part swings round the hinge: the feed arm and horn reach furthest
 	var reach := 0.0
 	for part in dish.get_children():
 		var pts := PackedVector2Array()
@@ -413,7 +390,6 @@ func test_the_dish_is_big_and_swings_clear_of_the_nose() -> void:
 	for p in nose.polygon:
 		nose_end = maxf(nose_end, p.x)
 	assert_float(dish.position.x - nose_end).is_greater(reach)
-	# The boom runs from the nose to the dish's hinge
 	var boom := Freight.bounds((station.get_node("Visuals/Bridge/DishBoom") as Polygon2D).polygon)
 	assert_float(boom.position.x).is_less_equal(nose_end)
 	assert_float(boom.end.x).is_equal_approx(dish.position.x, 3.0)

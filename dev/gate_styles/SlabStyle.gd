@@ -1,10 +1,4 @@
 extends "res://dev/gate_styles/GateStyle.gd"
-## E. SLAB — four boulders, joined by machinery.
-##
-## The mass is all rock: four irregular blocks big enough that dragging one anywhere
-## is an event. What holds them apart is not: each gap is spanned by a machined strut
-## with an indicator on it, clamped into the stone on both sides. Primitive material,
-## advanced joinery, and the seam between the two is the whole idea.
 
 const BLOCKS := 4
 const WIDTH := 50.0
@@ -28,9 +22,6 @@ func _build(r: RandomNumberGenerator) -> void:
 		var to := from + seg - gap
 		_gaps.append(to)
 		var pts := PackedVector2Array()
-		# Four corners a side, each thrown well off the circle and then joined with
-		# straight runs: the block comes out faceted, like something split off a cliff
-		# rather than ground down to a curve.
 		var steps := 4
 		for s in steps + 1:
 			var t := float(s) / steps
@@ -41,8 +32,6 @@ func _build(r: RandomNumberGenerator) -> void:
 			var a: float = lerpf(from, to, t)
 			pts.append(polar(a, RADIUS - WIDTH / 2.0 + r.randf_range(-7.0, 11.0)))
 		_blocks.append(pts)
-		# Bedding planes across the face. They follow the block round rather than
-		# cutting straight across it, so they read as layers in the rock.
 		var lines := PackedVector2Array()
 		for l in r.randi_range(2, 4):
 			var rr := RADIUS + r.randf_range(-WIDTH / 2.0 + 7.0, WIDTH / 2.0 - 7.0)
@@ -72,7 +61,6 @@ func draw_gate(c: CanvasItem, glow: float, clock: float) -> void:
 			c.draw_line(lines[j], lines[j + 1], stone.darkened(0.3), 1.6)
 			j += 2
 
-	# The struts. Machined, square-ended, bolted into rock that was never cut for it.
 	for i in BLOCKS:
 		var a: float = _gaps[i]
 		var b := a + deg_to_rad(7.0)
@@ -84,24 +72,20 @@ func draw_gate(c: CanvasItem, glow: float, clock: float) -> void:
 	_draw_clamp_berth(c, hull, stone, lit, glow)
 	draw_blinker(c, glow, clock, polar(-PI / 2.0, RADIUS))
 
-## A strut bridging one gap: a plate across the rock faces with a lit core.
 func _draw_strut(c: CanvasItem, a: float, b: float, hull: Color, lit: Color,
 		glow: float, pulse: float) -> void:
 	var mid := (a + b) / 2.0
 	for rr in [RADIUS - 13.0, RADIUS + 13.0]:
 		c.draw_line(polar(a - 0.04, rr), polar(b + 0.04, rr), hull, 7.0)
 		c.draw_line(polar(a - 0.04, rr), polar(b + 0.04, rr), hull.darkened(0.45), 2.0)
-	# Clamps biting into the stone on either side.
 	for edge in [a - 0.03, b + 0.03]:
 		c.draw_line(polar(edge, RADIUS - 18.0), polar(edge, RADIUS + 18.0), hull.darkened(0.3), 5.0)
-	# The core between the plates: dark and dead, or carrying the Module's current.
 	c.draw_line(polar(a, RADIUS), polar(b, RADIUS), Colors.SPACE_BG, 10.0)
 	c.draw_line(polar(a, RADIUS), polar(b, RADIUS), Color(lit, (0.08 + glow * 0.8) * pulse), 6.0)
 	c.draw_circle(polar(mid, RADIUS), 3.0, Color(lit, 0.3 + glow * 0.7))
 	if glow > 0.0:
 		c.draw_circle(polar(mid, RADIUS), 9.0, Color(Colors.TITAN, glow * 0.16 * pulse))
 
-## The berth is one more strut, the longest of them, spanning the mouth.
 func _draw_clamp_berth(c: CanvasItem, hull: Color, stone: Color, lit: Color, glow: float) -> void:
 	var left := Vector2(-BERTH_HALF, RADIUS)
 	var right := Vector2(BERTH_HALF, RADIUS)

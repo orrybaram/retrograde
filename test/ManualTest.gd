@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## The ship's manual (#420): the preflight page clean, the regulator and orbit pages under bars that
-## hide every word they cover, the regulator's lifted for good by the Foreman's service key, and
-## the Log's SHIP tab showing just that.
 
 var _gs: GameState
 var _log: LogUI
@@ -15,7 +12,6 @@ func before_test() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
 
 
-## The Log pauses the game while it is up.
 func after_test() -> void:
 	get_tree().paused = false
 
@@ -27,7 +23,6 @@ func _open() -> ManualTab:
 	return _log._tabs[LogUI.SHIP_TAB] as ManualTab
 
 
-## Everything written on the tab.
 func _written(node: Node) -> String:
 	var out := ""
 	for label in node.find_children("*", "Label", true, false):
@@ -52,7 +47,6 @@ func test_which_pages_are_dark() -> void:
 	assert_bool(Manual.is_dark(Manual.page(Manual.ORBIT), p)).override_failure_message("the key is only the regulator's").is_true()
 
 
-## A save from when the disc did it ("manual_disc") keeps the page clean.
 func test_the_key_is_kept_in_the_save() -> void:
 	var p := Progress.new(Progress.MemoryStore.new())
 	assert_str(Progress.SERVICE_KEY).is_equal("manual_disc")
@@ -83,7 +77,6 @@ func test_the_tab_never_writes_what_the_bars_hide() -> void:
 	assert_str(tab.selected_id()).is_equal(Manual.SHIP)
 
 
-## The stats are print, so they have to be kept true by hand.
 func test_the_printed_stats_are_the_ships() -> void:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	assert_array(Manual.page(Manual.SHIP)["stats"].map(func(s: Array) -> Array: return s.map(Loc.t))).contains([["THRUST", "%d" % ship.thrust_power],
@@ -91,14 +84,12 @@ func test_the_printed_stats_are_the_ships() -> void:
 		["ANTENNA RANGE", "%d" % SonarPulse.END_RADIUS]])
 
 
-## "Mark" is spelled out in the title and nowhere else.
 func test_the_ships_page() -> void:
 	var tab := _open()
 	assert_str(_written(tab)).contains("1.1 DEBA MK 5").contains("DEBA MARK 5").contains("OPERATING MANUAL, REVISION 9").contains("ION PULSE")
 	assert_int(_written(tab).count("MARK 5")).is_equal(1)
 
 
-## Pages run in the order of their numbers, each section headed once, a dark title under its bars.
 func test_the_list_groups_the_pages_by_section() -> void:
 	var tab := _open()
 	var rows: Array = tab._list.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
@@ -106,7 +97,6 @@ func test_the_list_groups_the_pages_by_section() -> void:
 		"8  SERVICING", "8.3 REGULATOR, REMOVAL"])
 
 
-## Flagged while the Log is up: the page clears in front of the pilot.
 func test_the_page_clears_with_the_key() -> void:
 	var tab := _open()
 	while tab.selected_id() != Manual.REGULATOR:
@@ -115,7 +105,6 @@ func test_the_page_clears_with_the_key() -> void:
 	assert_str(_written(tab)).contains("TAP 3 TIMES").contains("HOLD 3 SECONDS").contains("REGULATOR, REMOVAL")
 
 
-## What the clean page says is what shears the pin.
 func test_the_page_agrees_with_the_regulator() -> void:
 	assert_int(Regulator.TAPS).is_equal(3)
 	assert_float(Regulator.HOLD_TIME).is_equal(3.0)
@@ -138,8 +127,6 @@ func test_the_key_is_the_name_then_the_shift() -> void:
 	assert_bool(Manual.fits([])).is_false()
 
 
-# --- The salvage pages -------------------------------------------------------
-
 func _ids() -> Array:
 	return Manual.pages(_gs.progress).map(func(p: Dictionary) -> String: return p["id"])
 
@@ -150,7 +137,6 @@ func test_the_salvage_pages_come_with_the_lesson() -> void:
 	assert_array(_ids()).is_equal([Manual.SHIP, Manual.CONTROLS, Manual.ORBIT, Manual.HARVESTING, Manual.TOWING, Manual.REGULATOR])
 
 
-## A save past day 1 has them, whether or not the lesson was finished in it.
 func test_a_save_past_the_first_day_has_the_salvage_pages() -> void:
 	_gs.progress.set_stage(Progress.Stage.ORDINARY)
 	assert_array(_ids()).contains([Manual.HARVESTING, Manual.TOWING])

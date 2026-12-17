@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## The derelict's computer (DerelictTerminal): reading its NAV LOG marks
-## Progress.READ_COMPUTERS under the derelict's computer key, once, and puts UNIT-7 on the
-## radio once. The console in the Interior opens it only for a ship parked there.
 
 const LAYOUT := [
 	"#########",
@@ -30,7 +27,6 @@ func _terminal() -> DerelictTerminal:
 	add_child(t)
 	return t
 
-## Waits (frames) until `done` holds, at most `frames` of them.
 func _until(done: Callable, frames := 600) -> void:
 	for i in frames:
 		if done.call():
@@ -78,7 +74,6 @@ func test_the_logs_carry_the_names() -> void:
 	assert_str("\n".join(DerelictTerminal.crew_log_lines())).contains("HAULER " + DerelictTerminal.HAULER_NAME)
 	assert_int(DerelictTerminal.crew_log_lines().size()).is_equal(5)
 	assert_str("\n".join(DerelictTerminal.nav_log_lines())).contains("POSITION SENT TO YOUR SHIP")
-	# The CALLOW's stores pod (CallowPod), told in both: where the seed drawer is
 	assert_str("\n".join(DerelictTerminal.crew_log_lines())).contains("STORES POD")
 	assert_str("\n".join(DerelictTerminal.nav_log_lines())).contains("STORES POD 3")
 
@@ -125,7 +120,7 @@ func test_the_menu_reads_the_nav_log_and_a_second_visit_says_nothing() -> void:
 	await get_tree().process_frame
 	assert_int(_requested.size()).override_failure_message("UNIT-7 says it once").is_equal(1)
 	t.close()
-	# What the pages cleared away is freed at the end of the frame
+	# Cleared pages are only freed at the end of the frame.
 	await get_tree().process_frame
 	await get_tree().process_frame
 

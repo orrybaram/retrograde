@@ -1,9 +1,5 @@
 extends GdUnitTestSuite
 
-## The exhaust trails are drawn in their own frame (ExhaustWake): it stands still in the world
-## and never turns, so a trail is left where it was blown and doesn't swing round as the ship
-## spins. A planet's layer carrying the ship (PlanetDescent.put_ship) shifts the frame the same
-## way, so rising out of orbit the ship never overtakes its own trail.
 
 var _ship: Ship
 
@@ -49,7 +45,7 @@ func test_the_twin_blows_from_the_nozzle_the_way_the_ship_points() -> void:
 	var jet := _ship.thruster_particles
 	jet.emitting = true
 	(jet.process_material as ParticleProcessMaterial).direction = Vector3(-1, 0, 0)
-	_ship.global_rotation = PI / 2.0  # nose down the screen: the jet blows up it
+	_ship.global_rotation = PI / 2.0
 	_ship.wake.sync()
 	var twin := _ship.wake.twins[jet]
 	var m := twin.process_material as ParticleProcessMaterial
@@ -57,7 +53,6 @@ func test_the_twin_blows_from_the_nozzle_the_way_the_ship_points() -> void:
 	var nozzle := jet.global_position - _ship.wake.origin
 	assert_vector(Vector2(m.emission_shape_offset.x, m.emission_shape_offset.y)).is_equal_approx(nozzle, Vector2.ONE * 0.01)
 	assert_bool(twin.emitting).is_true()
-	# The frame is far off: the twin is drawn round the nozzle, not culled round the frame
 	assert_bool(twin.visibility_rect.has_point(nozzle)).is_true()
 
 

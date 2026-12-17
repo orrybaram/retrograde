@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## The boost gauge around the minimap: fuel blocks and the engine bar.
-
 
 func test_one_block_per_ten_fuel() -> void:
 	assert_int(BoostGauge.block_count(150.0)).is_equal(15)
@@ -40,7 +38,6 @@ func test_the_tank_is_mustard_until_it_runs_low() -> void:
 
 
 func test_blink_only_when_low_and_not_dry() -> void:
-	# 0.9s into a 1s period is the dim half
 	assert_bool(BoostGauge.blink_dim(100.0, 150.0, 0.9)).is_false()
 	assert_bool(BoostGauge.blink_dim(30.0, 150.0, 0.9)).is_true()
 	assert_bool(BoostGauge.blink_dim(30.0, 150.0, 0.1)).is_false()
@@ -48,6 +45,5 @@ func test_blink_only_when_low_and_not_dry() -> void:
 
 
 func test_critical_blinks_faster() -> void:
-	# 0.4s: dim half of the 0.5s critical period, lit half of the 1s low period
 	assert_bool(BoostGauge.blink_dim(10.0, 150.0, 0.4)).is_true()
 	assert_bool(BoostGauge.blink_dim(30.0, 150.0, 0.4)).is_false()

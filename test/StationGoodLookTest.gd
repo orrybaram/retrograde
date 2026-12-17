@@ -1,9 +1,5 @@
 extends GdUnitTestSuite
 
-## SRV-7's observatory globe (Observatory) and string lights (#354, StationGoodLook): an empty
-## frame and no lights until bought, up at once on the purchase, kept through a resumed ledger,
-## and the glass and lights gone from the wrecked station once the storm has hit while the
-## goods stay in the ledger.
 
 var _gs: GameState
 var _globe: Observatory
@@ -49,7 +45,6 @@ func test_shown_at_once_when_bought() -> void:
 
 
 func test_shown_when_owned_from_the_start() -> void:
-	# owned before the look was built: a station loaded with them bought
 	StationGoods.record(_gs.progress, StationGoods.LIGHTS, 2)
 	var more := StringLights.new()
 	add_child(more)

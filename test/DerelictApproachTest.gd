@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## The first flight up to a big derelict (DerelictApproach): it starts in time to brake,
-## frames the whole hull under its title card, holds, comes home, and plays once. A waypoint
-## on it is done with once the ship is up to its hull.
 
 var _gs: GameState
 var _d: BigDerelict
@@ -13,7 +10,6 @@ func before_test() -> void:
 	_d = auto_free(load("res://entities/structures/BigDerelict.tscn").instantiate())
 	add_child(_d)
 
-## A point `gap` px straight off the roof of the stern hold, global, and the way to the hull from it.
 func _off(gap: float) -> Vector2:
 	return _d.to_global(Vector2(-250, -TallowArt.HOLD_H - gap))
 
@@ -41,7 +37,6 @@ func test_it_is_due_closing_on_the_hull_with_room_to_brake() -> void:
 	assert_object(DerelictApproach.due(get_tree(), _off(790.0), _toward(-300.0))).is_null()
 
 
-## Coming at either end of the long hull, not only its flank.
 func test_it_is_due_off_the_stern_too() -> void:
 	var at := _d.to_global(Vector2(-1260 - 790, 0))
 	assert_object(DerelictApproach.due(get_tree(), at, Vector2.RIGHT.rotated(_d.global_rotation) * 300.0)).is_same(_d)
@@ -97,7 +92,6 @@ func test_the_camera_pulls_back_and_comes_home() -> void:
 	assert_float(camera.zoom.x).is_less(0.8)
 	assert_bool(a.is_playing()).is_true()
 	a.brake(DerelictApproach.BRAKE_TIME_MAX)
-	# It holds the shot before it turns for home
 	var out := camera.zoom
 	a._process(DerelictApproach.HOLD_TIME - 0.1)
 	assert_vector(camera.zoom).is_equal_approx(out, Vector2(0.001, 0.001))
@@ -152,8 +146,6 @@ func test_a_jump_away_ends_it() -> void:
 	assert_bool(a.is_playing()).is_false()
 
 
-## The card: nothing at first, the name decoded and the line typed by the time the shot is
-## held, and faded once the camera is home.
 func test_the_title_card_names_it_over_the_hold() -> void:
 	var card: RevealCard = auto_free(RevealCard.new())
 	add_child(card)
@@ -193,13 +185,11 @@ func test_a_waypoint_on_it_is_reached_up_at_the_hull() -> void:
 	for target: TrackingTarget in [on_it, on_hull, area]:
 		assert_bool(DerelictApproach.reached(_d, target, _off(3000.0))).is_false()
 		assert_bool(DerelictApproach.reached(_d, target, _off(700.0))).is_true()
-	# A waypoint somewhere else is not this derelict's
 	var elsewhere := PointTrackingTarget.new(_off(5000.0))
 	assert_bool(DerelictApproach.reached(_d, elsewhere, _off(700.0))).is_false()
 	assert_bool(DerelictApproach.reached(_d, NodeTrackingTarget.new(auto_free(Node2D.new())), _off(700.0))).is_false()
 
 
-## Over the hold the drift settles, so the longer look doesn't carry the ship onto the hull.
 func test_the_drift_settles_over_the_hold() -> void:
 	var a: DerelictApproach = _scene()[0]
 	a.brake(DerelictApproach.BRAKE_TIME_MAX)

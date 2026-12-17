@@ -2,11 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## Bex refuses a gate chunk at SRV-7's bay (#386): a chunk of the Veld Gate (stone 1 or the
-## floater) on the pilot's nose near either bay, crew talk on, has Bex give her whole refusal
-## the first time in a save (CrewLines.CHUNK_REFUSED) and puts the tracker on the chunk's hole
-## in the Veld Gate, shown as `???`. The same day she says nothing more; a later day gets the
-## short reminder (CHUNK_REFUSED_AGAIN) and the tracker back, once that day.
 
 const SAVE_FILE := "user://chunk_refusal_test_save.cfg"
 const MAIN_SOURCE := """extends Node
@@ -70,7 +65,7 @@ func before_test() -> void:
 	add_child(main)
 	_chatter = auto_free(CrewChatter.new()) as CrewChatter
 	add_child(_chatter)
-	_chatter.set_process(false)  # after: ready turns it back on
+	_chatter.set_process(false)
 	_heard.clear()
 	RobotRadio.crew_line_started.connect(_on_line)
 	await get_tree().process_frame
@@ -99,8 +94,6 @@ func _drain() -> void:
 		RobotRadio.crew_advance()
 
 
-## Chunk `id` clamped on the ship's nose, `off` px from the bay's intake point, the tracker
-## taken off it (as if the pilot had set their own waypoint).
 func _carry_chunk(id := GateChunks.STONE_1, off := Vector2.ZERO) -> ScrapBlock:
 	var block := ScrapBlock.make_tallow_stone() if id == GateChunks.STONE_1 else ScrapBlock.make_chunk(id)
 	_world.add_child(block)
@@ -110,7 +103,6 @@ func _carry_chunk(id := GateChunks.STONE_1, off := Vector2.ZERO) -> ScrapBlock:
 	return block
 
 
-## A pass of the chatter's frame, and whatever it said.
 func _tick() -> Array:
 	_heard.clear()
 	_chatter._tick_refusal()
@@ -144,7 +136,6 @@ func test_the_same_day_she_says_nothing_more_even_after_a_reload() -> void:
 	_tick()
 	NavSystem.track_home()
 	assert_array(_tick()).is_empty()
-	# The flags come back from the save as they were
 	RobotRadio.load_seen(RobotRadio.seen_ids())
 	assert_array(_tick()).is_empty()
 	assert_bool(NavSystem.is_tracking_home()).is_true()
@@ -163,8 +154,6 @@ func test_a_later_day_gets_the_short_line_and_the_tracker_back_once() -> void:
 	assert_array(_tick()).is_equal(_lines(Said.t(CrewLines.CHUNK_REFUSED_AGAIN)))
 
 
-## Until she has said it, the TALLOW's stone heads home like any find; after, for its hole. The
-## other chunks always knew.
 func test_the_stone_heads_for_the_gate_only_once_bex_has_said_so() -> void:
 	var block := _carry_chunk()
 	assert_object(block.destination()).is_same(NavSystem.home_target())

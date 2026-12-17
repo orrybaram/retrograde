@@ -1,6 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for the hold-and-release harvest timing model.
 
 const G := HarvestTiming.Grade
 
@@ -86,4 +85,3 @@ func test_decay_drains_progress_but_not_below_zero() -> void:
 	assert_float(t.progress).is_less(0.1)
 	t.decay(100.0)
 	assert_float(t.progress).is_equal(0.0)
-

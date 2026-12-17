@@ -2,10 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## The CALLOW's seeds traded to MOSS for the stone that held his hatch (chunk STONE_3 of the
-## Veld Gate): the one reply they add to his talk, his word by how many hard knocks they took,
-## one trade only however the talk ends, his hatch after it, and the stone off his berth, which
-## is never lost and never two (MossCarrier.ensure_stone).
 
 const SAVE_FILE := "user://seeds_trade_test_save.cfg"
 const REPLY := "I've got something you might want."
@@ -80,7 +76,6 @@ func _replies() -> Array:
 	return Array(_talk().replies())
 
 
-## Picks the reply `text`, leaving his answer typing.
 func _pick(text: String) -> void:
 	var at := _replies().find(text)
 	assert_int(at).override_failure_message("no reply %s in %s" % [text, _replies()]).is_not_negative()
@@ -101,7 +96,6 @@ func _traded() -> void:
 	_gs.progress.flag(Progress.SEEDS_TRADED)
 
 
-## The ring come by, and MOSS met once before today.
 func _rock_noticed() -> void:
 	_gs.progress.mark(Progress.IDENTIFIED_GATES, "Sun/Veld")
 	_gs.progress.mark(Progress.MOSS_MET, "1")
@@ -111,11 +105,9 @@ func _rock_described() -> bool:
 	return Said.t(MossTalk.ARRIVE_ROCK[0][1]) in Array(_talk().transcript())
 
 
-# --- The stone by the hatch --------------------------------------------------------------
-
 func test_the_rock_waits_for_the_ring_and_a_second_meeting() -> void:
 	_gs.progress.mark(Progress.IDENTIFIED_GATES, "Sun/Veld")
-	for i in 2:  # back aboard the same day is the same meeting
+	for i in 2:
 		_open()
 		assert_bool(_rock_described()).is_false()
 		assert_array(_replies()).not_contains([ROCK])
@@ -158,8 +150,6 @@ func test_the_seeds_traded_before_the_rock_was_noticed() -> void:
 	assert_str(_talk().last_said("MOSS")).is_equal(Said.t(MossTalk.SEEDS_UNASKED))
 
 
-# --- The reply ---------------------------------------------------------------------------
-
 func test_without_the_seeds_his_talk_is_as_ever() -> void:
 	_open()
 	assert_array(_replies()).is_equal(["What've you got?", "Who are you, exactly?",
@@ -170,8 +160,6 @@ func test_without_the_seeds_his_talk_is_as_ever() -> void:
 		"What's with all the plants?", "Why does it smell like mint in here?", "I should get back."])
 
 
-## What he has been asked stays dim on a later visit, where he answers it again in full, and what
-## it brought up is still there. His stock never dims.
 func test_what_was_asked_is_dim_from_then_on() -> void:
 	var saves := [0]
 	_dialogue.purchased.connect(func() -> void: saves[0] += 1)
@@ -204,8 +192,6 @@ func test_the_seeds_add_one_reply_before_leaving() -> void:
 		"What's with all the plants?", REPLY, "I should get back."])
 
 
-# --- His word on them ----------------------------------------------------------------------
-
 func test_his_word_by_the_knocks_they_took() -> void:
 	var words := {0: MossTalk.SEEDS_WHOLE, 1: MossTalk.SEEDS_SHAKEN, 3: MossTalk.SEEDS_SHAKEN,
 		4: MossTalk.SEEDS_BATTERED, 40: MossTalk.SEEDS_BATTERED}
@@ -226,15 +212,12 @@ func test_the_trade_says_the_ledgers_count() -> void:
 	assert_str(_talk().last_said("MOSS")).is_equal("Not for credits, I said.")
 
 
-## He has no history with them, and nobody explains: not the pod's ship nor the Gate is named.
 func test_nothing_is_explained() -> void:
 	for bumps in [0, 2, 5]:
 		var text := str(Said.t(MossTalk.seeds_lines(bumps) + MossTalk.seeds_lines(bumps, false, false))).to_upper()
 		for word in ["CALLOW", "GATE", "VELD", "REMEMBER"]:
 			assert_str(text).not_contains(word)
 
-
-# --- Once ------------------------------------------------------------------------------------
 
 func test_the_trade_is_whole_before_a_word_is_typed() -> void:
 	_gs.progress.hold_seeds(0)
@@ -289,8 +272,6 @@ func test_the_trade_is_kept_in_the_ledger_of_a_save() -> void:
 	assert_int(back.seed_bumps()).is_equal(2)
 
 
-# --- The stone ---------------------------------------------------------------------------------
-
 func test_no_stone_before_the_trade() -> void:
 	_gs.progress.hold_seeds(0)
 	EventBus.planets_restored.emit()
@@ -305,10 +286,8 @@ func test_the_stone_hangs_clear_of_everything_by_the_berth() -> void:
 	assert_vector(stone.global_position).is_equal_approx(_carrier().to_global(MossCarrier.STONE_AT), Vector2(0.5, 0.5))
 	var reach := 60.0
 	assert_bool(MossCarrier.BOUNDS.grow(reach).has_point(MossCarrier.STONE_AT)).is_false()
-	# Off to the side of the way out, and in sight of it
 	assert_float(MossCarrier.STONE_AT.x - MossCarrier.BERTH_AT.x).is_greater(120.0)
 	assert_float(MossCarrier.STONE_AT.distance_to(MossCarrier.BERTH_AT)).is_less(350.0)
-	# Out of sight of SRV-7's bays, so nothing about it is said where it hangs
 	for node in get_tree().get_nodes_in_group("scrap_intakes"):
 		assert_float(stone.global_position.distance_to((node as ScrapIntake).intake_point(stone))).is_greater(600.0)
 
@@ -329,7 +308,7 @@ func test_a_lodged_stone_from_a_save_is_lodged_again() -> void:
 	_carrier().ensure_stone()
 	var row := _stones()[0].to_row()
 	_stones()[0].free()
-	row["lodged_y"] = 265.0  # a save from when he parked under SRV-7
+	row["lodged_y"] = 265.0
 	var back := Freight.from_row(self, row) as ScrapBlock
 	assert_object(back.lodged_in).is_null()
 	EventBus.planets_restored.emit()

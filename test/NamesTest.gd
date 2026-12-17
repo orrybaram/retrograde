@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## The station's and the Guide's names come from Names; data files write placeholders and
-## get the names on load.
-
 
 func test_fill_replaces_the_placeholders_and_leaves_the_rest() -> void:
 	assert_str(Names.fill("{guide} AT {station}")).is_equal("THE ROBOT AT %s" % Names.STATION)

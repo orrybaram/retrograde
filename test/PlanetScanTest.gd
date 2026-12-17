@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for PlanetScan: the inner-orbit reach that marks a Body Visited and the survey
-## readout its Record holds. The planetary scan itself is gone.
 
 var _gs: GameState
 
@@ -9,7 +7,6 @@ var _gs: GameState
 func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	add_child(_gs)
-
 
 
 func _planet(pos: Vector2, radius := 100.0, type := Planet.PlanetType.ROCKY) -> Planet:
@@ -28,7 +25,6 @@ func test_reach_is_only_inner_orbit() -> void:
 	assert_float(inner).is_less(planet.field_radius())
 	assert_object(PlanetScan.deepest(Vector2(inner - 1.0, 0), [planet])).is_same(planet)
 	assert_object(PlanetScan.deepest(Vector2(inner + 1.0, 0), [planet])).is_null()
-	# Being inside the gravity field is not enough
 	assert_object(PlanetScan.deepest(Vector2(planet.field_radius() - 1.0, 0), [planet])).is_null()
 
 
@@ -51,8 +47,6 @@ func test_deepest_prefers_the_deeper_field() -> void:
 	assert_object(PlanetScan.deepest(Vector2(1310, 0), [big, moon])).is_same(moon)
 
 
-## The sun is a Body like any other: it is reached by the same rule, and its survey
-## honestly reports no ore (Body).
 func test_the_sun_reads_like_any_other_body() -> void:
 	var sun := _planet(Vector2.ZERO, 5000.0, Planet.PlanetType.SUN)
 	sun.planet_name = "Sun"

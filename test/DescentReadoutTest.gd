@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## The dev panel's DESCENT readout (DevPanel.descent_readout_text) and its tuning statics.
-
 
 func _planet(planet_name: String, parent: Node = null, descent := false, r := 400.0) -> Planet:
 	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet

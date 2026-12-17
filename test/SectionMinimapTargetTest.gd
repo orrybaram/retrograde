@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## SRV-7's missing pieces ping on the minimap's sonar once they have been found - a Sweep near
-## the piece, or the piece answering its empty Mount's call (Mount.call_section) - until each
-## is back in it.
 
 var _world: Node2D
 var _gs: GameState
@@ -65,11 +62,9 @@ func test_a_seated_piece_stops_pulsing() -> void:
 	assert_bool(t.is_minimap_visible()).is_false()
 
 
-# --- a Mount calling its Section ---
-
 func test_a_sweep_makes_an_empty_mount_call_and_its_section_answer() -> void:
 	var f := _piece(Sections.SOLAR_ARRAY, Vector2(1100, 0))
-	_gs.progress.mark(Progress.SEATED_SECTIONS, Sections.FUEL_TANK)  # so the log speaks of it
+	_gs.progress.mark(Progress.SEATED_SECTIONS, Sections.FUEL_TANK)
 	var m := Mount.for_section(get_tree(), Sections.SOLAR_ARRAY)
 	m.on_swept()
 	assert_bool(m.is_calling()).is_true()
@@ -98,8 +93,6 @@ func test_a_mount_does_not_call_for_a_found_or_missing_section() -> void:
 	_gs.find_section(Sections.DORSAL_ARM, "CONTACT")
 	assert_bool(m.call_section()).override_failure_message("already found").is_false()
 
-
-# --- the station's broken parts, in red on its outline ---
 
 func test_the_station_marks_each_empty_mount_and_the_hanging_wing() -> void:
 	var t := SpaceStationMinimapTarget.new(_station)

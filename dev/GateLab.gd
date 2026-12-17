@@ -1,20 +1,4 @@
 extends Node2D
-## Gate Lab — a bench for arguing about what a Gate looks like.
-##
-## Every variant lives in `dev/gate_styles/` and draws the same Gate: same radius, same
-## mouth at the bottom, same berth across it, so the only thing under test is the
-## construction. Nothing here is in the shipped game; when a look wins, it gets ported
-## into `entities/structures/Gate.gd` and the lab keeps the losers around for reference.
-##
-##   tools/gatelab.sh              windowed, drive it with the keys below
-##   tools/gatelab.sh --shots      writes every variant, dormant and powered, and quits
-##
-##   LEFT / RIGHT   pick a variant        ENTER   solo <-> grid
-##   P              power it up / down    R       restart the power-up ramp
-##   S              screenshot this view  A       screenshot every variant
-##   1 - 9          jump to a variant     ESC     quit
-##
-## Shots land in `.playtest/gatelab/`.
 
 const STYLE_SCRIPTS := [
 	"res://dev/gate_styles/BezelStyle.gd",
@@ -27,12 +11,9 @@ const STYLE_SCRIPTS := [
 ]
 
 const SHOT_DIR := "res://.playtest/gatelab"
-## Every style draws at this radius (GateStyle.RADIUS), matching Gate.RADIUS.
 const RADIUS := 230.0
-## Matches Gate.POWER_UP_TIME, so the ramp reads the way it will in the game.
 const POWER_UP_TIME := 1.6
 const COLUMNS := 3
-## Solo fits the ring to the window; 1.55 framed the old 100 px ring.
 const SOLO_SCALE := 1.55 * 100.0 / RADIUS
 
 var _styles: Array = []
@@ -80,7 +61,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _current():
 	return _styles[_selected]
 
-# --- Drawing -----------------------------------------------------------------
 
 func _draw() -> void:
 	var size := get_viewport_rect().size
@@ -94,8 +74,6 @@ func _draw() -> void:
 func _draw_grid(size: Vector2) -> void:
 	var rows := int(ceil(float(_styles.size()) / COLUMNS))
 	var cell := Vector2(size.x / COLUMNS, (size.y - 104.0) / rows)
-	# A Gate is about 340 x 320 drawn at the old 100 px ring, plus room under it for the
-	# two labels; the drawing grows with RADIUS.
 	var grow := RADIUS / 100.0
 	var scale: float = minf(cell.x / (360.0 * grow), (cell.y - 52.0) / (330.0 * grow))
 	for i in _styles.size():
@@ -111,7 +89,6 @@ func _draw_grid(size: Vector2) -> void:
 		_label(at + Vector2(0, cell.y / 2.0 - 16.0), _styles[i].blurb,
 			Color(Colors.TEXT_MUTED, 0.75 if i == _selected else 0.4), 11)
 
-## A bracket around the picked cell, drawn the way the terminal UI marks a row.
 func _draw_selection(at: Vector2, cell: Vector2) -> void:
 	var box := Rect2(at - cell / 2.0 + Vector2(10, 8), cell - Vector2(20, 16))
 	var arm := 14.0
@@ -131,8 +108,6 @@ func _draw_solo(size: Vector2) -> void:
 	_label(Vector2(size.x / 2.0, size.y - 74.0), _current().title, Colors.PRIMARY, 22)
 	_label(Vector2(size.x / 2.0, size.y - 52.0), _current().blurb, Colors.TEXT_MUTED, 13)
 
-## The ship parked in the berth, so chunkiness can be judged against the thing that
-## has to fit there. Same silhouette the HUD uses: a nose-up wedge.
 func _draw_ship_for_scale() -> void:
 	var at := Vector2(0, RADIUS - 12.0)
 	var hull := PackedVector2Array([
@@ -156,7 +131,6 @@ func _label(at: Vector2, text: String, color: Color, size_px: int) -> void:
 	draw_string(_font, at - Vector2(_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT,
 		-1, size_px).x / 2.0, 0.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, color)
 
-# --- Shots -------------------------------------------------------------------
 
 func _shoot_view(shot_name: String) -> void:
 	_busy = true
@@ -168,7 +142,6 @@ func _shoot_view(shot_name: String) -> void:
 	print("shot  ", ProjectSettings.globalize_path(path))
 	_busy = false
 
-## Every variant, dormant and powered, solo. What to look at when picking one.
 func _shoot_everything() -> void:
 	var was_solo := _solo
 	var was_powered := _powered
@@ -179,11 +152,9 @@ func _shoot_everything() -> void:
 		for on in [false, true]:
 			_powered = on
 			_glow = 1.0 if on else 0.0
-			_clock = 3.4 if on else 0.9  # a pose partway through the pulse, not a trough
+			_clock = 3.4 if on else 0.9
 			queue_redraw()
 			await _shoot_view("%d_%s_%s" % [i + 1, _styles[i].id, "on" if on else "off"])
-	# Two contact sheets: every variant at once, dead and running. What to look at
-	# first when picking one.
 	_solo = false
 	for on in [false, true]:
 		_powered = on

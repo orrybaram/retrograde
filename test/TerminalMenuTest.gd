@@ -1,9 +1,5 @@
 extends GdUnitTestSuite
 
-## A terminal's list (TerminalMenu): the cursor round the rows, passing over or resting on one
-## that can't be taken, a held ENTER, what is refused out loud, ESC left to the owner, the rows
-## made again, and what each terminal has set differently. Also the keys a log takes while it
-## types (TerminalLog.handle).
 
 var _menu: TerminalMenu
 var _taken: Array[String] = []
@@ -18,7 +14,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	TerminalLog.forget()
-	await get_tree().process_frame  # the rows each move replaced go at the frame's end
+	await get_tree().process_frame
 
 
 func _row(label: String, enabled := true, more := {}) -> Dictionary:
@@ -27,8 +23,6 @@ func _row(label: String, enabled := true, more := {}) -> Dictionary:
 	return row
 
 
-## Whether `what` made `id` sound. Headless plays nothing, so the sounds are empty ones for as
-## long as it takes, known by the time each last played.
 func _sounds(id: StringName, what: Callable) -> bool:
 	var was_silent := Sfx._silent
 	var was: Dictionary = Sfx._sounds
@@ -65,7 +59,7 @@ func test_the_cursor_goes_round_both_ways() -> void:
 	assert_str(_menu.selected_label()).is_equal("C")
 	_menu.handle(&"menu_down")
 	assert_str(_menu.selected_label()).is_equal("A")
-	_menu.handle(&"menu_down", true)  # a held arrow keeps moving
+	_menu.handle(&"menu_down", true)
 	assert_str(_menu.selected_label()).is_equal("B")
 
 
@@ -147,13 +141,12 @@ func test_new_rows_keep_the_cursor_and_clear_takes_it_to_the_top() -> void:
 	_menu.clear()
 	assert_str(_menu.selected_label()).is_equal("")
 	assert_int(_menu.get_child_count()).is_equal(0)
-	assert_bool(_menu.handle(&"menu_down")).is_true()  # with no rows, nothing to move over
+	assert_bool(_menu.handle(&"menu_down")).is_true()
 	_menu.handle(&"menu_accept")
 	_menu.show_items([_row("A"), _row("B")])
 	assert_str(_menu.selected_label()).is_equal("A")
 
 
-## A row may throw its own menu away and put up another.
 func test_taking_a_row_can_change_the_rows() -> void:
 	_menu.show_items([{"label": "MORE", "action": func() -> void:
 		_menu.clear()
@@ -187,10 +180,6 @@ func test_a_click_takes_a_row_only_where_it_may() -> void:
 	assert_str(_menu.selected_label()).is_equal("B")
 
 
-# --- The terminals that have one ---------------------------------------------------------
-
-## The launch key is the dock's on the core's console (LandedState closes it), so the menu
-## leaves it; ENTER is the console's even held.
 func test_the_core_console_leaves_the_action_key() -> void:
 	var t := auto_free(CoreTerminal.new()) as CoreTerminal
 	add_child(t)
@@ -214,7 +203,7 @@ func test_the_derelicts_computer_takes_the_action_key() -> void:
 	var t := auto_free(DerelictTerminal.new()) as DerelictTerminal
 	add_child(t)
 	t.open("k")
-	t._input(_key(KEY_ESCAPE))  # finishes the boot log
+	t._input(_key(KEY_ESCAPE))
 	assert_int(t.phase()).is_equal(DerelictTerminal.Phase.MENU)
 	var action := InputEventAction.new()
 	action.action = &"action"

@@ -1,9 +1,5 @@
 extends GdUnitTestSuite
 
-## Once the big derelict's computer has been read (Progress.READ_COMPUTERS), the hauler down
-## on Veld goes on the minimap as a ping in range (and a search area on the chart from far
-## off), until the ship flies close enough to name it. SRV-7's dish no longer reaches it: the
-## derelict answers.
 
 var _gs: GameState
 
@@ -19,7 +15,7 @@ func _wreck() -> HaulerWreck:
 	add_child(veld)
 	var wreck: HaulerWreck = auto_free(HaulerWreck.new())
 	veld.add_child(wreck)
-	wreck.set_process(false)  # driven by hand
+	wreck.set_process(false)
 	return wreck
 
 
@@ -64,8 +60,6 @@ func test_it_goes_quiet_once_identified() -> void:
 	assert_bool(t.is_minimap_visible()).is_false()
 
 
-## An old save: the core running, the hauler never named and no computer read. It is not
-## on the scope, but flying near still names it.
 func test_an_old_save_can_still_name_it_by_flying_near() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	var wreck := _wreck()
@@ -75,9 +69,6 @@ func test_an_old_save_can_still_name_it_by_flying_near() -> void:
 	assert_bool(wreck.is_identified()).is_true()
 
 
-
-## That old save named it by flying near, then reads the derelict's computer anyway: the
-## hauler is heard, but there is nothing left to pin.
 func test_an_old_save_named_by_flying_near_pins_nothing_on_a_later_read() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	var wreck := _wreck()
@@ -103,8 +94,6 @@ func test_a_new_game_takes_it_off_the_scope() -> void:
 	assert_bool(wreck.heard).is_false()
 
 
-## Named by the computer from across the system, the wreck is a search area on the chart, not a bearing:
-## it holds the wreck off centre, and closes once the ship has the wreck in scope range.
 func test_once_heard_it_is_a_search_area() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	var wreck := _wreck()
