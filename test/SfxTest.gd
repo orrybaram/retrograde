@@ -174,9 +174,9 @@ func test_every_loop_runs_on_past_its_seam() -> void:
 		var s: PackedFloat32Array
 		if e.has("recipe") and bool(e.recipe.get("loop", false)):
 			var wav := Sfx.bake(e.recipe)
-			assert_int(wav.loop_end).is_equal(wav.data.size() / 2)
+			assert_int(wav.loop_end).is_equal(wav.data.size() / 2 - Sfx.LOOP_GUARD)
 			s = PackedFloat32Array()
-			for i in wav.data.size() / 2:
+			for i in wav.loop_end:
 				s.append(wav.data.decode_s16(i * 2) / 32767.0)
 		elif e.has("layers") and (e.layers as Array).any(func(l): return bool(l.get("loop", false))):
 			s = Sfx.mix(e)
@@ -192,7 +192,7 @@ func test_every_loop_runs_on_past_its_seam() -> void:
 
 func test_a_baked_loop_keeps_its_length() -> void:
 	var wav := Sfx.bake({w = "noise", f = [5000], d = 0.4, lp = 0.08, vol = 0.25, loop = true})
-	assert_int(wav.data.size() / 2).is_equal(int(0.4 * Sfx.MIX_RATE))
+	assert_int(wav.loop_end).is_equal(int(0.4 * Sfx.MIX_RATE))
 
 
 func test_the_sfx_bus_ends_in_a_limiter() -> void:
@@ -287,3 +287,19 @@ func test_the_crews_voices_have_their_own_bus() -> void:
 	assert_str(Sfx.bus_for(&"voice_bex")).is_equal(Sfx.VOICES_BUS)
 	assert_str(Sfx.bus_for(&"crew_type")).is_equal(Sfx.VOICES_BUS)
 	assert_str(Sfx.bus_for(&"thrust")).is_equal(Sfx.BUS)
+
+func test_a_loop_plays_through_its_seam_without_a_tick() -> void:
+	var data: Dictionary = (load(Sfx.RECIPES_PATH) as JSON).data
+	for id in ["thrust", "boost"]:
+		var wav := Sfx._wav(Sfx.mix(data[id]), true)
+		for rate in [0.89, 1.0, 1.12]:
+			var playback := wav.instantiate_playback()
+			playback.start()
+			var mixed := PackedVector2Array()
+			for i in 260:
+				mixed.append_array(playback.mix_audio(rate, 512))
+			var roughest := 0.0
+			for i in range(64, mixed.size()):
+				roughest = maxf(roughest, absf(mixed[i].x - 2.0 * mixed[i - 1].x + mixed[i - 2].x))
+			assert_float(roughest).override_failure_message("%s ticks at x%s: %f" % [id, rate, roughest]) \
+				.is_greater(0.0).is_less(0.06)
