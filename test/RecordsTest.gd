@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## The Log's Records (Records, RecordsTab): what earns each one, what it says before and after
-## the storm, and the one list they sit in.
 
 var _gs: GameState
 
@@ -41,7 +39,6 @@ func _tab() -> RecordsTab:
 	return tab
 
 
-## Past the log's rows, onto the first Record.
 func _to_records(tab: RecordsTab) -> void:
 	for i in RecordsTab.LOGS.size():
 		tab.handle_action(&"menu_down")
@@ -68,7 +65,6 @@ func test_a_crew_member_is_met_when_they_speak() -> void:
 	assert_array(_keys()).contains(["DALLA"]).not_contains(["BEX"])
 
 
-## Roll call's empty slots after the storm say nothing: nobody is met by them.
 func test_an_empty_line_meets_nobody() -> void:
 	RobotRadio.crew_line_started.emit(RadioLine.crew_line("BEX", ""), {})
 	assert_array(_keys()).not_contains(["BEX"])
@@ -104,7 +100,6 @@ func test_the_robots_later_notes_follow_its_paragraph() -> void:
 	assert_int(Records.paragraphs(robot, _gs).size()).is_equal(2)
 
 
-## Every Body's key is one the home system really has, or its Record can never be earned.
 func test_every_body_in_the_home_system_has_a_record() -> void:
 	var system := auto_free(load("res://scenes/HomeSystem.tscn").instantiate()) as Node
 	var found: Array = []
@@ -147,8 +142,6 @@ func test_earning_a_record_keeps_the_cursor_where_it_was() -> void:
 	assert_str(tab.selected_key()).is_equal(Records.OWN_SHIP)
 
 
-## A Record too long for the screen, such as the robot's with every Note it gains, scrolls:
-## held, the key goes to the last of it, and the foot says there is more until then.
 func test_a_long_record_scrolls_to_its_end() -> void:
 	_earn_all()
 	for i in 5:
@@ -178,7 +171,6 @@ func test_a_long_record_scrolls_to_its_end() -> void:
 	assert_int(scrolled).is_greater(0)
 
 
-## Waits until `done` holds, two seconds at most.
 func _until(done: Callable) -> void:
 	var timeout := Time.get_ticks_msec() + 2000
 	while not done.call() and Time.get_ticks_msec() < timeout:

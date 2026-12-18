@@ -1,6 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for abandoned ships: salvage shares, grade losses, save round trip.
 
 const PERFECT := HarvestTiming.Grade.PERFECT
 const LATE := HarvestTiming.Grade.LATE
@@ -50,7 +49,7 @@ func test_botched_hits_lose_part_of_their_share() -> void:
 	var loot := _gems(20)
 	var got := DerelictShip.take_share(loot, 4, LATE, RandomNumberGenerator.new())
 	assert_int(got.size()).is_equal(2)
-	assert_int(loot.size()).is_equal(16)  # the lost half is gone for good
+	assert_int(loot.size()).is_equal(16)
 
 
 func test_empty_hold_leaves_a_bare_hull_that_salvages_like_scrap() -> void:

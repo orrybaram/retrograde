@@ -1,9 +1,5 @@
 extends GdUnitTestSuite
 
-## SRV-7's scrap intake (#256): a ScrapBlock let go of within ScrapIntake.INTAKE_RANGE of the
-## cargo bay's catch point, or pushed in loose, once the station runs, goes in. Its value is added to the Stores (and the
-## save) at once, the block is drawn in and freed, and EventBus.scrap_delivered fires. Out
-## of range, at a dead station, or anything that is not a block, and nothing goes in.
 
 const SAVE_FILE := "user://scrap_intake_test_save.cfg"
 
@@ -30,7 +26,6 @@ func before_test() -> void:
 	_ship = load("res://entities/Ship/Ship.tscn").instantiate() as Ship
 	_world.add_child(_ship)
 	_ship.get_node("HarvestCone").free()
-	# Point Save at a scratch file rather than the player's own save.
 	_was_active = Playtest.active
 	_was_file = Pilots.save_file
 	Playtest.active = true
@@ -63,8 +58,6 @@ func _on_credits(amount: int, _at: Vector2) -> void:
 	_shown.append(amount)
 
 
-## The ship carrying a block worth `value`, placed so the block's centre is `off` px from
-## the bay's catch point (world frame).
 func _carry_block_at(value: int, off: Vector2, big := false) -> ScrapBlock:
 	var block := ScrapBlock.make_artifact() if big else ScrapBlock.make(value, false)
 	block.value = value
@@ -75,7 +68,6 @@ func _carry_block_at(value: int, off: Vector2, big := false) -> ScrapBlock:
 	return block
 
 
-## Let go as CarryingState does once the hold is done.
 func _release() -> Freight:
 	var home := CarryingState.home_for(get_tree(), _ship.freight)
 	var f := _ship.let_go()
@@ -88,13 +80,11 @@ func test_sr7s_main_intake_is_at_its_cargo_bay() -> void:
 	assert_object(_intake).is_not_null()
 	assert_bool(_intake.underside).is_false()
 	assert_object(_intake.get_parent()).is_same(_station)
-	# On the bay's hatch, between the claw's turntable and the right mast, caught above it
 	var claw := _station.get_node("DorsalClaw")
 	var hatch := _station.to_local(_intake.hatch_point())
 	assert_float(hatch.x).is_between(claw.bay_left, claw.bay_right)
 	assert_float(hatch.y).is_equal_approx(claw.deck_y, 1.0)
 	assert_float(_station.to_local(_intake.intake_point()).y).is_less(claw.deck_y)
-	# Nowhere near the berth
 	var port := _station.get_node("PilotPad/SpacePort") as SpacePort
 	assert_float(_intake.intake_point().distance_to(port.get_dock_position())).is_greater(300.0)
 
@@ -104,7 +94,6 @@ func test_a_loose_block_pushed_into_the_bay_goes_in() -> void:
 	var block := _carry_block_at(25, Vector2(ScrapIntake.INTAKE_RANGE + 40.0, 0))
 	_release()
 	assert_bool(block.is_in_group("freight")).override_failure_message("out of range: still loose").is_true()
-	# Shoved (or drifting) into the bay, nobody holding it
 	block.global_position = _intake.intake_point() + Vector2(20, 0)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -130,10 +119,9 @@ func test_a_block_let_go_at_the_port_pays_its_value_and_is_freed() -> void:
 	assert_int(cfg.load(SAVE_FILE)).is_equal(OK)
 	assert_int(cfg.get_value("stats", "stores")).override_failure_message("in the save at once").is_equal(55)
 	assert_array(cfg.get_value("wreck", "freight")).override_failure_message("never back loose").is_empty()
-	# Paid, but not shown until it is in: the HUD holds it back
 	assert_array(_shown).override_failure_message("no credits shown on release").is_empty()
 	assert_int(ScrapIntake.owed_in(get_tree())).is_equal(40)
-	for i in 60:  # the arm swings it over and sets it down
+	for i in 60:
 		if not is_instance_valid(block):
 			break
 		await await_millis(100)
@@ -179,7 +167,7 @@ func test_an_old_saves_hold_is_paid_into_the_stores() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 5)
 	cfg.set_value("cargo", "gem", 3)
-	cfg.set_value("cargo", "scrap", 9)  # the retired tier system: worth nothing
+	cfg.set_value("cargo", "scrap", 9)
 	cfg.set_value("wreck", "gems", [["crystal", 0.0, 0.0]])
 	cfg.save(SAVE_FILE)
 	Save.load_into(_gs, _ship, Save.snapshot())
@@ -208,13 +196,12 @@ func test_a_crew_block_goes_down_the_beam_and_pays_nothing() -> void:
 	var block := ScrapBlock.make(30, false)
 	_world.add_child(block)
 	block.global_position = _intake.intake_point()
-	# The pilot right by the bay: a crew ship's delivery is not felt
 	_ship.global_position = _intake.hatch_point()
 	_ship.damage_shake_time = 0.0
 	_intake.take_crew(block)
 	assert_bool(_intake.is_taking()).is_true()
 	var shook := 0.0
-	for i in 60:  # the arm swings it over and sets it down
+	for i in 60:
 		if not is_instance_valid(block):
 			break
 		await await_millis(100)
@@ -240,13 +227,11 @@ func test_the_hatch_opens_only_with_a_block_near() -> void:
 	assert_bool(_intake.wants_open()).is_true()
 	block.global_position = _intake.intake_point() + Vector2(0, -(ScrapIntake.OPEN_RANGE + 400.0))
 	assert_bool(_intake.wants_open()).is_false()
-	# Shut while the station is dead, block or no block
 	block.global_position = _intake.intake_point()
 	_gs.progress = _gs.progress.fresh()
 	assert_bool(_intake.wants_open()).is_false()
 
 
-## SRV-7's second bay, on the strip's underside.
 func _underside() -> ScrapIntake:
 	for node in get_tree().get_nodes_in_group("scrap_intakes"):
 		if (node as ScrapIntake).underside:
@@ -262,7 +247,6 @@ func test_sr7_has_a_second_bay_on_its_underside_opening_down() -> void:
 	var bottom := _station.to_local(under.hatch_point())
 	assert_float(bottom.x).is_equal_approx(top.x, 1.0)
 	assert_float(bottom.y).is_greater(top.y)
-	# Its beam catches below its hatch
 	assert_float(_station.to_local(under.catch_point()).y).is_greater(bottom.y)
 
 
@@ -273,7 +257,6 @@ func test_only_the_bay_on_the_side_you_come_from_opens() -> void:
 	assert_bool(under.wants_open()).override_failure_message("came from above").is_false()
 	assert_object(under.tracking_target(block)).is_same(_intake.tracking_target(block))
 	assert_vector(_intake.tracking_target(block).node.global_position).is_equal_approx(_intake.intake_point(), Vector2.ONE)
-	# Come round underneath: the same tracker now points at the underside bay
 	block.global_position = under.catch_point() + Vector2(0, 150.0)
 	assert_bool(under.wants_open()).is_true()
 	assert_bool(_intake.wants_open()).override_failure_message("came from below").is_false()
@@ -383,8 +366,6 @@ func test_the_artifact_goes_in_upright_and_fits_the_mouth() -> void:
 	claw.piece = null
 
 
-## The TALLOW's gate stone (#372) is chunk STONE_1 of the Veld Gate: the bay won't take it
-## (no RELEASE, no hatch for it) and day 3 doesn't end here; it ends at the Gate (GateHole).
 func test_the_tallow_stone_is_refused_and_day_3_goes_on() -> void:
 	_gs.progress.set_stage(Progress.Stage.HEADING)
 	var stone := ScrapBlock.make_tallow_stone()

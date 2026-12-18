@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## The big derelict short of Veld answers SRV-7's dish (CommDish.ping): heard, it pings on
-## the minimap's rim until it has been boarded. Its hull shapes a Sweep ring (PLATE), and
-## its breach waits, inert, for boarding.
 
 var _gs: GameState
 
@@ -38,12 +35,9 @@ func test_its_hull_shapes_a_ring_as_plate() -> void:
 	surface.refresh()
 	assert_bool(surface.is_active()).is_true()
 	assert_bool(surface.contains(d.global_position)).is_true()
-	# The breach is a gap in the plate
 	assert_bool(surface.contains(d.to_global(d.BREACH_RECT.get_center()))).is_false()
 
 
-## The solid outline is one clean polygon, about 2,270 px of hull; the solar panels are only
-## drawn, so the ship flies over them.
 func test_its_outline_is_sound_and_the_panels_are_not_in_it() -> void:
 	var d := _derelict()
 	var hull := PackedVector2Array(BigDerelict.HULL)
@@ -60,8 +54,6 @@ func test_its_outline_is_sound_and_the_panels_are_not_in_it() -> void:
 		assert_bool(surface.contains(d.to_global((p[0] as Rect2).get_center()))).is_false()
 
 
-## Containers drift by the hull, one of them empty: solid plates the Sweep shapes, clear of
-## the hull and well clear of the breach's mouth.
 func test_containers_drift_beside_it_clear_of_the_hull_and_breach() -> void:
 	var d := _derelict()
 	var hull := PackedVector2Array(BigDerelict.HULL)
@@ -109,7 +101,7 @@ func test_it_hears_the_dish_from_across_the_system() -> void:
 	var d := _derelict()
 	assert_bool(d.is_in_group("dish_listeners")).is_true()
 	var dish: CommDish = auto_free(CommDish.new())
-	dish.add_child(Polygon2D.new())  # a part to glow
+	dish.add_child(Polygon2D.new())
 	add_child(dish)
 	dish.global_position = d.global_position + Vector2(-9000, 0)
 	dish.ping()
@@ -129,8 +121,6 @@ func test_it_goes_quiet_once_boarded() -> void:
 	assert_bool(t.is_minimap_visible()).is_false()
 
 
-## Its hull is a solid echo at its own size whatever the dish has done, so the ship can
-## see it coming rather than fly into it.
 func test_its_hull_is_on_the_scope_before_the_dish_pings() -> void:
 	var d := _derelict()
 	var hull := BigDerelictHullMinimapTarget.new(d)
@@ -141,7 +131,6 @@ func test_its_hull_is_on_the_scope_before_the_dish_pings() -> void:
 	assert_object(hull.get_minimap_node()).is_same(d)
 
 
-## On the scope it is the hull's own shape, where the derelict lies, not a round blob.
 func test_its_hull_echo_is_the_hull_shape() -> void:
 	var d := _derelict()
 	var outline := BigDerelictHullMinimapTarget.new(d).echo_outline()
@@ -174,7 +163,6 @@ func test_it_registers_its_hull_with_the_minimap() -> void:
 		return t.get_minimap_node() == d)).is_false()
 
 
-## An old save from before the derelict, the core running: it is heard on load.
 func test_a_load_after_the_cold_start_has_it_pinging() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	var d := _derelict()
@@ -197,7 +185,6 @@ func test_its_computer_is_read_under_its_key() -> void:
 	assert_bool(d.is_computer_read()).is_true()
 
 
-## Open from the first day, with nothing heard, and still open through a load.
 func test_the_breach_is_open_unheard() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
 	var d := _derelict()
@@ -207,13 +194,11 @@ func test_the_breach_is_open_unheard() -> void:
 	await await_idle_frame()
 	assert_bool(d.heard).is_false()
 	assert_bool(breach.monitoring).is_true()
-	# The mouth is outside the hull, off the breach's flank
 	var surface := d.get_node("SonarSurface") as SonarSurface
 	surface.refresh()
 	assert_bool(surface.contains(d.breach_position())).is_false()
 
 
-## Once it has been seen it is a landmark: on the chart for good, boarded and read or not.
 func test_located_it_stays_on_the_chart_for_good() -> void:
 	_gs.progress.flag(Progress.CORE_STARTED)
 	var d := _derelict()
@@ -228,8 +213,6 @@ func test_located_it_stays_on_the_chart_for_good() -> void:
 	assert_str(marks[0]["label"]).is_equal("DERELICT")
 
 
-## A pilot who boards it with no signal up has it on the chart from then on. Sent to it later,
-## there is still a signal on the chart to put a waypoint on, until they have.
 func test_boarded_unheard_it_goes_on_the_chart() -> void:
 	_gs.progress.set_stage(Progress.Stage.DAY_1)
 	var d := _derelict()
@@ -245,8 +228,6 @@ func test_boarded_unheard_it_goes_on_the_chart() -> void:
 	assert_str(Minimap.located_of(list, _gs.progress)[0]["label"]).is_equal("DERELICT")
 
 
-## Three equal holds side by side, the breach under the middle one, the cabin pod under the
-## bow one; the hull is solid over all of them.
 func test_the_breach_is_under_the_middle_hold_and_the_pod_under_the_bow() -> void:
 	var d := _derelict()
 	var surface := d.get_node("SonarSurface") as SonarSurface
@@ -264,7 +245,6 @@ func test_the_breach_is_under_the_middle_hold_and_the_pod_under_the_bow() -> voi
 	assert_bool(d.BREACH_RECT.position.x > middle.x and d.BREACH_RECT.end.x < middle.y).is_true()
 	assert_float(d.BREACH_MOUTH.y).is_greater(TallowArt.HOLD_H)
 	assert_vector(d.breach_area().position).is_equal(d.BREACH_RECT.get_center())
-	# The pod: under the bow hold, below its floor, and solid
 	var pod := Rect2(TallowArt.POD[0], Vector2.ZERO)
 	for p: Vector2 in TallowArt.POD:
 		pod = pod.expand(p)
@@ -273,7 +253,6 @@ func test_the_breach_is_under_the_middle_hold_and_the_pod_under_the_bow() -> voi
 	assert_bool(surface.contains(d.to_global(Vector2(pod.get_center().x, (TallowArt.HOLD_H + pod.end.y) / 2.0)))).is_true()
 
 
-## A ship flying into the breach, under the middle hold, emits breach_entered.
 func test_a_ship_in_the_breach_boards() -> void:
 	var d := _derelict()
 	var entered: Array = []

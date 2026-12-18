@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for the tracking system: solution math, targets, tracker and HUD helpers.
-
 
 func test_solution_closing_straight_on() -> void:
 	var s := TrackingSolution.solve(Vector2.ZERO, Vector2(50, 0), Vector2(1000, 0), Vector2.ZERO)
@@ -20,7 +18,6 @@ func test_solution_moving_away_has_no_eta() -> void:
 
 
 func test_solution_uses_relative_velocity() -> void:
-	# Chasing a target that moves away at the same speed: no closing, no drift.
 	var s := TrackingSolution.solve(Vector2.ZERO, Vector2(40, 0), Vector2(300, 0), Vector2(40, 0))
 	assert_float(s.closing_speed).is_equal(0.0)
 	assert_bool(is_inf(s.eta)).is_true()
@@ -98,23 +95,17 @@ func test_readout_signs_closing_and_away() -> void:
 
 func test_push_out_of_blocker_moves_to_nearest_edge() -> void:
 	var blocker: Array[Rect2] = [Rect2(0, 500, 300, 220)]
-	# On the left screen edge, just inside the blocker: slides up above it.
 	assert_vector(TrackingIndicator.push_out_of(Vector2(40, 520), blocker)).is_equal(Vector2(40, 500))
-	# On the bottom edge near the blocker's right side: slides right.
 	assert_vector(TrackingIndicator.push_out_of(Vector2(290, 680), blocker)).is_equal(Vector2(300, 680))
-	# Outside: untouched.
 	assert_vector(TrackingIndicator.push_out_of(Vector2(400, 680), blocker)).is_equal(Vector2(400, 680))
 
 
 func test_push_rect_out_of_blocker_follows_shorter_slide() -> void:
 	var blocker: Array[Rect2] = [Rect2(0, 500, 300, 220)]
-	# Readout centred on a chevron just past the blocker's right side: slides right, not up.
 	var near_right := TrackingIndicator.push_rect_out_of(Rect2(250, 600, 100, 40), blocker)
 	assert_vector(near_right.position).is_equal(Vector2(300, 600))
-	# Readout dipping into the blocker's top: slides up.
 	var near_top := TrackingIndicator.push_rect_out_of(Rect2(40, 480, 100, 40), blocker)
 	assert_vector(near_top.position).is_equal(Vector2(40, 460))
-	# Clear of it: untouched.
 	var clear := TrackingIndicator.push_rect_out_of(Rect2(400, 600, 100, 40), blocker)
 	assert_vector(clear.position).is_equal(Vector2(400, 600))
 

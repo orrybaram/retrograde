@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for StateMachine state discovery and transitions.
-
 
 func _make_machine(state_names: Array[String], initial := "") -> StateMachine:
 	var entity := Node.new()

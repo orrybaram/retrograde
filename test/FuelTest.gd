@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for fuel capacity tuning and low-fuel warning thresholds.
-
 
 func test_level_ok_above_quarter() -> void:
 	assert_int(Drive.level_for(200.0, 200.0)).is_equal(Drive.Level.OK)

@@ -2,10 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## Stone 2 (#391): the Veld Gate's chunk GateChunks.STONE_2, buried in a boulder (GateRock)
-## out past the ring, from the first day in every save until it is fitted. It answers a
-## Sweep from ANSWER_RANGE, the Aux never tears it out and the Burn does, and a load puts it
-## back where it was, once.
 
 var _world: Node2D
 var _gs: GameState
@@ -30,8 +26,6 @@ func after_test() -> void:
 	RobotRadio.crew_off = _was_crew_off
 
 
-## A broken (Veld) or whole Gate on a small planet, moved clear of the planet as one in
-## orbit is (the test parks it at the planet's centre).
 func _gate(is_broken := true) -> Gate:
 	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	planet.name = "Veld" if is_broken else "Crom"
@@ -75,17 +69,13 @@ func test_a_fresh_veld_gate_has_stone_2_buried_in_its_rock() -> void:
 	assert_object(stone.lodged_in).is_same(gate.rock)
 	assert_float(stone.pull_threshold).is_equal(GateRock.THRESHOLD)
 	assert_float(stone.answer_range).is_equal(GateRock.ANSWER_RANGE)
-	# Its Lug out of the rock, the rest sunk in it
 	var lug_out := stone.lug_global().distance_to(gate.rock.global_position)
 	assert_float(lug_out).is_greater(GateRock.RADIUS)
 	assert_float(lug_out).is_less(GateRock.RADIUS + GateRock.EXPOSED + 4.0)
 	assert_float(stone.global_position.distance_to(gate.rock.global_position)).is_less(GateRock.RADIUS)
-	# Facing back toward the Gate, so the pilot comes on it from there
 	var out := (stone.lug_global() - gate.rock.global_position).normalized()
 	assert_float(out.dot((gate.global_position - gate.rock.global_position).normalized())).is_greater(0.8)
-	# Its ground is the rock's
 	assert_float(stone.ground_point().distance_to(gate.rock.global_position)).is_equal_approx(GateRock.RADIUS, 1.0)
-	# Asked again: still one
 	EventBus.planets_restored.emit()
 	assert_int(_stone_2().size()).is_equal(1)
 
@@ -137,7 +127,6 @@ func test_buried_it_survives_a_save_and_load_once_in_the_same_spot() -> void:
 	var gate := _gate()
 	gate.ensure_stone_2()
 	var stone := _stone_2()[0]
-	# Partly pulled: the rise it won is kept
 	stone.pull(5.0, GateRock.PULL_TIME * 0.5)
 	var before := stone.lodged_spot()
 	var rows := Freight.snapshot_all(get_tree())
@@ -190,7 +179,6 @@ func test_the_rock_and_stone_keep_pace_with_the_gate() -> void:
 	assert_vector(gate.rock.global_position - gate.global_position).is_equal_approx(offset, Vector2(0.5, 0.5))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	# The rock's body went with it, not just its node
 	var body: Transform2D = PhysicsServer2D.body_get_state(gate.rock.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM)
 	assert_vector(body.origin).is_equal_approx(gate.rock.global_position, Vector2(1.0, 1.0))
 	assert_float(stone.global_position.distance_to(stone.lodged_spot())).is_less(2.0)
@@ -247,14 +235,10 @@ func test_the_rocks_shape_never_rolls_the_games_dice() -> void:
 	var rock := auto_free(GateRock.new()) as GateRock
 	assert_int(RNG.rng.state).is_equal(before)
 	assert_int(rock.outline.size()).is_equal(GateRock.SIDES)
-	# Two rocks are the same rock
 	var again := auto_free(GateRock.new()) as GateRock
 	assert_vector(again.outline[3]).is_equal(rock.outline[3])
 
 
-# --- No junk round it -------------------------------------------------------------
-
-## Every block by the rock (the Gate's loose stone hangs back at the ring).
 func _at_the_rock(gate: Gate) -> Array:
 	return get_tree().get_nodes_in_group("freight").filter(func(n: Node2D) -> bool:
 		return not n.is_queued_for_deletion() and n.global_position.distance_to(gate.rock.global_position) < 900.0)
@@ -267,7 +251,6 @@ func test_only_the_stone_is_out_at_the_rock() -> void:
 	assert_object(_at_the_rock(gate)[0]).is_same(_stone_2()[0])
 
 
-## A row as an older save holds it: junk plating by the rock, still hung there or let go of.
 func _old_plating_row(gate: Gate, lodged: bool) -> Dictionary:
 	var block := ScrapBlock.make(20, false)
 	block.junk = true
@@ -298,8 +281,6 @@ func test_an_old_saves_plating_let_go_of_stays() -> void:
 	assert_int(_at_the_rock(gate).size()).is_equal(2)
 
 
-# --- Bex on stone 2 (#393) --------------------------------------------------------
-
 const MAIN_SOURCE := """extends Node
 enum MainGameState { MENU, PLAYING, GAME_OVER }
 var current_game_state := MainGameState.PLAYING
@@ -309,7 +290,6 @@ func is_playing() -> bool:
 """
 
 
-## The crew listening, as in a real game, on prologue day 4.
 func _crew_listening() -> void:
 	var script := GDScript.new()
 	script.source_code = MAIN_SOURCE
@@ -324,7 +304,6 @@ func _crew_listening() -> void:
 	_gs.progress.set_stage(Progress.Stage.OPEN)
 
 
-## Chunk `id` let go of beside its own hole, and drawn home.
 func _fit_chunk(gate: Gate, id: int) -> void:
 	var block := ScrapBlock.make_chunk(id)
 	_world.add_child(block)

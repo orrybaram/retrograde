@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for the Sun Station and the Core's Gate: where they sit, why the Sun Station
-## stays out of the home station's group, and the Core's Gate counting Modules instead
-## of Stores while doing nothing yet.
 
 var _gs: GameState
 
@@ -12,8 +9,6 @@ func before_test() -> void:
 	_gs.set_process(false)
 	add_child(_gs)
 
-
-# --- Placement ---------------------------------------------------------------
 
 func _home_system() -> SceneState:
 	return (load("res://scenes/HomeSystem.tscn") as PackedScene).get_state()
@@ -41,7 +36,6 @@ func test_the_sun_station_and_the_cores_gate_ride_the_same_orbit_at_the_sun() ->
 	assert_int(gate).is_greater(-1)
 	assert_float(_override(state, station, "orbital_distance")).is_equal(20000.0)
 	assert_float(_override(state, gate, "orbital_distance")).is_equal(20000.0)
-	# Same period, so the Gate is beside the station on every day rather than drifting off it
 	assert_int(_override(state, gate, "period_days")).is_greater(0)
 	assert_int(_override(state, gate, "period_days")).is_equal(
 		_override(state, station, "period_days"))
@@ -56,7 +50,6 @@ func test_the_cores_gate_is_marked_as_the_core_and_asks_for_no_stores() -> void:
 	assert_int(_override(state, gate, "power_cost")).is_equal(0)
 
 
-## Every other Gate in the system belongs to a planet's Module.
 func test_the_five_module_gates_are_left_alone() -> void:
 	var state := _home_system()
 	for planet in ["Veld", "Crom", "Sonder", "Roke", "TERRA-0"]:
@@ -64,8 +57,6 @@ func test_the_five_module_gates_are_left_alone() -> void:
 		assert_int(gate).is_greater(-1)
 		assert_that(_override(state, gate, "is_core")).is_null()
 
-
-# --- The Sun Station ---------------------------------------------------------
 
 func _sun_station() -> SunStation:
 	var station := auto_free(load("res://entities/structures/SunStation.tscn").instantiate()) as SunStation
@@ -88,8 +79,7 @@ func test_the_sun_station_keeps_out_of_the_home_stations_group() -> void:
 	assert_bool(_home_station().is_in_group("space_stations")).is_true()
 
 
-## Home tracking, the chart's home label and the Void's guard all read the first node
-## in "space_stations", and that has to stay Rook's however the tree is walked.
+# Home tracking reads the first node in "space_stations": it has to stay Rook's.
 func test_home_is_still_the_only_thing_in_the_home_stations_group() -> void:
 	_sun_station()
 	var home := _home_station()
@@ -109,8 +99,6 @@ func test_the_sun_station_can_be_docked_at() -> void:
 		assert_bool(port.is_in_group("dockable")).is_true()
 
 
-# --- The Core's Gate ---------------------------------------------------------
-
 func _core_gate() -> Gate:
 	var sun := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	sun.name = "Sun"
@@ -127,7 +115,6 @@ func _core_gate() -> Gate:
 	return gate
 
 
-## Bring every Module online without going anywhere near the Core.
 func _all_modules_online() -> void:
 	for planet in ["Veld", "Crom", "Sonder", "Roke", "TERRA-0"]:
 		_gs.progress.mark(Progress.POWERED_GATES, planet)
@@ -148,8 +135,6 @@ func test_the_cores_gate_waits_on_every_module_not_on_stores() -> void:
 	assert_bool(gate.modules_ready(_gs)).is_true()
 
 
-## Inert: even with every Module online the Core takes no power yet, and nothing about
-## the Titan moves. The endgame lands in a later issue.
 func test_powering_the_cores_gate_does_nothing_yet() -> void:
 	var gate := _core_gate()
 	_all_modules_online()
@@ -167,8 +152,6 @@ func test_the_cores_gate_is_never_a_transit_destination() -> void:
 	assert_bool(module_gate.offers_transit()).is_true()
 
 
-# --- The Core's terminal -----------------------------------------------------
-
 func _terminal(gate: Gate) -> GateTerminal:
 	var terminal := auto_free(GateTerminal.new()) as GateTerminal
 	add_child(terminal)
@@ -185,13 +168,12 @@ func test_the_terminal_refuses_the_core_without_counting_the_modules() -> void:
 	assert_str(row["label"]).is_equal("POWER INSUFFICIENT")
 	assert_str(row["right"]).is_equal("MODULES OFFLINE")
 
-	# Two of the five online reads exactly the same: the terminal never tallies them.
 	_gs.progress.mark(Progress.POWERED_GATES, "Veld")
 	_gs.progress.mark(Progress.POWERED_GATES, "Crom")
 	terminal._refresh_hub()
 	assert_bool(terminal._menu_items[0]["enabled"]).is_false()
 	assert_str(terminal._menu_items[0]["right"]).is_equal("MODULES OFFLINE")
-	# The rows the first draw put up are queued for release; let them go
+	# The first rows are queued for release: wait for them to go.
 	await await_idle_frame()
 
 
@@ -201,7 +183,6 @@ func test_the_terminal_offers_the_core_once_every_module_is_online() -> void:
 	var row: Dictionary = terminal._menu_items[0]
 	assert_bool(row["enabled"]).is_true()
 	assert_str(row["label"]).is_equal("POWER CORE")
-	# Nothing to pay: the Core asks for Modules, not Stores
 	assert_str(row["right"]).is_equal("")
 
 
@@ -216,7 +197,6 @@ func test_taking_the_core_row_changes_nothing() -> void:
 	assert_bool(gate.is_powered()).is_false()
 
 
-## A planet's Gate still asks for its Stores; the Core's row is the Core's alone.
 func test_a_modules_terminal_is_untouched() -> void:
 	var planet := auto_free(load("res://entities/Planet/Planet.tscn").instantiate()) as Planet
 	planet.name = "Veld"

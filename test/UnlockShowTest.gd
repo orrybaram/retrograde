@@ -1,14 +1,10 @@
 extends GdUnitTestSuite
 
-## The manual coming clean (UnlockShow): the page stays under its bars until the lock has shut,
-## every word is found and has its beat, a key skips to the page's name, the save doesn't wait on
-## any of it, and leaving the page takes the film off.
 
 var _gs: GameState
 var _log: LogUI
 
 
-## Stands in for the UI's glass: what the film was last told.
 class Glass extends Node:
 	func fit_tube() -> void:
 		pass
@@ -43,7 +39,7 @@ func _unlock() -> ManualTab:
 	tab.lock().pick("PICKLE")
 	tab.lock().pick("214")
 	tab.lock().pick("ENTER")
-	tab.unlock_show().set_process(false)  # the tests turn its clock
+	tab.unlock_show().set_process(false)
 	return tab
 
 

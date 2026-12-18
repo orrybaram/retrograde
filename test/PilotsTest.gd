@@ -1,13 +1,10 @@
 extends GdUnitTestSuite
 
-## Three pilots, a save file each: what a save says about its pilot, who flew last, which is
-## empty, and that erasing one leaves the others alone. And where the ship may be saved.
 
 var _was_active := false
 var _was_file := ""
 
 
-## Files of the test's own, as a playtest has (Pilots.save_file).
 func before_test() -> void:
 	_was_active = Playtest.active
 	_was_file = Pilots.save_file
@@ -57,7 +54,6 @@ func test_a_card_says_what_the_save_holds() -> void:
 	assert_dict(Pilots.card(1)).is_empty()
 
 
-## A save from before any of this was kept in it.
 func test_an_old_save_still_makes_a_card() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "stores", 12)
@@ -102,8 +98,6 @@ func test_times_read_plainly() -> void:
 	assert_str(Pilots.ago(0.0, 90000.0)).is_equal("1 DAY AGO")
 	assert_str(Pilots.ago(0.0, 200000.0)).is_equal("2 DAYS AGO")
 
-
-# --- Where it may be saved ---
 
 func _ship() -> Ship:
 	var ship := load("res://entities/Ship/Ship.tscn").instantiate() as Ship

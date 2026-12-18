@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## Sonar resonance is the ship's always-on ping: hold `action` for MIN_CHARGE and one ring
-## goes out when it comes up; hold it longer and the ring reaches further, in any state that isn't tied up or dead. The states
-## decide via ShipState.allows_sonar().
 
 var _ship: Ship
 
@@ -14,8 +11,6 @@ func before_test() -> void:
 func after_test() -> void:
 	Input.action_release("action")
 
-## A state that refuses the ping and does nothing else, like the dock or the hold that
-## lets Freight go, without needing a dock or a load to stay in.
 class BusyState extends ShipState:
 	func allows_sonar() -> bool:
 		return false
@@ -38,11 +33,9 @@ func _hold_action(held: bool) -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 
-## The charge under way, as if it had been held for `seconds`.
 func _charged(seconds := SonarPulse.MIN_CHARGE) -> void:
 	_ship.sonar._held = seconds
 
-## A whole ping: held just long enough, let go.
 func _ping() -> void:
 	await _hold_action(true)
 	_charged()
@@ -60,7 +53,6 @@ func test_a_hold_let_go_short_of_the_minimum_sends_nothing() -> void:
 	assert_bool(_ship.sonar.is_charged()).is_false()
 	await _hold_action(false)
 	assert_int(_ship.sonar.ring_count()).is_equal(0)
-	# And the next hold starts from nothing
 	await _hold_action(true)
 	assert_float(_ship.sonar.charge_progress()).is_less(0.5)
 
@@ -113,10 +105,7 @@ func test_free_states_allow_sonar_and_tied_up_states_refuse_it() -> void:
 			"HarvestingState"]:
 		assert_bool((states[busy] as ShipState).allows_sonar()).override_failure_message(busy).is_false()
 
-## `action` by a scrap in harvest range starts a cut, so the same press never also pings.
 func test_a_press_that_cuts_scrap_never_also_pings() -> void:
-	# Straight into the bus's registry: its signals would wake the radio's scrap tutorial,
-	# which pauses the game for every test after this one
 	var scrap := auto_free(ScrapNode.new()) as ScrapNode
 	EventBus._harvestable_nodes[scrap] = true
 	var flying := _ship.state_machine.states["FlyingState"] as ShipState
@@ -142,8 +131,6 @@ func test_a_charge_the_key_is_taken_from_is_dropped_not_fired() -> void:
 	assert_int(_ship.sonar.ring_count()).is_equal(0)
 
 func test_a_hold_that_was_refused_stays_ignored_until_let_go() -> void:
-	# Holding through a state that refuses the ping (the hold that lets Freight go) and
-	# back into flight: the rest of that hold charges nothing.
 	_enter_busy()
 	await _hold_action(true)
 	_ship.state_machine.change_state("FlyingState")
@@ -155,14 +142,12 @@ func test_a_hold_that_was_refused_stays_ignored_until_let_go() -> void:
 	await _hold_action(true)
 	assert_bool(_ship.sonar.charging).is_true()
 
-# --- the recharge ---
 
 func test_a_longer_hold_draws_a_line_for_each_ring_of_charge() -> void:
 	assert_int(SonarPulse.lines_for(SonarPulse.CHARGE_TIME * 0.5)).is_equal(1)
 	assert_int(SonarPulse.lines_for(SonarPulse.CHARGE_TIME * 2.0)).is_equal(3)
 	assert_int(SonarPulse.lines_for(SonarPulse.CHARGE_TIME * 100.0)).is_equal(SonarPulse.MAX_LINES)
 
-# --- the arm ---
 
 func _arm() -> PingArm:
 	return _ship.ship_polygon.get_node("PingArm") as PingArm
@@ -192,7 +177,6 @@ func test_the_arm_is_stowed_when_the_recharge_ends() -> void:
 	assert_bool(_ship.sonar.is_recharging()).is_false()
 	assert_float(_arm().extended).is_equal(0.0)
 
-## A ring passes through whatever it starts inside, so the head in a wall must not send it.
 func test_a_ring_leaves_the_ship_itself_when_the_head_is_in_a_wall() -> void:
 	var wall: Node2D = auto_free(Node2D.new())
 	add_child(wall)
@@ -218,7 +202,6 @@ func test_the_arm_goes_back_when_the_charge_is_dropped() -> void:
 	await await_millis(int(SonarPulse.RECHARGE_TIME * 1000.0))
 	assert_float(_arm().extended).is_equal(0.0)
 
-## A listening Procedure device, right where the ship is.
 class Device extends Node2D:
 	func _ready() -> void:
 		add_to_group("procedure_listeners")
@@ -267,16 +250,12 @@ func test_a_dish_ping_has_no_recharge() -> void:
 	assert_bool(_ship.sonar.is_recharging()).is_false()
 
 
-## A body that can be sunk into: `ghost` far below (or between layers), solid in orbit.
 class Sinkable extends Node2D:
 	var ghost := true
 
 class Piece extends Node2D:
 	var untouchable := false
 
-## A ping rings only in the ship's layer: from deep space the far-below body and what sits on
-## it are out, its station is in; from its orbit the other way round. Out-of-reach scrap is
-## always out.
 func test_a_ping_rings_only_in_the_ships_layer() -> void:
 	var body: Sinkable = auto_free(Sinkable.new())
 	var descent := Node.new()

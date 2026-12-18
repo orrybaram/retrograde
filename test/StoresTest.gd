@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## Credits are gone: what the hold brings home is SRV-7's Stores, filled by the Deposit.
-## Stores survive a save under their own name, an old save's credits are
-## left behind, and dying costs none of them.
 
 const SAVE_FILE := "user://stores_test_save.cfg"
 
@@ -13,7 +10,6 @@ var _was_file: String
 func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	add_child(_gs)
-	# Point Save at a scratch file rather than the player's own save.
 	_was_active = Playtest.active
 	_was_file = Pilots.save_file
 	Playtest.active = true

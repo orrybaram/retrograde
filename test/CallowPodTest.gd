@@ -1,9 +1,5 @@
 extends GdUnitTestSuite
 
-## The CALLOW's stores pod (CallowPod) and the seed drawer in it (ScrapBlock.make_seeds): in
-## deep space round Veld, across it from Rook, out of sight and reach from Veld's orbit. The
-## drawer slides out on the magnet alone, there is only ever one, and it is never lost. The
-## first time it is on the nose earns its Record.
 
 var _world: Node2D
 var _gs: GameState
@@ -63,7 +59,6 @@ func _drawers() -> Array[ScrapBlock]:
 	return out
 
 
-## Everything in the world saved, cleared and put back, as a load does.
 func _save_and_load() -> void:
 	var rows := Freight.snapshot_all(get_tree())
 	Freight.clear_all(get_tree())
@@ -78,8 +73,6 @@ func _ship() -> Ship:
 	return ship
 
 
-# --- The pod -----------------------------------------------------------------------------
-
 func test_it_stays_across_the_planet_from_the_moon_it_follows() -> void:
 	var veld := _planet("Veld", _world)
 	var rook := _moon(veld)
@@ -92,7 +85,6 @@ func test_it_stays_across_the_planet_from_the_moon_it_follows() -> void:
 		assert_float(pod.position.length()).is_equal_approx(CallowPod.DISTANCE, 0.1)
 
 
-## The distances PlanetDescent gives Veld (2,400 px radius) far below, as the ship flies them.
 func test_it_lies_past_velds_dust_band_and_where_a_ship_leaving_orbit_comes_up() -> void:
 	var small := 2400.0 * PlanetDescent.far_scale(2400.0)
 	var near := small * 3.0 / PlanetDescent.FAR_PARALLAX * PlanetDescent.PARALLAX_NEAR
@@ -101,7 +93,6 @@ func test_it_lies_past_velds_dust_band_and_where_a_ship_leaving_orbit_comes_up()
 		small * (PlanetDescent.rise_from(PlanetDescent.band_outer) + PlanetDescent.RISE_SPAN), PlanetDescent.FAR_PARALLAX, near)
 	assert_float(CallowPod.DISTANCE - 80.0).is_greater(band_end + 500.0)
 	assert_float(CallowPod.DISTANCE - 80.0).is_greater(surfaced + 200.0)
-	# And inside the Veld Gate, well within Veld's full size: a ship saved beside it loads far below
 	assert_float(CallowPod.DISTANCE).is_less(2400.0 * 0.75)
 
 
@@ -169,8 +160,6 @@ func test_its_looks_never_roll_the_games_dice() -> void:
 	assert_int(RNG.rng.state).is_equal(before)
 
 
-# --- The drawer in it ----------------------------------------------------------------------
-
 func test_the_drawer_sticks_out_of_its_open_end_lug_first() -> void:
 	var pod := _pod(_planet("Veld", _world))
 	EventBus.planets_restored.emit()
@@ -183,7 +172,6 @@ func test_the_drawer_sticks_out_of_its_open_end_lug_first() -> void:
 	assert_float(lug.x).is_greater(66.0)
 	assert_float(absf(lug.y)).is_less(1.0)
 	assert_vector(pod.global_transform.basis_xform_inv(drawer.lug_facing_global())).is_equal_approx(Vector2.RIGHT, Vector2(0.01, 0.01))
-	# From whichever side the ship comes, that Lug is the one on offer: the rest are in the slot
 	drawer.offer_lug(pod.to_global(Vector2(-200, 0)))
 	assert_float(pod.to_local(drawer.lug_global()).x).is_greater(66.0)
 	EventBus.planets_restored.emit()
@@ -225,7 +213,6 @@ func test_let_go_of_elsewhere_it_stays_there_through_a_load() -> void:
 	pod.ensure_drawer()
 	var ship := _ship()
 	assert_bool(ship.carry(_drawers()[0], true)).is_true()
-	# carry takes a lodged piece as the magnet leaves it: no longer lodged
 	_drawers()[0].lodged = false
 	ship.let_go()
 	var at := _drawers()[0].global_position
@@ -251,8 +238,6 @@ func test_on_a_nose_or_a_wreck_no_second_one_is_put_out() -> void:
 	assert_object(_drawers()[0].get_parent()).is_same(wreck)
 
 
-## A save made before the pod was there has no drawer in it, yet SEEDS_FOUND is written the
-## moment it is clamped: quit then, and the drawer is back in the pod rather than gone.
 func test_found_but_in_no_save_it_is_back_in_the_pod() -> void:
 	_gs.progress.flag(Progress.SEEDS_FOUND)
 	_pod(_planet("Veld", _world))
@@ -267,8 +252,6 @@ func test_once_held_it_is_never_put_out_again() -> void:
 	EventBus.planets_restored.emit()
 	assert_int(_drawers().size()).is_equal(0)
 
-
-# --- The drawer as Freight --------------------------------------------------------------------
 
 func test_the_seed_drawer_is_freight_of_its_own_kind() -> void:
 	var drawer := auto_free(ScrapBlock.make_seeds()) as ScrapBlock
@@ -296,8 +279,6 @@ func test_its_row_brings_it_back_by_the_same_lug() -> void:
 	assert_bool((auto_free(ScrapBlock.make(5, false)) as ScrapBlock).to_row().has("scrap_seeds")).is_false()
 
 
-# --- Found ------------------------------------------------------------------------------------
-
 func test_the_first_clamp_earns_the_record_and_the_logs_cue_once() -> void:
 	var cues := []
 	var on_log := func(entry: Dictionary, cue: bool) -> void: cues.append([entry["name"], cue])
@@ -324,7 +305,6 @@ func test_the_first_clamp_earns_the_record_and_the_logs_cue_once() -> void:
 	EventBus.ship_log_written.disconnect(on_log)
 
 
-## The player puts it together alone: the Record points at nobody.
 func test_the_record_never_says_who_would_want_it() -> void:
 	var record: Dictionary = Records.ALL.filter(func(r: Dictionary) -> bool: return r["key"] == Records.HAULER_STORES)[0]
 	var words := ("%s %s %s" % [Loc.t(record["title"]), Loc.t(record["sub"]), Loc.t(record["text"])]).to_lower()

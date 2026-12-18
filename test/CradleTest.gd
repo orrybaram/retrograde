@@ -1,14 +1,7 @@
 extends GdUnitTestSuite
 
-## SRV-7's Cradle: the drop bay in the container strip,
-## worked by the DORSAL ARM's claw (DorsalClaw). A Component let go of anywhere near the
-## drop point, at any angle, is taken - recorded at once - carried round to the bay and
-## taken below, where it waits to be fitted. The bay is always open. No arm, or no power,
-## and nothing is taken.
 
 const SAVE_FILE := "user://cradle_test_save.cfg"
-## No Component is in the game now (Components.DATA is empty), so the Cradle is worked with
-## a stand-in: Freight with a `component` id, shaped like the old Cargo Bay.
 const PART := "test_part"
 const PART_OUTLINE := [
 	Vector2(-58, -30), Vector2(50, -30), Vector2(58, -22), Vector2(58, 22),
@@ -31,7 +24,6 @@ func before_test() -> void:
 	_world.add_child(_station)
 	await get_tree().process_frame
 	_claw = Cradle.find(get_tree()) as DorsalClaw
-	# Quick in tests: the same moves, a fraction of the time
 	for t in ["reach_time", "swing_time", "set_time", "open_time", "stow_time", "sink_time", "reset_time"]:
 		_claw.set(t, 0.02)
 
@@ -52,7 +44,6 @@ func _bay(xf: Transform2D) -> Freight:
 	f.global_transform = xf
 	return f
 
-## The drop point, moved `offset` px (station frame) and turned `turn` from Lug outboard.
 func _at_drop(offset := Vector2.ZERO, turn := 0.0) -> Transform2D:
 	var drop := _claw.drop_pose()
 	return Transform2D(drop.get_rotation() + turn, drop.origin + _station.global_transform.basis_xform(offset))
@@ -61,7 +52,6 @@ func _arm_home(on: bool) -> void:
 	if on:
 		_gs.progress.mark(Progress.SEATED_SECTIONS, Sections.DORSAL_ARM)
 	else:
-		# The ledger takes nothing back, so this is a save that never had the arm home
 		_gs.progress = _gs.progress.fresh()
 		for id in GameState.station_pieces():
 			if id != Sections.DORSAL_ARM:
@@ -72,7 +62,6 @@ func _arm_home(on: bool) -> void:
 func _state() -> String:
 	return _claw.state_machine.get_current_state_name()
 
-# --- where it is ---
 
 func test_sr7s_one_cradle_is_the_dorsal_claw() -> void:
 	assert_object(_claw).is_not_null()
@@ -103,7 +92,6 @@ func test_the_drop_point_and_the_bay_are_in_the_arms_reach() -> void:
 	assert_float(grip.distance_to(_claw.shoulder)).is_less(reach)
 	assert_float(_claw.slot_wrist().distance_to(_claw.shoulder)).is_less(reach)
 
-# --- what it takes ---
 
 func test_it_takes_a_component_anywhere_in_the_catch_radius_at_any_angle() -> void:
 	for pose: Array in [[Vector2.ZERO, 0.0], [Vector2(60, -50), 0.6], [Vector2(-40, 70), -1.1], [Vector2(20, 20), PI]]:
@@ -130,19 +118,17 @@ func test_no_arm_and_nothing_is_taken() -> void:
 	assert_object(Cradle.accepting(get_tree(), _bay(_at_drop()))).is_same(_claw)
 
 func test_a_dead_core_takes_nothing() -> void:
-	# A save with the station whole and its core never started
 	_gs.progress = _gs.progress.fresh()
 	_gs.mark_station_whole()
 	assert_object(Cradle.accepting(get_tree(), _bay(_at_drop()))).is_null()
 	assert_array(_claw.slope_lamps()).contains_exactly([Colors.MUSTARD_DARK, Colors.MUSTARD_DARK])
 
-# --- taking it ---
 
 func test_let_go_of_it_is_the_cradles_at_once_and_goes_below() -> void:
 	var bay := _bay(_at_drop(Vector2(30, -20), 0.4))
 	_claw.seat(bay)
 	assert_array(_gs.cradled).contains_exactly([PART])
-	assert_bool(bay.is_in_group("freight")).is_false()  # the station's now: not saved, marked or swept
+	assert_bool(bay.is_in_group("freight")).is_false()
 	assert_bool(bay.is_in_group("sonar_listeners")).is_false()
 	assert_object(NavSystem.get_target()).is_null()
 	assert_str(_state()).is_equal("ClawDelivering")
@@ -168,7 +154,6 @@ func test_a_load_leaves_the_bay_ready() -> void:
 	assert_str(_state()).is_equal("ClawStowed")
 	assert_array(_gs.cradled).contains_exactly([PART])
 
-# --- the glide slope lamps ---
 
 func test_the_lamps_say_which_side_of_level_the_load_is() -> void:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
@@ -191,7 +176,6 @@ func test_with_nothing_coming_the_bay_is_dark() -> void:
 	assert_bool(_claw.beam_on()).is_false()
 	assert_array(_claw.slope_lamps()).contains_exactly([Colors.MUSTARD_DARK, Colors.MUSTARD_DARK])
 
-# --- saving ---
 
 func test_what_is_waiting_is_saved_and_leaves_no_loose_copy() -> void:
 	var cfg := ConfigFile.new()
@@ -200,7 +184,6 @@ func test_what_is_waiting_is_saved_and_leaves_no_loose_copy() -> void:
 	Save.save_cradled(PackedStringArray([PART]), SAVE_FILE)
 	cfg.load(SAVE_FILE)
 	assert_array(cfg.get_value("sections", "cradled")).contains_exactly([PART])
-	# The loose copy is gone from the saved Freight, so a reload can't bring it back twice
 	assert_array(cfg.get_value("wreck", "freight")).contains_exactly([{"section": Sections.FUEL_TANK}])
 
 func test_a_save_from_before_the_cradle_has_it_empty() -> void:
@@ -214,7 +197,6 @@ func test_an_old_saves_cargo_bay_waiting_in_the_cradle_is_left_out() -> void:
 	cfg.set_value("sections", "cradled", PackedStringArray(["cargo_bay"]))
 	cfg.save(SAVE_FILE)
 	assert_array(SaveSnapshot.read(SAVE_FILE).cradled()).is_empty()
-	# From when the Cradle held a single Component (a String)
 	cfg.set_value("sections", "cradled", "cargo_bay")
 	cfg.save(SAVE_FILE)
 	assert_array(SaveSnapshot.read(SAVE_FILE).cradled()).is_empty()
@@ -235,7 +217,6 @@ func test_an_old_saves_loose_cargo_bay_is_not_put_back() -> void:
 	assert_int(back.size()).is_equal(1)
 	assert_str((back[0] as Freight).section).is_equal(Sections.FUEL_TANK)
 
-# --- tracking ---
 
 func test_a_clamped_component_tracks_the_drop_point() -> void:
 	var bay := _bay(Transform2D(0.0, Vector2(3000, 0)))
@@ -243,18 +224,15 @@ func test_a_clamped_component_tracks_the_drop_point() -> void:
 	assert_vector(target.node.global_position).is_equal_approx(_claw.drop_pose().origin, Vector2(0.5, 0.5))
 	assert_str(target.get_label()).is_equal("CRADLE")
 
-# --- the arm as a Section ---
 
 func test_the_folded_arm_is_what_the_mount_takes() -> void:
 	var m := Mount.for_section(get_tree(), Sections.DORSAL_ARM)
 	var art := _station.get_node("Visuals/Tower/DorsalArm") as Polygon2D
 	var part := _station.global_transform.affine_inverse() * art.global_transform * art.polygon
 	var outline := PackedVector2Array(Sections.DATA[Sections.DORSAL_ARM]["outline"])
-	# The Section, seated at its Mount, is the part's footprint, a hair smaller (MountTest)
 	var seated := m.transform * outline
 	for i in outline.size():
 		assert_float(seated[i].distance_to(part[i])).is_less(6.0)
-	# And the arm, stowed, stands inside it
 	var w := _claw.stow_wrist
 	for p in [_claw.shoulder + Vector2(0, -8), _claw.elbow_for(w), w, w + Vector2(40, 30), w + Vector2(40, -30)]:
 		assert_bool(Geometry2D.is_point_in_polygon(p, part)).override_failure_message("%s is inside the folded arm" % p).is_true()

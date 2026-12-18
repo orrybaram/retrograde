@@ -1,8 +1,7 @@
 extends GdUnitTestSuite
 
-## Turning against a static wall never flings the ship off it (FlyingState.wall_turn_velocity).
 
-const UP: Array[Vector2] = [Vector2(0, -1)]  # a floor below: its normal points up into the ship
+const UP: Array[Vector2] = [Vector2(0, -1)]
 
 func test_a_ship_at_rest_keeps_none_of_the_push() -> void:
 	var v := FlyingState.wall_turn_velocity(Vector2(10, -20), Vector2.ZERO, UP)

@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## There is no hold (#256): a new game starts with a dry tank, and scrap, derelicts and
-## containers offer a cut all the same, since the cut fells a block to tow home. A planet's
-## seam is somewhere to set down, never something to mine.
 
 var _gs: GameState
 
@@ -15,7 +12,6 @@ func before_test() -> void:
 func _ship() -> Ship:
 	var ship := auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
 	add_child(ship)
-	# These tests put the scrap in range by hand; the cone would disown it
 	ship.get_node("HarvestCone").free()
 	return ship
 
@@ -26,8 +22,6 @@ func test_a_new_ship_has_a_full_boost() -> void:
 	assert_float(ship.drive.fuel).is_equal(ship.drive.max_fuel)
 
 
-## Puts `ship` in range of `node`, found by a Sweep unless `found` is false, and runs one
-## in-range tick. Returns whether it offered to harvest.
 func _offers_harvest(node: ScrapNode, ship: Ship, found := true) -> bool:
 	node.amount = 1
 	if found:
@@ -96,7 +90,6 @@ func test_landing_on_a_seam_offers_no_mining() -> void:
 	ship.set_meta("pending_ore", ore)
 	ship.state_machine.change_state("PlanetLandedState")
 	assert_str(ship.state_machine.get_current_state_name()).is_equal("PlanetLandedState")
-	# `action` held on the ground works nothing
 	Input.action_press("action")
 	for i in 5:
 		ship.state_machine.current_state.physics_process(1.0 / 60.0)

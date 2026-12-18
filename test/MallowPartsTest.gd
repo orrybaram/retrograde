@@ -2,12 +2,8 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## The MALLOW's observation deck (GlobeParts, MallowParts): three parts adrift round Rook, taken
-## in by SRV-7's arm unpaid, put up in the observatory's frame overnight in any order, and the
-## globe whole with the last. Never lost, and never two of one.
 
 const SAVE_FILE := "user://mallow_parts_test_save.cfg"
-## What CrewChatter asks of Main.
 const MAIN_SOURCE := """extends Node
 enum MainGameState { MENU, PLAYING, GAME_OVER }
 var current_game_state := MainGameState.PLAYING
@@ -26,7 +22,6 @@ var _rook: Node2D
 var _parts: MallowParts
 var _was_active: bool
 var _was_file: String
-## Anything that counts or pays a delivery, as it fired.
 var _heard: Array[String] = []
 var _stored := 0
 
@@ -45,7 +40,6 @@ func before_test() -> void:
 	_ship = load("res://entities/Ship/Ship.tscn").instantiate() as Ship
 	_world.add_child(_ship)
 	_ship.get_node("HarvestCone").free()
-	# Rook and the planet it goes round, as far as the parts need them
 	_planet = Node2D.new()
 	_world.add_child(_planet)
 	_planet.global_position = Vector2(60000, 0)
@@ -113,7 +107,6 @@ func _count(id: String) -> int:
 	return n
 
 
-## One of each in `ids`, and none of the others.
 func _assert_out(ids: Array, why: String) -> void:
 	for id in GlobeParts.ALL:
 		assert_int(_count(id)).override_failure_message("%s: %s" % [why, id]).is_equal(1 if id in ids else 0)
@@ -123,7 +116,6 @@ func _globe() -> Observatory:
 	return Observatory.find(get_tree())
 
 
-## Part `id` on the nose, at the arm's drop point.
 func _carry(id: String) -> ScrapBlock:
 	var piece := MallowParts.find_part(get_tree(), id)
 	assert_bool(_ship.carry(piece, true)).is_true()
@@ -144,8 +136,6 @@ func _saved_parts() -> Array:
 			out.append(row["scrap_part"])
 	return out
 
-
-# --- Adrift ------------------------------------------------------------------------------------
 
 func test_a_new_game_has_one_of_each_at_its_spot_unmarked() -> void:
 	EventBus.planets_restored.emit()
@@ -193,7 +183,6 @@ func test_the_storm_takes_the_ones_still_out() -> void:
 	assert_int(_gs.progress.count(Progress.GLOBE_PARTS_UP)).override_failure_message("nobody left to put it up").is_equal(0)
 
 
-## Left out overnight, a part goes with Rook; left beside SRV-7, with her.
 func test_a_part_let_go_of_is_there_the_next_day() -> void:
 	EventBus.planets_restored.emit()
 	var piece := MallowParts.find_part(get_tree(), GlobeParts.FORE)
@@ -205,8 +194,6 @@ func test_a_part_let_go_of_is_there_the_next_day() -> void:
 	assert_int(_count(GlobeParts.FORE)).is_equal(1)
 	assert_bool(piece.handled).is_true()
 
-
-# --- The arm -----------------------------------------------------------------------------------
 
 func test_the_arm_takes_a_part_unpaid_and_the_beam_never() -> void:
 	EventBus.planets_restored.emit()
@@ -229,8 +216,6 @@ func test_the_arm_takes_a_part_unpaid_and_the_beam_never() -> void:
 	EventBus.planets_restored.emit()
 	assert_int(_count(GlobeParts.AFT)).override_failure_message("a load mid-claw makes no second one").is_equal(0)
 
-
-# --- Overnight ---------------------------------------------------------------------------------
 
 func test_the_frame_fills_in_overnight_in_any_order() -> void:
 	for order: Array in [[GlobeParts.GALLERY, GlobeParts.FORE, GlobeParts.AFT], [GlobeParts.AFT, GlobeParts.GALLERY, GlobeParts.FORE],
@@ -262,8 +247,6 @@ func _record() -> Dictionary:
 			return record
 	return {}
 
-
-# --- Bex ---------------------------------------------------------------------------------------
 
 func test_bex_has_a_line_for_each_by_count() -> void:
 	var main := auto_free(Node.new()) as Node

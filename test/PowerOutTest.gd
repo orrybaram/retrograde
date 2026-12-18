@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## The reserve running out: the last minute (PowerFail, the gauge's clock, the count), the ship
-## adrift until the pilot calls (AdriftState), the slip, and how Dalla carries a ship.
 
 var _world: Node2D
 var _ship: Ship
@@ -37,7 +35,6 @@ func test_nothing_shows_until_the_last_minute() -> void:
 	assert_float(PowerFail.share_for(0.0)).is_equal(1.0)
 
 
-## More coughs in the last ten seconds than in the first, and none with the engine idle.
 func test_the_engine_coughs_oftener_as_the_end_comes_and_only_under_thrust() -> void:
 	var counts := []
 	for span: Array in [[45.0, true], [10.0, true], [10.0, false]]:
@@ -84,7 +81,6 @@ func test_only_the_last_five_seconds_are_counted() -> void:
 	assert_str(HudPowerFail.count_text(0.0)).is_equal("")
 
 
-## The prologue's cell drains faster, so its reserve is shorter by the clock.
 func test_the_seconds_left_count_the_drain() -> void:
 	_gs.progress.set_stage(Progress.Stage.POST_STORM)
 	assert_float(_gs.reserve_seconds()).is_equal(INF)
@@ -113,7 +109,6 @@ func test_what_was_on_the_nose_drifts_off() -> void:
 	assert_bool(load_.is_loose()).is_true()
 
 
-## Nothing calls for the pilot, and a key held as the power went is no call.
 func test_it_waits_for_the_pilot_to_call() -> void:
 	var called := [0]
 	_ship.tow_called.connect(func() -> void: called[0] += 1)
@@ -163,7 +158,6 @@ func test_the_slip_lines_its_values_up() -> void:
 	assert_str(lines[4]).starts_with("BATTERY   [color=")
 
 
-## The pilot's flank sits on the tip of her nose, the ship lying across it.
 func test_dalla_holds_the_ship_by_its_flank() -> void:
 	var pose := RideHome.held_pose()
 	var nose := CrewShip.NOSE * CrewShip.HULL_SCALE

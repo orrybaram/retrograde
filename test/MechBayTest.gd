@@ -2,10 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## SRV-7's mechanical bay (MechBay) among the day's moments (CrewTalk): there from the first quiet
-## day until the Foreman's service key goes in, after the story, taking one of the day's two, and
-## kept through a reload. What it gives the manual's lock (Manual.key_columns) is here too.
-## Walking about in it is StationPageTest's.
 
 var _p: Progress
 
@@ -50,7 +46,6 @@ func test_the_story_comes_first_and_it_takes_the_other_place() -> void:
 	assert_array(_ids(6)).contains_exactly(["story_job", MechBay.ID])
 
 
-## On a day with two chats it stands in for one of them.
 func test_it_is_one_of_the_days_two() -> void:
 	assert_array(_ids(6)).contains([MechBay.ID])
 	assert_int(_ids(6).size()).is_equal(2)
@@ -74,7 +69,6 @@ func test_the_drawer_waits_for_every_spot_and_every_spot_stays() -> void:
 	assert_array(Said.t(MechBay.enter_lines(_p))).is_equal(Said.t(MechBay.ENTER_OPEN))
 
 
-## Nothing in the bay is marked: the pilot reads it, not a list.
 func test_no_line_marks_a_word() -> void:
 	for spot in MechBay.SPOTS + [MechBay.KICK, MechBay.LEAVE]:
 		for line in Said.t(spot["lines"]):
@@ -83,8 +77,6 @@ func test_no_line_marks_a_word() -> void:
 		assert_str(line[1]).not_contains("*")
 
 
-## The lock offers the manual's pair, then a word and a number from each find in the order found:
-## the lockers give none, and the columns end six and six.
 func test_what_the_lock_offers() -> void:
 	assert_array(Manual.key_columns(_p)).is_equal(Manual.KEY_START)
 	for spot in ["bench", "lockers", "coat"]:
@@ -96,7 +88,6 @@ func test_what_the_lock_offers() -> void:
 	assert_array(cols).is_equal([["ADMIN", "PASSWORD", "BOSS", "PICKLE", "FOREMAN", "CUTTER", "FORK", "R.I.P."], ["1234", "0000", "1", "3", "214", "11", "40", "1039"]])
 
 
-## The key's halves are in different spots, and the wrong number is in a third.
 func test_the_halves_are_apart() -> void:
 	assert_array(MechBay.finds("bench")).contains([Manual.KEY[0]]).not_contains([Manual.KEY[1]])
 	assert_array(MechBay.finds("coat")).contains([Manual.KEY[1]]).not_contains([Manual.KEY[0]])

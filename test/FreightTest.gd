@@ -1,11 +1,8 @@
 extends GdUnitTestSuite
 
-## Freight: the magnet, the pose a Lug fixes, the release meter, and how
-## a clamped load slows turning without touching unladen flight.
 
 const NOSE := Vector2(10, 0)
 
-# --- the magnet ---
 
 func test_in_reach_of_the_magnet() -> void:
 	assert_bool(Freight.in_reach(NOSE, NOSE + Vector2(20, 0))).is_true()
@@ -32,7 +29,6 @@ func test_seated_only_close_and_square() -> void:
 	assert_bool(Freight.is_seated(Vector2(10, 0), 0.01)).is_false()
 	assert_bool(Freight.is_seated(Vector2(1, 0), 0.5)).is_false()
 
-# --- releasing ---
 
 func test_release_meter_fills() -> void:
 	assert_str(CarryingState.release_meter(0.0)).is_equal("······")
@@ -46,7 +42,6 @@ func test_pose_puts_the_lug_on_the_nose_facing_back() -> void:
 	assert_vector(pose * lug).is_equal_approx(NOSE, Vector2(0.001, 0.001))
 	assert_vector(pose.basis_xform(facing)).is_equal_approx(Vector2.LEFT, Vector2(0.001, 0.001))
 
-# --- turning ---
 
 func test_unladen_turn_is_unchanged() -> void:
 	assert_float(FlyingState.turned_spin(0.0, 1.0, 5.0, 1.0, 1.0 / 60.0)).is_equal(5.0)
@@ -82,7 +77,6 @@ func test_a_long_piece_has_more_inertia_than_a_short_one() -> void:
 	var short := PackedVector2Array([Vector2(-10, -6), Vector2(10, 6)])
 	assert_float(Freight.box_inertia(long, 3.0)).is_greater(Freight.box_inertia(short, 3.0))
 
-# --- knocks ---
 
 func test_bumping_freight_needs_a_very_fast_hit() -> void:
 	var piece: Freight = auto_free(Freight.new())
@@ -95,7 +89,6 @@ func test_other_bodies_keep_the_ship_threshold() -> void:
 func test_release_label_reads_releasing() -> void:
 	assert_str(CarryingState.release_label(0.5)).is_equal("RELEASING ███···")
 
-# --- the Sweep ---
 
 func test_a_ring_reaches_nearby_things_first() -> void:
 	var near := SonarPulse.time_to_reach(30.0)
@@ -113,7 +106,6 @@ func test_freight_answers_a_sweep_at_its_lug() -> void:
 	assert_bool(piece.is_in_group("sonar_listeners")).is_true()
 	assert_vector(piece.sonar_point()).is_equal(piece.lug_global())
 	piece.on_sonar_touched()
-	# Only the coupling lights - SRV-7's own colour, never the Titan's - and no ring goes back
 	assert_object(piece._lug_line.default_color).is_equal(Colors.PRIMARY)
 	assert_int(piece._visual.get_children().filter(func(c): return c is SonarEcho).size()).is_equal(0)
 
@@ -134,7 +126,6 @@ func test_a_far_answering_piece_pings_back_as_strong_as_it_was_pinged() -> void:
 	piece.on_sonar_touched(4.0)
 	var echoes: Array = piece._visual.get_children().filter(func(c): return c is SonarEcho)
 	assert_int(echoes.size()).is_equal(2)
-	# One ring back, half the ping's reach and as slow to fade: small for a tap, big for a charge
 	assert_float(echoes[0].end_radius).is_equal_approx(SonarPulse.END_RADIUS * SonarEcho.ANSWER_REACH, 0.01)
 	assert_int(echoes[0].rings).is_equal(1)
 	assert_float(echoes[0].lifetime).is_equal_approx(SonarPulse.LIFETIME, 0.01)
@@ -143,10 +134,10 @@ func test_a_far_answering_piece_pings_back_as_strong_as_it_was_pinged() -> void:
 
 func test_a_clamped_piece_still_lets_its_echo_fade() -> void:
 	var piece: Freight = auto_free(Freight.new())
-	piece.answer_range = 1000.0  # one that pings back with a ring
+	piece.answer_range = 1000.0
 	add_child(piece)
 	piece.on_sonar_touched()
-	piece.process_mode = Node.PROCESS_MODE_DISABLED  # what clamping does
+	piece.process_mode = Node.PROCESS_MODE_DISABLED
 	var echo_time := SonarPulse.LIFETIME + SonarEcho.STAGGER * SonarEcho.RINGS
 	await get_tree().create_timer(maxf(echo_time, Freight.LUG_ANSWER_TIME) + 0.2).timeout
 	assert_int(piece._visual.get_children().filter(func(c): return c is SonarEcho).size()).is_equal(0)
@@ -158,7 +149,7 @@ func test_clamping_lights_the_piece_up_and_it_settles_back() -> void:
 	piece.flash_clamped()
 	assert_that(piece._body.color).is_not_equal(Colors.HULL_MID)
 	assert_that(piece._lug_line.default_color).is_equal(Colors.CREAM)
-	piece.process_mode = Node.PROCESS_MODE_DISABLED  # clamped: the flash must still play out
+	piece.process_mode = Node.PROCESS_MODE_DISABLED
 	await get_tree().create_timer(Freight.CLAMP_FLASH_TIME * 1.4 + 0.2).timeout
 	assert_that(piece._body.color).is_equal(Colors.HULL_MID)
 	assert_float(piece._lug_line.width).is_equal_approx(3.0, 0.01)

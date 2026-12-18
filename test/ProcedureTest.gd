@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Procedures and the ship's side of them: ProcedureDef matching, the
-## Slots a hold lands in, the Commit, and the chaining window.
 
 const CORE: ProcedureDef = preload("res://entities/procedure/sr7_core.tres")
 
@@ -34,7 +32,6 @@ func test_a_tap_is_slot_one_and_the_bar_is_six_slots() -> void:
 
 
 func test_a_commit_reaches_further_than_the_bar_shows() -> void:
-	# Held to the end of the bar, the ring must reach anything close enough to show it
 	var reach := SonarPulse.END_RADIUS * SonarPulse.strength_for(Resonance.BAR_TIME)
 	assert_float(reach).is_greater(Resonance.REACH)
 
@@ -56,7 +53,6 @@ func test_marks_fall_off_when_the_window_lapses_but_not_while_held() -> void:
 	r.release(0.1)
 	r.tick(Resonance.CHAIN_WINDOW * 0.5, false, true)
 	assert_array(r.marks).is_equal([1])
-	# Holding the next one - even a whole Commit - never lapses
 	r.tick(Resonance.BAR_TIME * 2.0, true, true)
 	assert_array(r.marks).is_equal([1])
 	r.tick(Resonance.CHAIN_WINDOW, false, true)

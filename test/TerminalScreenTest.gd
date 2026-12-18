@@ -1,10 +1,6 @@
 extends GdUnitTestSuite
 
-## The menus' terminal (TerminalScreen) and what types on it: the font covers what the menus
-## say, four sizes and no others, the glass over the picture only while a terminal is up, the
-## speed each machine types at, and ENTER held or tapped (TextHurry) never picking a reply.
 
-## Characters the font has to have beyond ASCII: what the game's lines and menus write.
 const EXTRA := "’‘“”–—…·█"
 
 
@@ -15,7 +11,7 @@ func before_test() -> void:
 func after_test() -> void:
 	Input.action_release(&"menu_accept")
 	TerminalLog.forget()
-	await get_tree().process_frame  # lines let go during the test go at the frame's end
+	await get_tree().process_frame
 
 
 func _screen() -> TerminalScreen:
@@ -50,7 +46,6 @@ func test_the_font_has_every_character_the_menus_write() -> void:
 		assert_bool(font.has_char(c.unicode_at(0))).override_failure_message(c).is_true()
 
 
-## Every line anyone says, every record and every thing for sale, against the font.
 func test_the_font_has_every_character_the_game_says() -> void:
 	var said: Array[String] = []
 	for source in [CrewTalk, MossTalk, CrewLines, TraderStock, Records, CoreTerminal, GateTerminal, DerelictTerminal]:
@@ -87,7 +82,6 @@ func test_the_bar_and_foot_say_what_they_are_told() -> void:
 	assert_str(s.hint()).is_equal("KEYS")
 
 
-## The keys read the same size on every screen, however few there are.
 func test_the_keys_are_always_in_the_small_type() -> void:
 	var s := _screen()
 	for keys: String in ["ESC BACK", "ESC BACK   ".repeat(12)]:
@@ -198,8 +192,6 @@ func test_too_long_an_exchange_waits_for_more() -> void:
 	assert_int(talk.transcript().size()).is_equal(9)
 
 
-## Everything the crew and MOSS say fits the page with its replies, or waits (above): no line
-## on its own is taller than what is left over six replies.
 func test_no_line_is_too_tall_for_its_page() -> void:
 	var said: Array[String] = []
 	for source in [CrewTalk, MossTalk]:
@@ -221,9 +213,6 @@ func test_a_log_read_before_comes_up_fast() -> void:
 	assert_float(log.speed()).is_equal(TerminalLog.SEEN_CHARS_PER_SEC)
 
 
-## Four sizes of one font and no others, on every menu. The robot's
-## own script is the exception, as it is nobody's terminal, and so is
-## the service lock's hint, which is meant to be read last.
 func test_every_menu_keeps_to_the_four_sizes() -> void:
 	var gs := auto_free(GameState.new()) as GameState
 	add_child(gs)
@@ -245,7 +234,6 @@ func test_every_menu_keeps_to_the_four_sizes() -> void:
 	await get_tree().process_frame
 
 
-## Every label under `node` in another font than the terminal's, or at another size.
 func _sizes_off(node: Node) -> Array[String]:
 	var out: Array[String] = []
 	var kind := "normal_" if node is RichTextLabel else ""
@@ -289,7 +277,6 @@ func test_a_marked_word_is_bold_and_blue_and_keeps_the_grid() -> void:
 		.is_equal(TerminalScreen.FONT.get_string_size("big cell", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
 
 
-## An odd mark would colour the rest of the line.
 func test_every_mark_in_the_talk_is_closed() -> void:
 	var said: Array[String] = []
 	for source in [CrewTalk, MechBay, MossTalk]:

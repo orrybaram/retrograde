@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## SRV-7's core: dead until the station is whole, then on standby until
-## the dock's console reboots it. Its bay is four window slots and a fifth, wider one, set
-## permanently out of true.
 
 const SAVE_FILE := "user://core_housing_test_save.cfg"
 
@@ -71,7 +68,6 @@ func test_the_bay_is_five_slots_out_of_true() -> void:
 	assert_int(CoreHousing.SLOT_X.size()).is_equal(5)
 	assert_int(CoreHousing.SLOT_KINK.size()).override_failure_message(
 		"every slot needs its kink: the row never straightens").is_equal(CoreHousing.SLOT_X.size())
-	# the row is out of true and the cold start does not undo it
 	for kink in CoreHousing.SLOT_KINK:
 		assert_bool(kink.is_zero_approx()).is_false()
 
@@ -113,10 +109,6 @@ func test_a_started_core_is_deaf() -> void:
 	assert_bool(core.listens()).is_false()
 
 
-# --- what a save brings back ---
-
-## A continue from a save holding `seated` and the core `started` or not, as Save.load_into
-## brings it back: the ledger resumed from the file, then the station repaired.
 func _continue(gs: GameState, seated: Array, started: bool) -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("sections", "seated", PackedStringArray(seated))
@@ -135,12 +127,9 @@ func test_a_restored_station_comes_back_whole_and_running() -> void:
 
 func test_a_running_core_brings_its_pieces_back_with_it() -> void:
 	var gs := _gs()
-	# A save from before a new game owned its file: the cold start landed in it, the seated
-	# list did not
 	_continue(gs, [Sections.SOLAR_ARRAY_2], true)
 	assert_bool(gs.station_whole()).override_failure_message(
 		"a lit station is never in pieces - the core does not listen until it is whole").is_true()
-	# And the repair is written back, so the next continue needs none
 	var held := Progress.new(Progress.FileStore.new(SAVE_FILE)).resumed()
 	assert_int(held.count(Progress.SEATED_SECTIONS)).is_equal(GameState.station_pieces().size())
 

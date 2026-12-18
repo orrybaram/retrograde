@@ -2,8 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## Dalla's flight check (FlightCheck): one control at a time, counted only once her line has
-## been heard.
 
 func before_test() -> void:
 	RobotRadio.crew_off = false
@@ -37,7 +35,7 @@ func test_she_asks_for_each_control_in_turn_and_passes_the_ship() -> void:
 func test_a_control_used_before_she_has_asked_does_not_count() -> void:
 	var c := FlightCheck.new()
 	c.start()
-	c.tick(0.1, true)  # still typing
+	c.tick(0.1, true)
 	_do(c, [BootChecklist.THRUST])
 	assert_int(c.step).is_equal(0)
 	_do(c, [BootChecklist.THRUST])
@@ -88,7 +86,7 @@ func test_only_the_controls_she_has_asked_for_are_open() -> void:
 	var c := FlightCheck.new()
 	c.start()
 	assert_array(c.open_controls()).is_empty()
-	c.tick(0.1, true)  # still typing
+	c.tick(0.1, true)
 	assert_array(c.open_controls()).is_empty()
 	c.tick(0.1, false)
 	assert_array(c.open_controls()).contains_exactly([BootChecklist.THRUST])
@@ -106,9 +104,9 @@ func test_the_whole_stick_is_open_once_she_passes_the_ship() -> void:
 func test_working_a_locked_control_gets_a_word_once_she_has_asked() -> void:
 	var c := FlightCheck.new(1)
 	c.start()
-	c.reach()  # she is still on her line: nothing
+	c.reach()
 	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(CrewLines.FLIGHT_CHECK["REVERSE"]))
-	c.tick(0.1, false)  # typed out: heard, still on air
+	c.tick(0.1, false)
 	c.reach()
 	assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(CrewLines.FLIGHT_CHECK_EAGER["REVERSE"]))
 

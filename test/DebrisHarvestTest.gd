@@ -1,9 +1,5 @@
 extends GdUnitTestSuite
 
-## Debris in an orbital ring is cuttable junk (DebrisNode extends ScrapNode): it needs no
-## Sweep, never hides or turns trophy, keeps its plain debris echo, its cuts only crack off
-## shards (GemData.junk_drops) so a block of it is worth far less than scrap, and a Sweep
-## over it counts as finding nothing.
 
 func _debris() -> DebrisNode:
 	var debris := ResourceNodePool.get_instance("Debris1", self) as DebrisNode
@@ -52,7 +48,6 @@ func test_junk_is_only_shards_and_worth_less_than_any_scrap_break() -> void:
 			for id in drops:
 				assert_str(id).is_equal(GemData.item_id(GemData.Tier.SHARD))
 			block += GemData.ids_value(drops)
-		# Under the poorest block of scrap there is: all shards, the fewest a chip and a break give
 		var shard := GemData.ids_value([GemData.item_id(GemData.Tier.SHARD)])
 		var poorest_scrap := (GemData.CHIP_MIN * (ScrapNode.NORMAL_HITS - 1) + GemData.BREAK_MIN) * shard
 		assert_int(block).is_less(poorest_scrap)

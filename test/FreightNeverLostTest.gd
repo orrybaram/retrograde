@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Freight is never lost: saved where it is, stopped at the Void's edge,
-## marked and tracked once handled, and kept on a derelict hull holding it.
 
 const EDGE := 340_000.0
 
@@ -29,7 +27,6 @@ func _piece(pos := Vector2(500, 0)) -> Freight:
 func _pieces() -> Array:
 	return get_tree().get_nodes_in_group("freight").filter(func(n): return not n.is_queued_for_deletion())
 
-# --- the Void ---
 
 func test_loose_freight_goes_on_well_inside_the_edge() -> void:
 	assert_array(Freight.held_at_edge(Vector2(EDGE - 500.0, 0), Vector2(300, 0), Vector2.ZERO)).is_empty()
@@ -79,12 +76,11 @@ func test_the_void_takes_the_ship_but_hands_the_load_back() -> void:
 	assert_bool(_ship.is_carrying()).is_false()
 	assert_bool(f.is_loose()).is_true()
 	assert_float(f.global_position.length()).is_equal_approx(EDGE - 1000.0, 0.1)
-	assert_float(f.global_position.normalized().y).is_greater(0.9999)  # the same bearing it was carried on
+	assert_float(f.global_position.normalized().y).is_greater(0.9999)
 	assert_vector(f.linear_velocity).is_equal(Vector2.ZERO)
 	assert_bool(f.is_marked()).is_true()
 	assert_object(NavSystem.get_target()).is_same(f.tracking_target())
 
-# --- marked and tracked ---
 
 func test_untouched_freight_has_no_mark() -> void:
 	var f := _piece()
@@ -119,7 +115,6 @@ func test_the_magnet_only_takes_loose_freight() -> void:
 	var flying := _ship.state_machine.states["FlyingState"] as FlyingState
 	assert_object(flying.freight_in_reach()).is_null()
 
-# --- saving ---
 
 func test_loose_freight_round_trips_where_it_is() -> void:
 	var f := Freight.spawn(_world, Vector2(1200, -300), 0.7, Vector2(15, -4))
@@ -159,7 +154,6 @@ func test_a_clamped_load_is_saved_clamped_and_handed_back() -> void:
 	assert_bool(_ship.is_carrying()).is_true()
 	assert_array(_pieces()).has_size(1)
 
-# --- a derelict holding freight (saves from before abandoning was removed) ---
 
 func test_a_hull_holding_freight_damps_to_a_full_stop() -> void:
 	var v := Vector2(200, 0)
@@ -171,13 +165,11 @@ func test_a_hull_holding_freight_damps_to_a_full_stop() -> void:
 		empty = DerelictShip.damped_drift(empty, 1.0 / 30.0, false)
 	assert_float(empty.length()).is_equal_approx(DerelictShip.RESIDUAL_DRIFT, 0.5)
 
-# --- drag ---
 
 func test_loose_freight_bleeds_a_trace_of_speed() -> void:
 	var f := Freight.spawn(_world, Vector2(2000, 0), 0.0, Vector2(1000, 0))
 	assert_float(f.linear_damp).is_equal_approx(Freight.DRAG, 0.0001)
 	assert_float(Freight.DRAG).is_greater(0.0)
-	assert_float(Freight.DRAG).is_less_equal(0.002)  # a trace: an ordinary release never notices
-	# A piece let go of at boost speed does get below a ship's cruise speed, in the end
+	assert_float(Freight.DRAG).is_less_equal(0.002)
 	var seconds_to_cruise := log(1000.0 / 300.0) / Freight.DRAG
 	assert_float(seconds_to_cruise).is_less(1800.0)

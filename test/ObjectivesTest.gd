@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## The current goal (Objectives.current) climbs one rung of the ladder per thing done, read
-## off the Progress ledger alone, so a continue always lands on the right one.
 
 const VELD_GATE := {"name": "Veld", "cost": 600}
 const UNNAMED_GATE := {"name": "", "cost": 600}

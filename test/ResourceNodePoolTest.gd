@@ -1,12 +1,10 @@
 extends GdUnitTestSuite
 
-## The pool owns what it hands out. A node freed behind its back must never be handed out
-## again, and returning a freed node is a loud error rather than a silent no-op.
 
 const VARIANT := "Scrap1"
 
 var _taken: Array = []
-var _returning: Variant = null  # a member, not a lambda capture: lambdas null out freed captures
+var _returning: Variant = null
 
 func after_test() -> void:
 	for node in _taken:
@@ -23,7 +21,7 @@ func _give_back() -> void:
 func test_a_freed_node_parked_in_the_pool_is_dropped_not_handed_out() -> void:
 	var node := ResourceNodePool.get_instance(VARIANT, self)
 	ResourceNodePool.return_instance(node)
-	node.free()  # the bug: something else owned it too
+	node.free()
 
 	await assert_error(_take).is_push_error(
 		"ResourceNodePool: dropped a freed %s instance; something freed a pooled node instead of returning it" % VARIANT)

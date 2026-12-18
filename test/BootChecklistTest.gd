@@ -1,10 +1,5 @@
 extends GdUnitTestSuite
 
-## The ship's manual diagnostic (BootChecklist): a header saying the controls are locked,
-## FLIGHT first, later sections unfolding when
-## opened, each row stamping [ OK ] on first use once it has typed, a finished section
-## clearing a moment later, and DIAGNOSTIC ... PASS once all five have cleared. Keys are named by a fixed table so the
-## rows read the same whatever Controls is bound to.
 
 const KEYS := {
 	&"thrust": "UP", &"reverse_thrust": "DOWN", &"turn_left": "LEFT", &"turn_right": "RIGHT",
@@ -16,7 +11,6 @@ func _checklist() -> BootChecklist:
 	return BootChecklist.new(func(action: StringName) -> String: return KEYS.get(action, "?"))
 
 
-## Long enough for everything open to type out and stamp.
 func _settle(c: BootChecklist, seconds := 6.0) -> void:
 	var t := 0.0
 	while t < seconds:
@@ -24,7 +18,6 @@ func _settle(c: BootChecklist, seconds := 6.0) -> void:
 		t += 0.05
 
 
-## A status field as it reads: name, dots, value.
 func _field(name: String, value: String) -> String:
 	var s := ""
 	for seg in BootChecklist.field(name, value, Color.WHITE):
@@ -218,7 +211,7 @@ func test_install_is_a_hold_passed_only_by_seating() -> void:
 	assert_str(_line(c, "INSTALL ")).ends_with("[█···]")
 	c.use(BootChecklist.RELEASE)
 	c.tick(0.05)
-	assert_bool(c.is_done("release")).is_false()  # let go anywhere else: not installed
+	assert_bool(c.is_done("release")).is_false()
 	c.use(BootChecklist.SEATED)
 	c.tick(0.05)
 	assert_bool(c.is_done("release")).is_true()
@@ -331,7 +324,6 @@ func test_a_hold_row_is_dim_until_its_target_is_in_range() -> void:
 	assert_str(_bb_line(c, "ENGAGE")).not_contains(lit)
 
 
-## Sample every frame for `seconds`: did the row ever flicker?
 func _nudged(c: BootChecklist, starts: String, seconds: float) -> bool:
 	var row: Dictionary = c._rows.filter(func(r: Dictionary) -> bool:
 		return r["kind"] == BootChecklist.Kind.CHECK and Loc.t(r["check"]["label"]) == starts)[0]

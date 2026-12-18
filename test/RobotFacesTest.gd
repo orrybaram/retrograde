@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for the robot's ASCII face data and transforms.
-
 
 func test_every_face_has_fixed_shape() -> void:
 	for face in RobotFaces.names():

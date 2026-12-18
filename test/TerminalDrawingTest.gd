@@ -1,9 +1,6 @@
 extends GdUnitTestSuite
 
-## The terminal's drawings (TerminalDrawing): the shapes the pen makes, and where words go.
 
-
-## 12 drawn and 8 blank, over a corner at 15: 0 to 12, then 20 to 30.
 func test_dashes_run_on_round_a_corner() -> void:
 	var legs := TerminalDrawing.dash_legs(PackedVector2Array([Vector2.ZERO, Vector2(15, 0), Vector2(15, 15)]), TerminalDrawing.DASH)
 	assert_that(legs).is_equal(PackedVector2Array([Vector2.ZERO, Vector2(12, 0), Vector2(15, 5), Vector2(15, 15)]))
@@ -22,7 +19,6 @@ func test_where_a_word_sits() -> void:
 	assert_that(TerminalDrawing.word_box(Vector2(100, 10), "ROOK", TerminalDrawing.Side.RIGHT)).is_equal(Rect2(60, 10, 40, 20))
 
 
-## A dark page's drawing names nothing but its own number.
 func test_a_dark_figure_names_nothing() -> void:
 	var figure := ManualFigure.new()
 	add_child(auto_free(figure))
@@ -38,7 +34,6 @@ func test_a_dark_figure_names_nothing() -> void:
 		assert_int(figure.written().size()).is_greater(2)
 
 
-## Each piece of SRV-7 still out is named on the plan, and nothing that is home is.
 func test_the_plan_names_only_what_is_missing() -> void:
 	var plan := StationPlan.new()
 	add_child(auto_free(plan))

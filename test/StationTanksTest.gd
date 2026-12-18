@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## SRV-7's two fuel tanks: the lower one blown out and leaking, the upper one (the FUEL TANK
-## Section) carrying a level meter that comes home empty.
 
 var _station: SpaceStation
 
@@ -67,8 +65,6 @@ func test_the_meter_fills_from_the_aft_end() -> void:
 	assert_float(gauge.level).is_equal(1.0)
 
 
-# --- wear across the hull ---
-
 func _damage() -> HullDamage:
 	return _station.get_node("HullDamage") as HullDamage
 
@@ -109,8 +105,6 @@ func test_the_prologue_station_is_clean() -> void:
 	assert_bool(_damage().visible).is_true()
 	assert_bool(_breach().visible).is_true()
 
-
-# --- the containers' lamps ---
 
 func test_the_containers_fill_in_order() -> void:
 	assert_int(ContainerLamps.fill(0, 0)).is_equal(ContainerLamps.Fill.FILLING)

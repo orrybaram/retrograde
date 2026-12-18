@@ -2,10 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## Docked at SRV-7 (StationPage, in SpacePortDialogue): coming aboard, reading a moment with the
-## crew, the replies left after it, Dalla and Ollo only in while their ships are, turning in set
-## apart and where the cursor starts, the ship's page only with a Component to see to, and
-## leaving.
 
 const SAVE_FILE := "user://station_page_test_save.cfg"
 
@@ -49,7 +45,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	_dialogue.free()
-	await get_tree().process_frame  # the rows it replaced go at the frame's end
+	await get_tree().process_frame
 	_fleet.free()
 	_gs.free()
 	_station.free()
@@ -86,7 +82,6 @@ func _press(action: StringName, skip := true) -> void:
 		_talk().skip()
 
 
-## Takes the reply reading `text`.
 func _take(text: String, skip := true) -> void:
 	var at := Array(_talk().replies()).find(text)
 	assert_int(at).override_failure_message("no reply '%s' in %s" % [text, _talk().replies()]).is_greater_equal(0)
@@ -117,7 +112,6 @@ func test_a_moment_opens_on_the_room_then_is_gone() -> void:
 	assert_array(Array(_talk().replies())).not_contains(["See what Ollo's cooking"])
 
 
-## Left half way through a moment, it still counts as read.
 func test_leaving_mid_moment_counts_as_read() -> void:
 	_open()
 	_take("See what Ollo's cooking", false)
@@ -156,7 +150,7 @@ func test_turning_in_stands_apart_at_the_end() -> void:
 
 
 func test_a_full_battery_gets_back_up_again() -> void:
-	_gs.cell.refill()  # the ship, adrift, has been spending it
+	_gs.cell.refill()
 	var asked := [0]
 	_dialogue.rest_requested.connect(func() -> void: asked[0] += 1)
 	_open()
@@ -181,7 +175,7 @@ func test_the_ship_is_only_there_with_a_part_to_see_to() -> void:
 	_open()
 	assert_array(Array(_talk().replies())).not_contains([Said.t(CrewTalk.SHIP)])
 	_dialogue.close_dialogue()
-	var id := "test_part"  # no Component is in the game now (CradleTest)
+	var id := "test_part"
 	_gs.cradled = PackedStringArray([id])
 	_open()
 	_take("%s (1 part waiting)" % Said.t(CrewTalk.SHIP), false)
@@ -194,8 +188,6 @@ func test_the_ship_is_only_there_with_a_part_to_see_to() -> void:
 	assert_array(Array(_talk().replies())).contains(["%s (1 part waiting)" % Said.t(CrewTalk.SHIP)])
 
 
-## The mechanical bay, from its first day: walked about in, left half way and gone on with, every
-## spot still there to look at again, and the bay gone once the key is in.
 func test_the_mechanical_bay() -> void:
 	Calendar.restore(MechBay.FIRST_DAY)
 	var saves := [0]
@@ -218,7 +210,7 @@ func test_the_mechanical_bay() -> void:
 	_take("Look in on the mechanical bay")
 	assert_str(_talk().transcript()[-1]).is_equal(Said.t(MechBay.ENTER_AGAIN[0][1]))
 	_take("Look under the tarp")
-	_press(&"menu_back")  # ESC leaves from here too
+	_press(&"menu_back")
 	assert_bool(_dialogue.visible).is_false()
 	_open()
 	assert_str(_dialogue.station_page().place()).is_equal("CORRIDOR")
@@ -231,8 +223,7 @@ func test_the_mechanical_bay() -> void:
 	assert_str(_dialogue.station_page().place()).is_equal("MECHANICAL BAY")
 	_take("Back to the corridor")
 	_press(&"menu_back")
-	# Back another day, the key still not in: the bay is still there
-	Calendar.restore(MechBay.FIRST_DAY + CrewTalk.DAYS.size())  # the next quiet day
+	Calendar.restore(MechBay.FIRST_DAY + CrewTalk.DAYS.size())
 	_open()
 	assert_array(Array(_talk().dimmed())).override_failure_message("all of it found").contains(["Look in on the mechanical bay"])
 	_take("Look in on the mechanical bay")

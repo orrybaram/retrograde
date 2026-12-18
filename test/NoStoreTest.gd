@@ -2,9 +2,6 @@ extends GdUnitTestSuite
 
 const Said := preload("res://test/Said.gd")
 
-## There is no upgrade and no planetary scan, and no store but MOSS's (TraderStock).
-## A port nobody runs offers nothing to buy, the ship's limits are fixed, and an old save's
-## bought upgrades and planetary scans are left behind when it loads.
 
 const SAVE_FILE := "user://no_store_test_save.cfg"
 
@@ -15,7 +12,6 @@ var _was_file: String
 func before_test() -> void:
 	_gs = auto_free(GameState.new()) as GameState
 	add_child(_gs)
-	# Point Save at a scratch file rather than the player's own save.
 	_was_active = Playtest.active
 	_was_file = Pilots.save_file
 	Playtest.active = true
@@ -46,7 +42,7 @@ func test_an_old_saves_upgrades_do_not_raise_the_ships_limits() -> void:
 	var tank := ship.drive.max_fuel
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "fuel", tank * 3.0)
-	cfg.set_value("stats", "hull_strength", 300.0)  # there is no hull any more: ignored
+	cfg.set_value("stats", "hull_strength", 300.0)
 	cfg.set_value("stats", "max_hull", 300.0)
 	cfg.set_value("upgrades", "hull", 3)
 	cfg.set_value("upgrades", "fuel_tank", 3)

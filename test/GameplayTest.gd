@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## Whether a game is on (utils/Gameplay.gd): Main's word for it, and what each caller gets
-## when there is no Main.
-
 
 class _Main extends Node:
 	var playing := false

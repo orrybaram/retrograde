@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Tests for landing near an ore seam: reach detection, touchdown vs hard landing,
-## bounce, and the PlanetLandedState lock / liftoff.
 
 const LAND := Touchdown.Result.LAND
 const HARD := Touchdown.Result.HARD
@@ -20,7 +18,6 @@ func _planet(radius := 400.0) -> Planet:
 	planet.radius = radius
 	planet.enable_orbiting = false
 	add_child(planet)
-	# Planets grow their own seams; these tests place their own
 	for grown in planet.get_ore_deposits():
 		grown.free()
 	return planet
@@ -65,7 +62,6 @@ func test_slow_but_sideways_does_not_land() -> void:
 func test_fast_into_the_ground_is_a_hard_landing() -> void:
 	var into := Vector2(-(Touchdown.LANDING_SPEED + 1.0), 0)
 	assert_int(Touchdown.judge(into, 0.0, Vector2.RIGHT)).is_equal(HARD)
-	# Moving away (just lifted off) is never a hard landing
 	assert_int(Touchdown.judge(-into, 0.0, Vector2.RIGHT)).is_equal(NONE)
 
 
@@ -76,8 +72,6 @@ func test_hard_landing_damages_and_bounces_out() -> void:
 	var v := Touchdown.bounce_velocity(Vector2(-200, 40), Vector2.RIGHT, planet_vel)
 	assert_float((v - planet_vel).x).is_equal_approx(200.0 * Touchdown.BOUNCE, 0.001)
 	assert_float((v - planet_vel).y).is_equal_approx(20.0, 0.001)
-	# Each bounce keeps only BOUNCE of the impact, so falling back on the same spot
-	# converges on a landing instead of bouncing off forever
 	var speed := 200.0
 	var bounces := 0
 	while speed >= Touchdown.LANDING_SPEED and bounces < 20:
@@ -96,7 +90,6 @@ func test_landed_pose_is_held_within_reach_of_the_seam() -> void:
 	var far := PlanetLandedState.ground_offset(ore, Vector2(-300, 300))
 	assert_float(absf(angle_difference(far.angle(), PI / 2.0))).is_equal_approx(ore.reach_angle(), 0.0001)
 	assert_float(far.length()).is_equal_approx(height, 0.01)
-	# A hold reaching aft of the hull stands the ship that much higher
 	assert_float(PlanetLandedState.ground_offset(ore, Vector2(3, 430), 11.0).length()).is_equal_approx(height + 11.0, 0.01)
 
 
@@ -130,14 +123,10 @@ func test_liftoff_costs_nothing_and_releases_the_ship_under_its_own_power() -> v
 	var state := ship.state_machine.current_state as PlanetLandedState
 	var fuel := ship.drive.fuel
 	state.lift_off()
-	# Breaking ground is free - only the climb costs fuel, and that is ordinary thrust
 	assert_float(ship.drive.fuel).is_equal(fuel)
 	await await_millis(100)
 	assert_str(ship.state_machine.get_current_state_name()).is_equal("FlyingState")
-	# Nothing is thrown: the ship is handed over at rest relative to the planet and has to
-	# fly itself off the surface
 	assert_float((ship.linear_velocity - planet.linear_velocity).length()).is_less(1.0)
-	# ...and the ground rules are held off so it isn't judged as landing again at once
 	var flying := ship.state_machine.current_state as FlyingState
 	assert_bool(flying.is_ignoring_ground()).is_true()
 
@@ -149,8 +138,6 @@ func test_an_empty_tank_still_releases_the_ship_it_just_cannot_climb() -> void:
 	var state := ship.state_machine.current_state as PlanetLandedState
 	ship.drive.fuel = 0.0
 	state.lift_off()
-	# Nothing is taken and nothing is faked: with no fuel the engines simply never fire,
-	# so the ship comes straight back down (see landing.play for the stranding it leads to)
 	assert_float(ship.drive.fuel).is_equal(0.0)
 	await await_millis(100)
 	assert_str(ship.state_machine.get_current_state_name()).is_equal("FlyingState")

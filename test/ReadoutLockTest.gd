@@ -1,7 +1,5 @@
 extends GdUnitTestSuite
 
-## Lock brackets on what the ship is working on (ui/ReadoutLock.gd): held while the owner
-## holds it, closing from wide, and nothing at all for a plain read.
 
 var _lock: ReadoutLock
 

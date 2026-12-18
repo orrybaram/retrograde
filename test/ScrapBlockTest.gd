@@ -1,8 +1,5 @@
 extends GdUnitTestSuite
 
-## Scrap felled into a ScrapBlock: the timed cuts add value to the scrap instead of gems to
-## the hold, and the last cut leaves one block of Freight in its place, worth what the cuts
-## earned, for the ship to clamp and tow home.
 
 const PERFECT := HarvestTiming.Grade.PERFECT
 const GOOD := HarvestTiming.Grade.GOOD
@@ -19,7 +16,6 @@ func before_test() -> void:
 	add_child(_world)
 	_ship = load("res://entities/Ship/Ship.tscn").instantiate() as Ship
 	_world.add_child(_ship)
-	# These tests cut by hand; the cone would disown the scrap
 	_ship.get_node("HarvestCone").free()
 	_ship.global_position = Vector2(-400, 0)
 
@@ -44,7 +40,6 @@ func _scrap(trophy := false) -> ScrapNode:
 	return node
 
 
-## Land every cut on `node` at `grade`, as ScrapHarvestingState grades a release.
 func _cut_all(node: ScrapNode, grade: HarvestTiming.Grade) -> void:
 	var cuts := node._state_machine.states.get("ScrapHarvestingState") as ScrapHarvestingState
 	while node.hits_left > 0:
@@ -117,7 +112,6 @@ func test_a_block_takes_hold_on_whichever_side_the_nose_comes_to() -> void:
 		assert_vector(block.lug_facing).is_equal(side)
 		var reach := Freight.bounds(block.outline)
 		assert_float(block.lug_position.dot(side)).is_greater(minf(reach.size.x, reach.size.y) * 0.4)
-		# Clamped, that side is on the nose, and still is after a save
 		assert_bool(_ship.carry(block, true)).is_true()
 		assert_vector(block.lug_global()).is_equal_approx(_ship.to_global(Ship.NOSE), Vector2.ONE * 0.1)
 		var again: ScrapBlock = auto_free(ScrapBlock.blank_from_row(block.to_row()))
