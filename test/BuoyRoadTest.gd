@@ -62,7 +62,7 @@ func test_the_road_holds_on_every_day_of_the_orbit() -> void:
 		for pair in pairs:
 			to_rook = minf(to_rook, pair.origin.distance_to(rook))
 		assert_float(to_rook).override_failure_message(why).is_less(1200.0)
-		assert_float(pairs[-1].origin.distance_to(OrbitalMotion.body_position_on(veld, day))).override_failure_message(why).is_less(1100.0)
+		assert_float(pairs[-1].origin.distance_to(OrbitalMotion.body_position_on(veld, day))).override_failure_message(why).is_less(1900.0)
 
 
 func test_red_is_on_the_left_heading_for_veld() -> void:

@@ -38,7 +38,7 @@ wait 0.6
 assert is_equal_approx(ship.camera.zoom.x, pt.recall("rest")) "let go, back where it was"
 
 # --- At Veld, far below ---
-eval pt.park_near_planet("Veld", 900, 180)
+eval pt.park_near_planet("Veld", 1400, 180)
 down look_out
 wait 0.6
 screenshot look_3_veld

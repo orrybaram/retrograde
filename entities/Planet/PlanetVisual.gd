@@ -42,6 +42,7 @@ const CRATERS := 22
 const SPOTS := 5
 var _features: Array[Vector3] = []
 var _turn := 0.0
+var _drift := 0.0
 var turning := 1.0
 var _surface_disc: Sprite2D = null
 const SURFACE_SHADER := preload("res://entities/Planet/PlanetSurface.gdshader")
@@ -86,6 +87,7 @@ func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_spin(delta)
+	_blow(delta)
 	var sun := _get_sun()
 	if sun == null:
 		return
@@ -123,6 +125,8 @@ func _make_surface_disc(surface: PlanetSurface) -> void:
 	craters.resize(PlanetSurface.MAX_CRATERS)
 	mat.set_shader_parameter(&"craters", craters)
 	mat.set_shader_parameter(&"space_color", Colors.SPACE_BG)
+	mat.set_shader_parameter(&"tilt", surface.tilt)
+	mat.set_shader_parameter(&"dust", surface.dust)
 	_surface_disc.material = mat
 	add_child(_surface_disc)
 
@@ -144,6 +148,12 @@ func _outline_ring_color() -> Color:
 func _is_giant() -> bool:
 	return planet != null and (planet.planet_type == Planet.PlanetType.GAS_GIANT \
 			or planet.planet_type == Planet.PlanetType.ICE_GIANT)
+
+func _blow(delta: float) -> void:
+	if _surface_disc == null or planet.surface.dust <= 0.0:
+		return
+	_drift = wrapf(_drift + delta * SURFACE_SPEED / maxf(planet.authored_radius(), 1.0), 0.0, TAU)
+	(_surface_disc.material as ShaderMaterial).set_shader_parameter(&"drift", _drift)
 
 func _spin(delta: float) -> void:
 	if (_features.is_empty() and _surface_disc == null) or turning <= 0.0:

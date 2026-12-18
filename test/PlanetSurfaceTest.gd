@@ -2,6 +2,7 @@ extends GdUnitTestSuite
 
 
 const ROOK_SURFACE := "res://assets/planets/rook_surface.tres"
+const VELD_SURFACE := "res://assets/planets/veld_surface.tres"
 
 
 func _planet(surface: PlanetSurface, r := 400.0) -> Planet:
@@ -67,3 +68,38 @@ func test_the_face_fits_the_disc_and_follows_the_light_haze_and_turn() -> void:
 	planet.set_size_scale(2.0)
 	visual._sync_surface_disc(planet.radius)
 	assert_vector(disc.scale * disc.texture.get_size()).is_equal_approx(Vector2(1600, 1600), Vector2(0.01, 0.01))
+
+
+func test_veld_has_its_painted_face_and_looms_over_rook_from_deep_space() -> void:
+	var scene: Node = (load("res://scenes/HomeSystem.tscn") as PackedScene).instantiate()
+	var veld := scene.get_node("Sun/Veld") as Planet
+	var rook := scene.get_node("Sun/Veld/Rook") as Planet
+	assert_str(veld.surface.resource_path).is_equal(VELD_SURFACE)
+	var veld_far := veld.radius * PlanetDescent.far_scale_of(veld)
+	assert_float(veld_far).is_equal_approx(560.0, 1.0)
+	assert_float(veld_far).is_equal_approx(rook.radius * PlanetDescent.far_scale_of(rook) * 2.0, 1.0)
+	scene.free()
+
+
+func test_velds_face_leans_its_cap_over_and_its_dust_blows_on_in_orbit() -> void:
+	var surface := load(VELD_SURFACE) as PlanetSurface
+	assert_vector(surface.map.get_size()).is_equal(Vector2(1536, 768))
+	assert_int(surface.craters.size()).is_between(1, PlanetSurface.MAX_CRATERS)
+	var visual := _visual(_planet(surface))
+	var mat := (visual.get_node("SurfaceDisc") as Sprite2D).material as ShaderMaterial
+	assert_float(mat.get_shader_parameter(&"tilt")).is_equal_approx(surface.tilt, 0.001)
+	assert_float(mat.get_shader_parameter(&"dust")).is_equal_approx(surface.dust, 0.001)
+	visual.turning = 0.0
+	var turn := visual._turn
+	var drift := visual._drift
+	visual._process(1.0)
+	assert_float(visual._turn).is_equal(turn)
+	assert_float(visual._drift).is_greater(drift)
+	assert_float(mat.get_shader_parameter(&"drift")).is_equal_approx(visual._drift, 0.001)
+
+
+func test_rook_has_no_dust_and_no_lean() -> void:
+	var visual := _visual(_planet(load(ROOK_SURFACE)))
+	visual._process(1.0)
+	assert_float(visual._drift).is_equal(0.0)
+	assert_float((visual._surface_disc.material as ShaderMaterial).get_shader_parameter(&"tilt")).is_equal(0.0)

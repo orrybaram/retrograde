@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://entities/structures/HaulerWreck.gd" id="5_hauler"]
 [ext_resource type="PackedScene" path="res://entities/structures/BigDerelict.tscn" id="6_derelict"]
 [ext_resource type="Resource" path="res://assets/planets/rook_surface.tres" id="7_rook_surface"]
+[ext_resource type="Resource" path="res://assets/planets/veld_surface.tres" id="11_veld_surface"]
 [ext_resource type="Script" path="res://entities/structures/CallowPod.gd" id="8_callow_pod"]
 [ext_resource type="Script" path="res://entities/structures/MallowParts.gd" id="9_mallow"]
 [ext_resource type="Script" path="res://entities/structures/BuoyRoad.gd" id="10_buoys"]
@@ -132,9 +133,11 @@ descent_enabled = true
 position = Vector2(252893, 0)
 planet_name = "Veld"
 radius = 2400.0
-color = Color(0.788, 0.455, 0.227, 1)
+color = Color(0.675, 0.4, 0.251, 1)
 planet_type = 6
 planet_role = 1
+surface = ExtResource("11_veld_surface")
+far_zoom = 3.266
 orbital_distance = 252893.0
 period_days = 91
 initial_angle = 3.5452
@@ -200,7 +203,7 @@ initial_angle_degrees = 180.0
 geosync_with = NodePath("../Rook")
 
 [node name="CallowPod" type="RigidBody2D" parent="Sun/Veld" unique_id=200000022]
-position = Vector2(1400, 0)
+position = Vector2(3900, 0)
 script = ExtResource("8_callow_pod")
 geosync_with = NodePath("../Rook")
 

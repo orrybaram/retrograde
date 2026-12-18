@@ -20,7 +20,7 @@ assert pt.callow_pod() != null "the pod is out there"
 eval pt.remember("veld", pt.planet("Veld").get_node("Descent").call("_true_global"))
 eval pt.remember("out", pt.callow_pod().global_position - pt.recall("veld"))
 eval pt.remember("gate", pt.gate("Veld").global_position - pt.recall("veld"))
-assert absf(pt.recall("out").length() - 1400.0) < 2.0 "1,400 px from Veld's centre"
+assert absf(pt.recall("out").length() - 3900.0) < 2.0 "3,900 px from Veld's centre"
 assert pt.recall("out").length() < pt.recall("gate").length() * 0.5 "far nearer Veld than the Gate"
 assert pt.recall("out").normalized().dot(pt.recall("gate").normalized()) < -0.99 "half a turn round from the Gate"
 assert pt.seed_drawers() == 1 "one seed drawer"
@@ -39,7 +39,7 @@ wait_until pt.callow_pod().get("_lit") 5
 screenshot seeds_pod_02_beacon
 
 # --- Down in Veld's orbit: gone with the rest of deep space, drawer and all; back up after ----
-eval pt.park_near_planet("Veld", 270.0, 140.0, true)
+eval pt.park_near_planet("Veld", 880.0, 140.0, true)
 wait 0.2
 eval pt.planet("Veld").get_node("Descent").call("_set_layer", 3)
 wait 1.0
@@ -64,7 +64,7 @@ assert ship.get("_last_hit_time") == pt.recall("hits") "nothing hit on the way u
 eval pt.park_at_drawer(400.0)
 wait 0.5
 assert pt.callow_pod().is_solid() "solid again up in deep space"
-assert absf((pt.callow_pod().global_position - pt.recall("veld")).length() - 1400.0) < 2.0 "back where it was"
+assert absf((pt.callow_pod().global_position - pt.recall("veld")).length() - 3900.0) < 2.0 "back where it was"
 assert pt.seed_drawer().modulate.a > 0.99 and pt.seed_drawer().get("collision_layer") != 0 "the drawer too"
 assert pt.seed_drawer().global_position.distance_to(pt.seed_drawer().lodged_spot()) < 2.0 "in the pod"
 
@@ -126,7 +126,7 @@ wait_until not pt.visible_ui().has("LogUI") 3
 hold action 1.0
 wait_until ship.freight == null 3
 wait 0.5
-eval pt.park_near_planet("Veld", 270.0, 140.0, true)
+eval pt.park_near_planet("Veld", 880.0, 140.0, true)
 wait 0.2
 eval pt.remember("was", pt.seed_drawer().global_position)
 eval pt.planet("Veld").get_node("Descent").call("_set_layer", 3)

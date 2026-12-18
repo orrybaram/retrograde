@@ -1,5 +1,5 @@
 # Descending into a planet by falling into step with its dust (PlanetDescent), at Veld.
-# Far below, Veld is shrunk to fit the screen and a ghost: the ship flies straight through it.
+# Far below, Veld is shrunk to twice Rook's size and a ghost: the ship flies straight through it.
 # Sitting in its dust band out of step does nothing; in step (a parked circular orbit), Veld
 # sinks the ship into its orbit, growing back to its own size, solid, and landable. Leaving its
 # field lets it shrink back.
@@ -22,7 +22,7 @@ eval get_node("/root/NavSystem").track(null)
 eval pt.remember("veld_r", pt.planet("Veld").radius)
 assert pt.planet("Veld").get_node("Descent") != null "Veld can be descended into"
 assert pt.planet("Veld").ghost "far below, Veld is a ghost"
-assert pt.recall("veld_r") < 300 "shrunk to fit the screen"
+assert absf(pt.recall("veld_r") - 560.0) < 2.0 "shrunk, but still twice Rook"
 assert pt.planet("Veld").get_node("PlanetVisual").modulate.a == 1.0 "and solid to look at"
 
 # --- Far below: fly straight through Veld without a scratch ---
