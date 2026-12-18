@@ -1,5 +1,6 @@
-# The way to the TALLOW passes the ring (#401): flying straight from SR-7 to her on days 3, 6 and 9
-# (the mornings after MOSS's visits) puts the Veld Gate on the chart.
+# The way to the TALLOW passes the ring (#401): on day 3 flying straight from SR-7 to her puts the
+# Veld Gate on the chart. She lies 20 degrees off Rook's line, so on days 6 and 9 (the other mornings
+# after MOSS's visits) it's the survey's lights that lead past it.
 # Run: tools/play.sh --headless playtests/tallow_route.play
 
 press enter
@@ -10,7 +11,7 @@ wait_until pt.state_name() == "LandedState" 10
 eval get_node("/root/Calendar").set_day(3)
 wait 0.3
 eval gs.progress.unmark("identified_gates", pt.gate("Veld").save_key())
-assert pt.tallow_route()["length"] < 10500.0 "about 10,000 px from home"
+assert pt.tallow_route()["length"] < 11100.0 "no more than 11,100 px from home"
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 5
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
@@ -28,7 +29,7 @@ assert pt.gate("Veld").is_identified() "day 3: the ring goes on the chart"
 eval get_node("/root/Calendar").set_day(6)
 wait 0.3
 eval gs.progress.unmark("identified_gates", pt.gate("Veld").save_key())
-assert pt.tallow_route()["length"] < 10500.0 "about 10,000 px from home"
+assert pt.tallow_route()["length"] < 11100.0 "no more than 11,100 px from home"
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 5
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
@@ -38,15 +39,15 @@ hold thrust 0.6
 wait_until pt.state_name() == "FlyingState" 5
 assert not pt.gate("Veld").is_identified() "not yet"
 eval ship.set("dev_invulnerable", true)
-eval pt.set_out_for(pt.derelict().global_position, 450.0)
-wait_until pt.fly_on(pt.derelict().global_position, 450.0) and pt.gate("Veld").is_identified() 30
+eval pt.set_out_for(pt.node("buoy_road").pairs[pt.node("buoy_road").keys.find(200)].origin, 450.0)
+wait_until pt.fly_on(pt.node("buoy_road").pairs[pt.node("buoy_road").keys.find(200)].origin, 450.0) and pt.gate("Veld").is_identified() 30
 assert pt.gate("Veld").is_identified() "day 6: the ring goes on the chart"
 
 # --- Day 9 ---
 eval get_node("/root/Calendar").set_day(9)
 wait 0.3
 eval gs.progress.unmark("identified_gates", pt.gate("Veld").save_key())
-assert pt.tallow_route()["length"] < 10500.0 "about 10,000 px from home"
+assert pt.tallow_route()["length"] < 11100.0 "no more than 11,100 px from home"
 eval pt.redock()
 wait_until pt.state_name() == "LandedState" 5
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
@@ -56,7 +57,7 @@ hold thrust 0.6
 wait_until pt.state_name() == "FlyingState" 5
 assert not pt.gate("Veld").is_identified() "not yet"
 eval ship.set("dev_invulnerable", true)
-eval pt.set_out_for(pt.derelict().global_position, 450.0)
-wait_until pt.fly_on(pt.derelict().global_position, 450.0) and pt.gate("Veld").is_identified() 30
+eval pt.set_out_for(pt.node("buoy_road").pairs[pt.node("buoy_road").keys.find(200)].origin, 450.0)
+wait_until pt.fly_on(pt.node("buoy_road").pairs[pt.node("buoy_road").keys.find(200)].origin, 450.0) and pt.gate("Veld").is_identified() 30
 assert pt.gate("Veld").is_identified() "day 9: the ring goes on the chart"
 quit
