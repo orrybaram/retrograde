@@ -26,6 +26,7 @@ var _clean: Array[PackedVector2Array] = []
 var _flaps: Array[Dictionary] = []
 var _chunks: Array[Dictionary] = []
 var _clock := 0.0
+var _loose: Node2D = null
 
 func _ready() -> void:
 	z_index = 1
@@ -34,6 +35,9 @@ func _ready() -> void:
 	_scatter_marks(parts)
 	_hang_flaps(parts)
 	_loose_chunks()
+	_loose = Node2D.new()
+	_loose.draw.connect(_draw_loose)
+	add_child(_loose)
 	add_to_group(StormDamage.GROUP)
 	EventBus.planets_restored.connect(refresh)
 	refresh()
@@ -209,22 +213,26 @@ func _loose_chunks() -> void:
 
 
 func _process(delta: float) -> void:
+	if not visible:
+		return
 	_clock += delta
 	for c in _chunks:
 		c["a"] += c["drift"] * delta
 		c["turn"] += c["spin"] * delta
-	queue_redraw()
+	_loose.queue_redraw()
 
 func _draw() -> void:
 	for m in _marks:
 		_draw_mark(m)
+
+func _draw_loose() -> void:
 	for f in _flaps:
 		_draw_flap(f)
 	for c in _chunks:
 		var xf := Transform2D(c["turn"], Vector2.from_angle(c["a"]) * CHUNK_OVAL * c["r"])
-		draw_set_transform_matrix(xf)
-		draw_colored_polygon(c["pts"], c["color"])
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+		_loose.draw_set_transform_matrix(xf)
+		_loose.draw_colored_polygon(c["pts"], c["color"])
+	_loose.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _draw_mark(m: Dictionary) -> void:
 	var at: Vector2 = m["at"]
@@ -275,11 +283,11 @@ func _draw_flap(f: Dictionary) -> void:
 	var hinge: Vector2 = f["hinge"]
 	var reach := down * h * (0.5 + 0.5 * cos(hang))
 	var pts := PackedVector2Array([hinge, hinge + along * w, hinge + along * w + reach, hinge + reach * 0.9])
-	draw_colored_polygon(pts, Colors.HULL_MID)
+	_loose.draw_colored_polygon(pts, Colors.HULL_MID)
 	var edge := pts.duplicate()
 	edge.append(pts[0])
-	draw_polyline(edge, Colors.HULL_DARK, 1.0)
-	draw_line(hinge + along * w + reach, hinge + reach * 0.9, Colors.HULL_LIGHT, 1.0)
+	_loose.draw_polyline(edge, Colors.HULL_DARK, 1.0)
+	_loose.draw_line(hinge + along * w + reach, hinge + reach * 0.9, Colors.HULL_LIGHT, 1.0)
 
 static func _bounds(poly: PackedVector2Array) -> Rect2:
 	var r := Rect2(poly[0], Vector2.ZERO)

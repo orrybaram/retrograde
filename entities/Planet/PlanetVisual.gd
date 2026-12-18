@@ -54,6 +54,7 @@ const SURFACE_SHADER := preload("res://entities/Planet/PlanetSurface.gdshader")
 @export_group("")
 
 var _sun_time: float = 0.0
+var _seen: VisibleOnScreenNotifier2D = null
 
 func _ready() -> void:
 	planet = NodeUtils.find_parent_of_type(self, Planet)
@@ -68,6 +69,10 @@ func _ready() -> void:
 		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		material = additive
 		if not Engine.is_editor_hint():
+			_seen = VisibleOnScreenNotifier2D.new()
+			var reach := _get_radius() * sun_corona_size * 1.1
+			_seen.rect = Rect2(-reach, -reach, reach * 2.0, reach * 2.0)
+			add_child(_seen)
 			var glare := SunGlare.new()
 			glare.sun = self
 			add_child(glare)
@@ -75,7 +80,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _is_sun():
 		_sun_time += delta
-		queue_redraw()
+		if _seen == null or _seen.is_on_screen():
+			queue_redraw()
 		return
 	if Engine.is_editor_hint():
 		return
