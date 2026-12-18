@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://assets/planets/rook_surface.tres" id="7_rook_surface"]
 [ext_resource type="Script" path="res://entities/structures/CallowPod.gd" id="8_callow_pod"]
 [ext_resource type="Script" path="res://entities/structures/MallowParts.gd" id="9_mallow"]
+[ext_resource type="Script" path="res://entities/structures/BuoyRoad.gd" id="10_buoys"]
 
 [node name="HomeSystem" type="Node2D" unique_id=1363253957]
 
@@ -188,6 +189,7 @@ script = ExtResource("9_mallow")
 position = Vector2(6500, 0)
 orbital_distance = 6500.0
 geosync_with = NodePath("../Rook")
+geosync_offset_degrees = 20.0
 
 [node name="Gate" parent="Sun/Veld" unique_id=200000011 instance=ExtResource("3_gate")]
 broken = true
@@ -244,3 +246,6 @@ power_cost = 0
 orbital_distance = 20000.0
 period_days = 10
 initial_angle_degrees = 8.0
+
+[node name="BuoyRoad" type="Node2D" parent="." unique_id=200000024]
+script = ExtResource("10_buoys")
