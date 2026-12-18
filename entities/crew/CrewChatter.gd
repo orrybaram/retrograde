@@ -11,6 +11,7 @@ const RING_KNEW_KEY := &"crew_ring_knew"
 const SCOOPED_KEY := &"crew_job_scooped"
 const POD_RUMOUR_KEY := &"crew_pod_rumour"
 const REFUSE_SIGHT := 600.0
+const GLOBE_PART_SIGHT := 600.0
 const HORSESHOE_KEY := &"crew_horseshoe"
 const LOG_KEY := &"crew_log_read"
 const TOW_KEY := &"crew_tow"
@@ -67,6 +68,7 @@ func _process(delta: float) -> void:
 		_tick_globe_part()
 	_tick_stray()
 	_tick_artifact()
+	_tick_globe_part_near()
 	_tick_refusal()
 	_tick_ring()
 	if morning_owed < 0 and not towed_owed:
@@ -307,6 +309,28 @@ func _tick_artifact() -> void:
 	RobotRadio.mark_seen(ARTIFACT_KEY)
 	for line in CrewLines.ARTIFACT_NEAR:
 		RobotRadio.crew(line[0], line[1])
+
+
+func _tick_globe_part_near() -> void:
+	var ship := get_tree().get_first_node_in_group("ship") as Node2D
+	var held: Variant = ship.get("freight") if ship else null
+	if not is_instance_valid(held) or not held is ScrapBlock or not (held as ScrapBlock).is_part():
+		return
+	var block := held as ScrapBlock
+	var gs := GameState.of(self)
+	var key := globe_part_key(block.part)
+	if gs == null or not _crew_talk(gs) or not _pilot_up() or RobotRadio.has_seen(key) or CrewShip.lesson_running(get_tree()):
+		return
+	if bay_distance(block) > GLOBE_PART_SIGHT:
+		return
+	RobotRadio.mark_seen(key)
+	var n := gs.progress.count(Progress.GLOBE_PARTS_IN)
+	var line: Array = CrewLines.GLOBE_PART_NEAR[mini(n, CrewLines.GLOBE_PART_NEAR.size() - 1)]
+	RobotRadio.crew(line[0], line[1])
+
+
+static func globe_part_key(id: String) -> StringName:
+	return StringName("crew_globe_part_%s" % id)
 
 
 func _tick_refusal() -> void:

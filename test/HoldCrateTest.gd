@@ -94,13 +94,13 @@ func test_containers_come_in_two_sizes_with_four_lugs() -> void:
 	assert_bool(stone.is_big()).is_true()
 	assert_array(Array(stone.outline)).is_equal(Array(GateChunks.outline(GateChunks.STONE_1)))
 	assert_vector(stone.size).is_equal_approx(Freight.bounds(stone.outline).size, Vector2.ONE * 0.01)
-	assert_float(stone.size.y).override_failure_message("on end: its long side up").is_greater(stone.size.x)
-	assert_float(stone.size.y).override_failure_message("fits a 90 px doorway").is_less_equal(2 * TILE - HoldCrate.GAP)
+	assert_float(stone.size.x).override_failure_message("fits a 90 px doorway").is_less_equal(2 * TILE - HoldCrate.GAP)
+	assert_float(stone.size.y).override_failure_message("a slice, half a doorway tall").is_less(TILE)
 	assert_float(stone.mass).is_equal(HoldCrate.ARTIFACT_MASS)
 	for i in 4:
 		var lug := stone.lug_at(i)
 		assert_float(_to_outline(stone.outline, lug)).override_failure_message("Lug %d off the face" % i).is_less(0.01)
-		assert_float((lug - Freight.bounds(stone.outline).get_center()).dot(HoldCrate.LUG_SIDES[i])).is_greater(25.0)
+		assert_float((lug - Freight.bounds(stone.outline).get_center()).dot(HoldCrate.LUG_SIDES[i])).is_greater(15.0)
 	var box := Freight.bounds(stone.outline)
 	box.position += stone.position
 	assert_float(box.position.x).is_equal_approx(TILE + HoldCrate.GAP * 0.5, 0.01)

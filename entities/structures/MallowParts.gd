@@ -2,9 +2,9 @@ extends Node2D
 class_name MallowParts
 
 const PLACES := {
-	GlobeParts.AFT: {"bearing": 0.0, "distance": 5000.0, "lie": 0.6},
-	GlobeParts.GALLERY: {"bearing": 2.62, "distance": 6000.0, "lie": -0.5},
-	GlobeParts.FORE: {"bearing": -1.92, "distance": 7000.0, "lie": 2.2},
+	GlobeParts.AFT: {"bearing": 0.0, "distance": 4400.0, "lie": 0.6},
+	GlobeParts.GALLERY: {"bearing": 1.1, "distance": 4800.0, "lie": -0.5},
+	GlobeParts.FORE: {"bearing": -0.9, "distance": 5200.0, "lie": 2.2},
 }
 const SPIN := 0.04
 const HOME_RANGE := 1200.0
@@ -71,7 +71,7 @@ func settle() -> void:
 	for id in GlobeParts.ALL:
 		if not open or gs.progress.holds(Progress.GLOBE_PARTS_IN, id):
 			clear_part(get_tree(), id)
-		elif find_part(get_tree(), id) == null:
+		else:
 			_put_out(id)
 	var globe := Observatory.find(get_tree())
 	if globe:
@@ -79,9 +79,13 @@ func settle() -> void:
 
 
 func _put_out(id: String) -> void:
-	var piece := ScrapBlock.make_part(id)
-	var ship := get_tree().get_first_node_in_group("ship")
-	(ship.get_parent() if ship else get_parent()).add_child(piece)
+	var piece := find_part(get_tree(), id)
+	if piece and (piece.handled or not piece.is_loose()):
+		return
+	if piece == null:
+		piece = ScrapBlock.make_part(id)
+		var ship := get_tree().get_first_node_in_group("ship")
+		(ship.get_parent() if ship else get_parent()).add_child(piece)
 	_move(piece, Transform2D(float(PLACES[id]["lie"]), place_of(id)))
 	piece.angular_velocity = SPIN
 

@@ -149,10 +149,22 @@ func test_a_new_game_has_one_of_each_at_its_spot_unmarked() -> void:
 		assert_bool(piece.handled).is_false()
 		assert_int(piece.value).is_equal(0)
 	var aft := MallowParts.find_part(get_tree(), GlobeParts.AFT)
-	assert_float(aft.global_position.distance_to(_rook.global_position + Vector2(5000, 0))) \
+	assert_float(aft.global_position.distance_to(_rook.global_position + Vector2(4400, 0))) \
 		.override_failure_message("on the way out to Veld").is_less(1.0)
 	EventBus.planets_restored.emit()
 	_assert_out(GlobeParts.ALL, "settled twice")
+
+
+func test_a_far_answer_is_still_lit_when_it_reaches_the_ship() -> void:
+	EventBus.planets_restored.emit()
+	var piece := MallowParts.find_part(get_tree(), GlobeParts.AFT)
+	var far := ScrapBlock.PART_ANSWER_RANGE * 0.95
+	var clarity := piece.answer_clarity(far, SonarPulse.END_RADIUS * 2.0)
+	assert_float(clarity).is_greater(0.0)
+	piece.on_sonar_touched(SonarPulse.long_answer_strength(far, 2.0), clarity)
+	var echo: SonarEcho = piece.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SonarEcho)[0]
+	assert_float(echo.end_radius).override_failure_message("it goes on past the ship").is_greater(far * 1.2)
+	assert_bool(echo.steady).is_true()
 
 
 func test_a_part_comes_back_off_its_row() -> void:
@@ -181,6 +193,20 @@ func test_the_storm_takes_the_ones_still_out() -> void:
 	Calendar.set_day(2)
 	_assert_out([], "after the storm")
 	assert_int(_gs.progress.count(Progress.GLOBE_PARTS_UP)).override_failure_message("nobody left to put it up").is_equal(0)
+
+
+func test_a_part_never_handled_goes_back_to_its_spot_on_a_load() -> void:
+	EventBus.planets_restored.emit()
+	var fore := MallowParts.find_part(get_tree(), GlobeParts.FORE)
+	var gallery := MallowParts.find_part(get_tree(), GlobeParts.GALLERY)
+	fore.global_position += Vector2(2500, 900)
+	gallery.global_position += Vector2(2500, 900)
+	gallery.handled = true
+	var left := gallery.global_position
+	EventBus.planets_restored.emit()
+	_assert_out(GlobeParts.ALL, "one of each")
+	assert_float(fore.global_position.distance_to(_parts.place_of(GlobeParts.FORE))).is_less(1.0)
+	assert_float(gallery.global_position.distance_to(left)).override_failure_message("a handled one stays").is_less(1.0)
 
 
 func test_a_part_let_go_of_is_there_the_next_day() -> void:
@@ -248,7 +274,7 @@ func _record() -> Dictionary:
 	return {}
 
 
-func test_bex_has_a_line_for_each_by_count() -> void:
+func _chatter() -> CrewChatter:
 	var main := auto_free(Node.new()) as Node
 	var script := GDScript.new()
 	script.source_code = MAIN_SOURCE
@@ -257,7 +283,34 @@ func test_bex_has_a_line_for_each_by_count() -> void:
 	main.add_to_group("main")
 	add_child(main)
 	var chatter := auto_free(CrewChatter.new()) as CrewChatter
+	chatter.set_process(false)
 	add_child(chatter)
+	return chatter
+
+
+func test_bex_speaks_up_once_as_each_part_nears_the_arm() -> void:
+	var chatter := _chatter()
+	EventBus.planets_restored.emit()
+	for i in GlobeParts.ALL.size():
+		var id := GlobeParts.ALL[i]
+		RobotRadio.silence()
+		var piece := _carry(id)
+		_ship.global_position += Vector2(5000, 0)
+		chatter._tick_globe_part_near()
+		assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("too far out").is_false()
+		_ship.global_position -= Vector2(5000, 0)
+		chatter._tick_globe_part_near()
+		assert_str(RobotRadio.crew_channel.current_line().display_text()).is_equal(Said.t(CrewLines.GLOBE_PART_NEAR[i][1]))
+		RobotRadio.silence()
+		chatter._tick_globe_part_near()
+		assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("once").is_false()
+		_ship.let_go_all()
+		_gs.progress.mark(Progress.GLOBE_PARTS_IN, id)
+		MallowParts.clear_part(get_tree(), id)
+
+
+func test_bex_has_a_line_for_each_by_count() -> void:
+	var chatter := _chatter()
 	for i in GlobeParts.ALL.size():
 		RobotRadio.reset()
 		_gs.progress.mark(Progress.GLOBE_PARTS_IN, GlobeParts.ALL[i])

@@ -39,6 +39,7 @@ eval get_tree().root.get_node("RobotRadio").silence()
 eval ship.set("global_rotation", PI * 0.5)
 eval pt.stage_load_at_intake(0)
 wait 0.4
+assert get_tree().root.get_node("RobotRadio").has_seen("crew_globe_part_gallery") "Bex speaks up as it nears the arm"
 assert str(pt.screen_text()).contains("RELEASE") "RELEASE at the arm"
 screenshot mallow_02_at_the_arm
 hold action 1.0
@@ -76,11 +77,12 @@ up action
 eval get_tree().root.get_node("RobotRadio").silence()
 eval ship.set("global_rotation", PI * 0.5)
 eval pt.stage_load_at_intake(0)
-wait 0.4
+wait_until str(pt.node("crew_log").row_texts()).contains("The bolts match") 20
+assert ship.is_carrying() "said before it is let go"
+screenshot mallow_05_bex
 hold action 1.0
 wait_until not ship.is_carrying() 2
-wait_until str(pt.node("crew_log").row_texts()).contains("The bolts match") 60
-screenshot mallow_05_bex
+wait_until str(pt.node("crew_log").row_texts()).contains("One more and") 60
 wait_until not pt.intake().is_arm_busy() 20
 assert pt.globe_part_count("fore") == 0 "below"
 

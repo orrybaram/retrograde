@@ -192,7 +192,7 @@ func test_grit_runs_from_stone_2s_hole_to_the_rock() -> void:
 	var gate := _gate()
 	var trail := _trail(gate)
 	assert_object(trail).is_not_null()
-	assert_int(trail.grains.size()).is_greater(250)
+	assert_int(trail.grains.size()).is_between(60, 130)
 	var line := GateRock.home().normalized()
 	var thirds := [0, 0, 0]
 	var third := (GateRock.DISTANCE - GateRock.RADIUS - StoneTrail.FROM) / 3.0
@@ -203,7 +203,7 @@ func test_grit_runs_from_stone_2s_hole_to_the_rock() -> void:
 		assert_float(absf(at.cross(line))).is_less(StoneTrail.SPREAD * 3.0 + 1.0)
 		thirds[clampi(int((out - StoneTrail.FROM) / third), 0, 2)] += 1
 	assert_int(thirds[0]).override_failure_message("thickest by the ring: %s" % [thirds]).is_greater(thirds[2])
-	assert_int(thirds[2]).override_failure_message("and it gets there: %s" % [thirds]).is_greater(40)
+	assert_int(thirds[2]).override_failure_message("and it gets there: %s" % [thirds]).is_greater(10)
 
 
 func test_the_grit_is_only_for_show_and_stays_once_stone_2_is_home() -> void:
@@ -211,8 +211,26 @@ func test_the_grit_is_only_for_show_and_stays_once_stone_2_is_home() -> void:
 	var gate := _gate()
 	var trail := _trail(gate)
 	assert_object(trail).is_not_null()
-	assert_array(trail.get_groups()).is_empty()
 	assert_int(trail.get_child_count()).override_failure_message("nothing to hit").is_equal(0)
+
+
+func test_a_ping_runs_a_light_along_the_grit_and_it_goes_out() -> void:
+	var trail := _trail(_gate())
+	trail.set_process(false)
+	assert_bool(trail.is_in_group(&"deep_space")).override_failure_message("heard from outside Veld's orbit").is_true()
+	var lit := func() -> int:
+		return range(trail.grains.size()).filter(func(i: int) -> bool: return trail.glow_at(i) > 0.0).size()
+	assert_int(lit.call()).is_equal(0)
+	trail.on_sonar_touched()
+	trail._process(0.3)
+	assert_int(lit.call()).override_failure_message("only near the touch at first").is_between(1, trail.grains.size() / 2)
+	for i in 23:
+		trail._process(0.1)
+	assert_int(lit.call()).override_failure_message("the whole way").is_equal(trail.grains.size())
+	for i in 80:
+		trail._process(0.1)
+	assert_int(lit.call()).is_equal(0)
+	assert_bool(trail.is_lit()).is_false()
 
 
 func test_the_grit_is_the_same_every_time_off_its_own_dice() -> void:

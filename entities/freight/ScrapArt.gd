@@ -146,7 +146,7 @@ static func draw_gate_chunk(ci: CanvasItem, id: int, stone := CHUNK_STONE) -> vo
 	ci.draw_polyline(edge, stone.lightened(0.14), 2.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9431 + id
-	var glyphs := 3
+	var glyphs := 3 if reach > 0.14 else 2
 	for g in glyphs:
 		var a := mid + lerpf(-reach, reach, (g + 0.5) / glyphs) * 0.6
 		var spot: Vector2 = at.call(a, GateChunks.SCRIPT_RADIUS + 10.0)
