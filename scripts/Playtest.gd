@@ -468,6 +468,8 @@ func _stage_harvest(dist: float, trophy: bool, plain: bool, want_kind: String, r
 				continue
 			if want_kind == "" and n is DebrisNode:
 				continue
+			if SonarPulse.out_of_layer(n):
+				continue
 			var d := ship.global_position.distance_squared_to(n.global_position)
 			if d < best:
 				best = d

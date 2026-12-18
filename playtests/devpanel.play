@@ -34,7 +34,7 @@ press down
 press enter
 assert gs.stores >= 25000 "ENTER on STORES adds the jump"
 
-press down
+assert pt.dev_row("NO DAMAGE") "the NO DAMAGE row"
 press right
 assert ship.dev_invulnerable "RIGHT switches NO DAMAGE on"
 eval ship.take_damage(500)
@@ -51,24 +51,22 @@ screenshot 02_gravity
 press tab
 wait 0.1
 screenshot 03_progress
+assert pt.dev_row("MODULES ONLINE") "the MODULES ONLINE row"
 press enter
 assert gs.titan_influence() == 5 "ENTER brings every Module online"
 press left
 assert gs.titan_influence() == 5 "LEFT takes no Module offline: nothing goes backwards"
 
-press down
-press down
-press down
+assert pt.dev_row("GATES NAMED") "the GATES NAMED row"
 press enter
 assert gs.progress.list("identified_gates").size() == 6 "ENTER names every Gate, Core included"
 press left
 assert gs.progress.list("identified_gates").size() == 6 "LEFT takes no name back: nothing goes backwards"
 
 # --- WARP: closes the panel and moves the ship -------------------------------
-press tab
+assert pt.dev_row("GATE: CROM") "the warp to Crom's Gate"
 wait 0.1
 screenshot 04_warp
-press down
 press enter
 wait_until not pt.node("dev_panel").visible 2
 assert not get_tree().paused "a warp hands the game back unpaused"

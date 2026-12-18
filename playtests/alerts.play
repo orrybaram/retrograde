@@ -16,6 +16,7 @@ press esc
 wait_until pt.visible_ui().is_empty() 2
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 3
+eval pt.grant_gear("boost_rig")
 assert ship.drive.max_fuel == 150.0 "base tank is 150"
 eval ship.drive.set("fuel", 45.0)
 wait 0.8

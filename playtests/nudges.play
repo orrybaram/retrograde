@@ -22,7 +22,7 @@ eval pt.remember("station", pt.recall("m").get_parent())
 eval pt.warp_to(pt.recall("m").global_position + (pt.recall("m").global_position - pt.recall("station").global_position).normalized() * 150.0)
 eval ship.set("linear_velocity", pt.recall("station").linear_velocity)
 wait 0.5
-hold action 0.1
+hold action 1.1
 wait_until gs.progress.holds("found_sections", "solar_array") 30
 wait 1.5
 assert pt.node("chart_cue").is_showing() "the cue is up"

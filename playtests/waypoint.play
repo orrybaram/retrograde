@@ -40,8 +40,9 @@ assert pt.snapshot().tracking.label == "WAYPOINT" "ENTER sets a tracking point"
 assert get_node("/root/NavSystem").get_target().get_position().distance_to(pt.node("system_map").cursor_world) < 1.0 "the waypoint sits where the mark was"
 screenshot mark_2_waypoint
 
+eval gs.progress.mark("sighted_bodies", pt.planet("Rook").save_key())
 # Sitting on a body, the mark locks onto it instead, so the target rides the orbit
-eval pt.node("system_map").set("cursor_world", pt.planet("Rook").global_position)
+eval pt.node("system_map").set("cursor_world", pt.node("system_map")._plot_position(pt.planet("Rook")))
 wait 0.2
 press enter
 wait 0.3

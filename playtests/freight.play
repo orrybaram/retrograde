@@ -31,7 +31,7 @@ frames 5
 eval pt.remember("far", pt.spawn_freight(ship.to_global(Vector2(110, 0)) - Vector2(-40, 0).rotated(3.14), 3.14, ship.linear_velocity))
 frames 3
 assert pt.recall("far")._lug_line.width == 3.0 "the Lug is dark before a Sweep"
-press action
+hold action 1.1
 wait 0.5
 assert pt.recall("far")._lug_line.width > 3.0 "a Sweep ring lights the Lug"
 frames 3

@@ -63,13 +63,7 @@ screenshot fc_03_pass
 wait_until pt.crew("DALLA").escorting 40
 wait 2
 screenshot fc_04_escort
-# On the way out she says where the controls are written down, and her keys get there
-wait_until pt.recall("ch").crew_channel.history.back()["line"].display_text().contains("ship's manual") 20
-wait 3
-screenshot fc_05_manual
-wait_until pt.recall("ch").crew_channel.history.back()["line"].display_text().contains("SHIP") 20
-wait 3
-screenshot fc_06_manual_keys
+# The controls are written down in the manual, two TABs away (she says so after the first block: crew_ships.play)
 press tab
 frames 3
 press tab

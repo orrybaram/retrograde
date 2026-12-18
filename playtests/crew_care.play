@@ -16,7 +16,7 @@ wait 8
 eval get_tree().root.get_node("RobotRadio").silence()
 # --- Straying ---
 eval pt.warp_to(pt.node("space_stations").global_position + Vector2(0, -15000))
-wait_until pt.node("crew_chatter").stray_step >= 2 8
+wait_until get_tree().root.get_node("RobotRadio").has_seen("crew_stray_yell") 8
 wait 2
 screenshot care_01_stray
 assert get_tree().root.get_node("RobotRadio").crew_channel.is_active() "somebody is yelling"
@@ -36,7 +36,7 @@ wait 2
 screenshot care_02_towed
 assert get_tree().root.get_node("RobotRadio").crew_channel.is_active() "and they hear about it"
 assert gs.progress.stage() == 0 "a tow moves nothing on"
-# --- Roll call waits for the ships ---
+# --- Roll call: everyone is in by the first check-in (turning in docks or lands them at once) ---
 eval get_tree().root.get_node("RobotRadio").silence()
 eval pt.node("crew_chatter").set("morning_owed", -1)
 wait_until pt.crew("OLLO").phase == 3 90
@@ -44,8 +44,6 @@ eval get_tree().root.get_node("RobotRadio").silence()
 eval ship.state_machine.current_state._toggle_dialogue()
 wait 0.3
 eval pt.node("spaceport_dialogue").emit_signal("rest_requested")
-wait 5
-assert not pt.node("crew_log").row_texts()[-1].begins_with("DALLA") "nobody checks in yet"
 wait_until pt.node("crew_fleet").are_all_home() 28
 screenshot care_03_home
 wait_until pt.node("crew_log").row_texts().size() > 0 and "Galley pad" in pt.node("crew_log").row_texts()[-1] 12

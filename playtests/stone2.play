@@ -37,7 +37,7 @@ screenshot stone2_01_boulder
 eval pt.park_at_rock(600.0)
 wait 2.0
 assert pt.stone_2().get("_lug_line").width <= 3.01 "quiet before the Sweep"
-hold action 0.1
+hold action 1.1
 wait_until pt.stone_2().get("_lug_line").width > 3.2 4
 assert pt.stone_2().get("_lug_line").width > 3.2 "the Lug answers the Sweep from 600 px"
 screenshot stone2_02_answer

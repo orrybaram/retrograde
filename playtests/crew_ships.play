@@ -73,8 +73,8 @@ wait_until pt.crew("DALLA").phase == 8 5
 assert pt.node("crew_log").row_texts()[-1].begins_with("DALLA") "nobody but Dalla on the channel"
 # She holds for a pilot left behind, then leads them in
 wait_until pt.crew("DALLA").lagging 60
-wait 1
-assert pt.crew("DALLA").speed() < 5.0 "she holds for the pilot"
+wait_until pt.crew("DALLA").speed() < 5.0 5
+assert pt.crew("DALLA").lagging "she holds for the pilot"
 wait_until pt.tail_crew("DALLA", 170) and pt.crew("DALLA").lesson.step == 6 180
 screenshot crew_06_drop
 assert gs.stores == 0 "hers pays the pilot nothing"

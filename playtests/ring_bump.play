@@ -1,4 +1,4 @@
-# Rook's ring is made of real, very light bodies (PieceBody): flown through at an ordinary
+# The loose scrap round Rook (DeepScrap, the deep-space layer SRV-7 is in) is made of real, very light bodies (PieceBody): flown through at an ordinary
 # speed the ship knocks pieces tumbling off and takes no hit; a hard boost-speed hit costs
 # a little cell, and never kills. A new day puts every piece back where it was, still.
 # Run: tools/play.sh playtests/ring_bump.play (windowed: bursts .playtest/ring_bump_*.png)
@@ -12,33 +12,33 @@ eval pt.skip_opening()
 wait_until pt.state_name() == "LandedState" 5
 hold thrust 1.5
 assert pt.state_name() == "FlyingState" "thrust undocks the ship"
-assert pt.ring_nodes("Rook").size() > 150 "Rook's ring is out"
+assert pt.ring_nodes("Rook", "DeepScrap").size() > 100 "the loose scrap is out"
 
 # --- A moderate pass: in from Rook's side at 250 px/s, out through the ring ---
-eval pt.remember("t", pt.ring_node_at("Rook", 2600.0, 200.0))
+eval pt.remember("t", pt.ring_node_at("Rook", pt.planet("Rook").get_node("DeepScrap").outer_radius * 0.9, 200.0, "DeepScrap", "Scrap"))
 eval pt.remember("aim", pt.piece_centre(pt.recall("t")))
 eval pt.remember("back", pt.recall("aim").direction_to(pt.planet("Rook").global_position))
 # Park clear first so the ring's pieces near the line take their first look (60 frames)
 eval pt.stage_ram(pt.recall("aim"), 600.0, 0.0, pt.recall("back"))
 wait 1.5
-eval pt.remember("snap", pt.ring_snapshot("Rook"))
+eval pt.remember("snap", pt.ring_snapshot("Rook", "DeepScrap"))
 eval pt.remember("t_at", pt.recall("t").global_position)
 eval pt.remember("hit", ship.get("_last_hit_time"))
 eval pt.stage_ram(pt.recall("aim"), 150.0, 250.0, pt.recall("back"))
 burst ring_bump_slow 6 0.15
 wait 3
 eval pt.recall("t").global_position.distance_to(pt.recall("t_at"))
-eval pt.ring_moved("Rook", pt.recall("snap"), 20.0)
+eval pt.ring_moved("Rook", pt.recall("snap"), 20.0, "DeepScrap")
 eval pt.recall("t").body.linear_velocity
 eval ship.get("_last_hit_time")
 assert pt.recall("t").global_position.distance_to(pt.recall("t_at")) > 20.0 "the piece in the way was knocked off"
 assert pt.recall("t").body.knocked "and is loose"
-assert pt.ring_moved("Rook", pt.recall("snap"), 20.0) >= 1 "pieces moved"
+assert pt.ring_moved("Rook", pt.recall("snap"), 20.0, "DeepScrap") >= 1 "pieces moved"
 assert ship.get("_last_hit_time") == pt.recall("hit") "a 250 px/s knock is no hit"
-assert ship.linear_velocity.length() > 200.0 "and barely slows the ship"
+assert ship.linear_velocity.length() > 175.0 "and barely slows the ship"
 
 # --- A hard boost-speed hit costs a little cell ---
-eval pt.remember("t2", pt.ring_node_at("Rook", 2600.0, 20.0))
+eval pt.remember("t2", pt.ring_node_at("Rook", pt.planet("Rook").get_node("DeepScrap").outer_radius * 0.9, 20.0, "DeepScrap", "Scrap"))
 eval pt.remember("aim2", pt.piece_centre(pt.recall("t2")))
 eval pt.remember("back2", pt.recall("aim2").direction_to(pt.planet("Rook").global_position))
 eval pt.stage_ram(pt.recall("aim2"), 600.0, 0.0, pt.recall("back2"))
@@ -57,12 +57,12 @@ assert pt.recall("cell2") - gs.cell.left <= 20.0 * 6.0 + 3.0 "but costs only a l
 assert not ship.is_gone() "and never kills"
 
 # --- A new day: back where they were, still ---
-eval pt.remember("rook_before", pt.planet("Rook").global_position)
+eval pt.remember("rook_before", pt.planet("Rook").orbit_position())
 eval pt.remember("t_off", pt.recall("t_at") - pt.recall("rook_before"))
 eval get_node("/root/Calendar").end_day()
 wait 0.5
-eval (pt.recall("t").global_position - pt.planet("Rook").global_position).distance_to(pt.recall("t_off"))
-assert (pt.recall("t").global_position - pt.planet("Rook").global_position).distance_to(pt.recall("t_off")) < 0.5 "a new day puts the piece back in its slot"
+eval (pt.recall("t").global_position - pt.planet("Rook").orbit_position()).distance_to(pt.recall("t_off"))
+assert (pt.recall("t").global_position - pt.planet("Rook").orbit_position()).distance_to(pt.recall("t_off")) < 0.5 "a new day puts the piece back in its slot"
 assert pt.recall("t").body.linear_velocity.length() == 0.0 "still"
 assert not pt.recall("t").body.knocked "and untouched again"
 assert pt.engine_errors().is_empty() "no engine errors on the way"

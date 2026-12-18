@@ -27,7 +27,7 @@ assert pt.staged.minimap_target == null or not pt.staged.minimap_target.is_minim
 assert pt.staged.global_position.distance_to(ship.global_position) < 250 "a scrap within one ring"
 screenshot scrap_reveal_1_hidden
 
-press action
+hold action 1.1
 wait 0.25
 screenshot scrap_reveal_2_flash
 wait 1.0
