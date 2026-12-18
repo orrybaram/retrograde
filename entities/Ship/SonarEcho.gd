@@ -12,6 +12,11 @@ const ANSWER_ALPHA := 0.35
 const ANSWER_REACH := 0.5
 const BROKEN_ARCS := 36
 const FAR_ANSWER_LIFETIME := 3.0
+const CARRY_PAST := 1.5
+const CARRY_ALPHA := 0.6
+const CARRY_WIDTH := 2.0
+const CARRY_DASH := 60.0
+const CARRY_CLARITY := 0.6
 
 var color := Colors.TITAN
 var rings := RINGS
@@ -45,12 +50,19 @@ static func answer_ping(parent: Node2D, at: Vector2, strength: float, tint := Co
 		echo.arcs = broken_arcs(clarity, echo.get_instance_id())
 	return echo
 
-static func broken_arcs(clarity: float, seed_value: int) -> Array[bool]:
+static func carry(parent: Node2D, at: Vector2, distance: float, tint: Color, clarity: float) -> SonarEcho:
+	var reach := distance * CARRY_PAST
+	var clear := maxf(clarity, CARRY_CLARITY)
+	var echo := travel(parent, at, tint, reach, reach / FAR_ANSWER_LIFETIME, CARRY_WIDTH, CARRY_ALPHA * clear)
+	echo.arcs = broken_arcs(clear, echo.get_instance_id(), maxi(int(TAU * distance / CARRY_DASH), BROKEN_ARCS))
+	return echo
+
+static func broken_arcs(clarity: float, seed_value: int, count := BROKEN_ARCS) -> Array[bool]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var out: Array[bool] = []
 	var kept := false
-	for i in BROKEN_ARCS:
+	for i in count:
 		var on := rng.randf() < clarity
 		out.append(on)
 		kept = kept or on

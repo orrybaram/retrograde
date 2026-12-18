@@ -128,8 +128,11 @@ CREW_TOW_PUT_BACK,"So there's a full tow on the other side, and nobody's claimed
 CREW_FLOATER_FITTED_FIRST,"It took it? What do you mean, it took it?"
 CREW_STONE_2_FITTED,That one's been out there a while. There's still rock in the cracks.
 CREW_SEEDS_STORED,"Seeds? Huh. Not scrap, then. I'll keep them somewhere cold."
-CREW_GLOBE_PART_STORED_1,That's off an observation deck. We've got a frame that size.
-CREW_GLOBE_PART_STORED_2,Same ship as the last one. The bolts match.
+CREW_GLOBE_PART_NEAR_1,That's off an observation deck. We've got a frame that size. Give it to the arm.
+CREW_GLOBE_PART_NEAR_2,"Same ship as the last one. The bolts match. Bring it in, the arm's ready."
+CREW_GLOBE_PART_NEAR_3,That's the last piece of it. Nice and slow. The arm's ready.
+CREW_GLOBE_PART_STORED_1,Got it. That goes up in our observation frame overnight.
+CREW_GLOBE_PART_STORED_2,That's two. One more and we've got a deck.
 CREW_GLOBE_PART_STORED_3,That's all of it. Come and look in the morning.
 CREW_ARTIFACT_STORED_1,"That's not going in with the scrap. I've put it in a can of its own. Locked it, too."
 CREW_ARTIFACT_STORED_2,"Good. No pay on that one, kid. Can't price it when nobody knows what it is."

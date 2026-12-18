@@ -42,6 +42,7 @@ var grip_length := 0.0
 var component := ""
 
 var answer_range := 0.0
+var answer_carries := false
 var answers_needs_power := false
 const FAINTEST_ANSWER := 0.2
 
@@ -185,7 +186,9 @@ func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
 		var gs := get_tree().get_first_node_in_group("game_state") as GameState
 		if gs:
 			gs.find_section(section, Loc.t(&"FREIGHT_CONTACT"))
-	if answer_range > 0.0:
+	if answer_carries and clarity < 1.0:
+		SonarEcho.carry(_visual, lug_position, SonarPulse.END_RADIUS * strength * SonarEcho.ANSWER_REACH, Colors.PRIMARY, clarity)
+	elif answer_range > 0.0:
 		SonarEcho.answer_ping(_visual, lug_position, strength, Colors.PRIMARY, clarity)
 	if _lug_glow:
 		_lug_glow.kill()
