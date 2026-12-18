@@ -4,7 +4,6 @@ class_name BuriedArtifact
 const THRESHOLD := 1.6
 const PULL_TIME := 1.6
 const EXPOSED := 18.0
-const ANSWER_RANGE := 700.0
 const OFF_FAR_SIDE := deg_to_rad(38.0)
 
 
@@ -42,5 +41,4 @@ static func settle(piece: ScrapBlock, planet: Planet, home: Vector2) -> void:
 	piece.global_position = piece.lodged_spot()
 	piece.global_rotation = planet.global_rotation + offset.angle() + PI
 	piece.pull_time = PULL_TIME
-	piece.answer_range = ANSWER_RANGE
 	piece.bury_in(planet, THRESHOLD)

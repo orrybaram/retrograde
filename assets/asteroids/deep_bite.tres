@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AsteroidArt" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://entities/structures/AsteroidArt.gd" id="1_art"]
+[ext_resource type="Texture2D" path="res://assets/asteroids/deep_bite.png" id="2_atlas"]
+
+[resource]
+script = ExtResource("1_art")
+atlas = ExtResource("2_atlas")
+size = 544.0
+outline = PackedVector2Array(80, -122, 132, -118, 174, -94, 180, -78, 192, -62, 194, -28, 184, 6, 170, 32, 156, 42, 150, 54, 130, 72, 112, 72, 100, 78, 80, 76, 48, 86, 32, 102, 18, 124, -4, 136, -24, 154, -64, 162, -120, 160, -126, 156, -136, 140, -144, 114, -160, 98, -192, 82, -208, 54, -214, 18, -208, 6, -208, -12, -204, -22, -180, -44, -172, -60, -160, -72, -158, -80, -134, -100, -122, -104, -102, -104, -66, -82, -54, -80, -40, -72, -18, -70, -8, -74, 16, -74, 58, -92, 66, -100, 70, -114)
