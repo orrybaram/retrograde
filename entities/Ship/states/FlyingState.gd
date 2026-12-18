@@ -10,7 +10,6 @@ const STRAFE_POWER := 0.6
 const FREIGHT_KNOCK_SPEED := 400.0
 const FREIGHT_KNOCK_SCALE := 0.5
 const INTERIOR_LAYER := 1 << 11
-const LIP_LAYER := 1 << 12
 
 var _state_enter_time: float = 0.0
 var _touchdown_pending := false

@@ -2,9 +2,9 @@ extends GdUnitTestSuite
 
 
 const SCENE := "res://scenes/interiors/Derelict01.tscn"
-const LEFT := '{"w":6,"h":8,"rows":["......","......","......","X..s..","X.s...","......","..c...","......"],"noArea":["4,1","5,1","5,0","4,0","3,0","2,0","1,0","0,0","0,1","1,6","1,7","0,7","0,6","2,7","3,7","4,7","5,7","5,6","2,6","3,6","4,6","3,1","2,1","1,1","4,2","5,2","2,2","1,2","0,2","0,5","1,5","3,5","4,5","5,5"],"doors":[[6,3,1],[6,4,1]]}'
-const MIDDLE := '{"w":6,"h":8,"rows":["scCCBB",".AAEEs","......","......","......","....JJ","FG..II","FG..HH"],"noArea":["1,0","1,1","2,1","3,1","4,0","5,0","3,0","2,0","1,5","1,6","0,6","0,5","1,2","2,2","3,2","4,1","5,1","5,2","4,2","5,6","4,5","4,6","5,5","5,7","4,7","1,7","0,7"],"doors":[[3,8,1],[2,8,1],[6,4,1],[6,3,1],[-1,3,1],[-1,4,1]]}'
-const RIGHT := '{"w":6,"h":8,"rows":["GGKKHH","FFJJII","......","......","......","......","CCAAEE","BB..DD"],"noArea":["0,0","1,1","2,1","1,2","0,2","0,1","4,2","5,2","1,0","2,0","3,0","4,0","5,0","0,7","0,6","0,5","5,1","4,1","3,1","4,3","5,3","5,4","5,5","5,7","5,6","1,7","1,6","1,5","4,4","4,5","4,6","4,7"],"doors":[[-1,4,1],[-1,3,1]]}'
+const LEFT := '{"rows":["AABBCC","DDEEFF","..f.GG","X..s..","X.s...","HH.IJJ","KKcIMM","LLNNOO"]}'
+const MIDDLE := '{"rows":["scCCBB",".AAEEf","......","......","......","....JJ","FG..II","FG..HH"]}'
+const RIGHT := '{"rows":["GGKKHH","FFJJII","......","......","......","......","CCAAEE","BB..DD"]}'
 const ORIGINS: Array[Vector2i] = [Vector2i(1, 1), Vector2i(8, 1), Vector2i(15, 1)]
 
 var _gs: GameState
@@ -72,18 +72,11 @@ func test_three_holds_side_by_side_from_the_workbench() -> void:
 				assert_bool(_in.is_open(ORIGINS[k] + Vector2i(x, y))).is_true()
 
 
-func test_cargo_floor_matches_each_holds_json() -> void:
-	for k in 3:
-		var j := _json(k)
-		var no := HoldLayout.parse_cells(PackedStringArray(j["noArea"]))
-		for y in 8:
-			for x in 6:
-				var cell := ORIGINS[k] + Vector2i(x, y)
-				assert_bool(_in.is_cargo(cell)).override_failure_message("hold %d cell %d,%d" % [k, x, y]).is_equal(not no.has(Vector2i(x, y)))
-		for d: Array in j["doors"]:
-			assert_bool(_in.is_cargo(ORIGINS[k] + Vector2i(int(d[0]), int(d[1])))).is_true()
-	for cell: Vector2i in [Vector2i(7, 4), Vector2i(7, 5), Vector2i(14, 4), Vector2i(14, 5), Vector2i(10, 9), Vector2i(11, 9)]:
-		assert_bool(_in.is_cargo(cell)).is_true()
+func test_the_floor_is_lit_only_where_the_ship_can_go() -> void:
+	for y in _in.size_cells().y:
+		for x in _in.size_cells().x:
+			var cell := Vector2i(x, y)
+			assert_bool(_in._reachable.has(cell)).override_failure_message("%s" % cell).is_equal(_in.is_open(cell) and y < 10)
 	assert_array(_in.cells_of(Interior.BREACH)).contains_exactly([Vector2i(10, 9), Vector2i(11, 9)])
 
 
@@ -98,7 +91,7 @@ func test_containers_match_each_holds_json() -> void:
 				var ch: String = rows[y][x]
 				if ch == ".":
 					continue
-				if ch == "s" or ch == "c":
+				if ch in ["s", "f", "c"]:
 					crates += 1
 					want["%s%d_%d" % [ch, x, y]] = [ORIGINS[k] + Vector2i(x, y)]
 				else:
@@ -115,7 +108,7 @@ func test_containers_match_each_holds_json() -> void:
 			assert_array(have).override_failure_message("hold %d %s" % [k, key]).contains_exactly_in_any_order(cells)
 			var kind := HoldCrate.Kind.CAN
 			match key[0]:
-				"s": kind = HoldCrate.Kind.CRATE
+				"s", "f": kind = HoldCrate.Kind.CRATE
 				"c": kind = HoldCrate.Kind.CREDIT
 				"X": kind = HoldCrate.Kind.ARTIFACT
 			assert_int(c.kind).override_failure_message("hold %d %s" % [k, key]).is_equal(kind)
@@ -128,19 +121,40 @@ func test_containers_match_each_holds_json() -> void:
 	assert_object(ArtifactJam.find(get_tree())).is_same(artifact[0])
 
 
-func test_decoration_on_ship_only_floor_never_moves() -> void:
-	var a := _hold_crate_at(Vector2i(17, 7))
+func test_only_the_marked_containers_move() -> void:
+	var loose := _in.containers().filter(func(k: HoldCrate) -> bool: return not k.fixed)
+	assert_array(loose.map(func(k: HoldCrate) -> Vector2i: return k.home_cell)).contains_exactly_in_any_order(
+		[Vector2i(1, 4), Vector2i(4, 4), Vector2i(3, 5), Vector2i(8, 1), Vector2i(17, 7)])
 	var c := _hold_crate_at(Vector2i(15, 7))
-	assert_bool(a.fixed).is_false()
-	assert_bool(a.is_in_group(HoldCrate.GROUP)).is_true()
 	assert_bool(c.fixed).is_true()
 	assert_bool(c.freeze).is_true()
 	assert_bool(c.is_in_group(HoldCrate.GROUP)).override_failure_message("the magnet never takes it").is_false()
-	assert_bool(_hold_crate_at(Vector2i(8, 1)).fixed).is_false()
-	assert_bool(_hold_crate_at(Vector2i(13, 2)).fixed).is_true()
-	for k in _in.containers():
-		var off := _cells(k).any(func(cell: Vector2i) -> bool: return not _in.is_cargo(cell))
-		assert_bool(k.fixed).is_equal(off)
+
+
+func _cells_from(from: Vector2i, moved: Array[Vector2i] = []) -> Dictionary:
+	var taken := {}
+	for c in _in.containers():
+		for cell in _cells(c):
+			taken[cell] = true
+	for cell in moved:
+		taken.erase(cell)
+	var seen := {}
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var at: Vector2i = queue.pop_back()
+		if seen.has(at) or taken.has(at) or not _in.is_open(at):
+			continue
+		seen[at] = true
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			queue.append(at + side)
+	return seen
+
+
+func test_the_left_credit_crate_is_walled_in_until_a_container_moves() -> void:
+	var above := Vector2i(3, 6)
+	var inside_door := Vector2i(6, 4)
+	assert_bool(_cells_from(inside_door).has(above)).is_false()
+	assert_bool(_cells_from(inside_door, [Vector2i(3, 5)]).has(above)).is_true()
 
 
 func test_boarding_lands_in_the_middle_hold_over_the_breach() -> void:
@@ -183,7 +197,7 @@ func test_a_credit_crate_glows_when_pinged_and_fades() -> void:
 
 func test_space_beside_a_credit_crate_opens_it_and_pays_once() -> void:
 	var crate := _hold_crate_at(Vector2i(3, 7))
-	await _board(Vector2i(2, 7), 0.0)
+	await _board(Vector2i(3, 6), PI / 2.0)
 	assert_object(_in.credit_crate_at_hand()).is_same(crate)
 	_in._physics_process(1.0 / 60.0)
 	assert_str(_in.prompt).contains("OPEN")
@@ -231,8 +245,8 @@ func test_credit_rolls_stay_in_range_on_the_step_and_vary() -> void:
 func test_a_crate_needs_the_ship_parked_beside_it() -> void:
 	await _board(Vector2i(2, 4), 0.0)
 	assert_object(_in.credit_crate_at_hand()).is_null()
-	await _board(Vector2i(2, 7), 0.0)
-	_ship.linear_velocity = Vector2(Interior.CONSOLE_STILL * 2.0, 0)
+	await _board(Vector2i(3, 6), PI / 2.0)
+	_ship.linear_velocity = Vector2(Interior.STILL * 2.0, 0)
 	assert_object(_in.credit_crate_at_hand()).override_failure_message("not while moving").is_null()
 
 
@@ -258,14 +272,13 @@ func test_what_moves_reads_lighter_than_what_doesnt() -> void:
 	assert_bool(movable.fixed).is_false()
 	assert_object(fixed).is_not_null()
 	assert_float(movable.body_tint().get_luminance()).is_greater(fixed.body_tint().get_luminance())
-	assert_float(Interior.DECK_FILL.get_luminance()).is_greater(Interior.CARGO_FLOOR.get_luminance())
 	var fixed_all: Array[HoldCrate] = []
 	for c in _in.get_tree().get_nodes_in_group(HoldCrate.FIXED_GROUP):
 		var crate := c as HoldCrate
 		if crate.kind == HoldCrate.Kind.CAN or crate.kind == HoldCrate.Kind.CRATE:
 			fixed_all.append(crate)
-			assert_bool(Interior.PAINTS.has(crate.body_tint())).is_true()
-			assert_float(crate.body_tint().get_luminance()).is_greater(Interior.DECK_FILL.get_luminance())
+			assert_bool(Interior.PAINTS.has(crate.paint)).is_true()
+			assert_float(crate.body_tint().get_luminance()).is_less(Interior.FLOOR.get_luminance())
 	for a in fixed_all:
 		for b in fixed_all:
 			if a != b and Interior._touching(a, b):
@@ -306,7 +319,7 @@ func _press() -> InputEventAction:
 	return e
 
 
-func test_the_gate_stone_is_stowed_on_end_on_cargo_floor() -> void:
+func test_the_gate_stone_is_stowed_on_end() -> void:
 	var stone: HoldCrate = ArtifactJam.find(get_tree())
 	assert_int(stone.kind).is_equal(HoldCrate.Kind.ARTIFACT)
 	assert_float(stone.rotation).is_equal(0.0)
@@ -315,7 +328,7 @@ func test_the_gate_stone_is_stowed_on_end_on_cargo_floor() -> void:
 	assert_vector(Vector2(stone.home_cell)).is_equal(Vector2(1, 4))
 	for p in stone.outline:
 		var cell := _in.cell_of(_in.to_local(stone.to_global(p)))
-		assert_bool(_in.is_cargo(cell)).override_failure_message("%s over %s, not cargo" % [p, cell]).is_true()
+		assert_bool(_in.is_open(cell)).override_failure_message("%s over %s, not floor" % [p, cell]).is_true()
 	var box := Freight.bounds(stone.outline)
 	box.position += _in.to_local(stone.global_position)
 	assert_float(box.position.x).is_greater_equal(_in.tile + HoldCrate.GAP * 0.5 - 0.01)
@@ -402,45 +415,36 @@ func _clamp_by(c: HoldCrate, side: Vector2) -> void:
 	assert_object(_ship.freight).is_same(c)
 
 
-func test_can_a_must_come_off_the_pit_before_the_switch_hears_a_ring() -> void:
-	var lock := _in.locks.values()[0] as GrateLock
-	await _board(Vector2i(17, 3))
-	assert_bool(lock.boxed_in(_ship)).override_failure_message("can A is in the way").is_true()
-	lock.on_sonar_touched(3.0)
-	assert_bool(lock.is_answering()).is_false()
+func test_can_a_stands_between_the_hold_and_the_port() -> void:
+	assert_bool(_cells_from(Vector2i(17, 3)).has(Vector2i(17, 8))).is_false()
+	await _board(Vector2i(17, 6))
+	assert_bool(_in.at_port()).is_false()
 	await _board(Vector2i(17, 8))
-	assert_bool(lock.boxed_in(_ship)).override_failure_message("nothing between the pit and the switch").is_false()
-	lock.on_sonar_touched(1.0)
-	assert_bool(lock.is_answering()).is_true()
+	assert_bool(_in.at_port()).is_true()
 
 
-func test_the_door_light_and_the_switch_beacon_go_green_when_the_switch_is_heard() -> void:
-	var lock := _in.lock(1)
+func test_the_door_light_goes_green_once_the_port_unlocks_it() -> void:
 	var door_light := _in.get_node("DoorLight") as EmergencyLight
 	assert_object(door_light.door_node).is_same(_in.door(1))
 	assert_object(door_light.current_color()).is_equal(Colors.RUST_RED)
-	assert_object(lock.beacon_color()).is_equal(Colors.RUST_RED)
-	assert_int(_in.find_children("*", "EmergencyLight", false, false).filter(
-		func(l: EmergencyLight) -> bool: return l.color == Colors.RUST_RED and l.bar).size()).is_equal(2)
-	lock.set_heard_quietly()
-	assert_object(lock.beacon_color()).is_equal(Colors.SIGNAL_GREEN)
-	assert_float(lock.beacon()).is_equal(1.0)
-	_in.door(1).open(false)
+	_in.port.unlock()
+	assert_bool(_in.is_door_open(1)).is_false()
+	_in.port._process(DataPort.OPEN_DELAY + 0.01)
+	assert_bool(_in.door(1).is_opening()).is_true()
 	assert_object(door_light.current_color()).is_equal(Colors.SIGNAL_GREEN)
 
 
-func test_the_conduit_runs_in_the_walls_from_the_switch_to_the_door() -> void:
+func test_the_conduit_runs_in_the_walls_from_the_port_to_the_door() -> void:
 	var conduit := _in.get_node("Conduit1") as Conduit
-	assert_object(conduit.lock).is_same(_in.lock(1))
+	assert_object(conduit.port).is_same(_in.port)
 	assert_bool(conduit.runs.is_empty()).is_false()
 	for r in conduit.runs:
 		for p in [r[0], r[1], (r[0] + r[1]) * 0.5]:
 			var c := _in.cell_char(_in.cell_of(p))
-			assert_bool(c == Interior.WALL or Interior.LOCKS.contains(c)).override_failure_message("%s is on %s" % [p, c]).is_true()
-	assert_object(_in.cell_of(conduit.points[0])).is_equal(_in.cells_of("a")[0])
+			assert_bool(c == Interior.WALL or c == Interior.PORT).override_failure_message("%s is on %s" % [p, c]).is_true()
+	assert_str(_in.cell_char(_in.cell_of(conduit.points[0]))).is_equal(Interior.PORT)
 	var end := _in.cell_of(conduit.points[conduit.points.size() - 1])
 	assert_object(end).is_equal(_in.cells_of("1").back() + Vector2i.DOWN)
 	assert_bool(conduit.is_pulsing()).is_false()
-	await _board(Vector2i(17, 8))
-	_in.lock(1).unlock()
+	_in.port.unlock()
 	assert_bool(conduit.is_pulsing()).is_true()
