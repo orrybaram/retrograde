@@ -86,14 +86,16 @@ func test_it_stays_across_the_planet_from_the_moon_it_follows() -> void:
 
 
 func test_it_lies_past_velds_dust_band_and_where_a_ship_leaving_orbit_comes_up() -> void:
-	var small := 2400.0 * PlanetDescent.far_scale(2400.0)
+	var system := auto_free(load("res://scenes/HomeSystem.tscn").instantiate()) as Node
+	var veld := system.get_node("Sun/Veld") as Planet
+	var small := veld.radius * PlanetDescent.far_scale_of(veld)
 	var near := small * 3.0 / PlanetDescent.FAR_PARALLAX * PlanetDescent.PARALLAX_NEAR
 	var band_end := PlanetDescent.true_distance(small * PlanetDescent.band_outer, PlanetDescent.FAR_PARALLAX, near)
 	var surfaced := PlanetDescent.true_distance(
 		small * (PlanetDescent.rise_from(PlanetDescent.band_outer) + PlanetDescent.RISE_SPAN), PlanetDescent.FAR_PARALLAX, near)
 	assert_float(CallowPod.DISTANCE - 80.0).is_greater(band_end + 500.0)
 	assert_float(CallowPod.DISTANCE - 80.0).is_greater(surfaced + 200.0)
-	assert_float(CallowPod.DISTANCE).is_less(2400.0 * 0.75)
+	assert_float(CallowPod.DISTANCE).is_less((system.get_node("Sun/Veld/Gate") as Gate).orbital_distance * 0.5)
 
 
 func test_from_orbit_the_pod_and_drawer_are_out_of_sight_and_reach() -> void:
