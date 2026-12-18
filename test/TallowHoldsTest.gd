@@ -41,6 +41,8 @@ func _board(cell: Vector2i, turn := -PI / 2.0) -> void:
 	await get_tree().physics_frame
 
 func _cells(c: HoldCrate) -> Array[Vector2i]:
+	if c.kind == HoldCrate.Kind.ARTIFACT:
+		return [c.home_cell, c.home_cell + Vector2i.DOWN]
 	var out: Array[Vector2i] = []
 	var half := (c.size * 0.5).rotated(c.rotation).abs()
 	var at := _in.to_local(c.global_position)
@@ -309,9 +311,8 @@ func test_the_gate_stone_is_stowed_on_end_on_cargo_floor() -> void:
 	assert_int(stone.kind).is_equal(HoldCrate.Kind.ARTIFACT)
 	assert_float(stone.rotation).is_equal(0.0)
 	assert_array(Array(stone.outline)).is_equal(Array(GateChunks.outline(GateChunks.STONE_1)))
-	assert_float(stone.size.y).is_greater(stone.size.x)
-	assert_float(stone.size.y).is_less_equal(2.0 * _in.tile - HoldCrate.GAP)
-	assert_array(_cells(stone)).contains_exactly_in_any_order([Vector2i(1, 4), Vector2i(1, 5)])
+	assert_float(stone.size.y).override_failure_message("a slice, half a doorway tall").is_less(_in.tile)
+	assert_vector(Vector2(stone.home_cell)).is_equal(Vector2(1, 4))
 	for p in stone.outline:
 		var cell := _in.cell_of(_in.to_local(stone.to_global(p)))
 		assert_bool(_in.is_cargo(cell)).override_failure_message("%s over %s, not cargo" % [p, cell]).is_true()

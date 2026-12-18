@@ -26,7 +26,7 @@ const SEEDS_MASS := 1.4
 const SEEDS_LABEL := &"FREIGHT_SEED_DRAWER"
 const SEEDS_ANSWER_RANGE := 900.0
 const KNOCK_GAP := 0.5
-const PART_ANSWER_RANGE := 1500.0
+const PART_ANSWER_RANGE := 3000.0
 const SEEDS_STEEL := Color(0.435, 0.424, 0.376)
 var value := 0
 var trophy := false
@@ -131,6 +131,7 @@ static func make_part(id: String) -> ScrapBlock:
 	b.label = Loc.t(GlobeParts.LABELS[id])
 	b.art = ""
 	b.answer_range = PART_ANSWER_RANGE
+	b.answer_carries = true
 	return b
 
 static func _box_outline(size: Vector2) -> PackedVector2Array:
