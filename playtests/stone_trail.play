@@ -1,4 +1,4 @@
-# The grit from stone 2's empty hole out to its boulder (StoneTrail, #404), on day one: seen at
+# The faint grit from stone 2's empty hole out to its boulder (StoneTrail, #404), on day one: seen at
 # the hole, halfway and at the rock; nothing on the way to cut or clamp; still on the line after
 # days passing have swung the Gate round its orbit, and after a reload.
 # Run: tools/play.sh --out "$PWD/.playtest/trail" playtests/stone_trail.play   (frames trail_*.png)
@@ -7,7 +7,7 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 wait_until pt.stone_2() != null 5
 hold thrust 0.5
 wait_until pt.state_name() == "FlyingState" 5
-assert pt.gate("Veld").get_node("StoneTrail").grains.size() > 250 "the grit is out"
+assert pt.gate("Veld").get_node("StoneTrail").grains.size() > 60 "the grit is out"
 
 eval pt.remember("line", pt.gate("Veld").get_node("Rock").position.normalized())
 eval pt.warp_to(pt.gate("Veld").to_global(pt.recall("line") * 420.0))
@@ -17,6 +17,11 @@ eval pt.warp_to(pt.gate("Veld").to_global(pt.recall("line") * 1250.0))
 wait 1.0
 assert pt.snapshot().action_message == "" "nothing to cut or clamp out here"
 screenshot trail_2_halfway
+assert not pt.gate("Veld").get_node("StoneTrail").is_lit() "dark until pinged"
+hold action 1.2
+wait_until pt.gate("Veld").get_node("StoneTrail").is_lit() 3
+burst trail_2_lit 5 0.5
+wait_until not pt.gate("Veld").get_node("StoneTrail").is_lit() 12
 eval pt.warp_to(pt.gate("Veld").to_global(pt.recall("line") * 2050.0))
 wait 1.0
 screenshot trail_3_boulder
