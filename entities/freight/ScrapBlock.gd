@@ -49,6 +49,7 @@ var _cooled := ScrapArt.COOL_TIME
 var _art_root: Node2D
 var _crust: Node2D
 var _art_flash: Tween
+var _tear: ArtifactTear = null
 
 static func make(v: int, is_trophy: bool, shape_index := 0) -> ScrapBlock:
 	var b := ScrapBlock.new()
@@ -169,6 +170,23 @@ func _ready() -> void:
 		add_to_group(TALLOW_GROUP)
 	elif is_chunk():
 		label = CHUNK_LABEL
+	if artifact:
+		var box := Freight.bounds(outline)
+		_tear = ArtifactTear.new()
+		_tear.name = "Tear"
+		_tear.size = box.size
+		_tear.position = box.get_center()
+		# Or it freezes while carried.
+		_tear.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(_tear)
+
+func tear() -> ArtifactTear:
+	return _tear
+
+func on_sonar_touched(strength := 1.0, clarity := 1.0) -> void:
+	super(strength, clarity)
+	if _tear:
+		_tear.tear()
 
 static func spawn_block(world: Node, v: int, is_trophy: bool, shape_index: int, pos: Vector2,
 		rot := 0.0, velocity := Vector2.ZERO, cut_grades: Array[int] = []) -> ScrapBlock:

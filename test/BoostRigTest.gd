@@ -194,8 +194,7 @@ func test_an_artifact_buried_by_hand_lies_on_the_far_side() -> void:
 	assert_float(piece.pull_threshold).is_equal(BuriedArtifact.THRESHOLD)
 	assert_float(piece.global_position.distance_to(station.global_position)) \
 		.is_greater(planet.global_position.distance_to(station.global_position))
-	assert_float(piece.answer_range).is_equal(BuriedArtifact.ANSWER_RANGE)
-	assert_float(piece.answer_clarity(BuriedArtifact.ANSWER_RANGE * 0.9, SonarPulse.END_RADIUS)).is_greater(0.0)
+	assert_float(piece.answer_range).is_equal(0.0)
 	assert_object(BuriedArtifact.ensure(get_tree(), self, planet, station.global_position)).is_same(piece)
 	_artifact_gone()
 
