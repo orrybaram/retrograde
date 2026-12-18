@@ -10,7 +10,7 @@ const STRAP := Colors.MUSTARD_DARK
 const HOLDS: Array[Vector2i] = [Vector2i(1, 1), Vector2i(8, 1), Vector2i(15, 1)]
 
 func _draw() -> void:
-	_stencil("1", HOLDS[0] + Vector2i(0, 0), Vector2(0.5, 1.4))
+	_stencil("1", HOLDS[0] + Vector2i(0, 2), Vector2(0.3, 0.8))
 	_stencil("2", HOLDS[1] + Vector2i(1, 2), Vector2(0.4, 0.8))
 	_stencil("3", HOLDS[2] + Vector2i(0, 2), Vector2(0.3, 0.8))
 	for h in HOLDS:

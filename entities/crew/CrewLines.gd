@@ -211,9 +211,6 @@ const DALLA_KNEW := [
 	["DALLA", &"CREW_DALLA_KNEW_1"],
 	["DALLA", &"CREW_DALLA_KNEW_2"],
 ]
-const PING_NUDGE := [
-	["DALLA", &"CREW_PING_NUDGE"],
-]
 
 const DALLA_ABOARD := [
 	["DALLA", &"CREW_DALLA_ABOARD_1"],

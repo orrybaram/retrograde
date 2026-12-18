@@ -7,20 +7,20 @@ class_name Conduit
 const CABLE := Color(0.227, 0.212, 0.176)
 const CABLE_WIDTH := 3.0
 const GLOW := 0.07
-const HEARD_GLOW := 0.16
+const LIVE_GLOW := 0.16
 const PULSE := Color(1.0, 0.886, 0.627)
 const PULSE_TAIL := 14
 const PULSE_GAP := 0.012
 const STEP := 1.5
 
 var in_wall := func(_p: Vector2) -> bool: return true
-var lock: GrateLock = null
+var port: DataPort = null
 var runs: Array[PackedVector2Array] = []
 var _cable: Node2D = null
 var _pulse := -1.0
 
-func attach(to_lock: GrateLock, lamp: Material, wall_test: Callable) -> void:
-	lock = to_lock
+func attach(to_port: DataPort, lamp: Material, wall_test: Callable) -> void:
+	port = to_port
 	in_wall = wall_test
 	if _cable == null:
 		_cable = Node2D.new()
@@ -29,13 +29,13 @@ func attach(to_lock: GrateLock, lamp: Material, wall_test: Callable) -> void:
 		_cable.draw.connect(_draw_cable)
 		add_child(_cable)
 	_cable.material = lamp
-	if lock and not lock.heard.is_connected(_on_heard):
-		lock.heard.connect(_on_heard)
+	if port and not port.unlocked.is_connected(_on_unlocked):
+		port.unlocked.connect(_on_unlocked)
 	_find_runs()
 	_cable.queue_redraw()
 	queue_redraw()
 
-func _on_heard() -> void:
+func _on_unlocked() -> void:
 	_pulse = 0.0
 
 func _find_runs() -> void:
@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 	if _pulse < 0.0:
 		return
 	_pulse += delta
-	if _pulse / GrateLock.OPEN_DELAY > 1.0 + PULSE_TAIL * PULSE_GAP:
+	if _pulse / DataPort.OPEN_DELAY > 1.0 + PULSE_TAIL * PULSE_GAP:
 		_pulse = -1.0
 	queue_redraw()
 
@@ -88,13 +88,13 @@ func _draw_cable() -> void:
 		_cable.draw_line(r[0], r[1], CABLE, CABLE_WIDTH)
 
 func _draw() -> void:
-	var heard := lock != null and lock.is_heard()
-	var line := Color(Colors.MUSTARD, HEARD_GLOW if heard else GLOW)
+	var live := port != null and port.is_unlocked()
+	var line := Color(Colors.MUSTARD, LIVE_GLOW if live else GLOW)
 	for r in runs:
 		draw_line(r[0], r[1], line, 1.5)
 	if _pulse < 0.0:
 		return
-	var f := _pulse / GrateLock.OPEN_DELAY
+	var f := _pulse / DataPort.OPEN_DELAY
 	var total := length()
 	for k in PULSE_TAIL:
 		var s := (f - k * PULSE_GAP) * total

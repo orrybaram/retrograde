@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 const LAYOUT := [
 	"#########",
-	"#B.S...C#",
+	"#B.S....p",
 	"#########",
 ]
 
@@ -94,7 +94,7 @@ func test_the_menu_reads_the_nav_log_and_a_second_visit_says_nothing() -> void:
 	await _until(func() -> bool: return t.phase() == DerelictTerminal.Phase.MENU)
 	assert_int(t.phase()).is_equal(DerelictTerminal.Phase.MENU)
 
-	t.choose("CREW LOG")
+	t.choose("CREW CABIN")
 	t.finish()
 	await _until(func() -> bool: return not t.is_running())
 	assert_str(t.shown_text()).contains(DerelictTerminal.HAULER_NAME)
@@ -125,7 +125,7 @@ func test_the_menu_reads_the_nav_log_and_a_second_visit_says_nothing() -> void:
 	await get_tree().process_frame
 
 
-func test_the_console_opens_only_for_a_ship_parked_there() -> void:
+func test_the_port_links_only_a_ship_stopped_by_it() -> void:
 	var t := _terminal()
 	var i: Interior = auto_free(Interior.new())
 	i.layout = PackedStringArray(LAYOUT)
@@ -134,14 +134,14 @@ func test_the_console_opens_only_for_a_ship_parked_there() -> void:
 	var ship: RigidBody2D = auto_free(RigidBody2D.new())
 	ship.gravity_scale = 0.0
 	add_child(ship)
-	assert_bool(i.at_console()).override_failure_message("no ship aboard").is_false()
+	assert_bool(i.at_port()).override_failure_message("no ship aboard").is_false()
 	i.ship = ship
 	ship.global_position = i.to_global(i.spawn_position())
-	assert_bool(i.at_console()).is_false()
-	ship.global_position = i.to_global(i.console_position() + Vector2(-Interior.CONSOLE_REACH + 4.0, 0))
-	assert_bool(i.at_console()).is_true()
-	ship.linear_velocity = Vector2(Interior.CONSOLE_STILL * 2.0, 0)
-	assert_bool(i.at_console()).override_failure_message("not while still moving").is_false()
+	assert_bool(i.at_port()).is_false()
+	ship.global_position = i.to_global(i.port_position() + Vector2(-Interior.PORT_REACH + 4.0, 0))
+	assert_bool(i.at_port()).is_true()
+	ship.linear_velocity = Vector2(Interior.STILL * 2.0, 0)
+	assert_bool(i.at_port()).override_failure_message("not while still moving").is_false()
 	ship.linear_velocity = Vector2.ZERO
 	assert_bool(i.can_open_terminal()).is_true()
 	assert_bool(i.open_terminal()).is_true()
@@ -151,3 +151,45 @@ func test_the_console_opens_only_for_a_ship_parked_there() -> void:
 	assert_bool(FlyingState.ui_blocks_input(get_tree())).override_failure_message("the ship is held").is_true()
 	t.close()
 	assert_bool(FlyingState.ui_blocks_input(get_tree())).is_false()
+
+
+func test_linking_seats_the_nose_in_the_port_then_opens_the_screen() -> void:
+	var t := _terminal()
+	var i: Interior = auto_free(Interior.new())
+	i.layout = PackedStringArray(LAYOUT)
+	add_child(i)
+	var ship: RigidBody2D = auto_free(RigidBody2D.new())
+	ship.gravity_scale = 0.0
+	add_child(ship)
+	i.ship = ship
+	ship.global_position = i.to_global(i.port_position() + Vector2(-50, 12))
+	i.link()
+	assert_bool(i.is_linking()).is_true()
+	assert_bool(t.visible).override_failure_message("not before it seats").is_false()
+	for k in 60:
+		i._physics_process(1.0 / 60.0)
+	assert_bool(i.is_linking()).is_false()
+	assert_bool(t.visible).is_true()
+	assert_vector(ship.global_position).is_equal_approx(i.port.seat().origin, Vector2(0.1, 0.1))
+	assert_vector(ship.global_transform.x).is_equal_approx(Vector2.RIGHT, Vector2(0.01, 0.01))
+	t.close()
+
+
+func test_the_plan_follows_the_row_and_the_hint_names_what_it_does() -> void:
+	var t := _terminal()
+	t.open(BigDerelict.FIRST)
+	t.finish()
+	await _until(func() -> bool: return t.phase() == DerelictTerminal.Phase.MENU)
+	assert_int(t._plan.picked).is_equal(0)
+	assert_str(t._frame.hint()).contains("UNLOCK")
+	t._menu.handle(&"menu_down")
+	assert_int(t._plan.picked).is_equal(1)
+	assert_str(t._frame.hint()).not_contains("UNLOCK")
+	t._menu.handle(&"menu_down")
+	t._menu.handle(&"menu_down")
+	assert_int(t._plan.picked).is_equal(TallowPlan.CABIN)
+	assert_str(t._frame.hint()).contains("READ")
+	t.choose("HOLD 1")
+	assert_bool(t._plan.door_open).is_true()
+	t.close()
+	await get_tree().process_frame

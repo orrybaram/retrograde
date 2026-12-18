@@ -770,22 +770,9 @@ func door_open(n: int) -> bool:
 	var inside := interior()
 	return inside != null and inside.is_door_open(n)
 
-func lock_heard(n: int) -> bool:
+func port_unlocked() -> bool:
 	var inside := interior()
-	var l := inside.lock(n) if inside else null
-	return l != null and l.is_heard()
-
-func lock_cell(n: int) -> Vector2i:
-	var inside := interior()
-	if inside == null or n < 1 or n > Interior.LOCKS.length():
-		return Vector2i(-1, -1)
-	var cells := inside.cells_of(Interior.LOCKS[n - 1])
-	return cells[0] if not cells.is_empty() else Vector2i(-1, -1)
-
-func console_cell() -> Vector2i:
-	var inside := interior()
-	var cells := inside.cells_of(Interior.CONSOLE) if inside else ([] as Array[Vector2i])
-	return cells[0] if not cells.is_empty() else Vector2i(-1, -1)
+	return inside != null and inside.port != null and inside.port.is_unlocked()
 
 func artifact_in_lane(row := 7) -> HoldCrate:
 	var inside := interior()
