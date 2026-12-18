@@ -89,6 +89,15 @@ func test_the_keys_are_always_in_the_small_type() -> void:
 		assert_int(s._hint.get_theme_font_size("font_size")).is_equal(TerminalScreen.SMALL)
 
 
+func test_the_company_name_gives_way_to_long_keys() -> void:
+	var s := _screen()
+	assert_bool(s.has_maker()).is_false()
+	s.show_maker()
+	assert_bool(s.has_maker()).is_true()
+	s.set_hint("ESC BACK   ".repeat(10))
+	assert_bool(s.has_maker()).is_false()
+
+
 func test_the_talk_keeps_to_its_column() -> void:
 	var talk := _talk()
 	await get_tree().process_frame

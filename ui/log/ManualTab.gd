@@ -200,6 +200,8 @@ func _redraw() -> void:
 	head.add_child(_title)
 	if page.has("intro"):
 		head.add_child(_text(say.call("intro"), Colors.TERM_DIM, TerminalScreen.SMALL))
+	if page.has("issuer"):
+		head.add_child(_text(say.call("issuer"), Colors.TERM_DIM, TerminalScreen.SMALL))
 	_detail.add_child(head)
 	var checks := TerminalScreen.column(STEP_GAP)
 	for stat: Array in page.get("stats", []):
@@ -208,6 +210,8 @@ func _redraw() -> void:
 		var check: Array = page["checks"][i]
 		checks.add_child(_check(str(i + 1), Manual.shown(check[0], dark), Manual.shown(check[1], dark) if check.size() > 1 else ""))
 	_detail.add_child(checks)
+	if page.has("property"):
+		_detail.add_child(_text(say.call("property"), Colors.TERM_DIM, TerminalScreen.SMALL))
 	if page.has("caution"):
 		_detail.add_child(_caution(say.call("caution")))
 	var marked: RichTextLabel = null

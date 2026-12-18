@@ -16,8 +16,11 @@ const KEY_ROOM := 4
 const PAGES: Array[Dictionary] = [
 	{"id": SHIP, "section": "1", "chapter": &"MANUAL_CHAPTER_INTRODUCTION", "title": "DEBA MARK 5", "row": "DEBA MK 5",
 		"intro": &"MANUAL_SHIP_INTRO",
+		"issuer": &"MANUAL_SHIP_ISSUED_BY",
+		"property": &"MANUAL_SHIP_PROPERTY",
 		"stats": [[&"MANUAL_SHIP_CREW", "1"], [&"MANUAL_SHIP_THRUST", "262"], [&"MANUAL_SHIP_CRUISE_SPEED", "300"], [&"MANUAL_SHIP_BOOST_TYPE", &"MANUAL_SHIP_ION_PULSE"],
-			[&"MANUAL_SHIP_BOOST_CELL", "150"], [&"MANUAL_SHIP_BATTERY", "4.5 KW"], [&"MANUAL_SHIP_ANTENNA_RANGE", "280"]],
+			[&"MANUAL_SHIP_BOOST_CELL", "150"], [&"MANUAL_SHIP_BATTERY", "4.5 KW"], [&"MANUAL_SHIP_ANTENNA_RANGE", "280"],
+			[&"MANUAL_SHIP_OPERATOR", Names.COMPANY_SHORT]],
 		"checks": []},
 	{"id": CONTROLS, "section": "4", "chapter": &"MANUAL_CHAPTER_NORMAL_PROCEDURES", "title": &"MANUAL_CONTROLS_TITLE",
 		"intro": &"MANUAL_CONTROLS_INTRO",

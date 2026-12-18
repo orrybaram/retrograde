@@ -54,3 +54,19 @@ func test_the_rows_never_move_while_it_animates() -> void:
 		screen._render()
 		sizes[screen.terminal_label.get_combined_minimum_size().y] = true
 	assert_int(sizes.size()).is_equal(1)
+
+
+func test_the_company_mark_sits_above_the_self_test_and_the_page_fits() -> void:
+	var screen := _screen()
+	add_child(screen)
+	screen.show_loading()
+	await get_tree().process_frame
+	var mark: CompanyMark = screen.find_children("*", "CompanyMark", true, false)[0]
+	assert_float(mark.size.y).is_equal(TerminalScreen.CELL.y * 2.0)
+	assert_float(mark.get_global_rect().end.y).is_less(screen.terminal_label.global_position.y)
+	assert_float(screen._frame.body.get_combined_minimum_size().y).is_less_equal(720.0 - TerminalScreen.CELL.y - TerminalScreen.FOOT)
+
+
+func test_the_font_draws_the_company_mark() -> void:
+	for c in CompanyMark.art().replace("\n", ""):
+		assert_bool(TerminalScreen.FONT.has_char(c.unicode_at(0))).override_failure_message("U+%X" % c.unicode_at(0)).is_true()

@@ -48,8 +48,8 @@ func _text(node: Node) -> String:
 	return "\n".join(ShipLogPage._texts(node))
 
 
-func test_a_new_game_holds_only_the_two_ships_it_starts_with() -> void:
-	assert_array(_keys()).is_equal([Records.HOME_SHIP, Records.OWN_SHIP])
+func test_a_new_game_holds_only_the_company_and_its_two_ships() -> void:
+	assert_array(_keys()).is_equal([Records.EMPLOYER, Records.HOME_SHIP, Records.OWN_SHIP])
 	var text := _text(_tab())
 	assert_str(text).not_contains(Loc.t(Records.PEOPLE)).not_contains(Loc.t(Records.BODIES))
 	assert_str(text).not_contains("? ? ?")
@@ -139,7 +139,7 @@ func test_earning_a_record_keeps_the_cursor_where_it_was() -> void:
 	tab.handle_action(&"menu_down")
 	_gs.progress.mark(Progress.MET_CREW, "DALLA")
 	tab.refresh()
-	assert_str(tab.selected_key()).is_equal(Records.OWN_SHIP)
+	assert_str(tab.selected_key()).is_equal(Records.HOME_SHIP)
 
 
 func test_a_long_record_scrolls_to_its_end() -> void:

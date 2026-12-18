@@ -1,5 +1,6 @@
 keys,en
 RECORD_SECTION_PEOPLE,PEOPLE
+RECORD_SECTION_ORGS,ORGS
 RECORD_SECTION_SHIPS,SHIPS
 RECORD_SECTION_BODIES,CELESTIAL BODIES
 RECORD_FOREMAN_TITLE,THE FOREMAN
@@ -19,6 +20,9 @@ RECORD_MOSS_SUB,"Trader, calls in over the pads"
 RECORD_MOSS_TEXT,"Hauls freight in a little tug with three pods on a cable, and the last pod is all glass and green. Older than the Foreman and calls him son. Trades what he hauls, waters what he grows, and keeps the kettle on for whoever docks."
 RECORD_GUIDE_SUB,Found aboard a dead ship
 RECORD_GUIDE_TEXT,"No name, no plate, no number I can read. Talks in tones and draws its words in a script nobody taught me. I know when it is glad and when it is scared. That has been enough so far."
+RECORD_EMPLOYER_SUB,Holds the contract
+RECORD_EMPLOYER_TEXT,"The name on the hull plates, the pay chits and the coffee tins. Seladyne owns {station}, the DEBAs and the scrap rights out here, and has never once sent anybody to look at any of them. The Foreman talks to them on the long-range set once a week and comes off it quieter."
+RECORD_EMPLOYER_STORM,The weekly call came in on time. Nobody answered it.
 RECORD_HOME_SHIP_SUB,Salvage and recovery vessel
 RECORD_HOME_SHIP_TEXT,"Home. A long, ugly, patched-up ship parked where the junk is. The galley is warm, the bunks are not, and the V in the name is how the painter did it. Everything aboard has been fixed at least twice by somebody who swore at it."
 RECORD_HOME_SHIP_STORM,Nobody left to swear at it but me. Still home.

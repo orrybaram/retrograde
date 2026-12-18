@@ -205,7 +205,7 @@ assert str(pt.screen_text()["LogUI"]).contains("TAP 3 TIMES") "clean after a rel
 assert not str(pt.screen_text()["LogUI"]).contains("SECTION LOCKED") "and unlocked"
 press up
 frames 2
-assert not str(pt.screen_text()["LogUI"]).contains("ORBIT") "the orbit page is still dark"
+assert not str(pt.screen_text()["LogUI"]).contains("ORBIT,") "the orbit page is still dark"
 assert not str(pt.screen_text()["LogUI"]).contains("SECTION LOCKED") "with no lock"
 press escape
 wait_until not pt.visible_ui().has("LogUI") 2
