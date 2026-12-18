@@ -48,6 +48,10 @@ cells[0x2014] = rows((8, "##########"))
 cells[0x2026] = rows((14, "##..##..##"))
 cells[0x00B7] = rows((8, "....##...."), (10, "....##...."))
 cells[0x2588] = {(x, y) for x in range(W) for y in range(H)}
+# The company mark (ui/CompanyMark.gd): a slope up to the right, hatching, and a hatched slope down.
+cells[0x25E2] = {(x, y) for x, y in cells[0x2588] if x >= W - 1 - y // 2}
+cells[0xE000] = {(x, y) for x, y in cells[0x2588] if (x + y // 2) % 5 < 2}
+cells[0xE001] = {(x, y) for x, y in cells[0x2588] if x == y // 2} | {(x, y) for x, y in cells[0xE000] if x < y // 2}
 
 names = {c: "uni%04X" % c for c in sorted(cells)}
 

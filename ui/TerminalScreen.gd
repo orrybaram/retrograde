@@ -14,6 +14,7 @@ const RULE := 2.0
 const FADE_TIME := 0.15
 const SLIDE_PX := 12.0
 const TAB_PAD := 20.0
+const MAKER_ALPHA := 0.65
 
 var body: MarginContainer
 
@@ -23,7 +24,9 @@ var _place: Label
 var _aside: Label
 var _message: Label
 var _hint: Label
+var _maker: Label
 var _tabs: Array[Label] = []
+var _shows_maker := false
 var _fade: Tween
 var _page_top := CELL.y
 
@@ -84,6 +87,14 @@ func _init(place := "", hint := "") -> void:
 	_hint = text(hint, Colors.TERM_DIM, SMALL)
 	_hint.position = Vector2(CELL.x, FOOT - (CELL.y + SMALL) / 2.0)
 	foot.add_child(_hint)
+	_maker = text(Names.COMPANY_FULL, Color(Colors.TERM_DIM, MAKER_ALPHA), SMALL)
+	_maker.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_maker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_maker.offset_right = -CELL.x
+	_maker.offset_left = -CELL.x
+	_maker.offset_top = _hint.position.y
+	_maker.visible = false
+	foot.add_child(_maker)
 
 
 func _notification(what: int) -> void:
@@ -125,6 +136,21 @@ func message() -> String:
 
 func set_hint(what: String) -> void:
 	_hint.text = what
+	_fit_maker()
+
+
+func show_maker(shown := true) -> void:
+	_shows_maker = shown
+	_fit_maker()
+
+
+func has_maker() -> bool:
+	return _maker.visible
+
+
+func _fit_maker() -> void:
+	var cells := _hint.text.length() + Names.COMPANY_FULL.length() + 6
+	_maker.visible = _shows_maker and cells * CELL.x / 2.0 <= ProjectSettings.get_setting("display/window/size/viewport_width")
 
 
 func _fit_type(line: Label) -> void:

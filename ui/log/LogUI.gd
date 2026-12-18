@@ -98,6 +98,7 @@ func active_tab_title() -> String:
 
 func _build() -> void:
 	_frame = TerminalScreen.new("", LogTab.shell_keys())
+	_frame.show_maker()
 	add_child(_frame)
 
 	var titles: Array[String] = []

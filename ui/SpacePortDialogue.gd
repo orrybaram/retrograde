@@ -88,6 +88,7 @@ func _install_disk() -> void:
 	log_ui.call("install_disk")
 
 func _label_screen() -> void:
+	_frame.show_maker(_page != "trader")
 	if _page == "ship":
 		_frame.set_place(Loc.t(&"SHIP_SHIP"))
 		_frame.set_aside(_station_page.aside())

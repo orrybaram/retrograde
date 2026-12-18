@@ -3,6 +3,7 @@ class_name LoadingScreen
 
 const TITLE := &"BOOT_SYSTEM_BOOT"
 const SUBTITLE := &"BOOT_POWER_ON_SELF_TEST"
+const SMALL_PRINT := &"BOOT_SMALL_PRINT"
 const FOOTER := &"BOOT_DO_NOT_POWER_DOWN"
 const READY := &"COMMON_READY"
 
@@ -76,13 +77,16 @@ func _build() -> void:
 
 	_frame = TerminalScreen.new(Loc.t(TITLE))
 	_frame.set_aside(Loc.t(SUBTITLE))
+	_frame.show_maker()
 	add_child(_frame)
 	var page := TerminalScreen.column()
 	_frame.body.add_child(page)
 
+	page.add_child(TerminalScreen.inset(CompanyMark.new(), 16.0, 12.0))
+	page.add_child(TerminalScreen.inset(TerminalScreen.text(Loc.t(SMALL_PRINT), Colors.TERM_DIM, TerminalScreen.SMALL)))
 	terminal_label = TerminalScreen.prose()
 	terminal_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	page.add_child(TerminalScreen.inset(terminal_label, 40.0, 40.0))
+	page.add_child(TerminalScreen.inset(terminal_label, 20.0, 20.0))
 	_cursor = ColorRect.new()
 	_cursor.color = Colors.TERM_HIGH
 	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE

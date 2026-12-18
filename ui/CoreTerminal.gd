@@ -44,6 +44,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	_frame = TerminalScreen.new(Names.STATION_FULL)
+	_frame.show_maker()
 	add_child(_frame)
 
 	var columns := HBoxContainer.new()

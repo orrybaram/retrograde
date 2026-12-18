@@ -1,10 +1,12 @@
 class_name Records
 
 const PEOPLE := &"RECORD_SECTION_PEOPLE"
+const ORGS := &"RECORD_SECTION_ORGS"
 const SHIPS := &"RECORD_SECTION_SHIPS"
 const BODIES := &"RECORD_SECTION_BODIES"
-const SECTIONS: Array[StringName] = [PEOPLE, SHIPS, BODIES]
+const SECTIONS: Array[StringName] = [PEOPLE, ORGS, SHIPS, BODIES]
 
+const EMPLOYER := "seladyne"
 const HOME_SHIP := "srv7"
 const OWN_SHIP := "scrapper"
 const CARRIER := "tallow"
@@ -29,6 +31,10 @@ const ALL: Array[Dictionary] = [
 		"text": &"RECORD_MOSS_TEXT"},
 	{"section": PEOPLE, "key": Names.GUIDE, "title": Names.GUIDE_SHOWN, "sub": &"RECORD_GUIDE_SUB",
 		"text": &"RECORD_GUIDE_TEXT"},
+
+	{"section": ORGS, "key": EMPLOYER, "title": Names.COMPANY_FULL, "sub": &"RECORD_EMPLOYER_SUB",
+		"text": &"RECORD_EMPLOYER_TEXT",
+		"storm": &"RECORD_EMPLOYER_STORM"},
 
 	{"section": SHIPS, "key": HOME_SHIP, "title": Names.STATION_FULL, "sub": &"RECORD_HOME_SHIP_SUB",
 		"text": &"RECORD_HOME_SHIP_TEXT",
@@ -83,7 +89,7 @@ static func earned(gs: GameState) -> Array[Dictionary]:
 static func is_earned(record: Dictionary, gs: GameState) -> bool:
 	var p := gs.progress
 	match record["key"]:
-		HOME_SHIP, OWN_SHIP:
+		EMPLOYER, HOME_SHIP, OWN_SHIP:
 			return true
 		CARRIER:
 			return p.holds(Progress.READ_COMPUTERS, BigDerelict.FIRST)
