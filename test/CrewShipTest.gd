@@ -615,7 +615,7 @@ func test_fleet_flies_only_in_the_prologue_days() -> void:
 			assert_array(_collision_objects(s)).is_empty()
 	assert_object(fleet.ship("dalla")).is_not_null()
 	assert_object(fleet.ship("FOREMAN")).override_failure_message("the Foreman is on the bridge").is_null()
-	assert_object(fleet.ship("BEX")).override_failure_message("Bex is in the tower").is_null()
+	assert_object(fleet.ship("KIT")).override_failure_message("Kit is in the tower").is_null()
 
 
 func test_fleet_is_cleared_when_the_storm_comes() -> void:

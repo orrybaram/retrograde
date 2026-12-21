@@ -284,7 +284,7 @@ func test_it_goes_quiet_while_away_only_if_asked() -> void:
 
 
 func test_the_crews_voices_have_their_own_bus() -> void:
-	assert_str(Sfx.bus_for(&"voice_bex")).is_equal(Sfx.VOICES_BUS)
+	assert_str(Sfx.bus_for(&"voice_kit")).is_equal(Sfx.VOICES_BUS)
 	assert_str(Sfx.bus_for(&"crew_type")).is_equal(Sfx.VOICES_BUS)
 	assert_str(Sfx.bus_for(&"thrust")).is_equal(Sfx.BUS)
 

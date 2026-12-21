@@ -38,16 +38,16 @@ const STORY := {
 		["FOREMAN", &"TALK_STORY_SIGNAL_2"],
 		["FOREMAN", &"TALK_STORY_SIGNAL_3"],
 	]},
-	"story_stone": {"who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_STONE_TEXT", "lines": [
+	"story_stone": {"who": "KIT", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_STONE_TEXT", "lines": [
 		["", &"TALK_STORY_STONE_1"],
 		["", &"TALK_STORY_STONE_2"],
-		["BEX", &"TALK_STORY_STONE_3"],
-		["BEX", &"TALK_STORY_STONE_4"],
+		["KIT", &"TALK_STORY_STONE_3"],
+		["KIT", &"TALK_STORY_STONE_4"],
 	]},
-	"story_fitted": {"who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_FITTED_TEXT", "lines": [
+	"story_fitted": {"who": "KIT", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_FITTED_TEXT", "lines": [
 		["", &"TALK_STORY_FITTED_1"],
-		["BEX", &"TALK_STORY_FITTED_2"],
-		["BEX", &"TALK_STORY_FITTED_3"],
+		["KIT", &"TALK_STORY_FITTED_2"],
+		["KIT", &"TALK_STORY_FITTED_3"],
 	]},
 }
 
@@ -59,11 +59,11 @@ const CHATS: Array[Dictionary] = [
 		["", &"TALK_CHATS_POT_4"],
 		["OLLO", &"TALK_CHATS_POT_5"],
 	]},
-	{"id": "arm", "who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_CHATS_ARM_TEXT", "lines": [
+	{"id": "arm", "who": "KIT", "place": &"TALK_PLACE_TOWER", "text": &"TALK_CHATS_ARM_TEXT", "lines": [
 		["", &"TALK_CHATS_ARM_1"],
 		["", &"TALK_CHATS_ARM_2"],
-		["BEX", &"TALK_CHATS_ARM_3"],
-		["BEX", &"TALK_CHATS_ARM_4"],
+		["KIT", &"TALK_CHATS_ARM_3"],
+		["KIT", &"TALK_CHATS_ARM_4"],
 	]},
 	{"id": "rook", "who": "DALLA", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_CHATS_ROOK_TEXT", "lines": [
 		["", &"TALK_CHATS_ROOK_1"],
@@ -75,10 +75,10 @@ const CHATS: Array[Dictionary] = [
 		["", &"TALK_CHATS_RUN_2"],
 		["FOREMAN", &"TALK_CHATS_RUN_3"],
 	]},
-	{"id": "wrench", "who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_CHATS_WRENCH_TEXT", "lines": [
+	{"id": "wrench", "who": "KIT", "place": &"TALK_PLACE_TOWER", "text": &"TALK_CHATS_WRENCH_TEXT", "lines": [
 		["", &"TALK_CHATS_WRENCH_1"],
-		["BEX", &"TALK_CHATS_WRENCH_2"],
-		["BEX", &"TALK_CHATS_WRENCH_3"],
+		["KIT", &"TALK_CHATS_WRENCH_2"],
+		["KIT", &"TALK_CHATS_WRENCH_3"],
 	]},
 	{"id": "boot", "who": "OLLO", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_CHATS_BOOT_TEXT", "lines": [
 		["", &"TALK_CHATS_BOOT_1"],

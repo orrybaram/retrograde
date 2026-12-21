@@ -1,7 +1,7 @@
 class_name CrewChannel
 extends RefCounted
 
-const REGULARS: Array[String] = ["FOREMAN", "DALLA", "BEX", "OLLO", "MOSS"]
+const REGULARS: Array[String] = ["FOREMAN", "DALLA", "KIT", "OLLO", "MOSS"]
 const HISTORY := 4
 const MAX_PENDING := 16
 const CLEAR_FROM := 0.7
@@ -99,7 +99,7 @@ static func callsign_color(callsign: String) -> Color:
 			return Colors.PRIMARY
 		"DALLA":
 			return Colors.SAGE
-		"BEX":
+		"KIT":
 			return Colors.BLUE
 		"OLLO":
 			return Colors.ORANGE

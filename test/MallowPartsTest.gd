@@ -288,7 +288,7 @@ func _chatter() -> CrewChatter:
 	return chatter
 
 
-func test_bex_speaks_up_once_as_each_part_nears_the_arm() -> void:
+func test_kit_speaks_up_once_as_each_part_nears_the_arm() -> void:
 	var chatter := _chatter()
 	EventBus.planets_restored.emit()
 	for i in GlobeParts.ALL.size():
@@ -309,7 +309,7 @@ func test_bex_speaks_up_once_as_each_part_nears_the_arm() -> void:
 		MallowParts.clear_part(get_tree(), id)
 
 
-func test_bex_has_a_line_for_each_by_count() -> void:
+func test_kit_has_a_line_for_each_by_count() -> void:
 	var chatter := _chatter()
 	for i in GlobeParts.ALL.size():
 		RobotRadio.reset()

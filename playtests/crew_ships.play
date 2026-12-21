@@ -10,7 +10,7 @@ wait_until main.current_game_state == 1 and not get_tree().paused 15
 wait 1
 assert gs.progress.stage() == 0 "day one of the prologue"
 assert pt.crew_ships().size() == 2 "two crew ships out"
-assert pt.crew("DALLA") != null and pt.crew("OLLO") != null and pt.crew("FOREMAN") == null and pt.crew("BEX") == null "only Dalla and Ollo fly"
+assert pt.crew("DALLA") != null and pt.crew("OLLO") != null and pt.crew("FOREMAN") == null and pt.crew("KIT") == null "only Dalla and Ollo fly"
 wait 3
 assert pt.crew("DALLA").phase == 0 "Dalla waits docked while the pilot is"
 assert pt.crew("OLLO").phase != 0 "Ollo is off on his own"

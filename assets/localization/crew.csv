@@ -136,12 +136,12 @@ CREW_GLOBE_PART_STORED_3,That's all of it. Come and look in the morning.
 CREW_ARTIFACT_STORED_1,"That's not going in with the scrap. I've put it in a can of its own. Locked it, too."
 CREW_ARTIFACT_STORED_2,"Good. No pay on that one, kid. Can't price it when nobody knows what it is."
 CREW_ARTIFACT_STORED_3,It hummed when I set it down. Tell me somebody else heard that.
-CREW_ARTIFACT_STORED_4,"Nobody heard anything, Bex. Leave it shut."
+CREW_ARTIFACT_STORED_4,"Nobody heard anything, Kit. Leave it shut."
 CREW_SECOND_ARTIFACT_1,"Same lines as the first. Stowed in a hold, out on a dead hauler. Told you. Nobody buries just one."
 CREW_SECOND_ARTIFACT_2,"Two's a pattern, kid. I don't like patterns I didn't draw."
 CREW_SECOND_ARTIFACT_3,Sprout towed it all the way home without a word. Least we can do is not drop it.
 CREW_SECOND_ARTIFACT_4,They're humming. Both of them. Together this time.
-CREW_SECOND_ARTIFACT_5,"Lock it up next to the other one, Bex. That's the shift. Everybody in."
+CREW_SECOND_ARTIFACT_5,"Lock it up next to the other one, Kit. That's the shift. Everybody in."
 CREW_BATTERY_TIP_1,"Rookie, keep an eye on your battery. The arc by the bolt, left of your dial."
 CREW_BATTERY_TIP_2,"It drains the whole time you're out. Once you're spent, head in, dock and rest."
 CREW_BATTERY_LOW,"Battery's getting low, rookie. Start heading in. Dock and rest."
@@ -192,7 +192,7 @@ CREW_STORM_1,Ha! Did you see that one? Lit up the whole ring.
 CREW_STORM_2,They're not burning up. Why aren't they burning up?
 CREW_STORM_3,"Everyone in. Now. Dock and seal, don't finish the cut."
 CREW_STORM_4,Something hit the ring. Something big just hit the ring.
-CREW_STORM_5,"Tower's holed! Bex, get out of there!"
+CREW_STORM_5,"Tower's holed! Kit, get out of there!"
 CREW_STORM_6,"Kid? Kid, where are you. Answer me."
 CREW_STORM_7,"Stay out there. You hear me? Whatever you do, stay out there."
 CREW_STORM_8,"All hands, brace, brace, brace."
@@ -279,7 +279,7 @@ CREW_IDLE_ORDINARY_11_1,Tried putting dried chillies in the pot this morning. Fa
 CREW_IDLE_ORDINARY_11_2,"If the med bay fills up tonight, we know who to bill."
 CREW_IDLE_ORDINARY_12,Funny how quiet a hull gets once you cut the thrusters. Just the frame ticking.
 CREW_IDLE_ORDINARY_13_1,Arm hydraulics are cold. Nobody's brought me anything big all week.
-CREW_IDLE_ORDINARY_13_2,"Scrap pays the bills, Bex. Big pieces don't pay rent."
+CREW_IDLE_ORDINARY_13_2,"Scrap pays the bills, Kit. Big pieces don't pay rent."
 CREW_IDLE_ORDINARY_14_1,Thought I pinged a huge slab. Turned out to be Dalla.
 CREW_IDLE_ORDINARY_14_2,Flatterer.
 CREW_IDLE_ORDINARY_15_1,Found another pencil behind the board. That makes six.
@@ -294,7 +294,7 @@ CREW_IDLE_ORDINARY_20_1,Sun just cleared Rook's limb. Whole ring lit up like bra
 CREW_IDLE_ORDINARY_20_2,Best five minutes of the shift.
 CREW_IDLE_HEADING_1,Quiet out here today. Nice.
 CREW_IDLE_HEADING_2_1,Sky's doing something funny out there. Anyone else seeing that?
-CREW_IDLE_HEADING_2_2,"Keep your eyes on the arm, Bex."
+CREW_IDLE_HEADING_2_2,"Keep your eyes on the arm, Kit."
 CREW_IDLE_HEADING_3,Don't love the light today. Can't say why.
 CREW_IDLE_HEADING_4_1,"Sweep's throwing ghosts off the deep band. Dust, maybe."
 CREW_IDLE_HEADING_4_2,Log it if it holds still. Ignore it if it drifts.
@@ -317,7 +317,7 @@ CREW_PINGED_DALLA_9,Reading five-by-five. Save the juice for the rocks.
 CREW_PINGED_DALLA_10,"Yep, still Dalla. Still not scrap."
 CREW_PINGED_DALLA_11,My scope's green from edge to edge now. Thanks for that.
 CREW_PINGED_DALLA_12,Good strong ring on that dish of yours.
-CREW_PINGED_DALLA_13,"Careful, you'll rattle Bex's wrench out of my locker."
+CREW_PINGED_DALLA_13,"Careful, you'll rattle Kit's wrench out of my locker."
 CREW_PINGED_DALLA_14,I'm right where you left me. Try the dark patches.
 CREW_PINGED_DALLA_15,"Alright, dish works. We're all very proud."
 CREW_PINGED_OLLO_1,Whoa. Felt that one in my teeth.
@@ -337,16 +337,16 @@ CREW_ROLL_CALL_OPEN_ORDINARY_1,Shift's done. Everyone home. Roll call.
 CREW_ROLL_CALL_OPEN_ORDINARY_2,That's the shift. Everyone in. Roll call.
 CREW_ROLL_CALL_OPEN_HEADING,That's the shift. Everyone in. Roll call.
 CREW_CHECK_IN_DAY_1_DALLA,Dalla. Galley pad. Home.
-CREW_CHECK_IN_DAY_1_BEX,"Bex. Tower. Arm's stowed, and I'm starving."
+CREW_CHECK_IN_DAY_1_KIT,"Kit. Tower. Arm's stowed, and I'm starving."
 CREW_CHECK_IN_DAY_1_OLLO,Ollo. Med bay pad. Home.
 CREW_CHECK_IN_HEADING_DALLA,Dalla. Galley pad. Home.
-CREW_CHECK_IN_HEADING_BEX,Bex. Tower. Arm's stowed.
+CREW_CHECK_IN_HEADING_KIT,Kit. Tower. Arm's stowed.
 CREW_CHECK_IN_HEADING_OLLO,Ollo. Med bay pad. Home.
 CREW_CHECK_IN_ORDINARY_1_DALLA,Dalla. Galley pad. Home.
-CREW_CHECK_IN_ORDINARY_1_BEX,Bex. Tower. Arm's stowed. Somebody owes me dinner.
+CREW_CHECK_IN_ORDINARY_1_KIT,Kit. Tower. Arm's stowed. Somebody owes me dinner.
 CREW_CHECK_IN_ORDINARY_1_OLLO,"Ollo. Med bay pad. Home, and sore."
 CREW_CHECK_IN_ORDINARY_2_DALLA,Dalla. Galley pad. Home.
-CREW_CHECK_IN_ORDINARY_2_BEX,Bex. Tower. Arm's stowed.
+CREW_CHECK_IN_ORDINARY_2_KIT,Kit. Tower. Arm's stowed.
 CREW_CHECK_IN_ORDINARY_2_OLLO,Ollo. Med bay pad. Home.
 CREW_TALLY_INTRO,Foreman. All home. Blocks in the bay:
 CREW_TALLY_NAMES_NEW_HAND,New hand
@@ -389,7 +389,7 @@ CREW_BEER_CREW_2,"Warm, isn't it. Moss's always is. Still counts."
 CREW_BEER_CREW_3,"Galley fridge, not the med bay fridge. I'm not saying it twice."
 CREW_BEER_CREW_4,"Not before the tally. After the tally, I didn't see a thing."
 CREW_BEER_CREW_5,Moss beer. Tastes like his tug smells. Love it.
-CREW_BEER_CREW_6,Put two behind the soup tins so Bex doesn't drink the lot.
+CREW_BEER_CREW_6,Put two behind the soup tins so Kit doesn't drink the lot.
 CREW_BEER_CREW_7,New hand knows how to make friends on a freighter.
 CREW_BEER_CREW_8,Tin's dented on half of these. Means they're vintage.
 CREW_BEER_CREW_9,Leave one on the bridge console and we'll call your docking fee square.
@@ -420,12 +420,12 @@ TALK_STORY_SIGNAL_1,"The bridge. There's a paper chart taped over the good scree
 TALK_STORY_SIGNAL_2,"If I knew what it was, I wouldn't be sending you."
 TALK_STORY_SIGNAL_3,"Out toward *Veld*, past the *Horseshoe*. Take Dalla. Don't be a hero."
 TALK_PLACE_TOWER,TOWER
-TALK_STORY_STONE_TEXT,Ask Bex what that thing is
+TALK_STORY_STONE_TEXT,Ask Kit what that thing is
 TALK_STORY_STONE_1,"The tower. Glass on every side, and the cargo arm folded up outside with its claw tucked in."
-TALK_STORY_STONE_2,"Bex has a pencil drawing of the Horseshoe taped over the console, and she's already pointing at it."
+TALK_STORY_STONE_2,"Kit has a pencil drawing of the Horseshoe taped over the console, and she's already pointing at it."
 TALK_STORY_STONE_3,Same lines. It's a *piece of it*. It has to be.
 TALK_STORY_STONE_4,*Put it back in.* I want to see what happens. Don't tell the Foreman I said that.
-TALK_STORY_FITTED_TEXT,Tell Bex it went right in
+TALK_STORY_FITTED_TEXT,Tell Kit it went right in
 TALK_STORY_FITTED_1,"The tower. The heater's off, and the long-range screen is turned up as bright as it goes."
 TALK_STORY_FITTED_2,"I know! I was watching! Well, I was watching your dot."
 TALK_STORY_FITTED_3,"It's still got *holes* in it. You saw that, right?"
@@ -436,9 +436,9 @@ TALK_CHATS_POT_2,Ollo is stirring a pot that's too big for the stove.
 TALK_CHATS_POT_3,It's stew.
 TALK_CHATS_POT_4,You wait.
 TALK_CHATS_POT_5,It's mostly stew.
-TALK_CHATS_ARM_TEXT,Climb up to Bex in the tower
+TALK_CHATS_ARM_TEXT,Climb up to Kit in the tower
 TALK_CHATS_ARM_1,"The tower. A ladder, a hatch, and a glass box at the top with room for one chair and a heater."
-TALK_CHATS_ARM_2,Bex has her feet up on the arm's console and both hands around a mug.
+TALK_CHATS_ARM_2,Kit has her feet up on the arm's console and both hands around a mug.
 TALK_CHATS_ARM_3,"Scrap goes down the beam. Doesn't need the arm, doesn't need me. I've had this mug going since breakfast."
 TALK_CHATS_ARM_4,"It's not all scrap out there, though. Big pieces, off old ships. You find one, *bring it to me*."
 TALK_CHATS_ROOK_TEXT,Sit down with Dalla in the galley
@@ -449,7 +449,7 @@ TALK_CHATS_RUN_TEXT,Stop by the bridge
 TALK_CHATS_RUN_1,"The bridge. It's the tidiest room on the ship, and the coldest."
 TALK_CHATS_RUN_2,The Foreman has a pencil behind each ear and is looking for a pencil.
 TALK_CHATS_RUN_3,Nineteen years I've run this place. Came out for two.
-TALK_CHATS_WRENCH_TEXT,Help Bex look for her wrench
+TALK_CHATS_WRENCH_TEXT,Help Kit look for her wrench
 TALK_CHATS_WRENCH_1,"The tower. Every drawer is open, and most of what was in them is on the floor."
 TALK_CHATS_WRENCH_2,"Tape on the handle, my name on the tape. Dalla says she's never seen it."
 TALK_CHATS_WRENCH_3,She was holding it when she said that.
@@ -537,7 +537,7 @@ BAY_SPOTS_DRAWERS_1,"A box of 40 fuses, one missing. A fork."
 BAY_SPOTS_DRAWERS_2,The bottom drawer is stuck.
 BAY_SPOTS_LOCKERS_TEXT,Check the lockers
 BAY_SPOTS_LOCKERS_AGAIN,Check the lockers again
-BAY_SPOTS_LOCKERS_1,"Four lockers, three with names on tape: Bex, Dalla, Ollo."
+BAY_SPOTS_LOCKERS_1,"Four lockers, three with names on tape: Kit, Dalla, Ollo."
 BAY_SPOTS_LOCKERS_2,"The fourth has a pair of gloves in it, about your size. No tape yet."
 BAY_SPOTS_BENCH_TEXT,Look under the bench
 BAY_SPOTS_BENCH_AGAIN,Look under the bench again

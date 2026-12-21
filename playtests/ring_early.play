@@ -1,5 +1,5 @@
 # The ring before anyone sends you (#403), all on day 1 and alone: the first sight of it gets one
-# reaction, the floater fitted has Bex asking, and the TALLOW's stone, carried past the ring to
+# reaction, the floater fitted has Kit asking, and the TALLOW's stone, carried past the ring to
 # SR-7's bay, is refused, with the ring put on the board as `???`. Quit and loaded, she says it
 # only once a day. The next morning the Foreman finds the job he was saving is already done, and
 # fitting the stone moves the crew on.
@@ -40,7 +40,7 @@ frames 3
 hold action 1.0
 wait_until gs.progress.holds("fitted_stones", "3") 4
 wait_until str(gs.ship_log.entries).contains("it took it") 30
-assert str(gs.ship_log.entries).contains("it took it") "Bex on the floater"
+assert str(gs.ship_log.entries).contains("it took it") "Kit on the floater"
 wait 2
 screenshot ring_early_02_floater
 
@@ -73,7 +73,7 @@ eval pt.stage_load_at_intake()
 wait 0.3
 assert pt.snapshot().action_message != "RELEASE" "the bay won't take it"
 wait_until str(gs.ship_log.entries).contains("Take it out there") 30
-assert str(gs.ship_log.entries).contains("Same lines as the Horseshoe. Putting it on your board") "Bex says where"
+assert str(gs.ship_log.entries).contains("Same lines as the Horseshoe. Putting it on your board") "Kit says where"
 assert pt.snapshot().get("tracking", {}).get("label", "") == "???" "the ring on the board, unnamed"
 wait 1.5
 screenshot ring_early_03_refused

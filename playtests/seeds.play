@@ -1,5 +1,5 @@
 # The CALLOW's seeds end to end, on day 4 with the crew talking: the pod over Veld answering a
-# Sweep, the drawer clamped and its Record earned, one hard knock, SRV-7's bay and Bex; then
+# Sweep, the drawer clamped and its Record earned, one hard knock, SRV-7's bay and Kit; then
 # aboard MOSS's carrier on a visit day the one extra reply, his word on the seeds, and his
 # stone for them. Leaving mid-sentence changes nothing: he has traded, once, and the stone hangs
 # off his berth, there after a reload and after he has gone. Towed to the Veld Gate it goes into
@@ -42,7 +42,7 @@ wait_until pt.seed_bumps() > 0 3
 wait 1.5
 assert pt.seed_bumps() == 1 "one bump"
 
-# --- SRV-7's bay, and Bex ----------------------------------------------------------------------
+# --- SRV-7's bay, and Kit ----------------------------------------------------------------------
 eval get_tree().root.get_node("RobotRadio").silence()
 eval ship.set("global_rotation", (pt.intake().hatch_point() - pt.intake().intake_point()).angle())
 eval pt.stage_load_at_intake(40)

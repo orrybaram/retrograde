@@ -261,11 +261,11 @@ func _sizes_off(node: Node) -> Array[String]:
 func test_a_speaker_is_named_once_for_lines_in_a_row() -> void:
 	var talk := _talk()
 	await get_tree().process_frame
-	talk.write_all([["BEX", "One."], ["BEX", "Two."], ["", "She waits."], ["BEX", "Three."], ["OLLO", "Four."]])
+	talk.write_all([["KIT", "One."], ["KIT", "Two."], ["", "She waits."], ["KIT", "Three."], ["OLLO", "Four."]])
 	talk.skip()
 	var shown := talk._lines.get_children().map(func(l: Node) -> String: return (l as RichTextLabel).get_parsed_text())
-	assert_array(shown).contains_exactly(["BEX  One.", "Two.", "She waits.", "BEX  Three.", "OLLO  Four."])
-	assert_array(Array(talk.transcript())).contains(["BEX: Two."])
+	assert_array(shown).contains_exactly(["KIT  One.", "Two.", "She waits.", "KIT  Three.", "OLLO  Four."])
+	assert_array(Array(talk.transcript())).contains(["KIT: Two."])
 	talk.set_old()
 	talk.write(TalkLog.Kind.SPEECH, "Five.", "OLLO")
 	talk.skip()

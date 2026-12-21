@@ -139,7 +139,7 @@ assert str(gs.ship_log.entries).contains("never gone") "the crew on it"
 wait_until pt.crew("DALLA").global_position.distance_to(pt.gate("Veld").global_position) < 700.0 30
 wait 3
 screenshot act1_02_fitted_dalla_waits
-assert not str(gs.ship_log.entries).contains("not touching that") "Bex never had to refuse it"
+assert not str(gs.ship_log.entries).contains("not touching that") "Kit never had to refuse it"
 assert not pt.gate("Veld").is_powered() "still dark"
 eval pt.warp_to(pt.gate("Veld").global_position + Vector2(-1300, 0))
 wait_until not pt.crew("DALLA").is_holding() 10
@@ -175,7 +175,7 @@ frames 3
 hold action 1.0
 wait_until gs.progress.holds("fitted_stones", "3") 4
 wait 3
-assert not str(gs.ship_log.entries).contains("it took it") "only the first piece surprises Bex"
+assert not str(gs.ship_log.entries).contains("it took it") "only the first piece surprises Kit"
 
 # --- Stone 2, with the boost: three taps and a hold ---
 assert not ship.has_boost() "still shut"
@@ -222,7 +222,7 @@ eval pt.stage_load_at_intake(40)
 wait 0.4
 hold action 1.0
 wait_until gs.progress.flagged("seeds_held") 12
-assert gs.progress.flagged("seeds_held") "Bex has the seeds"
+assert gs.progress.flagged("seeds_held") "Kit has the seeds"
 eval gs.get_node("/root/Calendar").set_day(8)
 eval pt.carrier().refresh()
 assert pt.carrier().present "a visit day"
