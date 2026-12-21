@@ -109,7 +109,6 @@ const NOT_TIRED: Array = [
 ]
 
 const SHIP := &"TALK_SHIP"
-const OUT := &"TALK_OUT"
 const REST := &"TALK_REST"
 
 const ABOARD := "aboard"
