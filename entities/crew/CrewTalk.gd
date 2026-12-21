@@ -114,6 +114,8 @@ const DISK := {"id": "disk", "who": "OLLO", "place": &"TALK_PLACE_GALLEY", "text
 	["OLLO", &"TALK_DISK_7"],
 ]}
 
+const TAKE_DISK := {"id": "take_disk", "text": &"TALK_DISK_TAKE"}
+
 const NOT_TIRED: Array = [
 	["", &"TALK_NOT_TIRED"],
 ]
