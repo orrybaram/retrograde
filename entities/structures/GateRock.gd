@@ -9,10 +9,12 @@ const THRESHOLD := 1.6
 const PULL_TIME := 1.6
 const EXPOSED := 30.0
 const SUNK_TURN := deg_to_rad(28.0)
+const SPIN := deg_to_rad(0.5)
 
 var outline: PackedVector2Array = ART.outline
 var _seat_edge := 0.0
 var _stone: ScrapBlock = null
+var _stone_turn := 0.0
 var _mat := ShaderMaterial.new()
 
 
@@ -40,6 +42,13 @@ func _ready() -> void:
 
 static func home() -> Vector2:
 	return Vector2.from_angle(GateChunks.mid(GateChunks.STONE_2)) * DISTANCE
+
+
+func _physics_process(delta: float) -> void:
+	rotation = wrapf(rotation + SPIN * delta, -PI, PI)
+	if is_instance_valid(_stone) and _stone.is_buried() and _stone.lodged_in == self:
+		# Aimed at the angle, not a fixed spin, so it can't drift out of its seat.
+		_stone.lodged_spin = angle_difference(_stone.global_rotation, global_rotation + _stone_turn) / delta
 
 
 func _process(_delta: float) -> void:
@@ -78,7 +87,8 @@ func bury(piece: Freight) -> void:
 	piece.lodge_in(self, piece.lodged_offset if kept else seat)
 	_stone = piece as ScrapBlock
 	piece.global_position = piece.lodged_spot()
-	piece.global_rotation = global_rotation + piece.lodged_offset.angle() + PI
+	_stone_turn = piece.lodged_offset.angle() + PI
+	piece.global_rotation = global_rotation + _stone_turn
 	piece.pull_time = PULL_TIME
 	piece.bury_in(self, THRESHOLD)
 

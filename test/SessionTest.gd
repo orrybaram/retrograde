@@ -458,7 +458,7 @@ func test_a_new_game_at_a_later_prologue_day_is_on_that_day() -> void:
 	var session := _session()
 	await session.run(session.new_game(Progress.Stage.HEADING))
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.HEADING)
-	assert_int(Calendar.day).is_equal(3)
+	assert_int(Calendar.day).is_equal(Mornings.JOB_DAY)
 	assert_bool(_gs.station_whole()).is_true()
 
 func test_a_save_without_a_stage_resumes_post_storm() -> void:

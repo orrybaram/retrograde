@@ -295,9 +295,9 @@ func test_a_rest_on_day_one_plays_roll_call_and_wakes_on_day_two() -> void:
 	EventBus.prologue_stage_changed.connect(on_stage)
 	await _pump(func() -> void: await Rest.run(ship, null, func(_g, _s) -> void: pass))
 	EventBus.prologue_stage_changed.disconnect(on_stage)
-	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.JOB)
+	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.ORDINARY)
 	assert_int(Calendar.day).is_equal(2)
-	assert_array(stages).is_equal([[Progress.Stage.JOB, 10]])
+	assert_array(stages).is_equal([[Progress.Stage.ORDINARY, 10]])
 	assert_array(_heard.slice(-2)).is_equal(Said.t(CrewLines.CARRIER_DUE_FIRST))
 
 
