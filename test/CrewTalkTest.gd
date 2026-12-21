@@ -168,3 +168,12 @@ func test_after_the_storm_there_is_only_the_galley_once() -> void:
 	CrewTalk.hear(_p, 9, "galley")
 	assert_array(_ids(9)).is_empty()
 	assert_array(_ids(10)).is_empty()
+
+
+func test_ollo_has_the_disk_once_there_is_beer() -> void:
+	assert_array(_ids(2)).not_contains(["disk"])
+	TraderStock.record_supply(_p, TraderStock.BEER, 2)
+	assert_array(_ids(4)).override_failure_message("even on a quiet day").contains(["disk"])
+	assert_array(_ids(4, _nobody_flying)).not_contains(["disk"])
+	_p.flag(Progress.MANUAL_MARKED)
+	assert_array(_ids(4)).not_contains(["disk"])

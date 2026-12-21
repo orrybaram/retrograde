@@ -104,6 +104,16 @@ const GALLEY := {"id": "galley", "who": "", "place": &"TALK_PLACE_GALLEY", "text
 	["", &"TALK_GALLEY_3"],
 ]}
 
+const DISK := {"id": "disk", "who": "OLLO", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_DISK_TEXT", "lines": [
+	["", &"TALK_DISK_1"],
+	["", &"TALK_DISK_2"],
+	["OLLO", &"TALK_DISK_3"],
+	["", &"TALK_DISK_4"],
+	["OLLO", &"TALK_DISK_5"],
+	["", &"TALK_DISK_6"],
+	["OLLO", &"TALK_DISK_7"],
+]}
+
 const NOT_TIRED: Array = [
 	["", &"TALK_NOT_TIRED"],
 ]
@@ -134,10 +144,14 @@ static func moments(progress: Progress, day: int, is_in: Callable) -> Array[Dict
 		out.append(_moment(story))
 		met.append(STORY[story]["who"])
 		room -= 1
+	if room > 0 and disk_due(progress) and not DISK["who"] in met and is_in.call(DISK["who"]):
+		out.append(DISK)
+		met.append(DISK["who"])
+		room -= 1
 	if room > 0 and MechBay.is_open(progress, day):
 		out.append(MechBay.moment(progress))
 		room -= 1
-	var chats_today := today.filter(func(id: String) -> bool: return not STORY.has(id) and id != MechBay.ID).size()
+	var chats_today := today.filter(func(id: String) -> bool: return not STORY.has(id) and not id in [MechBay.ID, DISK["id"]]).size()
 	room = mini(room, int(_day(day)["chats"]) - chats_today)
 	for c in _line_up(progress, day):
 		if room <= 0:
@@ -150,6 +164,10 @@ static func moments(progress: Progress, day: int, is_in: Callable) -> Array[Dict
 		met.append(c["who"])
 		room -= 1
 	return out
+
+
+static func disk_due(progress: Progress) -> bool:
+	return TraderStock.bought(progress, TraderStock.BEER) > 0 and not progress.flagged(Progress.MANUAL_MARKED)
 
 
 static func story_id(progress: Progress) -> String:
@@ -186,7 +204,7 @@ static func hear(progress: Progress, day: int, id: String) -> void:
 
 static func note_offered(progress: Progress, day: int, shown: Array[Dictionary]) -> void:
 	for m in shown:
-		if not STORY.has(m["id"]) and not m["id"] in [GALLEY["id"], MechBay.ID]:
+		if not STORY.has(m["id"]) and not m["id"] in [GALLEY["id"], MechBay.ID, DISK["id"]]:
 			progress.mark(Progress.CREW_OFFERED, _key(m["id"], day))
 
 
@@ -221,6 +239,8 @@ static func _on_day(progress: Progress, kind: String, day: int) -> Array:
 static func _moment(id: String) -> Dictionary:
 	if STORY.has(id):
 		return STORY[id].merged({"id": id})
+	if id == DISK["id"]:
+		return DISK
 	for c in CHATS:
 		if c["id"] == id:
 			return c

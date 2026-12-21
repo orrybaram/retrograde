@@ -6,9 +6,6 @@ signal bought(id: String)
 signal traded
 signal heard
 signal changed
-signal disk_sold
-
-const DISK_AFTER := 0.85
 
 enum Mode { TALK, STOCK, LEAVING }
 
@@ -23,7 +20,6 @@ var _bought_here: Array[String] = []
 var _offered: Array[String] = []
 var _word := ""
 var _refused := ""
-var _disk: Tween
 var _says := {}
 static var _met_day := -1
 
@@ -43,8 +39,6 @@ func _init() -> void:
 
 
 func open(gs: GameState, aboard: Callable) -> void:
-	if _disk and _disk.is_valid():
-		_disk.kill()
 	_gs = gs
 	_aboard = aboard
 	_asked.clear()
@@ -74,8 +68,6 @@ static func forget() -> void:
 
 
 func handle(event: InputEvent) -> bool:
-	if _disk and _disk.is_valid():
-		return true
 	var back := Controls.menu_action(event) == &"menu_back"
 	match mode:
 		Mode.STOCK:
@@ -173,7 +165,7 @@ func _close_stock() -> void:
 			if not TraderStock.label(id) in names:
 				names.append(TraderStock.label(id))
 		_talk.write(TalkLog.Kind.NOTE, Loc.t(&"STOCK_BOUGHT_NOTE") % [", ".join(names), thousands(spent)])
-		_talk.write(TalkLog.Kind.PROSE, MossTalk.STOCK_BOUGHT_DISK if _bought_now == [TraderStock.MARKED_PAGES] else MossTalk.STOCK_BOUGHT)
+		_talk.write(TalkLog.Kind.PROSE, MossTalk.STOCK_BOUGHT)
 		var said := PackedStringArray()
 		for id in _bought_now.slice(-2):
 			var line := _says[id] as String
@@ -183,11 +175,6 @@ func _close_stock() -> void:
 		_talk.write(TalkLog.Kind.SPEECH, MossTalk.ANYTHING_ELSE, MossCarrier.CALLSIGN)
 	_asked.append(MossTalk.STOCK)
 	_offer_topics()
-
-
-func disk_read() -> void:
-	if mode == Mode.STOCK:
-		_close_stock()
 
 
 func _on_picked(index: int) -> void:
@@ -203,10 +190,6 @@ func _on_picked(index: int) -> void:
 		_bought_here.append(id)
 		_says[id] = TraderStock.says(_gs, id)
 		bought.emit(id)
-		if id == TraderStock.MARKED_PAGES:
-			_disk = create_tween()
-			_disk.tween_interval(DISK_AFTER)
-			_disk.tween_callback(disk_sold.emit)
 	_refresh_stock()
 
 

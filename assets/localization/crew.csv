@@ -468,6 +468,14 @@ TALK_GALLEY_TEXT,Look in the galley
 TALK_GALLEY_1,The galley. The fans are still running.
 TALK_GALLEY_2,Four bowls in the rack. The pot is still on the stove.
 TALK_GALLEY_3,You wash it.
+TALK_DISK_TEXT,Take the beer to the galley
+TALK_DISK_1,The galley. Ollo grins when he sees the case.
+TALK_DISK_2,He clears a space on the long table and opens one for each of you.
+TALK_DISK_3,Now that's a proper delivery. Sit down a minute.
+TALK_DISK_4,"He digs in the drawer under the spoons and slides a flat grey *disk* across to you."
+TALK_DISK_5,Copy of a copy of a copy. Somebody slipped me one when I was new.
+TALK_DISK_6,He winks.
+TALK_DISK_7,You didn't get it from me.
 TALK_NOT_TIRED,"You lie down, then get up again. The battery's full. There's a whole shift left in it."
 TALK_SHIP,See to the ship
 TALK_REST,Turn in for the night
@@ -513,7 +521,6 @@ MOSS_STOCK_OPEN_2,Have a look. Shout if something catches.
 MOSS_STOCK_NOTHING_1,The monitor goes back on its arm.
 MOSS_STOCK_NOTHING_2,Just looking. That's allowed.
 MOSS_STOCK_BOUGHT,"He counts the credits twice, then loads what you bought onto the pad himself."
-MOSS_STOCK_BOUGHT_DISK,He counts the credits twice. He doesn't ask what was on it.
 MOSS_ANYTHING_ELSE,Anything else?
 MOSS_BYE,Mind the stays on your way out.
 MOSS_BYE_LOADED,Mind how you carry that lot.
