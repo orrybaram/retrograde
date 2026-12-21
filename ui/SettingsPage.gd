@@ -150,7 +150,7 @@ func _turn(by: int) -> void:
 	Settings.step(r["id"], by)
 	var id: StringName = r["id"]
 	if id == &"voices":
-		Sfx.play(&"voice_bex")
+		Sfx.play(&"voice_kit")
 	else:
 		Sfx.play(&"ui_move")
 	if id == &"shake":

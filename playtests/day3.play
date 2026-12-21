@@ -116,7 +116,7 @@ wait 0.3
 assert pt.snapshot().action_message != "RELEASE" "still no RELEASE: the bay won't take it"
 assert not pt.intake().wants_open() "the hatch stays shut for it"
 wait_until str(gs.ship_log.entries).contains("Take it out there") 30
-assert pt.snapshot().get("tracking", {}).get("label", "") == "???" "Bex puts the ring on the board"
+assert pt.snapshot().get("tracking", {}).get("label", "") == "???" "Kit puts the ring on the board"
 
 # --- Fitted back into the Veld Gate: her job is done ---
 eval pt.stage_load_at_hole()

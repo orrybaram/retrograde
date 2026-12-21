@@ -91,10 +91,10 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 	await _roll_call()
 	assert_array(_callsigns()).is_equal([
 		"FOREMAN",
-		"DALLA", "BEX", "OLLO",
+		"DALLA", "KIT", "OLLO",
 		"FOREMAN", "FOREMAN",
 		"FOREMAN", "DALLA",
-		"FOREMAN", "BEX",
+		"FOREMAN", "KIT",
 	])
 	assert_str(_heard[1][1]).contains("Galley pad").contains("Home")
 	for line in _heard:
@@ -113,7 +113,7 @@ func test_an_ordinary_night_with_a_good_haul_beats_dalla() -> void:
 		_gs.progress.record_delivery(1)
 	await _roll_call()
 	var calls := _callsigns()
-	assert_array(calls.slice(0, 5)).is_equal(["FOREMAN", "DALLA", "BEX", "OLLO", "FOREMAN"])
+	assert_array(calls.slice(0, 5)).is_equal(["FOREMAN", "DALLA", "KIT", "OLLO", "FOREMAN"])
 	assert_str(_heard[5][1]).is_equal("Ollo 12. New hand 5. Dalla 4.")
 	assert_str(_heard[6][1]).contains("takes second")
 	assert_str(_heard[-1][1]).is_equal(Said.t(CrewLines.VERDICT["second"][0][-1][1]))
@@ -174,7 +174,7 @@ func test_no_roll_call_after_the_storm() -> void:
 func test_an_open_shift_has_a_roll_call_and_hears_the_carrier_is_due() -> void:
 	_on_day(Progress.Stage.OPEN)
 	await _roll_call()
-	assert_array(_callsigns().slice(0, 4)).is_equal(["FOREMAN", "DALLA", "BEX", "OLLO"])
+	assert_array(_callsigns().slice(0, 4)).is_equal(["FOREMAN", "DALLA", "KIT", "OLLO"])
 	assert_array(_heard.slice(-1)).is_equal(Said.t(CrewLines.CARRIER_DUE))
 	_heard.clear()
 	Calendar.restore(5)
@@ -336,7 +336,7 @@ func test_the_shower_stays_ahead_only_in_the_prologue() -> void:
 
 
 func test_each_prologue_day_has_a_morning_and_delivery_lines_from_the_crew() -> void:
-	var crew := ["FOREMAN", "DALLA", "BEX", "OLLO"]
+	var crew := ["FOREMAN", "DALLA", "KIT", "OLLO"]
 	for stage: int in Progress.Stage.values():
 		var there := stage != Progress.Stage.POST_STORM
 		for table in [CrewLines.MORNING, CrewLines.FIRST_DELIVERY, CrewLines.DELIVERY, CrewLines.IDLE,
@@ -422,7 +422,7 @@ func _pump_all(body: Callable) -> Array:
 func test_the_first_rest_after_the_storm_plays_the_empty_roll_call_once() -> void:
 	_after_storm()
 	var robot := await _pump_all(func() -> void: await RollCall.run(get_tree()))
-	assert_array(_callsigns()).is_equal(["DALLA", "BEX", "OLLO", "FOREMAN", ""])
+	assert_array(_callsigns()).is_equal(["DALLA", "KIT", "OLLO", "FOREMAN", ""])
 	for i in [0, 1, 2, 3]:
 		assert_str(_heard[i][1]).is_empty()
 	assert_str(_heard[4][1]).is_equal(Said.t(CrewChannel.NO_CARRIER))

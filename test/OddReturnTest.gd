@@ -305,7 +305,7 @@ func test_after_the_wake_the_crew_stay_silent() -> void:
 	RobotRadio.crew("DALLA", "Anyone?")
 	chatter.morning_owed = Progress.Stage.HEADING
 	chatter.play_morning()
-	RobotRadio.request(RadioConversation.make(&"late", [RadioLine.crew_line("BEX", "Hello?")] as Array[RadioLine]))
+	RobotRadio.request(RadioConversation.make(&"late", [RadioLine.crew_line("KIT", "Hello?")] as Array[RadioLine]))
 	await RollCall.run(get_tree())
 	_odd.inside_tick(0.9)
 	assert_array(_crew_heard).is_empty()

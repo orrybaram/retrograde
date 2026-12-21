@@ -384,7 +384,7 @@ func test_a_crew_lesson_never_takes_it_for_the_pilots_block() -> void:
 	assert_bool(CrewLesson._is_scrap(null)).is_false()
 
 
-func test_bex_has_her_one_line_once_it_is_in() -> void:
+func test_kit_has_her_one_line_once_it_is_in() -> void:
 	_crew_listening()
 	_carry_drawer()
 	_release()

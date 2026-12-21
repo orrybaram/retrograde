@@ -231,5 +231,5 @@ func test_the_crew_react_to_the_second_artifact() -> void:
 	for line in CrewLines.SECOND_ARTIFACT:
 		want.append(Said.t(line))
 	assert_array(_heard).is_equal(want)
-	assert_bool(_heard.any(func(l: Array) -> bool: return l[0] == "BEX" and "just one" in l[1])).is_true()
+	assert_bool(_heard.any(func(l: Array) -> bool: return l[0] == "KIT" and "just one" in l[1])).is_true()
 	assert_bool(_heard.any(func(l: Array) -> bool: return l[0] == "NEW HAND")).is_false()

@@ -128,7 +128,7 @@ dock for ~2s after an undock, so park, `wait 2.2`, park again, then `press actio
 
 `playtests/seeds_pod.play` covers the CALLOW's stores pod over Veld and the seed drawer in it, from day one: across Veld from the Gate at 3,900 px, gone from sight and reach in Veld's orbit, the Sweep's answer, the magnet alone sliding it out, its Record and the LOG UPDATED cue, one drawer through reloads (`.playtest/seeds_pod_*.png`). Helpers: `pt.callow_pod()`, `pt.seed_drawer()`, `pt.seed_drawers()` (how many), `pt.park_at_drawer([dist])` (still, nose on its Lug).
 
-`playtests/seeds_bay.play` brings the seed drawer home on day 4: a soft knock counts nothing and a hard one (over 400 px/s) one bump with its specks, the count kept through a reload, SRV-7's bay taking it unpaid, Bex's line, and no drawer anywhere after (`.playtest/seeds_bay_*.png`). `pt.seed_bumps()` is the count, in the bay or out of it.
+`playtests/seeds_bay.play` brings the seed drawer home on day 4: a soft knock counts nothing and a hard one (over 400 px/s) one bump with its specks, the count kept through a reload, SRV-7's bay taking it unpaid, Kit's line, and no drawer anywhere after (`.playtest/seeds_bay_*.png`). `pt.seed_bumps()` is the count, in the bay or out of it.
 
 `playtests/seeds.play` is the seeds end to end: pod, Sweep, clamp, a hard knock, the bay, then MOSS's one extra reply on a visit day, his trade, the changed hatch topic, and stone 3 of the Veld Gate off his berth: there after a reload and after he has gone, clamped, saved, fitted, and powering the Gate with the other three in (`.playtest/seeds_*.png`). Helpers: `pt.stone_3()`, `pt.park_at_stone_3([dist])`. The dev panel's SEEDS TRADED does or undoes the trade.
 

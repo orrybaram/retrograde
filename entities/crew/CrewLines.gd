@@ -5,7 +5,7 @@ const ENGLISH: Translation = preload("res://assets/localization/crew.en.translat
 
 const PILOT := "NEW HAND"
 
-const CHECK_IN_ORDER: Array[String] = ["DALLA", "BEX", "OLLO"]
+const CHECK_IN_ORDER: Array[String] = ["DALLA", "KIT", "OLLO"]
 
 const LIKE := {
 	Progress.Stage.JOB: Progress.Stage.ORDINARY,
@@ -26,6 +26,8 @@ static func turn(takes: Array, day: int) -> Variant:
 static func seen_key(kind: String, entry: Variant) -> StringName:
 	var said: Variant = _in_english(entry)
 	var raw: String = said if said is String else JSON.stringify(said)
+	# Kit was Bex when old saves hashed these lines.
+	raw = RegEx.create_from_string("\\bKIT\\b").sub(RegEx.create_from_string("\\bKit\\b").sub(raw, "Bex", true), "BEX", true)
 	return StringName("crew_%s_%s" % [kind, raw.md5_text().left(12)])
 
 
@@ -103,7 +105,7 @@ const MORNING := {
 		["FOREMAN", &"CREW_MORNING_DAY_1_3"],
 		["OLLO", &"CREW_MORNING_DAY_1_4"],
 		["DALLA", &"CREW_MORNING_DAY_1_5"],
-		["BEX", &"CREW_MORNING_DAY_1_6"],
+		["KIT", &"CREW_MORNING_DAY_1_6"],
 	]],
 	Progress.Stage.ORDINARY: [
 		[
@@ -116,7 +118,7 @@ const MORNING := {
 		],
 		[
 			["FOREMAN", &"CREW_MORNING_ORDINARY_3_1"],
-			["BEX", &"CREW_MORNING_ORDINARY_3_2"],
+			["KIT", &"CREW_MORNING_ORDINARY_3_2"],
 		],
 	],
 	Progress.Stage.JOB: [[
@@ -134,11 +136,11 @@ const MORNING := {
 		[
 			["OLLO", &"CREW_MORNING_STONE_OUT_1_1"],
 			["DALLA", &"CREW_MORNING_STONE_OUT_1_2"],
-			["BEX", &"CREW_MORNING_STONE_OUT_1_3"],
+			["KIT", &"CREW_MORNING_STONE_OUT_1_3"],
 		],
 		[
-			["BEX", &"CREW_MORNING_STONE_OUT_2_1"],
-			["BEX", &"CREW_MORNING_STONE_OUT_2_2"],
+			["KIT", &"CREW_MORNING_STONE_OUT_2_1"],
+			["KIT", &"CREW_MORNING_STONE_OUT_2_2"],
 		],
 	],
 }
@@ -153,17 +155,17 @@ const POD_RUMOUR := [
 	["DALLA", &"CREW_POD_RUMOUR_1"],
 	["OLLO", &"CREW_POD_RUMOUR_2"],
 	["DALLA", &"CREW_POD_RUMOUR_3"],
-	["BEX", &"CREW_POD_RUMOUR_4"],
+	["KIT", &"CREW_POD_RUMOUR_4"],
 ]
 
 const HORSESHOE := [
-	["BEX", &"CREW_HORSESHOE_1"],
+	["KIT", &"CREW_HORSESHOE_1"],
 	["DALLA", &"CREW_HORSESHOE_2"],
 	["FOREMAN", &"CREW_HORSESHOE_3"],
 ]
 
 const RING_ALONE := [
-	["BEX", &"CREW_RING_ALONE_1"],
+	["KIT", &"CREW_RING_ALONE_1"],
 	["FOREMAN", &"CREW_RING_ALONE_2"],
 ]
 const RING_WITH_DALLA := [
@@ -190,7 +192,7 @@ const SIGNAL := [
 	["DALLA", &"CREW_SIGNAL_2"],
 	["DALLA", &"CREW_SIGNAL_3"],
 	["DALLA", &"CREW_SIGNAL_4"],
-	["BEX", &"CREW_SIGNAL_5"],
+	["KIT", &"CREW_SIGNAL_5"],
 ]
 const SIGNAL_REMIND := [
 	["DALLA", &"CREW_SIGNAL_REMIND_1"],
@@ -246,27 +248,27 @@ const DALLA_BACK_OUT := [
 ]
 
 const ARTIFACT_NEAR := [
-	["BEX", &"CREW_ARTIFACT_NEAR_1"],
-	["BEX", &"CREW_ARTIFACT_NEAR_2"],
-	["BEX", &"CREW_ARTIFACT_NEAR_3"],
+	["KIT", &"CREW_ARTIFACT_NEAR_1"],
+	["KIT", &"CREW_ARTIFACT_NEAR_2"],
+	["KIT", &"CREW_ARTIFACT_NEAR_3"],
 ]
 
 const CHUNK_REFUSED := [
-	["BEX", &"CREW_CHUNK_REFUSED_1"],
-	["BEX", &"CREW_CHUNK_REFUSED_2"],
+	["KIT", &"CREW_CHUNK_REFUSED_1"],
+	["KIT", &"CREW_CHUNK_REFUSED_2"],
 	["FOREMAN", &"CREW_CHUNK_REFUSED_3"],
 ]
-const CHUNK_REFUSED_AGAIN := [["BEX", &"CREW_CHUNK_REFUSED_AGAIN"]]
+const CHUNK_REFUSED_AGAIN := [["KIT", &"CREW_CHUNK_REFUSED_AGAIN"]]
 
 const STONE_1_FITTED := [
-	["BEX", &"CREW_STONE_1_FITTED_1"],
+	["KIT", &"CREW_STONE_1_FITTED_1"],
 	["OLLO", &"CREW_STONE_1_FITTED_2"],
 	["DALLA", &"CREW_STONE_1_FITTED_3"],
 	["FOREMAN", &"CREW_STONE_1_FITTED_4"],
 ]
 
 const STONE_1_FITTED_KNOWN := [
-	["BEX", &"CREW_STONE_1_FITTED_KNOWN_1"],
+	["KIT", &"CREW_STONE_1_FITTED_KNOWN_1"],
 	["OLLO", &"CREW_STONE_1_FITTED_KNOWN_2"],
 	["DALLA", &"CREW_STONE_1_FITTED_KNOWN_3"],
 	["FOREMAN", &"CREW_STONE_1_FITTED_KNOWN_4"],
@@ -281,7 +283,7 @@ const TOW := [
 	["FOREMAN", &"CREW_TOW_1"],
 	["DALLA", &"CREW_TOW_2"],
 	["FOREMAN", &"CREW_TOW_3"],
-	["BEX", &"CREW_TOW_4"],
+	["KIT", &"CREW_TOW_4"],
 	["DALLA", &"CREW_TOW_5"],
 ]
 const TOW_PUT_BACK := &"CREW_TOW_PUT_BACK"
@@ -294,41 +296,41 @@ static func tow_lines(fitted: bool) -> Array:
 	return out
 
 const FLOATER_FITTED_FIRST := [
-	["BEX", &"CREW_FLOATER_FITTED_FIRST"],
+	["KIT", &"CREW_FLOATER_FITTED_FIRST"],
 ]
 
 const STONE_2_FITTED := [
-	["BEX", &"CREW_STONE_2_FITTED"],
+	["KIT", &"CREW_STONE_2_FITTED"],
 ]
 
 const SEEDS_STORED := [
-	["BEX", &"CREW_SEEDS_STORED"],
+	["KIT", &"CREW_SEEDS_STORED"],
 ]
 
 const GLOBE_PART_NEAR := [
-	["BEX", &"CREW_GLOBE_PART_NEAR_1"],
-	["BEX", &"CREW_GLOBE_PART_NEAR_2"],
-	["BEX", &"CREW_GLOBE_PART_NEAR_3"],
+	["KIT", &"CREW_GLOBE_PART_NEAR_1"],
+	["KIT", &"CREW_GLOBE_PART_NEAR_2"],
+	["KIT", &"CREW_GLOBE_PART_NEAR_3"],
 ]
 
 const GLOBE_PART_STORED := [
-	["BEX", &"CREW_GLOBE_PART_STORED_1"],
-	["BEX", &"CREW_GLOBE_PART_STORED_2"],
-	["BEX", &"CREW_GLOBE_PART_STORED_3"],
+	["KIT", &"CREW_GLOBE_PART_STORED_1"],
+	["KIT", &"CREW_GLOBE_PART_STORED_2"],
+	["KIT", &"CREW_GLOBE_PART_STORED_3"],
 ]
 
 const ARTIFACT_STORED := [
-	["BEX", &"CREW_ARTIFACT_STORED_1"],
+	["KIT", &"CREW_ARTIFACT_STORED_1"],
 	["FOREMAN", &"CREW_ARTIFACT_STORED_2"],
-	["BEX", &"CREW_ARTIFACT_STORED_3"],
+	["KIT", &"CREW_ARTIFACT_STORED_3"],
 	["DALLA", &"CREW_ARTIFACT_STORED_4"],
 ]
 
 const SECOND_ARTIFACT := [
-	["BEX", &"CREW_SECOND_ARTIFACT_1"],
+	["KIT", &"CREW_SECOND_ARTIFACT_1"],
 	["FOREMAN", &"CREW_SECOND_ARTIFACT_2"],
 	["DALLA", &"CREW_SECOND_ARTIFACT_3"],
-	["BEX", &"CREW_SECOND_ARTIFACT_4"],
+	["KIT", &"CREW_SECOND_ARTIFACT_4"],
 	["FOREMAN", &"CREW_SECOND_ARTIFACT_5"],
 ]
 
@@ -348,57 +350,57 @@ const TOWED := [
 	[
 		[["FOREMAN", &"CREW_TOWED_1_1_1"],
 			["OLLO", &"CREW_TOWED_1_1_2"],
-			["BEX", &"CREW_TOWED_1_1_3"]],
+			["KIT", &"CREW_TOWED_1_1_3"]],
 		[["DALLA", &"CREW_TOWED_1_2_1"],
 			["FOREMAN", &"CREW_TOWED_1_2_2"]],
-		[["BEX", &"CREW_TOWED_1_3_1"],
+		[["KIT", &"CREW_TOWED_1_3_1"],
 			["FOREMAN", &"CREW_TOWED_1_3_2"]],
 		[["OLLO", &"CREW_TOWED_1_4_1"],
 			["DALLA", &"CREW_TOWED_1_4_2"]],
-		[["BEX", &"CREW_TOWED_1_5_1"],
+		[["KIT", &"CREW_TOWED_1_5_1"],
 			["FOREMAN", &"CREW_TOWED_1_5_2"]],
 	],
 	[
 		[["FOREMAN", &"CREW_TOWED_2_1_1"],
 			["DALLA", &"CREW_TOWED_2_1_2"],
-			["BEX", &"CREW_TOWED_2_1_3"],
+			["KIT", &"CREW_TOWED_2_1_3"],
 			["FOREMAN", &"CREW_TOWED_2_1_4"]],
 		[["FOREMAN", &"CREW_TOWED_2_2_1"],
 			["OLLO", &"CREW_TOWED_2_2_2"],
 			["DALLA", &"CREW_TOWED_2_2_3"]],
-		[["BEX", &"CREW_TOWED_2_3_1"],
+		[["KIT", &"CREW_TOWED_2_3_1"],
 			["FOREMAN", &"CREW_TOWED_2_3_2"]],
 		[["DALLA", &"CREW_TOWED_2_4_1"],
 			["OLLO", &"CREW_TOWED_2_4_2"]],
 		[["FOREMAN", &"CREW_TOWED_2_5_1"],
-			["BEX", &"CREW_TOWED_2_5_2"]],
+			["KIT", &"CREW_TOWED_2_5_2"]],
 	],
 	[
 		[["FOREMAN", &"CREW_TOWED_3_1_1"],
 			["DALLA", &"CREW_TOWED_3_1_2"],
-			["BEX", &"CREW_TOWED_3_1_3"],
+			["KIT", &"CREW_TOWED_3_1_3"],
 			["FOREMAN", &"CREW_TOWED_3_1_4"]],
 		[["OLLO", &"CREW_TOWED_3_2_1"],
 			["FOREMAN", &"CREW_TOWED_3_2_2"]],
 		[["DALLA", &"CREW_TOWED_3_3_1"],
-			["BEX", &"CREW_TOWED_3_3_2"],
+			["KIT", &"CREW_TOWED_3_3_2"],
 			["FOREMAN", &"CREW_TOWED_3_3_3"]],
 		[["DALLA", &"CREW_TOWED_3_4_1"],
 			["FOREMAN", &"CREW_TOWED_3_4_2"]],
-		[["BEX", &"CREW_TOWED_3_5_1"],
+		[["KIT", &"CREW_TOWED_3_5_1"],
 			["OLLO", &"CREW_TOWED_3_5_2"]],
 	],
 ]
 
 const SHOWER_BUILDUP := [
 	[0.8, "OLLO", &"CREW_SHOWER_BUILDUP_1"],
-	[0.88, "BEX", &"CREW_SHOWER_BUILDUP_2"],
+	[0.88, "KIT", &"CREW_SHOWER_BUILDUP_2"],
 	[0.95, "FOREMAN", &"CREW_SHOWER_BUILDUP_3"],
 ]
 
 const STORM := [
 	[0.0, "OLLO", &"CREW_STORM_1"],
-	[0.1, "BEX", &"CREW_STORM_2"],
+	[0.1, "KIT", &"CREW_STORM_2"],
 	[0.22, "FOREMAN", &"CREW_STORM_3"],
 	[0.36, "OLLO", &"CREW_STORM_4"],
 	[0.5, "FOREMAN", &"CREW_STORM_5"],
@@ -413,18 +415,18 @@ const FIRST_DELIVERY := {
 		["DALLA", &"CREW_FIRST_DELIVERY_DAY_1_2"],
 	],
 	Progress.Stage.ORDINARY: [
-		["BEX", &"CREW_FIRST_DELIVERY_ORDINARY_1"],
+		["KIT", &"CREW_FIRST_DELIVERY_ORDINARY_1"],
 		["FOREMAN", &"CREW_FIRST_DELIVERY_ORDINARY_2"],
 		["DALLA", &"CREW_FIRST_DELIVERY_ORDINARY_3"],
 		["OLLO", &"CREW_FIRST_DELIVERY_ORDINARY_4"],
-		["BEX", &"CREW_FIRST_DELIVERY_ORDINARY_5"],
+		["KIT", &"CREW_FIRST_DELIVERY_ORDINARY_5"],
 		["FOREMAN", &"CREW_FIRST_DELIVERY_ORDINARY_6"],
 		["DALLA", &"CREW_FIRST_DELIVERY_ORDINARY_7"],
 		["OLLO", &"CREW_FIRST_DELIVERY_ORDINARY_8"],
 	],
 	Progress.Stage.HEADING: [
 		["FOREMAN", &"CREW_FIRST_DELIVERY_HEADING_1"],
-		["BEX", &"CREW_FIRST_DELIVERY_HEADING_2"],
+		["KIT", &"CREW_FIRST_DELIVERY_HEADING_2"],
 		["DALLA", &"CREW_FIRST_DELIVERY_HEADING_3"],
 		["FOREMAN", &"CREW_FIRST_DELIVERY_HEADING_4"],
 	],
@@ -432,11 +434,11 @@ const FIRST_DELIVERY := {
 
 const DELIVERY := {
 	Progress.Stage.DAY_1: [
-		["BEX", &"CREW_DELIVERY_DAY_1_1"],
+		["KIT", &"CREW_DELIVERY_DAY_1_1"],
 		["DALLA", &"CREW_DELIVERY_DAY_1_2"],
 		["OLLO", &"CREW_DELIVERY_DAY_1_3"],
 		["FOREMAN", &"CREW_DELIVERY_DAY_1_4"],
-		["BEX", &"CREW_DELIVERY_DAY_1_5"],
+		["KIT", &"CREW_DELIVERY_DAY_1_5"],
 		["DALLA", &"CREW_DELIVERY_DAY_1_6"],
 		["OLLO", &"CREW_DELIVERY_DAY_1_7"],
 		["FOREMAN", &"CREW_DELIVERY_DAY_1_8"],
@@ -445,25 +447,25 @@ const DELIVERY := {
 		["DALLA", &"CREW_DELIVERY_ORDINARY_1"],
 		["OLLO", &"CREW_DELIVERY_ORDINARY_2"],
 		["FOREMAN", &"CREW_DELIVERY_ORDINARY_3"],
-		["BEX", &"CREW_DELIVERY_ORDINARY_4"],
+		["KIT", &"CREW_DELIVERY_ORDINARY_4"],
 		["DALLA", &"CREW_DELIVERY_ORDINARY_5"],
-		["BEX", &"CREW_DELIVERY_ORDINARY_6"],
+		["KIT", &"CREW_DELIVERY_ORDINARY_6"],
 		["FOREMAN", &"CREW_DELIVERY_ORDINARY_7"],
 		["OLLO", &"CREW_DELIVERY_ORDINARY_8"],
 		["DALLA", &"CREW_DELIVERY_ORDINARY_9"],
-		["BEX", &"CREW_DELIVERY_ORDINARY_10"],
+		["KIT", &"CREW_DELIVERY_ORDINARY_10"],
 		["FOREMAN", &"CREW_DELIVERY_ORDINARY_11"],
 		["OLLO", &"CREW_DELIVERY_ORDINARY_12"],
 		["DALLA", &"CREW_DELIVERY_ORDINARY_13"],
-		["BEX", &"CREW_DELIVERY_ORDINARY_14"],
+		["KIT", &"CREW_DELIVERY_ORDINARY_14"],
 		["FOREMAN", &"CREW_DELIVERY_ORDINARY_15"],
 	],
 	Progress.Stage.HEADING: [
 		["OLLO", &"CREW_DELIVERY_HEADING_1"],
 		["DALLA", &"CREW_DELIVERY_HEADING_2"],
-		["BEX", &"CREW_DELIVERY_HEADING_3"],
+		["KIT", &"CREW_DELIVERY_HEADING_3"],
 		["FOREMAN", &"CREW_DELIVERY_HEADING_4"],
-		["BEX", &"CREW_DELIVERY_HEADING_5"],
+		["KIT", &"CREW_DELIVERY_HEADING_5"],
 		["DALLA", &"CREW_DELIVERY_HEADING_6"],
 		["OLLO", &"CREW_DELIVERY_HEADING_7"],
 		["FOREMAN", &"CREW_DELIVERY_HEADING_8"],
@@ -473,27 +475,27 @@ const DELIVERY := {
 const IDLE := {
 	Progress.Stage.DAY_1: [
 		[["OLLO", &"CREW_IDLE_DAY_1_1_1"],
-			["BEX", &"CREW_IDLE_DAY_1_1_2"]],
+			["KIT", &"CREW_IDLE_DAY_1_1_2"]],
 		[["FOREMAN", &"CREW_IDLE_DAY_1_2"]],
 		[["DALLA", &"CREW_IDLE_DAY_1_3"]],
-		[["BEX", &"CREW_IDLE_DAY_1_4"]],
+		[["KIT", &"CREW_IDLE_DAY_1_4"]],
 		[["OLLO", &"CREW_IDLE_DAY_1_5"]],
 		[["FOREMAN", &"CREW_IDLE_DAY_1_6"]],
 		[["DALLA", &"CREW_IDLE_DAY_1_7_1"],
 			["OLLO", &"CREW_IDLE_DAY_1_7_2"]],
 		[["OLLO", &"CREW_IDLE_DAY_1_8"]],
-		[["BEX", &"CREW_IDLE_DAY_1_9_1"],
+		[["KIT", &"CREW_IDLE_DAY_1_9_1"],
 			["FOREMAN", &"CREW_IDLE_DAY_1_9_2"]],
 		[["DALLA", &"CREW_IDLE_DAY_1_10"]],
 		[["OLLO", &"CREW_IDLE_DAY_1_11_1"],
 			["DALLA", &"CREW_IDLE_DAY_1_11_2"]],
-		[["BEX", &"CREW_IDLE_DAY_1_12"]],
+		[["KIT", &"CREW_IDLE_DAY_1_12"]],
 		[["FOREMAN", &"CREW_IDLE_DAY_1_13"]],
 		[["OLLO", &"CREW_IDLE_DAY_1_14_1"],
-			["BEX", &"CREW_IDLE_DAY_1_14_2"]],
+			["KIT", &"CREW_IDLE_DAY_1_14_2"]],
 	],
 	Progress.Stage.ORDINARY: [
-		[["BEX", &"CREW_IDLE_ORDINARY_1_1"],
+		[["KIT", &"CREW_IDLE_ORDINARY_1_1"],
 			["OLLO", &"CREW_IDLE_ORDINARY_1_2"]],
 		[["OLLO", &"CREW_IDLE_ORDINARY_2"]],
 		[["FOREMAN", &"CREW_IDLE_ORDINARY_3"]],
@@ -502,43 +504,43 @@ const IDLE := {
 		[["DALLA", &"CREW_IDLE_ORDINARY_5"]],
 		[["OLLO", &"CREW_IDLE_ORDINARY_6_1"],
 			["FOREMAN", &"CREW_IDLE_ORDINARY_6_2"]],
-		[["BEX", &"CREW_IDLE_ORDINARY_7_1"],
+		[["KIT", &"CREW_IDLE_ORDINARY_7_1"],
 			["OLLO", &"CREW_IDLE_ORDINARY_7_2"]],
 		[["DALLA", &"CREW_IDLE_ORDINARY_8_1"],
-			["BEX", &"CREW_IDLE_ORDINARY_8_2"]],
-		[["BEX", &"CREW_IDLE_ORDINARY_9"]],
+			["KIT", &"CREW_IDLE_ORDINARY_8_2"]],
+		[["KIT", &"CREW_IDLE_ORDINARY_9"]],
 		[["FOREMAN", &"CREW_IDLE_ORDINARY_10"]],
 		[["OLLO", &"CREW_IDLE_ORDINARY_11_1"],
 			["DALLA", &"CREW_IDLE_ORDINARY_11_2"]],
 		[["DALLA", &"CREW_IDLE_ORDINARY_12"]],
-		[["BEX", &"CREW_IDLE_ORDINARY_13_1"],
+		[["KIT", &"CREW_IDLE_ORDINARY_13_1"],
 			["FOREMAN", &"CREW_IDLE_ORDINARY_13_2"]],
 		[["OLLO", &"CREW_IDLE_ORDINARY_14_1"],
 			["DALLA", &"CREW_IDLE_ORDINARY_14_2"]],
 		[["FOREMAN", &"CREW_IDLE_ORDINARY_15_1"],
-			["BEX", &"CREW_IDLE_ORDINARY_15_2"]],
+			["KIT", &"CREW_IDLE_ORDINARY_15_2"]],
 		[["OLLO", &"CREW_IDLE_ORDINARY_16_1"],
 			["DALLA", &"CREW_IDLE_ORDINARY_16_2"]],
-		[["BEX", &"CREW_IDLE_ORDINARY_17"]],
+		[["KIT", &"CREW_IDLE_ORDINARY_17"]],
 		[["DALLA", &"CREW_IDLE_ORDINARY_18"]],
 		[["OLLO", &"CREW_IDLE_ORDINARY_19_1"],
 			["FOREMAN", &"CREW_IDLE_ORDINARY_19_2"]],
-		[["BEX", &"CREW_IDLE_ORDINARY_20_1"],
+		[["KIT", &"CREW_IDLE_ORDINARY_20_1"],
 			["OLLO", &"CREW_IDLE_ORDINARY_20_2"]],
 	],
 	Progress.Stage.HEADING: [
 		[["OLLO", &"CREW_IDLE_HEADING_1"]],
-		[["BEX", &"CREW_IDLE_HEADING_2_1"],
+		[["KIT", &"CREW_IDLE_HEADING_2_1"],
 			["FOREMAN", &"CREW_IDLE_HEADING_2_2"]],
 		[["DALLA", &"CREW_IDLE_HEADING_3"]],
 		[["OLLO", &"CREW_IDLE_HEADING_4_1"],
 			["FOREMAN", &"CREW_IDLE_HEADING_4_2"]],
-		[["BEX", &"CREW_IDLE_HEADING_5"]],
+		[["KIT", &"CREW_IDLE_HEADING_5"]],
 		[["FOREMAN", &"CREW_IDLE_HEADING_6"]],
 		[["DALLA", &"CREW_IDLE_HEADING_7"]],
 		[["OLLO", &"CREW_IDLE_HEADING_8_1"],
-			["BEX", &"CREW_IDLE_HEADING_8_2"]],
-		[["BEX", &"CREW_IDLE_HEADING_9"]],
+			["KIT", &"CREW_IDLE_HEADING_8_2"]],
+		[["KIT", &"CREW_IDLE_HEADING_9"]],
 		[["FOREMAN", &"CREW_IDLE_HEADING_10"]],
 	],
 }
@@ -589,23 +591,23 @@ const ROLL_CALL_OPEN := {
 const CHECK_IN := {
 	Progress.Stage.DAY_1: [{
 		"DALLA": &"CREW_CHECK_IN_DAY_1_DALLA",
-		"BEX": &"CREW_CHECK_IN_DAY_1_BEX",
+		"KIT": &"CREW_CHECK_IN_DAY_1_KIT",
 		"OLLO": &"CREW_CHECK_IN_DAY_1_OLLO",
 	}],
 	Progress.Stage.HEADING: [{
 		"DALLA": &"CREW_CHECK_IN_HEADING_DALLA",
-		"BEX": &"CREW_CHECK_IN_HEADING_BEX",
+		"KIT": &"CREW_CHECK_IN_HEADING_KIT",
 		"OLLO": &"CREW_CHECK_IN_HEADING_OLLO",
 	}],
 	Progress.Stage.ORDINARY: [
 		{
 			"DALLA": &"CREW_CHECK_IN_ORDINARY_1_DALLA",
-			"BEX": &"CREW_CHECK_IN_ORDINARY_1_BEX",
+			"KIT": &"CREW_CHECK_IN_ORDINARY_1_KIT",
 			"OLLO": &"CREW_CHECK_IN_ORDINARY_1_OLLO",
 		},
 		{
 			"DALLA": &"CREW_CHECK_IN_ORDINARY_2_DALLA",
-			"BEX": &"CREW_CHECK_IN_ORDINARY_2_BEX",
+			"KIT": &"CREW_CHECK_IN_ORDINARY_2_KIT",
 			"OLLO": &"CREW_CHECK_IN_ORDINARY_2_OLLO",
 		},
 	],
@@ -627,7 +629,7 @@ const VERDICT := {
 		],
 		[
 			["FOREMAN", &"CREW_VERDICT_SECOND_2_1"],
-			["BEX", &"CREW_VERDICT_SECOND_2_2"],
+			["KIT", &"CREW_VERDICT_SECOND_2_2"],
 		],
 	],
 	"short": [
@@ -654,7 +656,7 @@ const VERDICT := {
 
 const CARRIER_DUE_FIRST := [
 	["FOREMAN", &"CREW_CARRIER_DUE_FIRST_1"],
-	["BEX", &"CREW_CARRIER_DUE_FIRST_2"],
+	["KIT", &"CREW_CARRIER_DUE_FIRST_2"],
 ]
 const CARRIER_DUE := [
 	["FOREMAN", &"CREW_CARRIER_DUE"],
@@ -675,15 +677,15 @@ const MOSS_CLOSED := &"CREW_MOSS_CLOSED"
 const MOSS_NO_SUCH := &"CREW_MOSS_NO_SUCH"
 const MOSS_BEER_GONE := &"CREW_MOSS_BEER_GONE"
 const BEER_CREW := [
-	["BEX", &"CREW_BEER_CREW_1"],
+	["KIT", &"CREW_BEER_CREW_1"],
 	["OLLO", &"CREW_BEER_CREW_2"],
 	["DALLA", &"CREW_BEER_CREW_3"],
 	["FOREMAN", &"CREW_BEER_CREW_4"],
-	["BEX", &"CREW_BEER_CREW_5"],
+	["KIT", &"CREW_BEER_CREW_5"],
 	["OLLO", &"CREW_BEER_CREW_6"],
 	["DALLA", &"CREW_BEER_CREW_7"],
-	["BEX", &"CREW_BEER_CREW_8"],
+	["KIT", &"CREW_BEER_CREW_8"],
 	["FOREMAN", &"CREW_BEER_CREW_9"],
 	["OLLO", &"CREW_BEER_CREW_10"],
 ]
-const MOUTHWASH_CREW := ["BEX", &"CREW_MOUTHWASH_CREW"]
+const MOUTHWASH_CREW := ["KIT", &"CREW_MOUTHWASH_CREW"]

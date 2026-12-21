@@ -324,7 +324,7 @@ func test_moss_has_his_own_green_on_the_channel() -> void:
 	assert_array(CrewChannel.REGULARS).contains([MossCarrier.CALLSIGN])
 	var green := CrewChannel.callsign_color(MossCarrier.CALLSIGN)
 	assert_object(green).is_equal(Colors.SIGNAL_GREEN)
-	for who in ["FOREMAN", "DALLA", "BEX", "OLLO", CrewLines.PILOT]:
+	for who in ["FOREMAN", "DALLA", "KIT", "OLLO", CrewLines.PILOT]:
 		assert_object(CrewChannel.callsign_color(who)).is_not_equal(green)
 	assert_bool(CrewLog.VOICE_EVERY.has(MossCarrier.CALLSIGN)).is_true()
 

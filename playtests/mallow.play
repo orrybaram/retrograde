@@ -1,5 +1,5 @@
 # SRV-7's observatory out of the MALLOW's deck (#496): three parts adrift round Rook from day 1,
-# on no chart; each clamped and towed to the arm, which takes it for nothing; Bex has a line for
+# on no chart; each clamped and towed to the arm, which takes it for nothing; Kit has a line for
 # each; what the arm took is up in the frame the next day, and with the third the globe is whole.
 # A reload with a part adrift, on the nose or in the claw leaves one of each, or none. The storm
 # then smashes it.
@@ -39,7 +39,7 @@ eval get_tree().root.get_node("RobotRadio").silence()
 eval ship.set("global_rotation", PI * 0.5)
 eval pt.stage_load_at_intake(0)
 wait 0.4
-assert get_tree().root.get_node("RobotRadio").has_seen("crew_globe_part_gallery") "Bex speaks up as it nears the arm"
+assert get_tree().root.get_node("RobotRadio").has_seen("crew_globe_part_gallery") "Kit speaks up as it nears the arm"
 assert str(pt.screen_text()).contains("RELEASE") "RELEASE at the arm"
 screenshot mallow_02_at_the_arm
 hold action 1.0
@@ -67,7 +67,7 @@ eval pt.look_at_point(pt.node("observatory").to_global(Vector2(55, 0)), 3.0)
 wait 0.4
 screenshot mallow_04_gallery_up
 
-# --- The fore glass: Bex's second line --------------------------------------------------------
+# --- The fore glass: Kit's second line --------------------------------------------------------
 eval main.set("force_crew_chatter", true)
 eval pt.park_at_part("fore", 20.0)
 wait 0.4
@@ -79,7 +79,7 @@ eval ship.set("global_rotation", PI * 0.5)
 eval pt.stage_load_at_intake(0)
 wait_until str(pt.node("crew_log").row_texts()).contains("The bolts match") 20
 assert ship.is_carrying() "said before it is let go"
-screenshot mallow_05_bex
+screenshot mallow_05_kit
 hold action 1.0
 wait_until not ship.is_carrying() 2
 wait_until str(pt.node("crew_log").row_texts()).contains("One more and") 60
