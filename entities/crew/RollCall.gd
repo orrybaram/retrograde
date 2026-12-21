@@ -82,19 +82,13 @@ static func verdict(progress: Progress, ahead: bool) -> String:
 	return "short" if blocks > 0 else "none"
 
 
-static func forecast(days: int) -> Array:
-	if days <= 0:
-		return []
-	return [CrewLines.FORECAST_NEAR if days == 1 else CrewLines.FORECAST]
-
-
 static func carrier_due(tomorrow: int, progress: Progress) -> Array:
 	if not MossCarrier.in_on(tomorrow, progress):
 		return []
 	return (CrewLines.CARRIER_DUE_FIRST if MossCarrier.visit(tomorrow) == 0 else CrewLines.CARRIER_DUE).duplicate()
 
 
-static func script(progress: Progress, shower_days: int, day: int) -> Dictionary:
+static func script(progress: Progress, day: int) -> Dictionary:
 	var stage := progress.stage()
 	if not plays_on(stage):
 		return {}
@@ -110,7 +104,6 @@ static func script(progress: Progress, shower_days: int, day: int) -> Dictionary
 		"tally": [["FOREMAN", CrewLines.TALLY_INTRO], ["FOREMAN", tally_text(rows)]],
 		"verdict": CrewLines.turn(CrewLines.VERDICT[verdict(progress, ahead)], day).duplicate(),
 		"carrier": carrier_due(day + 1, progress),
-		"forecast": forecast(shower_days) if progress.outcome_met() else [],
 		"beat_dalla": ahead,
 		"standings": rows,
 	}
@@ -118,7 +111,7 @@ static func script(progress: Progress, shower_days: int, day: int) -> Dictionary
 
 static func sequence(parts: Dictionary) -> Array:
 	var out := []
-	for key in ["open", "check_ins", "tally", "verdict", "carrier", "forecast"]:
+	for key in ["open", "check_ins", "tally", "verdict", "carrier"]:
 		out.append_array(parts.get(key, []))
 	return out
 
@@ -132,7 +125,7 @@ static func run(tree: SceneTree, alive := Callable()) -> void:
 		return
 	_holds.clear()
 	var stage := gs.progress.stage()
-	var parts := script(gs.progress, Almanac.days_until_shower(), Calendar.day)
+	var parts := script(gs.progress, Calendar.day)
 	var fleet := CrewFleet.find(tree)
 	_say(parts["open"])
 	if fleet:
@@ -151,7 +144,7 @@ static func run(tree: SceneTree, alive := Callable()) -> void:
 	EventBus.tally_read.emit(stage, parts["beat_dalla"])
 	if not await _wait(tree, alive, func() -> bool: return not is_held(), INF):
 		return
-	_say(parts["carrier"] + parts["forecast"])
+	_say(parts["carrier"])
 	await _quiet(tree, alive)
 
 

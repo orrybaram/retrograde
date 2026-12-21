@@ -84,7 +84,7 @@ func _roll_call() -> void:
 	await _pump(func() -> void: await RollCall.run(get_tree()))
 
 
-func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_and_forecast() -> void:
+func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_and_carrier() -> void:
 	_on_day(Progress.Stage.DAY_1)
 	for value in [14, 60]:
 		_gs.progress.record_delivery(value)
@@ -95,17 +95,15 @@ func test_day_one_roll_call_checks_in_the_crew_then_the_pilot_then_reads_tally_a
 		"FOREMAN", "FOREMAN",
 		"FOREMAN", "DALLA",
 		"FOREMAN", "BEX",
-		"FOREMAN",
 	])
 	assert_str(_heard[1][1]).contains("Galley pad").contains("Home")
 	for line in _heard:
 		assert_str(line[0]).override_failure_message("the pilot never speaks").is_not_equal(CrewLines.PILOT)
 	assert_str(_heard[5][1]).ends_with("New hand 2.")
 	assert_str(_heard[5][1]).starts_with("Ollo 18. Dalla 7.")
-	assert_str(_heard[-1][1]).contains("heading our way").contains("Nothing to fret")
-	assert_array(_heard.slice(-3, -1)).is_equal(Said.t(CrewLines.CARRIER_DUE_FIRST))
+	assert_array(_heard.slice(-2)).is_equal(Said.t(CrewLines.CARRIER_DUE_FIRST))
 	assert_array(_read).is_equal([[Progress.Stage.DAY_1, false]])
-	assert_array(_read_at).is_equal([_heard.size() - 3])
+	assert_array(_read_at).is_equal([_heard.size() - 2])
 	assert_bool(_gs.progress.flagged(Progress.BEAT_DALLA)).is_false()
 
 
@@ -135,7 +133,7 @@ func test_an_ordinary_night_with_nothing_in_does_not_beat_her() -> void:
 	assert_bool(_gs.progress.flagged(Progress.BEAT_DALLA)).is_false()
 
 
-func test_a_hold_after_the_tally_keeps_the_forecast_back_until_released() -> void:
+func test_a_hold_after_the_tally_keeps_the_rest_back_until_released() -> void:
 	_on_day(Progress.Stage.DAY_1)
 	Calendar.restore(2)
 	_gs.progress.record_delivery(20)
@@ -156,14 +154,13 @@ func test_a_hold_after_the_tally_keeps_the_forecast_back_until_released() -> voi
 	var before := _heard.size()
 	for i in 20:
 		await get_tree().process_frame
-	assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("no forecast while held").is_false()
+	assert_bool(RobotRadio.crew_channel.is_active()).override_failure_message("nothing more while held").is_false()
 	assert_bool(state.done).is_false()
 	RollCall.release(&"test")
 	await _pump(func() -> void:
 		while not state.done:
 			await get_tree().process_frame)
-	assert_int(_heard.size()).is_equal(before + 1)
-	assert_str(_heard[-1][0]).is_equal("FOREMAN")
+	assert_int(_heard.size()).is_equal(before)
 
 
 func test_no_roll_call_after_the_storm() -> void:
@@ -171,7 +168,7 @@ func test_no_roll_call_after_the_storm() -> void:
 	await _roll_call()
 	assert_array(_heard).is_empty()
 	assert_array(_read).is_empty()
-	assert_dict(RollCall.script(_gs.progress, 1, 6)).is_empty()
+	assert_dict(RollCall.script(_gs.progress, 6)).is_empty()
 
 
 func test_an_open_shift_has_a_roll_call_and_hears_the_carrier_is_due() -> void:
@@ -300,8 +297,8 @@ func test_a_rest_on_day_one_plays_roll_call_and_wakes_on_day_two() -> void:
 	EventBus.prologue_stage_changed.disconnect(on_stage)
 	assert_int(_gs.progress.stage()).is_equal(Progress.Stage.JOB)
 	assert_int(Calendar.day).is_equal(2)
-	assert_array(stages).is_equal([[Progress.Stage.JOB, 11]])
-	assert_str(_heard[-1][1]).contains("heading our way")
+	assert_array(stages).is_equal([[Progress.Stage.JOB, 10]])
+	assert_array(_heard.slice(-2)).is_equal(Said.t(CrewLines.CARRIER_DUE_FIRST))
 
 
 func test_a_tallow_night_is_about_her_as_far_as_the_pilot_has_got() -> void:
@@ -316,7 +313,8 @@ func test_a_tallow_night_is_about_her_as_far_as_the_pilot_has_got() -> void:
 	assert_str(RollCall.verdict(p, true)).is_equal("tallow_done")
 	await _roll_call()
 	assert_str(_heard[0][1]).is_equal(Said.t(CrewLines.ROLL_CALL_OPEN[Progress.Stage.HEADING][0][1]))
-	assert_array(_heard.slice(-1)).is_equal([Said.t(CrewLines.FORECAST)])
+	for line in _heard:
+		assert_str(line[1].to_lower()).override_failure_message("no shower talk at roll call").not_contains("shower")
 	Calendar.end_day()
 	assert_int(p.stage()).is_equal(Progress.Stage.OPEN)
 
@@ -335,15 +333,6 @@ func test_the_shower_stays_ahead_only_in_the_prologue() -> void:
 	_gs.progress.set_stage(Progress.Stage.POST_STORM)
 	assert_int(Almanac.next_day(Almanac.Event.METEOR_SHOWER, 1)).is_equal(-1)
 	assert_int(Almanac.days_until_shower()).is_equal(-1)
-
-
-func test_the_forecast_names_no_number_of_days() -> void:
-	for days in [1, 2, 3, 9]:
-		var text: String = Said.t(RollCall.forecast(days)[0][1])
-		for word in ["day", "tomorrow", "tonight", str(days)]:
-			assert_bool(text.to_lower().contains(word)).override_failure_message(text).is_false()
-	assert_array(RollCall.forecast(0)).is_empty()
-	assert_array(RollCall.forecast(-1)).is_empty()
 
 
 func test_each_prologue_day_has_a_morning_and_delivery_lines_from_the_crew() -> void:
