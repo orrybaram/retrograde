@@ -171,6 +171,11 @@ func is_sought() -> bool:
 	return gs != null and gs.progress.in_prologue() and gs.progress.flagged(Progress.SIGNAL_FOUND) \
 		and not gs.progress.flagged(Progress.SIGNAL_PINNED)
 
+func is_identified() -> bool:
+	var gs := GameState.of(self)
+	return gs != null and not is_sought() \
+		and (gs.progress.holds(Progress.SEEN_DERELICTS, key) or is_boarded())
+
 func is_computer_read() -> bool:
 	var gs := GameState.of(self)
 	return gs != null and gs.progress.holds(Progress.READ_COMPUTERS, computer_key())
