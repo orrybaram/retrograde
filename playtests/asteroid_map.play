@@ -1,0 +1,37 @@
+# Stone 2's asteroid on both maps: an echo on the minimap before it has been seen, on the system
+# map (nothing before) once it has been on screen, no discovery cutscene, and still there after a reload.
+# Run: tools/play.sh --out "$PWD/.playtest/asteroid_map" playtests/asteroid_map.play
+eval main.set("new_game_stage", pt.stage_id("OPEN"))
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+
+assert not str(pt.node("minimap").located()).contains("ASTEROID") "not on the chart yet"
+eval pt.park_at_rock(1000.0)
+wait 6.0
+screenshot asteroid_01_echo
+assert not str(pt.node("minimap").located()).contains("ASTEROID") "an echo alone does not chart it"
+
+eval pt.park_at_rock(300.0)
+wait 0.5
+assert not pt.node("discovery_reveal").is_revealing() "no cutscene"
+assert str(pt.node("minimap").located()).contains("ASTEROID") "seen: on the chart"
+wait 5.5
+screenshot asteroid_02_seen
+press m
+wait 1.5
+screenshot asteroid_03_chart
+eval pt.node("system_map").set("cursor_world", pt.gate_rock().global_position)
+wait 0.3
+press enter
+wait 1.0
+screenshot asteroid_04_tracked
+assert pt.node("system_map").mark_type(pt.node("system_map")._snap()) == "ROCK" "the side panel calls it a rock"
+assert get_tree().root.get_node("NavSystem").get_target().get_label() == "ASTEROID" "it can be tracked"
+press esc
+wait 0.5
+eval pt.save_now()
+reload
+assert str(pt.node("minimap").located()).contains("ASTEROID") "still charted after a reload"

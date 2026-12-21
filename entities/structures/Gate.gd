@@ -267,6 +267,7 @@ func ensure_floater() -> void:
 func _place_the_rock() -> void:
 	rock = GateRock.new()
 	rock.name = "Rock"
+	rock.chart_key = "asteroid_" + save_key()
 	rock.position = GateRock.home()
 	add_child(rock)
 	var trail := StoneTrail.new()
