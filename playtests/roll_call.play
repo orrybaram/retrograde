@@ -60,6 +60,8 @@ screenshot rollcall_03_day1_forecast
 assert gs.get_node("/root/Calendar").day == 1 "the day turns only after the forecast"
 wait_until gs.progress.stage() == pt.stage_id("JOB") 20
 wait_until gs.get_node("/root/Calendar").day == 2 5
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 assert gs.progress.stage() == pt.stage_id("JOB") "woke on day 2"
 
 # --- Day 2's morning, after the wake ---

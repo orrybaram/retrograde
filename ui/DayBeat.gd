@@ -2,11 +2,15 @@ extends Control
 
 const CHARS_PER_SEC := 14.0
 const LEAD_IN := 0.6
-const HOLD := 0.9
-const SLIP_HOLD := 2.2
+const PROMPT_DELAY := 0.4
+const PROMPT_FADE := 0.6
+
+signal confirmed
 
 var _label: RichTextLabel
 var _typer: Typewriter
+var _prompt: Label
+var _waiting := false
 
 
 func _ready() -> void:
@@ -31,6 +35,13 @@ func _ready() -> void:
 	_typer.tick_sound = &"intro_key"
 	_label.add_child(_typer)
 	_typer.setup(_label)
+	_prompt = TerminalScreen.text(Loc.t(&"INTRO_PRESS_ENTER"), Colors.TERM_DIM, TerminalScreen.SMALL)
+	_prompt.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_prompt.offset_top = TerminalScreen.CELL.y * -2.5 - TerminalScreen.FOOT
+	_prompt.offset_bottom = _prompt.offset_top + TerminalScreen.CELL.y
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_prompt)
+	_prompt.theme = TerminalScreen.terminal_theme()
 
 
 static func day_text(day: int) -> String:
@@ -41,16 +52,20 @@ func is_showing() -> bool:
 	return visible
 
 
+func is_waiting() -> bool:
+	return _waiting
+
+
 func text() -> String:
 	return _label.get_parsed_text() if _label else ""
 
 
 func play(day: int) -> void:
-	await _type(day_text(day), HOLD)
+	await _type(day_text(day))
 
 
 func play_slip(day: int, rows: Array) -> void:
-	await _type(slip_text(day, rows), SLIP_HOLD)
+	await _type(slip_text(day, rows))
 
 
 static func slip_text(day: int, rows: Array) -> String:
@@ -67,13 +82,30 @@ static func slip_text(day: int, rows: Array) -> String:
 	return "\n".join(lines)
 
 
-func _type(what: String, hold: float) -> void:
+func _type(what: String) -> void:
 	_label.text = what
 	_label.visible_characters = 0
+	_prompt.modulate.a = 0.0
 	visible = true
 	await get_tree().create_timer(LEAD_IN, true, false, true).timeout
 	_typer.type_text(what)
 	while _typer.is_typing():
 		await get_tree().process_frame
-	await get_tree().create_timer(hold, true, false, true).timeout
+	_waiting = true
+	var tween := _prompt.create_tween()
+	tween.tween_interval(PROMPT_DELAY)
+	tween.tween_property(_prompt, "modulate:a", 1.0, PROMPT_FADE)
+	await confirmed
+	tween.kill()
+	_waiting = false
 	visible = false
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not TextHurry.is_press(event):
+		return
+	get_viewport().set_input_as_handled()
+	if _typer.is_typing():
+		_typer.skip()
+	elif _waiting:
+		confirmed.emit()
