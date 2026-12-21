@@ -142,17 +142,26 @@ func test_a_new_game_has_one_of_each_at_its_spot_unmarked() -> void:
 	_assert_out(GlobeParts.ALL, "a new game")
 	for id in GlobeParts.ALL:
 		var piece := MallowParts.find_part(get_tree(), id)
-		assert_float(piece.global_position.distance_to(_rook.global_position)).is_equal_approx(MallowParts.PLACES[id]["distance"], 1.0)
+		assert_float(piece.global_position.distance_to(_rook.global_position)).is_equal_approx((MallowParts.PLACES[id]["off"] as Vector2).length(), 1.0)
 		assert_bool(piece.is_big()).override_failure_message("%s is the arm's work" % id).is_true()
 		assert_bool(piece.stacks()).is_false()
 		assert_bool(piece.is_essential()).is_true()
 		assert_bool(piece.handled).is_false()
 		assert_int(piece.value).is_equal(0)
-	var aft := MallowParts.find_part(get_tree(), GlobeParts.AFT)
-	assert_float(aft.global_position.distance_to(_rook.global_position + Vector2(4400, 0))) \
-		.override_failure_message("on the way out to Veld").is_less(1.0)
 	EventBus.planets_restored.emit()
 	_assert_out(GlobeParts.ALL, "settled twice")
+
+
+func test_the_parts_ring_the_scrap_the_same_way_every_day() -> void:
+	EventBus.planets_restored.emit()
+	for day in [1, 2, 5]:
+		Calendar.set_day(day)
+		_rook.position = Vector2.from_angle(day) * 20000.0
+		_parts.settle()
+		for id in GlobeParts.ALL:
+			var off := MallowParts.find_part(get_tree(), id).global_position - _rook.global_position
+			assert_float(off.distance_to(MallowParts.PLACES[id]["off"])).override_failure_message("%s on day %d" % [id, day]).is_less(1.0)
+			assert_float(off.length()).is_between(2200.0, 2500.0)
 
 
 func test_a_far_answer_is_still_lit_when_it_reaches_the_ship() -> void:

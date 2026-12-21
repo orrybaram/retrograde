@@ -1071,7 +1071,7 @@ func _station_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	rows.append(_value_row(
 		"GLOBE",
-		"Arrows or ENTER grant the whole observatory as up from today, or take it back off the ledger, its three parts too: they are adrift round Rook again. Without it the plants don't show.",
+		"Arrows or ENTER grant the whole observatory as up from today, or take it back off the ledger, its three parts too: they are adrift round the scrap at Rook again. Without it the plants don't show.",
 		func() -> String:
 			if not gs or not StationGoods.owns(gs.progress, StationGoods.OBSERVATORY):
 				return "OUT"
