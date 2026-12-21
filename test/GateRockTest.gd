@@ -433,3 +433,48 @@ func test_stone_2_as_the_fourth_fit_plays_only_the_gate_powering_up() -> void:
 	await _fit_chunk(gate, GateChunks.STONE_2)
 	assert_bool(gate.is_powered()).is_true()
 	assert_array(_said()).is_equal(Said.t(CrewLines.GATE_POWERED))
+
+
+func _scope() -> Minimap:
+	var minimap := auto_free(Minimap.new()) as Minimap
+	add_child(minimap)
+	minimap.set_process(false)
+	return minimap
+
+
+func test_the_rock_echoes_in_its_own_shape_before_it_is_ever_seen() -> void:
+	var gate := _gate()
+	var target := AsteroidMinimapTarget.new(gate.rock, gate.rock.chart_key)
+	assert_bool(target.is_minimap_visible()).is_true()
+	assert_float(target.echo_world_radius()).is_equal(GateRock.RADIUS)
+	assert_int(target.echo_outline().size()).is_equal(gate.rock.outline.size())
+	assert_vector(target.echo_outline()[0]).is_equal_approx(gate.rock.to_global(gate.rock.outline[0]), Vector2(0.1, 0.1))
+
+
+func test_the_rock_goes_on_the_chart_once_it_is_on_screen() -> void:
+	var minimap := _scope()
+	var gate := _gate()
+	await await_idle_frame()
+	var at := gate.rock.global_position
+	assert_array(minimap.located()).is_empty()
+	assert_array(minimap.search_areas()).override_failure_message("no hint of it before").is_empty()
+	minimap.pinpoint(Rect2(at + Vector2(400, 400), Vector2(800, 600)))
+	assert_array(minimap.located()).is_empty()
+	minimap.pinpoint(Rect2(at - Vector2(400, 300), Vector2(800, 600)))
+	var marks := minimap.located()
+	assert_int(marks.size()).is_equal(1)
+	assert_str(marks[0]["label"]).is_equal("ASTEROID")
+	assert_object(marks[0]["node"]).is_same(gate.rock)
+	assert_array(marks[0]["outline"]).is_not_empty()
+	assert_bool(_gs.progress.holds(Progress.PINPOINTED, gate.rock.chart_key)).is_true()
+
+
+func test_a_freed_rock_leaves_the_scope() -> void:
+	var minimap := _scope()
+	var gate := _gate()
+	await await_idle_frame()
+	var rocks := func() -> int:
+		return minimap.targets.filter(func(t: MinimapTarget) -> bool: return t is AsteroidMinimapTarget).size()
+	assert_int(rocks.call()).is_equal(1)
+	gate.rock.free()
+	assert_int(rocks.call()).is_equal(0)
