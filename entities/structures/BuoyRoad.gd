@@ -15,8 +15,6 @@ const HEAD := Vector2(-800.0, -430.0)
 const ROUND_THE_STERN := [Vector2(-1190.0, -120.0), Vector2(-1250.0, 330.0)]
 const RING_ASIDE := 430.0
 const RING_LEAD := 600.0
-const BEND_AT := 0.4
-const BEND := 2400.0
 const VELD_SHORT := 1800.0
 const ROCK_CLEAR := GateRock.RADIUS + 230.0
 const DETOUR := 1.12
@@ -94,7 +92,7 @@ static func past_rook(home: Transform2D, ring: Vector2) -> bool:
 	return absf((home.affine_inverse() * ring).angle()) < deg_to_rad(60.0)
 
 
-# The side of the ring the road keeps to, and bends out on: the TALLOW lies off the other
+# The side of the ring the road keeps to
 static func aside(ring: Vector2, veld: Vector2) -> Vector2:
 	return ring.direction_to(veld).rotated(PI / 2.0)
 
@@ -113,8 +111,7 @@ static func route(home: Transform2D, ring: Vector2, veld: Vector2, rock: Vector2
 	var side := aside(ring, veld)
 	var near_side := ring + side * RING_ASIDE - onward * RING_LEAD
 	var far_side := ring + side * RING_ASIDE + onward * RING_LEAD
-	var bend := ring.lerp(veld, BEND_AT) + side * BEND
-	var stops := [from, near_side, far_side, bend, veld - onward * VELD_SHORT]
+	var stops := [from, near_side, far_side, veld - onward * VELD_SHORT]
 	for i in range(1, stops.size()):
 		way.append_array(_around(stops[i - 1], stops[i], rock))
 		way.append(stops[i])

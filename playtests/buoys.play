@@ -1,5 +1,5 @@
 # The survey's lights from Rook to Veld, on day 1: past SRV-7's pads and bay, alongside the
-# ring with it in view, then the long bend, the TALLOW never showing; the passed ones on the scope, kept by a reload,
+# ring with it in view, then straight on to Veld, the TALLOW never showing; the passed ones on the scope, kept by a reload,
 # the road laid again the next day, and nobody on the channel saying a word about it.
 # A pair is named by its key: 0 on from Rook, 100 on from SRV-7's bay, 200 on from the ring.
 # Run: tools/play.sh --out "$PWD/.playtest/buoys" playtests/buoys.play
@@ -41,7 +41,7 @@ screenshot buoys_05_ring
 eval pt.warp_to(pt.recall("road").pairs[pt.recall("road").keys.find(209)].origin)
 wait 1.5
 assert not gs.progress.holds("seen_derelicts", "derelict_01") "the TALLOW is still to be found"
-screenshot buoys_06_bend
+screenshot buoys_06_onward
 eval pt.warp_to(pt.recall("road").pairs[-1].origin)
 wait 1.5
 assert ship.global_position.distance_to(pt.planet("Veld").global_position) < 1600 "to Veld"

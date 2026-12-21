@@ -152,7 +152,7 @@ func test_the_foreman_sends_the_pilot_on_day_3() -> void:
 	var said := ""
 	for line in Said.t(CrewLines.SIGNAL):
 		said += "%s: %s\n" % line
-	assert_str(said).contains("Sweep's got an unknown signal out toward Veld, past the Horseshoe")
+	assert_str(said).contains("Sweep's got an unknown signal out past Rook, the far side from Veld")
 
 
 func test_a_stock_cell_hears_the_signal() -> void:

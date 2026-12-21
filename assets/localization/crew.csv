@@ -42,13 +42,13 @@ CREW_MORNING_JOB_1,"Got a job for you, kid. You'll need a bigger cell first, tho
 CREW_MORNING_JOB_2,What job?
 CREW_MORNING_JOB_3,Not yours.
 CREW_MORNING_HEADING,"Morning, crew. Kid, that job."
-CREW_MORNING_REMIND,"That unknown signal's still sitting out toward Veld, kid. Pin it on your map and go have a look."
+CREW_MORNING_REMIND,"That unknown signal's still sitting out past Rook, kid. Pin it on your map and go have a look."
 CREW_MORNING_STONE_OUT_1_1,That thing you pulled off the hauler. Any idea what it is?
 CREW_MORNING_STONE_OUT_1_2,Old. That's all I've got.
 CREW_MORNING_STONE_OUT_1_3,It's got the same lines as the Horseshoe. That's what I've got.
 CREW_MORNING_STONE_OUT_2_1,That thing you pulled off the hauler. You didn't just leave it out there?
 CREW_MORNING_STONE_OUT_2_2,It came out of the Horseshoe. I'd put money on it.
-CREW_JOB_SCOOPED_1,"That job I was saving for you, kid. Unknown signal, out toward Veld."
+CREW_JOB_SCOOPED_1,"That job I was saving for you, kid. Unknown signal, out past Rook."
 CREW_JOB_SCOOPED_2,It's a dead hauler. They've been. Had her open and came out with a piece of her.
 CREW_JOB_SCOOPED_3,Course they have. Well. Saves me the charge.
 CREW_POD_RUMOUR_1,"Since you like the far side so much, sprout. There's a beacon blinking out past Veld, round the back from the Horseshoe."
@@ -65,7 +65,7 @@ CREW_RING_KNEW,"You've already been poking at it, haven't you."
 CREW_HEADING_UNTOLD,"Got a job for you, kid. Good thing you picked up that cell."
 CREW_CELL_BOUGHT,That'll do it. Get some sleep. I'll give you the heading in the morning.
 CREW_MORNING_AGAIN,"Fresh start, rookie. Still owe the bay your first block. Dalla'll take you out."
-CREW_SIGNAL_1,"Sweep's got an unknown signal out toward Veld, past the Horseshoe. Go have a look. Dalla, go with them."
+CREW_SIGNAL_1,"Sweep's got an unknown signal out past Rook, the far side from Veld. Go have a look. Dalla, go with them."
 CREW_SIGNAL_2,New hand gets the curiosity run. Course they do.
 CREW_SIGNAL_3,"Your lead this time. Open your map, {key:open_map}, and find that signal."
 CREW_SIGNAL_4,Park the mark on it and hit {key:chart_track}. That's a waypoint. Set it and I'm on your wing.
@@ -77,7 +77,7 @@ CREW_SIGNAL_PINNED,There's your heading. You lead. I'm coming up on your wing.
 CREW_DALLA_ARRIVED_1,Sprout. Ease off. You seeing this?
 CREW_DALLA_ARRIVED_2,"That's no rock. That's a ship. A big one. MV TALLOW, says the paint on her."
 CREW_DALLA_ARRIVED_3,"Long-hauler, and dead as they come. No lights, no beacon. Nobody's flown her in years."
-CREW_DALLA_ARRIVED_4,"A whole hauler, this side of Veld, and nobody's filed it. Careful, kid."
+CREW_DALLA_ARRIVED_4,"A whole hauler, way out past Rook, and nobody's filed it. Careful, kid."
 CREW_DALLA_ARRIVED_5,Her hold doors are hanging open underneath. That's your way in. I'll keep watch out here.
 CREW_DALLA_KNEW_1,So that's where you've been going.
 CREW_DALLA_KNEW_2,"A dead hauler, and you never said a word. Alright. In you go. I'll keep watch out here."
@@ -362,7 +362,7 @@ CREW_VERDICT_SHORT_2,"Steady shift, kid. Same again tomorrow."
 CREW_VERDICT_NONE_1_1,"Nothing from you today, kid. Ollo takes it again."
 CREW_VERDICT_NONE_1_2,Again.
 CREW_VERDICT_NONE_2,"Quiet one from you, kid. The board'll still be there tomorrow."
-CREW_VERDICT_SIGNAL_WAITING,"That signal's still sitting out toward Veld, kid. Go have a look tomorrow."
+CREW_VERDICT_SIGNAL_WAITING,"That signal's still sitting out past Rook, kid. Go have a look tomorrow."
 CREW_VERDICT_STONE_OUT,"So that signal was a dead hauler, and you pulled something out of her. It'll keep. Get some sleep, kid."
 CREW_VERDICT_TALLOW_DONE,And the kid went and had a look at that signal. Good work. Get some sleep.
 CREW_CARRIER_DUE_FIRST_1,"Moss is due in tomorrow. Old hauler, trades out of that tug of his. Parks up over the pads."
@@ -414,9 +414,9 @@ TALK_STORY_CELL_TEXT,Tell the Foreman you got the cell
 TALK_STORY_CELL_1,The bridge. Every screen is turned down low except the one with the crew's dots on it.
 TALK_STORY_CELL_2,I saw. Get some sleep. You'll have the *heading* in the morning.
 TALK_STORY_SIGNAL_TEXT,Ask the Foreman about the signal
-TALK_STORY_SIGNAL_1,"The bridge. There's a paper chart taped over the good screen, with a pencil ring drawn on it, out toward Veld."
+TALK_STORY_SIGNAL_1,"The bridge. There's a paper chart taped over the good screen, with a pencil ring drawn on it, out past Rook."
 TALK_STORY_SIGNAL_2,"If I knew what it was, I wouldn't be sending you."
-TALK_STORY_SIGNAL_3,"Out toward *Veld*, past the *Horseshoe*. Take Dalla. Don't be a hero."
+TALK_STORY_SIGNAL_3,"Out past *Rook*, the far side from *Veld*. Take Dalla. Don't be a hero."
 TALK_PLACE_TOWER,TOWER
 TALK_STORY_STONE_TEXT,Ask Kit what that thing is
 TALK_STORY_STONE_1,"The tower. Glass on every side, and the cargo arm folded up outside with its claw tucked in."
