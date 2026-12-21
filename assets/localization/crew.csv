@@ -423,10 +423,11 @@ TALK_STORY_STONE_1,"The tower. Glass on every side, and the cargo arm folded up 
 TALK_STORY_STONE_2,"Kit has a pencil drawing of the Horseshoe taped over the console, and she's already pointing at it."
 TALK_STORY_STONE_3,Same lines. It's a *piece of it*. It has to be.
 TALK_STORY_STONE_4,*Put it back in.* I want to see what happens. Don't tell the Foreman I said that.
-TALK_STORY_FITTED_TEXT,Tell Kit it went right in
-TALK_STORY_FITTED_1,"The tower. The heater's off, and the long-range screen is turned up as bright as it goes."
-TALK_STORY_FITTED_2,"I know! I was watching! Well, I was watching your dot."
-TALK_STORY_FITTED_3,"It's still got *holes* in it. You saw that, right?"
+TALK_STORY_FITTED_TEXT,See what Kit makes of the Horseshoe
+TALK_STORY_FITTED_1,"The tower. The lights are off, and the long-range screen is turned up as bright as it goes."
+TALK_STORY_FITTED_2,"Kit has her drawing of the Horseshoe in her lap. She's shading in a gap."
+TALK_STORY_FITTED_3,"It fits, and it just sits there. I keep checking the screen, like it's going to do something."
+TALK_STORY_FITTED_4,Maybe it's waiting on *the rest of it*. So where do we look?
 TALK_PLACE_GALLEY,GALLEY
 TALK_CHATS_POT_TEXT,See what Ollo's cooking
 TALK_CHATS_POT_1,"The galley. One long table bolted to the floor, and steam running down the walls."

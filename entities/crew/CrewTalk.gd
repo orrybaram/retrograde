@@ -46,8 +46,9 @@ const STORY := {
 	]},
 	"story_fitted": {"who": "KIT", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_FITTED_TEXT", "lines": [
 		["", &"TALK_STORY_FITTED_1"],
-		["KIT", &"TALK_STORY_FITTED_2"],
+		["", &"TALK_STORY_FITTED_2"],
 		["KIT", &"TALK_STORY_FITTED_3"],
+		["KIT", &"TALK_STORY_FITTED_4"],
 	]},
 }
 
