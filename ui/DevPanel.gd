@@ -1223,9 +1223,9 @@ func _warp_rows() -> Array[Dictionary]:
 
 const STORY_WARPS := {
 	Progress.Stage.DAY_1: ["STORY: DAY 1", "A new game on the prologue's first day: SRV-7 whole and lit, the ship docked, %s asleep. Everything earned is lost." % "the robot"],
-	Progress.Stage.JOB: ["STORY: DAY 2", "A new game on the morning after day 1 (calendar day 2), when the Foreman says he has a job but the pilot needs a bigger cell. Every morning from here on is picked from what the pilot has (Mornings). Everything earned is lost."],
-	Progress.Stage.ORDINARY: ["STORY: ORDINARY SHIFT", "A new game on an ordinary shift with the job told (calendar day 2) and no big cell. Everything earned is lost."],
-	Progress.Stage.HEADING: ["STORY: HEADING", "A new game on the day the big cell brings the heading (calendar day 3), both rigs owned: the unknown signal (the derelict short of Veld) comes up with the morning's lines. No storm. Everything earned is lost."],
+	Progress.Stage.JOB: ["STORY: JOB DAY", "A new game on the morning the Foreman says he has a job but the pilot needs a bigger cell (calendar day 4, the day before Moss comes back). Every morning from here on is picked from what the pilot has (Mornings). Everything earned is lost."],
+	Progress.Stage.ORDINARY: ["STORY: ORDINARY SHIFT", "A new game on an ordinary shift before the job is told (calendar day 2): the Foreman keeps it until day 4. Everything earned is lost."],
+	Progress.Stage.HEADING: ["STORY: HEADING", "A new game on the day the big cell brings the heading (calendar day 4), both rigs owned: the unknown signal (the derelict short of Veld) comes up with the morning's lines. No storm. Everything earned is lost."],
 	Progress.Stage.REMIND: ["STORY: REMINDER", "A new game with the heading given and the TALLOW's stone still aboard her (calendar day 4). Everything earned is lost."],
 	Progress.Stage.STONE_OUT: ["STORY: STONE OUT", "A new game with the TALLOW's stone out and not fitted (calendar day 4): it is loose by its hole at the Veld Gate. Everything earned is lost."],
 	Progress.Stage.OPEN: ["STORY: OPEN SHIFT", "A new game with the TALLOW's stone fitted in the Veld Gate (calendar day 4): open shifts from here on. Everything earned is lost."],

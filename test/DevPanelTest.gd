@@ -226,7 +226,7 @@ func test_sections_are_empty_without_a_ship() -> void:
 	_panel_in_tree()
 	assert_array(_panel._ship_rows()).is_empty()
 	assert_array(_panel._warp_rows().map(func(r: Dictionary) -> String: return r["label"])) \
-		.contains_exactly(["STORY: DAY 1", "STORY: DAY 2", "STORY: ORDINARY SHIFT", "STORY: HEADING", "STORY: REMINDER",
+		.contains_exactly(["STORY: DAY 1", "STORY: JOB DAY", "STORY: ORDINARY SHIFT", "STORY: HEADING", "STORY: REMINDER",
 		"STORY: STONE OUT", "STORY: OPEN SHIFT", "STORY: POST-STORM", "STORY: HEADING + STORM", "STORM HITS"])
 
 
@@ -324,7 +324,7 @@ func test_the_story_warps_start_a_new_game_at_their_stage() -> void:
 	_panel_in_tree()
 	var warps := {
 		"STORY: DAY 1": Progress.Stage.DAY_1,
-		"STORY: DAY 2": Progress.Stage.JOB,
+		"STORY: JOB DAY": Progress.Stage.JOB,
 		"STORY: ORDINARY SHIFT": Progress.Stage.ORDINARY,
 		"STORY: HEADING": Progress.Stage.HEADING,
 		"STORY: REMINDER": Progress.Stage.REMIND,

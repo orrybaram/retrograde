@@ -153,7 +153,8 @@ func play_morning() -> void:
 	elif stage == Progress.Stage.HEADING and not progress.flagged(Progress.JOB_TOLD):
 		lines = CrewLines.HEADING_UNTOLD
 	elif stage in [Progress.Stage.STONE_OUT, Progress.Stage.OPEN] \
-			and not progress.flagged(Progress.SIGNAL_FOUND) and not RobotRadio.has_seen(SCOOPED_KEY):
+			and not progress.flagged(Progress.SIGNAL_FOUND) and not RobotRadio.has_seen(SCOOPED_KEY) \
+			and Calendar.day >= Mornings.JOB_DAY:
 		RobotRadio.mark_seen(SCOOPED_KEY)
 		progress.flag(Progress.JOB_TOLD)
 		lines = CrewLines.JOB_SCOOPED + (_take_tow(progress) if _owes_tow(progress) else [])
@@ -438,7 +439,7 @@ func _on_gear_fitted(id: String) -> void:
 	var gs := GameState.of(self)
 	if id != Gear.CELL or gs == null or not _crew_talk(gs) or not gs.progress.flagged(Progress.JOB_TOLD):
 		return
-	if gs.progress.flagged(Progress.SIGNAL_FOUND) or Mornings.pick(gs.progress) != Progress.Stage.HEADING:
+	if gs.progress.flagged(Progress.SIGNAL_FOUND) or Mornings.pick(gs.progress, Calendar.day + 1) != Progress.Stage.HEADING:
 		return
 	for line in CrewLines.CELL_BOUGHT:
 		RobotRadio.crew(line[0], line[1])

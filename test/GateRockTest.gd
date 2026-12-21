@@ -203,6 +203,28 @@ func test_the_rock_and_stone_keep_pace_with_the_gate() -> void:
 	assert_float(stone.global_position.distance_to(stone.lodged_spot())).is_less(2.0)
 
 
+func test_the_rock_turns_very_slowly_and_carries_the_stone() -> void:
+	var gate := _gate()
+	gate.ensure_stone_2()
+	var stone := _stone_2()[0]
+	var rock := gate.rock
+	assert_float(TAU / GateRock.SPIN).override_failure_message("seconds a turn").is_greater(600.0)
+	var from := rock.rotation
+	var seat := rock.to_local(stone.lug_global())
+	var facing := stone.global_rotation - rock.global_rotation
+	for i in 60:
+		await get_tree().physics_frame
+	assert_float(angle_difference(from, rock.rotation)).is_equal_approx(GateRock.SPIN, GateRock.SPIN * 0.1)
+	# A knock out of line, far more than a minute's turn: it has to come back.
+	rock.rotation += 1.0
+	for i in 5:
+		await get_tree().physics_frame
+	assert_vector(rock.to_local(stone.lug_global())).is_equal_approx(seat, Vector2(0.5, 0.5))
+	assert_float(angle_difference(facing, stone.global_rotation - rock.global_rotation)).is_equal_approx(0.0, 0.005)
+	var body: Transform2D = PhysicsServer2D.body_get_state(rock.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM)
+	assert_float(angle_difference(body.get_rotation(), rock.global_rotation)).is_equal_approx(0.0, 0.005)
+
+
 func _trail(gate: Gate) -> StoneTrail:
 	return gate.get_node_or_null("StoneTrail") as StoneTrail
 

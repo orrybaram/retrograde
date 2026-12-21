@@ -19,6 +19,7 @@ var _talk: TalkLog
 var _offered: Array[Dictionary] = []
 var _at := ""
 var _in_bay := false
+var _disk_on_table := false
 
 
 func _init() -> void:
@@ -35,6 +36,7 @@ func open(gs: GameState, home: bool, ship_reply: Callable) -> void:
 	_ship_reply = ship_reply
 	_at = ""
 	_in_bay = false
+	_disk_on_table = false
 	_talk.clear()
 	_talk.write_all(CrewTalk.arrive(_progress(), Calendar.day) if home else CrewTalk.ARRIVE_NOBODY)
 	_offer(is_spent())
@@ -46,6 +48,8 @@ func resume() -> void:
 
 func handle(event: InputEvent) -> bool:
 	if Controls.menu_action(event) == &"menu_back":
+		if _disk_on_table:
+			return true
 		Sfx.play("ui_back")
 		leave_requested.emit()
 		return true
@@ -78,6 +82,11 @@ func _on_chosen(index: int) -> void:
 		_on_bay_chosen(m)
 		return
 	match m["id"]:
+		CrewTalk.TAKE_DISK["id"]:
+			_disk_on_table = false
+			_progress().flag(Progress.MANUAL_MARKED)
+			disk_given.emit()
+			return
 		"ship":
 			ship_requested.emit()
 			return
@@ -101,10 +110,9 @@ func _on_chosen(index: int) -> void:
 	CrewTalk.hear(_progress(), Calendar.day, m["id"])
 	heard.emit()
 	if m["id"] == CrewTalk.DISK["id"]:
-		_progress().flag(Progress.MANUAL_MARKED)
-		_offered.clear()
+		_disk_on_table = true
+		_offered.assign([CrewTalk.TAKE_DISK])
 		_talk.offer(_offered)
-		_talk.then_after_reading(disk_given.emit)
 		return
 	_offer()
 

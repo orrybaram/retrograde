@@ -57,9 +57,9 @@ func cell_capacity() -> float:
 func sync_cell() -> void:
 	cell.set_capacity(cell_capacity())
 
-func _on_day_started(_day: int) -> void:
+func _on_day_started(day: int) -> void:
 	if progress.in_prologue():
-		progress.start_day(Mornings.pick(progress))
+		progress.start_day(Mornings.pick(progress, day))
 	tick_ore_regrowth()
 	sync_cell()
 	cell.refill(cell.rest_ratio())
