@@ -1,7 +1,7 @@
 # The heading (#289, #400): the day the big cell brings it. No shower and no storm. The Foreman's morning reports the
 # unknown signal (the TALLOW, short of Veld, heard with no cold start) and Dalla tells the
 # pilot to set a waypoint on it: the tracker is not set for them. With it set she flies on
-# their wing. Aboard (she holds outside the breach), a ring through the right hold's grate
+# their wing. Aboard (she holds outside the breach), linking to the port in the right hold
 # opens the left door, the gate stone (chunk STONE_1 of the Veld Gate, #372) is clamped and
 # towed out through the breach (the tow along the band is TallowHoldsTest's; here it is put
 # in the lane, clamped by its bottom Lug, and the ship backs out with it), and it comes out on
@@ -47,17 +47,20 @@ assert pt.in_interior() "boarded through the breach"
 wait 0.5
 assert pt.crew("DALLA").is_holding() "Dalla holds outside the breach"
 
-# --- The right hold: a ring through the grate opens the left door ---
+# --- The right hold: the data port opens the left door ---
 eval get_tree().root.get_node("RobotRadio").silence()
 eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
 eval pt.ship_to(Vector2i(17, 8), 90.0)
 wait 0.5
-hold action 1.2
+press action
 wait_until pt.derelict_terminal().visible 3
 wait_until pt.derelict_terminal().phase() == 2 15
 wait 0.2
 press enter
 wait 0.2
+press down
+press down
+press down
 press enter
 wait_until pt.derelict_terminal().phase() == 3 2
 wait_until not pt.derelict_terminal().is_running() 60

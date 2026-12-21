@@ -46,6 +46,9 @@ var _bounds: Array = []
 var _script_lines: Array = []
 var _sigil := PackedVector2Array()
 var _clock := 0.0
+var _redraw_in := 0.0
+var _seen: VisibleOnScreenNotifier2D = null
+const DORMANT_REDRAW := 0.1
 var _glow := 0.0
 var _ship: Node2D = null
 var _holes: Dictionary = {}
@@ -71,6 +74,11 @@ func _ready() -> void:
 
 	_cut_the_stone()
 	_place_the_berth()
+	_seen = VisibleOnScreenNotifier2D.new()
+	var reach := RADIUS + RING_WIDTH
+	_seen.rect = Rect2(-reach, -reach, reach * 2.0, reach * 2.0)
+	_seen.screen_entered.connect(queue_redraw)
+	add_child(_seen)
 	if broken:
 		_make_holes()
 		_place_the_rock()
@@ -406,7 +414,10 @@ func _process(delta: float) -> void:
 	_watch_for_the_ship()
 	if broken:
 		_recut_holes()
-	queue_redraw()
+	_redraw_in -= delta
+	if _seen.is_on_screen() and (_glow > 0.0 or _redraw_in <= 0.0):
+		_redraw_in = DORMANT_REDRAW
+		queue_redraw()
 
 func _watch_for_the_ship() -> void:
 	if is_identified():

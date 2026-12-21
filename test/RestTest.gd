@@ -281,7 +281,7 @@ func test_a_dead_port_offers_only_rest_and_depart() -> void:
 	add_child(dialogue)
 	dialogue.open_dialogue(_port(_station(true)))
 	dialogue.station_page().talk().skip()
-	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
+	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([Said.t(CrewTalk.REST)])
 	assert_str(dialogue._frame.place().to_upper().replace(" ", "")).not_contains("BERTH")
 
 

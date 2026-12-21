@@ -1,6 +1,6 @@
 # Stone 2 end to end (#390-#393), on day 4 (stone2_day1.play checks day one). Stone 2 (GateChunks.STONE_2) is already buried in a
 # boulder (GateRock) 2,500 px out past the Veld Gate. A
-# Sweep from 600 px gets its answer; from 1,000 px, none. Coupled on with the Aux alone it
+# Sweep whose ring reaches it tears its picture (no ring back); one that falls short does nothing. Coupled on with the Aux alone it
 # strains and never comes. With the boost open, the Burn tears it out, a reload keeps it on the
 # nose, and fitted in its own hole Bex has her line.
 # Run: tools/play.sh --out "$PWD/.playtest/stone2" playtests/stone2.play   (frames stone2_*.png)
@@ -33,13 +33,14 @@ eval ship.camera.set("zoom", Vector2(0.55, 0.55))
 wait 0.5
 screenshot stone2_01_boulder
 
-# --- A Sweep from 600 px: it answers -----------------------------------------------------------
-eval pt.park_at_rock(600.0)
+# --- A Sweep from 400 px: it tears, as the TALLOW's does ------------------------------------------
+eval pt.park_at_rock(400.0)
 wait 2.0
-assert pt.stone_2().get("_lug_line").width <= 3.01 "quiet before the Sweep"
+assert not pt.stone_2().tear().is_tearing() "quiet before the Sweep"
 hold action 1.1
-wait_until pt.stone_2().get("_lug_line").width > 3.2 4
-assert pt.stone_2().get("_lug_line").width > 3.2 "the Lug answers the Sweep from 600 px"
+wait_until pt.stone_2().tear().is_tearing() 4
+assert pt.stone_2().tear().is_tearing() "it tears"
+assert pt.stone_2().find_children("*", "SonarEcho", true, false).is_empty() "and sends no ring back"
 screenshot stone2_02_answer
 wait 2.5
 
@@ -48,7 +49,7 @@ eval pt.park_at_rock(1000.0)
 wait 2.0
 hold action 0.1
 wait 3.0
-assert pt.stone_2().get("_lug_line").width <= 3.01 "no answer from 1,000 px"
+assert not pt.stone_2().tear().is_tearing() "nothing from 1,000 px"
 wait 2.0
 
 # --- Coupled on, the Aux alone: it strains and never comes ----------------------------------

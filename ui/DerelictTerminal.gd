@@ -11,8 +11,7 @@ const DAYS_SINCE_LOG := "14,903"
 
 const WAKE_BOOT_LINE := &"DERELICT_UNIT_IN_CRADLE_DORMANT"
 const WAKE_LABEL := &"DERELICT_WAKE_UNIT"
-const OPEN_DOOR := &"DERELICT_UNLOCK_HOLD_DOOR"
-const DOOR_OPENED := &"DERELICT_HOLD_DOOR"
+const ROW := "%-18s%s"
 const WAKE_HOLD := 0.8
 
 const MSG_NAV_LOG := preload("res://entities/Robot/radio/messages/derelict_nav_log.tres")
@@ -20,7 +19,7 @@ const MSG_NAV_LOG := preload("res://entities/Robot/radio/messages/derelict_nav_l
 enum Phase { CLOSED, BOOT, MENU, PAGE }
 
 var computer_key := ""
-var _lock: GrateLock = null
+var _port: DataPort = null
 var _releasing := false
 var _crew_log_read := false
 var _phase := Phase.CLOSED
@@ -32,6 +31,8 @@ var _gen := 0
 var _frame: TerminalScreen
 var _headline: Label
 var _boot: TerminalLog
+var _plan: TallowPlan
+var _verbs: Array[StringName] = []
 var _menu: TerminalMenu
 var _page: TerminalLog
 
@@ -45,6 +46,7 @@ func _ready() -> void:
 
 static func boot_lines() -> Array[String]:
 	return [
+		Loc.t(&"DERELICT_PORT_LINKED"),
 		Loc.t(&"DERELICT_AUX_POWER_4"),
 		Loc.t(&"DERELICT_CORE_COLD"),
 		"MV %s / %s" % [SHIP_NAME, Loc.t(SHIP_CLASS)],
@@ -90,8 +92,12 @@ func _build_ui() -> void:
 	col.add_child(TerminalScreen.inset(_headline, 20.0, 20.0))
 	_boot = TerminalLog.new()
 	col.add_child(TerminalScreen.inset(_boot, 0.0, 20.0))
+	_plan = TallowPlan.new()
+	col.add_child(_plan)
 	_menu = TerminalMenu.new()
-	_menu.right_dim = true
+	_menu.rests_on_disabled = true
+	_menu.clickable = true
+	_menu.moved.connect(_show_pick)
 	_menu.back.connect(close)
 	col.add_child(_menu)
 	_page = TerminalLog.new(TerminalScreen.READ)
@@ -101,24 +107,24 @@ func _build_ui() -> void:
 	col.add_child(TerminalScreen.inset(_page))
 
 
-func open(key: String, lock: GrateLock = null) -> void:
+func open(key: String, port: DataPort = null, stowed: Array[Array] = []) -> void:
 	computer_key = key
-	_lock = lock
+	_port = port
+	_plan.stowed = stowed
 	_releasing = false
 	_crew_log_read = false
 	_gen += 1
 	_page.clear()
 	_menu.clear()
-	_boot.get_parent().visible = true
-	_headline.text = Loc.t(&"DERELICT_COMPUTER")
+	_show_parts(true, false)
 	_frame.set_aside(Loc.t(&"DERELICT_AUX"))
 	visible = true
 	_frame.animate_in()
 	var lines := _boot_lines()
 	var out: Array[Dictionary] = []
 	for i in lines.size():
-		out.append({"text": lines[i], "color": Colors.TERM_HIGH if i == 2 or lines[i] == Loc.t(WAKE_BOOT_LINE) else Colors.TERM})
-	if (is_read() or (lock and lock.is_heard())) and not wake_pending():
+		out.append({"text": lines[i], "color": Colors.TERM_HIGH if i == 3 or lines[i] == Loc.t(WAKE_BOOT_LINE) else Colors.TERM})
+	if (is_read() or is_unlocked()) and not wake_pending():
 		_boot.show_all(out)
 		_show_menu()
 		return
@@ -137,13 +143,16 @@ func close() -> void:
 	_phase = Phase.CLOSED
 	_boot.clear()
 	_page.clear()
-	if _releasing and is_instance_valid(_lock):
-		_lock.unlock()
-	_lock = null
+	if _releasing and is_instance_valid(_port):
+		_port.unlock()
+	_port = null
 	_releasing = false
 	terminal_closed.emit()
 	if _crew_log_read:
 		get_tree().call_group(OddReturn.GROUP, "crew_log_read")
+
+func is_unlocked() -> bool:
+	return _releasing or (is_instance_valid(_port) and _port.is_unlocked())
 
 func is_open() -> bool:
 	return visible
@@ -181,27 +190,44 @@ func read_nav_log() -> bool:
 	EventBus.radio_message_requested.emit(MSG_NAV_LOG.with_vars(radio_vars()))
 	return true
 
+func _show_parts(boot: bool, plan: bool) -> void:
+	_headline.get_parent().visible = false
+	_boot.get_parent().visible = boot
+	_plan.visible = plan
+	_menu.visible = plan
+
 func _show_menu() -> void:
 	_phase = Phase.MENU
-	_headline.text = Loc.t(&"DERELICT_COMPUTER")
 	_page.clear()
-	_boot.get_parent().visible = true
-	_menu.visible = true
+	_show_parts(false, true)
+	var open := is_unlocked()
 	var rows: Array[Dictionary] = []
-	if _lock:
-		var opened := _lock.is_heard() or _releasing
-		rows.append({"action": _open_door, "label": Loc.t(DOOR_OPENED) if opened else Loc.t(OPEN_DOOR),
-			"right": Loc.t(&"DERELICT_UNLOCKED") if opened else Loc.t(&"DERELICT_LOCKED"), "enabled": not opened})
+	_verbs.clear()
+	_add_row(rows, Loc.t(&"DERELICT_HOLD") % 1, Loc.t(&"DERELICT_DOOR_UNLOCKED") if open else Loc.t(&"DERELICT_DOOR_LOCKED"),
+		&"" if open else &"DERELICT_UNLOCK", _open_door)
+	_add_row(rows, Loc.t(&"DERELICT_HOLD") % 2, Loc.t(&"DERELICT_CARGO_DOORS_OPEN"))
+	_add_row(rows, Loc.t(&"DERELICT_HOLD") % 3, Loc.t(&"DERELICT_YOU_ARE_HERE"))
 	if wake_pending():
-		rows.append({"action": _wake_unit, "label": Loc.t(WAKE_LABEL), "right": Loc.t(&"DERELICT_AUX")})
+		_add_row(rows, Loc.t(&"DERELICT_CREW_CABIN"), Loc.t(WAKE_BOOT_LINE), WAKE_LABEL, _wake_unit)
 	else:
-		rows.append({"action": _show_crew_log, "label": Loc.t(&"DERELICT_CREW_LOG"), "right": Loc.t(&"DERELICT_ENTRIES") % crew_log_lines().size()})
+		_add_row(rows, Loc.t(&"DERELICT_CREW_CABIN"), Loc.t(&"DERELICT_LOG_ENTRIES") % crew_log_lines().size(), &"DERELICT_READ", _show_crew_log)
 		if _has_nav_log():
-			rows.append({"action": _show_nav_log, "label": Loc.t(&"DERELICT_NAV_LOG"), "right": Loc.t(&"DERELICT_SENT") if is_read() else Loc.t(&"DERELICT_1_ENTRY")})
-	rows.append({"action": close, "label": Loc.t(&"DERELICT_DISCONNECT"), "right": ""})
+			_add_row(rows, Loc.t(&"DERELICT_NAV_LOG"), Loc.t(&"DERELICT_SENT") if is_read() else Loc.t(&"DERELICT_1_ENTRY"), &"DERELICT_READ", _show_nav_log)
 	_menu.show_items(rows)
-	_frame.set_message(Loc.t(&"COMMON_READY"))
-	_frame.set_hint(Controls.menu_hint(Loc.t(&"COMMON_CONFIRM") if _lock else Loc.t(&"DERELICT_READ"), Loc.t(&"DERELICT_DISCONNECT")))
+	_frame.set_message(Loc.t(&"DERELICT_HOLD_DOOR_UNLOCKED") if open else Loc.t(&"COMMON_READY"))
+	_show_pick()
+
+func _add_row(rows: Array[Dictionary], part: String, state: String, verb := &"", action := Callable()) -> void:
+	_verbs.append(verb)
+	rows.append({"label": ROW % [part, state], "right": Loc.t(verb) if verb != &"" else "", "enabled": verb != &"", "action": action})
+
+func _show_pick() -> void:
+	var at := _menu_items.find(_menu.selected_item())
+	_plan.show_state(at, is_unlocked())
+	var verb := _verbs[at] if at >= 0 else &""
+	var leave := Loc.t(&"DERELICT_DISCONNECT")
+	_frame.set_hint(Controls.menu_hint(Loc.t(verb), leave) if verb != &"" \
+		else Loc.t(&"DERELICT_HINT_LOOK") % [Controls.nav_label(), Controls.label(&"menu_back"), leave])
 
 func _has_nav_log() -> bool:
 	var gs := _game_state()
@@ -210,7 +236,6 @@ func _has_nav_log() -> bool:
 func _open_door() -> void:
 	_releasing = true
 	_show_menu()
-	_frame.set_message(Loc.t(&"DERELICT_HOLD_DOOR_UNLOCKED"))
 
 
 func _show_crew_log() -> void:
@@ -241,8 +266,8 @@ func _show_page(title: String, lines: Array[String], bright: int) -> bool:
 	_gen += 1
 	_phase = Phase.PAGE
 	_headline.text = title
-	_boot.get_parent().visible = false
-	_menu.visible = false
+	_show_parts(false, false)
+	_headline.get_parent().visible = true
 	_frame.turn_page()
 	_frame.set_message("")
 	_frame.set_hint(TextHurry.hint())
@@ -286,14 +311,20 @@ func _leave_page(action: StringName, echo: bool) -> bool:
 	_show_menu()
 	return true
 
-func choose(label: String) -> void:
-	_menu.choose(label)
+func choose(part: String) -> void:
+	for item in _menu_items:
+		if (item["label"] as String).begins_with(part):
+			_menu.choose(item["label"])
+			return
 
 func shown_text() -> String:
 	var out := PackedStringArray()
 	if _boot.get_parent().visible:
 		out.append_array(_boot.lines())
 	out.append_array(_page.lines())
+	if _menu.visible:
+		for item in _menu_items:
+			out.append("%s  %s" % [item["label"], item["right"]])
 	return "\n".join(out)
 
 func _game_state() -> GameState:

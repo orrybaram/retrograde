@@ -1,0 +1,62 @@
+# The survey's lights from Rook to Veld, on day 1: past SRV-7's pads and bay, alongside the
+# ring with it in view, then the long bend, the TALLOW never showing; the passed ones on the scope, kept by a reload,
+# the road laid again the next day, and nobody on the channel saying a word about it.
+# A pair is named by its key: 0 on from Rook, 100 on from SRV-7's bay, 200 on from the ring.
+# Run: tools/play.sh --out "$PWD/.playtest/buoys" playtests/buoys.play
+
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+assert gs.progress.stage() == pt.stage_id("DAY_1") "day one"
+wait_until pt.state_name() == "LandedState" 10
+eval pt.remember("road", pt.node("buoy_road"))
+assert pt.recall("road").pairs.size() > 30 "laid before the pilot is off the pad"
+wait 2
+screenshot buoys_01_pad
+hold thrust 0.6
+wait_until pt.state_name() == "FlyingState" 5
+eval ship.set("dev_invulnerable", true)
+eval pt.stage_at_intake(20)
+wait 1.5
+eval pt.remember("bay", pt.recall("road").pairs[pt.recall("road").keys.find(100)].origin - ship.global_position)
+assert abs(pt.recall("bay").x) < 533 and abs(pt.recall("bay").y) < 300 "a pair in view from the bay"
+assert not gs.progress.holds("buoys_seen", "105") "nothing further out is known"
+screenshot buoys_02_bay
+eval ship.let_go()
+wait 0.3
+eval pt.warp_to(pt.recall("road").pairs[0].origin)
+wait 1.5
+screenshot buoys_03_rook
+eval pt.warp_to(pt.recall("road").pairs[pt.recall("road").keys.find(103)].origin)
+wait 0.3
+eval pt.warp_to(pt.recall("road").pairs[pt.recall("road").keys.find(104)].origin)
+wait 0.3
+eval pt.warp_to(pt.recall("road").pairs[pt.recall("road").keys.find(105)].origin)
+wait 4
+assert gs.progress.holds("buoys_seen", "105") "seen"
+screenshot buoys_04_deep
+eval pt.warp_to(pt.recall("road").pairs[pt.recall("road").keys.find(200)].origin)
+wait 1.5
+assert ship.global_position.distance_to(pt.gate("Veld").global_position) < 500 and pt.gate("Veld").is_identified() "alongside the ring, and onto the chart with it"
+screenshot buoys_05_ring
+eval pt.warp_to(pt.recall("road").pairs[pt.recall("road").keys.find(209)].origin)
+wait 1.5
+assert not gs.progress.holds("seen_derelicts", "derelict_01") "the TALLOW is still to be found"
+screenshot buoys_06_bend
+eval pt.warp_to(pt.recall("road").pairs[-1].origin)
+wait 1.5
+assert ship.global_position.distance_to(pt.planet("Veld").global_position) < 1600 "to Veld"
+screenshot buoys_07_veld
+
+eval pt.save_now()
+reload
+wait_until main.current_game_state == 1 10
+assert gs.progress.holds("buoys_seen", "105") and not gs.progress.holds("buoys_seen", "108") "only what was passed, kept"
+eval pt.remember("road", pt.node("buoy_road"))
+eval pt.remember("first", pt.recall("road").pairs[0].origin)
+eval gs.get_node("/root/Calendar").set_day(12)
+wait 1
+assert pt.recall("road").pairs[0].origin.distance_to(pt.recall("first")) > 100 "laid again"
+assert pt.recall("road").pairs[pt.recall("road").keys.find(200)].origin.distance_to(pt.gate("Veld").global_position) < 500 "and still by the ring"
+# Scrap dust logs its own polygon errors this far out; only the road's count here
+assert not str(pt.engine_errors()).contains("BuoyRoad") "no engine errors from the road"
+quit

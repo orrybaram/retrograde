@@ -10,6 +10,12 @@ uniform float terminator_curve = 0.25;
 uniform float shadow_strength = 0.55;
 uniform float haze = 0.0;
 uniform float turn = 0.0;
+// How far the pole at the top leans toward the viewer
+uniform float tilt = 0.0;
+// Blown dust, kept in the map's alpha (1 none, 1/3 thick), and how far it has drifted over the ground
+uniform float dust = 0.0;
+uniform vec4 dust_color : source_color = vec4(0.847, 0.776, 0.706, 1.0);
+uniform float drift = 0.0;
 // Outline width as a share of the radius (only its inner half lands on the disc).
 uniform float outline_share = 0.0;
 uniform vec4 craters[32];
@@ -23,8 +29,10 @@ void fragment() {
 	}
 	float z = sqrt(1.0 - r2);
 	float c = cos(turn), s = sin(turn);
+	float ct = cos(tilt), st = sin(tilt);
+	vec3 p = vec3(d.x, d.y * ct - z * st, d.y * st + z * ct);
 	// The surface turns the way PlanetVisual.feature_on_disc turns its craters
-	vec3 q = vec3(d.x * c - z * s, d.y, d.x * s + z * c);
+	vec3 q = vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c);
 	vec2 tuv = vec2((atan(q.x, q.z) + PI) / TAU, (asin(clamp(q.y, -1.0, 1.0)) + PI * 0.5) / PI);
 	// Gradients without the jump where longitude wraps, so the seam picks no tiny mip
 	vec2 gx = dFdx(tuv), gy = dFdy(tuv);
@@ -41,7 +49,7 @@ void fragment() {
 		if (dd < cos(k.w)) {
 			continue;
 		}
-		vec2 centre = vec2(k.x * c + k.z * s, k.y);
+		vec2 centre = vec2(k.x * c + k.z * s, k.y * ct + (k.z * c - k.x * s) * st);
 		bool sunward = dot(d - centre, light_dir) > 0.0;
 		if (sunward && dd < cos(max(k.w - rim_w, 0.0))) {
 			col = mix(col, mix(col, vec3(1.0), 0.35), 0.5);
@@ -50,6 +58,10 @@ void fragment() {
 		}
 	}
 
+	if (dust > 0.0) {
+		float blown = 1.0 - textureGrad(TEXTURE, tuv - vec2(drift / TAU, 0.0), gx, gy).a;
+		col = mix(col, dust_color.rgb, dust * blown * 3.0);
+	}
 	col = mix(col, space_color.rgb, haze);
 	// Night side: away from the light past a terminator bowed `terminator_curve` into it
 	vec2 away = -normalize(light_dir);

@@ -72,9 +72,7 @@ func _integrate(state: PhysicsDirectBodyState2D) -> void:
 	super._integrate(state)
 	if not ship.is_carrying():
 		return
-	var f := ship.freight
 	state.angular_velocity = squared_spin(state.transform.get_rotation(), state.step)
-	state.linear_velocity = kept_off_lip(state.get_space_state(), f, state.transform, state.linear_velocity, state.step)
 	state.linear_velocity = state.linear_velocity.limit_length(LADEN_SPEED)
 
 const SQUARE_RATE := 10.0
@@ -83,35 +81,6 @@ static func squared_spin(rotation: float, step: float) -> float:
 	if absf(off) < 0.001:
 		return 0.0
 	return -off * minf(SQUARE_RATE, 0.5 / maxf(step, 0.0001))
-
-func _load_query(f: Freight, ship_xform: Transform2D, margin: float, mask: int) -> PhysicsShapeQueryParameters2D:
-	var box := Freight.bounds(f.outline)
-	var shape := RectangleShape2D.new()
-	shape.size = (box.size - Vector2.ONE * 2.0 * margin).max(Vector2.ONE)
-	var q := PhysicsShapeQueryParameters2D.new()
-	q.shape = shape
-	q.transform = ship_xform * f.transform * Transform2D(0.0, box.get_center())
-	q.collision_mask = mask
-	q.exclude = [ship.get_rid()]
-	return q
-
-func kept_off_lip(space: PhysicsDirectSpaceState2D, f: Freight, ship_xform: Transform2D,
-		velocity: Vector2, step: float) -> Vector2:
-	if velocity == Vector2.ZERO:
-		return velocity
-	var q := _load_query(f, ship_xform, 0.5, LIP_LAYER)
-	q.motion = velocity * step
-	var cast := space.cast_motion(q)
-	if cast.size() < 2 or cast[1] >= 1.0:
-		return velocity
-	q.transform = q.transform.translated(q.motion * cast[1])
-	q.motion = Vector2.ZERO
-	var info := space.get_rest_info(q)
-	if info.is_empty():
-		return Vector2.ZERO
-	var n: Vector2 = info["normal"]
-	var into := velocity.dot(n)
-	return velocity - n * into if into < 0.0 else velocity
 
 func _can_approach() -> bool:
 	return false

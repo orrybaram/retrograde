@@ -313,7 +313,7 @@ func test_aboard_the_carrier_it_opens_on_his_page_with_no_rest() -> void:
 	assert_bool(dialogue.visible).is_false()
 	dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
 	dialogue.station_page().talk().skip()
-	assert_array(Array(dialogue.station_page().talk().replies())).contains([Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
+	assert_array(Array(dialogue.station_page().talk().replies())).contains([Said.t(CrewTalk.REST)])
 	assert_bool(dialogue.is_trader()).is_false()
 	assert_str(dialogue._page).is_equal("station")
 	dialogue.free()

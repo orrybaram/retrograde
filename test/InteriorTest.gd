@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 const LAYOUT := [
 	"#########",
-	"#B.S...C#",
+	"#B.S....p",
 	"##..#####",
 	"#########",
 ]
@@ -23,7 +23,7 @@ func test_runs_of_wall_merge_into_rectangles() -> void:
 	var cells := 0
 	for r in rects:
 		cells += r.get_area()
-	assert_int(cells).is_equal(36 - 9)
+	assert_int(cells).is_equal(36 - 10)
 	assert_bool(rects.has(Rect2i(0, 0, 9, 1))).is_true()
 	assert_bool(rects.has(Rect2i(0, 3, 9, 1))).is_true()
 	assert_bool(rects.has(Rect2i(4, 2, 5, 1))).is_true()
@@ -36,8 +36,8 @@ func test_the_grid_reads_back() -> void:
 	assert_bool(i.is_open(Vector2i(2, 2))).is_true()
 	assert_bool(i.is_open(Vector2i(0, 2))).is_false()
 	assert_vector(i.spawn_position()).is_equal(Vector2(3.5, 1.5) * Interior.TILE)
-	assert_vector(i.console_position()).is_equal(Vector2(7.5, 1.5) * Interior.TILE)
-	assert_array(i.markers.keys()).contains_exactly_in_any_order(["S", "C"])
+	assert_vector(i.port_position()).is_equal(Vector2(8.0, 1.5) * Interior.TILE)
+	assert_array(i.markers.keys()).contains_exactly_in_any_order(["S", "p"])
 
 
 func test_no_drone() -> void:

@@ -4,6 +4,9 @@ extends Node2D
 var twins: Dictionary[GPUParticles2D, GPUParticles2D] = {}
 var origin := Vector2.ZERO
 const DRAWN_WITHIN := 4000.0
+const NOT_COPIED: Array[StringName] = [&"direction", &"emission_shape_offset",
+	&"resource_local_to_scene", &"resource_name", &"resource_path", &"script"]
+static var _copied: Array[StringName] = []
 
 
 func follow(sources: Array) -> void:
@@ -65,13 +68,11 @@ func sync() -> void:
 
 
 static func _copy(src: ParticleProcessMaterial, dst: ParticleProcessMaterial) -> void:
-	for prop in src.get_property_list():
-		if not (prop["usage"] & PROPERTY_USAGE_STORAGE):
-			continue
-		var key: StringName = prop["name"]
-		if key == &"direction" or key == &"emission_shape_offset" or key == &"resource_local_to_scene" \
-				or key == &"resource_name" or key == &"resource_path" or key == &"script":
-			continue
+	if _copied.is_empty():
+		for prop in src.get_property_list():
+			if prop["usage"] & PROPERTY_USAGE_STORAGE and not StringName(prop["name"]) in NOT_COPIED:
+				_copied.append(StringName(prop["name"]))
+	for key in _copied:
 		var v: Variant = src.get(key)
 		if dst.get(key) != v:
 			dst.set(key, v)

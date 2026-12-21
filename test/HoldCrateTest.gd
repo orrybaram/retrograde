@@ -67,12 +67,10 @@ func _crate(cell: Vector2i) -> HoldCrate:
 
 func test_layers_match_the_ship_states() -> void:
 	assert_int(HoldCrate.INTERIOR_LAYER).is_equal(FlyingState.INTERIOR_LAYER)
-	assert_int(HoldCrate.LIP_LAYER).is_equal(FlyingState.LIP_LAYER)
-	assert_int(_ship.collision_mask & FlyingState.LIP_LAYER).is_equal(0)
 
 
 func test_containers_come_in_two_sizes_with_four_lugs() -> void:
-	var placed := _interior.place_containers(PackedStringArray(["sc.AA", "....B", "X...B", "X...."]), Vector2i(1, 1))
+	var placed := _interior.place_containers(PackedStringArray(["sc.AA", "....B", "X...B", "X...."]), Vector2i(1, 1), false, "AB")
 	assert_int(placed.size()).is_equal(5)
 	assert_int(placed[0].kind).is_equal(HoldCrate.Kind.CRATE)
 	assert_int(placed[1].kind).is_equal(HoldCrate.Kind.CREDIT)
@@ -94,13 +92,13 @@ func test_containers_come_in_two_sizes_with_four_lugs() -> void:
 	assert_bool(stone.is_big()).is_true()
 	assert_array(Array(stone.outline)).is_equal(Array(GateChunks.outline(GateChunks.STONE_1)))
 	assert_vector(stone.size).is_equal_approx(Freight.bounds(stone.outline).size, Vector2.ONE * 0.01)
-	assert_float(stone.size.y).override_failure_message("on end: its long side up").is_greater(stone.size.x)
-	assert_float(stone.size.y).override_failure_message("fits a 90 px doorway").is_less_equal(2 * TILE - HoldCrate.GAP)
+	assert_float(stone.size.x).override_failure_message("fits a 90 px doorway").is_less_equal(2 * TILE - HoldCrate.GAP)
+	assert_float(stone.size.y).override_failure_message("a slice, half a doorway tall").is_less(TILE)
 	assert_float(stone.mass).is_equal(HoldCrate.ARTIFACT_MASS)
 	for i in 4:
 		var lug := stone.lug_at(i)
 		assert_float(_to_outline(stone.outline, lug)).override_failure_message("Lug %d off the face" % i).is_less(0.01)
-		assert_float((lug - Freight.bounds(stone.outline).get_center()).dot(HoldCrate.LUG_SIDES[i])).is_greater(25.0)
+		assert_float((lug - Freight.bounds(stone.outline).get_center()).dot(HoldCrate.LUG_SIDES[i])).is_greater(15.0)
 	var box := Freight.bounds(stone.outline)
 	box.position += stone.position
 	assert_float(box.position.x).is_equal_approx(TILE + HoldCrate.GAP * 0.5, 0.01)
@@ -171,34 +169,6 @@ func test_no_container_budges_unclamped() -> void:
 		assert_vector(c.global_position).override_failure_message("%s moved" % c.label).is_equal(at)
 		assert_float(_ship.global_position.x).is_less(at.x - c.size.x * 0.5)
 		c.free()
-
-
-func test_the_lip_stops_a_container_but_not_the_ship() -> void:
-	_interior.add_cargo_area(Vector2i(1, 1), Vector2i(5, 5))
-	var edge := _interior.to_global(Vector2(6 * TILE, 0)).x
-	assert_bool(_interior.is_cargo(Vector2i(5, 3))).is_true()
-	assert_bool(_interior.is_cargo(Vector2i(6, 3))).is_false()
-	assert_int(_interior.lip_rects().size()).is_equal(1)
-	BoardedState.place_ship(_ship, Transform2D(0.0, _center(Vector2i(4, 1))))
-	for i in 60:
-		_ship.linear_velocity = Vector2(150, 0)
-		await get_tree().physics_frame
-	assert_float(_ship.global_position.x).is_greater(edge + TILE)
-
-
-func test_the_lip_stops_a_clamped_container_too() -> void:
-	_interior.add_cargo_area(Vector2i(1, 1), Vector2i(5, 5))
-	var edge := _interior.to_global(Vector2(6 * TILE, 0)).x
-	var crate := _crate(Vector2i(3, 3))
-	_park_at_lug(crate, 0)
-	await _clamp()
-	assert_bool(_ship.is_carrying()).is_true()
-	Input.action_press("thrust")
-	await _step(150)
-	Input.action_release("thrust")
-	var front := crate.global_position.x + crate.size.x * 0.5
-	assert_float(front).is_less_equal(edge + 1.0)
-	assert_float(front).is_greater(edge - 10.0)
 
 
 func test_laden_aboard_the_ship_does_not_turn() -> void:

@@ -191,7 +191,7 @@ func disk_read() -> void:
 
 
 func _on_picked(index: int) -> void:
-	var id: String = TraderStock.ITEMS[index]["id"]
+	var id: String = TraderStock.shown(_gs)[index]["id"]
 	var why := TraderStock.buy(_gs, id, _aboard.call() if _aboard.is_valid() else false, Calendar.day)
 	if why != "":
 		Sfx.play("ui_deny")
@@ -212,7 +212,7 @@ func _on_picked(index: int) -> void:
 
 func _refresh_stock() -> void:
 	var rows: Array[Dictionary] = []
-	for it in TraderStock.ITEMS:
+	for it in TraderStock.shown(_gs):
 		var id: String = it["id"]
 		var done := TraderStock.owns(_gs, id) or TraderStock.sold_out(_gs, id)
 		rows.append({
@@ -226,7 +226,7 @@ func _refresh_stock() -> void:
 
 
 func _show_detail() -> void:
-	var it: Dictionary = TraderStock.ITEMS[_stock.selected()]
+	var it: Dictionary = TraderStock.shown(_gs)[_stock.selected()]
 	var warn := ""
 	if _refused != "":
 		warn = "%s: %s" % [MossCarrier.CALLSIGN, _refused]

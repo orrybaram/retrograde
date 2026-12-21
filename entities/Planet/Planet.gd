@@ -26,13 +26,11 @@ enum PlanetRole {NONE, FRONTIER, INDUSTRIAL, RESEARCH, MILITARY, HOMEWORLD}
 @export var initial_angle: float = 0.0
 @export var eccentricity: float = 0.0
 @export var enable_orbiting: bool = true
-@export var show_orbit_path: bool = true: set = _set_show_orbit_path
 @export var show_gravity_rings: bool = true: set = _set_show_gravity_rings
 @export var descent_enabled := false
 @export var far_zoom := 1.0
 @export var descent_band := Vector2.ZERO
 @onready var gravity_field: Area2D = $"GravityField"
-@onready var orbit_visual: OrbitVisual = $"OrbitVisual"
 @onready var gravity_field_visual: GravityFieldVisual = $GravityField/CollisionShape2D/GravityFieldVisual
 
 const STANDARD_GRAVITY := 50.0
@@ -94,20 +92,6 @@ func _set_color(c: Color) -> void:
 	if visual:
 		visual.base_color = c
 
-func _set_show_orbit_path(v: bool) -> void:
-	show_orbit_path = v
-	refresh_orbit_visual()
-
-func refresh_orbit_visual() -> void:
-	if orbit_visual:
-		orbit_visual.show_orbit = show_orbit_path and orbit_earned()
-
-func orbit_earned() -> bool:
-	if not is_moon():
-		return true
-	var gs := GameState.of(self)
-	return gs == null or on_chart(parent_planet, gs)
-
 static func on_chart(body: Planet, gs: GameState) -> bool:
 	if body == null or gs == null:
 		return false
@@ -117,10 +101,6 @@ static func on_chart(body: Planet, gs: GameState) -> bool:
 
 func chart_region() -> Planet:
 	return parent_planet if is_moon() else self
-
-func _on_progress_marked(kind: String, _key: String) -> void:
-	if kind == Progress.SIGHTED_BODIES or kind == Progress.POWERED_GATES:
-		refresh_orbit_visual()
 
 func _get_gravity_strength() -> float:
 	return mass * gravitational_constant
@@ -233,10 +213,6 @@ func _ready() -> void:
 		parent_planet = parent as Planet
 		lock_rotation = true
 		_setup_orbital_motion(parent_planet)
-		refresh_orbit_visual()
-		if is_moon():
-			EventBus.progress_marked.connect(_on_progress_marked)
-			EventBus.planets_restored.connect(refresh_orbit_visual)
 	else:
 		# Held still, or a ram sets the whole system drifting.
 		freeze_mode = RigidBody2D.FREEZE_MODE_STATIC

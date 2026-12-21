@@ -9,28 +9,23 @@ const DECK := "."
 const BREACH := "B"
 const START := "S"
 const VOID := " "
-const CONSOLE := "C"
-const GRATE := "g"
+const PORT := "p"
 const DOORS := "123456789"
-const LOCKS := "abcdef"
 const EXIT_ARM_DISTANCE := 120.0
-const CONSOLE_REACH := 60.0
-const CONSOLE_STILL := 30.0
+const PORT_REACH := 60.0
+const STILL := 30.0
+const LINK_TIME := 0.45
 const INTERIOR_LAYER := FlyingState.INTERIOR_LAYER
-const LIP_LAYER := FlyingState.LIP_LAYER
-const CARGO := "="
-const LIP_DEPTH := 4.0
+const BREACH_GRAZE := 6.0
 const FRAME := 12000.0
 static var OUTSIDE := SonarMaterial.make(INF, 1.0, false)
-const AMBIENT := 0.20
+const AMBIENT := 0.10
 const GLOW_RADIUS := 178.0
 const GLOW_STRENGTH := 0.55
 const MAX_LIGHTS := 12
-const CARGO_GLOW := 0.1
-const CARGO_FLOOR := Color(0.141, 0.129, 0.102)
-const DECK_FILL := Color(0.196, 0.184, 0.149)
-const DECK_LINE := Color(0.239, 0.224, 0.180)
-const DECK_TREAD := Color(0.129, 0.122, 0.098)
+const FLOOR := Color(0.525, 0.490, 0.396)
+const FLOOR_SEAM := Color(0.475, 0.443, 0.357)
+const SEALED_FLOOR := Color(0.110, 0.102, 0.082)
 const PAINTS: Array[Color] = [
 	Color(0.318, 0.220, 0.157),
 	Color(0.243, 0.188, 0.157),
@@ -39,14 +34,13 @@ const PAINTS: Array[Color] = [
 ]
 const WEIGHTS: Array[int] = [4, 5, 2, 2]
 const PAINT_SEED := 7
-const WALL_FILL := Color(0.361, 0.337, 0.278)
+const WALL_FILL := Color(0.198, 0.185, 0.153)
 const WALL_EDGE := Color(0.761, 0.718, 0.588)
 const CRATE_REACH := 26.0
 const CREAK_GAP := Vector2(8.0, 20.0)
 
 @export var layout: PackedStringArray = PackedStringArray()
 @export var tile := TILE
-@export var cargo: PackedStringArray = PackedStringArray()
 @export var derelict_key := ""
 @export var crew_door := 0
 
@@ -54,27 +48,22 @@ var ship: Node2D = null
 var prompt := ""
 var markers := {}
 var walls: StaticBody2D = null
-var grates: StaticBody2D = null
 var doors := {}
-var locks := {}
+var port: DataPort = null
 var _grid: Array[String] = []
 var _spawn := Vector2.ZERO
 var _exit_armed := false
 var _left := false
 var _art: Node2D = null
 var _wall_art: Node2D = null
-var _cargo_paint: Node2D = null
 var _sweep_edges := PackedVector2Array()
 var _sweep_dirty := true
 var _stars := PackedVector2Array()
 var _terminal: DerelictTerminal = null
-var _answering := 0
-var _console_t := 0.0
-var _console_fx: Node2D = null
+var _link_t := -1.0
+var _link_from := Transform2D.IDENTITY
+var _reachable := {}
 var _lamp: ShaderMaterial = null
-var _cargo := {}
-var lip: StaticBody2D = null
-var shaft_lights := {}
 var _emergency: Array[EmergencyLight] = []
 var _creak_rng := RandomNumberGenerator.new()
 var _creak_in := 0.0
@@ -87,16 +76,18 @@ func _ready() -> void:
 	add_to_group("interiors")
 	_grid.assign(Array(layout))
 	_find_markers()
+	_find_reachable()
 	_build_art()
 	_build_walls()
 	_build_pieces()
 	_hook_scene_pieces()
-	_build_cargo()
 	_build_holds()
-	_build_console_fx()
 
-func _physics_process(_dt: float) -> void:
+func _physics_process(dt: float) -> void:
 	if not _has_ship() or _left:
+		return
+	if is_linking():
+		_tick_link(dt)
 		return
 	var at := ship_position()
 	if not _exit_armed and at.distance_to(_spawn) > EXIT_ARM_DISTANCE:
@@ -107,7 +98,7 @@ func _physics_process(_dt: float) -> void:
 		left_through_breach.emit()
 		return
 	if can_open_terminal():
-		prompt = EventBus.key_prompt("action", Loc.t(&"PROMPT_TERMINAL"))
+		prompt = EventBus.key_prompt("action", Loc.t(&"PROMPT_LINK"))
 	elif credit_crate_at_hand():
 		prompt = EventBus.key_prompt("action", Loc.t(&"PROMPT_OPEN"))
 	else:
@@ -117,13 +108,8 @@ func _ship_prompt() -> String:
 	return str(ship.call("aboard_prompt")) if ship.has_method("aboard_prompt") else ""
 
 func _process(dt: float) -> void:
-	_console_t += dt
-	if _console_fx:
-		_console_fx.queue_redraw()
 	_light_lamps()
 	_creak(dt)
-	if _answering > 0:
-		_raise_computer()
 	_lamp.set_shader_parameter("lamp_pos", ship.global_position if _has_ship() else Vector2(-1.0e6, -1.0e6))
 
 func _creak(dt: float) -> void:
@@ -146,8 +132,8 @@ func _creak(dt: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if (event.is_action_pressed(&"action") or event.is_action_pressed(&"menu_accept")) and not event.is_echo() and can_open_terminal():
-		if open_terminal():
-			get_viewport().set_input_as_handled()
+		link()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"action") and not event.is_echo():
 		var crate := credit_crate_at_hand()
 		if crate and open_credit_crate(crate):
@@ -160,11 +146,11 @@ func _exit_tree() -> void:
 		_terminal.close()
 
 
-func at_console() -> bool:
-	if not _has_ship() or _left or cells_of(CONSOLE).is_empty():
+func at_port() -> bool:
+	if not _has_ship() or _left or port == null or _laden():
 		return false
-	return ship_position().distance_to(console_position()) <= CONSOLE_REACH \
-			and ship_velocity().length() <= CONSOLE_STILL
+	return ship_position().distance_to(port_position()) <= PORT_REACH \
+			and ship_velocity().length() <= STILL
 
 func ship_position() -> Vector2:
 	return to_local(ship.global_position) if _has_ship() else _spawn
@@ -179,13 +165,36 @@ func _has_ship() -> bool:
 	return ship != null and is_instance_valid(ship)
 
 func can_open_terminal() -> bool:
-	return at_console() and not is_terminal_open() and not FlyingState.ui_blocks_input(get_tree())
+	return at_port() and not is_terminal_open() and not FlyingState.ui_blocks_input(get_tree())
 
 func computer_key() -> String:
 	var d := BigDerelict.find_by_key(get_tree(), derelict_key) if is_inside_tree() else null
 	return d.computer_key() if d else derelict_key
 
-func open_terminal(l: GrateLock = null) -> bool:
+func is_linking() -> bool:
+	return _link_t >= 0.0
+
+func link() -> void:
+	if not can_open_terminal():
+		return
+	_link_t = 0.0
+	_link_from = ship.global_transform
+	prompt = ""
+	if ship.has_method("swallow_action"):
+		ship.call("swallow_action")
+
+func _tick_link(dt: float) -> void:
+	_link_t = minf(_link_t + dt, LINK_TIME)
+	var seat := port.seat()
+	var f := smoothstep(0.0, 1.0, _link_t / LINK_TIME)
+	var turn := lerp_angle(_link_from.get_rotation(), seat.get_rotation(), f)
+	BoardedState.place_ship(ship as RigidBody2D, Transform2D(turn, _link_from.origin.lerp(seat.origin, f)))
+	if _link_t >= LINK_TIME:
+		_link_t = -1.0
+		Sfx.play(&"dock_clamp")
+		open_terminal()
+
+func open_terminal() -> bool:
 	var t := _find_terminal()
 	if t == null or t.visible or not _has_ship():
 		return false
@@ -194,19 +203,8 @@ func open_terminal(l: GrateLock = null) -> bool:
 		body.linear_velocity = Vector2.ZERO
 		body.angular_velocity = 0.0
 	prompt = ""
-	t.open(computer_key(), l)
+	t.open(computer_key(), port, stowage())
 	return true
-
-func _raise_computer() -> void:
-	var l := lock(_answering)
-	if _left or l == null:
-		_answering = 0
-	elif _find_terminal() == null:
-		_answering = 0
-		l.unlock()
-	elif not FlyingState.ui_blocks_input(get_tree()):
-		_answering = 0
-		open_terminal(l)
 
 func is_terminal_open() -> bool:
 	return _terminal != null and is_instance_valid(_terminal) and _terminal.visible
@@ -247,13 +245,10 @@ func cells_of(letter: String) -> Array[Vector2i]:
 
 func is_open(cell: Vector2i) -> bool:
 	var c := cell_char(cell)
-	return c != WALL and c != VOID and c != GRATE and not LOCKS.contains(c)
+	return c != WALL and c != VOID and c != PORT
 
 func door(n: int) -> Door:
 	return doors.get(n) as Door
-
-func lock(n: int) -> GrateLock:
-	return locks.get(n) as GrateLock
 
 func is_door_open(n: int) -> bool:
 	var d := door(n)
@@ -265,9 +260,8 @@ func door_key(n: int) -> String:
 func spawn_position() -> Vector2:
 	return _spawn
 
-func console_position() -> Vector2:
-	var cells := cells_of(CONSOLE)
-	return cell_center(cells[0]) if not cells.is_empty() else Vector2(size_cells()) * tile
+func port_position() -> Vector2:
+	return port.position if port else Vector2(size_cells()) * tile
 
 func inward() -> Vector2:
 	for cell in cells_of(BREACH):
@@ -280,10 +274,10 @@ func depth() -> float:
 	return depth_at(ship_position())
 
 func depth_at(local: Vector2) -> float:
-	var span := _spawn.distance_to(console_position())
+	var span := _spawn.distance_to(port_position())
 	if span <= 0.0:
 		return 0.0
-	return clampf(1.0 - local.distance_to(console_position()) / span, 0.0, 1.0)
+	return clampf(1.0 - local.distance_to(port_position()) / span, 0.0, 1.0)
 
 func load_at_breach() -> bool:
 	if not _has_ship() or not ship.has_method("is_carrying") or not ship.call("is_carrying"):
@@ -298,7 +292,7 @@ func load_at_breach() -> bool:
 	var reach := Rect2(to_here * box.position, Vector2.ZERO)
 	for c: Vector2 in corners:
 		reach = reach.expand(to_here * c)
-	reach = reach.grow(LIP_DEPTH + 2.0)
+	reach = reach.grow(BREACH_GRAZE)
 	for cell in cells_of(BREACH):
 		if reach.intersects(cell_rect(cell)):
 			return true
@@ -354,6 +348,19 @@ func _find_markers() -> void:
 		_spawn += cell_center(c) / starts.size()
 
 
+func _find_reachable() -> void:
+	_reachable.clear()
+	var queue: Array[Vector2i] = []
+	queue.assign(markers.get(START, []))
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_back()
+		if _reachable.has(cell) or not is_open(cell):
+			continue
+		_reachable[cell] = true
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			queue.append(cell + side)
+
+
 func _build_walls() -> void:
 	walls = StaticBody2D.new()
 	walls.name = "Walls"
@@ -362,7 +369,7 @@ func _build_walls() -> void:
 	add_child(walls)
 	_build_frame()
 	var i := 0
-	for r in wall_rects(layout):
+	for r in wall_rects(layout, WALL + PORT):
 		add_wall_piece(walls, Rect2(Vector2(r.position) * tile, Vector2(r.size) * tile), "Wall%d" % i)
 		i += 1
 
@@ -395,34 +402,15 @@ func add_wall_piece(body: CollisionObject2D, rect: Rect2, piece_name: String, ma
 	return cp
 
 func _build_pieces() -> void:
-	_build_grates()
 	for k in DOORS.length():
 		var digit := DOORS[k]
 		var cells := cells_of(digit)
 		if cells.is_empty():
 			continue
 		var n := k + 1
-		var d := _build_door(n, _cells_rect(cells))
-		if k < LOCKS.length():
-			for lock_cell in cells_of(LOCKS[k]):
-				_build_lock(n, lock_cell, d)
+		_build_door(n, _cells_rect(cells))
+	_build_port()
 	_open_what_was_opened()
-
-func _build_grates() -> void:
-	var rects := wall_rects(layout, GRATE)
-	if rects.is_empty():
-		return
-	grates = StaticBody2D.new()
-	grates.name = "Grates"
-	grates.collision_layer = INTERIOR_LAYER
-	grates.collision_mask = 0
-	add_child(grates)
-	var i := 0
-	for r in rects:
-		add_wall_piece(grates, Rect2(Vector2(r.position) * tile, Vector2(r.size) * tile), "Grate%d" % i, SonarMaterial.GRATE)
-		i += 1
-	for glow in grates.find_children("SonarGlow", "SonarGlow", true, false):
-		(glow as SonarGlow).touch_color = Colors.MUSTARD
 
 func _build_door(n: int, rect: Rect2) -> Door:
 	var d := Door.new()
@@ -439,22 +427,23 @@ func _build_door(n: int, rect: Rect2) -> Door:
 	doors[n] = d
 	return d
 
-func _build_lock(n: int, cell: Vector2i, d: Door) -> void:
-	var l := GrateLock.new()
-	l.name = "Lock%d" % n
-	l.rect = cell_rect(cell)
-	l.door = d
-	l.lamp = _lamp
-	l.collision_layer = INTERIOR_LAYER
-	l.collision_mask = 0
-	add_child(l)
-	add_wall_piece(l, l.rect, "Plate", SonarMaterial.LOCK)
-	l.glow = l.find_child("SonarGlow", true, false) as SonarGlow
-	l.heard.connect(_on_lock_heard.bind(n))
-	l.linked = n == crew_door
-	l.answered.connect(func() -> void: _answering = n)
-	locks[n] = l
-	_build_shaft_lights(n, cell, l)
+func _build_port() -> void:
+	var cells := cells_of(PORT)
+	if cells.is_empty():
+		return
+	port = DataPort.new()
+	port.name = "DataPort"
+	var out := Vector2.UP
+	for side: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		if _reachable.has(cells[0] + side):
+			out = Vector2(side)
+	port.position = _cells_rect(cells).get_center() + out * tile * 0.5
+	port.rotation = out.angle() + PI / 2.0
+	port.door = door(crew_door)
+	port.lamp = _lamp
+	port.z_index = 1
+	add_child(port)
+	port.unlocked.connect(_on_unlocked.bind(crew_door))
 
 func _hook_scene_pieces() -> void:
 	for l in _emergency:
@@ -464,38 +453,8 @@ func _hook_scene_pieces() -> void:
 		if child is Conduit:
 			var c := child as Conduit
 			c.z_index = -1
-			c.attach(locks.get(c.door) as GrateLock, _lamp, func(p: Vector2) -> bool:
-				var ch := cell_char(cell_of(p))
-				return ch == WALL or LOCKS.contains(ch))
-
-func _build_shaft_lights(n: int, cell: Vector2i, l: GrateLock) -> void:
-	var shaft := shaft_of(cell)
-	if shaft.size() < 2:
-		return
-	var lights: Array[ShaftLight] = []
-	for k in shaft.size():
-		var s := ShaftLight.new()
-		s.name = "ShaftLight%d_%d" % [n, k]
-		s.position = cell_center(shaft[shaft.size() - 1 - k])
-		s.lock = l
-		add_child(s)
-		lights.append(s)
-	shaft_lights[n] = lights
-
-func shaft_of(cell: Vector2i) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	var seen := {cell: true}
-	var queue: Array[Vector2i] = [cell]
-	while not queue.is_empty():
-		var c: Vector2i = queue.pop_front()
-		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var near := c + side
-			if seen.has(near) or cell_char(near) != GRATE:
-				continue
-			seen[near] = true
-			out.append(near)
-			queue.append(near)
-	return out
+			c.attach(port, _lamp, func(p: Vector2) -> bool:
+				return cell_char(cell_of(p)) in [WALL, PORT])
 
 func _cells_rect(cells: Array[Vector2i]) -> Rect2:
 	var r := cell_rect(cells[0])
@@ -503,7 +462,7 @@ func _cells_rect(cells: Array[Vector2i]) -> Rect2:
 		r = r.merge(cell_rect(c))
 	return r
 
-func _on_lock_heard(n: int) -> void:
+func _on_unlocked(n: int) -> void:
 	var gs := GameState.of(self)
 	if gs:
 		gs.progress.mark(Progress.OPENED_DOORS, door_key(n))
@@ -522,99 +481,9 @@ func _open_what_was_opened() -> void:
 	for n in doors:
 		if gs.progress.holds(Progress.OPENED_DOORS, door_key(n)):
 			(doors[n] as Door).open(false)
-			if locks.has(n):
-				(locks[n] as GrateLock).set_heard_quietly()
+			if port and n == crew_door:
+				port.set_unlocked_quietly()
 
-
-func add_cargo(cells: Array[Vector2i]) -> void:
-	for c in cells:
-		_cargo[c] = true
-	_build_lip()
-	if _art:
-		_art.queue_redraw()
-	if _wall_art:
-		_wall_art.queue_redraw()
-	if _cargo_paint:
-		_cargo_paint.queue_redraw()
-
-func add_cargo_area(origin: Vector2i, size: Vector2i, ship_only: Array[Vector2i] = []) -> void:
-	var cells: Array[Vector2i] = []
-	for y in size.y:
-		for x in size.x:
-			if not ship_only.has(Vector2i(x, y)):
-				cells.append(origin + Vector2i(x, y))
-	add_cargo(cells)
-
-func is_cargo(cell: Vector2i) -> bool:
-	return _cargo.has(cell)
-
-func lip_rects() -> Array[Rect2]:
-	var runs := {}
-	var sides: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
-	for c: Vector2i in _cargo:
-		for k in sides.size():
-			var near: Vector2i = c + sides[k]
-			if is_cargo(near) or not is_open(near):
-				continue
-			var line := c.x if k < 2 else c.y
-			var along := c.y if k < 2 else c.x
-			var key := Vector2i(k, line)
-			if not runs.has(key):
-				runs[key] = []
-			runs[key].append(along)
-	var out: Array[Rect2] = []
-	for key: Vector2i in runs:
-		var at: Array = runs[key]
-		at.sort()
-		var start: int = at[0]
-		for i in range(1, at.size() + 1):
-			if i < at.size() and at[i] == at[i - 1] + 1:
-				continue
-			out.append(_lip_rect(sides[key.x], key.y, start, at[i - 1]))
-			if i < at.size():
-				start = at[i]
-	return out
-
-func _lip_rect(side: Vector2i, line: int, from: int, to: int) -> Rect2:
-	var length := (to - from + 1) * tile
-	match side:
-		Vector2i.LEFT:
-			return Rect2(Vector2(line * tile - LIP_DEPTH, from * tile), Vector2(LIP_DEPTH, length))
-		Vector2i.RIGHT:
-			return Rect2(Vector2((line + 1) * tile, from * tile), Vector2(LIP_DEPTH, length))
-		Vector2i.UP:
-			return Rect2(Vector2(from * tile, line * tile - LIP_DEPTH), Vector2(length, LIP_DEPTH))
-	return Rect2(Vector2(from * tile, (line + 1) * tile), Vector2(length, LIP_DEPTH))
-
-func _build_cargo() -> void:
-	var cells: Array[Vector2i] = []
-	for y in cargo.size():
-		for x in cargo[y].length():
-			if cargo[y][x] == CARGO:
-				cells.append(Vector2i(x, y))
-	if not cells.is_empty():
-		add_cargo(cells)
-
-func _build_lip() -> void:
-	if lip == null:
-		lip = StaticBody2D.new()
-		lip.name = "Lip"
-		lip.collision_layer = LIP_LAYER
-		lip.collision_mask = 0
-		add_child(lip)
-	for child in lip.get_children():
-		lip.remove_child(child)
-		child.queue_free()
-	var i := 0
-	for r in lip_rects():
-		var shape := RectangleShape2D.new()
-		shape.size = r.size
-		var cs := CollisionShape2D.new()
-		cs.name = "Lip%d" % i
-		cs.shape = shape
-		cs.position = r.get_center()
-		lip.add_child(cs)
-		i += 1
 
 func add_container(kind: HoldCrate.Kind, cells: Array[Vector2i], fixed := false) -> HoldCrate:
 	var c := HoldCrate.make(kind, tile)
@@ -640,20 +509,20 @@ func _clear_of_walls(box: Rect2, r: Rect2, cells: Array[Vector2i]) -> Vector2:
 	for axis in 2:
 		var back := Vector2i.ZERO
 		back[axis] = -1
-		if box.position[axis] < inside.position[axis] and not _all_cargo_beside(cells, back):
+		if box.position[axis] < inside.position[axis] and not _all_open_beside(cells, back):
 			shift[axis] = inside.position[axis] - box.position[axis]
-		elif box.end[axis] > inside.end[axis] and not _all_cargo_beside(cells, -back):
+		elif box.end[axis] > inside.end[axis] and not _all_open_beside(cells, -back):
 			shift[axis] = inside.end[axis] - box.end[axis]
 	return shift
 
-func _all_cargo_beside(cells: Array[Vector2i], side: Vector2i) -> bool:
+func _all_open_beside(cells: Array[Vector2i], side: Vector2i) -> bool:
 	for cell in cells:
 		var next := cell + side
-		if not cells.has(next) and not is_cargo(next):
+		if not cells.has(next) and not is_open(next):
 			return false
 	return true
 
-func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO, artifact_out := false) -> Array[HoldCrate]:
+func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO, artifact_out := false, loose := "") -> Array[HoldCrate]:
 	var cans := {}
 	var order: Array[String] = []
 	var out: Array[HoldCrate] = []
@@ -661,8 +530,8 @@ func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO, artifact
 		for x in rows[y].length():
 			var ch := rows[y][x]
 			var cell := origin + Vector2i(x, y)
-			if ch == "s" or ch == "c":
-				out.append(add_container(HoldCrate.Kind.CREDIT if ch == "c" else HoldCrate.Kind.CRATE, [cell], _off_cargo([cell])))
+			if ch in ["s", "f", "c"]:
+				out.append(add_container(HoldCrate.Kind.CREDIT if ch == "c" else HoldCrate.Kind.CRATE, [cell], ch != "s"))
 			elif ch == "X" and artifact_out:
 				continue
 			elif ch >= "A" and ch <= "Z":
@@ -674,29 +543,33 @@ func place_containers(rows: PackedStringArray, origin := Vector2i.ZERO, artifact
 		var kind := HoldCrate.Kind.ARTIFACT if ch == "X" else HoldCrate.Kind.CAN
 		var cells: Array[Vector2i] = []
 		cells.assign(cans[ch])
-		out.append(add_container(kind, cells, _off_cargo(cells)))
+		out.append(add_container(kind, cells, ch != "X" and not loose.contains(ch)))
 	return out
 
-func _off_cargo(cells: Array[Vector2i]) -> bool:
-	if _cargo.is_empty():
-		return false
-	for c in cells:
-		if not is_cargo(c):
-			return true
-	return false
+func _laden() -> bool:
+	return ship.has_method("is_carrying") and ship.call("is_carrying")
+
+func stowage() -> Array[Array]:
+	var out: Array[Array] = []
+	for h in holds():
+		var box := Rect2(Vector2(h.origin) * tile, Vector2(h.size) * tile)
+		var rects: Array[Rect2] = []
+		for c in get_tree().get_nodes_in_group(HoldCrate.FIXED_GROUP):
+			var r := (c as HoldCrate).footprint()
+			r.position = to_local(r.position)
+			if (c as HoldCrate).hold == self and box.encloses(r):
+				rects.append(Rect2((r.position - box.position) / box.size, r.size / box.size))
+		out.append(rects)
+	return out
 
 func _build_holds() -> void:
 	var all := holds()
 	if all.is_empty():
 		return
-	var cells: Array[Vector2i] = []
-	for h in all:
-		cells.append_array(h.cargo_cells())
-	add_cargo(cells)
 	var gs := GameState.of(self)
 	var out := gs != null and gs.progress.holds(Progress.ARTIFACT_OUT, derelict_key)
 	for h in all:
-		place_containers(h.rows, h.origin, out)
+		place_containers(h.rows, h.origin, out, h.loose)
 	for c in containers():
 		if gs and gs.progress.holds(Progress.CRATES_OUT, crate_key(c)):
 			c.free()
@@ -760,7 +633,7 @@ func crate_key(c: HoldCrate) -> String:
 	return "%s/crate_%d_%d" % [derelict_key, c.home_cell.x, c.home_cell.y]
 
 func credit_crate_at_hand() -> HoldCrate:
-	if not _has_ship() or _left or ship_velocity().length() > CONSOLE_STILL:
+	if not _has_ship() or _left or ship_velocity().length() > STILL:
 		return null
 	if ship.has_method("is_carrying") and ship.call("is_carrying"):
 		return null
@@ -834,7 +707,7 @@ func sweep_edges() -> PackedVector2Array:
 
 func _is_solid(cell: Vector2i) -> bool:
 	var c := cell_char(cell)
-	if c == WALL or c == GRATE or LOCKS.contains(c):
+	if c == WALL or c == PORT:
 		return true
 	return c != "" and DOORS.contains(c) and not is_door_open(DOORS.find(c) + 1)
 
@@ -863,11 +736,6 @@ func _build_art() -> void:
 	add_child(_art)
 	_take_in_scene_pieces()
 	add_child(_wall_art)
-	_cargo_paint = Node2D.new()
-	_cargo_paint.name = "CargoPaint"
-	_cargo_paint.z_index = -1
-	_cargo_paint.draw.connect(_draw_cargo_paint)
-	add_child(_cargo_paint)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(derelict_key)
 	for cell in cells_of(BREACH):
@@ -899,13 +767,10 @@ func _light_lamps() -> void:
 		var c := l.current_color()
 		colors[k] = Vector3(c.r, c.g, c.b)
 		k += 1
-	for n in locks:
-		if k >= MAX_LIGHTS:
-			break
-		var lock := locks[n] as GrateLock
-		var bc := lock.beacon_color()
-		lights[k] = lock.beacon_light()
-		colors[k] = Vector3(bc.r, bc.g, bc.b)
+	if port and k < MAX_LIGHTS:
+		var pc := port.light_color()
+		lights[k] = port.light()
+		colors[k] = Vector3(pc.r, pc.g, pc.b)
 		k += 1
 	if is_inside_tree():
 		for n in get_tree().get_nodes_in_group(ArtifactJam.GROUP):
@@ -926,10 +791,7 @@ func _draw_art() -> void:
 			if c == BREACH:
 				_art.draw_rect(r, Colors.SPACE)
 			elif is_open(cell):
-				if is_cargo(cell):
-					_draw_cargo_cell(cell, r)
-				else:
-					_draw_deck_cell(r)
+				_draw_floor(r, _reachable.has(cell))
 	for p in _stars:
 		_art.draw_circle(p, 0.8, Colors.CREAM_SOFT)
 	var breach := cells_of(BREACH)
@@ -943,31 +805,20 @@ func _draw_art() -> void:
 			var tip := mid + into * (6.0 - i * 9.0)
 			_art.draw_polyline(PackedVector2Array([tip + into * 5.0 - across, tip, tip + into * 5.0 + across]),
 				Color(Colors.MUSTARD, 0.8 - i * 0.3), 2.0)
-	for cell in cells_of(CONSOLE):
-		var r := cell_rect(cell)
-		var desk := Rect2(r.position + Vector2(5, 3), Vector2(tile - 8, tile - 6))
-		_art.draw_rect(desk, Colors.HULL_MID)
-		_art.draw_rect(desk, Colors.HULL_LIGHT, false, 1.0)
-		_art.draw_line(desk.position + Vector2(2, desk.size.y - 4), desk.end - Vector2(2, 4), Colors.HULL_DARK, 1.0)
 
 func _draw_walls() -> void:
-	_draw_lip()
 	var dims := size_cells()
 	for y in dims.y:
 		for x in dims.x:
 			var cell := Vector2i(x, y)
 			var c := cell_char(cell)
 			var r := cell_rect(cell)
-			if c == GRATE:
-				_draw_grate(r)
-			elif LOCKS.contains(c):
-				_wall_art.draw_rect(r, WALL_FILL)
-			elif c == WALL and _touches_open(cell):
+			if c == PORT or (c == WALL and _touches_open(cell)):
 				_wall_art.draw_rect(r, WALL_FILL)
 	for y in dims.y:
 		for x in dims.x:
 			var cell := Vector2i(x, y)
-			if cell_char(cell) != WALL:
+			if not cell_char(cell) in [WALL, PORT]:
 				continue
 			var r := cell_rect(cell)
 			for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
@@ -976,86 +827,15 @@ func _draw_walls() -> void:
 					var b := r.get_center() + Vector2(side) * tile * 0.5 - Vector2(side).orthogonal() * tile * 0.5
 					_wall_art.draw_line(a, b, WALL_EDGE, 2.0)
 
-func _draw_deck_cell(r: Rect2) -> void:
-	_art.draw_rect(r, DECK_FILL)
-	_art.draw_rect(r.grow(-1.5), DECK_LINE, false, 1.0)
-	var step := r.size / 3.0
-	for i in 3:
-		for j in 3:
-			var c := r.position + Vector2((i + 0.5) * step.x + (j % 2) * 3.0 - 1.5, (j + 0.5) * step.y)
-			_art.draw_line(c + Vector2(-3, 2), c + Vector2(3, -2), DECK_TREAD, 1.5)
-
-func _draw_cargo_cell(cell: Vector2i, r: Rect2) -> void:
-	_art.draw_rect(r, CARGO_FLOOR)
-	_art.draw_rect(r.grow(-3.0), CARGO_FLOOR.darkened(0.12))
-	for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		if is_cargo(cell + side):
-			continue
-		var inset := r.grow(-3.5)
-		var mid := inset.get_center() + Vector2(side) * inset.size * 0.5
-		var along := Vector2(side).orthogonal() * inset.size * 0.5
-		_art.draw_line(mid - along, mid + along, Color(Colors.MUSTARD, 0.55), 1.5)
-
-func _draw_cargo_paint() -> void:
-	var c := Color(Colors.MUSTARD, CARGO_GLOW)
-	for cell: Vector2i in _cargo:
-		var inset := cell_rect(cell).grow(-3.5)
-		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			if is_cargo(cell + side) or not is_open(cell + side):
-				continue
-			var mid := inset.get_center() + Vector2(side) * inset.size * 0.5
-			var along := Vector2(side).orthogonal() * inset.size * 0.5
-			_cargo_paint.draw_line(mid - along, mid + along, c, 1.5)
-			for k in 3:
-				var at := mid - along + along * (0.5 + k) * 2.0 / 3.0
-				_cargo_paint.draw_line(at, at - Vector2(side) * 4.0, c, 1.0)
-
-func _draw_lip() -> void:
-	for r in lip_rects():
-		_wall_art.draw_rect(r, Colors.HULL_MID)
-		var top := r.size.x > r.size.y
-		var a := r.position
-		var b := Vector2(r.end.x, r.position.y) if top else Vector2(r.position.x, r.end.y)
-		_wall_art.draw_line(a, b, Colors.HULL_LIGHT, 1.0)
-
-func _build_console_fx() -> void:
-	if cells_of(CONSOLE).is_empty():
-		return
-	_console_fx = Node2D.new()
-	_console_fx.name = "ConsoleScreen"
-	_console_fx.draw.connect(_draw_console_screen)
-	add_child(_console_fx)
-
-func _draw_console_screen() -> void:
-	for cell in cells_of(CONSOLE):
-		var r := cell_rect(cell)
-		var screen := Rect2(r.position + Vector2(8, 6), Vector2(tile - 14, tile - 16))
-		var glow := 0.75 + 0.25 * sin(_console_t * TAU * 0.4)
-		_console_fx.draw_rect(screen.grow(2.0), Color(Colors.PRIMARY, 0.12 * glow))
-		_console_fx.draw_rect(screen, Color(Colors.PRIMARY_DIM, 0.9))
-		_console_fx.draw_rect(screen, Color(Colors.PRIMARY, glow), false, 1.0)
-		for k in 2:
-			var y := screen.position.y + 2.5 + k * 2.5
-			_console_fx.draw_line(Vector2(screen.position.x + 2, y), Vector2(screen.end.x - 3 - k * 3, y), Color(Colors.PRIMARY, 0.7 * glow), 1.0)
-		if fmod(_console_t, 1.0) < 0.55:
-			var c := Vector2(screen.position.x + 2, screen.end.y - 2.5)
-			_console_fx.draw_rect(Rect2(c, Vector2(2, 1.5)), Colors.CREAM)
+func _draw_floor(r: Rect2, reachable: bool) -> void:
+	_art.draw_rect(r, FLOOR if reachable else SEALED_FLOOR)
+	if reachable:
+		_art.draw_rect(r, FLOOR_SEAM, false, 1.0)
 
 func _touches_open(cell: Vector2i) -> bool:
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			var near := cell + Vector2i(dx, dy)
-			if is_open(near) or cell_char(near) == GRATE:
+			if is_open(near):
 				return true
 	return false
-
-func _draw_grate(r: Rect2) -> void:
-	_wall_art.draw_rect(r, Colors.SPACE)
-	_wall_art.draw_rect(r.grow(-1.0), Colors.HULL_MID, false, 2.0)
-	var bars := 4
-	for k in bars:
-		var x := r.position.x + (k + 0.5) * r.size.x / bars
-		_wall_art.draw_line(Vector2(x, r.position.y + 2.0), Vector2(x, r.end.y - 2.0), Colors.HULL_LIGHT, 1.5)
-	for k in 3:
-		var y := r.position.y + (k + 0.5) * r.size.y / 3.0
-		_wall_art.draw_line(Vector2(r.position.x + 2.0, y + 3.0), Vector2(r.end.x - 2.0, y - 3.0), Color(Colors.HULL_LIGHT, 0.6), 1.0)
