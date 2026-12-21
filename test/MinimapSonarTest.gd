@@ -156,3 +156,32 @@ func test_an_echo_out_of_range_is_not_on_the_scope() -> void:
 	assert_object(map._to_minimap(center, outside, 0.0, false)) \
 		.override_failure_message("out of range is off the scope, not on the rim").is_null()
 	assert_bool(MinimapTarget.new().has_method("pins_to_edge")).is_false()
+
+
+func test_a_dead_sweep_adds_nothing_until_the_power_is_back() -> void:
+	var map: Minimap = auto_free(Minimap.new())
+	map.size = Vector2(160, 160)
+	add_child(map)
+	map.set_process(false)
+	map.ship = auto_free(load("res://entities/Ship/Ship.tscn").instantiate()) as Ship
+	var target := Blip.new()
+	map.register_target(target)
+	map.set_sweeping(false)
+	map._last_beam = fposmod(Minimap.beam_angle(Minimap.now()) - PI * 0.9, TAU)
+	target.at = Vector2.from_angle(map._last_beam + PI * 0.45) * map.world_range * 0.5
+	map._sweep()
+	assert_array(map.echoes()).is_empty()
+	map.set_sweeping(true)
+	map._last_beam = fposmod(Minimap.beam_angle(Minimap.now()) - PI * 0.9, TAU)
+	map._sweep()
+	assert_int(map.echoes().size()).is_equal(1)
+
+
+class Blip extends MinimapTarget:
+	var at := Vector2.ZERO
+
+	func get_minimap_position() -> Vector2:
+		return at
+
+	func is_minimap_visible() -> bool:
+		return true
