@@ -273,3 +273,17 @@ func test_a_ship_in_the_breach_boards() -> void:
 	for i in 3:
 		await get_tree().physics_frame
 	assert_array(entered).contains([ship])
+
+
+func test_tracking_the_signal_does_not_name_it() -> void:
+	_gs.progress.set_stage(Progress.Stage.HEADING)
+	var d := _derelict()
+	var t := BigDerelictMinimapTarget.new(d)
+	_gs.progress.flag(Progress.SIGNAL_FOUND)
+	assert_str(t.chart_label()).is_equal("UNKNOWN SIGNAL")
+	_gs.progress.flag(Progress.SIGNAL_PINNED)
+	assert_bool(d.is_identified()).is_false()
+	assert_str(t.chart_label()).override_failure_message("tracked, not seen yet").is_equal("UNKNOWN SIGNAL")
+	_gs.progress.mark(Progress.SEEN_DERELICTS, d.key)
+	assert_bool(d.is_identified()).is_true()
+	assert_str(t.chart_label()).is_equal("DERELICT")

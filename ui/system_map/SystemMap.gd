@@ -1167,7 +1167,7 @@ func mark_type(mark: Dictionary) -> String:
 	if body is Gate:
 		return Loc.t(&"CHART_UNKNOWN")
 	var read := not (body is HaulerWreck and not (body as HaulerWreck).is_identified()) \
-			and not (body is BigDerelict and (body as BigDerelict).is_sought())
+			and not (body is BigDerelict and not (body as BigDerelict).is_identified())
 	return Loc.t(&"CHART_WRECK") if read else Loc.t(&"CHART_SIGNAL")
 
 func _draw_scale_bar(c: CanvasItem) -> void:
