@@ -12,6 +12,8 @@ const SUNK_TURN := deg_to_rad(28.0)
 const SPIN := deg_to_rad(0.5)
 
 var outline: PackedVector2Array = ART.outline
+var chart_key := ""
+var _scope_target: AsteroidMinimapTarget = null
 var _seat_edge := 0.0
 var _stone: ScrapBlock = null
 var _stone_turn := 0.0
@@ -38,6 +40,21 @@ func _ready() -> void:
 	var shape := CollisionPolygon2D.new()
 	shape.polygon = outline
 	add_child(shape)
+	_register_with_minimap.call_deferred()
+
+
+func _register_with_minimap() -> void:
+	var minimap := Minimap.get_instance(get_tree()) if is_inside_tree() else null
+	if minimap:
+		_scope_target = AsteroidMinimapTarget.new(self, chart_key)
+		minimap.register_target(_scope_target)
+
+
+func _exit_tree() -> void:
+	var minimap := Minimap.get_instance(get_tree())
+	if minimap and _scope_target:
+		minimap.unregister_target(_scope_target)
+	_scope_target = null
 
 
 static func home() -> Vector2:

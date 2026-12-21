@@ -50,6 +50,9 @@ const SEARCH_RADIUS := 2250.0
 func search_radius() -> float:
 	return 0.0
 
+func charts_on_sight() -> bool:
+	return false
+
 func search_key() -> String:
 	return ""
 

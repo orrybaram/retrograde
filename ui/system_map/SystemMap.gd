@@ -350,7 +350,7 @@ func _set_tracking_point() -> void:
 		NavSystem.track(search_waypoint(mark.get("area", {}), cursor_world))
 	elif mark.get("located", false):
 		var f := body as Freight
-		NavSystem.track(f.tracking_target() if f else NodeTrackingTarget.new(body, mark["label"], LOCATED_ARRIVAL))
+		NavSystem.track(f.tracking_target() if f else NodeTrackingTarget.new(body, mark["label"], LOCATED_ARRIVAL + float(mark["radius"])))
 	elif body == _home_station():
 		NavSystem.track_home()
 	else:
@@ -369,7 +369,7 @@ func _snap() -> Dictionary:
 		var node: Node2D = thing["node"]
 		var distance := _map_pos(thing["position"]).distance_to(at)
 		if node and distance < CURSOR_SNAP_PX and distance < best_distance:
-			best = {"position": thing["position"], "label": thing["label"], "body": node, "located": true}
+			best = {"position": thing["position"], "label": thing["label"], "body": node, "located": true, "radius": thing["radius"]}
 			best_distance = distance
 	var area := snap_area(_search_areas(), at, scale_factor, _map_pos)
 	if not area.is_empty():
@@ -984,6 +984,14 @@ func _draw_located(c: CanvasItem, rect: Rect2, picked: Node2D) -> void:
 			continue
 		var on: bool = picked != null and picked == thing["node"]
 		var r := THING + 2.0
+		if not thing["outline"].is_empty():
+			var px := maxf(r / float(thing["radius"]), scale_factor)
+			for contour: PackedVector2Array in thing["outline"]:
+				var shape := TerminalDrawing.placed(contour, pos - thing["position"] * px, px)
+				TerminalDrawing.solid(c, shape, Colors.TERM_GLASS)
+				TerminalDrawing.path(c, shape, Colors.TERM_HIGH if on else Colors.TERM, true, TerminalDrawing.THIN)
+			_name(pos, float(thing["radius"]) * px, thing["label"], Colors.TERM_DIM, Rank.THING, on)
+			continue
 		var diamond := PackedVector2Array([pos + Vector2(0, -r), pos + Vector2(r, 0), pos + Vector2(0, r), pos + Vector2(-r, 0)])
 		TerminalDrawing.solid(c, diamond, Colors.TERM_GLASS)
 		TerminalDrawing.path(c, diamond, Colors.TERM_HIGH if on else Colors.TERM, true)
@@ -1166,6 +1174,8 @@ func mark_type(mark: Dictionary) -> String:
 		return Loc.t(&"FREIGHT_GENERIC")
 	if body is Gate:
 		return Loc.t(&"CHART_UNKNOWN")
+	if body is GateRock:
+		return Loc.t(&"CHART_ROCK")
 	var read := not (body is HaulerWreck and not (body as HaulerWreck).is_identified()) \
 			and not (body is BigDerelict and not (body as BigDerelict).is_identified())
 	return Loc.t(&"CHART_WRECK") if read else Loc.t(&"CHART_SIGNAL")

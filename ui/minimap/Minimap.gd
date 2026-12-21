@@ -237,12 +237,16 @@ static func has_open_area(target: MinimapTarget, progress: Progress) -> bool:
 	var key := target.search_key()
 	return key != "" and not (progress and progress.holds(Progress.PINPOINTED, key))
 
+static func awaits_sight(target: MinimapTarget, progress: Progress) -> bool:
+	return target != null and target.charts_on_sight() and target.is_minimap_visible() \
+		and target.search_key() != "" and not progress.holds(Progress.PINPOINTED, target.search_key())
+
 func pinpoint(view: Rect2) -> void:
 	var progress := _progress()
 	if progress == null:
 		return
 	for target in targets:
-		if has_open_area(target, progress) and Sightings.disc_in_rect(
+		if (has_open_area(target, progress) or awaits_sight(target, progress)) and Sightings.disc_in_rect(
 				target.get_minimap_position(), target.echo_world_radius(), view):
 			progress.mark(Progress.PINPOINTED, target.search_key())
 
@@ -254,7 +258,7 @@ static func located_of(list: Array[MinimapTarget], progress: Progress) -> Array[
 	if progress == null:
 		return marks
 	for target in list:
-		if target == null or target.search_radius() <= 0.0:
+		if target == null or (target.search_radius() <= 0.0 and not target.charts_on_sight()):
 			continue
 		var key := target.search_key()
 		if key == "" or not progress.holds(Progress.PINPOINTED, key) or not target.in_play():
@@ -262,6 +266,7 @@ static func located_of(list: Array[MinimapTarget], progress: Progress) -> Array[
 		marks.append({
 			"position": target.get_minimap_position(), "label": target.chart_label(),
 			"node": target.get_minimap_node(), "key": key,
+			"outline": target.chart_outline(), "radius": target.echo_world_radius(),
 		})
 	return marks
 
