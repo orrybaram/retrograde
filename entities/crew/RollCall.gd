@@ -15,7 +15,7 @@ const OLLO_LEAD := {"min_gap": 3, "share": 0.05}
 
 const EMPTY := [
 	["DALLA", ""],
-	["BEX", ""],
+	["KIT", ""],
 	["OLLO", ""],
 	["FOREMAN", ""],
 	["", CrewChannel.NO_CARRIER],

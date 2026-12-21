@@ -62,12 +62,12 @@ func test_everything_can_be_earned() -> void:
 
 func test_a_crew_member_is_met_when_they_speak() -> void:
 	RobotRadio.crew_line_started.emit(RadioLine.crew_line("DALLA", "On me."), {})
-	assert_array(_keys()).contains(["DALLA"]).not_contains(["BEX"])
+	assert_array(_keys()).contains(["DALLA"]).not_contains(["KIT"])
 
 
 func test_an_empty_line_meets_nobody() -> void:
-	RobotRadio.crew_line_started.emit(RadioLine.crew_line("BEX", ""), {})
-	assert_array(_keys()).not_contains(["BEX"])
+	RobotRadio.crew_line_started.emit(RadioLine.crew_line("KIT", ""), {})
+	assert_array(_keys()).not_contains(["KIT"])
 
 
 func test_a_save_from_before_met_crew_reads_it_from_the_log() -> void:
@@ -179,7 +179,7 @@ func _until(done: Callable) -> void:
 
 
 func test_the_logs_are_whole_then_talk_then_system() -> void:
-	_gs.ship_log.add_comm(1.0, "BEX", "Said.", 1)
+	_gs.ship_log.add_comm(1.0, "KIT", "Said.", 1)
 	_gs.ship_log.add(2.0, ShipLog.SYS, "HULL", "FIXED", ShipLog.INFO, 1)
 	var tab := _tab()
 	for want in [["log_all", true, true, "2 LINES"], ["log_convos", true, false, "1 LINE"], ["log_system", false, true, "1 LINE"]]:

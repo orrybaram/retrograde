@@ -20,7 +20,7 @@ const FAINT_GARBLE_PERIOD := 0.7
 const SIGNAL_STEP := 0.1
 
 const TYPE_SOUND_EVERY := 0.55
-const VOICE_EVERY := {"FOREMAN": 0.11, "DALLA": 0.08, "BEX": 0.06, "OLLO": 0.12, "MOSS": 0.13}
+const VOICE_EVERY := {"FOREMAN": 0.11, "DALLA": 0.08, "KIT": 0.06, "OLLO": 0.12, "MOSS": 0.13}
 
 var text_size := DEFAULT_SIZE:
 	set(value):
@@ -159,8 +159,8 @@ static func speak(who: String, lilt: float) -> void:
 			Sfx.play(&"voice_foreman", lilt)
 		"DALLA":
 			Sfx.play(&"voice_dalla", lilt)
-		"BEX":
-			Sfx.play(&"voice_bex", lilt)
+		"KIT":
+			Sfx.play(&"voice_kit", lilt)
 		"OLLO":
 			Sfx.play(&"voice_ollo", lilt)
 		"MOSS":

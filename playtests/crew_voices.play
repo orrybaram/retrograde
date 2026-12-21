@@ -17,7 +17,7 @@ wait_until pt.state_name() == "FlyingState" 3
 # --- The crew channel, while UNIT-7 sleeps ---
 eval get_tree().root.get_node("RobotRadio").crew("FOREMAN", "Morning, scrappers. New hand, you fly Dalla's wing today. Do what she does.")
 eval get_tree().root.get_node("RobotRadio").crew("DALLA", "Stay off my tail and watch my beam. Field's past the second marker.")
-eval get_tree().root.get_node("RobotRadio").crew("BEX", "Dalla's teaching now? Ollo, you owe me a ration bar.")
+eval get_tree().root.get_node("RobotRadio").crew("KIT", "Dalla's teaching now? Ollo, you owe me a ration bar.")
 wait 0.8
 assert pt.node("crew_log").visible "the log is up"
 assert not pt.node("radio_panel").visible "UNIT-7's panel stays dark"
@@ -31,7 +31,7 @@ assert ship.linear_velocity.length() > 20 "the log never takes flight input"
 
 # --- The signal weakens: rows garble, then nothing gets through ---
 eval get_tree().root.get_node("RobotRadio").set("crew_signal", 0.35)
-eval get_tree().root.get_node("RobotRadio").crew("OLLO", "Bex, I paid you yesterday. Check your bunk.")
+eval get_tree().root.get_node("RobotRadio").crew("OLLO", "Kit, I paid you yesterday. Check your bunk.")
 wait 2
 screenshot voices_03_garbled
 eval get_tree().root.get_node("RobotRadio").set("crew_signal", 0.0)

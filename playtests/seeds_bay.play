@@ -1,6 +1,6 @@
 # The CALLOW's seed drawer brought home (seeds_pod.play has the finding of it), on day 4 with the
 # crew talking: flown hard into its own pod it rattles and counts one bump, a reload keeps the
-# count, and SRV-7's bay draws it down the beam and pays nothing. Bex has her one line, and
+# count, and SRV-7's bay draws it down the beam and pays nothing. Kit has her one line, and
 # after a reload there is no drawer anywhere, the pod's slot empty.
 # Run: tools/play.sh --out "$PWD/.playtest/seeds_bay" playtests/seeds_bay.play   (frames seeds_bay_*.png)
 
@@ -72,10 +72,10 @@ wait 0.5
 screenshot seeds_bay_02_beam
 wait_until not pt.intake().is_taking() 5
 wait_until str(pt.node("crew_log").row_texts()).contains("somewhere cold") 8
-assert str(pt.node("crew_log").row_texts()).contains("BEX") "Bex has it"
+assert str(pt.node("crew_log").row_texts()).contains("KIT") "Kit has it"
 wait_until not pt.node("crew_log").is_typing() 8
 wait 0.3
-screenshot seeds_bay_03_bex
+screenshot seeds_bay_03_kit
 assert gs.stores == pt.recall("stores") "no credits"
 assert gs.progress.blocks_banked() == pt.recall("banked") "not a block banked"
 assert gs.progress.delivered_total() == pt.recall("total") "nothing on the tally"

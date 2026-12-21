@@ -390,7 +390,7 @@ func _said() -> Array:
 	return out
 
 
-func test_fitting_stone_2_has_bex_speak_once() -> void:
+func test_fitting_stone_2_has_kit_speak_once() -> void:
 	_crew_listening()
 	var gate := _gate()
 	await _fit_chunk(gate, GateChunks.STONE_2)

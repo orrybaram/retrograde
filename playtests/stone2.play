@@ -2,7 +2,7 @@
 # boulder (GateRock) 2,500 px out past the Veld Gate. A
 # Sweep whose ring reaches it tears its picture (no ring back); one that falls short does nothing. Coupled on with the Aux alone it
 # strains and never comes. With the boost open, the Burn tears it out, a reload keeps it on the
-# nose, and fitted in its own hole Bex has her line.
+# nose, and fitted in its own hole Kit has her line.
 # Run: tools/play.sh --out "$PWD/.playtest/stone2" playtests/stone2.play   (frames stone2_*.png)
 
 eval main.set("new_game_stage", pt.stage_id("OPEN"))
@@ -96,7 +96,7 @@ wait 0.5
 assert pt.chunk_count(1) == 1 "one stone 2 after a reload"
 assert not pt.stone_2().is_buried() "not put back in the rock"
 
-# --- Fitted in its hole: Bex -------------------------------------------------------------------
+# --- Fitted in its hole: Kit -------------------------------------------------------------------
 wait_until ship.freight == pt.stone_2() 3
 eval get_tree().root.get_node("RobotRadio").silence()
 eval pt.stage_load_at_hole(40.0)
@@ -107,7 +107,7 @@ wait_until gs.progress.holds("fitted_stones", "1") 3
 assert gs.progress.holds("fitted_stones", "1") "stone 2 home"
 assert not pt.gate("Veld").is_powered() "one stone in: the ring stays dark"
 wait_until str(pt.node("crew_log").row_texts()).contains("still rock in the cracks") 15
-assert str(pt.node("crew_log").row_texts()).contains("still rock in the cracks") "Bex's line"
+assert str(pt.node("crew_log").row_texts()).contains("still rock in the cracks") "Kit's line"
 eval pt.park_at_gate("Veld", 180.0)
 wait 1.5
 eval ship.camera.set("zoom", Vector2(0.75, 0.75))
