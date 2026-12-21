@@ -55,7 +55,7 @@ func test_each_row_of_the_list() -> void:
 		[["told", "cell", "signal", "out"], S.STONE_OUT],
 		[["told", "cell", "signal", "out", "fitted"], S.OPEN],
 	]:
-		assert_int(Mornings.pick(_with(row[0]))).override_failure_message(str(row[0])).is_equal(row[1])
+		assert_int(Mornings.pick(_with(row[0]), Mornings.JOB_DAY)).override_failure_message(str(row[0])).is_equal(row[1])
 
 
 func test_the_order_when_several_fit() -> void:
@@ -70,25 +70,25 @@ func test_the_order_when_several_fit() -> void:
 		[["cell", "fitted"], S.OPEN],
 		[["cell", "signal", "fitted"], S.OPEN],
 	]:
-		assert_int(Mornings.pick(_with(row[0]))).override_failure_message(str(row[0])).is_equal(row[1])
+		assert_int(Mornings.pick(_with(row[0]), Mornings.JOB_DAY)).override_failure_message(str(row[0])).is_equal(row[1])
 
 
 func test_a_stone_taken_in_at_the_bay_in_an_old_save_counts_as_fitted() -> void:
 	var p := _with(["signal", "out"])
 	p.finish_tallow()
-	assert_int(Mornings.pick(p)).is_equal(S.OPEN)
+	assert_int(Mornings.pick(p, Mornings.JOB_DAY)).is_equal(S.OPEN)
 
 
 func test_day_one_holds_until_a_block_is_in_and_the_storm_holds_everything() -> void:
 	var p := Progress.new()
 	p.set_stage(S.DAY_1)
 	p.mark(Progress.OWNED_GEAR, Gear.CELL)
-	assert_int(Mornings.pick(p)).is_equal(S.DAY_1)
+	assert_int(Mornings.pick(p, Mornings.JOB_DAY)).is_equal(S.DAY_1)
 	p.record_delivery(5)
-	assert_int(Mornings.pick(p)).is_equal(S.HEADING)
+	assert_int(Mornings.pick(p, Mornings.JOB_DAY)).is_equal(S.HEADING)
 	p.flag(Progress.STORM_HIT)
-	assert_int(Mornings.pick(p)).is_equal(S.DAY_1)
-	assert_int(Mornings.pick(Progress.new())).is_equal(S.POST_STORM)
+	assert_int(Mornings.pick(p, Mornings.JOB_DAY)).is_equal(S.DAY_1)
+	assert_int(Mornings.pick(Progress.new(), Mornings.JOB_DAY)).is_equal(S.POST_STORM)
 
 
 func test_what_the_pilot_gets_mid_day_changes_the_next_morning_only() -> void:
@@ -105,7 +105,7 @@ func test_a_warp_picks_on_from_where_it_starts() -> void:
 		Mornings.seed_for(p, pair[0])
 		p.set_stage(pair[0])
 		Gear.start(p)
-		assert_int(Mornings.pick(p)).override_failure_message(Progress.Stage.keys()[pair[0]]).is_equal(pair[1])
+		assert_int(Mornings.pick(p, Mornings.day_for(pair[0]))).override_failure_message(Progress.Stage.keys()[pair[0]]).is_equal(pair[1])
 
 
 func _old_save(day: String, facts: Array = [], tally: Array = [], out := false) -> Progress:
@@ -134,7 +134,7 @@ func test_old_saves_load_where_they_stood_and_wake_on_the_right_morning() -> voi
 	]:
 		var p: Progress = row[0]
 		assert_int(p.stage()).is_equal(row[1])
-		assert_int(Mornings.pick(p)).is_equal(row[2])
+		assert_int(Mornings.pick(p, Mornings.JOB_DAY)).is_equal(row[2])
 
 
 func test_an_old_saves_tally_is_kept() -> void:
@@ -153,7 +153,7 @@ func test_what_an_old_day_gave_survives_the_next_morning_and_a_reload() -> void:
 		var store := Progress.MemoryStore.new()
 		store.write(Progress.STAGE, PackedStringArray([row[0]]))
 		var p := Progress.new(store).resumed()
-		p.start_day(Mornings.pick(p))
+		p.start_day(Mornings.pick(p, Mornings.JOB_DAY))
 		var again := Progress.new(store).resumed()
 		assert_int(again.stage()).override_failure_message(row[0]).is_equal(row[2])
 		for id in row[1]:
@@ -188,7 +188,7 @@ func _clear_channel() -> void:
 
 
 func test_the_job_waits_on_the_cell_and_the_heading_comes_the_next_morning() -> void:
-	for bought_on in [2, 5]:
+	for bought_on in [Mornings.JOB_DAY, Mornings.JOB_DAY + 1]:
 		_clear_channel()
 		Calendar.restore(Calendar.FIRST_DAY)
 		var chatter := _chatter()
@@ -196,7 +196,11 @@ func test_the_job_waits_on_the_cell_and_the_heading_comes_the_next_morning() -> 
 		odd.set_process(false)
 		add_child(odd)
 		_new_game_on_day_two()
+		while Calendar.day < Mornings.JOB_DAY:
+			assert_int(_gs.progress.stage()).is_equal(S.ORDINARY)
+			Calendar.end_day()
 		assert_int(_gs.progress.stage()).is_equal(S.JOB)
+		_clear_channel()
 		chatter.play_morning()
 		_drain()
 		assert_array(_heard).is_equal(Said.t(CrewLines.MORNING[S.JOB][0]))
@@ -228,7 +232,10 @@ func test_a_cell_bought_before_the_job_gets_the_short_version() -> void:
 	Gear.grant(_gs.progress, Gear.CELL)
 	_drain()
 	assert_array(_heard).is_empty()
-	Calendar.end_day()
+	while Calendar.day < Mornings.JOB_DAY:
+		Calendar.end_day()
+		assert_int(_gs.progress.stage()).is_equal(S.ORDINARY if Calendar.day < Mornings.JOB_DAY else S.HEADING)
+	_clear_channel()
 	chatter.play_morning()
 	_drain()
 	assert_array(_heard).is_equal(Said.t(CrewLines.HEADING_UNTOLD))
@@ -271,7 +278,7 @@ func test_ten_ordinary_days_in_a_row() -> void:
 		Calendar.end_day()
 		var why := "day %d" % day
 		assert_int(Calendar.day).is_equal(day)
-		assert_int(_gs.progress.stage()).override_failure_message(why).is_equal(S.JOB if day == 2 else S.ORDINARY)
+		assert_int(_gs.progress.stage()).override_failure_message(why).is_equal(S.JOB if day == Mornings.JOB_DAY else S.ORDINARY)
 		for r in CrewDays.routes(_gs.progress.stage()):
 			assert_str(String(r.lesson)).override_failure_message(why).is_empty()
 		assert_int(chatter.morning_owed).override_failure_message(why).is_equal(_gs.progress.stage())
@@ -292,11 +299,34 @@ func test_ten_ordinary_days_in_a_row() -> void:
 	assert_int(_gs.progress.delivered_total()).is_equal(112)
 
 
-func test_a_day_lost_after_the_first_block_still_wakes_on_day_two() -> void:
+func test_a_day_lost_after_the_first_block_still_wakes_on_an_ordinary_shift() -> void:
 	_gs.progress = Progress.new()
 	_gs.progress.set_stage(S.DAY_1)
 	Calendar.end_day()
 	assert_int(_gs.progress.stage()).is_equal(S.DAY_1)
 	_gs.progress.record_delivery(4)
 	Calendar.end_day()
+	assert_int(_gs.progress.stage()).is_equal(S.ORDINARY)
+
+
+func test_the_job_waits_for_the_day_before_moss_comes_back() -> void:
+	assert_int(Mornings.JOB_DAY).is_equal(4)
+	assert_bool(MossCarrier.in_on(Mornings.JOB_DAY + 1, _with([]))).is_true()
+	for day in [2, 3]:
+		assert_int(Mornings.pick(_with([]), day)).override_failure_message(str(day)).is_equal(S.ORDINARY)
+		assert_int(Mornings.pick(_with(["cell"]), day)).override_failure_message(str(day)).is_equal(S.ORDINARY)
+		assert_int(Mornings.pick(_with(["signal"]), day)).is_equal(S.REMIND)
+		assert_int(Mornings.pick(_with(["out"]), day)).is_equal(S.STONE_OUT)
+	assert_int(Mornings.pick(_with([]), Mornings.JOB_DAY)).is_equal(S.JOB)
+	assert_int(Mornings.pick(_with(["cell"]), Mornings.JOB_DAY)).is_equal(S.HEADING)
+
+
+func test_days_two_and_three_say_nothing_of_the_job() -> void:
+	_gs.progress = _with([])
+	for day in [2, 3]:
+		Calendar.end_day()
+		assert_int(_gs.progress.stage()).is_equal(S.ORDINARY)
+		assert_bool(_gs.progress.flagged(Progress.JOB_TOLD)).is_false()
+	Calendar.end_day()
+	assert_int(Calendar.day).is_equal(Mornings.JOB_DAY)
 	assert_int(_gs.progress.stage()).is_equal(S.JOB)

@@ -438,7 +438,7 @@ func test_fitting_stone_1_ends_the_tallow_job() -> void:
 	assert_bool(_gs.progress.holds(Progress.FITTED_STONES, str(GateChunks.STONE_1))).is_true()
 	assert_bool(_gs.progress.flagged(Progress.ARTIFACT_DELIVERED)).is_false()
 	assert_bool(stone.is_in_group(ScrapBlock.TALLOW_GROUP)).override_failure_message("home: out of Dalla's group").is_false()
-	assert_int(Mornings.pick(_gs.progress)).is_equal(Progress.Stage.OPEN)
+	assert_int(Mornings.pick(_gs.progress, Mornings.JOB_DAY)).is_equal(Progress.Stage.OPEN)
 
 
 func test_the_tallow_stone_row_and_an_old_cans_row_load_as_stone_1() -> void:

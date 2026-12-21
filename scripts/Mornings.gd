@@ -1,8 +1,10 @@
 extends RefCounted
 class_name Mornings
 
+const JOB_DAY := MossCarrier.FIRST_DAY + MossCarrier.EVERY - 1
 
-static func pick(progress: Progress) -> Progress.Stage:
+
+static func pick(progress: Progress, day: int) -> Progress.Stage:
 	if not progress.in_prologue() or progress.flagged(Progress.STORM_HIT):
 		return progress.stage()
 	if progress.stage() == Progress.Stage.DAY_1 and not progress.outcome_met():
@@ -13,6 +15,8 @@ static func pick(progress: Progress) -> Progress.Stage:
 		return Progress.Stage.STONE_OUT
 	if not out and progress.flagged(Progress.SIGNAL_FOUND):
 		return Progress.Stage.REMIND
+	if not out and day < JOB_DAY and not progress.flagged(Progress.JOB_TOLD):
+		return Progress.Stage.ORDINARY
 	if not out and Gear.owns(progress, Gear.CELL):
 		return Progress.Stage.HEADING
 	if fitted:
@@ -28,7 +32,7 @@ static func is_stone_fitted(progress: Progress) -> bool:
 
 
 static func seed_for(progress: Progress, stage: Progress.Stage) -> void:
-	if not stage in [Progress.Stage.DAY_1, Progress.Stage.JOB, Progress.Stage.POST_STORM]:
+	if not stage in [Progress.Stage.DAY_1, Progress.Stage.JOB, Progress.Stage.ORDINARY, Progress.Stage.POST_STORM]:
 		progress.flag(Progress.JOB_TOLD)
 	if stage in [Progress.Stage.HEADING, Progress.Stage.REMIND, Progress.Stage.STONE_OUT, Progress.Stage.OPEN]:
 		for id in Gear.ALL:
@@ -42,10 +46,8 @@ static func seed_for(progress: Progress, stage: Progress.Stage) -> void:
 
 static func day_for(stage: Progress.Stage) -> int:
 	match stage:
-		Progress.Stage.JOB, Progress.Stage.ORDINARY:
+		Progress.Stage.ORDINARY:
 			return 2
-		Progress.Stage.HEADING:
-			return 3
-		Progress.Stage.REMIND, Progress.Stage.STONE_OUT, Progress.Stage.OPEN:
-			return 4
+		Progress.Stage.JOB, Progress.Stage.HEADING, Progress.Stage.REMIND, Progress.Stage.STONE_OUT, Progress.Stage.OPEN:
+			return JOB_DAY
 	return 1
