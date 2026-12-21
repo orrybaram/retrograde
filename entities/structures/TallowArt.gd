@@ -91,9 +91,6 @@ func _middle_hold() -> void:
 	_plate([Vector2(m + 106, 232), Vector2(m + 90, 232), Vector2(m + 126, 322), Vector2(m + 142, 316)], MID)
 	_hazard(Rect2(x + 16, 212, 52, 8))
 	_hazard(Rect2(x + HOLD_W - 68, 212, 52, 8))
-	for i in 2:
-		var y := 296.0 + i * 16.0
-		draw_polyline(PackedVector2Array([Vector2(m - 17, y), Vector2(m, y - 11), Vector2(m + 17, y)]), Color(Colors.MUSTARD, 0.8 - i * 0.3), 2.5)
 
 func _bow_hold() -> void:
 	var x: float = HOLDS[2]
