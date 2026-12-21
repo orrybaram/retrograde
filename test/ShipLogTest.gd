@@ -171,8 +171,8 @@ func test_a_critical_line_is_bright_not_a_bar() -> void:
 
 
 func test_one_speakers_lines_in_a_row_sit_under_one_name() -> void:
-	_gs.ship_log.add_comm(1.0, "BEX", "First.", 1)
-	_gs.ship_log.add_comm(5.0, "BEX", "Second.", 1)
+	_gs.ship_log.add_comm(1.0, "KIT", "First.", 1)
+	_gs.ship_log.add_comm(5.0, "KIT", "Second.", 1)
 	_gs.ship_log.add_comm(9.0, "DALLA", "Third.", 1)
 	_gs.ship_log.add_comm(9.0 + ShipLogPage.SPEECH_GAP + 1.0, "DALLA", "Later.", 1)
 	var lines := _tab().lines()
@@ -183,9 +183,9 @@ func test_one_speakers_lines_in_a_row_sit_under_one_name() -> void:
 
 
 func test_an_event_between_lines_breaks_the_speech() -> void:
-	_gs.ship_log.add_comm(1.0, "BEX", "First.", 1)
+	_gs.ship_log.add_comm(1.0, "KIT", "First.", 1)
 	_gs.ship_log.add(2.0, ShipLog.SYS, "ARTIFACT", "STORED", ShipLog.INFO, 1)
-	_gs.ship_log.add_comm(3.0, "BEX", "Second.", 1)
+	_gs.ship_log.add_comm(3.0, "KIT", "Second.", 1)
 	assert_int(_tab().lines().size()).is_equal(4)
 
 

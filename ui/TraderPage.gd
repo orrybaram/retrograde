@@ -6,9 +6,6 @@ signal bought(id: String)
 signal traded
 signal heard
 signal changed
-signal disk_sold
-
-const DISK_AFTER := 0.85
 
 enum Mode { TALK, STOCK, LEAVING }
 
@@ -23,7 +20,6 @@ var _bought_here: Array[String] = []
 var _offered: Array[String] = []
 var _word := ""
 var _refused := ""
-var _disk: Tween
 var _says := {}
 static var _met_day := -1
 
@@ -43,8 +39,6 @@ func _init() -> void:
 
 
 func open(gs: GameState, aboard: Callable) -> void:
-	if _disk and _disk.is_valid():
-		_disk.kill()
 	_gs = gs
 	_aboard = aboard
 	_asked.clear()
@@ -74,8 +68,6 @@ static func forget() -> void:
 
 
 func handle(event: InputEvent) -> bool:
-	if _disk and _disk.is_valid():
-		return true
 	var back := Controls.menu_action(event) == &"menu_back"
 	match mode:
 		Mode.STOCK:
@@ -173,7 +165,7 @@ func _close_stock() -> void:
 			if not TraderStock.label(id) in names:
 				names.append(TraderStock.label(id))
 		_talk.write(TalkLog.Kind.NOTE, Loc.t(&"STOCK_BOUGHT_NOTE") % [", ".join(names), thousands(spent)])
-		_talk.write(TalkLog.Kind.PROSE, MossTalk.STOCK_BOUGHT_DISK if _bought_now == [TraderStock.MARKED_PAGES] else MossTalk.STOCK_BOUGHT)
+		_talk.write(TalkLog.Kind.PROSE, MossTalk.STOCK_BOUGHT)
 		var said := PackedStringArray()
 		for id in _bought_now.slice(-2):
 			var line := _says[id] as String
@@ -185,13 +177,8 @@ func _close_stock() -> void:
 	_offer_topics()
 
 
-func disk_read() -> void:
-	if mode == Mode.STOCK:
-		_close_stock()
-
-
 func _on_picked(index: int) -> void:
-	var id: String = TraderStock.ITEMS[index]["id"]
+	var id: String = TraderStock.shown(_gs)[index]["id"]
 	var why := TraderStock.buy(_gs, id, _aboard.call() if _aboard.is_valid() else false, Calendar.day)
 	if why != "":
 		Sfx.play("ui_deny")
@@ -203,16 +190,12 @@ func _on_picked(index: int) -> void:
 		_bought_here.append(id)
 		_says[id] = TraderStock.says(_gs, id)
 		bought.emit(id)
-		if id == TraderStock.MARKED_PAGES:
-			_disk = create_tween()
-			_disk.tween_interval(DISK_AFTER)
-			_disk.tween_callback(disk_sold.emit)
 	_refresh_stock()
 
 
 func _refresh_stock() -> void:
 	var rows: Array[Dictionary] = []
-	for it in TraderStock.ITEMS:
+	for it in TraderStock.shown(_gs):
 		var id: String = it["id"]
 		var done := TraderStock.owns(_gs, id) or TraderStock.sold_out(_gs, id)
 		rows.append({
@@ -226,7 +209,7 @@ func _refresh_stock() -> void:
 
 
 func _show_detail() -> void:
-	var it: Dictionary = TraderStock.ITEMS[_stock.selected()]
+	var it: Dictionary = TraderStock.shown(_gs)[_stock.selected()]
 	var warn := ""
 	if _refused != "":
 		warn = "%s: %s" % [MossCarrier.CALLSIGN, _refused]

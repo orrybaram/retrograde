@@ -38,16 +38,16 @@ const STORY := {
 		["FOREMAN", &"TALK_STORY_SIGNAL_2"],
 		["FOREMAN", &"TALK_STORY_SIGNAL_3"],
 	]},
-	"story_stone": {"who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_STONE_TEXT", "lines": [
+	"story_stone": {"who": "KIT", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_STONE_TEXT", "lines": [
 		["", &"TALK_STORY_STONE_1"],
 		["", &"TALK_STORY_STONE_2"],
-		["BEX", &"TALK_STORY_STONE_3"],
-		["BEX", &"TALK_STORY_STONE_4"],
+		["KIT", &"TALK_STORY_STONE_3"],
+		["KIT", &"TALK_STORY_STONE_4"],
 	]},
-	"story_fitted": {"who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_FITTED_TEXT", "lines": [
+	"story_fitted": {"who": "KIT", "place": &"TALK_PLACE_TOWER", "text": &"TALK_STORY_FITTED_TEXT", "lines": [
 		["", &"TALK_STORY_FITTED_1"],
-		["BEX", &"TALK_STORY_FITTED_2"],
-		["BEX", &"TALK_STORY_FITTED_3"],
+		["KIT", &"TALK_STORY_FITTED_2"],
+		["KIT", &"TALK_STORY_FITTED_3"],
 	]},
 }
 
@@ -59,11 +59,11 @@ const CHATS: Array[Dictionary] = [
 		["", &"TALK_CHATS_POT_4"],
 		["OLLO", &"TALK_CHATS_POT_5"],
 	]},
-	{"id": "arm", "who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_CHATS_ARM_TEXT", "lines": [
+	{"id": "arm", "who": "KIT", "place": &"TALK_PLACE_TOWER", "text": &"TALK_CHATS_ARM_TEXT", "lines": [
 		["", &"TALK_CHATS_ARM_1"],
 		["", &"TALK_CHATS_ARM_2"],
-		["BEX", &"TALK_CHATS_ARM_3"],
-		["BEX", &"TALK_CHATS_ARM_4"],
+		["KIT", &"TALK_CHATS_ARM_3"],
+		["KIT", &"TALK_CHATS_ARM_4"],
 	]},
 	{"id": "rook", "who": "DALLA", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_CHATS_ROOK_TEXT", "lines": [
 		["", &"TALK_CHATS_ROOK_1"],
@@ -75,10 +75,10 @@ const CHATS: Array[Dictionary] = [
 		["", &"TALK_CHATS_RUN_2"],
 		["FOREMAN", &"TALK_CHATS_RUN_3"],
 	]},
-	{"id": "wrench", "who": "BEX", "place": &"TALK_PLACE_TOWER", "text": &"TALK_CHATS_WRENCH_TEXT", "lines": [
+	{"id": "wrench", "who": "KIT", "place": &"TALK_PLACE_TOWER", "text": &"TALK_CHATS_WRENCH_TEXT", "lines": [
 		["", &"TALK_CHATS_WRENCH_1"],
-		["BEX", &"TALK_CHATS_WRENCH_2"],
-		["BEX", &"TALK_CHATS_WRENCH_3"],
+		["KIT", &"TALK_CHATS_WRENCH_2"],
+		["KIT", &"TALK_CHATS_WRENCH_3"],
 	]},
 	{"id": "boot", "who": "OLLO", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_CHATS_BOOT_TEXT", "lines": [
 		["", &"TALK_CHATS_BOOT_1"],
@@ -102,6 +102,16 @@ const GALLEY := {"id": "galley", "who": "", "place": &"TALK_PLACE_GALLEY", "text
 	["", &"TALK_GALLEY_1"],
 	["", &"TALK_GALLEY_2"],
 	["", &"TALK_GALLEY_3"],
+]}
+
+const DISK := {"id": "disk", "who": "OLLO", "place": &"TALK_PLACE_GALLEY", "text": &"TALK_DISK_TEXT", "lines": [
+	["", &"TALK_DISK_1"],
+	["", &"TALK_DISK_2"],
+	["OLLO", &"TALK_DISK_3"],
+	["", &"TALK_DISK_4"],
+	["OLLO", &"TALK_DISK_5"],
+	["", &"TALK_DISK_6"],
+	["OLLO", &"TALK_DISK_7"],
 ]}
 
 const NOT_TIRED: Array = [
@@ -134,10 +144,14 @@ static func moments(progress: Progress, day: int, is_in: Callable) -> Array[Dict
 		out.append(_moment(story))
 		met.append(STORY[story]["who"])
 		room -= 1
+	if room > 0 and disk_due(progress) and not DISK["who"] in met and is_in.call(DISK["who"]):
+		out.append(DISK)
+		met.append(DISK["who"])
+		room -= 1
 	if room > 0 and MechBay.is_open(progress, day):
 		out.append(MechBay.moment(progress))
 		room -= 1
-	var chats_today := today.filter(func(id: String) -> bool: return not STORY.has(id) and id != MechBay.ID).size()
+	var chats_today := today.filter(func(id: String) -> bool: return not STORY.has(id) and not id in [MechBay.ID, DISK["id"]]).size()
 	room = mini(room, int(_day(day)["chats"]) - chats_today)
 	for c in _line_up(progress, day):
 		if room <= 0:
@@ -150,6 +164,10 @@ static func moments(progress: Progress, day: int, is_in: Callable) -> Array[Dict
 		met.append(c["who"])
 		room -= 1
 	return out
+
+
+static func disk_due(progress: Progress) -> bool:
+	return TraderStock.bought(progress, TraderStock.BEER) > 0 and not progress.flagged(Progress.MANUAL_MARKED)
 
 
 static func story_id(progress: Progress) -> String:
@@ -186,7 +204,7 @@ static func hear(progress: Progress, day: int, id: String) -> void:
 
 static func note_offered(progress: Progress, day: int, shown: Array[Dictionary]) -> void:
 	for m in shown:
-		if not STORY.has(m["id"]) and not m["id"] in [GALLEY["id"], MechBay.ID]:
+		if not STORY.has(m["id"]) and not m["id"] in [GALLEY["id"], MechBay.ID, DISK["id"]]:
 			progress.mark(Progress.CREW_OFFERED, _key(m["id"], day))
 
 
@@ -221,6 +239,8 @@ static func _on_day(progress: Progress, kind: String, day: int) -> Array:
 static func _moment(id: String) -> Dictionary:
 	if STORY.has(id):
 		return STORY[id].merged({"id": id})
+	if id == DISK["id"]:
+		return DISK
 	for c in CHATS:
 		if c["id"] == id:
 			return c

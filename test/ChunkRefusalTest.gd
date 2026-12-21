@@ -125,7 +125,7 @@ func _lines(pool: Array) -> Array:
 	return out
 
 
-func test_bex_refuses_stone_1_at_the_bay_and_puts_the_gate_on_the_board() -> void:
+func test_kit_refuses_stone_1_at_the_bay_and_puts_the_gate_on_the_board() -> void:
 	_carry_chunk()
 	assert_array(_tick()).is_equal(_lines(Said.t(CrewLines.CHUNK_REFUSED)))
 	_assert_tracking_hole(GateChunks.STONE_1)
@@ -154,7 +154,7 @@ func test_a_later_day_gets_the_short_line_and_the_tracker_back_once() -> void:
 	assert_array(_tick()).is_equal(_lines(Said.t(CrewLines.CHUNK_REFUSED_AGAIN)))
 
 
-func test_the_stone_heads_for_the_gate_only_once_bex_has_said_so() -> void:
+func test_the_stone_heads_for_the_gate_only_once_kit_has_said_so() -> void:
 	var block := _carry_chunk()
 	assert_object(block.destination()).is_same(NavSystem.home_target())
 	_tick()

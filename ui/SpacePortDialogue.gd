@@ -58,6 +58,7 @@ func _build_ui() -> void:
 	_station_page.rest_requested.connect(rest_requested.emit)
 	_station_page.ship_requested.connect(_show_page.bind("ship"))
 	_station_page.heard.connect(purchased.emit)
+	_station_page.disk_given.connect(_install_disk)
 	_station_page.changed.connect(_label_screen)
 	_frame.body.add_child(_station_page)
 
@@ -75,16 +76,15 @@ func _build_ui() -> void:
 	_trader_page.bought.connect(func(_id: String) -> void: purchased.emit())
 	_trader_page.traded.connect(purchased.emit)
 	_trader_page.heard.connect(purchased.emit)
-	_trader_page.disk_sold.connect(_install_disk)
 	_trader_page.changed.connect(_label_screen)
 	_frame.body.add_child(_trader_page)
 
 func _install_disk() -> void:
 	var log_ui := get_tree().get_first_node_in_group("log_ui")
 	if log_ui == null:
-		_trader_page.disk_read()
+		_station_page.resume()
 		return
-	log_ui.connect("dialogue_closed", _trader_page.disk_read, CONNECT_ONE_SHOT)
+	log_ui.connect("dialogue_closed", _station_page.resume, CONNECT_ONE_SHOT)
 	log_ui.call("install_disk")
 
 func _label_screen() -> void:

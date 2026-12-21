@@ -579,7 +579,7 @@ func _progress_rows() -> Array[Dictionary]:
 
 	rows.append(_toggle_row(
 		"SEEDS IN THE BAY",
-		"ON puts the CALLOW's seed drawer by in SRV-7's bay from wherever it is, its bumps with it, as if towed there (Bex says nothing). OFF puts it back in its pod, unbumped, and undoes the trade with MOSS.",
+		"ON puts the CALLOW's seed drawer by in SRV-7's bay from wherever it is, its bumps with it, as if towed there (Kit says nothing). OFF puts it back in its pod, unbumped, and undoes the trade with MOSS.",
 		func() -> bool: return gs.progress.flagged(Progress.SEEDS_HELD),
 		func(on: bool) -> void: _hold_seeds(on)
 	))

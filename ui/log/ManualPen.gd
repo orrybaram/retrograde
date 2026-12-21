@@ -4,6 +4,7 @@ extends Control
 const INK := Color(0.725, 0.69, 0.604)
 const DOUBLE := &"PEN_DOUBLE"
 const DOUBLE_AT := &"PEN_DOUBLE_AT"
+const HOLD := &"PEN_HOLD"
 const BRIGHT := Color(1.0, 0.98, 0.93)
 const WIDTH := TerminalDrawing.WIDTH
 const THIN := TerminalDrawing.THIN
@@ -14,7 +15,7 @@ const PING_AT := Vector2(310, 461)
 const SHIP_SCALE := 3.2
 const FOUND_AT := Vector2(202, 461)
 const LAST_RING := 92.0
-const RINGS: PackedFloat32Array = [14.0, 22.0, 34.0, 51.0]
+const RINGS: PackedFloat32Array = [22.0, 51.0]
 const FOUND: PackedVector2Array = [Vector2(52.8, -44.6), Vector2(18.9, -3.7), Vector2(-30, -30), Vector2(-37.7, -18.6),
 	Vector2(11.3, 7.4), Vector2(22.6, 18.6), Vector2(30.2, 26), Vector2(37.7, 18.6), Vector2(26.4, 3.7), Vector2(60.4, -40.9)]
 const FOUND_MIDDLE := Vector2(16, -6)
@@ -153,6 +154,8 @@ func _draw() -> void:
 		draw_string(font, Vector2(box.position.x, foot), double, HORIZONTAL_ALIGNMENT_LEFT, -1, big, BRIGHT)
 		var where := double_at.length() * TerminalDrawing.LETTER.x
 		draw_string(font, Vector2(box.position.x - where - 12.0, foot), double_at, HORIZONTAL_ALIGNMENT_LEFT, -1, TerminalDrawing.SMALL, BRIGHT)
+		var hold := _plate() + PING_AT + Vector2(LAST_RING + 18.0, font.get_ascent(TerminalDrawing.SMALL) / 2.0)
+		draw_string(font, hold, Loc.t(HOLD), HORIZONTAL_ALIGNMENT_LEFT, -1, TerminalDrawing.SMALL, BRIGHT)
 
 
 func _lines(c: CanvasItem) -> void:
@@ -214,9 +217,15 @@ func _mark_towing(c: CanvasItem) -> void:
 	_fill(c, TerminalDrawing.placed(TerminalDrawing.box(Rect2(14, -4, 3, 8)), block, s))
 	var small := ManualFigure.BEAM_SCALE
 	var step := Vector2(ManualFigure.BLOCK_STEP * small, 0)
+	var second := block + Vector2(ManualFigure.BLOCK_STEP * s, 0)
+	var outline := TerminalDrawing.placed(ManualFigure.BLOCK, second, s)
+	outline.append(outline[0])
+	var dots := TerminalDrawing.dash_legs(outline, TerminalDrawing.DOT)
+	for i in range(0, dots.size(), 2):
+		_line(c, PackedVector2Array([dots[i], dots[i + 1]]))
 	for i in range(1, MORE + 1):
 		_block(c, o + ManualFigure.BEAM_BLOCK + step * i, small)
-	_sweep(c, block + Vector2(20 * s, 8), o + Vector2(520, 250), o + ManualFigure.BEAM_BLOCK + step + Vector2(14, -44))
+	_sweep(c, second + Vector2(0, 12 * s + 8), o + Vector2(530, 320), o + ManualFigure.BEAM_BLOCK + step + Vector2(14, -44))
 
 
 func _block(c: CanvasItem, at: Vector2, s: float) -> void:

@@ -116,9 +116,9 @@ func test_she_does_not_talk_over_the_rest_of_the_crew() -> void:
 	c.start()
 	c.tick(0.1, false)
 	RobotRadio.crew_advance()
-	RobotRadio.crew("BEX", "Go easy on them.")
+	RobotRadio.crew("KIT", "Go easy on them.")
 	c.reach()
-	assert_str(RobotRadio.crew_channel.current_line().callsign).is_equal("BEX")
+	assert_str(RobotRadio.crew_channel.current_line().callsign).is_equal("KIT")
 
 
 func test_she_does_not_repeat_the_telling_off_straight_away() -> void:

@@ -19,7 +19,7 @@ func _everyone(_who: String) -> bool:
 
 
 func _nobody_flying(who: String) -> bool:
-	return who in ["FOREMAN", "BEX"]
+	return who in ["FOREMAN", "KIT"]
 
 
 func _ids(day: int, is_in := _everyone) -> Array:
@@ -92,7 +92,7 @@ func test_a_chat_passed_up_goes_to_the_back_of_the_line() -> void:
 func test_only_people_who_are_aboard() -> void:
 	for day in range(1, 40):
 		for id in _read_day(day, _nobody_flying):
-			assert_array(["FOREMAN", "BEX"]).contains([CrewTalk._moment(id)["who"]])
+			assert_array(["FOREMAN", "KIT"]).contains([CrewTalk._moment(id)["who"]])
 
 
 func test_the_foreman_on_moss_waits_for_his_first_visit() -> void:
@@ -168,3 +168,12 @@ func test_after_the_storm_there_is_only_the_galley_once() -> void:
 	CrewTalk.hear(_p, 9, "galley")
 	assert_array(_ids(9)).is_empty()
 	assert_array(_ids(10)).is_empty()
+
+
+func test_ollo_has_the_disk_once_there_is_beer() -> void:
+	assert_array(_ids(2)).not_contains(["disk"])
+	TraderStock.record_supply(_p, TraderStock.BEER, 2)
+	assert_array(_ids(4)).override_failure_message("even on a quiet day").contains(["disk"])
+	assert_array(_ids(4, _nobody_flying)).not_contains(["disk"])
+	_p.flag(Progress.MANUAL_MARKED)
+	assert_array(_ids(4)).not_contains(["disk"])

@@ -40,9 +40,12 @@ screenshot rest_1_port_menu
 press up
 press enter
 wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
-wait 1.4
+wait_until pt.node("day_beat").is_waiting() 20
+wait 3.0
+assert pt.node("day_beat").is_showing() "the beat waits for a press"
 screenshot rest_2_day_beat
 assert get_tree().get_first_node_in_group("day_beat").text() == "DAY %03d" % (pt.recall("day") + 1) "the beat names the new day"
+press enter
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
 assert get_node("/root/Calendar").day == pt.recall("day") + 1 "resting ended the day, once"
 assert pt.state_name() == "LandedState" "still docked"
@@ -93,6 +96,8 @@ press enter
 wait_until get_tree().get_first_node_in_group("day_beat").is_showing() 4
 wait 1.4
 screenshot rest_5_gate_day_beat
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
 assert get_node("/root/Calendar").day == pt.recall("day") + 1 "resting in the Gate ended the day, once"
 assert pt.state_name() == "GateDockedState" "still in the berth"

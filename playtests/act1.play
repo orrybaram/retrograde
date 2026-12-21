@@ -33,6 +33,8 @@ press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("JOB") 120
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 
 # --- The job, and the cell off MOSS ---
 wait_until gs.progress.flagged("job_told") 90
@@ -71,6 +73,8 @@ press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("HEADING") 120
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 
 # --- The heading, and out with Dalla past the ring ---
 wait_until pt.derelict().heard 60
@@ -139,7 +143,7 @@ assert str(gs.ship_log.entries).contains("never gone") "the crew on it"
 wait_until pt.crew("DALLA").global_position.distance_to(pt.gate("Veld").global_position) < 700.0 30
 wait 3
 screenshot act1_02_fitted_dalla_waits
-assert not str(gs.ship_log.entries).contains("not touching that") "Bex never had to refuse it"
+assert not str(gs.ship_log.entries).contains("not touching that") "Kit never had to refuse it"
 assert not pt.gate("Veld").is_powered() "still dark"
 eval pt.warp_to(pt.gate("Veld").global_position + Vector2(-1300, 0))
 wait_until not pt.crew("DALLA").is_holding() 10
@@ -156,6 +160,8 @@ press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("OPEN") 120
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 assert not str(gs.ship_log.entries).contains("That job I was saving") "he did send them"
 wait_until str(gs.ship_log.entries).contains("full tow on the other side") 60
 assert str(gs.ship_log.entries).contains("Find the rest of those pieces") "the goal, out loud"
@@ -175,7 +181,7 @@ frames 3
 hold action 1.0
 wait_until gs.progress.holds("fitted_stones", "3") 4
 wait 3
-assert not str(gs.ship_log.entries).contains("it took it") "only the first piece surprises Bex"
+assert not str(gs.ship_log.entries).contains("it took it") "only the first piece surprises Kit"
 
 # --- Stone 2, with the boost: three taps and a hold ---
 assert not ship.has_boost() "still shut"
@@ -222,7 +228,7 @@ eval pt.stage_load_at_intake(40)
 wait 0.4
 hold action 1.0
 wait_until gs.progress.flagged("seeds_held") 12
-assert gs.progress.flagged("seeds_held") "Bex has the seeds"
+assert gs.progress.flagged("seeds_held") "Kit has the seeds"
 eval gs.get_node("/root/Calendar").set_day(8)
 eval pt.carrier().refresh()
 assert pt.carrier().present "a visit day"

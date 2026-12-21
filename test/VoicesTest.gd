@@ -66,14 +66,14 @@ func test_a_conversation_routes_each_line_by_kind() -> void:
 	radio.crew_ended.connect(func() -> void: ended[0] += 1)
 	var conv := _voices([
 		RadioLine.crew_line("FOREMAN", "New hand, fly Dalla's wing."),
-		RadioLine.crew_line("BEX", "Ollo, you owe me."),
+		RadioLine.crew_line("KIT", "Ollo, you owe me."),
 		RadioLine.make("Robot here."),
 	] as Array[RadioLine])
 	assert_int(radio.request(conv)).is_equal(Result.STARTED)
 	assert_str(radio.crew_channel.current_line().callsign).is_equal("FOREMAN")
 	assert_str(radio.current_line().text).is_equal("Robot here.")
 	radio.crew_advance()
-	assert_str(radio.crew_channel.current_line().callsign).is_equal("BEX")
+	assert_str(radio.crew_channel.current_line().callsign).is_equal("KIT")
 	radio.crew_advance()
 	assert_bool(radio.crew_channel.is_active()).is_false()
 	assert_int(ended[0]).is_equal(1)
@@ -148,7 +148,7 @@ func test_a_full_channel_does_not_spend_a_show_once_line() -> void:
 	var conv := _voices([RadioLine.crew_line("DALLA", "Once.")] as Array[RadioLine], true)
 	assert_int(radio.request(conv)).is_equal(Result.REJECTED)
 	assert_bool(radio.has_seen(&"voices")).is_false()
-	assert_int(radio.crew_channel.push(RadioLine.crew_line("BEX", "x"))).is_equal(CrewChannel.Push.FULL)
+	assert_int(radio.crew_channel.push(RadioLine.crew_line("KIT", "x"))).is_equal(CrewChannel.Push.FULL)
 	radio.crew_advance()
 	assert_int(radio.request(conv)).is_equal(Result.QUEUED)
 	assert_bool(radio.has_seen(&"voices")).is_true()
@@ -179,7 +179,7 @@ func test_the_chatter_log_waits_while_the_robot_is_on_air() -> void:
 	var awake: bool = RobotRadio.guide_awake
 	RobotRadio.guide_awake = true
 	RobotRadio.request(RadioConversation.make(&"robot_test", [RadioLine.make("Me first.")] as Array[RadioLine]))
-	RobotRadio.crew("BEX", "Fixed. Obviously fixed.")
+	RobotRadio.crew("KIT", "Fixed. Obviously fixed.")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_bool(log.visible).is_false()
@@ -226,4 +226,4 @@ func test_a_named_crew_member_is_in_their_own_colour() -> void:
 		.is_equal("Fly with [color=#%s]Dalla[/color] today." % dalla)
 	assert_str(CrewChannel.tint_names("Dalla's got it. Foreman?", "OLLO")) \
 		.is_equal("[color=#%s]Dalla[/color]'s got it. [color=#%s]Foreman[/color]?" % [dalla, foreman])
-	assert_str(CrewChannel.tint_names("Not the Foreman. Bexley.", "FOREMAN")).is_equal("Not the Foreman. Bexley.")
+	assert_str(CrewChannel.tint_names("Not the Foreman. Kitty.", "FOREMAN")).is_equal("Not the Foreman. Kitty.")

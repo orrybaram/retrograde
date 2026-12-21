@@ -284,10 +284,9 @@ func test_ten_ordinary_days_in_a_row() -> void:
 		assert_int(chatter.morning_owed).is_equal(-1)
 		_gs.progress.record_delivery(10)
 		assert_int(_gs.progress.delivered_today()).override_failure_message("the tally starts over").is_equal(10)
-		var parts := RollCall.script(_gs.progress, Almanac.days_until_shower(), day)
+		var parts := RollCall.script(_gs.progress, day)
 		for part in ["open", "check_ins", "tally", "verdict"]:
 			assert_array(parts[part]).override_failure_message("%s %s" % [why, part]).is_not_empty()
-		assert_array(parts["forecast"]).is_empty()
 		assert_array(parts["verdict"]).override_failure_message(why).is_not_equal(was["night"])
 		was["night"] = parts["verdict"]
 	assert_int(_gs.progress.delivered_total()).is_equal(112)
