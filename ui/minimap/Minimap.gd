@@ -10,6 +10,7 @@ const AFTERGLOW_FLOOR := 0.11
 const BEAM_TRAIL_DEG := 90.0
 const BEAM_ALPHA := 0.42
 const BEAM_WIDTH_PX := 1.7
+const BEAM_DIE_TIME := 0.6
 const HIT_FLASH := 0.74
 const HIT_FLASH_TIME := 0.2
 const ECHO_MIN_PX := 2.2
@@ -65,6 +66,9 @@ var ship: Ship = null
 
 var _echoes: Array[Dictionary] = []
 var _last_beam := 0.0
+var _sweeping := true
+var _beam_light := 1.0
+var _kept := {}
 var _known := {}
 var _undiscovered := {}
 var _rng := RandomNumberGenerator.new()
@@ -88,12 +92,32 @@ func _ready() -> void:
 func _fit_disc() -> void:
 	_disc.set_shader_parameter("center", size / 2.0)
 
-func _process(_delta: float) -> void:
+func set_sweeping(on: bool) -> void:
+	if on == _sweeping:
+		return
+	_sweeping = on
+	_kept.clear()
+	if on:
+		_last_beam = beam_angle(now())
+		return
+	if not is_instance_valid(ship):
+		return
+	var ship_rotation := ship.rotation if rotate_with_ship else 0.0
+	for target in targets:
+		if target and target.is_charted() and target.is_minimap_visible() \
+				and _reaches_disc(size / 2.0, target, ship_rotation):
+			_kept[target.get_instance_id()] = true
+
+func is_sweeping() -> bool:
+	return _sweeping
+
+func _process(delta: float) -> void:
+	_beam_light = move_toward(_beam_light, 1.0 if _sweeping else 0.0, delta / BEAM_DIE_TIME)
 	if not ship or not is_instance_valid(ship):
 		ship = get_tree().get_first_node_in_group("ship") as Ship
 	note_discoveries()
 	if ship and is_instance_valid(ship):
-		if Sightings.live(get_tree()) and not Sightings.revealing(get_tree()) and not Sightings.aboard(get_tree()):
+		if _sweeping and Sightings.live(get_tree()) and not Sightings.revealing(get_tree()) and not Sightings.aboard(get_tree()):
 			pinpoint(Sightings.world_rect_of(get_viewport()))
 		_sweep()
 	queue_redraw()
@@ -120,6 +144,9 @@ func echo_radius(target: MinimapTarget) -> float:
 
 func _sweep() -> void:
 	var t := now()
+	if not _sweeping:
+		_drop_old_echoes(t)
+		return
 	var beam := beam_angle(t)
 	var center := size / 2.0
 	var ship_rotation := ship.rotation if rotate_with_ship else 0.0
@@ -147,9 +174,12 @@ func _sweep() -> void:
 			"outline": target.echo_outline(), "color": target.echo_color(),
 		})
 	_sweep_interior(center, beam, t, ship_rotation)
+	_drop_old_echoes(t)
+	_last_beam = beam
+
+func _drop_old_echoes(t: float) -> void:
 	var keep := SWEEP_PERIOD * 1.05 + AFTERGLOW
 	_echoes = _echoes.filter(func(e: Dictionary) -> bool: return t - e["time"] <= keep)
-	_last_beam = beam
 
 func _sweep_interior(center: Vector2, beam: float, t: float, ship_rotation: float) -> void:
 	var inside := _interior()
@@ -261,13 +291,14 @@ func _draw() -> void:
 		_draw_void(center, ship_rotation)
 		_draw_chart(center, ship_rotation)
 	var t := now()
-	var beam := beam_angle(t)
-	_draw_trail(center, beam)
+	var beam := beam_angle(t) if _sweeping else _last_beam
+	if _beam_light > 0.0:
+		_draw_trail(center, beam)
 	for e in _echoes:
 		if e.get("interior", false) == inside:
 			_draw_echo(center, e, t - e["time"], ship_rotation)
 	_draw_grain(center)
-	draw_line(center, center + Vector2.from_angle(beam) * display_radius, Color(Colors.SCOPE_BEAM, BEAM_ALPHA), BEAM_WIDTH_PX, true)
+	draw_line(center, center + Vector2.from_angle(beam) * display_radius, Color(Colors.SCOPE_BEAM, BEAM_ALPHA * _beam_light), BEAM_WIDTH_PX, true)
 	if not inside:
 		_draw_nav_target(center, ship_rotation)
 	draw_arc(center, display_radius, 0, TAU, 96, border_color, 1.5, true)
@@ -297,7 +328,7 @@ func _draw_trail(center: Vector2, beam: float) -> void:
 		var wedge := PackedVector2Array([center,
 			center + Vector2.from_angle(a0) * display_radius,
 			center + Vector2.from_angle(a1) * display_radius])
-		draw_colored_polygon(wedge, Color(Colors.SCOPE_BEAM, 0.14 * BEAM_ALPHA * (1.0 - f0)))
+		draw_colored_polygon(wedge, Color(Colors.SCOPE_BEAM, 0.14 * BEAM_ALPHA * _beam_light * (1.0 - f0)))
 
 func _draw_echo(center: Vector2, e: Dictionary, age: float, ship_rotation: float) -> void:
 	if e["charted"]:
@@ -380,14 +411,20 @@ func _body_return_point(center: Vector2, world: Vector2, r: float, ship_rotation
 	return center + (pos - center) / d * (d - r)
 
 
+func _reaches_disc(center: Vector2, target: MinimapTarget, ship_rotation: float) -> bool:
+	var pos := _to_minimap_unclamped(center, target.get_minimap_position(), ship_rotation)
+	return (pos - center).length() - maxf(echo_radius(target), HOME_MIN_PX) <= display_radius
+
 func _draw_chart(center: Vector2, ship_rotation: float) -> void:
 	for target in targets:
 		if not target or not target.is_charted() or not target.is_minimap_visible():
 			continue
+		if not _sweeping and not _kept.has(target.get_instance_id()):
+			continue
+		if not _reaches_disc(center, target, ship_rotation):
+			continue
 		var pos := _to_minimap_unclamped(center, target.get_minimap_position(), ship_rotation)
 		var r := echo_radius(target)
-		if (pos - center).length() - maxf(r, HOME_MIN_PX) > display_radius:
-			continue
 		if target.is_body():
 			_draw_world(pos, r, target.echo_color(), _to_minimap_unclamped(center, VoidZone.sun_position(), ship_rotation))
 		elif r >= HOME_MIN_PX and not target.chart_outline().is_empty():

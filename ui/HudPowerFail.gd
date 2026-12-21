@@ -5,8 +5,6 @@ const BOOST_OUT := 20.0
 const SCOPE_OUT := 8.0
 const CORNER_OUT := 3.0
 const COUNT_FROM := 5
-const SCOPE_LINE := 0.04
-const FOLD_RATE := 2.6
 const FADE_RATE := 5.0
 const DROP_TIME := 1.1
 const GONE_AT := 1.3
@@ -18,7 +16,6 @@ var aids: Array[Control] = []
 
 var _count: Label
 var _dark := -1.0
-var _scope := 1.0
 var _boost := 1.0
 var _corner := 1.0
 var _touched := false
@@ -88,7 +85,7 @@ func _process(dt: float) -> void:
 			_settle()
 		return
 	_touched = true
-	_scope = move_toward(_scope, SCOPE_LINE if seconds <= SCOPE_OUT else 1.0, FOLD_RATE * dt)
+	_minimap().set_sweeping(seconds > SCOPE_OUT)
 	_boost = move_toward(_boost, 0.0 if seconds <= BOOST_OUT else 1.0, FADE_RATE * dt)
 	_corner = move_toward(_corner, 0.0 if seconds <= CORNER_OUT else 1.0, FADE_RATE * dt)
 	var flicker := 1.0
@@ -99,19 +96,19 @@ func _process(dt: float) -> void:
 
 func _go_dark(dt: float) -> void:
 	_touched = true
+	_minimap().set_sweeping(false)
 	_say(INF)
-	_scope = move_toward(_scope, 0.0 if _dark > DROP_TIME * 0.5 else SCOPE_LINE, FOLD_RATE * dt)
 	_boost = move_toward(_boost, 0.0, FADE_RATE * dt)
 	_corner = move_toward(_corner, 0.0, FADE_RATE * dt)
 	hud.cell_gauge.blocks_left = ceili(CellGauge.SEGMENTS * clampf(1.0 - _dark / DROP_TIME, 0.0, 1.0))
 	_show(1.0 if _dark < GONE_AT else 0.0)
 
 
+func _minimap() -> Minimap:
+	return hud.boost_gauge.get_parent().get_node("Minimap/Disc/Minimap") as Minimap
+
+
 func _show(dial: float) -> void:
-	var scope: Control = hud.boost_gauge.get_parent().get_node("Minimap")
-	scope.pivot_offset = scope.size / 2.0
-	scope.scale.y = maxf(_scope, 0.01)
-	scope.modulate.a = dial if _scope > 0.0 else 0.0
 	hud.boost_gauge.modulate.a = _boost * dial
 	hud.cell_gauge.modulate.a = dial
 	hud.day_label.self_modulate.a = _corner
@@ -120,12 +117,12 @@ func _show(dial: float) -> void:
 
 func _settle() -> void:
 	_touched = false
-	_scope = 1.0
 	_boost = 1.0
 	_corner = 1.0
 	if hud and hud.cell_gauge:
 		hud.cell_gauge.blocks_left = CellGauge.SEGMENTS
 		hud.cell_gauge.queue_redraw()
+		_minimap().set_sweeping(true)
 		_show(1.0)
 
 
