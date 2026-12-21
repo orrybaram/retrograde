@@ -188,10 +188,10 @@ initial_angle_degrees = 180.0
 script = ExtResource("9_mallow")
 
 [node name="BigDerelict" parent="Sun/Veld" unique_id=200000021 instance=ExtResource("6_derelict")]
-position = Vector2(6500, 0)
-orbital_distance = 6500.0
+position = Vector2(32000, 0)
+orbital_distance = 32000.0
 geosync_with = NodePath("../Rook")
-geosync_offset_degrees = 20.0
+geosync_offset_degrees = -4.0
 
 [node name="Gate" parent="Sun/Veld" unique_id=200000011 instance=ExtResource("3_gate")]
 broken = true

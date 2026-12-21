@@ -66,7 +66,7 @@ func test_a_running_core_sends_the_pilot_after_what_answers_the_dish() -> void:
 	_core_started(p)
 	var g := _goal(p)
 	assert_str(g["text"]).is_equal(Loc.t(Objectives.FIND_DISH))
-	assert_str(g["detail"]).is_equal("TOWARD VELD")
+	assert_str(g["detail"]).is_equal("PAST ROOK")
 
 
 func test_boarding_the_derelict_asks_for_its_computer() -> void:
