@@ -138,8 +138,13 @@ func test_a_case_of_beer_gets_the_disk_from_ollo() -> void:
 	_open()
 	_take(Said.t(CrewTalk.DISK["text"]))
 	assert_array(Array(_talk().transcript())).contains([Said.t(CrewTalk.DISK["lines"][5][1])])
+	assert_bool(log_ui.visible).override_failure_message("waits for you to take it").is_false()
+	assert_array(Array(_talk().replies())).contains_exactly([Said.t(CrewTalk.TAKE_DISK["text"])])
+	_press(&"menu_back")
+	assert_bool(_dialogue.visible).override_failure_message("no walking off without it").is_true()
+	_take(Said.t(CrewTalk.TAKE_DISK["text"]))
 	assert_bool(_gs.progress.flagged(Progress.MANUAL_MARKED)).is_true()
-	assert_bool(log_ui.visible).override_failure_message("the disk goes straight in").is_true()
+	assert_bool(log_ui.visible).is_true()
 	log_ui._shutter._turn.custom_step(1.0)
 	var tab := log_ui._tabs[LogUI.SHIP_TAB] as ManualTab
 	assert_str(log_ui.active_tab_title()).is_equal("SHIP")
@@ -148,6 +153,23 @@ func test_a_case_of_beer_gets_the_disk_from_ollo() -> void:
 	get_tree().paused = false
 	assert_array(Array(_talk().replies())).contains([Said.t(CrewTalk.REST)])
 	assert_array(Array(_talk().replies())).not_contains([Said.t(CrewTalk.DISK["text"])])
+
+
+func test_replies_never_cover_the_last_line() -> void:
+	_open()
+	var talk := _talk()
+	await get_tree().process_frame
+	talk.clear()
+	for i in 30:
+		talk.write(TalkLog.Kind.PROSE, "Line %d of a long scene that keeps on going across the table." % i)
+	talk.skip()
+	while talk.is_paused():
+		talk._turn()
+		talk.skip()
+	_dialogue.station_page().resume()
+	await get_tree().process_frame
+	var last := talk._lines.get_child(-1) as Control
+	assert_float(last.get_global_rect().end.y).is_less_equal(talk._choices.get_global_rect().position.y)
 
 
 func test_reading_a_moment_saves() -> void:

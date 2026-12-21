@@ -449,6 +449,8 @@ func _add(e: Dictionary, l: RichTextLabel) -> void:
 
 
 func _show_choices() -> void:
+	if is_visible_in_tree() and size.x > 0.0:
+		_make_room(LINE_GAP, size.y - TOP - BOTTOM - _offer_height(), true)
 	_shown = _offer
 	_offer = []
 	_sel = _offer_at
