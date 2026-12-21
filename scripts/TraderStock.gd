@@ -12,10 +12,15 @@ const MOUTHWASH := "mouthwash"
 const SUPPLY_DAY := "@"
 const SUPPLY_COUNT := "#"
 
+# Cheapest first: the stock screen lists them in this order.
 const ITEMS: Array[Dictionary] = [
-	{"id": Gear.CELL, "label": &"STOCK_BIG_CELL", "cost": 300, "sort": GEAR,
-		"text": &"STOCK_TEXT_FIFTY_PERCENT_MORE_BATTERY_MEANT_FOR",
-		"says": &"STOCK_SAYS_WARRANTY_WAS_PROBABLY_ALREADY_VOIDED_YEARS"},
+	{"id": MOUTHWASH, "label": &"STOCK_MOUTHWASH", "cost": 5, "sort": SUPPLY,
+		"text": &"STOCK_TEXT_MINT_ONE_BOTTLE",
+		"says_each": [&"STOCK_SAYS_THERES_MORE", &"STOCK_SAYS_PLENTY_MORE", &"STOCK_SAYS_TAKE_ANOTHER_THERES_PODS_OF_IT", &"STOCK_SAYS_DONT_ASK",
+			&"STOCK_SAYS_IVE_GOT_MORE_THAN_ILL_EVER", &"STOCK_SAYS_MINT"]},
+	{"id": BEER, "label": &"STOCK_CASE_OF_BEER", "cost": 40, "sort": SUPPLY,
+		"text": &"STOCK_TEXT_TWENTY_FOUR_CANS_WARM_FOR_THE",
+		"says_each": [&"STOCK_SAYS_DONT_TELL_THEM_WHERE_YOU_GOT", &"STOCK_SAYS_LAST_ONE_TILL_NEXT_RUN", &"STOCK_SAYS_SHARE_IT_ROUND"]},
 	{"id": MARKED_PAGES, "label": &"STOCK_DATA_DISK", "cost": 100, "sort": PAGES,
 		"text": &"STOCK_TEXT_NO_LABEL_IT_FITS_A_DEBAS",
 		"says": &"STOCK_SAYS_OUT_OF_A_DEBA_LIKE_YOURS"},
@@ -25,16 +30,12 @@ const ITEMS: Array[Dictionary] = [
 	{"id": StationGoods.VINE, "label": &"STOCK_CLIMBING_VINE", "cost": 220, "sort": GOODS,
 		"text": &"STOCK_TEXT_CLIMBS_WHATEVER_IT_CAN_REACH",
 		"says": &"STOCK_SAYS_GIVE_IT_SOMETHING_TO_CLIMB_AND"},
+	{"id": Gear.CELL, "label": &"STOCK_BIG_CELL", "cost": 300, "sort": GEAR,
+		"text": &"STOCK_TEXT_FIFTY_PERCENT_MORE_BATTERY_MEANT_FOR",
+		"says": &"STOCK_SAYS_WARRANTY_WAS_PROBABLY_ALREADY_VOIDED_YEARS"},
 	{"id": StationGoods.MARIGOLD, "label": &"STOCK_MARIGOLD", "cost": 300, "sort": GOODS,
 		"text": &"STOCK_TEXT_ORANGE_FLOWERS",
 		"says": &"STOCK_SAYS_KEEP_IT_WHERE_THE_LIGHT_IS"},
-	{"id": BEER, "label": &"STOCK_CASE_OF_BEER", "cost": 40, "sort": SUPPLY,
-		"text": &"STOCK_TEXT_TWENTY_FOUR_CANS_WARM_FOR_THE",
-		"says_each": [&"STOCK_SAYS_DONT_TELL_THEM_WHERE_YOU_GOT", &"STOCK_SAYS_LAST_ONE_TILL_NEXT_RUN", &"STOCK_SAYS_SHARE_IT_ROUND"]},
-	{"id": MOUTHWASH, "label": &"STOCK_MOUTHWASH", "cost": 5, "sort": SUPPLY,
-		"text": &"STOCK_TEXT_MINT_ONE_BOTTLE",
-		"says_each": [&"STOCK_SAYS_THERES_MORE", &"STOCK_SAYS_PLENTY_MORE", &"STOCK_SAYS_TAKE_ANOTHER_THERES_PODS_OF_IT", &"STOCK_SAYS_DONT_ASK",
-			&"STOCK_SAYS_IVE_GOT_MORE_THAN_ILL_EVER", &"STOCK_SAYS_MINT"]},
 ]
 
 
@@ -47,6 +48,15 @@ static func item(id: String) -> Dictionary:
 
 static func label(id: String) -> String:
 	return Loc.t(item(id)["label"])
+
+
+static func shown(gs: GameState) -> Array[Dictionary]:
+	var globe := gs != null and StationGoods.owns(gs.progress, StationGoods.OBSERVATORY)
+	var out: Array[Dictionary] = []
+	for it in ITEMS:
+		if globe or not it["id"] in StationGoods.PLANTS:
+			out.append(it)
+	return out
 
 
 static func owns(gs: GameState, id: String) -> bool:
@@ -71,6 +81,8 @@ static func refusal(gs: GameState, id: String, aboard: bool) -> String:
 		return Loc.t(CrewLines.MOSS_NO_SUCH)
 	if not is_open(gs, aboard):
 		return Loc.t(CrewLines.MOSS_CLOSED)
+	if not it in shown(gs):
+		return Loc.t(CrewLines.MOSS_NO_SUCH)
 	if owns(gs, id):
 		return Loc.t(CrewLines.MOSS_OWNED)
 	if sold_out(gs, id):
