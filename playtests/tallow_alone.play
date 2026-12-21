@@ -1,8 +1,8 @@
 # The TALLOW from day 1 (#401): no job, no signal, a stock cell. The pilot leaves SR-7, coasts the
 # whole way out past the ring (which goes on the chart on the way), and flies in through the open
 # breach. Nobody yells at them for straying, and Dalla, who isn't there, says none of her lines
-# from outside; a pilot who has never pinged gets her one nudge over the radio. The right hold's
-# grate opens the left door, the stone comes out on the nose, and flies home on the first cell.
+# from outside; the right hold's
+# data port opens the left door, the stone comes out on the nose, and flies home on the first cell.
 # Boarded, she is on the chart. Days later the Foreman sends them there: Dalla knows.
 # Run: tools/play.sh --out "$PWD/.playtest/tallow_alone" playtests/tallow_alone.play
 
@@ -34,10 +34,6 @@ wait_until not pt.approaching() 20
 assert not str(gs.ship_log.entries).contains("get back here") and not str(gs.ship_log.entries).contains("where are you going") "nobody yells"
 assert not str(gs.ship_log.entries).contains("You seeing this") "Dalla isn't there to name her"
 eval pt.park_at_derelict(500.0)
-wait_until str(gs.ship_log.entries).contains("Dark in a hull") 60
-assert str(gs.ship_log.entries).contains("Dark in a hull") "the one nudge"
-wait 5
-screenshot tallow_alone_03_nudge
 
 # --- In through the breach: open with no job ---
 eval pt.park_at_derelict(120.0)
@@ -51,7 +47,7 @@ wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 3
 eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
 eval pt.ship_to(Vector2i(17, 8), 90.0)
 wait 0.5
-hold action 1.2
+press action
 wait_until pt.derelict_terminal().visible 3
 wait_until pt.derelict_terminal().phase() == 2 15
 press enter
@@ -59,7 +55,6 @@ wait 0.2
 press esc
 wait_until pt.door_open(1) 4
 assert pt.door_open(1) "the left door opens"
-assert get_tree().root.get_node("RobotRadio").has_seen("pilot_pinged") "they have pinged now"
 wait 16
 
 # --- The stone, out through the breach ---

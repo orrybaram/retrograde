@@ -205,6 +205,8 @@ func test_the_derelicts_computer_takes_the_action_key() -> void:
 	t.open("k")
 	t._input(_key(KEY_ESCAPE))
 	assert_int(t.phase()).is_equal(DerelictTerminal.Phase.MENU)
+	for i in 3:
+		t._input(_key(KEY_DOWN))
 	var action := InputEventAction.new()
 	action.action = &"action"
 	action.pressed = true

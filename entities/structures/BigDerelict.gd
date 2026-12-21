@@ -13,6 +13,7 @@ const PARK_OUT := 24.0
 @export_file("*.tscn") var interior_scene := "res://scenes/interiors/Derelict01.tscn"
 @export var orbital_distance: float = 6500.0
 @export var geosync_with: NodePath
+@export var geosync_offset_degrees := 0.0
 @export var heading_degrees := -18.0
 
 const HULL := [
@@ -108,7 +109,7 @@ func _setup_orbital_motion(body: Node2D) -> void:
 	_orbital_motion = OrbitalMotionClass.attach(self)
 	_orbital_motion.orbital_distance = orbital_distance
 	_orbital_motion.initialize(body)
-	_orbital_motion.lock_to.call_deferred(geosync_with, 0.0, true)
+	_orbital_motion.lock_to.call_deferred(geosync_with, deg_to_rad(geosync_offset_degrees), true)
 
 func _register_with_minimap() -> void:
 	var minimap := Minimap.get_instance(get_tree())

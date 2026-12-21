@@ -106,7 +106,7 @@ assert pt.crew("DALLA").is_holding() "Dalla holds outside"
 eval pt.hold_crate(Vector2i(17, 7)).set("global_position", pt.hold_crate(Vector2i(17, 7)).global_position + Vector2(0, -90))
 eval pt.ship_to(Vector2i(17, 8), 90.0)
 wait 0.5
-hold action 1.2
+press action
 wait_until pt.derelict_terminal().visible 3
 wait_until pt.derelict_terminal().phase() == 2 15
 wait 0.2

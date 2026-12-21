@@ -211,9 +211,6 @@ const DALLA_KNEW := [
 	["DALLA", &"CREW_DALLA_KNEW_1"],
 	["DALLA", &"CREW_DALLA_KNEW_2"],
 ]
-const PING_NUDGE := [
-	["DALLA", &"CREW_PING_NUDGE"],
-]
 
 const DALLA_ABOARD := [
 	["DALLA", &"CREW_DALLA_ABOARD_1"],
@@ -306,6 +303,12 @@ const STONE_2_FITTED := [
 
 const SEEDS_STORED := [
 	["BEX", &"CREW_SEEDS_STORED"],
+]
+
+const GLOBE_PART_NEAR := [
+	["BEX", &"CREW_GLOBE_PART_NEAR_1"],
+	["BEX", &"CREW_GLOBE_PART_NEAR_2"],
+	["BEX", &"CREW_GLOBE_PART_NEAR_3"],
 ]
 
 const GLOBE_PART_STORED := [

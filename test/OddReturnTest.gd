@@ -6,7 +6,7 @@ const Said := preload("res://test/Said.gd")
 const SAVE_FILE := "user://odd_return_test_save.cfg"
 const LAYOUT := [
 	"##########",
-	"#B.S....C#",
+	"#B.S.....p",
 	"##########",
 ]
 
@@ -215,8 +215,8 @@ func test_the_shower_builds_on_the_way_out() -> void:
 func test_the_signal_falls_with_depth() -> void:
 	var i := _interior()
 	assert_float(i.depth_at(i.spawn_position())).is_equal(0.0)
-	assert_float(i.depth_at(i.console_position())).is_equal(1.0)
-	var mid := i.spawn_position().lerp(i.console_position(), 0.5)
+	assert_float(i.depth_at(i.port_position())).is_equal(1.0)
+	var mid := i.spawn_position().lerp(i.port_position(), 0.5)
 	assert_float(i.depth_at(mid)).is_equal_approx(0.5, 0.001)
 	var last := 2.0
 	for step in 11:
@@ -370,9 +370,8 @@ func test_the_console_wakes_the_unit_on_day_3() -> void:
 	t.open(BigDerelict.FIRST)
 	await _until(func() -> bool: return t.phase() == DerelictTerminal.Phase.MENU)
 	assert_str(t.shown_text()).contains(Loc.t(DerelictTerminal.WAKE_BOOT_LINE))
-	var labels := t._menu_items.map(func(m: Dictionary) -> String: return m["label"])
-	assert_array(labels).contains_exactly([Loc.t(DerelictTerminal.WAKE_LABEL), "DISCONNECT"])
-	t.choose(Loc.t(DerelictTerminal.WAKE_LABEL))
+	assert_str(t.shown_text()).contains(Loc.t(DerelictTerminal.WAKE_LABEL)).not_contains("NAV LOG")
+	t.choose("CREW CABIN")
 	await _until(func() -> bool: return _gs.progress.flagged(Progress.STORM_HIT))
 	assert_bool(_gs.progress.flagged(Progress.STORM_HIT)).is_true()
 	assert_bool(t.is_open()).is_false()
@@ -381,8 +380,7 @@ func test_the_console_wakes_the_unit_on_day_3() -> void:
 	RobotRadio.silence()
 	t.open(BigDerelict.FIRST)
 	await _until(func() -> bool: return t.phase() == DerelictTerminal.Phase.MENU)
-	labels = t._menu_items.map(func(m: Dictionary) -> String: return m["label"])
-	assert_array(labels).contains_exactly(["CREW LOG", "NAV LOG", "DISCONNECT"])
+	assert_str(t.shown_text()).contains("NAV LOG").not_contains(Loc.t(DerelictTerminal.WAKE_LABEL))
 	t.close()
 	await get_tree().process_frame
 
@@ -666,7 +664,6 @@ func test_idle_talk_keeps_off_the_channel_at_the_derelict() -> void:
 func test_alone_at_the_tallow_dalla_says_nothing() -> void:
 	var d := _derelict()
 	await await_idle_frame()
-	RobotRadio.mark_seen(OddReturn.PINGED_KEY)
 	var ship := _odd_node()
 	ship.global_position = Vector2(60, 0)
 	var stone := HoldCrate.make(HoldCrate.Kind.ARTIFACT, 45.0)
@@ -709,17 +706,3 @@ func test_dalla_knows_where_an_early_visitor_has_been() -> void:
 	assert_array(_crew_heard).is_equal(Said.t(CrewLines.DALLA_KNEW))
 	_odd.restart()
 	assert_bool(_odd.arrive_tick(d.breach_position(), d)).override_failure_message("once a save").is_false()
-
-
-func test_a_pilot_who_never_pinged_gets_one_nudge() -> void:
-	_gs.progress.set_stage(Progress.Stage.DAY_1)
-	RobotRadio.crew_signal = 0.0
-	assert_bool(_odd.nudge_tick()).override_failure_message("cut beside the container").is_false()
-	RobotRadio.crew_signal = 1.0
-	assert_bool(_odd.nudge_tick()).is_true()
-	_drain()
-	assert_int(_crew_heard.size()).is_equal(CrewLines.PING_NUDGE.size())
-	assert_bool(_odd.nudge_tick()).override_failure_message("once").is_false()
-	RobotRadio.reset()
-	EventBus.sonar_pulsed.emit(Vector2.ZERO)
-	assert_bool(_odd.nudge_tick()).override_failure_message("they know how").is_false()

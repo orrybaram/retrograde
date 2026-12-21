@@ -11,6 +11,7 @@ const HOLD_GRACE := 0.12
 const LOOP_FADE_IN := 0.03
 const LOOP_FADE_OUT := 0.08
 const LOOP_XF := 0.04
+const LOOP_GUARD := 8
 const VOICES_2D := 8
 const HEAR_DISTANCE := 1600.0
 const MOD_STEPS := 5
@@ -468,9 +469,11 @@ static func bake(r: Dictionary) -> AudioStreamWAV:
 
 static func _wav(s: PackedFloat32Array, looped: bool) -> AudioStreamWAV:
 	var data := PackedByteArray()
-	data.resize(s.size() * 2)
-	for i in s.size():
-		data.encode_s16(i * 2, int(clampf(s[i], -1.0, 1.0) * 32767.0))
+	# The mixer interpolates past loop_end, so without the loop's start repeated there it ticks.
+	var n := s.size() + (LOOP_GUARD if looped else 0)
+	data.resize(n * 2)
+	for i in n:
+		data.encode_s16(i * 2, int(clampf(s[i % s.size()], -1.0, 1.0) * 32767.0))
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = MIX_RATE

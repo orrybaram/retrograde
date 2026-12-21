@@ -4,7 +4,6 @@ class_name HoldCrate
 const GROUP := &"hold_crates"
 # Duplicated: this class must not name the ship's states (cycle).
 const INTERIOR_LAYER := 1 << 11
-const LIP_LAYER := 1 << 12
 
 enum Kind { CRATE, CAN, CREDIT, ARTIFACT }
 
@@ -23,6 +22,9 @@ const TAG_FADE := 0.8
 const FIXED_GROUP := &"hold_fixtures"
 
 const GLOW := Colors.PURPLE
+const FIXED_SHADE := Color(0.71, 0.68, 0.65)
+const RIM := Color(0.078, 0.071, 0.051)
+const STONE_LIFT := Color(1.7, 1.7, 1.7)
 const FIXED_TINT := Color(0.431, 0.404, 0.329)
 const MOVABLE_TINT := Color(0.624, 0.518, 0.137)
 const CREDIT_TINT := Color(0.247, 0.294, 0.235)
@@ -89,7 +91,7 @@ func _ready() -> void:
 	if hold == null:
 		hold = get_parent()
 	collision_layer = INTERIOR_LAYER
-	collision_mask = INTERIOR_LAYER | LIP_LAYER | PieceBody.bit(PieceBody.SHIP_LAYER)
+	collision_mask = INTERIOR_LAYER | PieceBody.bit(PieceBody.SHIP_LAYER)
 	freeze = stands_fast()
 	if kind == Kind.CREDIT:
 		_tag = Node2D.new()
@@ -108,6 +110,8 @@ func _ready() -> void:
 		_tear.name = "Tear"
 		_tear.size = size
 		add_child(_tear)
+	if kind == Kind.ARTIFACT:
+		_visual.modulate = STONE_LIFT
 	var shadow := Node2D.new()
 	shadow.name = "Shadow"
 	shadow.draw.connect(func() -> void: _draw_shadow(shadow))
@@ -124,9 +128,9 @@ func body_tint() -> Color:
 	if kind == Kind.ARTIFACT:
 		return ScrapArt.GATE_STONE
 	if kind == Kind.CREDIT:
-		return CREDIT_TINT
+		return CREDIT_TINT * FIXED_SHADE
 	if fixed:
-		return paint if paint.a > 0.0 else FIXED_TINT
+		return (paint if paint.a > 0.0 else FIXED_TINT) * FIXED_SHADE
 	return MOVABLE_TINT
 
 func set_paint(color: Color) -> void:
@@ -294,8 +298,11 @@ func _details() -> Array[Node2D]:
 	ribs.draw.connect(func() -> void:
 		if kind == Kind.ARTIFACT:
 			ScrapArt.draw_gate_chunk(ribs, STONE, ScrapArt.GATE_STONE)
+			ribs.draw_polyline(outline + PackedVector2Array([outline[0]]), RIM, 2.0)
 		else:
 			ScrapArt.draw_can(ribs, size, 4 if is_big() else 2, false)
+			if fixed:
+				ribs.draw_rect(Rect2(-h, size), RIM, false, 2.5)
 		if kind == Kind.CREDIT and opened:
 			ribs.draw_rect(Rect2(-h + Vector2(6, 6), size - Vector2(12, 12)), Colors.SPACE)
 			ribs.draw_line(Vector2(-h.x + 3, h.y - 3), Vector2(h.x - 8, -h.y + 3), Colors.HULL_LIGHT, 1.5)

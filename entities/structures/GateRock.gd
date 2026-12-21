@@ -3,17 +3,17 @@ class_name GateRock
 
 const DISTANCE := 2500.0
 const RADIUS := 175.0
-const LUMP := 0.09
-const SIDES := 28
-const SHAPE_SEED := 4207
+const ART := preload("res://assets/asteroids/deep_bite.tres")
+const SHADER := preload("res://entities/structures/Asteroid.gdshader")
 const THRESHOLD := 1.6
 const PULL_TIME := 1.6
-const ANSWER_RANGE := 700.0
 const EXPOSED := 30.0
 const SUNK_TURN := deg_to_rad(28.0)
 
-var outline := PackedVector2Array()
-var _craters: Array = []
+var outline: PackedVector2Array = ART.outline
+var _seat_edge := 0.0
+var _stone: ScrapBlock = null
+var _mat := ShaderMaterial.new()
 
 
 func _init() -> void:
@@ -22,7 +22,13 @@ func _init() -> void:
 	freeze = true
 	freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
 	z_index = 1
-	_shape()
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_mat.shader = SHADER
+	_mat.set_shader_parameter(&"atlas", ART.atlas)
+	_mat.set_shader_parameter(&"space_color", Colors.SPACE_BG)
+	_mat.set_shader_parameter(&"glow_color", HoldCrate.GLOW)
+	_mat.set_shader_parameter(&"texels", float(ART.atlas.get_width()))
+	material = _mat
 
 
 func _ready() -> void:
@@ -36,8 +42,25 @@ static func home() -> Vector2:
 	return Vector2.from_angle(GateChunks.mid(GateChunks.STONE_2)) * DISTANCE
 
 
+func _process(_delta: float) -> void:
+	var to_sun := VoidZone.sun_position() - global_position
+	if not to_sun.is_zero_approx():
+		_mat.set_shader_parameter(&"light_dir", to_sun.rotated(-global_rotation).normalized())
+	_mat.set_shader_parameter(&"glow", _glow())
+
+
+func _glow() -> Vector4:
+	if not is_instance_valid(_stone) or not _stone.tear().is_tearing():
+		return Vector4.ZERO
+	var at := to_local(_stone.global_position) / ART.size + Vector2(0.5, 0.5)
+	return Vector4(at.x, at.y, HoldCrate.GLOW_RADIUS / ART.size, HoldCrate.GLOW_STRENGTH * sqrt(_stone.tear().amount()))
+
+
+# Where the stone sits: the rock is far from round.
 func ground_radius() -> float:
-	return RADIUS
+	if _seat_edge <= 0.0:
+		_seat_edge = ART.edge_toward(sunk_direction())
+	return _seat_edge
 
 
 func sunk_direction() -> Vector2:
@@ -49,14 +72,14 @@ func bury(piece: Freight) -> void:
 		return
 	var dir := sunk_direction()
 	var half := Freight.bounds(piece.outline).size.x * 0.5
-	if not piece.is_buried() or not piece.lodged:
-		piece.lodge_in(self, dir * (RADIUS + EXPOSED - half))
-	else:
-		piece.lodge_in(self, piece.lodged_offset)
+	var seat := dir * (ground_radius() + EXPOSED - half)
+	# A save from when the rock was round holds an offset off this one's edge.
+	var kept := piece.is_buried() and piece.lodged and piece.lodged_offset.distance_to(seat) <= Freight.PULL_RISE + 1.0
+	piece.lodge_in(self, piece.lodged_offset if kept else seat)
+	_stone = piece as ScrapBlock
 	piece.global_position = piece.lodged_spot()
 	piece.global_rotation = global_rotation + piece.lodged_offset.angle() + PI
 	piece.pull_time = PULL_TIME
-	piece.answer_range = ANSWER_RANGE
 	piece.bury_in(self, THRESHOLD)
 
 
@@ -68,26 +91,5 @@ func clear_old_plating() -> void:
 			block.queue_free()
 
 
-func _shape() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = SHAPE_SEED
-	outline.clear()
-	for i in SIDES:
-		var a := TAU * i / SIDES
-		outline.append(Vector2.from_angle(a) * RADIUS * (1.0 + rng.randf_range(-LUMP, LUMP)))
-	_craters.clear()
-	for i in 9:
-		var at := Vector2.from_angle(rng.randf() * TAU) * RADIUS * sqrt(rng.randf()) * 0.72
-		_craters.append([at, rng.randf_range(7.0, 20.0)])
-
-
 func _draw() -> void:
-	draw_colored_polygon(outline, Colors.HULL_DARK)
-	for i in outline.size():
-		var a := outline[i]
-		var b := outline[(i + 1) % outline.size()]
-		var lit := (a + b).normalized().dot(Vector2(-0.7, -0.7)) > 0.2
-		draw_line(a, b, Colors.HULL_LIGHT if lit else Colors.HULL_MID, 4.0)
-	for c in _craters:
-		draw_circle(c[0], c[1], Colors.HULL_MID)
-		draw_arc(c[0], c[1], PI * 0.75, PI * 1.75, 10, Colors.SPACE, 2.0)
+	draw_texture_rect(ART.atlas, Rect2(Vector2.ONE * ART.size * -0.5, Vector2.ONE * ART.size), false)

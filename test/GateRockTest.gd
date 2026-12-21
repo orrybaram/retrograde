@@ -68,14 +68,14 @@ func test_a_fresh_veld_gate_has_stone_2_buried_in_its_rock() -> void:
 	assert_bool(stone.is_buried()).is_true()
 	assert_object(stone.lodged_in).is_same(gate.rock)
 	assert_float(stone.pull_threshold).is_equal(GateRock.THRESHOLD)
-	assert_float(stone.answer_range).is_equal(GateRock.ANSWER_RANGE)
+	assert_float(stone.answer_range).is_equal(0.0)
 	var lug_out := stone.lug_global().distance_to(gate.rock.global_position)
-	assert_float(lug_out).is_greater(GateRock.RADIUS)
-	assert_float(lug_out).is_less(GateRock.RADIUS + GateRock.EXPOSED + 4.0)
-	assert_float(stone.global_position.distance_to(gate.rock.global_position)).is_less(GateRock.RADIUS)
+	assert_float(lug_out).is_greater(gate.rock.ground_radius())
+	assert_float(lug_out).is_less(gate.rock.ground_radius() + GateRock.EXPOSED + 4.0)
+	assert_float(stone.global_position.distance_to(gate.rock.global_position)).is_less(gate.rock.ground_radius())
 	var out := (stone.lug_global() - gate.rock.global_position).normalized()
 	assert_float(out.dot((gate.global_position - gate.rock.global_position).normalized())).is_greater(0.8)
-	assert_float(stone.ground_point().distance_to(gate.rock.global_position)).is_equal_approx(GateRock.RADIUS, 1.0)
+	assert_float(stone.ground_point().distance_to(gate.rock.global_position)).is_equal_approx(gate.rock.ground_radius(), 1.0)
 	EventBus.planets_restored.emit()
 	assert_int(_stone_2().size()).is_equal(1)
 
@@ -87,11 +87,30 @@ func test_a_whole_gate_has_no_rock_and_no_stone_2() -> void:
 	assert_int(_stone_2().size()).is_equal(0)
 
 
-func test_it_answers_a_sweep_from_the_rocks_range_and_no_further() -> void:
+func test_pinged_it_tears_like_the_tallows_and_sends_nothing_back() -> void:
 	_gate().ensure_stone_2()
 	var stone := _stone_2()[0]
-	assert_float(stone.answer_clarity(650.0, SonarPulse.END_RADIUS)).is_greater(0.0)
-	assert_float(stone.answer_clarity(1000.0, SonarPulse.END_RADIUS)).is_equal(0.0)
+	assert_float(stone.answer_clarity(SonarPulse.END_RADIUS, SonarPulse.END_RADIUS)).is_equal(1.0)
+	assert_float(stone.answer_clarity(SonarPulse.END_RADIUS + 1.0, SonarPulse.END_RADIUS)).is_equal(0.0)
+	assert_bool(stone.tear().is_tearing()).is_false()
+	stone.on_sonar_touched(4.0, 1.0)
+	assert_bool(stone.tear().is_tearing()).is_true()
+	assert_array(stone.find_children("*", "SonarEcho", true, false)).is_empty()
+
+
+func test_every_stone_tears_and_plain_scrap_does_not() -> void:
+	var stones: Array[ScrapBlock] = [ScrapBlock.make_artifact(), ScrapBlock.make_tallow_stone()]
+	for id in GateChunks.COUNT:
+		stones.append(ScrapBlock.make_chunk(id))
+	for stone in stones:
+		_world.add_child(stone)
+		stone.on_sonar_touched(2.0, 1.0)
+		assert_bool(stone.tear().is_tearing()).override_failure_message(stone.label).is_true()
+		assert_array(stone.find_children("*", "SonarEcho", true, false)).is_empty()
+	var plain := ScrapBlock.make(20, false)
+	_world.add_child(plain)
+	plain.on_sonar_touched(1.0, 1.0)
+	assert_object(plain.tear()).is_null()
 
 
 func test_the_aux_never_tears_it_out_and_the_burn_does() -> void:
@@ -138,7 +157,7 @@ func test_buried_it_survives_a_save_and_load_once_in_the_same_spot() -> void:
 	assert_bool(found[0].is_buried()).is_true()
 	assert_object(found[0].lodged_in).is_same(gate.rock)
 	assert_float(found[0].pull_threshold).is_equal(GateRock.THRESHOLD)
-	assert_float(found[0].answer_range).is_equal(GateRock.ANSWER_RANGE)
+	assert_float(found[0].answer_range).is_equal(0.0)
 	assert_vector(found[0].global_position).is_equal_approx(before, Vector2(0.5, 0.5))
 
 
@@ -192,7 +211,7 @@ func test_grit_runs_from_stone_2s_hole_to_the_rock() -> void:
 	var gate := _gate()
 	var trail := _trail(gate)
 	assert_object(trail).is_not_null()
-	assert_int(trail.grains.size()).is_greater(250)
+	assert_int(trail.grains.size()).is_between(60, 130)
 	var line := GateRock.home().normalized()
 	var thirds := [0, 0, 0]
 	var third := (GateRock.DISTANCE - GateRock.RADIUS - StoneTrail.FROM) / 3.0
@@ -203,7 +222,7 @@ func test_grit_runs_from_stone_2s_hole_to_the_rock() -> void:
 		assert_float(absf(at.cross(line))).is_less(StoneTrail.SPREAD * 3.0 + 1.0)
 		thirds[clampi(int((out - StoneTrail.FROM) / third), 0, 2)] += 1
 	assert_int(thirds[0]).override_failure_message("thickest by the ring: %s" % [thirds]).is_greater(thirds[2])
-	assert_int(thirds[2]).override_failure_message("and it gets there: %s" % [thirds]).is_greater(40)
+	assert_int(thirds[2]).override_failure_message("and it gets there: %s" % [thirds]).is_greater(10)
 
 
 func test_the_grit_is_only_for_show_and_stays_once_stone_2_is_home() -> void:
@@ -211,8 +230,26 @@ func test_the_grit_is_only_for_show_and_stays_once_stone_2_is_home() -> void:
 	var gate := _gate()
 	var trail := _trail(gate)
 	assert_object(trail).is_not_null()
-	assert_array(trail.get_groups()).is_empty()
 	assert_int(trail.get_child_count()).override_failure_message("nothing to hit").is_equal(0)
+
+
+func test_a_ping_runs_a_light_along_the_grit_and_it_goes_out() -> void:
+	var trail := _trail(_gate())
+	trail.set_process(false)
+	assert_bool(trail.is_in_group(&"deep_space")).override_failure_message("heard from outside Veld's orbit").is_true()
+	var lit := func() -> int:
+		return range(trail.grains.size()).filter(func(i: int) -> bool: return trail.glow_at(i) > 0.0).size()
+	assert_int(lit.call()).is_equal(0)
+	trail.on_sonar_touched()
+	trail._process(0.3)
+	assert_int(lit.call()).override_failure_message("only near the touch at first").is_between(1, trail.grains.size() / 2)
+	for i in 23:
+		trail._process(0.1)
+	assert_int(lit.call()).override_failure_message("the whole way").is_equal(trail.grains.size())
+	for i in 80:
+		trail._process(0.1)
+	assert_int(lit.call()).is_equal(0)
+	assert_bool(trail.is_lit()).is_false()
 
 
 func test_the_grit_is_the_same_every_time_off_its_own_dice() -> void:
@@ -230,11 +267,40 @@ func test_a_whole_gate_has_no_grit() -> void:
 	assert_object(_trail(_gate(false))).is_null()
 
 
+func test_a_stone_saved_in_the_old_round_rock_moves_to_this_ones_edge() -> void:
+	var gate := _gate()
+	gate.ensure_stone_2()
+	var stone := _stone_2()[0]
+	var seat := stone.lodged_offset
+	stone.lodged_offset = seat.normalized() * (seat.length() - 23.0)
+	gate.rock.bury(stone)
+	assert_vector(stone.lodged_offset).is_equal_approx(seat, Vector2(0.1, 0.1))
+
+
+func test_the_rocks_outline_is_one_shape_and_holds_the_seat() -> void:
+	var rock := auto_free(GateRock.new()) as GateRock
+	rock.position = GateRock.home()
+	assert_array(Geometry2D.decompose_polygon_in_convex(rock.outline)).is_not_empty()
+	var seat := rock.sunk_direction() * rock.ground_radius()
+	assert_bool(Geometry2D.is_point_in_polygon(seat * 0.97, rock.outline)).is_true()
+	assert_bool(Geometry2D.is_point_in_polygon(seat * 1.03, rock.outline)).is_false()
+
+
+func test_a_pinged_stone_lights_the_rock_until_it_fades() -> void:
+	var gate := _gate()
+	gate.ensure_stone_2()
+	var stone := _stone_2()[0]
+	assert_object(gate.rock._glow()).is_equal(Vector4.ZERO)
+	stone.on_sonar_touched(1.0, 1.0)
+	assert_float(gate.rock._glow().w).is_greater(0.3)
+	stone.tear()._process(ArtifactTear.TEAR + 0.1)
+	assert_object(gate.rock._glow()).is_equal(Vector4.ZERO)
+
+
 func test_the_rocks_shape_never_rolls_the_games_dice() -> void:
 	var before := RNG.rng.state
 	var rock := auto_free(GateRock.new()) as GateRock
 	assert_int(RNG.rng.state).is_equal(before)
-	assert_int(rock.outline.size()).is_equal(GateRock.SIDES)
 	var again := auto_free(GateRock.new()) as GateRock
 	assert_vector(again.outline[3]).is_equal(rock.outline[3])
 

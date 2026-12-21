@@ -23,8 +23,6 @@ const ABOARD_FIRST := 15.0
 const ABOARD_GAP := 40.0
 const QUIET_RANGE := 4500.0
 
-const PINGED_KEY := &"pilot_pinged"
-const NUDGE_KEY := &"crew_ping_nudge"
 const ARRIVED_KEY := &"crew_tallow_arrived"
 const KNEW_KEY := &"crew_tallow_knew"
 const DOOR_KEY := &"crew_tallow_door"
@@ -62,7 +60,6 @@ func _ready() -> void:
 	EventBus.ship_respawned.connect(restart)
 	_listen_host.call_deferred()
 	NavSystem.player_tracker.target_changed.connect(_on_target_changed)
-	EventBus.sonar_pulsed.connect(func(_at: Vector2) -> void: RobotRadio.mark_seen(PINGED_KEY))
 
 
 func _listen_host() -> void:
@@ -171,10 +168,8 @@ func _process(delta: float) -> void:
 			var d := BigDerelict.find(get_tree())
 			if ship and d and _pilot_flying():
 				arrive_tick(ship.global_position, d)
-	if not storm:
-		_tick_nudge(inside)
-		if job:
-			_direct_dalla(inside)
+	if job and not storm:
+		_direct_dalla(inside)
 
 
 func aboard_tick(delta: float, ship: Node2D) -> void:
@@ -212,29 +207,6 @@ func arrive_tick(at: Vector2, d: BigDerelict) -> bool:
 	if _chatter_on():
 		for line in CrewLines.DALLA_KNEW if knew else CrewLines.DALLA_ARRIVED:
 			RobotRadio.crew(line[0], line[1])
-	return true
-
-
-func _tick_nudge(inside: bool) -> void:
-	if RobotRadio.has_seen(PINGED_KEY) or RobotRadio.has_seen(NUDGE_KEY):
-		return
-	if not inside:
-		var ship := _pilot()
-		var d := BigDerelict.find(get_tree())
-		if ship == null or d == null or not _pilot_flying() or ship.has_node("DerelictApproach") \
-				or ship.global_position.distance_to(d.breach_position()) > HOLD_RANGE:
-			return
-	nudge_tick()
-
-
-func nudge_tick() -> bool:
-	if RobotRadio.has_seen(PINGED_KEY) or RobotRadio.has_seen(NUDGE_KEY) or not _chatter_on():
-		return false
-	if RobotRadio.crew_channel.is_active() or RobotRadio.crew_signal < 1.0:
-		return false
-	RobotRadio.mark_seen(NUDGE_KEY)
-	for line in CrewLines.PING_NUDGE:
-		RobotRadio.crew(line[0], line[1])
 	return true
 
 

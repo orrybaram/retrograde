@@ -4,7 +4,7 @@ class_name CallowPod
 const OrbitalMotionClass = preload("res://scripts/OrbitalMotion.gd")
 const FONT := preload("res://assets/fonts/kongtext.ttf")
 
-const DISTANCE := 1400.0
+const DISTANCE := 3900.0
 const TILT := 0.4
 const HULL := [
 	Vector2(-50, -36), Vector2(48, -36), Vector2(52, -41), Vector2(66, -41), Vector2(66, -20),

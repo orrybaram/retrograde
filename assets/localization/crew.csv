@@ -81,7 +81,6 @@ CREW_DALLA_ARRIVED_4,"A whole hauler, this side of Veld, and nobody's filed it. 
 CREW_DALLA_ARRIVED_5,Her hold doors are hanging open underneath. That's your way in. I'll keep watch out here.
 CREW_DALLA_KNEW_1,So that's where you've been going.
 CREW_DALLA_KNEW_2,"A dead hauler, and you never said a word. Alright. In you go. I'll keep watch out here."
-CREW_PING_NUDGE,"Dark in a hull like that. Hold {key:action} a second, let go, and it pings. It finds what your lamps won't."
 CREW_DALLA_ABOARD_1,I'm parked by the doors. Nothing out here but me and the dark.
 CREW_DALLA_ABOARD_2,"Still reading you clear. Take it slow in there, mind the walls."
 CREW_DALLA_ABOARD_3,"Old long-hauler, this. My uncle crewed one like her. Smelled of coolant and socks, he said."
@@ -128,8 +127,11 @@ CREW_TOW_PUT_BACK,"So there's a full tow on the other side, and nobody's claimed
 CREW_FLOATER_FITTED_FIRST,"It took it? What do you mean, it took it?"
 CREW_STONE_2_FITTED,That one's been out there a while. There's still rock in the cracks.
 CREW_SEEDS_STORED,"Seeds? Huh. Not scrap, then. I'll keep them somewhere cold."
-CREW_GLOBE_PART_STORED_1,That's off an observation deck. We've got a frame that size.
-CREW_GLOBE_PART_STORED_2,Same ship as the last one. The bolts match.
+CREW_GLOBE_PART_NEAR_1,That's off an observation deck. We've got a frame that size. Give it to the arm.
+CREW_GLOBE_PART_NEAR_2,"Same ship as the last one. The bolts match. Bring it in, the arm's ready."
+CREW_GLOBE_PART_NEAR_3,That's the last piece of it. Nice and slow. The arm's ready.
+CREW_GLOBE_PART_STORED_1,Got it. That goes up in our observation frame overnight.
+CREW_GLOBE_PART_STORED_2,That's two. One more and we've got a deck.
 CREW_GLOBE_PART_STORED_3,That's all of it. Come and look in the morning.
 CREW_ARTIFACT_STORED_1,"That's not going in with the scrap. I've put it in a can of its own. Locked it, too."
 CREW_ARTIFACT_STORED_2,"Good. No pay on that one, kid. Can't price it when nobody knows what it is."
