@@ -184,6 +184,34 @@ func test_laden_aboard_the_ship_does_not_turn() -> void:
 		assert_float(absf(angle_difference(heading, _ship.rotation))).override_failure_message(a).is_less(0.02)
 
 
+func test_the_gate_stone_turns_with_the_ship_and_stays_as_left() -> void:
+	var stone := _interior.add_container(HoldCrate.Kind.ARTIFACT, [Vector2i(5, 2), Vector2i(5, 3)])
+	_park_at_lug(stone, 0)
+	await _clamp()
+	assert_object(_ship.freight).is_same(stone)
+	BoardedState.place_ship(_ship, Transform2D(0.0, _center(Vector2i(5, 3))))
+	var heading := _ship.rotation
+	Input.action_press("turn_right")
+	for i in 300:
+		await get_tree().physics_frame
+		if absf(angle_difference(heading, _ship.rotation)) > 0.6:
+			break
+	Input.action_release("turn_right")
+	await _step(60)
+	var held := stone.global_rotation
+	assert_float(absf(angle_difference(heading, _ship.rotation))).is_greater(0.6)
+	assert_float(absf(wrapf(held, -PI / 4.0, PI / 4.0))).override_failure_message("snapped square").is_greater(0.1)
+	await _step(30)
+	assert_float(absf(angle_difference(held, stone.global_rotation))).is_less(0.02)
+	_ship.let_go()
+	await _step(5)
+	assert_float(absf(angle_difference(held, stone.global_rotation))).is_less(0.02)
+	_park_at_lug(stone, 3)
+	await _clamp()
+	assert_object(_ship.freight).override_failure_message("clamps again askew").is_same(stone)
+	assert_float(absf(angle_difference(held, stone.global_rotation))).is_less(0.1)
+
+
 func test_a_load_moves_any_way_the_ship_flies() -> void:
 	var crate := _crate(Vector2i(5, 3))
 	_park_at_lug(crate, 0)

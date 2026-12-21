@@ -581,6 +581,9 @@ func release_parent(fallback: Node) -> Node:
 func stacks() -> bool:
 	return false
 
+func stays_square() -> bool:
+	return true
+
 func front_lug() -> Vector2:
 	return lug_position
 

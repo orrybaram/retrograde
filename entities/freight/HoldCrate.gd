@@ -53,6 +53,8 @@ var paid := 0
 var _tag: Node2D = null
 var _glow: CrateGlow = null
 var _tear: ArtifactTear = null
+var _shadow: Node2D = null
+var _shadow_turn := 0.0
 
 static func make(of_kind: Kind, tile: float) -> HoldCrate:
 	var c := HoldCrate.new()
@@ -116,6 +118,8 @@ func _ready() -> void:
 	shadow.name = "Shadow"
 	shadow.draw.connect(func() -> void: _draw_shadow(shadow))
 	add_child(shadow)
+	_shadow = shadow
+	set_notify_transform(true)
 	move_child(shadow, 0)
 	if lamp:
 		shadow.material = lamp
@@ -172,6 +176,9 @@ func _own_mass() -> float:
 
 func stands_fast() -> bool:
 	return true
+
+func stays_square() -> bool:
+	return kind != Kind.ARTIFACT
 
 func can_open() -> bool:
 	return kind == Kind.CREDIT and not opened
@@ -268,6 +275,12 @@ func _bracket(i: int) -> PackedVector2Array:
 	var back := -side * 4.0
 	return PackedVector2Array([at + across + back, at + across, at - across, at - across + back])
 
+# Not _process: a clamped load's processing is off.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED and _shadow and not is_equal_approx(global_rotation, _shadow_turn):
+		_shadow_turn = global_rotation
+		_shadow.queue_redraw()
+
 func _draw_shadow(on: Node2D) -> void:
 	var offset := SHADOW_OFFSET.rotated(-global_rotation)
 	var pts := PackedVector2Array()
@@ -284,6 +297,19 @@ func _draw_bevel(on: Node2D) -> void:
 		var facing := (Vector2.UP.rotated(i * PI * 0.5)).rotated(global_rotation)
 		var lit := facing.y < -0.5 or facing.x < -0.5
 		on.draw_line(corners[i], corners[(i + 1) % 4], light if lit else dark, 2.0)
+
+func _draw_credit_paint(on: Node2D) -> void:
+	var at := size * 0.5 - Vector2(5, 5)
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var tip := at * corner
+		on.draw_polyline(PackedVector2Array([tip - Vector2(6.0 * corner.x, 0), tip, tip - Vector2(0, 6.0 * corner.y)]),
+				Colors.MUSTARD, 1.5)
+	var plate := Rect2(Vector2(-11, -6), Vector2(22, 12))
+	on.draw_rect(plate, Colors.MUSTARD_DARK)
+	on.draw_rect(plate, Colors.MUSTARD, false, 1.0)
+	var words := Loc.t(&"COMMON_CR")
+	var wide := _TAG_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	on.draw_string(_TAG_FONT, Vector2(-wide * 0.5, 4), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Colors.PRIMARY)
 
 func _details() -> Array[Node2D]:
 	var out: Array[Node2D] = []
@@ -307,8 +333,7 @@ func _details() -> Array[Node2D]:
 			ribs.draw_rect(Rect2(-h + Vector2(6, 6), size - Vector2(12, 12)), Colors.SPACE)
 			ribs.draw_line(Vector2(-h.x + 3, h.y - 3), Vector2(h.x - 8, -h.y + 3), Colors.HULL_LIGHT, 1.5)
 		elif kind == Kind.CREDIT:
-			ribs.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Colors.MUSTARD_DARK)
-			ribs.draw_rect(Rect2(Vector2(-9, -4), Vector2(18, 8)), Colors.MUSTARD, false, 1.0))
+			_draw_credit_paint(ribs))
 	out.append(ribs)
 	for i in LUG_SIDES.size():
 		var bracket := Line2D.new()

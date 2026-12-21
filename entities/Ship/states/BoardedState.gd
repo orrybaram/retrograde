@@ -72,7 +72,8 @@ func _integrate(state: PhysicsDirectBodyState2D) -> void:
 	super._integrate(state)
 	if not ship.is_carrying():
 		return
-	state.angular_velocity = squared_spin(state.transform.get_rotation(), state.step)
+	if ship.freight.stays_square():
+		state.angular_velocity = squared_spin(state.transform.get_rotation(), state.step)
 	state.linear_velocity = state.linear_velocity.limit_length(LADEN_SPEED)
 
 const SQUARE_RATE := 10.0
