@@ -33,6 +33,8 @@ press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("JOB") 120
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 
 # --- The job, and the cell off MOSS ---
 wait_until gs.progress.flagged("job_told") 90
@@ -71,6 +73,8 @@ press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("HEADING") 120
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 
 # --- The heading, and out with Dalla past the ring ---
 wait_until pt.derelict().heard 60
@@ -156,6 +160,8 @@ press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("OPEN") 120
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 assert not str(gs.ship_log.entries).contains("That job I was saving") "he did send them"
 wait_until str(gs.ship_log.entries).contains("full tow on the other side") 60
 assert str(gs.ship_log.entries).contains("Find the rest of those pieces") "the goal, out loud"

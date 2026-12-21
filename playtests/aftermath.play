@@ -67,6 +67,8 @@ wait 1.5
 screenshot after_04b_empty_roll_call
 wait_until gs.progress.flagged("empty_roll_call") 5
 wait_until get_tree().root.get_node("Calendar").day == 4 60
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 wait_until not main.get_node("FadeLayer/FadeRect").visible 20
 assert get_tree().root.get_node("RobotRadio").crew_signal == 0.0 "the channel dead again"
 state

@@ -108,6 +108,8 @@ press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("STONE_OUT") 120
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 wait_until str(gs.ship_log.entries).contains("Saves me the charge") 90
 assert str(gs.ship_log.entries).contains("That job I was saving") "the Foreman, beaten to it"
 assert gs.progress.flagged("job_told") "and he never offers it"
