@@ -2,12 +2,12 @@ extends Node2D
 class_name MallowParts
 
 const PLACES := {
-	GlobeParts.AFT: {"bearing": 0.0, "distance": 4400.0, "lie": 0.6},
-	GlobeParts.GALLERY: {"bearing": 1.1, "distance": 4800.0, "lie": -0.5},
-	GlobeParts.FORE: {"bearing": -0.9, "distance": 5200.0, "lie": 2.2},
+	GlobeParts.AFT: {"off": Vector2(-1150, 1990), "lie": 0.6},
+	GlobeParts.GALLERY: {"off": Vector2(-1150, -1990), "lie": -0.5},
+	GlobeParts.FORE: {"off": Vector2(2300, 0), "lie": 2.2},
 }
 const SPIN := 0.04
-const HOME_RANGE := 1200.0
+const HOME_RANGE := 5200.0
 
 var _laid := Calendar.FIRST_DAY
 
@@ -42,8 +42,7 @@ static func clear_part(tree: SceneTree, id: String) -> void:
 
 
 func place_of(id: String) -> Vector2:
-	var place: Dictionary = PLACES[id]
-	return _frame(Calendar.day) * (Vector2.from_angle(float(place["bearing"])) * float(place["distance"]))
+	return _body_at(Calendar.day) + (PLACES[id]["off"] as Vector2)
 
 
 func _on_day_started(_day: int) -> void:
@@ -103,18 +102,15 @@ func _carry_over() -> void:
 			continue
 		var from := _frame(_laid)
 		var to := _frame(Calendar.day)
-		var home := _home()
-		if home and OrbitalMotion.body_position_on(home, _laid).distance_to(piece.global_position) < HOME_RANGE:
-			from = Transform2D(0.0, OrbitalMotion.body_position_on(home, _laid))
-			to = Transform2D(0.0, OrbitalMotion.body_position_on(home, Calendar.day))
+		if _body_at(_laid).distance_to(piece.global_position) < HOME_RANGE:
+			from = Transform2D(0.0, _body_at(_laid))
+			to = Transform2D(0.0, _body_at(Calendar.day))
 		_move(piece, to * from.affine_inverse() * piece.global_transform)
 
 
-func _home() -> Node2D:
-	for node in get_tree().get_nodes_in_group("space_stations"):
-		if node.get_parent() == get_parent():
-			return node as Node2D
-	return null
+func _body_at(day: int) -> Vector2:
+	var body := get_parent() as Node2D
+	return OrbitalMotion.body_position_on(body, day) if body else global_position
 
 
 func _frame(day: int) -> Transform2D:
