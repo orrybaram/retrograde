@@ -50,6 +50,8 @@ press down
 assert pt.node("core_terminal").selected_label() == "REST" "back on REST"
 press enter
 wait 0.3
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 wait_until not main.get_node("FadeLayer/FadeRect").visible 10
 assert gs.get_node("/root/Calendar").day == pt.recall("day") + 1 "the day goes up by one"
 assert not gs.cell.is_exhausted() "the cell is full again"

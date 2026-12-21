@@ -77,6 +77,8 @@ wait 5.5
 assert "TOWED HOME" in pt.node("day_beat").text() "the slip"
 assert "-16 CR" in pt.node("day_beat").text() "and what it cost"
 screenshot tow_10_slip
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 wait_until main.current_game_state == 1 and pt.state_name() == "LandedState" 10
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
 wait 0.3

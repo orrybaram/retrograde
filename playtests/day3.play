@@ -139,6 +139,8 @@ press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("OPEN") 120
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 assert gs.progress.stage() == pt.stage_id("OPEN") "an open shift"
 assert pt.engine_errors().is_empty() "no engine errors"
 quit

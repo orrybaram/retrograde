@@ -37,6 +37,8 @@ wait_until pt.node("day_beat").is_showing() 5
 wait 5.5
 assert "BROUGHT HOME" in pt.node("day_beat").text() "the slip"
 screenshot alone_6_slip
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 wait_until main.current_game_state == 1 and pt.state_name() == "LandedState" 10
 wait_until not main.get_node("FadeLayer/FadeRect").visible 8
 assert gs.stores == 100 "nobody to pay"

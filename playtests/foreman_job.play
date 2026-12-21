@@ -55,6 +55,8 @@ press up
 assert pt.node("spaceport_dialogue").selected_label() == "Turn in for the night" "on turning in"
 press enter
 wait_until gs.progress.stage() == pt.stage_id("HEADING") 120
+wait_until pt.node("day_beat").is_waiting() 20
+press enter
 wait_until str(pt.node("crew_log").row_texts()).contains("unknown signal") 60
 assert pt.state_name() == "LandedState" "before undocking"
 assert pt.derelict().heard "the signal is up"
