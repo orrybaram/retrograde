@@ -5,6 +5,7 @@ signal leave_requested
 signal rest_requested
 signal ship_requested
 signal heard
+signal disk_given
 signal changed
 
 const CORRIDOR := &"PORT_CORRIDOR"
@@ -99,6 +100,12 @@ func _on_chosen(index: int) -> void:
 	_talk.write_all(m["lines"])
 	CrewTalk.hear(_progress(), Calendar.day, m["id"])
 	heard.emit()
+	if m["id"] == CrewTalk.DISK["id"]:
+		_progress().flag(Progress.MANUAL_MARKED)
+		_offered.clear()
+		_talk.offer(_offered)
+		_talk.then_after_reading(disk_given.emit)
+		return
 	_offer()
 
 

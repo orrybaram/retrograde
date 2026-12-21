@@ -127,6 +127,29 @@ func test_ollo_is_not_in_while_his_ship_is_out() -> void:
 		"Climb up to Kit in the tower", "Sit down with Dalla in the galley", Said.t(CrewTalk.REST)])
 
 
+func test_a_case_of_beer_gets_the_disk_from_ollo() -> void:
+	_open()
+	assert_array(Array(_talk().replies())).not_contains([Said.t(CrewTalk.DISK["text"])])
+	_dialogue.close_dialogue()
+	TraderStock.record_supply(_gs.progress, TraderStock.BEER, 2)
+	_gs.progress.flag(Progress.SALVAGE_TAUGHT)
+	var log_ui := auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
+	add_child(log_ui)
+	_open()
+	_take(Said.t(CrewTalk.DISK["text"]))
+	assert_array(Array(_talk().transcript())).contains([Said.t(CrewTalk.DISK["lines"][5][1])])
+	assert_bool(_gs.progress.flagged(Progress.MANUAL_MARKED)).is_true()
+	assert_bool(log_ui.visible).override_failure_message("the disk goes straight in").is_true()
+	log_ui._shutter._turn.custom_step(1.0)
+	var tab := log_ui._tabs[LogUI.SHIP_TAB] as ManualTab
+	assert_str(log_ui.active_tab_title()).is_equal("SHIP")
+	assert_bool(tab.disk().is_running()).is_true()
+	log_ui.close_log()
+	get_tree().paused = false
+	assert_array(Array(_talk().replies())).contains([Said.t(CrewTalk.REST)])
+	assert_array(Array(_talk().replies())).not_contains([Said.t(CrewTalk.DISK["text"])])
+
+
 func test_reading_a_moment_saves() -> void:
 	var saves := [0]
 	_dialogue.purchased.connect(func() -> void: saves[0] += 1)

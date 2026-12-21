@@ -133,7 +133,7 @@ func test_the_stock_and_its_prices() -> void:
 		priced[Loc.t(it["label"])] = int(it["cost"])
 		assert_str(it["text"]).override_failure_message("what %s is" % it["label"]).is_not_empty()
 	assert_dict(priced).is_equal({
-		"BIG CELL": 300, "DATA DISK": 100, "FERN": 120, "CLIMBING VINE": 220,
+		"BIG CELL": 300, "FERN": 120, "CLIMBING VINE": 220,
 		"MARIGOLD": 300, "CASE OF BEER": 40, "MOUTHWASH": 5,
 	})
 	var costs := TraderStock.ITEMS.map(func(it: Dictionary) -> int: return int(it["cost"]))
@@ -144,20 +144,6 @@ func test_the_stock_and_its_prices() -> void:
 	for id in StationGoods.PLANTS:
 		assert_str(TraderStock.item(id)["sort"]).is_equal(TraderStock.GOODS)
 		assert_str(TraderStock.item(id)["says"]).is_not_empty()
-
-
-func test_the_marked_pages_are_bought_once() -> void:
-	_gs.stores = 500
-	var p := _gs.progress
-	assert_bool(Manual.is_marked(Manual.page(Manual.TOWING), p)).is_false()
-	assert_str(_buy(TraderStock.MARKED_PAGES)).is_empty()
-	assert_int(_gs.stores).is_equal(400)
-	assert_bool(TraderStock.owns(_gs, TraderStock.MARKED_PAGES)).is_true()
-	assert_bool(Manual.is_marked(Manual.page(Manual.TOWING), p)).is_true()
-	assert_bool(Manual.is_marked(Manual.page(Manual.CONTROLS), p)).is_false()
-	assert_str(_buy(TraderStock.MARKED_PAGES)).is_not_empty()
-	assert_int(_gs.stores).is_equal(400)
-	assert_bool(p.resumed().flagged(Progress.MANUAL_MARKED)).is_true()
 
 
 func test_the_big_cell_is_sold() -> void:
@@ -480,12 +466,12 @@ func test_asking_him_things() -> void:
 func test_his_stock_screen() -> void:
 	_gs.stores = 200
 	var bare := TraderStock.shown(_gs).map(func(it: Dictionary) -> String: return Loc.t(it["label"]))
-	assert_array(bare).is_equal(["MOUTHWASH", "CASE OF BEER", "DATA DISK", "BIG CELL"])
+	assert_array(bare).is_equal(["MOUTHWASH", "CASE OF BEER", "BIG CELL"])
 	_with_globe()
 	await _open_trader()
 	_open_stock()
 	assert_array(_page().stock().labels()).is_equal(PackedStringArray(["MOUTHWASH", "CASE OF BEER",
-		"DATA DISK", "FERN", "CLIMBING VINE", "BIG CELL", "MARIGOLD"]))
+		"FERN", "CLIMBING VINE", "BIG CELL", "MARIGOLD"]))
 	assert_int(_row("MARIGOLD")["price"]).is_equal(StockList.Price.SHORT)
 	assert_int(_row("FERN")["price"]).is_equal(StockList.Price.OK)
 	assert_str(_page().stock().detail()).contains("Mint")
@@ -497,33 +483,6 @@ func test_his_stock_screen() -> void:
 	_press(&"menu_up")
 	assert_str(_page().stock().detail()).contains("Fifty percent more battery").contains("100 SHORT")
 	assert_str(_dialogue._frame.message()).contains("100 SHORT")
-
-
-func test_the_data_disk_goes_into_the_ship() -> void:
-	_gs.progress.flag(Progress.SALVAGE_TAUGHT)
-	var log_ui := auto_free(load("res://ui/log/LogUI.tscn").instantiate()) as LogUI
-	add_child(log_ui)
-	await _open_trader()
-	_open_stock()
-	_buy_row("DATA DISK")
-	assert_str(_row("DATA DISK")["right"]).is_equal("OWNED")
-	_press(&"menu_back")
-	assert_int(_page().mode).override_failure_message("no keys while it is on its way").is_equal(TraderPage.Mode.STOCK)
-	_page()._disk.custom_step(TraderPage.DISK_AFTER + 0.01)
-	assert_bool(log_ui.visible).is_true()
-	log_ui._shutter._turn.custom_step(1.0)
-	var tab := log_ui._tabs[LogUI.SHIP_TAB] as ManualTab
-	assert_str(log_ui.active_tab_title()).is_equal("SHIP")
-	assert_bool(tab.disk().is_running()).is_true()
-	tab.handle_action(&"menu_accept")
-	log_ui.close_log()
-	get_tree().paused = false
-	assert_int(_page().mode).is_equal(TraderPage.Mode.TALK)
-	_page()._stock._slide.custom_step(1.0)
-	_page().talk().skip()
-	var said := _page().talk().transcript()
-	assert_array(said).contains(["BOUGHT  DATA DISK  100 CR", Said.t(MossTalk.STOCK_BOUGHT_DISK)])
-	assert_array(said).contains(["MOSS: " + Loc.t(TraderStock.item(TraderStock.MARKED_PAGES)["says"])])
 
 
 func test_buying_from_the_stock_and_his_answer_in_the_talk() -> void:

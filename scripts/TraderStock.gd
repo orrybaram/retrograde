@@ -3,9 +3,6 @@ class_name TraderStock
 const GEAR := "gear"
 const GOODS := "goods"
 const SUPPLY := "supply"
-const PAGES := "pages"
-
-const MARKED_PAGES := "marked_pages"
 
 const BEER := "beer"
 const MOUTHWASH := "mouthwash"
@@ -21,9 +18,6 @@ const ITEMS: Array[Dictionary] = [
 	{"id": BEER, "label": &"STOCK_CASE_OF_BEER", "cost": 40, "sort": SUPPLY,
 		"text": &"STOCK_TEXT_TWENTY_FOUR_CANS_WARM_FOR_THE",
 		"says_each": [&"STOCK_SAYS_DONT_TELL_THEM_WHERE_YOU_GOT", &"STOCK_SAYS_LAST_ONE_TILL_NEXT_RUN", &"STOCK_SAYS_SHARE_IT_ROUND"]},
-	{"id": MARKED_PAGES, "label": &"STOCK_DATA_DISK", "cost": 100, "sort": PAGES,
-		"text": &"STOCK_TEXT_NO_LABEL_IT_FITS_A_DEBAS",
-		"says": &"STOCK_SAYS_OUT_OF_A_DEBA_LIKE_YOURS"},
 	{"id": StationGoods.FERN, "label": &"STOCK_FERN", "cost": 120, "sort": GOODS,
 		"text": &"STOCK_TEXT_HARDY_GROWS_IN_OVER_THREE_DAYS",
 		"says": &"STOCK_SAYS_WATER_IT_WHEN_YOU_REMEMBER_ITLL"},
@@ -65,8 +59,6 @@ static func owns(gs: GameState, id: String) -> bool:
 			return Gear.owns(gs.progress, id)
 		GOODS:
 			return StationGoods.owns(gs.progress, id)
-		PAGES:
-			return gs.progress.flagged(Progress.MANUAL_MARKED)
 	return false
 
 
@@ -105,8 +97,6 @@ static func buy(gs: GameState, id: String, aboard: bool, day: int) -> String:
 	match it["sort"]:
 		GEAR:
 			Gear.grant(gs.progress, id)
-		PAGES:
-			gs.progress.flag(Progress.MANUAL_MARKED)
 		SUPPLY:
 			record_supply(gs.progress, id, day)
 			var answer := crew_answer(gs.progress, id)

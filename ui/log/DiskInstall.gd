@@ -217,7 +217,7 @@ func _draw() -> void:
 
 func _draw_inside(o: Vector2) -> void:
 	draw_rect(Rect2(o + Vector2(2, 2), Vector2(WINDOW.x - 4, BAR - 2)), Colors.TERM_BAR)
-	_write(TraderStock.label(TraderStock.MARKED_PAGES), o + Vector2(16, 3), TerminalScreen.READ, Colors.TERM_INK)
+	_write(Loc.t(&"DISK_NAME"), o + Vector2(16, 3), TerminalScreen.READ, Colors.TERM_INK)
 	var share := progress()
 	var sectors := SECTORS.x * SECTORS.y
 	for i in sectors:
