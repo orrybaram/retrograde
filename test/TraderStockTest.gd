@@ -602,7 +602,7 @@ func test_the_dock_menu_has_no_store_row() -> void:
 		_dialogue.open_dialogue(get_tree().get_first_node_in_group("space_ports") as SpacePort)
 		_dialogue.station_page().talk().skip()
 		var replies := Array(_dialogue.station_page().talk().replies())
-		assert_array(replies).override_failure_message(Progress.Stage.keys()[stage]).contains([Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
+		assert_array(replies).override_failure_message(Progress.Stage.keys()[stage]).contains([Said.t(CrewTalk.REST)])
 		for r: String in replies:
 			assert_bool("store" in r.to_lower() or "trade" in r.to_lower()).is_false()
 		_dialogue.close_dialogue()

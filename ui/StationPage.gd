@@ -64,7 +64,6 @@ func _offer(on_rest := false) -> void:
 	var ship: String = _ship_reply.call() if _ship_reply.is_valid() else ""
 	if ship != "":
 		_offered.append({"id": "ship", "text": ship})
-	_offered.append({"id": "out", "text": CrewTalk.OUT})
 	_offered.append({
 		"id": "rest", "text": CrewTalk.REST, "apart": true,
 		"right": Loc.t(&"COMMON_END_DAY") if can_rest() else Loc.t(&"PORT_BATTERY_FULL"), "dim": not can_rest(),
@@ -78,9 +77,6 @@ func _on_chosen(index: int) -> void:
 		_on_bay_chosen(m)
 		return
 	match m["id"]:
-		"out":
-			leave_requested.emit()
-			return
 		"ship":
 			ship_requested.emit()
 			return

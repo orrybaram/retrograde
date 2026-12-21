@@ -28,7 +28,7 @@ func test_the_dock_menu_offers_nothing_to_buy() -> void:
 	add_child(dialogue)
 	dialogue.open_dialogue(null)
 	dialogue.station_page().talk().skip()
-	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([Said.t(CrewTalk.OUT), Said.t(CrewTalk.REST)])
+	assert_array(Array(dialogue.station_page().talk().replies())).contains_exactly([Said.t(CrewTalk.REST)])
 
 
 func test_sr7s_port_carries_no_store() -> void:
