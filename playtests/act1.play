@@ -40,7 +40,7 @@ press enter
 wait_until gs.progress.flagged("job_told") 90
 wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
 assert pt.carrier().present "MOSS is in that day"
-eval gs.set("stores", 300)
+eval gs.set("stores", 160)
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3

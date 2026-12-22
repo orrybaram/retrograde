@@ -124,7 +124,7 @@ func test_a_crate_towed_out_is_junk_scrap_on_the_nose_and_stays_out() -> void:
 	assert_vector(block.crate_size).is_equal(size)
 	assert_vector(block.lug_facing).is_equal(HoldCrate.LUG_SIDES[1])
 	assert_str(block.label).is_equal("CRATE")
-	assert_int(block.value).is_between(1, 20)
+	assert_int(block.value).is_between(InteriorHost.CRATE_PAY.x, InteriorHost.CRATE_PAY.y)
 	assert_bool(_gs.progress.holds(Progress.CRATES_OUT, key)).is_true()
 	assert_object(_world_can()).is_null()
 	var rows := Freight.snapshot_all(get_tree())
@@ -141,14 +141,15 @@ func test_a_crate_towed_out_is_junk_scrap_on_the_nose_and_stays_out() -> void:
 		assert_str(_host.interior.crate_key(c)).is_not_equal(key)
 
 
-func test_a_can_sells_for_two_debris_blocks() -> void:
+func test_a_can_sells_for_more_than_a_crate() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in 50:
 		var crate := InteriorHost.roll_crate_value(false, rng)
 		var can := InteriorHost.roll_crate_value(true, rng)
-		assert_int(crate).is_between(2 * GemData.value_of("shard"), 5 * GemData.value_of("shard"))
-		assert_int(can).is_between(4 * GemData.value_of("shard"), 10 * GemData.value_of("shard"))
+		assert_int(crate).is_between(InteriorHost.CRATE_PAY.x, InteriorHost.CRATE_PAY.y)
+		assert_int(can).is_between(InteriorHost.CAN_PAY.x, InteriorHost.CAN_PAY.y)
+	assert_int(InteriorHost.CAN_PAY.x).is_greater(InteriorHost.CRATE_PAY.y)
 
 
 func test_once_out_the_interior_never_puts_it_back() -> void:

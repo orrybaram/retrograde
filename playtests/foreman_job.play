@@ -16,7 +16,7 @@ assert not pt.derelict().heard "no signal yet"
 # --- The cell, off MOSS ---
 eval pt.carrier().refresh()
 assert pt.carrier().present "MOSS is in that day"
-eval gs.set("stores", 300)
+eval gs.set("stores", 160)
 eval pt.dock_at_carrier()
 wait_until pt.state_name() == "LandedState" 3
 wait_until pt.visible_ui().has("SpacePortDialogue") 3
@@ -27,7 +27,7 @@ wait_until pt.trader().mode == 1 5
 press enter
 wait 0.2
 assert gs.progress.holds("owned_gear", "big_cell") "the cell bought"
-assert gs.stores == 0 "for 300 CR"
+assert gs.stores == 0 "for 160 CR"
 # the channel holds the crew while his page is up: heard on the way out
 press esc
 wait 0.3

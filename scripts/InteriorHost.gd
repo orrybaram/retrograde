@@ -267,12 +267,12 @@ func bring_out_crate(ship: Ship, crate: Dictionary) -> ScrapBlock:
 	ship.carry(block, true)
 	return block
 
+const CRATE_PAY := Vector2i(20, 30)
+const CAN_PAY := Vector2i(50, 70)
+
 static func roll_crate_value(big: bool, rng: RandomNumberGenerator) -> int:
-	var v := 0
-	for block in 2 if big else 1:
-		for cut in ScrapBlock.CUTS:
-			v += GemData.ids_value(GemData.junk_drops(HarvestTiming.Grade.GOOD, cut == ScrapBlock.CUTS - 1, rng))
-	return v
+	var pay := CAN_PAY if big else CRATE_PAY
+	return rng.randi_range(pay.x, pay.y)
 
 func bring_out_artifact(ship: Ship, d: BigDerelict, lug := 0) -> ScrapBlock:
 	var can := ScrapBlock.make_tallow_stone(lug)

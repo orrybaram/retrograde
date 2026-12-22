@@ -133,8 +133,8 @@ func test_the_stock_and_its_prices() -> void:
 		priced[Loc.t(it["label"])] = int(it["cost"])
 		assert_str(it["text"]).override_failure_message("what %s is" % it["label"]).is_not_empty()
 	assert_dict(priced).is_equal({
-		"BIG CELL": 300, "FERN": 120, "CLIMBING VINE": 220,
-		"MARIGOLD": 300, "CASE OF BEER": 40, "MOUTHWASH": 5,
+		"BIG CELL": 160, "FERN": 100, "CLIMBING VINE": 200,
+		"MARIGOLD": 360, "CASE OF BEER": 25, "MOUTHWASH": 5,
 	})
 	var costs := TraderStock.ITEMS.map(func(it: Dictionary) -> int: return int(it["cost"]))
 	var sorted := costs.duplicate()
@@ -150,7 +150,7 @@ func test_the_big_cell_is_sold() -> void:
 	var full := _gs.cell_capacity()
 	assert_str(_buy(Gear.CELL)).is_empty()
 	assert_bool(TraderStock.owns(_gs, Gear.CELL)).is_true()
-	assert_int(_gs.stores).is_equal(2000 - 300)
+	assert_int(_gs.stores).is_equal(2000 - 160)
 	assert_float(_gs.cell_capacity()).is_greater(full)
 	assert_str(_buy(Gear.CELL)).is_equal(Said.t(CrewLines.MOSS_OWNED))
 
@@ -168,7 +168,7 @@ func test_buying_the_cell_spends_credits_and_fits_it() -> void:
 	EventBus.gear_fitted.connect(on_fit)
 	assert_str(_buy(Gear.CELL)).is_empty()
 	EventBus.gear_fitted.disconnect(on_fit)
-	assert_int(_gs.stores).is_equal(2000 - 300)
+	assert_int(_gs.stores).is_equal(2000 - 160)
 	assert_bool(_gs.progress.holds(Progress.OWNED_GEAR, Gear.CELL)).is_true()
 	assert_array(fitted).is_equal([Gear.CELL])
 
@@ -216,7 +216,7 @@ func test_buying_a_fern_keeps_the_day_it_was_bought() -> void:
 	EventBus.station_goods_bought.connect(on_bought)
 	assert_str(_buy(StationGoods.FERN)).is_empty()
 	EventBus.station_goods_bought.disconnect(on_bought)
-	assert_int(_gs.stores).is_equal(2000 - 120)
+	assert_int(_gs.stores).is_equal(2000 - 100)
 	assert_bool(StationGoods.owns(_gs.progress, StationGoods.FERN)).is_true()
 	assert_int(StationGoods.day_bought(_gs.progress, StationGoods.FERN)).is_equal(5)
 	assert_int(StationGoods.days_owned(_gs.progress, StationGoods.FERN, 8)).is_equal(3)
@@ -248,7 +248,7 @@ func test_each_item_is_owned_once() -> void:
 	for id in once:
 		assert_str(_buy(id)).override_failure_message(id).is_empty()
 	var left := _gs.stores
-	assert_int(left).is_equal(20000 - 300 - 120 - 220 - 300)
+	assert_int(left).is_equal(20000 - 160 - 100 - 200 - 360)
 	for id in once:
 		assert_str(_buy(id)).is_equal(Said.t(CrewLines.MOSS_OWNED))
 	assert_int(_gs.stores).is_equal(left)
@@ -257,8 +257,8 @@ func test_each_item_is_owned_once() -> void:
 func test_too_few_credits_is_so_many_short() -> void:
 	_with_globe()
 	_gs.stores = 40
-	assert_str(_buy(Gear.CELL)).is_equal("You're 260 short.")
-	assert_str(_buy(StationGoods.FERN)).is_equal("You're 80 short.")
+	assert_str(_buy(Gear.CELL)).is_equal("You're 120 short.")
+	assert_str(_buy(StationGoods.FERN)).is_equal("You're 60 short.")
 	assert_int(_gs.stores).is_equal(40)
 	assert_bool(TraderStock.owns(_gs, Gear.CELL)).is_false()
 	assert_bool(TraderStock.owns(_gs, StationGoods.FERN)).is_false()
@@ -366,15 +366,15 @@ func test_no_plants_before_the_globe() -> void:
 	_with_globe()
 	for id in StationGoods.PLANTS:
 		assert_str(_buy(id)).override_failure_message(id).is_empty()
-	assert_int(_gs.stores).is_equal(2000 - 120 - 220 - 300)
+	assert_int(_gs.stores).is_equal(2000 - 100 - 200 - 360)
 
 
 func test_one_case_of_beer_a_visit_and_the_crew_answer() -> void:
 	assert_str(_buy(TraderStock.BEER)).is_empty()
-	assert_int(_gs.stores).is_equal(2000 - 40)
+	assert_int(_gs.stores).is_equal(2000 - 25)
 	assert_array(_channel()).contains([Said.t(CrewLines.BEER_CREW[0])])
 	assert_str(_buy(TraderStock.BEER)).is_equal(Said.t(CrewLines.MOSS_BEER_GONE))
-	assert_int(_gs.stores).is_equal(2000 - 40)
+	assert_int(_gs.stores).is_equal(2000 - 25)
 	Calendar.restore(5)
 	RobotRadio.reset()
 	assert_str(_buy(TraderStock.BEER)).override_failure_message("a new case next visit").is_empty()
@@ -464,25 +464,26 @@ func test_asking_him_things() -> void:
 
 
 func test_his_stock_screen() -> void:
-	_gs.stores = 200
+	_gs.stores = 110
 	var bare := TraderStock.shown(_gs).map(func(it: Dictionary) -> String: return Loc.t(it["label"]))
 	assert_array(bare).is_equal(["MOUTHWASH", "CASE OF BEER", "BIG CELL"])
 	_with_globe()
 	await _open_trader()
 	_open_stock()
 	assert_array(_page().stock().labels()).is_equal(PackedStringArray(["MOUTHWASH", "CASE OF BEER",
-		"FERN", "CLIMBING VINE", "BIG CELL", "MARIGOLD"]))
+		"FERN", "BIG CELL", "CLIMBING VINE", "MARIGOLD"]))
 	assert_int(_row("MARIGOLD")["price"]).is_equal(StockList.Price.SHORT)
 	assert_int(_row("FERN")["price"]).is_equal(StockList.Price.OK)
 	assert_str(_page().stock().detail()).contains("Mint")
 	assert_bool(_page().talk().is_visible_in_tree()).override_failure_message("the talk stays up beside it").is_true()
 	assert_str(_dialogue._frame.place()).is_equal(MossTalk.PLACE)
-	assert_str(_dialogue._frame._aside.text).contains("200 CR")
+	assert_str(_dialogue._frame._aside.text).contains("110 CR")
 	assert_str(_dialogue._frame.message()).is_equal("MOSS: " + Said.t(MossTalk.STOCK_OPEN[1][1]))
 	_press(&"menu_up")
 	_press(&"menu_up")
-	assert_str(_page().stock().detail()).contains("Fifty percent more battery").contains("100 SHORT")
-	assert_str(_dialogue._frame.message()).contains("100 SHORT")
+	_press(&"menu_up")
+	assert_str(_page().stock().detail()).contains("Fifty percent more battery").contains("50 SHORT")
+	assert_str(_dialogue._frame.message()).contains("50 SHORT")
 
 
 func test_buying_from_the_stock_and_his_answer_in_the_talk() -> void:
@@ -494,7 +495,7 @@ func test_buying_from_the_stock_and_his_answer_in_the_talk() -> void:
 	_open_stock()
 	_buy_row("FERN")
 	assert_int(saved[0]).is_equal(1)
-	assert_int(_gs.stores).is_equal(2000 - 120)
+	assert_int(_gs.stores).is_equal(2000 - 100)
 	assert_str(_row("FERN")["right"]).is_equal("OWNED")
 	assert_int(_row("FERN")["price"]).is_equal(StockList.Price.DONE)
 	_press(&"menu_accept")
@@ -505,7 +506,7 @@ func test_buying_from_the_stock_and_his_answer_in_the_talk() -> void:
 	_press(&"menu_back")
 	assert_int(_page().mode).is_equal(TraderPage.Mode.TALK)
 	var said := _page().talk().transcript()
-	assert_array(said).contains(["BOUGHT  FERN, CASE OF BEER  160 CR"])
+	assert_array(said).contains(["BOUGHT  FERN, CASE OF BEER  125 CR"])
 	assert_array(said).contains(["MOSS: " + Loc.t(TraderStock.item(StationGoods.FERN)["says"])])
 	assert_array(said).contains(["MOSS: " + Loc.t(TraderStock.item(TraderStock.BEER)["says_each"][0])])
 	assert_str(_page().talk().last_said("MOSS")).is_equal(Said.t(MossTalk.ANYTHING_ELSE))
@@ -525,7 +526,7 @@ func test_a_short_purse_is_refused_on_the_stock() -> void:
 	await _open_trader()
 	_open_stock()
 	_buy_row("MARIGOLD")
-	assert_str(_page().stock().detail()).contains("MOSS: You're 290 short.")
+	assert_str(_page().stock().detail()).contains("MOSS: You're 350 short.")
 	assert_int(_gs.stores).is_equal(10)
 	_press(&"menu_down")
 	assert_str(_page().stock().detail()).override_failure_message("the refusal goes with the cursor").not_contains("MOSS:")

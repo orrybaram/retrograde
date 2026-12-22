@@ -15,7 +15,7 @@ const STONE := GateChunks.STONE_1
 const GAP := 4.0
 const LUG_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]
 
-const CREDIT_RANGE := Vector2i(60, 180)
+const CREDIT_RANGE := Vector2i(50, 120)
 const CREDIT_STEP := 5
 const TAG_HOLD := 1.2
 const TAG_FADE := 0.8

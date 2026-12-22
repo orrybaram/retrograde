@@ -1,6 +1,8 @@
 extends ScrapNode
 class_name DebrisNode
 
+@export var ship_hull := false
+
 
 func _ready() -> void:
 	kind = "Debris"
@@ -52,6 +54,8 @@ func _pulses_when_trophy() -> bool:
 	return false
 
 func drops_for_hit(grade: HarvestTiming.Grade, final: bool) -> Array[String]:
+	if ship_hull:
+		return GemData.hull_drops(grade, final, RNG.rng)
 	return GemData.junk_drops(grade, final, RNG.rng)
 
 func echoes_as_debris() -> bool:
