@@ -2,7 +2,7 @@ extends TallowArt
 class_name MallowHull
 
 const H := 172.0
-const HIDDEN := -0.6
+const HIDDEN := -0.82
 
 var turn := 0.0
 # Drawing the half over Rook's face, where whatever is round the back must not show

@@ -11,6 +11,9 @@ const SHADER := preload("res://entities/structures/MallowWreck.gdshader")
 const EDGE_Z := -2
 const DISC_Z := 1
 const AIR_Z := -3
+# How far she reaches north and south of LAT
+const REACH := 0.42
+const AIR_MARGIN := 0.1
 
 var planet: Planet
 var visual: PlanetVisual
@@ -20,7 +23,7 @@ var halves: Array[MallowHull] = []
 func _ready() -> void:
 	planet = get_parent() as Planet
 	visual = planet.get_node("PlanetVisual") as PlanetVisual
-	visual.sink_air(AIR_Z - visual.z_index)
+	visual.add_back_air(AIR_Z - visual.z_index)
 	for over in [false, true]:
 		var hull := MallowHull.new()
 		hull.over = over
@@ -52,3 +55,17 @@ func _follow() -> void:
 		if moved > STEP_PX or (moved > 0.0 and visual.turning <= 0.0):
 			hull.turn = visual.drawn_turn
 			hull.queue_redraw()
+	_part_air(LON + halves[0].turn)
+
+
+func _part_air(lon: float) -> void:
+	var north := Vector2(sin(lon) * cos(LAT - REACH), sin(LAT - REACH)).angle()
+	var south := Vector2(sin(lon) * cos(LAT + REACH), sin(LAT + REACH)).angle()
+	var half := angle_difference(north, south) * 0.5
+	visual.part_air(north + half, absf(half) + AIR_MARGIN, past_edge(lon))
+
+
+# 1 while any of her stands past Rook's edge, 0 while she is all on its face or behind it
+static func past_edge(lon: float) -> float:
+	var c := cos(lon)
+	return (1.0 - smoothstep(0.81, 0.95, c)) * smoothstep(-0.93, MallowHull.HIDDEN, c)

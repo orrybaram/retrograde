@@ -87,3 +87,26 @@ func test_nothing_round_the_back_is_drawn_over_rooks_face() -> void:
 		assert_float(p.z).is_greater_equal(0.0)
 		assert_float(p.y).is_greater_equal(5.0)
 	assert_array(MallowHull.in_front([Vector3(0, 0, 4), Vector3(8, 0, -4)], false)).is_equal([Vector3(0, 0, 4), Vector3(4, 0, 0)])
+
+
+func test_the_glow_goes_behind_her_only_where_she_stands_past_the_edge() -> void:
+	_face(PI / 2 - MallowWreck.LON)
+	var at_her := Vector2(cos(MallowWreck.LAT), sin(MallowWreck.LAT)).angle()
+	assert_float(_visual.behind_at(at_her)).is_equal_approx(1.0, 0.001)
+	for away: float in [-PI / 2, PI, -PI / 4]:
+		assert_float(_visual.behind_at(away)).is_equal(0.0)
+	_face(-PI / 2 - MallowWreck.LON)
+	assert_float(_visual.behind_at(PI - at_her)).is_equal_approx(1.0, 0.001)
+	assert_float(_visual.behind_at(at_her - 0.3)).is_equal(0.0)
+	for hidden: float in [0.0, PI]:
+		_face(hidden - MallowWreck.LON)
+		for i in 16:
+			assert_float(_visual.behind_at(TAU * i / 16.0)).is_equal(0.0)
+
+
+func test_the_parted_glow_adds_up_to_the_whole() -> void:
+	for alpha: float in [0.1, 0.4, 0.75]:
+		for behind: float in [0.0, 0.3, 0.5, 1.0]:
+			var over := PlanetVisual.parted_alpha(alpha, behind, false)
+			var under := PlanetVisual.parted_alpha(alpha, behind, true)
+			assert_float(1.0 - (1.0 - over) * (1.0 - under)).is_equal_approx(alpha, 0.0001)
