@@ -127,7 +127,7 @@ CREW_TOW_PUT_BACK,"So there's a full tow on the other side, and nobody's claimed
 CREW_FLOATER_FITTED_FIRST,"It took it? What do you mean, it took it?"
 CREW_STONE_2_FITTED,That one's been out there a while. There's still rock in the cracks.
 CREW_SEEDS_STORED,"Seeds? Huh. Not scrap, then. I'll keep them somewhere cold."
-CREW_GLOBE_PART_NEAR_1,That's off an observation deck. We've got a frame that size. Give it to the arm.
+CREW_GLOBE_PART_NEAR_1,"That's off an observation deck. Has to be the old wreck's. We've got a frame that size. Give it to the arm."
 CREW_GLOBE_PART_NEAR_2,"Same ship as the last one. The bolts match. Bring it in, the arm's ready."
 CREW_GLOBE_PART_NEAR_3,That's the last piece of it. Nice and slow. The arm's ready.
 CREW_GLOBE_PART_STORED_1,Got it. That goes up in our observation frame overnight.
@@ -245,7 +245,7 @@ CREW_IDLE_DAY_1_1_1,Anyone else's coffee taste like coolant today?
 CREW_IDLE_DAY_1_1_2,"Ollo, that's because you keep the flask by the coolant."
 CREW_IDLE_DAY_1_2,Mind your angles on the big slabs. They roll.
 CREW_IDLE_DAY_1_3,Watch your drift on the tow. Block wants to keep going when you stop.
-CREW_IDLE_DAY_1_4,Ring's thick this week. Somebody's been dumping again.
+CREW_IDLE_DAY_1_4,"Ring's thick this week. The old wreck's shedding again."
 CREW_IDLE_DAY_1_5,Found a boot. Just the one. Don't want to think about it.
 CREW_IDLE_DAY_1_6,"Dead plate pays, but not much. Real scrap's where the shift is."
 CREW_IDLE_DAY_1_7_1,"Ollo, you're drifting into my patch."
@@ -562,7 +562,8 @@ BAY_LEAVE_TEXT,Back to the corridor
 BAY_LEAVE,You pull the hatch to behind you.
 CREW_DALLA_ON_ME,On me. Stay close.
 CREW_DALLA_ROOK_1,"There she is. Welcome to Rook. Beautiful, isn't she?"
-CREW_DALLA_ROOK_2,"Eleven years I've been coming out. Still slow down for it. Alright, let's get to work."
+CREW_DALLA_ROOK_2,"Eleven years I've been coming out. Still slow down for it."
+CREW_DALLA_ROOK_3,"There's an old wreck down there. Watch for her coming round the edge. She hit before my time, and we've been cutting her up ever since. Alright, let's get to work."
 CREW_DALLA_KEEP_UP,"Keep up, sprout. I'm not towing you."
 CREW_DALLA_FLANK_WAIT,Signal's the other way. I'll sit here till you're done sightseeing.
 RIDE_CREW_LINES_1,Got you.

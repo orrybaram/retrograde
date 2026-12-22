@@ -13,6 +13,10 @@ const RESOURCE_SCENES: Dictionary = {
 	"Debris3": preload("res://entities/resources/Debris3.tscn"),
 	"Debris4": preload("res://entities/resources/Debris4.tscn"),
 	"Debris5": preload("res://entities/resources/Debris5.tscn"),
+	"HullWindows": preload("res://entities/resources/HullWindows.tscn"),
+	"HullBoat": preload("res://entities/resources/HullBoat.tscn"),
+	"HullRib": preload("res://entities/resources/HullRib.tscn"),
+	"HullNeck": preload("res://entities/resources/HullNeck.tscn"),
 	"Container": preload("res://entities/resources/Container.tscn"),
 }
 

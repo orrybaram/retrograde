@@ -27,6 +27,9 @@ class_name OrbitalRingSpawner
 enum Layer { FIXED, ORBIT, DEEP }
 @export var layer: Layer = Layer.FIXED
 @export var clumps: int = 16
+@export_range(0.0, 1.0) var hull_share := 0.0
+
+const HULL_VARIANTS := ["HullWindows", "HullBoat", "HullRib", "HullNeck"]
 
 const CARRY_MARGIN := 2600.0
 const DEEP_FADE := 1.6
@@ -337,6 +340,10 @@ func _roll_slots(scenes: Array[PackedScene]) -> void:
 		node_types[j] = node_types[k]
 		node_types[k] = tmp
 
+	# Not RNG.rng, or the look of a piece would change what the ring rolls
+	var looks := RandomNumberGenerator.new()
+	looks.seed = hash("%s#hull%d" % [_orbital_body().name, layer])
+	var hulls := looks.randi() % HULL_VARIANTS.size()
 	var angle_step := TAU / maxi(total_count, 1)
 	var debris_variants := ["Debris1", "Debris2", "Debris3", "Debris4", "Debris5"]
 	for i in total_count:
@@ -344,8 +351,13 @@ func _roll_slots(scenes: Array[PackedScene]) -> void:
 		var radius_range := absolute_outer_radius - absolute_inner_radius
 		var radius := absolute_inner_radius + radius_range * pow(RNG.rng.randf(), 1.0 / density_gradient)
 		var variant: String
+		var hull := false
 		if is_debris:
 			variant = debris_variants[RNG.rng.randi() % debris_variants.size()]
+			if looks.randf() < hull_share:
+				variant = HULL_VARIANTS[hulls % HULL_VARIANTS.size()]
+				hulls += 1
+				hull = true
 		else:
 			var scene: PackedScene = scenes[RNG.rng.randi() % scenes.size()]
 			variant = scene.resource_path.get_file().get_basename()
@@ -365,7 +377,8 @@ func _roll_slots(scenes: Array[PackedScene]) -> void:
 			"variant": variant,
 			"rotation": pose,
 			"spin": spin,
-			"scale": size,
+			# Hull pieces keep the scale of the wreck they came off
+			"scale": 1.0 if hull else size,
 		})
 		_slot_nodes.append(null)
 		_slot_handlers.append(null)

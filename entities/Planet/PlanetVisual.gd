@@ -42,9 +42,15 @@ const CRATERS := 22
 const SPOTS := 5
 var _features: Array[Vector3] = []
 var _turn := 0.0
+# The turn the surface was last drawn at: what rides on it follows this
+var drawn_turn := 0.0
 var _drift := 0.0
 var turning := 1.0
 var _surface_disc: Sprite2D = null
+# The glow again, behind what stands past the edge; _parted is how much of it, in what sector
+var _air: Node2D = null
+var _parted := Vector3.ZERO
+const PART_FADE := 0.24
 const SURFACE_SHADER := preload("res://entities/Planet/PlanetSurface.gdshader")
 
 @export_group("Sun")
@@ -134,13 +140,17 @@ func _sync_surface_disc(radius: float) -> void:
 	var size := _surface_disc.texture.get_size()
 	_surface_disc.scale = Vector2(radius * 2.0 / size.x, radius * 2.0 / size.y)
 	var mat := _surface_disc.material as ShaderMaterial
+	shade(mat)
+	drawn_turn = _turn
+	mat.set_shader_parameter(&"turn", _turn)
+	mat.set_shader_parameter(&"outline_color", _outline_ring_color())
+	mat.set_shader_parameter(&"outline_share", maxf(outline_width * (1.0 - haze), 1.0) / maxf(radius, 1.0) if outline_width > 0.0 else 0.0)
+
+func shade(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter(&"light_dir", light_dir)
 	mat.set_shader_parameter(&"terminator_curve", terminator_curve)
 	mat.set_shader_parameter(&"shadow_strength", shadow_strength)
 	mat.set_shader_parameter(&"haze", haze)
-	mat.set_shader_parameter(&"turn", _turn)
-	mat.set_shader_parameter(&"outline_color", _outline_ring_color())
-	mat.set_shader_parameter(&"outline_share", maxf(outline_width * (1.0 - haze), 1.0) / maxf(radius, 1.0) if outline_width > 0.0 else 0.0)
 
 func _outline_ring_color() -> Color:
 	return Color(outline_color, outline_color.a * clampf(1.0 - haze * 1.2, 0.15, 1.0))
@@ -257,7 +267,7 @@ static func build_shadow_polygon(radius: float, to_light: Vector2, curve: float,
 		points.append((away * cos(t) * curve + side * sin(t)) * radius)
 	return points
 
-static func add_radial_gradient(canvas_item: RID, stops: Array, segments: int, gains: PackedFloat32Array = PackedFloat32Array()) -> void:
+static func add_radial_gradient(canvas_item: RID, stops: Array, segments: int, gains := PackedFloat32Array(), behind := PackedFloat32Array(), back := false) -> void:
 	if stops.size() < 2:
 		return
 	var n := maxi(segments, 8)
@@ -274,6 +284,8 @@ static func add_radial_gradient(canvas_item: RID, stops: Array, segments: int, g
 			var c: Color = stop[1]
 			if use_gains:
 				c.a = clampf(c.a * gains[i], 0.0, 1.0)
+			if behind.size() == n:
+				c.a = parted_alpha(c.a, behind[i], back)
 			colors.append(c)
 	for ring in stops.size() - 1:
 		var a0 := ring * n
@@ -298,9 +310,9 @@ func _draw() -> void:
 
 	var fill := _hazed(base_color)
 
-	if glow_strength > 0.0 and glow_size > 0.0:
-		_draw_glow(radius)
-	_draw_limb(radius)
+	_draw_air(self)
+	if _air:
+		_air.queue_redraw()
 
 	if _surface_disc:
 		_sync_surface_disc(radius)
@@ -325,18 +337,58 @@ func _hazed(c: Color) -> Color:
 	out.a = c.a
 	return out
 
-func _draw_limb(radius: float) -> void:
+func add_back_air(z: int) -> void:
+	_air = Node2D.new()
+	_air.name = "Air"
+	_air.z_index = z
+	_air.draw.connect(func() -> void: _draw_air(_air))
+	add_child(_air)
+	queue_redraw()
+
+# Moves `share` of the glow behind the sector `half` radians either side of `middle`
+func part_air(middle: float, half: float, share: float) -> void:
+	var next := Vector3(middle, half, share) if share > 0.0 else Vector3.ZERO
+	if next.is_equal_approx(_parted):
+		return
+	_parted = next
+	queue_redraw()
+
+func behind_at(angle: float) -> float:
+	var past := absf(angle_difference(angle, _parted.x)) - _parted.y
+	return _parted.z * (1.0 - smoothstep(0.0, PART_FADE, past))
+
+# The two layers over each other come to the same glow as one
+static func parted_alpha(alpha: float, behind: float, back: bool) -> float:
+	var over := alpha * (1.0 - behind)
+	return (alpha - over) / maxf(1.0 - over, 0.001) if back else over
+
+func _behind_all(n: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		out[i] = behind_at(TAU * i / n)
+	return out
+
+func _draw_air(on: CanvasItem) -> void:
+	if on == _air and _parted.z <= 0.0:
+		return
+	var radius := _get_radius()
+	if glow_strength > 0.0 and glow_size > 0.0:
+		_draw_glow(on, radius)
+	_draw_limb(on, radius)
+
+func _draw_limb(on: CanvasItem, radius: float) -> void:
 	var alpha := LIMB_ALPHA * (1.0 - haze * 0.4)
 	var n := maxi(glow_segments, 8)
 	var gains := PackedFloat32Array()
 	gains.resize(n)
 	for i in n:
 		gains[i] = glow_side_gain(Vector2.from_angle(TAU * i / n), light_dir, 1.3, 0.6)
-	add_radial_gradient(get_canvas_item(), [
+	add_radial_gradient(on.get_canvas_item(), [
 		[radius * LIMB_INNER, Color(LIMB_COLOR, alpha)],
 		[lerpf(radius * LIMB_INNER, radius * LIMB_OUTER, 0.35), Color(LIMB_COLOR, alpha * 0.53)],
 		[radius * LIMB_OUTER, Color(LIMB_COLOR, 0.0)],
-	], n, gains)
+	], n, gains, _behind_all(n), on == _air)
 
 func _draw_surface(radius: float, fill: Color) -> void:
 	var giant := _is_giant()
@@ -362,7 +414,7 @@ func _draw_surface(radius: float, fill: Color) -> void:
 		draw_arc(Vector2.ZERO, size, lit - PI * 0.5, lit + PI * 0.5, 16, Color(rim, rim.a * fade), maxf(radius * 0.012, 1.0))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-func _draw_glow(radius: float) -> void:
+func _draw_glow(on: CanvasItem, radius: float) -> void:
 	var outer := radius * (1.0 + glow_size)
 	var strength := glow_strength * _glow_boost
 	var n := maxi(glow_segments, 8)
@@ -370,11 +422,11 @@ func _draw_glow(radius: float) -> void:
 	gains.resize(n)
 	for i in n:
 		gains[i] = glow_side_gain(Vector2.from_angle(TAU * i / n), light_dir, glow_lit_gain, glow_dark_gain)
-	add_radial_gradient(get_canvas_item(), [
+	add_radial_gradient(on.get_canvas_item(), [
 		[radius, Color(_hazed(base_color), base_color.a * strength)],
 		[lerpf(radius, outer, 0.35), Color(_hazed(base_color), base_color.a * strength * 0.35)],
 		[outer, Color(_hazed(base_color), 0.0)],
-	], n, gains)
+	], n, gains, _behind_all(n), on == _air)
 
 func _draw_sun(radius: float) -> void:
 	var ci := get_canvas_item()

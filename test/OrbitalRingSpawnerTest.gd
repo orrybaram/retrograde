@@ -352,3 +352,29 @@ func test_an_untouchable_piece_is_no_longer_knocked() -> void:
 	assert_bool(node.body.knocked).is_true()
 	node.untouchable = true
 	assert_bool(node.body.knocked).is_false()
+
+
+func test_hull_pieces_change_the_look_of_debris_and_nothing_else() -> void:
+	_ring.max_resources = 60
+	var state := RNG.rng.state
+	_ring.clear_ring()
+	_ring._roll_slots(_ring.scrap_scenes)
+	var plain := _ring._slots.duplicate(true)
+	var after := RNG.rng.state
+	RNG.rng.state = state
+	_ring.hull_share = 0.5
+	_ring.clear_ring()
+	_ring._roll_slots(_ring.scrap_scenes)
+	assert_int(RNG.rng.state).is_equal(after)
+	var hulls := 0
+	for i in plain.size():
+		var slot: Dictionary = _ring._slots[i].duplicate()
+		if slot["variant"] in OrbitalRingSpawner.HULL_VARIANTS:
+			hulls += 1
+			assert_bool(slot["debris"]).is_true()
+			assert_float(slot["scale"]).is_equal(1.0)
+			slot["variant"] = plain[i]["variant"]
+			slot["scale"] = plain[i]["scale"]
+		assert_dict(slot).is_equal(plain[i])
+	assert_int(hulls).is_greater(0)
+	_ring.clear_ring()

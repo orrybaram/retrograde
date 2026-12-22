@@ -11,6 +11,8 @@
 [ext_resource type="Resource" path="res://assets/planets/veld_surface.tres" id="11_veld_surface"]
 [ext_resource type="Script" path="res://entities/structures/CallowPod.gd" id="8_callow_pod"]
 [ext_resource type="Script" path="res://entities/structures/MallowParts.gd" id="9_mallow"]
+[ext_resource type="Script" path="res://entities/structures/MallowWreck.gd" id="10_wreck"]
+[ext_resource type="Script" path="res://entities/structures/MallowStern.gd" id="11_stern"]
 [ext_resource type="Script" path="res://entities/structures/BuoyRoad.gd" id="10_buoys"]
 
 [node name="HomeSystem" type="Node2D" unique_id=1363253957]
@@ -170,6 +172,7 @@ inner_radius = 800.0
 outer_radius = 2000.0
 density_gradient = 1.814
 layer = 1
+hull_share = 0.08
 
 [node name="DeepScrap" parent="Sun/Veld/Rook" unique_id=1873390215 instance=ExtResource("2_vpsiu")]
 max_resources = 140
@@ -178,6 +181,7 @@ inner_radius = 560.0
 outer_radius = 2000.0
 density_gradient = 1.0
 layer = 2
+hull_share = 0.08
 
 [node name="SpaceStation" parent="Sun/Veld/Rook" unique_id=1245345729 instance=ExtResource("2")]
 position = Vector2(-3100, 0)
@@ -186,6 +190,12 @@ initial_angle_degrees = 180.0
 
 [node name="MallowParts" type="Node2D" parent="Sun/Veld/Rook" unique_id=200000023]
 script = ExtResource("9_mallow")
+
+[node name="MallowWreck" type="Node2D" parent="Sun/Veld/Rook" unique_id=200000024]
+script = ExtResource("10_wreck")
+
+[node name="MallowStern" type="Node2D" parent="Sun/Veld/Rook" unique_id=200000025]
+script = ExtResource("11_stern")
 
 [node name="BigDerelict" parent="Sun/Veld" unique_id=200000021 instance=ExtResource("6_derelict")]
 position = Vector2(32000, 0)
