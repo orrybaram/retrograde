@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://entities/structures/HullDamage.gd" id="15_damage"]
 [ext_resource type="Script" path="res://entities/Ship/SonarSurface.gd" id="17_sonar"]
 [ext_resource type="Script" path="res://entities/structures/ScrapIntake.gd" id="18_intake"]
+[ext_resource type="Script" path="res://entities/structures/sr7/TowerBay.gd" id="22_bay"]
 [ext_resource type="Script" path="res://entities/structures/MossCarrier.gd" id="19_carrier"]
 [ext_resource type="Script" path="res://entities/structures/sr7/StringLights.gd" id="20_string"]
 [ext_resource type="PackedScene" path="res://entities/structures/sr7/DriveModule.tscn" id="sr7_0"]
@@ -277,9 +278,14 @@ underside = true
 position = Vector2(24, -870)
 script = ExtResource("19_carrier")
 
+[node name="TowerBay" type="Node2D" parent="."]
+position = Vector2(-553, -144)
+script = ExtResource("22_bay")
+
 [node name="DorsalClaw" type="Node2D" parent="."]
 script = ExtResource("16_claw")
 mount = NodePath("../DorsalArmMount")
+bay_node = NodePath("../TowerBay")
 
 [node name="CoreHousing" type="Node2D" parent="."]
 scale = Vector2(0.5, 0.5)
