@@ -135,25 +135,23 @@ func _process(delta: float) -> void:
 
 func wants_open() -> bool:
 	for block in _taking:
-		if not _bound_for_locker(block):
+		if _claw == null or _claw.piece != block:
 			return true
 	if not is_open():
 		return false
-	if _claw and _claw.piece and is_instance_valid(_claw.piece) and not _bound_for_locker(_claw.piece):
-		return true
 	var over := catch_point()
 	var drop := intake_point(_carried())
 	for group in [&"freight", CREW_TOW]:
 		for node in get_tree().get_nodes_in_group(group):
-			if not takes(node) or _bound_for_locker(node) or nearest(get_tree(), node) != self:
+			if not takes(node) or _bound_for_tower(node) or nearest(get_tree(), node) != self:
 				continue
 			var at := (node as Node2D).global_position
 			if minf(at.distance_to(over), at.distance_to(drop)) <= OPEN_RANGE:
 				return true
 	return false
 
-func _bound_for_locker(block: Node) -> bool:
-	return has_arm() and block is ScrapBlock and (block as ScrapBlock).artifact
+func _bound_for_tower(block: Node) -> bool:
+	return has_arm() and block is ScrapBlock and (block as ScrapBlock).is_big()
 
 func seat(f: Freight, wait := 0.0) -> void:
 	var block := f as ScrapBlock
@@ -318,7 +316,7 @@ func _bay_point(block: ScrapBlock) -> Vector2:
 
 func _draw() -> void:
 	var open := hatch * hatch * (3.0 - 2.0 * hatch)
-	if open > 0.0 and not (_claw and _claw.piece and is_instance_valid(_claw.piece)):
+	if open > 0.0:
 		_draw_beam(open)
 	var leaf := HATCH_HALF * (1.0 - open)
 	if leaf <= 0.5:

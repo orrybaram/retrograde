@@ -24,7 +24,7 @@ func before_test() -> void:
 	_world.add_child(_station)
 	await get_tree().process_frame
 	_claw = Cradle.find(get_tree()) as DorsalClaw
-	for t in ["reach_time", "swing_time", "set_time", "open_time", "stow_time", "sink_time", "reset_time"]:
+	for t in ["reach_time", "swing_time", "set_time", "open_time", "stow_time", "shut_time", "reset_time"]:
 		_claw.set(t, 0.02)
 
 func after_test() -> void:
@@ -76,15 +76,14 @@ func test_a_load_at_the_drop_point_is_clear_of_the_hull() -> void:
 	for p in outline:
 		assert_bool(Geometry2D.is_point_in_polygon(at * p, hull)).is_false()
 
-func test_the_bay_is_the_mouth_of_the_container_under_the_arm() -> void:
-	var box := Freight.bounds(_station.global_transform.affine_inverse() * (_station.get_node("Visuals/Strip/ContainerTop1") as Polygon2D).global_transform * (_station.get_node("Visuals/Strip/ContainerTop1") as Polygon2D).polygon)
-	assert_float(_claw.bay_left).is_greater(box.position.x)
-	assert_float(_claw.bay_right).is_less(box.end.x)
-	assert_float(_claw.deck_y).is_equal_approx(box.position.y, 1.0)
-
-func test_the_arm_reaches_the_smallest_block_on_the_pad() -> void:
-	var wrist := Vector2((_claw.bay_left + _claw.bay_right) * 0.5, _claw.deck_y - 32.0 - _claw.palm)
-	assert_float(wrist.distance_to(_claw.shoulder)).is_less(_claw.upper_length + _claw.fore_length)
+func test_the_bay_is_in_the_front_wall_of_the_tower() -> void:
+	var hull := _station.get_node("Visuals/Tower/Hull") as Polygon2D
+	var box := Freight.bounds(_station.global_transform.affine_inverse() * hull.global_transform * hull.polygon)
+	var strip := _station.get_node("Visuals/Strip/ContainerTop1") as Polygon2D
+	var top := Freight.bounds(_station.global_transform.affine_inverse() * strip.global_transform * strip.polygon).position.y
+	assert_float(_claw.bay.position.x).is_equal_approx(box.end.x, 4.0)
+	assert_float(_claw.bay.position.y - TowerBay.HALF).is_greater_equal(box.position.y)
+	assert_float(_claw.bay.position.y + TowerBay.HALF).override_failure_message("over the containers").is_less(top)
 
 func test_the_drop_point_and_the_bay_are_in_the_arms_reach() -> void:
 	var reach := _claw.upper_length + _claw.fore_length
@@ -92,6 +91,44 @@ func test_the_drop_point_and_the_bay_are_in_the_arms_reach() -> void:
 	assert_float(grip.distance_to(_claw.shoulder)).is_less(reach)
 	assert_float(_claw.slot_wrist().distance_to(_claw.shoulder)).is_less(reach)
 
+
+func test_every_size_of_piece_goes_in_clear_of_the_station() -> void:
+	var delta := 0.02
+	_claw.set_process(false)
+	for size: Vector2 in [Vector2(85, 41), Vector2(48, 96), Vector2(96, 90), Vector2(146, 46), Vector2(180, 100)]:
+		for turn: float in [0.0, 0.7, -0.7, 2.5, PI]:
+			_claw.refresh()
+			for t: Array in [["reach_time", 0.02], ["swing_time", 6.0], ["set_time", 3.5]]:
+				_claw.set(t[0], t[1])
+			var f := _bay(_at_drop(Vector2.ZERO, turn))
+			var h := size * 0.5
+			f.outline = PackedVector2Array([-h, Vector2(h.x, -h.y), h, Vector2(-h.x, h.y)])
+			_claw.wrist = _claw.grip_wrist(f, _claw.pose_of(f))
+			_claw._grab(f)
+			var what := "%s turned %s" % [size, turn]
+			var last := _claw.pose_of(f).origin
+			while _state() == "ClawDelivering":
+				_claw.state_machine.current_state.process(delta)
+				var box := Freight.bounds(_claw.pose_of(f) * f.outline)
+				assert_float(box.end.y).override_failure_message("%s: over the containers" % what).is_less(-76.0)
+				if _claw.is_lined_up():
+					assert_float(box.position.y).override_failure_message("%s: under the lintel" % what).is_greater_equal(_claw.bay.position.y - TowerBay.HALF)
+					assert_float(box.end.y).override_failure_message("%s: over the sill" % what).is_less_equal(_claw.bay.position.y + TowerBay.HALF)
+				elif box.end.y > -290.0 and _state() == "ClawDelivering":
+					assert_float(box.position.x).override_failure_message("%s: clear of the cab" % what).is_greater_equal(-543.0)
+				assert_float(_claw.wrist.distance_to(_claw.reachable(_claw.wrist))).override_failure_message("%s: in reach" % what).is_less(0.5)
+				assert_float(_claw.pose_of(f).origin.distance_to(last)).override_failure_message("%s: no jump" % what).is_less(12.0)
+				last = _claw.pose_of(f).origin
+			assert_float(Freight.bounds(_claw.pose_of(f) * f.outline).end.x).override_failure_message("%s: all the way in" % what).is_less_equal(_claw.bay.position.x + 0.5)
+			f.free()
+			_claw.piece = null
+
+func test_the_doors_open_for_a_piece_and_shut_behind_it() -> void:
+	assert_bool(_claw.bay_wanted()).is_false()
+	_claw.seat(_bay(_at_drop()))
+	assert_bool(_claw.bay_wanted()).is_true()
+	await await_millis(600)
+	assert_bool(_claw.bay_wanted()).is_false()
 
 func test_it_takes_a_component_anywhere_in_the_catch_radius_at_any_angle() -> void:
 	for pose: Array in [[Vector2.ZERO, 0.0], [Vector2(60, -50), 0.6], [Vector2(-40, 70), -1.1], [Vector2(20, 20), PI]]:

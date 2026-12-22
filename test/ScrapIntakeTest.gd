@@ -82,9 +82,8 @@ func test_sr7s_main_intake_is_at_its_cargo_bay() -> void:
 	assert_object(_intake.get_parent()).is_same(_station)
 	var claw := _station.get_node("DorsalClaw")
 	var hatch := _station.to_local(_intake.hatch_point())
-	assert_float(hatch.x).is_between(claw.bay_left, claw.bay_right)
-	assert_float(hatch.y).is_equal_approx(claw.deck_y, 1.0)
-	assert_float(_station.to_local(_intake.intake_point()).y).is_less(claw.deck_y)
+	assert_float(hatch.x).is_greater(claw.bay.position.x)
+	assert_float(_station.to_local(_intake.intake_point()).y).is_less(hatch.y)
 	var port := _station.get_node("PilotPad/SpacePort") as SpacePort
 	assert_float(_intake.intake_point().distance_to(port.get_dock_position())).is_greater(300.0)
 
@@ -300,9 +299,9 @@ func test_the_arm_leaves_a_small_block_to_the_beam() -> void:
 	small.free()
 
 
-func test_the_arm_puts_the_artifact_in_its_own_container_for_no_pay() -> void:
+func test_the_arm_puts_the_artifact_in_the_tower_for_no_pay() -> void:
 	var claw := _station.get_node("DorsalClaw") as DorsalClaw
-	for t in ["reach_time", "swing_time", "set_time", "open_time", "stow_time", "sink_time", "reset_time"]:
+	for t in ["reach_time", "swing_time", "set_time", "open_time", "stow_time", "shut_time", "reset_time"]:
 		claw.set(t, 0.05)
 	_gs.stores = 0
 	var stored: Array[bool] = []
@@ -310,11 +309,10 @@ func test_the_arm_puts_the_artifact_in_its_own_container_for_no_pay() -> void:
 	EventBus.artifact_stored.connect(on_stored)
 	var block := _carry_block_at(0, Vector2.ZERO, true)
 	_release()
-	assert_float(claw._slot_pose().origin.x).is_equal_approx(claw.locker_x, 0.1)
 	assert_float(claw.slot_wrist().distance_to(claw.shoulder)).is_less(claw.upper_length + claw.fore_length)
 	assert_bool(_intake.wants_open()).override_failure_message("the scrap hatch stays shut").is_false()
 	assert_object(claw.piece).override_failure_message("in the claw").is_same(block)
-	assert_array(stored).override_failure_message("not in the container yet").is_empty()
+	assert_array(stored).override_failure_message("not in the bay yet").is_empty()
 	await await_millis(900)
 	EventBus.artifact_stored.disconnect(on_stored)
 	assert_bool(is_instance_valid(block)).is_false()
@@ -347,23 +345,18 @@ func test_a_load_while_the_arm_holds_a_block_leaves_nothing_stuck() -> void:
 	assert_bool(_intake.wants_open()).is_false()
 
 
-func test_the_artifact_goes_in_upright_and_fits_the_mouth() -> void:
+func test_a_big_block_near_the_arm_opens_the_tower_and_not_the_scrap_hatch() -> void:
 	var claw := _intake.get("_claw") as DorsalClaw
-	var artifact := ScrapBlock.make_artifact()
-	_world.add_child(artifact)
-	claw.piece = artifact
-	claw._aim(artifact)
-	var pose := claw._slot_pose()
-	var corners := PackedVector2Array()
-	for p in artifact.outline:
-		corners.append(pose * p)
-	var box := Freight.bounds(corners)
-	assert_float(box.position.x).is_greater_equal(claw._left())
-	assert_float(box.end.x).is_less_equal(claw._right())
-	assert_float(box.end.y).override_failure_message("standing on the deck").is_equal_approx(claw.deck_y, 0.5)
-	assert_float(claw.sink_depth).is_greater(box.size.y)
-	assert_float(claw.slot_wrist().distance_to(claw.shoulder)).is_less(claw.upper_length + claw.fore_length)
-	claw.piece = null
+	_carry_block_at(0, Vector2(claw.catch_radius + 60.0, 0), true)
+	assert_bool(claw.bay_wanted()).is_true()
+	assert_bool(_intake.wants_open()).is_false()
+
+
+func test_a_small_block_leaves_the_tower_shut() -> void:
+	var claw := _intake.get("_claw") as DorsalClaw
+	_carry_block_at(25, Vector2.ZERO)
+	assert_bool(claw.bay_wanted()).is_false()
+	assert_bool(_intake.wants_open()).is_true()
 
 
 func test_the_tallow_stone_is_refused_and_day_3_goes_on() -> void:
