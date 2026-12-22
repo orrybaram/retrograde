@@ -119,11 +119,11 @@ CREW_STONE_1_FITTED_KNOWN_4,"Keep an eye out for the rest, kid."
 CREW_LOG_READ_1,Say that again. It lit up?
 CREW_LOG_READ_2,Roads. My gran said.
 CREW_TOW_1,Dalla went through the hauler's logs. Tell them.
-CREW_TOW_2,"The Horseshoe worked. They put their whole tow through it. Then somebody cut a piece off, and it quit."
-CREW_TOW_3,"So there's a full tow on the other side, and nobody's claimed it in forty years. Find the rest of those pieces, kid."
-CREW_TOW_4,Forget the tow. Who built it?
-CREW_TOW_5,It took one crew's tow and left them stranded. I'd leave it alone.
-CREW_TOW_PUT_BACK,"So there's a full tow on the other side, and nobody's claimed it in forty years. Put that piece back in and find the rest, kid."
+CREW_TOW_2,"The Horseshoe worked. They put their whole haul through it. Then somebody cut a piece off, and it quit."
+CREW_TOW_3,"So there's a full haul on the other side of the Horseshoe, and nobody's claimed it in forty years. Find the rest of those pieces, kid."
+CREW_TOW_4,Forget the haul. Who built it?
+CREW_TOW_5,It took one crew's haul and left them stranded. I'd leave it alone.
+CREW_TOW_PUT_BACK,"So there's a full haul on the other side of the Horseshoe, and nobody's claimed it in forty years. Put that piece back in and find the rest, kid."
 CREW_FLOATER_FITTED_FIRST,"It took it? What do you mean, it took it?"
 CREW_STONE_2_FITTED,That one's been out there a while. There's still rock in the cracks.
 CREW_SEEDS_STORED,"Seeds? Huh. Not scrap, then. I'll keep them somewhere cold."

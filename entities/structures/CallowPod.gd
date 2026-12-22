@@ -22,6 +22,7 @@ const BEACON_ON := 0.35
 const PAINT := 0.75
 const CLEAR := 130.0
 const PART_TIME := 2.5
+const RUMOUR_KEY := &"crew_pod_rumour"
 
 @export var geosync_with: NodePath
 
@@ -32,6 +33,7 @@ var _lamp: Node2D
 var _clock := 0.0
 var _lit := false
 var _solid_layers := Vector2i.ZERO
+var _minimap_target: CallowPodMinimapTarget = null
 
 
 func _init() -> void:
@@ -65,6 +67,38 @@ func _ready() -> void:
 	EventBus.planets_restored.connect(_settle)
 	EventBus.day_started.connect(_settle.unbind(1))
 	EventBus.freight_clamped.connect(_on_freight_clamped)
+	_register_with_minimap.call_deferred()
+
+
+func _register_with_minimap() -> void:
+	var minimap := Minimap.get_instance(get_tree()) if is_inside_tree() else null
+	if minimap:
+		_minimap_target = CallowPodMinimapTarget.new(self)
+		minimap.register_target(_minimap_target)
+
+
+func _exit_tree() -> void:
+	var minimap := Minimap.get_instance(get_tree())
+	if minimap and _minimap_target:
+		minimap.unregister_target(_minimap_target)
+	_minimap_target = null
+
+
+func is_heard() -> bool:
+	return RobotRadio.has_seen(RUMOUR_KEY)
+
+
+func is_emptied() -> bool:
+	var gs := GameState.of(self)
+	return gs != null and gs.progress.flagged(Progress.SEEDS_FOUND)
+
+
+# Orbit layers push deep-space things outward; the chart never moves
+func chart_position() -> Vector2:
+	if parent_planet == null or _orbital_motion == null:
+		return global_position
+	return parent_planet.orbit_position() \
+		+ parent_planet.global_transform.basis_xform(_orbital_motion.offset_at(_orbital_motion.orbital_angle))
 
 
 func _setup_orbital_motion(body: Node2D) -> void:
