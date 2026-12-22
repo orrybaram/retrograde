@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Bakes Rook's surface (the Rook Surface Lab's "Maria + Basin"): soft basalt plains over pale
-// highlands, two ray craters, a ringed basin on the widest empty plain and a faint grit speckle.
+// highlands, two ray craters, the MALLOW's crash scar on the widest empty plain and a faint grit speckle.
 // Writes an equirectangular map, assets/planets/rook_surface.png (x = longitude -PI..PI from
 // atan2(x, z), y = latitude -PI/2 at the top, screen-down), and assets/planets/rook_surface.tres
 // with the craters PlanetVisual's surface shader draws over it (their rims catch the light, so
@@ -55,7 +55,36 @@ function tangentAngle(q, c) {
 }
 
 const rays = [{ c: norm(fromLL(0.8, 0.35)), r: 0.07 }, { c: norm(fromLL(3.6, -0.5)), r: 0.05 }];
-const basin = { c: norm(fromLL(2.34, 0.5)), r: 0.34 };
+// The MALLOW's crash scar: she came in from the south, dug in and stopped nose north. MallowWreck.LON/LAT match `at`
+const scar = { at: [2.34, 0.5], tail: -0.86, stop: 0.45, wide: 0.25 };
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const scarUp = fromLL(scar.at[0], scar.at[1] - Math.PI / 2), scarEast = [Math.cos(scar.at[0]), 0, -Math.sin(scar.at[0])];
+const scarMid = fromLL(...scar.at);
+
+function crash(c, q) {
+  if (dot(q, scarMid) < 0.1) return c;
+  // n north and e east of the wreck, in radians over the ground
+  const n = Math.atan2(dot(q, scarUp), dot(q, scarMid)), e = Math.asin(Math.max(-1, Math.min(1, dot(q, scarEast))));
+  const rough = fbm(q, 9, 3, 21.7) - 0.5, fine = fbm(q, 26, 2, 4.1) - 0.5;
+  const nose = n > 0.12 ? Math.sqrt(Math.max(0, 1 - Math.pow((n - 0.12) / (scar.stop - 0.12), 2))) : 1;
+  const open = 0.1 + 0.9 * smooth(-0.62, -0.12, n);
+  const half = scar.wide * open * nose * smooth(scar.tail, scar.tail + 0.2, n);
+  const out = Math.hypot(Math.max(0, Math.abs(e) - half), Math.max(0, n - scar.stop), Math.max(0, scar.tail - n));
+  const edge = (Math.abs(e) < half ? Math.abs(e) - half : out) + rough * 0.13 + fine * 0.05;
+  if (edge > 0) {
+    // Dirt thrown ahead and to the sides in uneven streaks, none back the way she came
+    const a = Math.atan2(e, n + 0.12), side = Math.abs(a) / Math.PI;
+    const k = Math.floor((a + Math.PI) * 11 + rough * 1.6), throwTo = (0.1 + 0.42 * Math.pow(h3(k, 7, 3), 2)) * (1 - smooth(0.5, 0.78, side));
+    if (edge < 0.028) return light(c, 0.2 + fine * 0.5);
+    if (edge < 0.07 && n > -0.6) return light(c, 0.1);
+    if (edge < throwTo && fine > -0.14 + 0.3 * edge / throwTo) return light(c, 0.15 * (1 - edge / throwTo) + 0.03);
+    return edge < 0.55 && h3(Math.floor(q[0] * 48), Math.floor(q[1] * 48), Math.floor(q[2] * 48)) > 0.985 && side < 0.6 ? dark(c, 0.2) : c;
+  }
+  if (edge > -0.03) return dark(c, 0.2);
+  // Scorched floor, combed along the way she slid
+  const comb = fbm([e * 5, n * 0.9, 0.3], 7, 2, 12.9) - 0.5;
+  return dark(mix(B, MARE, 0.35), 0.1 + (edge < -0.11 ? 0.07 : 0) + (comb > 0.05 ? 0.07 : comb < -0.09 ? -0.06 : 0));
+}
 const CRATERS = craters(3, 14, (r) => 0.04 + Math.pow(r(), 2) * 0.12).concat(rays, chain(9, 6, 0.018, 0.07));
 
 function surface(q) {
@@ -65,11 +94,7 @@ function surface(q) {
     if (d < R.r * 1.7) c = light(c, 0.14);
     else if (d < R.r * 6) { const fade = 1 - (d - R.r) / (R.r * 5); const f = (tangentAngle(q, R.c) / (Math.PI * 2) * 11 + h3(i, 3, 9) + 1) % 1; if (Math.abs(f - 0.5) < 0.09 * fade + 0.01) c = light(c, 0.22 * fade); }
   }
-  const d = ang(q, basin.c) / basin.r;
-  if (d < 0.45) c = mix(B, MARE, 0.3);
-  else if (d < 0.7) c = dark(c, 0.08);
-  if (Math.abs(d - 1) < 0.05) c = light(B, 0.22);
-  else if (Math.abs(d - 0.7) < 0.045 || Math.abs(d - 0.45) < 0.045) c = light(c, 0.12);
+  c = crash(c, q);
   const s = h3(Math.floor(q[0] * 70), Math.floor(q[1] * 70), Math.floor(q[2] * 70));
   if (s > 0.95) c = light(c, 0.06); else if (s < 0.05) c = dark(c, 0.08);
   return c;

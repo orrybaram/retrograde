@@ -35,7 +35,7 @@ RECORD_HAULER_TEXT,"She stopped for the Tallow when she could have kept going. T
 RECORD_HAULER_STORES_SUB,"Seed drawer, adrift over Veld"
 RECORD_HAULER_STORES_TEXT,"One drawer out of the Callow's number three stores. Seed stock, for the first gardens of a colony that never got it. Every cell has a label, done by hand: barley, beans, thyme, something called sweet william. Whoever wrote them pressed hard, so they would last the trip. They have lasted a good deal longer."
 RECORD_LINER_SUB,"Passenger ship, lost"
-RECORD_LINER_TEXT,"She carried people out to the colonies, and somebody thought they should have a window. No wreck, no log, nobody listed missing. Just the one room, in three pieces."
+RECORD_LINER_TEXT,"She carried people out to the colonies, and somebody thought they should have a window. Her name was stamped inside the frame. So that's who is down there on Rook. We've been cutting her up for years and nobody knew what to call her."
 RECORD_SUN_TITLE,SUN
 RECORD_SUN_SUB,Star
 RECORD_SUN_TEXT,"Cutters call it the boss. It is always there, always watching, and will take the paint off you for getting familiar. The best view of it is a closed shutter."
@@ -58,7 +58,7 @@ RECORD_BARROW_TEXT,"Round, quiet and the shape of a grave. Crews used to bury th
 RECORD_VELD_SUB,Ice world
 RECORD_VELD_TEXT,"Rust-coloured and frozen through, with a wind that never once stops to breathe. It keeps what lands on it. Come down on Veld and you stay exactly how you were, for anyone who cares to look."
 RECORD_ROOK_SUB,Moon of Veld
-RECORD_ROOK_TEXT,"Desolate, barren, cold enough to crack a hull. It is also the best view on the haul, with all that junk in the ring hanging there catching light. Dalla says mind the ground."
+RECORD_ROOK_TEXT,"Desolate, barren, and the best view on the haul. Some big ship came down here before our time. The ring is what came off her, and nobody kept the name. Dalla says mind the ground."
 RECORD_SECTION_LOGS,LOGS
 RECORD_LOG_ALL,ALL
 RECORD_LOG_CONVOS,CONVOS

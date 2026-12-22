@@ -4,7 +4,8 @@ extends GdUnitTestSuite
 const PERFECT := HarvestTiming.Grade.PERFECT
 const GOOD := HarvestTiming.Grade.GOOD
 const LATE := HarvestTiming.Grade.LATE
-const SCENES := ["Scrap1", "Debris1", "Debris2", "Debris3", "Debris4", "Debris5", "Container"]
+const SCENES := ["Scrap1", "Debris1", "Debris2", "Debris3", "Debris4", "Debris5", "Container",
+	"HullWindows", "HullBoat", "HullRib", "HullNeck"]
 
 var _world: Node2D
 var _ship: Node2D
