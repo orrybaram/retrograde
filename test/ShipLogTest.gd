@@ -50,7 +50,7 @@ func test_radio_lines_are_filed_with_no_cue() -> void:
 	assert_int(cues[0]).is_equal(0)
 
 
-func test_a_trophy_pays_about_twice_plain_scrap() -> void:
+func test_a_trophy_pays_about_three_times_plain_scrap() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	for grade in [HarvestTiming.Grade.GOOD, HarvestTiming.Grade.PERFECT]:
@@ -62,7 +62,7 @@ func test_a_trophy_pays_about_twice_plain_scrap() -> void:
 			for run in 400:
 				for h in hits:
 					totals[trophy] += node.cut_value(GemData.drops_for_hit(grade, h == hits - 1, trophy, rng))
-		assert_float(totals[true] / totals[false]).is_between(1.4, 3.0)
+		assert_float(totals[true] / totals[false]).is_between(2.5, 4.0)
 
 
 func test_keeps_only_the_newest() -> void:

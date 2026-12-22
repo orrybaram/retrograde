@@ -22,7 +22,7 @@ const REVEAL_ECHO_RADIUS := 90.0
 const REVEAL_ECHO_TIME := 1.0
 const REVEAL_ECHO_ALPHA := 0.9
 const REVEAL_ECHO_WIDTH := 2.0
-const TROPHY_VALUE_SHARE := 0.5
+const TROPHY_VALUE_SHARE := 0.46
 const DEPLETE_DELAY := 0.3
 const CUT_EXPLAINED := &"crew_cut_explained"
 

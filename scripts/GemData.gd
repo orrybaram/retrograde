@@ -10,20 +10,29 @@ const TIERS := {
 	Tier.ARTIFACT: {"item_id": "artifact", "display_name": "Artifact", "value": 40,  "space": 3},
 }
 
-const ROLL_WEIGHTS := {Tier.SHARD: 60, Tier.GEM: 30, Tier.CRYSTAL: 9, Tier.ARTIFACT: 1}
-const PERFECT_ROLL_WEIGHTS := {Tier.SHARD: 35, Tier.GEM: 45, Tier.CRYSTAL: 17, Tier.ARTIFACT: 3}
+const ROLL_WEIGHTS := {Tier.SHARD: 92, Tier.GEM: 6, Tier.CRYSTAL: 1, Tier.ARTIFACT: 1}
+const PERFECT_ROLL_WEIGHTS := {Tier.SHARD: 87, Tier.GEM: 11, Tier.CRYSTAL: 1, Tier.ARTIFACT: 1}
 const TROPHY_ROLL_WEIGHTS := {Tier.GEM: 60, Tier.CRYSTAL: 33, Tier.ARTIFACT: 7}
-const TROPHY_PERFECT_ROLL_WEIGHTS := {Tier.GEM: 45, Tier.CRYSTAL: 42, Tier.ARTIFACT: 13}
+const TROPHY_PERFECT_ROLL_WEIGHTS := {Tier.GEM: 48, Tier.CRYSTAL: 43, Tier.ARTIFACT: 9}
 
 const CHIP_MIN := 1
-const CHIP_MAX := 3
+const CHIP_MAX := 2
 const BREAK_MIN := 5
-const BREAK_MAX := 8
+const BREAK_MAX := 6
 const PERFECT_CHIP_BONUS := 1
 const PERFECT_BREAK_BONUS := 1
 const TROPHY_BREAK_BONUS := 2
 const JUNK_BREAK_MIN := 2
-const JUNK_BREAK_MAX := 3
+const JUNK_BREAK_MAX := 4
+const JUNK_PERFECT_BONUS := 1
+
+const HULL_ROLL_WEIGHTS := {Tier.SHARD: 77, Tier.GEM: 21, Tier.CRYSTAL: 2}
+const HULL_PERFECT_ROLL_WEIGHTS := {Tier.SHARD: 68, Tier.GEM: 28, Tier.CRYSTAL: 4}
+const HULL_CHIP_MIN := 2
+const HULL_CHIP_MAX := 3
+const HULL_BREAK_MIN := 6
+const HULL_BREAK_MAX := 8
+const HULL_PERFECT_BONUS := 1
 
 const ORE_ROLL_WEIGHTS := {Tier.SHARD: 25, Tier.GEM: 50, Tier.CRYSTAL: 23, Tier.ARTIFACT: 2}
 const RICH_ROLL_WEIGHTS := {Tier.GEM: 45, Tier.CRYSTAL: 45, Tier.ARTIFACT: 10}
@@ -53,12 +62,25 @@ static func drops_for_hit(grade: HarvestTiming.Grade, final: bool, trophy: bool,
 	return drops
 
 static func junk_drops(grade: HarvestTiming.Grade, final: bool, rng: RandomNumberGenerator) -> Array[String]:
-	var count := rng.randi_range(JUNK_BREAK_MIN, JUNK_BREAK_MAX) if final else rng.randi_range(0, 1)
-	if final and grade == HarvestTiming.Grade.PERFECT:
-		count += 1
+	var count := rng.randi_range(JUNK_BREAK_MIN, JUNK_BREAK_MAX) if final else 1
+	if grade == HarvestTiming.Grade.PERFECT:
+		count += JUNK_PERFECT_BONUS
 	var drops: Array[String] = []
 	for i in count:
 		drops.append(item_id(Tier.SHARD))
+	return drops
+
+static func hull_drops(grade: HarvestTiming.Grade, final: bool, rng: RandomNumberGenerator) -> Array[String]:
+	var perfect := grade == HarvestTiming.Grade.PERFECT
+	var count := rng.randi_range(HULL_BREAK_MIN, HULL_BREAK_MAX) if final else rng.randi_range(HULL_CHIP_MIN, HULL_CHIP_MAX)
+	if perfect:
+		count += HULL_PERFECT_BONUS
+	var drops: Array[String] = []
+	for i in count:
+		if perfect or grade == HarvestTiming.Grade.GOOD:
+			drops.append(item_id(_weighted(HULL_PERFECT_ROLL_WEIGHTS if perfect else HULL_ROLL_WEIGHTS, rng)))
+		else:
+			drops.append(item_id(Tier.SHARD))
 	return drops
 
 static func roll(grade: HarvestTiming.Grade, trophy: bool, rng: RandomNumberGenerator) -> String:

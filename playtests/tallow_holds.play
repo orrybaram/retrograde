@@ -87,7 +87,7 @@ eval pt.remember("stores", gs.stores)
 assert get_tree().get_first_node_in_group("indicator_manager").prompt_text().contains("OPEN") "parked by it: OPEN"
 press action
 wait 0.3
-assert gs.stores - pt.recall("stores") >= 60 and gs.stores - pt.recall("stores") <= 180 "it pays a roll, 60-180"
+assert gs.stores - pt.recall("stores") >= 50 and gs.stores - pt.recall("stores") <= 120 "it pays a roll, 50-120"
 eval pt.remember("paid", gs.stores - pt.recall("stores"))
 assert ship.sonar.ring_count() == 0 "and the press sent no ping"
 wait 0.3

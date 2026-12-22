@@ -62,11 +62,11 @@ assert pt.trader().stock().labels()[0] == "BIG CELL" "the cell first, and no boo
 assert not pt.trader().stock().labels().has("OBSERVATORY") "the observatory is found, not bought"
 screenshot trader_04_stock
 
-# --- The big cell for 300 ---
+# --- The big cell for 160 ---
 press enter
 wait 0.2
 assert pt.trader().stock().row(0)["right"] == "OWNED" "shown owned"
-assert gs.stores == 300 "300 CR spent"
+assert gs.stores == 440 "160 CR spent"
 assert gs.cell_capacity() > 1200.0 "half again the cell"
 
 # --- The data disk: into the ship, the pen on the manual's pages, and back to him ---
@@ -76,7 +76,7 @@ screenshot trader_04b_disk
 press enter
 wait 0.3
 assert pt.trader().stock().row(1)["right"] == "OWNED" "shown owned"
-assert gs.stores == 200 "100 CR spent"
+assert gs.stores == 340 "100 CR spent"
 assert gs.progress.flagged("manual_marked") "the marked copy is the pilot's"
 wait_until pt.visible_ui().has("LogUI") 3
 wait_until pt.node("log_ui")._tabs[1].disk().is_running() 2
@@ -106,14 +106,14 @@ wait 0.5
 assert pt.trader().mode == 0 "back in the talk"
 eval pt.trader().talk().skip()
 wait 0.2
-assert str(pt.trader().talk().transcript()).contains("DATA DISK  400 CR") "he has been paid for it and the cell"
+assert str(pt.trader().talk().transcript()).contains("DATA DISK  260 CR") "he has been paid for it and the cell"
 screenshot trader_04i_moss
 press enter
 wait 0.3
 eval pt.trader().talk().skip()
 wait 0.2
 assert pt.trader().mode == 1 "his stock again"
-eval gs.set("stores", 100)
+eval gs.set("stores", 50)
 press down
 
 # --- A fern: too dear just now ---
@@ -121,14 +121,14 @@ press down
 press enter
 wait 0.2
 assert pt.trader().stock().detail().contains("short") "MOSS: so many short"
-assert gs.stores == 100 "nothing spent"
+assert gs.stores == 50 "nothing spent"
 screenshot trader_05_short
 
 # --- A fern, with no globe to put it in ---
 eval gs.set("stores", 1000)
 press enter
 wait 0.2
-assert gs.stores == 880 "120 CR spent"
+assert gs.stores == 900 "100 CR spent"
 assert gs.progress.holds("station_goods", "fern@2") "bought on day 2"
 assert pt.garden()["fern"] == "none" "it lives in the cabin till there's a globe"
 
@@ -136,11 +136,11 @@ assert pt.garden()["fern"] == "none" "it lives in the cabin till there's a globe
 press down 3
 press enter
 wait 0.2
-assert gs.stores == 840 "40 CR spent"
+assert gs.stores == 875 "25 CR spent"
 press enter
 wait 0.2
 assert pt.trader().stock().detail().contains("last case") "only the one case"
-assert gs.stores == 840 "nothing spent"
+assert gs.stores == 875 "nothing spent"
 assert pt.trader().stock().row(5)["right"] == "GONE" "shown gone"
 
 # --- Mouthwash: there's always more ---
@@ -151,7 +151,7 @@ press enter
 wait 0.2
 press enter
 wait 0.2
-assert gs.stores == 825 "three bottles"
+assert gs.stores == 860 "three bottles"
 screenshot trader_06_bought
 
 # --- ESC: back to the talk, where he answers what was bought ---
