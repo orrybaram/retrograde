@@ -203,7 +203,7 @@ func test_the_first_morning_with_the_stone_out_says_the_goal_once() -> void:
 	assert_array(first).is_equal(Said.t(CrewLines.tow_lines(false)))
 	assert_str(first[2][1]).is_equal(Said.t(CrewLines.TOW_PUT_BACK))
 	assert_str(str(first)).not_contains("%s")
-	assert_str(str(_morning(Progress.Stage.OPEN))).not_contains("full tow")
+	assert_str(str(_morning(Progress.Stage.OPEN))).not_contains("full haul")
 
 
 func test_fitting_the_stone_once_they_know_is_no_longer_a_guess() -> void:
@@ -235,6 +235,13 @@ func test_no_pod_rumour_once_the_drawer_has_been_found() -> void:
 	RobotRadio.mark_seen(CrewChatter.TOW_KEY)
 	_gs.progress.flag(Progress.SIGNAL_FOUND)
 	_gs.progress.flag(Progress.SEEDS_FOUND)
+	assert_str(str(_morning(Progress.Stage.OPEN))).not_contains("beacon")
+
+
+func test_no_pod_rumour_for_a_pilot_who_has_seen_the_pod() -> void:
+	RobotRadio.mark_seen(CrewChatter.TOW_KEY)
+	_gs.progress.flag(Progress.SIGNAL_FOUND)
+	_gs.progress.mark(Progress.PINPOINTED, CallowPodMinimapTarget.KEY)
 	assert_str(str(_morning(Progress.Stage.OPEN))).not_contains("beacon")
 
 

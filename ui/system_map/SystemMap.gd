@@ -383,7 +383,7 @@ static func search_waypoint(area: Dictionary, center: Vector2) -> PointTrackingT
 	var thing := target.get_minimap_node() if target else null
 	if thing == null or not is_instance_valid(thing):
 		return PointTrackingTarget.new(center, SEARCH_WAYPOINT_LABEL)
-	return SearchAreaTrackingTarget.new(thing, center - thing.global_position, SEARCH_WAYPOINT_LABEL)
+	return SearchAreaTrackingTarget.new(thing, center - target.get_minimap_position(), SEARCH_WAYPOINT_LABEL)
 
 static func snap_area(areas: Array[Dictionary], at: Vector2, px_per_unit: float, to_chart: Callable) -> Dictionary:
 	var best := {}
