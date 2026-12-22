@@ -9,7 +9,7 @@ const ARTIFACT_SIGHT := 600.0
 const RING_KEY := &"crew_ring_sight"
 const RING_KNEW_KEY := &"crew_ring_knew"
 const SCOOPED_KEY := &"crew_job_scooped"
-const POD_RUMOUR_KEY := &"crew_pod_rumour"
+const POD_RUMOUR_KEY := CallowPod.RUMOUR_KEY
 const REFUSE_SIGHT := 600.0
 const GLOBE_PART_SIGHT := 600.0
 const HORSESHOE_KEY := &"crew_horseshoe"
@@ -161,6 +161,7 @@ func play_morning() -> void:
 	elif stage in [Progress.Stage.STONE_OUT, Progress.Stage.OPEN] and _owes_tow(progress):
 		lines = _take_tow(progress)
 	elif stage == Progress.Stage.OPEN and not progress.flagged(Progress.SEEDS_FOUND) \
+			and not progress.holds(Progress.PINPOINTED, CallowPodMinimapTarget.KEY) \
 			and not RobotRadio.has_seen(POD_RUMOUR_KEY):
 		RobotRadio.mark_seen(POD_RUMOUR_KEY)
 		lines = lines + CrewLines.POD_RUMOUR

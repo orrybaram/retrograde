@@ -151,7 +151,7 @@ func _sweep() -> void:
 	var center := size / 2.0
 	var ship_rotation := ship.rotation if rotate_with_ship else 0.0
 	for target in targets:
-		if not target or not target.is_minimap_visible():
+		if not target or not target.is_minimap_visible() or target.hidden_by_layer():
 			continue
 		var id := target.get_instance_id()
 		var charted := target.is_charted()
@@ -238,7 +238,7 @@ static func has_open_area(target: MinimapTarget, progress: Progress) -> bool:
 	return key != "" and not (progress and progress.holds(Progress.PINPOINTED, key))
 
 static func awaits_sight(target: MinimapTarget, progress: Progress) -> bool:
-	return target != null and target.charts_on_sight() and target.is_minimap_visible() \
+	return target != null and target.charts_on_sight() and target.in_play() \
 		and target.search_key() != "" and not progress.holds(Progress.PINPOINTED, target.search_key())
 
 func pinpoint(view: Rect2) -> void:
@@ -246,6 +246,8 @@ func pinpoint(view: Rect2) -> void:
 	if progress == null:
 		return
 	for target in targets:
+		if target and target.hidden_by_layer():
+			continue
 		if (has_open_area(target, progress) or awaits_sight(target, progress)) and Sightings.disc_in_rect(
 				target.get_minimap_position(), target.echo_world_radius(), view):
 			progress.mark(Progress.PINPOINTED, target.search_key())
