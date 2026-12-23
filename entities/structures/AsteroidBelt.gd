@@ -110,6 +110,18 @@ func break_rock(key: Vector3i) -> void:
 		_drop(key)
 
 
+func snapshot() -> Dictionary:
+	return {"clock": clock, "broken": _broken.keys()}
+
+
+# The bands go back to where they were, or a ship saved in a gap could load inside a rock
+func restore(saved: Dictionary) -> void:
+	_clear()
+	clock = float(saved.get("clock", 0.0))
+	for key: Vector3i in saved.get("broken", []):
+		_broken[key] = true
+
+
 func _note_reached(at: Vector2) -> void:
 	var depth := depth_of(at)
 	if depth < 0.0 or depth > 1.0 or not Sightings.live(get_tree()):
@@ -120,8 +132,9 @@ func _note_reached(at: Vector2) -> void:
 
 
 func _clear() -> void:
-	if not rocks.is_empty():
+	# Flying out, the last rock goes before the ship is out of reach
+	if not strays.loose.is_empty():
 		strays.clear()
-		_broken.clear()
+	_broken.clear()
 	for key: Vector3i in rocks.keys():
 		_drop(key)

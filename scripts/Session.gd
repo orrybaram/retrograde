@@ -129,6 +129,9 @@ func resume(saved: SaveSnapshot = null) -> Launch:
 		var field := EncounterField.get_instance(_tree)
 		if field:
 			field.restore(saved.encounters())
+		var belt = _tree.get_first_node_in_group(&"asteroid_belt")
+		if belt:
+			belt.restore(saved.belt())
 		Calendar.restore(saved.day())
 		Rest.clear()
 		EventBus.planets_restored.emit()

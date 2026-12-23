@@ -123,6 +123,9 @@ func derelicts() -> Array:
 func freight() -> Array:
 	return _cfg.get_value("wreck", "freight", [])
 
+func belt() -> Dictionary:
+	return _cfg.get_value("wreck", "belt", {})
+
 
 func old_hold_value() -> int:
 	var items: Dictionary = {}

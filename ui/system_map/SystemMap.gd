@@ -62,7 +62,7 @@ const REVEAL_SPAN := REVEAL_TIME + REVEAL_STAGGER * float(Reveal.GATE)
 const BELT_DOT := 2.0
 const BELT_CELLS := Vector2i(420, 2)
 const BELT_BASE_SCALE := 0.0009
-const BELT_LEVELS := 5
+const BELT_LEVELS := 4
 var _belt := PackedVector2Array()
 var _belt_view := []
 
@@ -662,8 +662,15 @@ static func belt_dots(center: Vector2, rect: Rect2, px_per_unit: float) -> Packe
 	var level := clampi(ceili(log(px_per_unit / BELT_BASE_SCALE) / log(2.0)), 0, BELT_LEVELS)
 	var around := BELT_CELLS.x << level
 	var rows := BELT_CELLS.y << level
+	# Zoomed in, most rows are off the chart
+	var near := center.distance_to(center.clamp(rect.position, rect.end)) / px_per_unit
+	var far := 0.0
+	for corner in TerminalDrawing.box(rect):
+		far = maxf(far, center.distance_to(corner) / px_per_unit)
+	var first := clampi(floori(BeltLayout.depth_at(far) * rows), 0, rows)
+	var last := clampi(ceili(BeltLayout.depth_at(near) * rows), 0, rows)
 	for i in range(floori(arc.x / TAU * around), ceili((arc.x + arc.y) / TAU * around)):
-		for row in rows:
+		for row in range(first, last):
 			var roll := hash(Vector3i(posmod(i, around), row, level))
 			var depth := (row + float(roll & 0xFF) / 256.0) / rows
 			if float((roll >> 8) & 0xFF) / 256.0 > lerpf(0.12, 0.8, BeltLayout.thickness(depth)):
