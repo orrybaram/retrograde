@@ -1,0 +1,16 @@
+# A stray flies in from off screen, trailing dust, and breaks on a rock near the ship.
+# Run: tools/play.sh --out "$PWD/.playtest/belt_strays" playtests/belt_strays.play
+eval main.set("new_game_stage", pt.stage_id("OPEN"))
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+eval pt.park_in_belt(0.17)
+wait 0.5
+wait_until get_tree().get_first_node_in_group("asteroid_belt").strays.stray != null 40
+wait_until get_tree().get_first_node_in_group("asteroid_belt").strays.stray.global_position.distance_to(pt.node("ship").global_position) < 520.0 8
+screenshot strays_01_coming
+wait_until get_tree().get_first_node_in_group("asteroid_belt").strays.loose.size() > 4 8
+wait 0.4
+screenshot strays_02_broken

@@ -566,6 +566,21 @@ func gate_rock() -> GateRock:
 func park_at_rock(dist := 26.0) -> void:
 	_park_at_lug(stone_2(), dist)
 
+# `depth` runs from 0 at Veld's side of the belt to 1 at Crom's.
+func park_in_belt(depth: float, bearing := INF) -> void:
+	var ship := get_tree().get_first_node_in_group("ship") as Ship
+	var belt := AsteroidBelt.find(get_tree())
+	if ship == null or belt == null:
+		return
+	var sun := belt.global_position
+	var angle := bearing if bearing != INF else (planet("Veld").global_position - sun).angle()
+	var at := sun + Vector2.from_angle(angle) * lerpf(AsteroidBelt.OUTER, AsteroidBelt.INNER, depth)
+	at = belt.clear_spot(at)
+	var pose := Transform2D(at.direction_to(sun).angle(), at)
+	PhysicsServer2D.body_set_state(ship.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, pose)
+	PhysicsServer2D.body_set_state(ship.get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
+	ship.global_transform = pose
+
 func stone_3() -> ScrapBlock:
 	return MossCarrier.find_stone(get_tree())
 
