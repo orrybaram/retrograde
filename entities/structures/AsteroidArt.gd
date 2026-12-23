@@ -14,3 +14,13 @@ func edge_toward(dir: Vector2) -> float:
 		if hit != null:
 			best = maxf(best, (hit as Vector2).length())
 	return best
+
+
+var _reach := 0.0
+
+
+func reach() -> float:
+	if _reach <= 0.0:
+		for p in outline:
+			_reach = maxf(_reach, p.length())
+	return _reach

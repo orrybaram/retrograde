@@ -59,6 +59,13 @@ const REVEAL_SPAN := REVEAL_TIME + REVEAL_STAGGER * float(Reveal.GATE)
 @export var gate_color: Color = Colors.TITAN
 @export var void_color: Color = Colors.DANGER
 
+const BELT_DOT := 2.0
+const BELT_CELLS := Vector2i(420, 2)
+const BELT_BASE_SCALE := 0.0009
+const BELT_LEVELS := 4
+var _belt := PackedVector2Array()
+var _belt_view := []
+
 @export_group("Display")
 @export var padding: float = 44.0
 
@@ -476,6 +483,10 @@ static func is_orbit_charted(body: Planet, sun_body: Planet, gs: GameState) -> b
 func _charted(body: Planet) -> bool:
 	return is_charted(body, _game_state_node())
 
+func _belt_charted() -> bool:
+	var gs := get_tree().get_first_node_in_group("game_state") as GameState
+	return gs != null and gs.progress.flagged(Progress.BELT_CHARTED)
+
 func _void_charted() -> bool:
 	var gs := _game_state_node()
 	return gs != null and gs.progress.flagged(Progress.VOID_CHARTED)
@@ -571,6 +582,8 @@ func draw_chart(c: CanvasItem) -> void:
 	_draw_sun_grid(c, rect)
 	if _void_charted():
 		_draw_void(c, rect)
+	if _belt_charted():
+		_draw_belt(c, rect)
 	_draw_orbits(c, rect)
 	_draw_child_orbits(c, rect)
 	_draw_route(c, rect)
@@ -628,6 +641,45 @@ static func sun_grid(center: Vector2, rect: Rect2, gap: float, edge: float) -> A
 			out.append(PackedVector2Array([center + along * maxf(from, near), center + along * far]))
 		spokes *= 2
 		from = ceilf(SPOKE_ROOM * spokes / TAU) * gap
+	return out
+
+# Kept between frames: the dots only move when the view does
+func _draw_belt(c: CanvasItem, rect: Rect2) -> void:
+	var view := [_map_pos(_sun_pos()), rect, scale_factor]
+	if view != _belt_view:
+		_belt_view = view
+		_belt = belt_dots(view[0], rect, scale_factor)
+	if not _belt.is_empty():
+		c.draw_multiline(_belt, Colors.TERM_DIM, BELT_DOT)
+
+# One square dot per cell of a polar grid that doubles as the chart zooms in, as line pairs
+static func belt_dots(center: Vector2, rect: Rect2, px_per_unit: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var mid := (BeltLayout.INNER + BeltLayout.OUTER) / 2.0
+	var arc := _visible_arc(center, mid * px_per_unit, rect.grow((BeltLayout.OUTER - BeltLayout.INNER) * px_per_unit))
+	if arc.y <= 0.0:
+		return out
+	var level := clampi(ceili(log(px_per_unit / BELT_BASE_SCALE) / log(2.0)), 0, BELT_LEVELS)
+	var around := BELT_CELLS.x << level
+	var rows := BELT_CELLS.y << level
+	# Zoomed in, most rows are off the chart
+	var near := center.distance_to(center.clamp(rect.position, rect.end)) / px_per_unit
+	var far := 0.0
+	for corner in TerminalDrawing.box(rect):
+		far = maxf(far, center.distance_to(corner) / px_per_unit)
+	var first := clampi(floori(BeltLayout.depth_at(far) * rows), 0, rows)
+	var last := clampi(ceili(BeltLayout.depth_at(near) * rows), 0, rows)
+	for i in range(floori(arc.x / TAU * around), ceili((arc.x + arc.y) / TAU * around)):
+		for row in range(first, last):
+			var roll := hash(Vector3i(posmod(i, around), row, level))
+			var depth := (row + float(roll & 0xFF) / 256.0) / rows
+			if float((roll >> 8) & 0xFF) / 256.0 > lerpf(0.12, 0.8, BeltLayout.thickness(depth)):
+				continue
+			var along := (i + float((roll >> 16) & 0xFF) / 256.0) * TAU / around
+			var at := center + Vector2.from_angle(along) * lerpf(BeltLayout.OUTER, BeltLayout.INNER, depth) * px_per_unit
+			if rect.has_point(at):
+				out.append(at)
+				out.append(at + Vector2(BELT_DOT, 0.0))
 	return out
 
 func _draw_void(c: CanvasItem, rect: Rect2) -> void:

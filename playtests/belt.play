@@ -1,0 +1,20 @@
+# The asteroid belt at its edge, a quarter in and in the middle, with the bands sliding.
+# Run: tools/play.sh --out "$PWD/.playtest/belt" playtests/belt.play
+eval main.set("new_game_stage", pt.stage_id("OPEN"))
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+eval pt.park_in_belt(0.02)
+wait 5.2
+screenshot belt_01_edge
+eval pt.park_in_belt(0.25)
+wait 5.2
+screenshot belt_02_quarter
+eval pt.park_in_belt(0.5)
+wait 5.2
+screenshot belt_03_middle
+assert get_tree().get_first_node_in_group("asteroid_belt").rocks.size() > 20 "rocks round the ship"
+wait 3.0
+screenshot belt_04_slid

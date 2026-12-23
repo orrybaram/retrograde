@@ -499,16 +499,17 @@ func _progress_rows() -> Array[Dictionary]:
 
 	rows.append(_action_row(
 		"CHART ALL",
-		"Sights every body and puts the Void on the chart, as if the ship had seen it all.",
+		"Sights every body and puts the belt and the Void on the chart, as if the ship had seen it all.",
 		func() -> void: _chart_all()
 	))
 
 	rows.append(_action_row(
 		"UNCHART",
-		"Forgets every sighting and the Void: the chart goes black but for the station and Gate regions, and whatever is on screen comes straight back.",
+		"Forgets every sighting, the belt and the Void: the chart goes black but for the station and Gate regions, and whatever is on screen comes straight back.",
 		func() -> void:
 			gs.progress.clear(Progress.SIGHTED_BODIES)
 			gs.progress.clear(Progress.VOID_CHARTED)
+			gs.progress.clear(Progress.BELT_CHARTED)
 			var chart := get_tree().get_first_node_in_group("system_map")
 			if chart and chart.has_method("_prime_charted"):
 				chart._prime_charted()
@@ -759,6 +760,7 @@ func _chart_all() -> void:
 		if planet:
 			gs.progress.mark(Progress.SIGHTED_BODIES, planet.save_key())
 	gs.progress.flag(Progress.VOID_CHARTED)
+	gs.progress.flag(Progress.BELT_CHARTED)
 
 
 func _replay_reveal() -> void:
@@ -1212,6 +1214,13 @@ func _warp_rows() -> Array[Dictionary]:
 			"ORBIT: %s" % planet_name.to_upper(),
 			"Drops the ship into a circular orbit just clear of the surface.",
 			func() -> void: _warp(func() -> void: _staging.park_near_planet(planet_name, distance, 180.0, true))
+		))
+
+	for stop: Array in [["EDGE", 0.02], ["QUARTER", 0.25], ["MIDDLE", 0.5]]:
+		rows.append(_action_row(
+			"BELT: %s" % stop[0],
+			"Parks in the asteroid belt on Veld's bearing, still, nose toward the Sun.",
+			func() -> void: _warp(func() -> void: _staging.park_in_belt(stop[1]))
 		))
 
 	rows.append(_action_row(

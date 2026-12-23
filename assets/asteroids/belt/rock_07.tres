@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AsteroidArt" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://entities/structures/AsteroidArt.gd" id="1_art"]
+[ext_resource type="Texture2D" path="res://assets/asteroids/belt/rock_07.png" id="2_atlas"]
+
+[resource]
+script = ExtResource("1_art")
+atlas = ExtResource("2_atlas")
+size = 240.0
+outline = PackedVector2Array(52, 0, 40, 17, 32, 32, 21, 50, 0, 70, -26, 63, -40, 40, -52, 22, -59, 0, -45, -19, -34, -34, -21, -50, 0, -67, 26, -64, 42, -42, 49, -20)

@@ -39,6 +39,10 @@ static func save(gs: GameState, ship: Ship, path: String = "") -> Error:
 	if ship and ship.is_inside_tree():
 		cfg.set_value("wreck", "derelicts", DerelictShip.snapshot_all(ship.get_tree()))
 		cfg.set_value("wreck", "freight", Freight.snapshot_all(ship.get_tree()))
+		# Untyped: naming AsteroidBelt here could close a class cycle
+		var belt = ship.get_tree().get_first_node_in_group(&"asteroid_belt")
+		if belt:
+			cfg.set_value("wreck", "belt", belt.snapshot())
 
 	cfg.set_value(SaveSnapshot.CALENDAR_SECTION, SaveSnapshot.CALENDAR_DAY_KEY, Calendar.day)
 	cfg.set_value(SaveSnapshot.CELL_SECTION, SaveSnapshot.CELL_LEFT_KEY, gs.cell.left)

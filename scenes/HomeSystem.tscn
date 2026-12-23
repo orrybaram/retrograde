@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://entities/structures/MallowWreck.gd" id="10_wreck"]
 [ext_resource type="Script" path="res://entities/structures/MallowStern.gd" id="11_stern"]
 [ext_resource type="Script" path="res://entities/structures/BuoyRoad.gd" id="10_buoys"]
+[ext_resource type="Script" path="res://entities/structures/AsteroidBelt.gd" id="12_belt"]
 
 [node name="HomeSystem" type="Node2D" unique_id=1363253957]
 
@@ -261,3 +262,6 @@ initial_angle_degrees = 8.0
 
 [node name="BuoyRoad" type="Node2D" parent="." unique_id=200000024]
 script = ExtResource("10_buoys")
+
+[node name="AsteroidBelt" type="Node2D" parent="Sun" unique_id=200000026]
+script = ExtResource("12_belt")

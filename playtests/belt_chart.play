@@ -1,0 +1,36 @@
+# The chart shows no belt, then the whole ring once the belt is reached, and still after a reload.
+# Run: tools/play.sh --out "$PWD/.playtest/belt_chart" playtests/belt_chart.play
+eval main.set("new_game_stage", pt.stage_id("OPEN"))
+press enter
+wait_until main.current_game_state == 1 and not get_tree().paused 15
+wait_until not get_tree().root.get_node("RobotRadio").crew_channel.is_active() 60
+hold thrust 0.5
+wait_until pt.state_name() == "FlyingState" 3
+assert not pt.node("game_state").progress.flagged("belt_charted") "not on the chart yet"
+eval pt.park_in_belt(0.1)
+wait 0.5
+assert pt.node("game_state").progress.flagged("belt_charted") "reached: on the chart"
+press m
+wait 1.5
+screenshot chart_01_close
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+eval pt.node("system_map")._zoom_out()
+wait 0.4
+screenshot chart_02_ring
+press esc
+wait 0.5
+eval get_tree().get_first_node_in_group("asteroid_belt").set("clock", 5000.0)
+eval pt.save_now()
+reload
+assert pt.node("game_state").progress.flagged("belt_charted") "kept by the save"
+assert get_tree().get_first_node_in_group("asteroid_belt").clock > 4999.0 "the bands are where they were"
